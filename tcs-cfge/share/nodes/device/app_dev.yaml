@@ -13,10 +13,10 @@ type: app_dev
 about: >
   A device of its own making: a program that writes readings and is asked
   nothing.
-payload-sink: false
-payload-source: true
-gateway-sink: false
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: false
+moc-out: false
 attributes:
   - name: executable
     required: true

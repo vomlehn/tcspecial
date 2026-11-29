@@ -100,8 +100,7 @@ categories, for every TCS project.
   ground, `gateway_fprime` for an F´ computer, `gateway_cfs` for cFS's
   software bus, joined as an SBN peer. Its section is `gateway:`, and
   `tee-gateway`, `null-gateway` and `app_gateway_veh` stand beside it. All
-  of these were `moc` once; a file still saying so is refused, told the new
-  word (`tcsprotocol::graph::renamed`).
+  of these were `moc` once.
 - **MOC**: the mission operations center, on the ground. Still the word for
   the ground itself -- tcs-moc, "the MOC sends" -- and for the terminals
   below, but never for a node.
@@ -110,8 +109,7 @@ categories, for every TCS project.
   device's readings towards the ground, `moc-` what the ground sends back.
   A link is written under the source as `node.name`, and the node it
   reaches lists `name` under the sink -- `world-in: [readings]`; a vote's
-  world-in names are its inputs. They were `payload-` and `gateway-`, and
-  a file still saying so is refused, told the new word.
+  world-in names are its inputs. They were `payload-` and `gateway-`.
 - **device file**: a filesystem entry, `device_file` in code and `type:`.
 - App node types are named stream-then-side: `app_device_veh`,
   `app_gateway_veh` and `app_all_veh` on the vehicle; `app_dev` and
@@ -174,7 +172,7 @@ Which devices are meant to be simulated is the simulator file's `simulate`,
 which tcs-sim holds to the same judgement; tcspecial never reads that file.
 An hdlc, spi, rpmsg, iio, i2c_tmass or spi_tmass node may give
 `sim_address`, a loopback UDP address it is reached at instead of its device
-under `some` and `all`; the old name, `stand_in`, is refused.
+under `some` and `all`.
 
 The GUIs and tcspecial may be launched when what is being checked can only be
 seen by running them, but `cargo test` comes first. They bind fixed ports:

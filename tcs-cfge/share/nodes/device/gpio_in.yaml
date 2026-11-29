@@ -8,10 +8,10 @@
 node: gpio_in
 type: gpio_in
 about: Discrete lines, watched; their changes go to the ground.
-payload-sink: true
-payload-source: true
-gateway-sink: false
-gateway-source: false
+world-in: true
+world-out: true
+moc-in: false
+moc-out: false
 attributes:
   - name: path
     required: true

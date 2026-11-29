@@ -67,19 +67,19 @@
         "additionalProperties": false
       }
     },
-    "payload-sink": {
+    "world-in": {
       "description": "Whether the device's own data arrives at a node of this type: the terminal `world-in`. Absent is false.",
       "type": "boolean"
     },
-    "payload-source": {
+    "world-out": {
       "description": "Whether the device's own data leaves a node of this type, on its way to the ground: the terminal `world-out`. Absent is false.",
       "type": "boolean"
     },
-    "gateway-sink": {
+    "moc-in": {
       "description": "Whether what the ground sends arrives at a node of this type: the terminal `moc-in`. Absent is false.",
       "type": "boolean"
     },
-    "gateway-source": {
+    "moc-out": {
       "description": "Whether what the ground sends leaves a node of this type, on its way to a device: the terminal `moc-out`. Absent is false.",
       "type": "boolean"
     }

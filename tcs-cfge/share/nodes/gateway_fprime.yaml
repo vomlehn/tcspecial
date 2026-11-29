@@ -11,10 +11,10 @@ type: gateway_fprime
 about: >
   An F´ flight computer's bridge component: what the vehicle answers to in
   place of the ground.
-payload-sink: true
-payload-source: false
-gateway-sink: false
-gateway-source: true
+world-in: true
+world-out: false
+moc-in: false
+moc-out: true
 attributes:
   - name: bridge_base
     required: true

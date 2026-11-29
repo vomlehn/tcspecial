@@ -5,4 +5,4 @@
 node: null-gateway
 type: null-gateway
 about: Takes what the ground sends and drops it.
-gateway-sink: true
+moc-in: true

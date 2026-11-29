@@ -6,10 +6,10 @@ about: >
   chatter.
 sets:
   function: thermostat
-payload-sink: true
-payload-source: true
-gateway-sink: true
-gateway-source: true
+world-in: true
+world-out: true
+moc-in: true
+moc-out: true
 attributes:
   - name: setpoint
     required: true

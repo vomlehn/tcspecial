@@ -36,8 +36,7 @@
 //! The type says which, and nothing else does. A single `gpio` with a
 //! `direction` said it once, and drew a set of driven lines with a device's
 //! terminals -- a sink for moc data and a source for world data -- when what
-//! goes through them is moc data both ways. A file still saying `gpio` is
-//! told the new words: see `crate::graph::renamed`.
+//! goes through them is moc data both ways.
 
 use tcsos::time::Duration;
 

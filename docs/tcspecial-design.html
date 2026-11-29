@@ -2235,17 +2235,6 @@ rename and no longer is; the <tt class="docutils literal">device</tt> rename sti
 <tt class="docutils literal">gateway</tt>, and became <tt class="docutils literal">gateways</tt> when the nodes were grouped by type; a
 file in that older shape is refused as well, saying how the node it found
 first is written now.</p>
-<dl class="docutils">
-<dt>Requirement</dt>
-<dd>A file that still writes one of the old words -- the <tt class="docutils literal">moc</tt> section, a
-node type <tt class="docutils literal">moc</tt>, <tt class="docutils literal"><span class="pre">tee-moc</span></tt>, <tt class="docutils literal"><span class="pre">null-moc</span></tt> or <tt class="docutils literal">app_moc_veh</tt>, a key
-<tt class="docutils literal"><span class="pre">moc-in</span></tt>, <tt class="docutils literal"><span class="pre">moc-out</span></tt> or <tt class="docutils literal"><span class="pre">app-moc-arg</span></tt> -- is refused as it is read,
-in either spelling, naming the file and the line and saying the word to
-write instead. Refused rather than read as the new word, because a reader
-that took both would leave every file free to say either for good, which
-is the one word for two things the rename was for. The list is
-<tt class="docutils literal"><span class="pre">tcsprotocol::graph::renamed</span></tt>'s, and it is the one statement of it.</dd>
-</dl>
 <p>tcspecial was written to answer to the ground. What it does well -- reach a
 device over any of the interfaces in <a class="reference internal" href="#devices">Devices</a> from a configuration
 alone, and check that configuration before it flies -- is what a flight
@@ -3057,10 +3046,7 @@ already were: a gateway node's and a network device's <tt class="docutils litera
 <tt class="docutils literal">host:port</tt> -- a path for a unix socket, a host alone for a raw one --
 and a simulator file's <tt class="docutils literal">own_address</tt> the same, the host alone for
 any port. Two attributes for one address invite a file that states one
-and not the other, and a reader that has to put them back together. A
-file that still writes <tt class="docutils literal">port</tt> or <tt class="docutils literal">own_port</tt> is refused, by line
-(<tt class="docutils literal"><span class="pre">tcsprotocol::graph::renamed</span></tt>), and told to write the two together;
-<tt class="docutils literal"><span class="pre">tools/convert-format.py</span></tt> rewrites it so.</dd>
+and not the other, and a reader that has to put them back together.</dd>
 </dl>
 </div>
 <div class="section" id="numbers-as-a-configuration-writes-them">
@@ -10069,10 +10055,6 @@ device's terminals, a sink for moc data and a source for world data,
 which for driven lines is moc data arriving and nothing to leave by; and
 a heater that forgot to say <tt class="docutils literal">output</tt> read as a file that was right.</dd>
 <dt>Requirement</dt>
-<dd>A file that says <tt class="docutils literal">gpio</tt> or <tt class="docutils literal">direction</tt> is refused, told the three types
-and to take <tt class="docutils literal">direction</tt> out (<cite>tcsprotocol::graph::renamed</cite>), as a file
-in the other old words is.</dd>
-<dt>Requirement</dt>
 <dd>Each states a <tt class="docutils literal">path</tt> and its <tt class="docutils literal">lines</tt>. A <tt class="docutils literal">gpio_in</tt> must state the
 <tt class="docutils literal">state_interval</tt> it reports on and may state the <tt class="docutils literal">bias</tt> and a
 <tt class="docutils literal">debounce</tt>, and a <tt class="docutils literal">gpio_inout</tt> must state the <tt class="docutils literal">state_interval</tt> it
@@ -12364,9 +12346,7 @@ devices at one <tt class="docutils literal">path</tt> and <tt class="docutils li
 <dd><tt class="docutils literal">sim_address</tt> is no longer said in a tcspecial configuration. A file
 still stating it is refused, in either spelling, naming the node and
 the line, and told to move it to the node's device in the simulator
-file, under <tt class="docutils literal">simulated:</tt>, with <tt class="docutils literal">reach: simulated</tt>. The refusal is
-<tt class="docutils literal"><span class="pre">tcsprotocol::graph::renamed</span></tt>'s, as for the other words a
-configuration no longer says.</dd>
+file, under <tt class="docutils literal">simulated:</tt>, with <tt class="docutils literal">reach: simulated</tt>.</dd>
 <dt>Requirement</dt>
 <dd>Under <tt class="docutils literal">simulate: none</tt>, the flight setting, tcspecial reads nothing of
 the simulator file but its mode, and reaches every node at the endpoint

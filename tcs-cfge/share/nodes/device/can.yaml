@@ -7,10 +7,10 @@
 node: can
 type: can
 about: A node on a CAN bus, addressed by frame identifier.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: interface
     required: true

@@ -13,10 +13,10 @@ type: app_all_dev
 about: >
   A device of its own making: a program that is asked for a reading and
   answers with one.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: executable
     required: true

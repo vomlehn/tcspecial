@@ -904,11 +904,6 @@ fn take(
         }
         // The attribute's old name, refused rather than read, so that a file
         // says the one name.
-        "stand_in" => {
-            return Err(format!(
-                "\"{what}\": stand_in is now called sim_address: rename it"
-            ))
-        }
         "sim_address" => {
             return Err(format!(
                 "\"{what}\" is {} {} node, which is simulated at its own \
@@ -3012,21 +3007,6 @@ mod tests {
         );
         let said = reach_of(&serial).unwrap_err();
         assert!(said.contains("sim_address does not apply to it"), "{said}");
-    }
-
-    /// The attribute's old name is refused, naming the new one.
-    #[test]
-    fn stand_in_is_refused_for_sim_address() {
-        let old = node(
-            "line",
-            "hdlc",
-            &[("interface", "hdlc0"), ("stand_in", "127.0.0.1:7950")],
-        );
-        let said = reach_of(&old).unwrap_err();
-        assert!(
-            said.contains("stand_in is now called sim_address"),
-            "{said}"
-        );
     }
 
     #[test]

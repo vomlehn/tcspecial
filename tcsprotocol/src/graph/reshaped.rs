@@ -30,7 +30,6 @@
 
 use quick_xml::events::{BytesStart, Event};
 
-use super::renamed::{keys_and_values, uncommented};
 use crate::format::ConfigFormat;
 
 /// What the refusal ends with: where to find the converter.
@@ -448,6 +447,67 @@ fn layout_refused(what: &str, line: usize) -> String {
          before the editor's section named nodes as the sections do: one \
          <{what}> holds an entry for each node now, as {now}; {CONVERTER}"
     )
+}
+
+/// A line of YAML without its comment, if it has one.
+///
+/// # Arguments
+///
+/// * `line` - The line.
+///
+/// # Returns
+///
+/// What is before a `#` that begins a comment: one at the start of the line
+/// or after a space, and outside quotes.
+pub(crate) fn uncommented(line: &str) -> &str {
+    let mut quote = None;
+    let mut before = ' ';
+    for (at, c) in line.char_indices() {
+        match (quote, c) {
+            (None, '"' | '\'') => quote = Some(c),
+            (Some(q), _) if c == q => quote = None,
+            (None, '#') if before.is_whitespace() => return &line[..at],
+            _ => {}
+        }
+        before = c;
+    }
+    line
+}
+
+/// The keys a line of YAML writes, and what each says, where it says it on
+/// the same line, unquoted.
+///
+/// # Arguments
+///
+/// * `line` - The line, without its comment.
+///
+/// # Returns
+///
+/// Each key and the value after it, which is empty for a key whose value is
+/// on the lines below.
+pub(crate) fn keys_and_values(
+    line: &str,
+) -> impl Iterator<Item = (&str, &str)> {
+    line.split(['{', ',', '}'])
+        .filter_map(|part| {
+            let part = part.trim_start().trim_start_matches("- ").trim_start();
+            let (key, value) = part.split_once(':')?;
+            Some((unquoted(key), unquoted(value)))
+        })
+        .filter(|(key, _)| !key.is_empty() && !key.contains(' '))
+}
+
+/// A word without the quotes and the spaces around it.
+///
+/// # Arguments
+///
+/// * `word` - The word, as a line writes it.
+///
+/// # Returns
+///
+/// The word itself.
+fn unquoted(word: &str) -> &str {
+    word.trim().trim_matches(['"', '\'']).trim()
 }
 
 #[cfg(test)]

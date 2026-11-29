@@ -6,10 +6,10 @@ about: >
   names: volts, amperes, metres. A temperature is a to_kelvin.
 sets:
   function: to_value
-payload-sink: true
-payload-source: true
-gateway-sink: true
-gateway-source: true
+world-in: true
+world-out: true
+moc-in: true
+moc-out: true
 attributes:
   - name: type-in
     required: true

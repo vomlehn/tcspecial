@@ -99,20 +99,20 @@ pub struct Described {
 ///
 /// Four flags rather than two lists of names, because that is what a file can
 /// state plainly and what a reader of one can check at a glance: a type either
-/// has somewhere for a stream to arrive or it has not. The names the four
-/// answer to are `tcsprotocol::graph::terminals`'s -- `payload-sink` is the
-/// terminal called `world-in` -- and `Terminals::each` is the one place that
-/// correspondence is written.
+/// has somewhere for a stream to arrive or it has not. Each is named for the
+/// terminal it says the type has, as `tcsprotocol::graph::terminals` names
+/// them, and `Terminals::each` is the one place that correspondence is
+/// written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Terminals {
     /// Where the device's own data arrives: the terminal `world-in`.
-    pub device_sink: bool,
+    pub world_in: bool,
     /// And where it leaves: `world-out`.
-    pub device_source: bool,
+    pub world_out: bool,
     /// Where what the ground sends arrives: `moc-in`.
-    pub gateway_sink: bool,
+    pub moc_in: bool,
     /// And where it leaves: `moc-out`.
-    pub gateway_source: bool,
+    pub moc_out: bool,
 }
 
 impl Terminals {
@@ -131,10 +131,10 @@ impl Terminals {
     #[cfg(test)]
     pub fn each(&self) -> [(&'static str, bool); 4] {
         [
-            ("world-in", self.device_sink),
-            ("world-out", self.device_source),
-            ("moc-in", self.gateway_sink),
-            ("moc-out", self.gateway_source),
+            ("world-in", self.world_in),
+            ("world-out", self.world_out),
+            ("moc-in", self.moc_in),
+            ("moc-out", self.moc_out),
         ]
     }
 }
@@ -215,14 +215,14 @@ struct Said {
     ///
     /// Hyphenated: the words a file holds are the words a person writes, and
     /// these read as English either way about.
-    #[serde(default, rename = "payload-sink")]
-    device_sink: Option<Scalar>,
-    #[serde(default, rename = "payload-source")]
-    device_source: Option<Scalar>,
-    #[serde(default, rename = "gateway-sink")]
-    gateway_sink: Option<Scalar>,
-    #[serde(default, rename = "gateway-source")]
-    gateway_source: Option<Scalar>,
+    #[serde(default, rename = "world-in")]
+    world_in: Option<Scalar>,
+    #[serde(default, rename = "world-out")]
+    world_out: Option<Scalar>,
+    #[serde(default, rename = "moc-in")]
+    moc_in: Option<Scalar>,
+    #[serde(default, rename = "moc-out")]
+    moc_out: Option<Scalar>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -485,10 +485,10 @@ fn read_one(root: &Path, path: &Path) -> Result<Described, String> {
         }
     };
     let terminals = Terminals {
-        device_sink: flag("payload-sink", said.device_sink.as_ref())?,
-        device_source: flag("payload-source", said.device_source.as_ref())?,
-        gateway_sink: flag("gateway-sink", said.gateway_sink.as_ref())?,
-        gateway_source: flag("gateway-source", said.gateway_source.as_ref())?,
+        world_in: flag("world-in", said.world_in.as_ref())?,
+        world_out: flag("world-out", said.world_out.as_ref())?,
+        moc_in: flag("moc-in", said.moc_in.as_ref())?,
+        moc_out: flag("moc-out", said.moc_out.as_ref())?,
     };
 
     Ok(Described {
@@ -1330,12 +1330,8 @@ mod tests {
         let sensor = matching(&described, "i2c", &said(&[("address", "0x48")]))
             .expect("an i2c node is described");
         assert_eq!(sensor.node, "i2c");
-        assert!(
-            sensor.terminals.device_source && sensor.terminals.gateway_sink
-        );
-        assert!(
-            !sensor.terminals.device_sink && !sensor.terminals.gateway_source
-        );
+        assert!(sensor.terminals.world_out && sensor.terminals.moc_in);
+        assert!(!sensor.terminals.world_in && !sensor.terminals.moc_out);
     }
 
     /// A description that is not one is refused by name, and the rest are read.

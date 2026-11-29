@@ -8,10 +8,10 @@ node: hdlc
 type: hdlc
 about: >
   A synchronous line, framed: a radio or a bus bridge.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: interface
     required: true

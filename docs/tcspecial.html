@@ -2534,8 +2534,7 @@ sim_address    a loopback address and port: 127.0.0.1:5201. Under
                over UDP instead of opening its bus, and tcs-sim answers
                with the temperature of the thermal mass the simulator
                file joins it to; under none, the flight setting, the bus
-               is opened. Its old name, stand_in, is refused, naming
-               sim_address
+               is opened
 </pre>
 <p>In the simulator file each is listed under its own type and joined to the
 thermal mass's <tt class="docutils literal">temperature</tt> by <tt class="docutils literal">connects</tt>:</p>
@@ -5817,9 +5816,7 @@ lines over UDP, see <a class="reference internal" href="#a-gpio-device">A GPIO D
 <tt class="docutils literal">sim_address</tt>, a loopback address and port. Under <tt class="docutils literal">simulate: some</tt> or
 <tt class="docutils literal">all</tt> tcspecial reaches it there over UDP instead of opening the device,
 and tcs-sim answers there, a simulated device; under <tt class="docutils literal">none</tt> the device is
-opened, so the configuration that flies is the one that was tested. The
-attribute was once called <tt class="docutils literal">stand_in</tt>, which is refused, naming
-<tt class="docutils literal">sim_address</tt>:</p>
+opened, so the configuration that flies is the one that was tested:</p>
 <pre class="code yaml literal-block">
 <span class="name tag">devices</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type hdlc</span><span class="punctuation">:</span><span class="whitespace">

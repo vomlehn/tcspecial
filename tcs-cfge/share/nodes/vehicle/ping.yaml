@@ -8,5 +8,5 @@
 node: ping
 type: ping
 about: Answers each ping from the ground with the vehicle's time.
-gateway-sink: true
-payload-source: true
+moc-in: true
+world-out: true

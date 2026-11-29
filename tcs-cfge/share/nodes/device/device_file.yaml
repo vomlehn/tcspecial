@@ -7,10 +7,10 @@
 node: device-file
 type: device-file
 about: Anything reached as a device file, read and written as bytes.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: path
     required: true

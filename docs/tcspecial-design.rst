@@ -1756,16 +1756,6 @@ rename and no longer is; the ``device`` rename still is, so ``devices:``,
 file in that older shape is refused as well, saying how the node it found
 first is written now.
 
-Requirement
-    A file that still writes one of the old words -- the ``moc`` section, a
-    node type ``moc``, ``tee-moc``, ``null-moc`` or ``app_moc_veh``, a key
-    ``moc-in``, ``moc-out`` or ``app-moc-arg`` -- is refused as it is read,
-    in either spelling, naming the file and the line and saying the word to
-    write instead. Refused rather than read as the new word, because a reader
-    that took both would leave every file free to say either for good, which
-    is the one word for two things the rename was for. The list is
-    ``tcsprotocol::graph::renamed``'s, and it is the one statement of it.
-
 tcspecial was written to answer to the ground. What it does well -- reach a
 device over any of the interfaces in `Devices`_ from a configuration
 alone, and check that configuration before it flies -- is what a flight
@@ -2624,10 +2614,7 @@ Requirement
     ``host:port`` -- a path for a unix socket, a host alone for a raw one --
     and a simulator file's ``own_address`` the same, the host alone for
     any port. Two attributes for one address invite a file that states one
-    and not the other, and a reader that has to put them back together. A
-    file that still writes ``port`` or ``own_port`` is refused, by line
-    (``tcsprotocol::graph::renamed``), and told to write the two together;
-    ``tools/convert-format.py`` rewrites it so.
+    and not the other, and a reader that has to put them back together.
 
 Numbers, as a configuration writes them
 ---------------------------------------
@@ -9810,11 +9797,6 @@ Requirement
     a heater that forgot to say ``output`` read as a file that was right.
 
 Requirement
-    A file that says ``gpio`` or ``direction`` is refused, told the three types
-    and to take ``direction`` out (`tcsprotocol::graph::renamed`), as a file
-    in the other old words is.
-
-Requirement
     Each states a ``path`` and its ``lines``. A ``gpio_in`` must state the
     ``state_interval`` it reports on and may state the ``bias`` and a
     ``debounce``, and a ``gpio_inout`` must state the ``state_interval`` it
@@ -11963,9 +11945,7 @@ Requirement
     ``sim_address`` is no longer said in a tcspecial configuration. A file
     still stating it is refused, in either spelling, naming the node and
     the line, and told to move it to the node's device in the simulator
-    file, under ``simulated:``, with ``reach: simulated``. The refusal is
-    ``tcsprotocol::graph::renamed``'s, as for the other words a
-    configuration no longer says.
+    file, under ``simulated:``, with ``reach: simulated``.
 
 Requirement
     Under ``simulate: none``, the flight setting, tcspecial reads nothing of

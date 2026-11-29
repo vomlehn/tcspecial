@@ -12,10 +12,10 @@ type: gateway_cfs
 about: >
   A cFS flight computer's software bus: what the vehicle answers to in place
   of the ground.
-payload-sink: true
-payload-source: false
-gateway-sink: false
-gateway-source: true
+world-in: true
+world-out: false
+moc-in: false
+moc-out: true
 attributes:
   - name: tlm_base
     required: true

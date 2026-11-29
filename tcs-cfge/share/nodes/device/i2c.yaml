@@ -7,10 +7,10 @@
 node: i2c
 type: i2c
 about: A sensor or a controller on an I2C bus.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: path
     required: true

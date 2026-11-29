@@ -30,9 +30,7 @@
 //! `tcs_cmd.apid` for the APIDs.
 //!
 //! The gateway nodes are written in the `gateway` section, and the radio's
-//! node type is `gateway_radio`. Both were `moc` once, and a file that still
-//! says so is refused where it is read, told the new word: see
-//! [`crate::graph::renamed`].
+//! node type is `gateway_radio`.
 
 use std::fmt;
 

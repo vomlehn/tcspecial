@@ -11,10 +11,10 @@ node: gateway_radio
 type: gateway_radio
 about: >
   The ground station: the other end of the link, and not the vehicle.
-payload-sink: true
-payload-source: false
-gateway-sink: false
-gateway-source: true
+world-in: true
+world-out: false
+moc-in: false
+moc-out: true
 attributes:
   - name: ground_base
     required: true

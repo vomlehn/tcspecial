@@ -427,7 +427,7 @@ pub fn line_of_node(
     let unquoted =
         |said: &str| said.trim().trim_matches(['"', '\'']).to_string();
     let names = |line: &str| -> bool {
-        let line = super::renamed::uncommented(line);
+        let line = super::reshaped::uncommented(line);
         words.iter().any(|word| {
             // YAML: `- device: temp_1`, or in a flow mapping.
             let yaml = line

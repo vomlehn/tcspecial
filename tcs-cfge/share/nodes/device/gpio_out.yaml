@@ -8,10 +8,10 @@
 node: gpio_out
 type: gpio_out
 about: Discrete lines, driven by what the vehicle decides or the ground sends.
-payload-sink: false
-payload-source: false
-gateway-sink: true
-gateway-source: true
+world-in: false
+world-out: false
+moc-in: true
+moc-out: true
 attributes:
   - name: path
     required: true

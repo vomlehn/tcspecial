@@ -9,10 +9,10 @@
 node: spi_tmass
 type: spi_tmass
 about: A temperature sensor that is a SPI peripheral, fixed to a thermal mass.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: path
     required: true

@@ -11,10 +11,10 @@ type: gateway_yamcs
 about: >
   A Yamcs ground station: the other end of the link, and not the vehicle.
   Every packet to and from it carries a CCSDS primary header.
-payload-sink: true
-payload-source: false
-gateway-sink: false
-gateway-source: true
+world-in: true
+world-out: false
+moc-in: false
+moc-out: true
 attributes:
   - name: ground_base
     required: true

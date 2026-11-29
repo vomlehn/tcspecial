@@ -733,10 +733,8 @@ since it has no node module, it is one of the exemptions in
 <tt class="docutils literal"><span class="pre">tcs-cfge/share/nodes/&lt;family&gt;/&lt;type&gt;.yaml</span></tt>: its <tt class="docutils literal">node</tt> and <tt class="docutils literal">type</tt>, an
 <tt class="docutils literal">about</tt> sentence, which terminals it has, and its <tt class="docutils literal">attributes</tt>, each with
 <tt class="docutils literal">name</tt>, <tt class="docutils literal">required</tt>, an optional <tt class="docutils literal">kind</tt> and its own <tt class="docutils literal">about</tt>. The
-terminal flags are still spelled by their old names, <tt class="docutils literal"><span class="pre">payload-sink</span></tt>,
-<tt class="docutils literal"><span class="pre">payload-source</span></tt>, <tt class="docutils literal"><span class="pre">gateway-sink</span></tt> and <tt class="docutils literal"><span class="pre">gateway-source</span></tt>, which
-<tt class="docutils literal"><span class="pre">tcs-cfge/src/nodes.rs</span></tt> reads as <tt class="docutils literal"><span class="pre">world-in</span></tt>, <tt class="docutils literal"><span class="pre">world-out</span></tt>, <tt class="docutils literal"><span class="pre">moc-in</span></tt>
-and <tt class="docutils literal"><span class="pre">moc-out</span></tt>. Attributes that state a terminal's type, such as
+terminal flags are named for the terminals, <tt class="docutils literal"><span class="pre">world-in</span></tt>, <tt class="docutils literal"><span class="pre">world-out</span></tt>,
+<tt class="docutils literal"><span class="pre">moc-in</span></tt> and <tt class="docutils literal"><span class="pre">moc-out</span></tt>, each <tt class="docutils literal">true</tt> where the type has it. Attributes that state a terminal's type, such as
 <tt class="docutils literal"><span class="pre">world-out-type</span></tt>, are listed as any other attribute is. The description
 is checked against <tt class="docutils literal">share/schema/node.schema.json</tt> and <tt class="docutils literal">node.xsd</tt>, and
 its path is added to the sorted list in <tt class="docutils literal">the_shipped_descriptions_read</tt>.</p>

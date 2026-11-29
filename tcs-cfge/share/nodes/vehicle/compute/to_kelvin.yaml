@@ -4,10 +4,10 @@ type: compute
 about: Reads a sensor's bytes as a number and scales it into kelvin.
 sets:
   function: to_kelvin
-payload-sink: true
-payload-source: true
-gateway-sink: true
-gateway-source: true
+world-in: true
+world-out: true
+moc-in: true
+moc-out: true
 attributes:
   - name: type-in
     required: true

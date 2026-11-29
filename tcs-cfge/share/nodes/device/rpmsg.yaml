@@ -7,10 +7,10 @@
 node: rpmsg
 type: rpmsg
 about: Software on another core aboard, over an rpmsg channel.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: path
     required: true

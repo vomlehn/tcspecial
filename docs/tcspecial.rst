@@ -2174,8 +2174,7 @@ read the same way; what the type adds is what it is, and one attribute:
                   over UDP instead of opening its bus, and tcs-sim answers
                   with the temperature of the thermal mass the simulator
                   file joins it to; under none, the flight setting, the bus
-                  is opened. Its old name, stand_in, is refused, naming
-                  sim_address
+                  is opened
 
 In the simulator file each is listed under its own type and joined to the
 thermal mass's ``temperature`` by ``connects``:
@@ -5806,9 +5805,7 @@ lines over UDP, see `A GPIO Device`_. A node of one of those types may give
 ``sim_address``, a loopback address and port. Under ``simulate: some`` or
 ``all`` tcspecial reaches it there over UDP instead of opening the device,
 and tcs-sim answers there, a simulated device; under ``none`` the device is
-opened, so the configuration that flies is the one that was tested. The
-attribute was once called ``stand_in``, which is refused, naming
-``sim_address``:
+opened, so the configuration that flies is the one that was tested:
 
 .. code-block:: yaml
 

@@ -1908,31 +1908,6 @@ vehicle:
         }
     }
 
-    /// A file still written in a word that was renamed is reported at the
-    /// line the word is on, with the word to write instead, rather than at
-    /// the top of the file in the parser's words.
-    #[test]
-    fn an_old_word_is_reported_at_its_line_with_the_new_one() {
-        let dir = tempfile::tempdir().expect("a directory");
-        let top = dir.path().join("vehicle.ytcs");
-        tcsos::fs::write(
-            &top,
-            "description: an old file\n\
-             moc:\n  \
-             - type gateway_radio:\n      - { gateway: down }\n",
-        )
-        .unwrap();
-
-        let report = verify(&top, None, Limits::EVERYTHING);
-        let old = report
-            .findings
-            .iter()
-            .find(|f| f.message.contains("rename it"))
-            .expect("the old section should be reported");
-        assert_eq!(old.line, 2, "{old}");
-        assert!(old.message.contains("is called gateways now"), "{old}");
-    }
-
     /// A problem about a node is reported in the file the node is in.
     ///
     /// A configuration made of several files has its nodes spread across them,

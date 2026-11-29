@@ -8,9 +8,9 @@
 node: tee-device
 type: tee-device
 about: Sends a device's data on as device data and again as gateway data.
-payload-sink: true
-payload-source: true
-gateway-source: true
+world-in: true
+world-out: true
+moc-out: true
 attributes:
   - name: carries
     required: false

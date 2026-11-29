@@ -2412,9 +2412,7 @@ impl SimConfigFile {
     ///
     /// The refusal, or `None` for a file written as files are now.
     pub fn superseded(text: &str, format: ConfigFormat) -> Option<String> {
-        crate::sim_reshaped::sim_refused(text, format).or_else(|| {
-            crate::graph::renamed::refused_in_simulator(text, format)
-        })
+        crate::sim_reshaped::sim_refused(text, format)
     }
 
     /// Where tcs-sim answers whether it is ready: the `tcs-sim` section's

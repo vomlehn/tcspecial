@@ -9,10 +9,10 @@
     <sets>
         <function>process</function>
     </sets>
-    <payload-sink>true</payload-sink>
-    <payload-source>true</payload-source>
-    <gateway-sink>true</gateway-sink>
-    <gateway-source>true</gateway-source>
+    <world-in>true</world-in>
+    <world-out>true</world-out>
+    <moc-in>true</moc-in>
+    <moc-out>true</moc-out>
     <attributes>
         <name>executable</name>
         <required>true</required>

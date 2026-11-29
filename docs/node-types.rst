@@ -380,10 +380,8 @@ A node type is offered in tcs-cfge's palette from a description,
 ``tcs-cfge/share/nodes/<family>/<type>.yaml``: its ``node`` and ``type``, an
 ``about`` sentence, which terminals it has, and its ``attributes``, each with
 ``name``, ``required``, an optional ``kind`` and its own ``about``. The
-terminal flags are still spelled by their old names, ``payload-sink``,
-``payload-source``, ``gateway-sink`` and ``gateway-source``, which
-``tcs-cfge/src/nodes.rs`` reads as ``world-in``, ``world-out``, ``moc-in``
-and ``moc-out``. Attributes that state a terminal's type, such as
+terminal flags are named for the terminals, ``world-in``, ``world-out``,
+``moc-in`` and ``moc-out``, each ``true`` where the type has it. Attributes that state a terminal's type, such as
 ``world-out-type``, are listed as any other attribute is. The description
 is checked against ``share/schema/node.schema.json`` and ``node.xsd``, and
 its path is added to the sorted list in ``the_shipped_descriptions_read``.

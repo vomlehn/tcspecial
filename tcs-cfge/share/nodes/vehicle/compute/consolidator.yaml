@@ -10,10 +10,10 @@ about: >
   and to nothing else.
 sets:
   function: consolidator
-payload-sink: true
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: true
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: inputs
     required: true

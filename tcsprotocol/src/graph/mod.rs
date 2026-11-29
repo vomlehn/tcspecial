@@ -60,7 +60,6 @@ pub mod own_xtce;
 pub mod parameters;
 pub mod rates;
 pub mod reach;
-pub mod renamed;
 pub mod reshaped;
 pub mod settings;
 pub mod simulated;
@@ -1406,8 +1405,8 @@ pub fn read_one(path: &Path) -> TcsResult<GraphFile> {
 }
 
 /// What is wrong with a configuration's text written as configurations
-/// once were, if anything: a section that is gone, nodes in the shape they
-/// had before they were grouped by type, or a word that was renamed. Each
+/// once were, if anything: a section that is gone, or nodes in the shape
+/// they had before they were grouped by type. Each
 /// is refused by its line and told what to write now, before the reader can
 /// call it something nobody has heard of; whatever reads a configuration
 /// asks this first, [`read_one`] and libtcsmoc-c's readers alike.
@@ -1426,7 +1425,7 @@ pub fn superseded(text: &str, format: ConfigFormat) -> Option<String> {
     {
         return Some(gone);
     }
-    reshaped::refused(text, format).or_else(|| renamed::refused(text, format))
+    reshaped::refused(text, format)
 }
 
 /// Holds a subdiagram's name to what a name may be: something, with no dot

@@ -2413,10 +2413,10 @@ twice is two statements of what its terminals are. What it says:
    about: One value out of a trio of sensors reading the same thing.
    sets:                      # attributes the editor fills in and does not ask
      function: vote
-   payload-sink: true         # which of the four terminals a node of this
-   payload-source: true       # type has: the device's own data in and out,
-   gateway-sink: true         # and what the ground sends in and out
-   gateway-source: true
+   world-in: true         # which of the four terminals a node of this
+   world-out: true       # type has: the device's own data in and out,
+   moc-in: true         # and what the ground sends in and out
+   moc-out: true
    attributes:                # what a node of this kind says for itself
      - name: inputs
        required: true

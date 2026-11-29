@@ -190,8 +190,7 @@ pub const CONNECTIONS: &str = "world.physical.connections";
 /// Where a problem with the world's `ambient_temp` is reported.
 pub const AMBIENT: &str = "world.ambient_temp";
 
-/// What a model with a `thermal_mass` is told: the type's old name, as
-/// `moc` is a gateway's (see `crate::graph::renamed`).
+/// What a model with a `thermal_mass` is told: the type's old name.
 pub const ZONE_IS_A_MASS: &str = "thermal_mass is now called thermal_mass: \
     write the entry as `- type thermal_mass:`, with the same settings and \
     the same terminals, heat and temperature";

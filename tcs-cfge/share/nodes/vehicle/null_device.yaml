@@ -5,4 +5,4 @@
 node: null-device
 type: null-device
 about: Takes a device's data and drops it.
-payload-sink: true
+world-in: true

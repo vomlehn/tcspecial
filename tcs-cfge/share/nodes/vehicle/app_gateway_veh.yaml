@@ -10,10 +10,10 @@ node: app_gateway_veh
 type: app_gateway_veh
 about: >
   A program of its own: it reads gateway data and writes device data.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: executable
     required: true

@@ -7,10 +7,10 @@
 node: iio
 type: iio
 about: A sensor read through the kernel's IIO buffers.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: path
     required: true

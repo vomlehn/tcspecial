@@ -9,10 +9,10 @@
 node: i2c_tmass
 type: i2c_tmass
 about: A temperature sensor on an I2C bus, fixed to a thermal mass.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: path
     required: true

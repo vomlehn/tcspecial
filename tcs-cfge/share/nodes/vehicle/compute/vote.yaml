@@ -6,10 +6,10 @@ about: >
   reading survives one of them going wrong.
 sets:
   function: vote
-payload-sink: true
-payload-source: true
-gateway-sink: true
-gateway-source: true
+world-in: true
+world-out: true
+moc-in: true
+moc-out: true
 attributes:
   - name: inputs
     required: true

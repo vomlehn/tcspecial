@@ -10,10 +10,10 @@ type: network
 about: >
   Software reached over a socket: UDP, TCP, a Unix stream or datagram, or
   raw IP.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: false
+world-in: false
+world-out: true
+moc-in: true
+moc-out: false
 attributes:
   - name: protocol
     required: true

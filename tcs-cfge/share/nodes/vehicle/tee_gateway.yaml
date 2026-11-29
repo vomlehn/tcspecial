@@ -8,9 +8,9 @@
 node: tee-gateway
 type: tee-gateway
 about: Sends what the ground sends on as gateway data and again as device data.
-gateway-sink: true
-gateway-source: true
-payload-source: true
+moc-in: true
+moc-out: true
+world-out: true
 attributes:
   - name: carries
     required: false

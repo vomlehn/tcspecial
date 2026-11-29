@@ -11,10 +11,10 @@ node: gpio_inout
 type: gpio_inout
 about: >
   Discrete lines, driven, whose state the ground is told on an interval.
-payload-sink: false
-payload-source: true
-gateway-sink: true
-gateway-source: true
+world-in: false
+world-out: true
+moc-in: true
+moc-out: true
 attributes:
   - name: path
     required: true

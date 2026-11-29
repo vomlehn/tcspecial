@@ -520,6 +520,7 @@ mod tests {
     fn udp(name: &str) -> DHConfig {
         DHConfig {
             part: None,
+            role: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Udp,

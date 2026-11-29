@@ -1827,7 +1827,7 @@ impl NodeType {
             | NodeType::Iio
             | NodeType::Rpmsg
             | NodeType::Network
-            | NodeType::DeviceFile => "Device files",
+            | NodeType::DeviceFile => "Sensors/actuators",
             NodeType::GpioIn | NodeType::GpioOut | NodeType::GpioInout => {
                 "Discrete lines"
             }
@@ -1855,7 +1855,9 @@ impl NodeType {
             // mission wrote rather than from a bus. Which pane a family
             // appears on is `is_device`, and the two must agree: see
             // `tests::a_device_is_a_device_or_a_driven_line`.
-            NodeType::AppDev | NodeType::AppAllDev => "Devices of their own",
+            NodeType::AppDev | NodeType::AppAllDev => {
+                "Sensor/actuator programs"
+            }
             NodeType::GatewayRadio => "The ground station",
             NodeType::GatewayYamcs => "A Yamcs ground station",
             NodeType::GatewayFprime => "An F´ flight computer",
@@ -3076,7 +3078,9 @@ mod tests {
         for t in NodeType::ALL {
             let by_family = matches!(
                 t.family(),
-                "Device files" | "Discrete lines" | "Devices of their own"
+                "Sensors/actuators"
+                    | "Discrete lines"
+                    | "Sensor/actuator programs"
             );
             assert_eq!(
                 t.is_device(),

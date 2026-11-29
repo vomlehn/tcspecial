@@ -806,7 +806,7 @@ is watching the window for.
 
 Requirement
     A panel says which device of the configuration it is, beside the name:
-    ``auto-send (dev id 0)``. The number is the device's node id, its
+    ``auto-send (node id 0)``. The number is the device's node id, its
     place among the names of the configuration's nodes, counted from nought,
     and nothing in the file states it -- a device stated a ``dh_id`` once and
     that was a second identity to keep consistent by hand. Both windows count

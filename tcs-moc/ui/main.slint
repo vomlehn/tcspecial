@@ -24,6 +24,10 @@ export { StartupWindow, StartupLine } from "../../tcs-verify/ui/startup.slint";
 export struct DHInfo {
     // From the configuration file
     name: string,
+    // What a device is, as the configuration's links say: "Sensor",
+    // "Actuator" or "Sensor/actuator"; empty for a node that is not a
+    // device. See tcsprotocol::graph::role.
+    role: string,
     /// Which device of the configuration this is, counted from nought in the
     /// order the file describes them.
     dev-id: int,
@@ -74,6 +78,7 @@ export struct DHInfo {
 
 component DHPanel inherits Rectangle {
     in property <string> dh-name: "DH0";
+    in property <string> dh-role: "";
     in property <int> dev-id: 0;
     in property <string> dh-config: "UDP localhost:5000";
     in property <string> dh-status: "Stopped";
@@ -114,7 +119,7 @@ component DHPanel inherits Rectangle {
         // guess about font metrics instead of the sum of these, which
         // every_panels_data_is_inside_the_window measures.
         // The name and the status, with a gap between them: the row set no
-        // spacing, so "tcp-stream (dev id 0)" ended at the pixel "Unknown"
+        // spacing, so "tcp-stream (node id 0)" ended at the pixel "Unknown"
         // began at and the two read as one string.
         header-row := HorizontalLayout {
             min-height: 20px;
@@ -125,7 +130,8 @@ component DHPanel inherits Rectangle {
             // decides it, and both windows count the same way, so a device
             // is the same number in each.
             Text {
-                text: dh-name + " (dev id " + dev-id + ")";
+                text: (dh-role == "" ? "" : dh-role + " ") + dh-name
+                    + " (node id " + dev-id + ")";
                 font-size: Fonts.window;
                 font-weight: 700;
             }
@@ -1059,7 +1065,7 @@ export component MainWindow inherits Window {
 
         // Data Handlers Section
         GroupBox {
-            title: "Data Handlers";
+            title: "Nodes";
             // The one thing that takes up the slack, or gives it up.
             vertical-stretch: 1;
 
@@ -1088,6 +1094,7 @@ export component MainWindow inherits Window {
                             row: Math.floor(i / Math.max(1, root.columns));
                             col: Math.mod(i, Math.max(1, root.columns));
                             dh-name: dh.name;
+                            dh-role: dh.role;
                             dev-id: dh.dev-id;
                             dh-config: dh.config;
                             dh-status: dh.status;

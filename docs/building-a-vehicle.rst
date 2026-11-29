@@ -105,7 +105,7 @@ and the ground hears it on 127.0.0.35:6100.
 
 .. figure:: shots/vehicle-stage-01.png
    :width: 100%
-   :alt: tcs-cfge showing one network device, seismometer, in the Devices
+   :alt: tcs-cfge showing one network device, seismometer, in the Sensors/actuators
          column, with no lines.
 
    Stage 1 in tcs-cfge: one device, nothing drawn from it.

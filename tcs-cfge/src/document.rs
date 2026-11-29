@@ -763,6 +763,40 @@ impl Document {
             .find(|n| n.name == wanted.node && n.home == wanted.in_)
     }
 
+    /// What a device is, by its type and what it is joined to: see
+    /// `tcsprotocol::graph::role`, which says it for every window.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - The node's absolute name, as for [`Document::node`].
+    ///
+    /// # Returns
+    ///
+    /// Its role, or `None` for a node that is not a device, or none of
+    /// that name.
+    pub fn role_of(
+        &self,
+        name: &str,
+    ) -> Option<tcsprotocol::graph::role::Role> {
+        let node = self.node(name)?;
+        if !tcsprotocol::graph::Node::is_device_type(&node.node_type) {
+            return None;
+        }
+        let sends = self.links.iter().any(|link| {
+            link.from == name
+                && link.origin.as_deref().is_none_or(|t| t == "world-out")
+        });
+        let driven = node
+            .attributes
+            .get("moc-in")
+            .is_some_and(|names| !names.trim().is_empty());
+        Some(tcsprotocol::graph::role::role(
+            &node.node_type,
+            sends,
+            driven,
+        ))
+    }
+
     /// Finds the node an absolute name refers to, to be changed.
     ///
     /// # Arguments

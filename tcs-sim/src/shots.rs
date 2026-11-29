@@ -262,10 +262,19 @@ impl Scene {
     ///
     /// Its panel's area.
     fn panel(&self, name: &str) -> Area {
+        use tcsprotocol::graph::role::Role;
+        // Headed with what the device is, which may be any of the three.
         let heading = format!("{name} (id {})", self.row(name));
-        let label = ElementHandle::find_by_accessible_label(&self.ui, &heading)
-            .next()
-            .unwrap_or_else(|| panic!("no heading {heading}"));
+        let label = [Role::Sensor, Role::Actuator, Role::SensorActuator]
+            .iter()
+            .find_map(|role| {
+                let said = format!("{} {heading}", role.heading());
+                let found =
+                    ElementHandle::find_by_accessible_label(&self.ui, &said)
+                        .next();
+                found
+            })
+            .unwrap_or_else(|| panic!("no heading for {heading}"));
         // The heading sits inside the panel's padding, which is 4 pixels.
         let at = label.absolute_position();
         Area {
@@ -517,11 +526,15 @@ fn screenshots() {
     // A fault: the same set, with temp_3 told to go quiet after three
     // packets, and what that looks like.
     let faulty = dir.path().join("faulty-sim.yaml");
-    let entry = "      - device: temp_3\n";
+    // Under its type, its maker and its part.
+    let entry = "              - device: temp_3\n";
     assert!(seeded.contains(entry), "temp_3 has moved in {seeded}");
     tcsos::fs::write(
         &faulty,
-        seeded.replace(entry, &format!("{entry}        silent_after: 3\n")),
+        seeded.replace(
+            entry,
+            &format!("{entry}                silent_after: 3\n"),
+        ),
     )
     .unwrap();
     let mut scene = Scene::new(&windows, &device_path, &faulty);

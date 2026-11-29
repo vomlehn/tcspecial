@@ -1439,7 +1439,7 @@ function, because a name the editor chose should look the same whichever of its
 hands chose it.
 
 Nothing the editor places itself covers a pane's own name. The three names are
-written across the top of the sheet -- "Gateway", "Vehicle", "Devices", one per
+written across the top of the sheet -- "Gateway", "Vehicle", "Sensors/actuators", one per
 pane at the same height -- and they are what a pane has to say when it is empty
 or when somebody has lost their bearings. A node somebody *drags* over one is
 their own business, the sheet being their drawing; a node the editor put there
@@ -1957,8 +1957,8 @@ The menu bar and the title
 The menu bar holds what belongs to the configuration as a whole rather than to
 anything on the canvas -- there is nothing to press on a diagram that would mean
 "the configuration", or "the groups", or "the way out". **File** holds Open
-and Close, Save, Save as, Autosave, the two kinds of group -- **Edit device
-groups** and **Edit simulated device groups** -- Print and Exit; **Edit**
+and Close, Save, Save as, Autosave, the two kinds of group -- **Edit sensor/actuator
+groups** and **Edit simulated sensor/actuator groups** -- Print and Exit; **Edit**
 holds Cut, Copy, Paste and Select all, which act on what is selected on the
 canvas but are where every program has them, then **Edit tcspecial
 parameters** and **Arrange the nodes**; **View** holds how large the sheet is
@@ -2113,7 +2113,7 @@ one press and is taken at once.
 Groups
 ------
 
-Groups are edited in a window of their own, reached from **File -> Edit device
+Groups are edited in a window of their own, reached from **File -> Edit sensor/actuator
 groups**. A group is not on the canvas and should not be: it is a set of
 devices read together, and which devices those are is written on the nodes
 rather than drawn between them. The window chooses which group, states its

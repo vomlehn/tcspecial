@@ -61,6 +61,7 @@ pub mod parameters;
 pub mod rates;
 pub mod reach;
 pub mod reshaped;
+pub mod role;
 pub mod settings;
 pub mod simulated;
 pub mod sockets;

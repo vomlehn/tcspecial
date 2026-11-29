@@ -301,6 +301,12 @@ fn device_info_from(
 ) -> DeviceInfo {
     DeviceInfo {
         name: SharedString::from(dh.name.0.clone()),
+        // What it is, which its configuration's links say: see
+        // tcsprotocol::graph::role.
+        role: SharedString::from(dh.role.map_or(
+            tcsprotocol::graph::role::Role::SensorActuator.heading(),
+            |role| role.heading(),
+        )),
         // Its place in the device configuration, which is the only number a
         // device has: nothing in the file states one, and tcs-moc counts the
         // same way.
@@ -3134,6 +3140,7 @@ mod tests {
     /// A UDP handler to localhost:5000 with twelve-byte packets.
     fn handler(name: &str) -> DHConfig {
         DHConfig {
+            role: None,
             part: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
@@ -3958,7 +3965,9 @@ mod tests {
                 .map(|label| label.to_string())
                 .collect();
 
-        for wanted in ["DH0 (id 0)", "DH1 (id 1)"] {
+        for wanted in
+            ["Sensor/actuator DH0 (id 0)", "Sensor/actuator DH1 (id 1)"]
+        {
             assert!(
                 shown.iter().any(|line| line == wanted),
                 "no panel is labelled {wanted:?}: {shown:?}"
@@ -4088,6 +4097,7 @@ mod tests {
     #[test]
     fn a_panel_shows_both_files_values() {
         let dh = DHConfig {
+            role: None,
             part: None,
             name: DHName::new("DH3"),
             endpoint: EndpointConfig::Network(NetworkConfig {

@@ -2810,7 +2810,12 @@ fn put_node(window: &NodeWindow, editor: &Editor, node: &str) {
 
     window.set_node(name.into());
     window.set_name(Qualified::parse(node).node.into());
-    window.set_node_type(node_type.into());
+    // What a device is, beside its type: "Sensor (i2c_tmass)".
+    let shown = match editor.document().role_of(node) {
+        Some(role) => format!("{} ({node_type})", role.heading()),
+        None => node_type,
+    };
+    window.set_node_type(shown.into());
     window.set_comment(comment.into());
     window.set_about(about.into());
     // Where the simulator's settings, under the node's own, go on into
@@ -5672,7 +5677,7 @@ fn put_sim_groups(window: &SimWindow, editor: &Editor, group: &str) {
         .and_then(|simulator| simulator.groups.get(group))
         .unwrap_or(&empty);
 
-    window.set_editing("Simulator device groups".into());
+    window.set_editing("Simulator sensor/actuator groups".into());
     window.set_about(
         "Settings several simulated devices share. A device names a group \
          and overrides whatever it wants for itself, so what is here is what \
@@ -6380,7 +6385,7 @@ fn panel_of(
             let said = simulator.devices.get(&node.name).unwrap_or(&empty);
             fields.push(FieldView {
                 about: Default::default(),
-                name: "simulated device".into(),
+                name: "simulated sensor/actuator".into(),
                 value: String::new().into(),
                 required: false,
                 is_heading: true,
@@ -9388,7 +9393,7 @@ fn palette_of(
 /// Puts each heading's entries in alphabetical order.
 ///
 /// Within a heading and not across the panel, because a heading is a statement
-/// about the entries under it -- "Devices", "Ends of the graph" -- and a list
+/// about the entries under it -- "Sensors/actuators", "Ends of the graph" -- and a list
 /// sorted past its headings would file a device under whichever heading its
 /// first letter landed in.
 ///
@@ -14087,7 +14092,7 @@ mod tests {
     /// Nothing the editor places itself covers a pane's own name.
     ///
     /// Each pane has a band at its top with its name in it -- "Gateway",
-    /// "Vehicle", "Devices" -- painted in that pane's own tint, and the band
+    /// "Vehicle", "Sensors/actuators" -- painted in that pane's own tint, and the band
     /// is what a pane has to say when it is empty or when somebody has lost
     /// their bearings. A node somebody *drags* there is their own business;
     /// one the editor put there would be the editor covering a name nobody
@@ -14108,7 +14113,7 @@ mod tests {
             markup.split_whitespace().collect::<Vec<&str>>().join(" ");
 
         // The three names, each at the same height inside its own band.
-        for name in ["\"Gateway\"", "\"Vehicle\"", "\"Devices\""] {
+        for name in ["\"Gateway\"", "\"Vehicle\"", "\"Sensors/actuators\""] {
             let at = markup
                 .split(&format!("text: {name};"))
                 .next()
@@ -18921,7 +18926,8 @@ mod tests {
             .unwrap()
             .upgrade()
             .expect("still open");
-        assert_eq!(device.get_node_type(), "i2c");
+        // Joined to nothing yet, so neither a sensor nor an actuator.
+        assert_eq!(device.get_node_type(), "Sensor/actuator (i2c)");
         // With the fields an i2c node is asked for, so somebody can type a
         // bus and an address into it.
         let asked: Vec<String> = (0..device.get_fields().row_count())

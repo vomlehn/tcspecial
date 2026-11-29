@@ -76,6 +76,7 @@ impl Sizes {
         let mut panel_width = probe.get_panel_width();
         for device in ui.get_device_model().iter() {
             probe.set_name(device.name.clone());
+            probe.set_role(device.role.clone());
             probe.set_id(device.dev_id);
             panel_width = panel_width.max(probe.get_panel_width());
         }
@@ -108,7 +109,7 @@ impl Sizes {
     #[cfg(test)]
     pub fn for_tests() -> Self {
         Self {
-            panel_width: 188.0,
+            panel_width: 213.0,
             panel_height: 136.0,
             chrome_width: 20.0,
             chrome_height: 70.0,
@@ -281,11 +282,11 @@ mod tests {
     fn four_panels_make_a_row_of_three_and_a_row_of_one() {
         let shape = grid_shape(&sizes(), 4);
         assert_eq!((shape.columns, shape.rows), (3, 2));
-        // Three panels across and two rows down, plus the chrome: 3 x 188 + 20
+        // Three panels across and two rows down, plus the chrome: 3 x 213 + 20
         // and 2 x 136 + 70. Written out rather than computed from the fixture,
         // so that a change to a panel's size has to be looked at here rather
         // than silently agreeing with itself.
-        assert_eq!((shape.width, shape.height), (584.0, 342.0));
+        assert_eq!((shape.width, shape.height), (659.0, 342.0));
     }
 
     /// A row is filled before another is started under it, three across.

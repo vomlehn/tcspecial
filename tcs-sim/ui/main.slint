@@ -25,6 +25,10 @@ export { LanderScene }
 export struct DeviceInfo {
     // From the tcspecial configuration file
     name: string,
+    // What it is, as the configuration's links say: "Sensor", "Actuator",
+    // or "Sensor/actuator" where it is both or cannot be told. See
+    // tcsprotocol::graph::role.
+    role: string,
     // Which device of that configuration this is, counted from nought in the
     // order the file describes them.
     dev-id: int,
@@ -72,6 +76,7 @@ export struct PanelGroup {
 
 component DevicePanel inherits Rectangle {
     in property <string> device-name: "Device 0";
+    in property <string> device-role: "Sensor/actuator";
     in property <int> dev-id: 0;
     in property <string> device-config: "TCP localhost:5000";
     in property <string> device-status: "Stopped";
@@ -181,7 +186,7 @@ component DevicePanel inherits Rectangle {
             // and tcs-moc counts the same way, so a device is the same number
             // in both windows.
             Text {
-                text: device-name + " (id " + dev-id + ")";
+                text: device-role + " " + device-name + " (id " + dev-id + ")";
                 font-size: SimFonts.window;
                 font-weight: 700;
                 vertical-alignment: top;
@@ -343,9 +348,11 @@ export component PanelProbe inherits Window {
     // in turn to find the widest panel: the heading is the widest line a
     // panel does not shorten with an ellipsis.
     in property <string> name: "";
+    in property <string> role: "Sensor/actuator";
     in property <int> id: 0;
     probe := DevicePanel {
         device-name: root.name;
+        device-role: root.role;
         dev-id: root.id;
     }
     // A line of the window's type, with a descender and an underscore in
@@ -371,7 +378,7 @@ export component LanderProbe inherits Window {
 
 export component MainWindow inherits Window {
     default-font-size: SimFonts.window;
-    title: "TCS Device Simulator";
+    title: "TCS Sensor/Actuator Simulator";
     background: Colors.window;
 
     // One row of panels and the chrome, which is the least the window is ever
@@ -561,6 +568,7 @@ export component MainWindow inherits Window {
                                     min-height: panel-height;
 
                                     device-name: p.name;
+                                    device-role: p.role;
                                     dev-id: p.dev-id;
                                     device-config: p.config;
                                     device-status: p.status;

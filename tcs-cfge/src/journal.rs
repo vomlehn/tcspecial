@@ -888,11 +888,13 @@ impl Edit {
             }
             Edit::SetGroupAttribute {
                 group, attribute, ..
-            } => format!("set {attribute} of every device in \"{group}\""),
+            } => format!(
+                "set {attribute} of every sensor/actuator in \"{group}\""
+            ),
             Edit::RestoreGroupAttribute {
                 group, attribute, ..
             } => {
-                format!("put back {attribute} on every device in \"{group}\"")
+                format!("put back {attribute} on every sensor/actuator in \"{group}\"")
             }
             Edit::SetNodeComment { node, now, .. } => match now {
                 Some(_) => format!("comment on \"{node}\""),

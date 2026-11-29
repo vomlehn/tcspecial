@@ -753,6 +753,13 @@ pub fn panels(
             };
             DHInfo {
                 name: SharedString::from(link.source.clone()),
+                // A device as its links make it: see
+                // tcsprotocol::graph::role. Nothing for any other node.
+                role: SharedString::from(
+                    graph
+                        .role_of(&link.source)
+                        .map_or("", |role| role.heading()),
+                ),
                 // The node's node id, which is what its port is counted on.
                 dev_id: i32::try_from(link.id).unwrap_or(i32::MAX),
                 config: SharedString::from(format!("{via}, at {at}")),

@@ -1223,7 +1223,7 @@ component Surface inherits Rectangle {
                     y: lists.physical-tall;
                     width: 100%;
                     height: lists.device-tall - 4px;
-                    heading: "Device node types";
+                    heading: "Sensor/actuator types";
                     ground: root.device-ground;
                     palette: root.device-palette;
                     place-node(name, t, sets) => {
@@ -2521,7 +2521,7 @@ export component MainWindow inherits Window {
             // written on the nodes rather than drawn between them.
             MenuItem {
                 enabled: root.working;
-                title: "Edit device groups";
+                title: "Edit sensor/actuator groups";
                 activated => { root.edit-groups(); }
             }
             // The simulator's groups, where this session was given its file.
@@ -2536,7 +2536,7 @@ export component MainWindow inherits Window {
             // their own would be a second place to look for what one node
             // says about itself.
             MenuItem {
-                title: "Edit simulated device groups";
+                title: "Edit simulated sensor/actuator groups";
                 enabled: root.has-simulator && root.working;
                 activated => { root.edit-simulator-groups(); }
             }
@@ -2913,9 +2913,10 @@ export component GroupWindow inherits Window {
         }
         Text {
             text: root.members.length == 0
-                ? "no devices are in this group, so it reads nothing"
-                : root.members.length + " device"
-                    + (root.members.length == 1 ? "" : "s")
+                ? "no sensors/actuators are in this group, so it reads nothing"
+                : root.members.length
+                    + (root.members.length == 1 ? " sensor/actuator"
+                                                : " sensors/actuators")
                     + ": " + root.members-text;
             font-size: Type.small;
             color: root.members.length == 0 ? #c0392b : #6b7280;
@@ -2951,8 +2952,8 @@ export component GroupWindow inherits Window {
             edited => { root.interval-set(self.text); }
         }
         Text {
-            text: "How often the devices of this group are read. It belongs "
-                + "to the group and not to its members: a device stating one "
+            text: "How often the sensors/actuators of this group are read. It "
+                + "belongs to the group and not to its members: one stating one "
                 + "of its own is refused.";
             font-size: Type.small;
             font-italic: true;
@@ -2961,7 +2962,7 @@ export component GroupWindow inherits Window {
         }
 
         if root.fields.length > 0: Text {
-            text: "every device in this group";
+            text: "every sensor/actuator in this group";
             font-size: Type.strong;
             font-weight: Type.bold;
         }
@@ -3093,7 +3094,7 @@ export component ParametersWindow inherits Window {
         Text {
             text: "Two addresses, because there are two command links: a "
                 + "command about the spacecraft -- ping it, arm it, restart "
-                + "it -- is taken at tcs_cmd.recv, and one about a device at "
+                + "it -- is taken at tcs_cmd.recv, and one about a sensor/actuator at "
                 + "device_command.dest_base, so "
                 + "what the ground needs in a hurry is never queued behind "
                 + "what it asked for at leisure.";

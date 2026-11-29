@@ -1198,6 +1198,7 @@ mod tests {
     fn a_panel(row: usize, name: &str) -> DHInfo {
         DHInfo {
             name: SharedString::from(name),
+            role: SharedString::new(),
             dev_id: i32::try_from(row).unwrap_or(i32::MAX),
             config: SharedString::from(format!(
                 "to gateway, at 127.0.0.1:{}",
@@ -1357,7 +1358,7 @@ mod tests {
             for i in 0..panels {
                 // As the panel writes it: the handler's name and its number,
                 // which is its place in the configuration.
-                let name = format!("DH{i} (dev id {i})");
+                let name = format!("DH{i} (node id {i})");
                 let handle =
                     ElementHandle::find_by_accessible_label(&ui, &name)
                         .next()

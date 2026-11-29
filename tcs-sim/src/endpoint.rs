@@ -391,6 +391,7 @@ mod tests {
     #[test]
     fn a_device_handler_simulates_against_its_path() {
         let dh = DHConfig {
+            role: None,
             part: None,
             name: DHName::new("DH7"),
             endpoint: EndpointConfig::DeviceFile(DeviceFileConfig {
@@ -423,6 +424,7 @@ mod tests {
     #[test]
     fn a_sim_address_is_simulated_over_udp_where_the_node_says() {
         let on = |endpoint: EndpointConfig| DHConfig {
+            role: None,
             part: None,
             name: DHName::new("DH7"),
             endpoint,
@@ -495,6 +497,7 @@ mod tests {
     #[test]
     fn a_triggered_device_the_simulator_cannot_hear_is_refused() {
         let triggered = |name: &str, endpoint: EndpointConfig| DHConfig {
+            role: None,
             part: None,
             name: DHName::new(name),
             endpoint,
@@ -555,6 +558,7 @@ mod tests {
     #[test]
     fn a_triggered_device_reaches_the_simulator_as_triggered() {
         let dh = DHConfig {
+            role: None,
             part: None,
             name: DHName::new("DH14"),
             endpoint: EndpointConfig::Network(NetworkConfig {
@@ -601,6 +605,7 @@ mod tests {
             (NetworkProtocol::UnixDgram, DeviceProtocol::UnixDgram),
         ] {
             let dh = DHConfig {
+                role: None,
                 part: None,
                 name: DHName::new("DH8"),
                 endpoint: EndpointConfig::Network(NetworkConfig {
@@ -633,6 +638,7 @@ mod tests {
     #[test]
     fn a_serial_line_becomes_a_device_at_the_configured_path() {
         let dh = DHConfig {
+            role: None,
             part: None,
             name: DHName::new("DH9"),
             endpoint: EndpointConfig::Serial(SerialConfig {
@@ -675,6 +681,7 @@ mod tests {
     #[test]
     fn an_i2c_device_becomes_a_device_on_its_bus_at_its_address() {
         let dh = DHConfig {
+            role: None,
             part: None,
             name: DHName::new("DH10"),
             endpoint: EndpointConfig::I2c(I2cConfig {
@@ -714,6 +721,7 @@ mod tests {
     #[test]
     fn a_spi_peripheral_becomes_a_device_at_the_configured_path() {
         let dh = DHConfig {
+            role: None,
             part: None,
             name: DHName::new("DH11"),
             endpoint: EndpointConfig::Spi(SpiConfig {

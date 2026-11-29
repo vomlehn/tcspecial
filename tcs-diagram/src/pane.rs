@@ -489,13 +489,13 @@ impl Pane {
     ///
     /// # Returns
     ///
-    /// The pane's name: `Gateway`, `Vehicle`, `Devices` or `Physical`.
+    /// The pane's name: `Gateway`, `Vehicle`, `Sensors/actuators` or `Physical`.
     pub fn label(self) -> &'static str {
         match self {
             Pane::Physical => "Physical",
             Pane::Gateway => "Gateway",
             Pane::Vehicle => "Vehicle",
-            Pane::Devices => "Devices",
+            Pane::Devices => "Sensors/actuators",
         }
     }
 }

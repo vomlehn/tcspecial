@@ -149,10 +149,10 @@ side, the selection column on the left and the sheet on the right.
          them the bar: the Undo and Redo arrows, greyed, the Save button,
          Arrange, 2 concerns, 0 edits can be undone and saved (2). Down the
          left the selection column, its lists headed Physical node types,
-         Device node types, Vehicle node types and Gateway node types (3).
+         Sensor/actuator types, Vehicle node types and Gateway node types (3).
          The rest is the sheet, divided into the Physical pane, with the
          simulator's components such as battery and sun as hexagons (4);
-         the Devices pane, with shunt, monitor and science as
+         the Sensors/actuators pane, with shunt, monitor and science as
          parallelograms (5); the Vehicle pane, with battery_amps, bus_volts,
          charge and shedding as rounded rectangles (6); and the Gateway
          pane, with the gateway node as a plain rectangle (7). A divider
@@ -169,7 +169,7 @@ The sheet and its panes
 The sheet is divided into working panes, each with its name in light grey
 italic at its top: ``Devices``, ``Vehicle`` and ``Gateway``, left to right.
 What the vehicle carries -- devices, driven lines, programs it runs as
-devices -- goes in the Devices pane; the vehicle's own graph --
+devices -- goes in the Sensors/actuators pane; the vehicle's own graph --
 computations, logs, tees, apps and subdiagram boxes -- in the Vehicle pane;
 the link to the ground in the Gateway pane. A node stays in its own pane: a
 drag that would carry it across a divider stops at the divider. A
@@ -177,7 +177,7 @@ configuration read from a file that draws a node in the wrong pane, or off
 the grid, or on top of another, is shown with the node moved into place;
 that is not an edit, and nothing is written until the node is moved by hand.
 
-Left of the Devices pane is a fourth, labelled ``Physical``, which holds the
+Left of the Sensors/actuators pane is a fourth, labelled ``Physical``, which holds the
 simulator file's physical model: see `The simulator file`_. It is drawn
 whether or not a simulator file was given.
 
@@ -234,8 +234,8 @@ The menus
 
 **File**
     **Open...** (Ctrl+O) and **Close** (Ctrl+W), **Save**, **Save as...**,
-    **Autosave** (a check box), **Edit device groups**, **Edit simulated
-    device groups** (greyed when no simulator file was given), **Print...**,
+    **Autosave** (a check box), **Edit sensor/actuator groups**, **Edit simulated
+    sensor/actuator groups** (greyed when no simulator file was given), **Print...**,
     and **Exit**. See `Opening and closing`_.
 
 **Edit**
@@ -620,7 +620,7 @@ tcs-sim ignores; see the `tcs-sim manual <tcs-sim.html>`__.
 Groups and tcspecial parameters
 ===============================
 
-**File -> Edit device groups** opens a window for the configuration's
+**File -> Edit sensor/actuator groups** opens a window for the configuration's
 device groups: choose a group, or make one with **New**, and set its name,
 its interval, and which devices are in it. Below those are the attributes
 every device of the group declares; a value typed there is written to every
@@ -796,7 +796,7 @@ The setting is kept as ``<autosave>`` in ``$HOME/.tcs-cfge/preferences.xml``,
 .. figure:: shots/tcs-cfge-file-menu.png
    :alt: The File menu open: Open... with Ctrl+O and Close with Ctrl+W,
          then Save, Save as..., Autosave with a tick beside it, then Edit
-         device groups and Edit simulated device groups, then Print...,
+         sensor/actuator groups and Edit simulated sensor/actuator groups, then Print...,
          then Exit.
 
    The File menu, with Autosave on.

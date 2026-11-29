@@ -1597,6 +1597,11 @@ pub struct DHConfig {
     /// to: the two files say what one device is, and must agree.
     #[serde(skip)]
     pub part: Option<crate::graph::PartOf>,
+    /// Whether the device is a sensor, an actuator or both, as windows
+    /// call it: see [`crate::graph::role`]. Not sent or stored; `None`
+    /// where the handler was not made from a graph.
+    #[serde(skip)]
+    pub role: Option<crate::graph::role::Role>,
 }
 
 /// What the rules for `kind` make of these terms.

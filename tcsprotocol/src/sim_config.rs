@@ -3472,6 +3472,7 @@ mod tests {
     fn handler(name: &str, packet_size: usize) -> DHConfig {
         DHConfig {
             part: None,
+            role: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Udp,
@@ -4863,6 +4864,7 @@ simulated_devices:
     fn the_faults_reach_the_device_through_its_group() {
         let stream = |name: &str| DHConfig {
             part: None,
+            role: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Tcp,
@@ -4937,6 +4939,7 @@ simulated_devices:
     fn a_triggered_device_has_no_timing_here_at_all() {
         let triggered = |name: &str| DHConfig {
             part: None,
+            role: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Tcp,
@@ -5032,6 +5035,7 @@ simulated_devices:
     fn a_triggered_device_takes_no_interval_here() {
         let triggered = |name: &str| DHConfig {
             part: None,
+            role: None,
             name: DHName::new(name),
             // A stream, which is a kind the simulator can simulate a triggered
             // device on: see `simulable`.
@@ -5098,6 +5102,7 @@ simulated_devices:
     fn a_device_nothing_can_simulate_is_refused() {
         let device = DHConfig {
             part: None,
+            role: None,
             name: DHName::new("DH0"),
             endpoint: EndpointConfig::DeviceFile(DeviceFileConfig {
                 path: "/dev/urandom".to_string(),
@@ -5374,6 +5379,7 @@ simulated_devices:
     #[test]
     fn a_raw_device_is_not_simulated() {
         let dh = DHConfig {
+            role: None,
             endpoint: EndpointConfig::Network(crate::NetworkConfig {
                 protocol: NetworkProtocol::Raw(
                     crate::IpProtocol::of(253).expect("a number"),
@@ -5400,6 +5406,7 @@ simulated_devices:
     fn a_register_mapped_device_is_simulated_as_its_part() {
         use crate::graph::PartOf;
         let monitor = |part: &str| DHConfig {
+            role: None,
             part: Some(PartOf {
                 manufacturer: "ti".to_string(),
                 part: part.to_string(),
@@ -5492,6 +5499,7 @@ simulated_devices:
 
         let why = file("unk-1", &(connects.clone() + &shunt))
             .resolve(&[DHConfig {
+                role: None,
                 part: Some(PartOf {
                     manufacturer: "ti".to_string(),
                     part: "unk-1".to_string(),

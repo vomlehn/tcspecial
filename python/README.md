@@ -95,3 +95,13 @@ python3 -m unittest discover -s python/tests -t python
 ```
 
 The ping example, `examples/ping`, is the ground station built on them.
+
+## See also
+
+- [TCSpecial](https://vomlehn.github.io/tcspecial/): the project these
+  packages are part of.
+- [tcsprotocol](https://vomlehn.github.io/tcspecial/tcsprotocol/): the Rust
+  crate `tcsprotocol` here spells again in Python -- the beacon, the ping and
+  how a configuration is read.
+- [tcsmoc](https://vomlehn.github.io/tcspecial/tcsmoc/): the Rust crate
+  `tcsmoc` here spells again, what a ground station is built on.

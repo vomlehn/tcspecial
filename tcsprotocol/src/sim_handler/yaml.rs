@@ -1385,6 +1385,13 @@ fn entry_of<'de, A: MapAccess<'de>>(
             .unwrap_or_else(|| format!("a {}", entry.what()));
         once(&mut seen, &key, &who)?;
         let what = format!("the {key} of {who}");
+        // A chip's connects may be a mapping, a terminal for each thing it
+        // measures: see `crate::sim_config::measured_text`.
+        if key == "connects" {
+            let value = map.next_value_seed(Connects { what: &what })?;
+            settings.push((key, Scalar::of(value)));
+            continue;
+        }
         let value = map.next_value_seed(Value { what: &what })?;
         settings.push((key, Scalar::of(value.unwrap_or_default())));
     }
@@ -1393,6 +1400,82 @@ fn entry_of<'de, A: MapAccess<'de>>(
         .filter(|n| !n.is_empty())
         .ok_or_else(|| refuse::<A::Error>(unnamed(entry, kind, false)))?;
     Ok((name, settings))
+}
+
+/// A `connects`: a terminal, terminals separated by commas, or a mapping
+/// of a terminal for each thing a chip measures.
+struct Connects<'a> {
+    /// What it is, for the messages.
+    what: &'a str,
+}
+
+impl<'de> DeserializeSeed<'de> for Connects<'_> {
+    type Value = String;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<String, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for Connects<'_> {
+    type Value = String;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "{}: a terminal, such as zone.temperature, or a mapping of a \
+             terminal for each measurement",
+            self.what
+        )
+    }
+
+    fn visit_str<E: de::Error>(self, v: &str) -> Result<String, E> {
+        Ok(v.to_string())
+    }
+
+    /// A number or a boolean, kept as written, so that what reads the
+    /// terminal can say why it is not one.
+    fn visit_u64<E: de::Error>(self, v: u64) -> Result<String, E> {
+        Ok(v.to_string())
+    }
+
+    fn visit_i64<E: de::Error>(self, v: i64) -> Result<String, E> {
+        Ok(v.to_string())
+    }
+
+    fn visit_f64<E: de::Error>(self, v: f64) -> Result<String, E> {
+        Ok(v.to_string())
+    }
+
+    fn visit_bool<E: de::Error>(self, v: bool) -> Result<String, E> {
+        Ok(v.to_string())
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<String, E> {
+        Ok(String::new())
+    }
+
+    fn visit_none<E: de::Error>(self) -> Result<String, E> {
+        Ok(String::new())
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<String, A::Error> {
+        let mut pairs = Vec::new();
+        while let Some(measured) = map.next_key::<String>()? {
+            let what = format!("{}'s {measured}", self.what);
+            let terminal = map
+                .next_value_seed(Value { what: &what })?
+                .unwrap_or_default();
+            pairs.push((measured, terminal));
+        }
+        crate::sim_config::measured_text(&pairs).map_err(refuse)
+    }
 }
 
 /// `simulated_payload_groups`: a sequence of groups.

@@ -77,7 +77,17 @@
       <xs:element name="ignore_trigger_percent" type="xs:string"/>
       <!-- What a payload is joined to: the terminal of the physical model
            it reports or drives, and where on it a sensor sits. -->
-      <xs:element name="connects" type="xs:string"/>
+      <!-- A chip simulated as its part instead holds an element for each
+           thing it measures, its text the terminal:
+           <bus_voltage>battery.voltage</bus_voltage>. -->
+      <xs:element name="connects">
+        <xs:complexType mixed="true">
+          <xs:sequence>
+            <xs:any processContents="skip" minOccurs="0"
+                    maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
       <xs:element name="offset" type="xs:string"/>
       <!-- What a sensor gets wrong. -->
       <xs:element name="noise" type="xs:string"/>
@@ -85,6 +95,8 @@
       <xs:element name="drift" type="xs:string"/>
       <xs:element name="drift_time" type="xs:string"/>
       <xs:element name="lag" type="xs:string"/>
+      <!-- A simulated current monitor's shunt: `2 mohm`. -->
+      <xs:element name="shunt" type="xs:string"/>
     </xs:choice>
   </xs:group>
 

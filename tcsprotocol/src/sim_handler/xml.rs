@@ -753,7 +753,10 @@ fn settings_in(
     element: &Element,
     who: &str,
 ) -> Step<Vec<(String, Element, Scalar)>> {
-    let said = match r.content(element)? {
+    // A chip's connects may be a mapping, a terminal for each thing it
+    // measures: see `crate::sim_config::measured_text`.
+    let connects = ("connects", crate::sim_config::measured_text as _);
+    let said = match r.content_mapping(element, Some(connects))? {
         Content::Text(text) if text.is_empty() => Vec::new(),
         Content::Text(text) => {
             return Err(element.fail(format!(

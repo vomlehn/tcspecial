@@ -239,6 +239,7 @@ pub fn payload_config_attached(
 
     Ok(PayloadConfig {
         attachment,
+        chip: sim.chip.clone(),
         thermostats: Vec::new(),
         bus_address,
         can_id,
@@ -371,6 +372,7 @@ mod tests {
     ) -> ResolvedSim {
         ResolvedSim {
             attached: None,
+            chip: None,
             packet_interval: Duration::from_millis(u64::from(
                 packet_interval_ms,
             )),

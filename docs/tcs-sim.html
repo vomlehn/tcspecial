@@ -908,7 +908,8 @@ started, with a full tank. A
 joystick gives out what tcs-sim's window sets it to, each axis held within
 minus one and one.</p>
 <p>A simulated payload is joined to one terminal by a setting of its own, which
-like every other setting may be stated on a group instead:</p>
+like every other setting may be stated on a group instead -- or, for a
+chip, to one for each thing it measures, as below:</p>
 <pre class="code text literal-block">
 connects               the terminal it is joined to: zone.temperature,
                        heater_1.on. Joined to an output, it reports it;
@@ -961,6 +962,75 @@ the two.</p>
 <p>A simulated heater has to be a payload the simulator can be driven through:
 a socket, or a set of discrete lines, which tcs-sim watches as the vehicle
 drives them.</p>
+<p><strong>A chip, simulated as its part.</strong> An <tt class="docutils literal">i2c</tt> payload whose node reads
+registers -- it gives <tt class="docutils literal">reads</tt>, as &quot;Reading a chip register by register&quot;
+in the tcspecial manual says -- is simulated as the part it is under, and
+answers as that part does, register by register, through the kernel's
+<tt class="docutils literal"><span class="pre">i2c-stub</span></tt>. tcs-sim has a model of one part so far, TI's INA226; a
+register-mapped payload under any other is refused, told which parts it
+can simulate. A chip measures more than one thing, so its <tt class="docutils literal">connects</tt>
+names a terminal for each, as a mapping, and it gives the board's
+settings the part needs:</p>
+<pre class="code text literal-block">
+connects               a terminal for each thing the part measures:
+                       an INA226's { bus_voltage: battery.voltage,
+                       current: camera.current }, in volts and amperes
+shunt                  an INA226's shunt resistance: &quot;2 mohm&quot; or
+                       &quot;0.002 ohm&quot;. Required of an INA226, and refused
+                       of every other payload
+</pre>
+<p>To simulate an INA226 watching a camera's supply:</p>
+<ol class="arabic">
+<li><p class="first">Load the stub with a chip at the INA226's address, which needs root,
+and note the bus it prints:</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span>./bin/mki2c<span class="whitespace"> </span>0x40
+</pre>
+</li>
+<li><p class="first">In the configuration, put the payload under <tt class="docutils literal">manufacturer ti</tt> and
+<tt class="docutils literal">part ina226</tt>, at that address, with its <tt class="docutils literal">setup</tt> and <tt class="docutils literal">reads</tt>.</p>
+</li>
+<li><p class="first">In the simulator file, put its entry under the same maker and part,
+and join it to the physical model:</p>
+<pre class="code yaml literal-block">
+<span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
+  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer ti</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part ina226</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+                </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
+                </span><span class="name tag">packet_interval</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">100 ms</span><span class="whitespace">
+                </span><span class="name tag">connects</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="name tag">bus_voltage</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">battery.voltage</span><span class="whitespace">
+                  </span><span class="name tag">current</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">camera.current</span><span class="whitespace">
+                </span><span class="name tag">shunt</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2</span><span class="name variable"> </span><span class="literal string">mohm&quot;</span>
+</pre>
+<p>In XML, <tt class="docutils literal">connects</tt> holds an element for each measurement:
+<tt class="docutils literal"><span class="pre">&lt;connects&gt;&lt;bus_voltage&gt;battery.voltage&lt;/bus_voltage&gt;...&lt;/connects&gt;</span></tt>.</p>
+</li>
+<li><p class="first">Check the two files together:</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span>tcs-verify<span class="whitespace"> </span>eps.ytcs<span class="whitespace"> </span>eps-sim.yaml
+</pre>
+<p>A measurement the part does not make, one left unjoined, a terminal in
+another unit, or a missing <tt class="docutils literal">shunt</tt> is named. Nothing printed means
+they are right.</p>
+</li>
+<li><p class="first">Run tcs-sim. Every packet interval it reads back the registers the
+vehicle may write -- configuration, calibration, mask/enable and alert
+limit -- and applies any that changed, works the chip's results out of
+the terminals by the datasheet's arithmetic, and writes every register
+into the stub, putting back any read-only one the vehicle wrote. A
+write is late by at most one packet interval. The chip starts as the
+part powers on, its calibration nought, so it reads no current until
+the vehicle's <tt class="docutils literal">setup</tt> writes one. Its panel counts each write it saw
+as a packet received.</p>
+</li>
+</ol>
+<p>What the stub cannot show is said when the chip starts: it records no
+reads, so the INA226's conversion-ready flag stays set from one conversion
+to the next rather than clearing when read, and a triggered mode converts
+once when it is chosen. The alert pin is not modelled.</p>
 <p>A simulator file with a model, and its payloads joined to it:</p>
 <pre class="code yaml literal-block">
 <span class="name tag">world</span><span class="punctuation">:</span><span class="whitespace">

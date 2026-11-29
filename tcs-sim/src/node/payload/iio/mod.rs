@@ -157,6 +157,7 @@ mod tests {
     fn sensor_at(path: &str) -> PayloadConfig {
         PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "sensor".to_string(),
             protocol: PayloadProtocol::Iio,

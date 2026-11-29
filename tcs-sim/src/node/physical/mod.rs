@@ -100,6 +100,12 @@ pub enum Attachment {
         world: Arc<World>,
         places: Vec<Place>,
     },
+    /// It is a chip measuring each of these outputs, by the name its part
+    /// gives the measurement: see `crate::node::chip`.
+    Measures {
+        world: Arc<World>,
+        places: Vec<(String, Place)>,
+    },
 }
 
 /// Whether a driven part is enabled in its payload's panel, and what the
@@ -195,7 +201,8 @@ impl Attachment {
             | Attachment::Signals { world, .. }
             | Attachment::Drives { world, .. }
             | Attachment::Streams { world, .. }
-            | Attachment::Pulls { world, .. } => world,
+            | Attachment::Pulls { world, .. }
+            | Attachment::Measures { world, .. } => world,
         }
     }
 
@@ -380,6 +387,36 @@ impl Attachment {
         matches!(self, Attachment::Drives { .. })
     }
 
+    /// What a chip's measurements are now, each in its terminal's unit,
+    /// written into `into`: made the first time, its names filled in, and
+    /// only its values written after.
+    ///
+    /// # Arguments
+    ///
+    /// * `into` - Where each measurement's name and value go.
+    ///
+    /// # Returns
+    ///
+    /// The simulated time they are at, in seconds; `None`, and `into` left
+    /// as it was, for an attachment that is not a chip's.
+    pub fn measured(&self, into: &mut Vec<(String, f64)>) -> Option<f64> {
+        let Attachment::Measures { world, places } = self else {
+            return None;
+        };
+        let now = Instant::now();
+        // The names are written the first time, before the chip's loop
+        // starts asking, and only the values after: so a step allocates
+        // nothing.
+        if into.len() != places.len() {
+            *into =
+                places.iter().map(|(name, _)| (name.clone(), 0.0)).collect();
+        }
+        for ((_, value), (_, place)) in into.iter_mut().zip(places) {
+            *value = world.read(*place, now);
+        }
+        Some(world.seconds(now))
+    }
+
     /// What a pulling payload's lines are to be now: each high where its
     /// decision is on. Written into `levels`, which its caller made once,
     /// so that asking allocates nothing.
@@ -446,7 +483,9 @@ impl Attachment {
                 }
                 Some(out)
             }
-            Attachment::Drives { .. } | Attachment::Pulls { .. } => None,
+            Attachment::Drives { .. }
+            | Attachment::Pulls { .. }
+            | Attachment::Measures { .. } => None,
         }
     }
 
@@ -1172,6 +1211,7 @@ connections:
     ) -> PayloadConfig {
         PayloadConfig {
             attachment: Some(attachment),
+            chip: None,
             thermostats: Vec::new(),
             name: name.to_string(),
             protocol: PayloadProtocol::Udp,

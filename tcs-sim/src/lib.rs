@@ -659,6 +659,13 @@ fn joined_to_the_world(
                 world: world.clone(),
                 places: at.iter().map(place).collect::<Result<_, _>>()?,
             },
+            Some(Attached::Measures { at }) => Attachment::Measures {
+                world: world.clone(),
+                places: at
+                    .iter()
+                    .map(|(name, at, _)| Ok((name.clone(), place(at)?)))
+                    .collect::<Result<_, String>>()?,
+            },
             Some(Attached::Signals { at }) => Attachment::Signals {
                 world: world.clone(),
                 place: place(at)?,
@@ -3170,6 +3177,7 @@ mod tests {
     ) -> ResolvedSim {
         ResolvedSim {
             attached: None,
+            chip: None,
             packet_interval: Duration::from_millis(u64::from(
                 packet_interval_ms,
             )),
@@ -3547,7 +3555,8 @@ mod tests {
                 }
                 Attachment::Signals { .. }
                 | Attachment::Streams { .. }
-                | Attachment::Pulls { .. } => {}
+                | Attachment::Pulls { .. }
+                | Attachment::Measures { .. } => {}
             }
         }
         let (world, zone) = zone.expect("a sensor of the zone");

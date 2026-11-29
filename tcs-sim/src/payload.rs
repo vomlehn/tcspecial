@@ -113,6 +113,9 @@ pub struct PayloadConfig {
     /// a random number generator, which is what this simulator did for
     /// everything before there was a world to read.
     pub attachment: Option<crate::node::physical::Attachment>,
+    /// What it is as a chip, for a register-mapped payload simulated as
+    /// its part: see `crate::node::chip`. None for every other payload.
+    pub chip: Option<tcsprotocol::sim_config::ChipSim>,
     /// The thermostats this sensor reports to, where the simulator stands
     /// in for the vehicle's: every reading it sends goes to each as it
     /// leaves. None for every other payload, and for every payload of a run
@@ -1033,6 +1036,7 @@ mod tests {
     fn with(faults: Faults) -> PayloadConfig {
         PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
             protocol: PayloadProtocol::Udp,
@@ -1453,6 +1457,7 @@ mod tests {
     fn test_payload_config() {
         let config = PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
             protocol: PayloadProtocol::Udp,

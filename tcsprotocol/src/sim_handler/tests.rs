@@ -459,3 +459,37 @@ fn a_section_there_is_none_of_is_refused_by_name() {
         assert!(e.contains("line"), "{text}: {e}");
     }
 }
+
+/// A chip's connects, written as a mapping of a terminal for each thing it
+/// measures, reads the same from either language: one text, in the order
+/// written; and one naming a measurement twice is refused.
+#[test]
+fn a_chips_connects_reads_the_same_in_both_languages() {
+    use crate::format::ConfigFormat;
+    let yaml = "simulated_payloads:\n  - type i2c:\n      - manufacturer ti:\n\
+                \x20         - part ina226:\n              - payload: eps\n\
+                \x20               connects: { current: load.current, \
+                bus_voltage: battery.voltage }\n";
+    let xml = "<simulator><simulated_payloads><type name=\"i2c\">\
+               <manufacturer name=\"ti\"><part name=\"ina226\">\
+               <payload name=\"eps\"><connects><current>load.current</current>\
+               <bus_voltage>battery.voltage</bus_voltage></connects></payload>\
+               </part></manufacturer></type></simulated_payloads></simulator>";
+    for (format, text) in [(ConfigFormat::Yaml, yaml), (ConfigFormat::Xml, xml)]
+    {
+        let file = crate::sim_handler::parse(format, text).expect("it reads");
+        assert_eq!(
+            file.simulated_payloads[0].settings.connects.as_deref(),
+            Some("current=load.current, bus_voltage=battery.voltage"),
+            "{format:?}"
+        );
+    }
+    let twice = yaml.replace(
+        "current: load.current",
+        "current: load.current, current: a.b",
+    );
+    let why = crate::sim_handler::parse(ConfigFormat::Yaml, &twice)
+        .map(|_| ())
+        .expect_err("twice");
+    assert!(why.to_string().contains("current"), "{why}");
+}

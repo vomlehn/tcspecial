@@ -330,6 +330,182 @@ impl Watched {
     }
 }
 
+/// Writes one register into the stub's bank, by the transfer tcspecial
+/// will read it with: a byte, a word, or a block of three or more. The stub
+/// keeps a word and a byte at one register apart, so the transfer is the
+/// part's register size and nothing else.
+///
+/// # Arguments
+///
+/// * `bus`      - The bus, addressed to the chip.
+/// * `register` - The register.
+/// * `value`    - Its bytes, in the order the chip sends them.
+///
+/// # Errors
+///
+/// The system's error if the transfer fails.
+fn put_register(bus: &File, register: u8, value: &[u8]) -> std::io::Result<()> {
+    match value {
+        [byte] => tcsos::linux::i2c::write_byte(bus, register, *byte),
+        [first, second] => {
+            tcsos::linux::i2c::write_word(bus, register, [*first, *second])
+        }
+        block => {
+            tcsos::linux::i2c::write_block(bus, register, block).map(|_| ())
+        }
+    }
+}
+
+/// Reads one register back from the stub's bank, by the transfer its size
+/// needs: see [`put_register`].
+///
+/// # Arguments
+///
+/// * `bus`      - The bus, addressed to the chip.
+/// * `register` - The register.
+/// * `into`     - Where its bytes go, as many as it is.
+///
+/// # Errors
+///
+/// The system's error if the transfer fails.
+fn get_register(
+    bus: &File,
+    register: u8,
+    into: &mut [u8],
+) -> std::io::Result<()> {
+    match into.len() {
+        1 => into[0] = tcsos::linux::i2c::read_byte(bus, register)?,
+        2 => {
+            into.copy_from_slice(&tcsos::linux::i2c::read_word(bus, register)?)
+        }
+        _ => {
+            tcsos::linux::i2c::read_block(bus, register, into)?;
+        }
+    }
+    Ok(())
+}
+
+/// Simulates a register-mapped payload as its part, through the stub.
+///
+/// At each step, a packet interval apart: what the vehicle wrote to the
+/// writable registers since the last is read back and applied to the
+/// model, the model is brought up to the moment from the terminals it
+/// measures, and every register is written into the bank -- which puts back
+/// any read-only one the vehicle wrote, as the part would never have let it
+/// change. So a write is late by at most one step. The stub records no
+/// reads and no writes, only what its registers hold, so what depends on
+/// either -- a flag that clears when read, a write of a value already
+/// there -- cannot be seen, and is said when the chip starts.
+///
+/// # Arguments
+///
+/// * `config`  - The payload's configuration.
+/// * `bus`     - The bus, addressed to the chip.
+/// * `sim`     - What it is as a chip.
+/// * `running` - Cleared to stop it.
+/// * `stats`   - Where it counts the writes it sees and the steps it makes.
+fn run_chip(
+    config: &PayloadConfig,
+    bus: &File,
+    sim: &tcsprotocol::sim_config::ChipSim,
+    running: &AtomicBool,
+    stats: &tcsos::sync::Mutex<PayloadStats>,
+) {
+    let Some(mut chip) = crate::node::chip::Chip::of(sim) else {
+        could_not_simulate(
+            config,
+            format!(
+                "tcs-sim has no model of the {} {}",
+                sim.part.manufacturer, sim.part.part
+            ),
+        );
+        return;
+    };
+    let Some(attachment) = config.attachment.as_ref() else {
+        could_not_simulate(config, "it measures nothing".to_string());
+        return;
+    };
+    eprintln!(
+        "{}: simulated as the {} {} through the i2c-stub, which records no \
+         reads: its conversion-ready flag stays set from one conversion to \
+         the next, and a triggered mode converts once when it is chosen",
+        config.name, sim.part.manufacturer, sim.part.part
+    );
+    let registers = chip.registers();
+    // What this end last put in each register, which a change the vehicle
+    // made is told from; and the measurements, written into each step.
+    let mut held: Vec<Vec<u8>> = registers
+        .iter()
+        .map(|r| vec![0u8; usize::from(r.bytes)])
+        .collect();
+    let mut back = [0u8; tcsos::linux::i2c::BLOCK_MAX];
+    // What a panel is shown of a write and of a step, made big enough here
+    // for the largest, so that the loop allocates nothing.
+    let mut came = Vec::with_capacity(tcsos::linux::i2c::BLOCK_MAX + 1);
+    let mut shown: Vec<u8> =
+        Vec::with_capacity(held.iter().map(Vec::len).sum());
+    let mut measured = Vec::new();
+    let mut first = true;
+
+    while running.load(Ordering::SeqCst) {
+        let pacing = Pacing::read(config);
+        let seconds = attachment.world().seconds(Instant::now());
+
+        // What the vehicle wrote, applied to the model.
+        if !first {
+            for (register, held) in registers.iter().zip(&held) {
+                if !register.writable {
+                    continue;
+                }
+                let got = &mut back[..held.len()];
+                if get_register(bus, register.number, got).is_err() {
+                    continue;
+                }
+                if got != held.as_slice() {
+                    chip.write(register.number, got, seconds);
+                    came.clear();
+                    came.push(register.number);
+                    came.extend_from_slice(got);
+                    let mut guard = stats.lock().unwrap();
+                    guard.a_packet_has_come(&came);
+                    guard.bytes_recv += came.len() as u64;
+                }
+            }
+        }
+
+        // A disabled chip is one unpowered: its registers stay as they are.
+        if pacing.sending {
+            if let Some(at) = attachment.measured(&mut measured) {
+                chip.step(&measured, at);
+            }
+        }
+
+        // Every register into the bank, read-only ones put back.
+        let mut wrote = 0;
+        for (register, held) in registers.iter().zip(held.iter_mut()) {
+            let value = &mut back[..held.len()];
+            if !chip.read(register.number, value) {
+                continue;
+            }
+            if put_register(bus, register.number, value).is_ok() {
+                held.copy_from_slice(value);
+                wrote += value.len();
+            }
+        }
+        if pacing.sending || first {
+            shown.clear();
+            for value in &held {
+                shown.extend_from_slice(value);
+            }
+            let mut guard = stats.lock().unwrap();
+            guard.a_packet_has_gone(&shown);
+            guard.bytes_sent += wrote as u64;
+        }
+        first = false;
+        wait_while_running(pacing.packet_interval, running);
+    }
+}
+
 /// Runs a simulated device on an I2C bus.
 ///
 /// As every other kind: a packet every packet interval, in segments, from
@@ -365,6 +541,12 @@ pub fn run_i2c_node(
     };
     // The stub's chip found and its bank loaded.
     config.standing.made();
+
+    // A register-mapped payload is simulated as its part.
+    if let Some(sim) = &config.chip {
+        run_chip(&config, &bus.bus, sim, &running, &stats);
+        return;
+    }
 
     let mut rng = rand::thread_rng();
     // Packets that have gone, which the faults that are counted rather than

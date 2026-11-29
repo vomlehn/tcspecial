@@ -593,6 +593,7 @@ mod tests {
             .collect();
         let config = PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "heaters".to_string(),
             protocol: crate::payload::PayloadProtocol::Gpio,
@@ -665,6 +666,7 @@ mod tests {
             .expect("a free port");
         let config = PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "lines".to_string(),
             protocol: crate::payload::PayloadProtocol::GpioUdp,

@@ -56,6 +56,41 @@ pub struct Part {
     /// where they are not stated, and a node's `setup` and `reads` are then
     /// not checked.
     pub registers: &'static [Register],
+    /// What it measures, for a part tcs-sim simulates as a chip: each a
+    /// terminal of the physical model its simulator-file entry's `connects`
+    /// joins. Empty for a part tcs-sim does not simulate as a chip.
+    pub measures: &'static [Measured],
+    /// The settings its simulator-file entry gives, the board's and not the
+    /// part's, such as an INA226's shunt; each is required.
+    pub settings: &'static [&'static str],
+}
+
+/// One thing a simulated chip measures.
+#[derive(Debug)]
+pub struct Measured {
+    /// Its name, as `connects` writes it: `bus_voltage`.
+    pub name: &'static str,
+    /// The unit the terminal it is joined to must be in.
+    pub unit: crate::unit::Unit,
+}
+
+/// The parts tcs-sim simulates as chips, for a message: `ti ina226`.
+///
+/// # Returns
+///
+/// Each, its maker and its number, joined by commas.
+pub fn simulated_chips() -> String {
+    MAKERS
+        .iter()
+        .flat_map(|maker| {
+            maker
+                .parts
+                .iter()
+                .filter(|part| !part.measures.is_empty())
+                .map(move |part| format!("{} {}", maker.name, part.number))
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// One register of a part, as its datasheet gives it.
@@ -70,6 +105,19 @@ pub struct Register {
     /// Whether the vehicle may write it.
     pub writable: bool,
 }
+
+/// What the INA226 measures: the voltage of the bus it is on, and the
+/// current through its shunt.
+const INA226_MEASURES: &[Measured] = &[
+    Measured {
+        name: "bus_voltage",
+        unit: crate::unit::Unit::Volt,
+    },
+    Measured {
+        name: "current",
+        unit: crate::unit::Unit::Ampere,
+    },
+];
 
 /// The INA226's registers: all sixteen bits, and the configuration,
 /// calibration, mask/enable and alert limit the ones it lets be written.
@@ -147,6 +195,8 @@ pub const MAKERS: &[Maker] = &[
             kinds: &[DHType::GpioIn, DHType::GpioInout],
             i2c_addresses: &[],
             registers: &[],
+            measures: &[],
+            settings: &[],
         }],
     },
     Maker {
@@ -158,6 +208,8 @@ pub const MAKERS: &[Maker] = &[
             kinds: &[DHType::I2c],
             i2c_addresses: &[],
             registers: &[],
+            measures: &[],
+            settings: &[],
         }],
     },
     Maker {
@@ -169,6 +221,8 @@ pub const MAKERS: &[Maker] = &[
             kinds: &[DHType::I2c],
             i2c_addresses: &[],
             registers: &[],
+            measures: &[],
+            settings: &[],
         }],
     },
     Maker {
@@ -180,6 +234,8 @@ pub const MAKERS: &[Maker] = &[
             kinds: &[DHType::I2c, DHType::Spi],
             i2c_addresses: &[(0x20, 0x23)],
             registers: &[],
+            measures: &[],
+            settings: &[],
         }],
     },
     Maker {
@@ -191,6 +247,8 @@ pub const MAKERS: &[Maker] = &[
             kinds: &[DHType::Serial],
             i2c_addresses: &[],
             registers: &[],
+            measures: &[],
+            settings: &[],
         }],
     },
     Maker {
@@ -203,6 +261,8 @@ pub const MAKERS: &[Maker] = &[
                 kinds: &[DHType::Serial],
                 i2c_addresses: &[],
                 registers: &[],
+                measures: &[],
+                settings: &[],
             },
             Part {
                 number: "stim300",
@@ -210,6 +270,8 @@ pub const MAKERS: &[Maker] = &[
                 kinds: &[DHType::Serial],
                 i2c_addresses: &[],
                 registers: &[],
+                measures: &[],
+                settings: &[],
             },
         ],
     },
@@ -222,6 +284,8 @@ pub const MAKERS: &[Maker] = &[
             kinds: &[DHType::Serial],
             i2c_addresses: &[],
             registers: &[],
+            measures: &[],
+            settings: &[],
         }],
     },
     Maker {
@@ -233,6 +297,8 @@ pub const MAKERS: &[Maker] = &[
             kinds: &[DHType::I2c],
             i2c_addresses: &[(0x76, 0x76)],
             registers: &[],
+            measures: &[],
+            settings: &[],
         }],
     },
     Maker {
@@ -245,6 +311,8 @@ pub const MAKERS: &[Maker] = &[
                 kinds: &[DHType::I2c],
                 i2c_addresses: &[(0x40, 0x4F)],
                 registers: INA226_REGISTERS,
+                measures: INA226_MEASURES,
+                settings: &["shunt"],
             },
             Part {
                 number: "lm71",
@@ -252,6 +320,8 @@ pub const MAKERS: &[Maker] = &[
                 kinds: &[DHType::Spi, DHType::SpiTmass],
                 i2c_addresses: &[],
                 registers: &[],
+                measures: &[],
+                settings: &[],
             },
             Part {
                 number: "tmp101",
@@ -259,6 +329,8 @@ pub const MAKERS: &[Maker] = &[
                 kinds: &[DHType::I2c, DHType::I2cTmass],
                 i2c_addresses: &[(0x48, 0x4A)],
                 registers: &[],
+                measures: &[],
+                settings: &[],
             },
             Part {
                 number: "tps2553-1",
@@ -266,6 +338,8 @@ pub const MAKERS: &[Maker] = &[
                 kinds: &[DHType::GpioIn, DHType::GpioOut, DHType::GpioInout],
                 i2c_addresses: &[],
                 registers: &[],
+                measures: &[],
+                settings: &[],
             },
         ],
     },
@@ -278,6 +352,8 @@ pub const MAKERS: &[Maker] = &[
             kinds: &[DHType::Serial],
             i2c_addresses: &[],
             registers: &[],
+            measures: &[],
+            settings: &[],
         }],
     },
 ];

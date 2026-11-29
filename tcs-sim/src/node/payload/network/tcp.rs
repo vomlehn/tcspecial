@@ -180,6 +180,7 @@ mod tests {
     ) -> SimulatedPayload {
         SimulatedPayload::new(PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
             protocol: PayloadProtocol::Tcp,

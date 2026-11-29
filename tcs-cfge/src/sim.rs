@@ -1306,6 +1306,22 @@ fn world_written(out: &mut String, world: &World, checking: bool) {
 /// * `indent` - What each line begins with.
 fn entry_settings(out: &mut String, said: &Settings, indent: &str) {
     for (setting, value) in stated(said) {
+        // A chip's connects, a terminal for each thing it measures, is a
+        // mapping: see tcsprotocol::sim_config::measured_text.
+        if setting == "connects" {
+            if let Some(measured) = tcsprotocol::sim_config::measured_of(value)
+            {
+                let pairs: Vec<String> = measured
+                    .iter()
+                    .map(|(name, at)| format!("{name}: {}", name_scalar(at)))
+                    .collect();
+                out.push_str(&format!(
+                    "{indent}{setting}: {{ {} }}\n",
+                    pairs.join(", ")
+                ));
+                continue;
+            }
+        }
         out.push_str(&format!("{indent}{setting}: {}\n", self::setting(value)));
     }
 }

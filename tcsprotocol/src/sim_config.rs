@@ -1165,6 +1165,12 @@ pub struct SimSettings {
     /// Unstated is none.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub lag: Option<String>,
+    /// The resistance of the shunt a simulated current monitor measures
+    /// across, with its unit: `"2 mohm"` or `"0.002 ohm"`. Required of a
+    /// chip whose part has it, such as an INA226, and refused of any other
+    /// payload: see `crate::node::chip::Part::settings`.
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub shunt: Option<String>,
     // The socket the simulated payload binds for itself.
     //
     // Not where the payload is -- the tcspecial configuration file says that,
@@ -1427,6 +1433,7 @@ pub const SETTINGS: &[&str] = &[
     "drift",
     "drift_time",
     "lag",
+    "shunt",
 ];
 
 impl SimSettings {
@@ -1466,6 +1473,7 @@ impl SimSettings {
                 .clone()
                 .or_else(|| base.drift_time.clone()),
             lag: self.lag.clone().or_else(|| base.lag.clone()),
+            shunt: self.shunt.clone().or_else(|| base.shunt.clone()),
             packet_interval: self
                 .packet_interval
                 .clone()
@@ -1852,6 +1860,92 @@ pub enum Attached {
     /// It sends this output's records, a few whole ones to a packet, round
     /// and round until they are quenched: a lander's sky.
     Streams { at: At },
+    /// It is a chip that measures each of these value outputs, by the name
+    /// its part gives the measurement, in the output's unit: an INA226's
+    /// `bus_voltage` and `current`.
+    Measures {
+        at: Vec<(String, At, crate::unit::Unit)>,
+    },
+}
+
+/// What a payload simulated as a chip is, beyond what it is joined to.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChipSim {
+    /// Its maker and part.
+    pub part: crate::graph::PartOf,
+    /// The resistance of its shunt, in ohms, for a part that has one.
+    pub shunt: Option<f64>,
+}
+
+/// A `connects` written as a mapping, a terminal for each thing a chip
+/// measures, as the payload holds it: `bus_voltage=battery.voltage,
+/// current=load.current`, in the order written. The readers make it of
+/// the mapping, and [`measured_of`] takes it apart.
+///
+/// # Arguments
+///
+/// * `pairs` - Each measurement and the terminal it is joined to.
+///
+/// # Returns
+///
+/// The text.
+///
+/// # Errors
+///
+/// A message for an empty mapping, a measurement named twice, or a name
+/// or a terminal that is empty or holds a comma, an `=` or a space.
+pub fn measured_text(pairs: &[(String, String)]) -> Result<String, String> {
+    if pairs.is_empty() {
+        return Err("connects is an empty mapping: name the terminal each \
+                    measurement is joined to, such as { bus_voltage: \
+                    battery.voltage, current: load.current }"
+            .to_string());
+    }
+    let mut said = Vec::new();
+    for (at, (measured, terminal)) in pairs.iter().enumerate() {
+        let (measured, terminal) = (measured.trim(), terminal.trim());
+        if pairs[..at].iter().any(|(m, _)| m.trim() == measured) {
+            return Err(format!(
+                "connects names {measured} twice: join it to one terminal"
+            ));
+        }
+        for word in [measured, terminal] {
+            if word.is_empty()
+                || word
+                    .contains(|c: char| c.is_whitespace() || ",=".contains(c))
+            {
+                return Err(format!(
+                    "connects: {measured:?} joined to {terminal:?} is not a \
+                     measurement and a terminal: write each as a word, such \
+                     as bus_voltage: battery.voltage"
+                ));
+            }
+        }
+        said.push(format!("{measured}={terminal}"));
+    }
+    Ok(said.join(", "))
+}
+
+/// A `connects` written as a mapping, taken apart: see [`measured_text`].
+///
+/// # Arguments
+///
+/// * `said` - What `connects` holds.
+///
+/// # Returns
+///
+/// Each measurement and its terminal, in order, or `None` where `connects`
+/// names terminals alone.
+pub fn measured_of(said: &str) -> Option<Vec<(&str, &str)>> {
+    if !said.contains('=') {
+        return None;
+    }
+    Some(
+        terminals_of(said)
+            .map(|pair| pair.split_once('=').unwrap_or((pair, "")))
+            .map(|(measured, at)| (measured.trim(), at.trim()))
+            .collect(),
+    )
 }
 
 /// The terminals a simulated payload's `connects` names: one, or one for each
@@ -1928,6 +2022,12 @@ fn lined(
              watching lines may, one for each line: name one terminal"
                 .to_string(),
         )),
+        (Some(Attached::Measures { .. }), Some(_)) => Err(bad(
+            "a GPIO payload's watched lines are pulled to decisions, and \
+             connects names measurements, which only a chip has: connect \
+             each line to a decision output, such as heater_1.heating"
+                .to_string(),
+        )),
         (
             Some(
                 Attached::Reports { at, .. }
@@ -1942,6 +2042,172 @@ fn lined(
         ))),
         (attached, _) => Ok(attached),
     }
+}
+
+/// What a simulated payload is as a chip, now that its node is known.
+///
+/// A register-mapped I2C payload is simulated as its part, which tcs-sim
+/// must have a model of: one under a part it has none of, an `unk-` part
+/// among them, is refused, told which it can simulate, since there is
+/// nothing to answer as. Its `connects` joins each thing the part
+/// measures, and nothing else, to a terminal in the measurement's unit, and
+/// it gives each of the part's settings. A payload that is not one gives
+/// neither a measurement nor a chip's setting.
+///
+/// # Arguments
+///
+/// * `payload`  - The payload's name, for the complaint.
+/// * `attached` - What it is joined to.
+/// * `settings` - Its settings, laid over its group's.
+/// * `dh`       - Its node.
+///
+/// # Returns
+///
+/// What it is as a chip, or `None` for a payload that is not one.
+///
+/// # Errors
+///
+/// [`SimConfigError::BadAttachment`] for each of the above.
+fn chipped(
+    payload: &str,
+    attached: Option<&Attached>,
+    settings: &SimSettings,
+    dh: &DHConfig,
+) -> Result<Option<ChipSim>, SimConfigError> {
+    use crate::node::chip;
+    let bad = |why: String| SimConfigError::BadAttachment {
+        payload: payload.to_string(),
+        why,
+    };
+    let mapped = matches!(
+        &dh.endpoint,
+        EndpointConfig::I2c(bus) if bus.register_mapped()
+    );
+    let part = dh.part.as_ref();
+    let known = part
+        .and_then(|p| chip::known(&p.manufacturer, &p.part))
+        .filter(|known| !known.measures.is_empty());
+    let (Some(part), Some(known), true) = (part, known, mapped) else {
+        if mapped {
+            let under = part.map_or("no part".to_string(), |p| {
+                format!("{} {}", p.manufacturer, p.part)
+            });
+            return Err(bad(format!(
+                "its node is read register by register, under {under}, and \
+                 tcs-sim simulates such a payload as its part, which it has \
+                 no model of: it can simulate {}",
+                chip::simulated_chips()
+            )));
+        }
+        if let Some(Attached::Measures { .. }) = attached {
+            return Err(bad(
+                "connects names measurements, which only a payload \
+                 simulated as a chip has: name the one terminal it reports \
+                 or drives"
+                    .to_string(),
+            ));
+        }
+        if settings.shunt.is_some() {
+            return Err(bad(
+                "shunt is a current monitor's, and this payload is not one \
+                 tcs-sim simulates as a chip: take it out"
+                    .to_string(),
+            ));
+        }
+        return Ok(None);
+    };
+    let named = |m: &chip::Measured| m.name;
+    let wanted: Vec<&str> = known.measures.iter().map(named).collect();
+    let Some(Attached::Measures { at }) = attached else {
+        return Err(bad(format!(
+            "the {} measures {}: join each to a terminal, connects: {{ {} }}",
+            known.number,
+            wanted.join(" and "),
+            wanted
+                .iter()
+                .map(|m| format!("{m}: ..."))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )));
+    };
+    for (name, one, unit) in at {
+        let Some(measured) = known.measures.iter().find(|m| m.name == name)
+        else {
+            return Err(bad(format!(
+                "connects joins {name}, and the {} measures {}",
+                known.number,
+                wanted.join(" and ")
+            )));
+        };
+        if *unit != measured.unit {
+            return Err(bad(format!(
+                "connects joins {name} to {one}, which is in {}, and the \
+                 {}'s {name} is in {}",
+                unit.symbol(),
+                known.number,
+                measured.unit.symbol()
+            )));
+        }
+    }
+    if let Some(left) = wanted
+        .iter()
+        .find(|m| !at.iter().any(|(name, ..)| name == *m))
+    {
+        return Err(bad(format!(
+            "the {} measures {left}, and connects joins it to nothing: join \
+             it to a terminal",
+            known.number
+        )));
+    }
+    let shunt = match (&settings.shunt, known.settings.contains(&"shunt")) {
+        (Some(said), true) => Some(resistance_of(said).map_err(bad)?),
+        (None, true) => {
+            return Err(bad(format!(
+                "the {} measures current across a shunt, and this one gives \
+                 none: give its resistance, such as shunt: \"2 mohm\"",
+                known.number
+            )))
+        }
+        (Some(_), false) => {
+            return Err(bad(format!(
+                "the {} has no shunt: take shunt out",
+                known.number
+            )))
+        }
+        (None, false) => None,
+    };
+    Ok(Some(ChipSim {
+        part: part.clone(),
+        shunt,
+    }))
+}
+
+/// Reads a resistance: ohms, `"0.002 ohm"`, or milliohms, `"2 mohm"`.
+///
+/// # Arguments
+///
+/// * `said` - The resistance, with its unit.
+///
+/// # Returns
+///
+/// It, in ohms.
+///
+/// # Errors
+///
+/// A message for one that is not a number with one of those units, or is
+/// not more than nought.
+fn resistance_of(said: &str) -> Result<f64, String> {
+    let ohms = match said.trim().strip_suffix("mohm") {
+        Some(_) => quantity("shunt", said, Some("mohm"))? / 1000.0,
+        None => quantity("shunt", said, Some("ohm"))?,
+    };
+    if ohms.is_nan() || ohms <= 0.0 {
+        return Err(format!(
+            "shunt: \"{said}\" is not more than nought, and a shunt's \
+             resistance is"
+        ));
+    }
+    Ok(ohms)
 }
 
 /// Whether a simulated payload may be joined to this terminal of a component.
@@ -2015,6 +2281,9 @@ pub struct ResolvedSim {
     /// What this payload is to the physical model, where it is joined to
     /// it.
     pub attached: Option<Attached>,
+    /// What it is as a chip, for a register-mapped payload tcs-sim
+    /// simulates as its part: see [`chipped`].
+    pub chip: Option<ChipSim>,
     /// Whether it starts enabled: see [`SimSettings::enable`].
     pub enabled: bool,
 }
@@ -2500,6 +2769,38 @@ impl SimConfigFile {
                  to be in: write one under world: physical:"
             )));
         };
+        // A terminal for each thing a chip measures, each a value output:
+        // whether they are its part's measurements is `chipped`'s question,
+        // which knows its node.
+        if let Some(measured) = measured_of(said) {
+            if let Some((what, _)) = errors.iter().find(|(_, s)| s.is_some()) {
+                return Err(bad(format!(
+                    "{what} says what a sensor gets wrong about the one \
+                     terminal it reports, and connects names a terminal for \
+                     each thing a chip measures, which the chip's own \
+                     arithmetic reads"
+                )));
+            }
+            let mut at = Vec::with_capacity(measured.len());
+            for (name, terminal) in measured {
+                let one = At::parse("connects", terminal).map_err(bad)?;
+                let (_, found) = model.find(&one).map_err(bad)?;
+                let Kind::Value(unit) = found.kind else {
+                    return Err(bad(format!(
+                        "connects joins {name} to {one}, which is not a \
+                         value: a chip measures a value output"
+                    )));
+                };
+                if found.direction != Direction::Out {
+                    return Err(bad(format!(
+                        "connects joins {name} to {one}, which is an input: \
+                         a chip measures a value output"
+                    )));
+                }
+                at.push((name.to_string(), one, unit));
+            }
+            return Ok(Some(Attached::Measures { at }));
+        }
         // Several terminals, one for each of a GPIO payload's lines, each a
         // decision the line is pulled to: whether the payload has that many
         // lines is `lined`'s question, which knows its node.
@@ -2952,6 +3253,8 @@ impl SimConfigFile {
                 Some(Err(_)) => None,
             };
             let attached = lined(&payload.name, attached, &dh.endpoint)?;
+            let chip =
+                chipped(&payload.name, attached.as_ref(), &settings, dh)?;
 
             // Its own end, as payload_address says it, read once here.
             let by_path = matches!(
@@ -2969,6 +3272,7 @@ impl SimConfigFile {
 
             Ok(ResolvedSim {
                 attached,
+                chip,
                 enabled: settings.enable.unwrap_or(false),
                 // Where its node says it sends from, if it says: the file
                 // may not say both, which `what_it_is` has refused.
@@ -3416,6 +3720,7 @@ simulated_payloads:
             resolved[0],
             ResolvedSim {
                 attached: None,
+                chip: None,
                 packet_interval: Duration::from_millis(1000),
                 segment_interval: Duration::from_millis(250),
                 // Unstated, so a packet is one segment.
@@ -5111,6 +5416,130 @@ simulated_payloads:
             said.contains("raw socket") && said.contains("CAP_NET_RAW"),
             "{said}"
         );
+    }
+
+    /// A register-mapped INA226 is simulated as its part: its connects
+    /// joins each thing it measures to a terminal in that measurement's
+    /// unit, and it gives its shunt. Each way of getting that wrong is
+    /// refused, saying what to write; a payload under a part tcs-sim has no
+    /// model of is refused, told which it can simulate; and a payload that
+    /// is not a chip gives no shunt.
+    #[test]
+    fn a_register_mapped_payload_is_simulated_as_its_part() {
+        use crate::graph::PartOf;
+        let monitor = |part: &str| DHConfig {
+            part: Some(PartOf {
+                manufacturer: "ti".to_string(),
+                part: part.to_string(),
+            }),
+            endpoint: EndpointConfig::I2c(crate::I2cConfig {
+                bus: "/dev/i2c-1".to_string(),
+                address: 0x40,
+                ten_bit: false,
+                pec: false,
+                setup: Vec::new(),
+                reads: vec![crate::RegisterRead {
+                    register: 2,
+                    bytes: 2,
+                }],
+            }),
+            ..handler("eps", 2)
+        };
+        let file = |part: &str, lines: &str| {
+            parse(&format!(
+                "world:\n  ambient_temp: \"283.15 K\"\n  physical:\n    \
+                 components:\n      - type battery:\n          - component: \
+                 battery\n            capacity: \"0.2 Ah\"\n            charge: \
+                 \"0.6\"\n            empty: \"24 V\"\n            full: \
+                 \"33.2 V\"\n            resistance: \"0.05 ohm\"\n      \
+                 - type load:\n          - component: camera\n            \
+                 current: \"2 A\"\n    connections:\n      - from: \
+                 camera.current\n        to: battery.offered\n\
+                 simulated_payloads:\n  - type i2c:\n      - manufacturer ti:\n\
+                 \x20         - part {part}:\n              - payload: eps\n\
+                 \x20               simulate: true\n\
+                 \x20               packet_interval: 100 ms\n{lines}"
+            ))
+        };
+        let line = |text: &str| format!("                {text}\n");
+        let connects = line(
+            "connects: { bus_voltage: battery.voltage, current: camera.current }",
+        );
+        let shunt = line("shunt: \"2 mohm\"");
+
+        let resolved = file("ina226", &(connects.clone() + &shunt))
+            .resolve(&[monitor("ina226")])
+            .expect("it is simulated");
+        assert_eq!(
+            resolved[0].chip,
+            Some(ChipSim {
+                part: PartOf {
+                    manufacturer: "ti".to_string(),
+                    part: "ina226".to_string(),
+                },
+                shunt: Some(0.002),
+            })
+        );
+        assert!(matches!(
+            &resolved[0].attached,
+            Some(Attached::Measures { at }) if at.len() == 2
+        ));
+
+        for (lines, words) in [
+            (connects.clone(), "gives none: give its resistance"),
+            (
+                line("connects: battery.voltage") + &shunt,
+                "measures bus_voltage and current: join each",
+            ),
+            (
+                line("connects: { bus_voltage: battery.voltage }") + &shunt,
+                "measures current, and connects joins it to nothing",
+            ),
+            (
+                line(
+                    "connects: { bus_voltage: battery.voltage, current: \
+                     battery.voltage }",
+                ) + &shunt,
+                "which is in V",
+            ),
+            (
+                line(
+                    "connects: { bus_voltage: battery.voltage, power: \
+                     camera.current }",
+                ) + &shunt,
+                "joins power, and the ina226 measures",
+            ),
+            (connects.clone() + &line("shunt: \"2 mV\""), "is in mV"),
+        ] {
+            let why = file("ina226", &lines)
+                .resolve(&[monitor("ina226")])
+                .expect_err(words)
+                .to_string();
+            assert!(why.contains(words), "{words:?} not in {why}");
+        }
+
+        let why = file("unk-1", &(connects.clone() + &shunt))
+            .resolve(&[DHConfig {
+                part: Some(PartOf {
+                    manufacturer: "ti".to_string(),
+                    part: "unk-1".to_string(),
+                }),
+                ..monitor("unk-1")
+            }])
+            .expect_err("no model")
+            .to_string();
+        assert!(why.contains("it can simulate ti ina226"), "{why}");
+
+        let why = parse(
+            "simulated_payloads:\n  - type network:\n      - payload: DH0\n\
+             \x20       simulate: true\n        protocol: udp\n\
+             \x20       packet_interval: 1 s\n\
+             \x20       shunt: \"2 mohm\"\n",
+        )
+        .resolve(&[handler("DH0", 12)])
+        .expect_err("not a chip")
+        .to_string();
+        assert!(why.contains("shunt is a current monitor's"), "{why}");
     }
 
     /// The physical model the attachment tests join to: two heaters warming

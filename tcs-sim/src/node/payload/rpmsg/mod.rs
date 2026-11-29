@@ -143,6 +143,7 @@ mod tests {
     ) -> PayloadConfig {
         PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "remote".to_string(),
             protocol: PayloadProtocol::Rpmsg,

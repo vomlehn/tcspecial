@@ -346,9 +346,13 @@
           "connects": {
             "type": [
               "string",
+              "object",
               "null"
             ],
-            "description": "The terminal of the physical model this simulated payload is joined to, as the component's name and the terminal's joined by a dot: `zone.temperature`, `heater_1.on`. Joined to an output, it reports it, in the encoding the conversion -- `to_kelvin` or `to_value` -- its readings go to expects, so the format, the scale and the offset are taken from that node and not stated here. A decision output is sent as `1` or `0`, at once when it changes and again every packet interval. Joined to an input, it drives it with what the vehicle sends -- a decision, or a value in the input's unit -- and sends nothing, being driven the whole of what it is for; its packet interval is how often it looks for what the vehicle sent."
+            "description": "The terminal of the physical model this simulated payload is joined to, as the component's name and the terminal's joined by a dot: `zone.temperature`, `heater_1.on`. Joined to an output, it reports it, in the encoding the conversion -- `to_kelvin` or `to_value` -- its readings go to expects, so the format, the scale and the offset are taken from that node and not stated here. A decision output is sent as `1` or `0`, at once when it changes and again every packet interval. Joined to an input, it drives it with what the vehicle sends -- a decision, or a value in the input's unit -- and sends nothing, being driven the whole of what it is for; its packet interval is how often it looks for what the vehicle sent. A chip simulated as its part -- a register-mapped i2c payload under ti ina226 -- joins each thing it measures instead, as a mapping: `{ bus_voltage: battery.voltage, current: load.current }`.",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "offset": {
             "type": [
@@ -391,6 +395,13 @@
               "null"
             ],
             "description": "A sensor's own time constant, as a length of time: how far behind the body it is on it follows. With `connects` to an output and refused otherwise."
+          },
+          "shunt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The resistance of the shunt a simulated current monitor measures across, with its unit: `2 mohm` or `0.002 ohm`. Required of an INA226, and refused of any payload that is not a chip with one."
           }
         },
         "required": [
@@ -713,9 +724,13 @@
         "connects": {
           "type": [
             "string",
+            "object",
             "null"
           ],
-          "description": "The terminal of the physical model this simulated payload is joined to, as the component's name and the terminal's joined by a dot: `zone.temperature`, `heater_1.on`. Joined to an output, it reports it, in the encoding the conversion -- `to_kelvin` or `to_value` -- its readings go to expects, so the format, the scale and the offset are taken from that node and not stated here. A decision output is sent as `1` or `0`, at once when it changes and again every packet interval. Joined to an input, it drives it with what the vehicle sends -- a decision, or a value in the input's unit -- and sends nothing, being driven the whole of what it is for; its packet interval is how often it looks for what the vehicle sent."
+          "description": "The terminal of the physical model this simulated payload is joined to, as the component's name and the terminal's joined by a dot: `zone.temperature`, `heater_1.on`. Joined to an output, it reports it, in the encoding the conversion -- `to_kelvin` or `to_value` -- its readings go to expects, so the format, the scale and the offset are taken from that node and not stated here. A decision output is sent as `1` or `0`, at once when it changes and again every packet interval. Joined to an input, it drives it with what the vehicle sends -- a decision, or a value in the input's unit -- and sends nothing, being driven the whole of what it is for; its packet interval is how often it looks for what the vehicle sent. A chip simulated as its part -- a register-mapped i2c payload under ti ina226 -- joins each thing it measures instead, as a mapping: `{ bus_voltage: battery.voltage, current: load.current }`.",
+          "additionalProperties": {
+            "type": "string"
+          }
         },
         "offset": {
           "type": [
@@ -758,6 +773,13 @@
             "null"
           ],
           "description": "A sensor's own time constant, as a length of time: how far behind the body it is on it follows. With `connects` to an output and refused otherwise."
+        },
+        "shunt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The resistance of the shunt a simulated current monitor measures across, with its unit: `2 mohm` or `0.002 ohm`. Required of an INA226, and refused of any payload that is not a chip with one."
         }
       },
       "required": [

@@ -532,6 +532,7 @@ mod tests {
     fn device_at(path: &Path, protocol: PayloadProtocol) -> SimulatedPayload {
         SimulatedPayload::new(PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
             protocol,
@@ -673,6 +674,7 @@ mod tests {
         tcsos::fs::remove_file(&path).ok();
         let mut device = SimulatedPayload::new(PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "temp".to_string(),
             protocol: PayloadProtocol::UnixDgram,
@@ -751,6 +753,7 @@ mod tests {
         // vehicle decided every 20 ms -- which is all pacing means for a
         // device that sends nothing.
         let mut device = SimulatedPayload::new(PayloadConfig {
+            chip: None,
             attachment: Some(Attachment::Drives {
                 world: world.clone(),
                 place: place("heater_1.on"),

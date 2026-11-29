@@ -272,6 +272,7 @@ mod tests {
     ) -> PayloadConfig {
         PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "can-device".to_string(),
             protocol: PayloadProtocol::Can,

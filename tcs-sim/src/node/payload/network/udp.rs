@@ -310,6 +310,7 @@ mod tests {
 
         let mut device = SimulatedPayload::new(PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
             protocol: PayloadProtocol::Udp,
@@ -393,6 +394,7 @@ mod tests {
             .expect("a free port");
         let mut device = SimulatedPayload::new(PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
             protocol: PayloadProtocol::Udp,
@@ -461,6 +463,7 @@ mod tests {
     ) -> SimulatedPayload {
         SimulatedPayload::new(PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
             protocol: PayloadProtocol::Udp,
@@ -525,6 +528,7 @@ mod tests {
 
         let config = PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "serial-line".to_string(),
             protocol: PayloadProtocol::Udp,
@@ -825,6 +829,7 @@ mod tests {
 
         let mut device = SimulatedPayload::new(PayloadConfig {
             attachment: None,
+            chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
             protocol: PayloadProtocol::Udp,

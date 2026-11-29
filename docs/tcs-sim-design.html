@@ -2026,10 +2026,19 @@ hardware.</li>
 </div>
 <div class="section" id="simulated-chips">
 <h1><a class="toc-backref" href="#toc-entry-11">Simulated Chips</a></h1>
-<p>Not implemented: this is the design, for review. Today, a simulated I2C
-payload writes packets of made-up bytes into register <tt class="docutils literal">0</tt> of an
-<tt class="docutils literal"><span class="pre">i2c-stub</span></tt> chip. <tt class="docutils literal">i2c_tmass</tt> answers with one temperature, over UDP
-or through the stub.</p>
+<p>Partly implemented. Built: the INA226's model (<tt class="docutils literal"><span class="pre">tcs_sim::node::chip</span></tt>),
+its statement in <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt> -- registers, measurements and
+settings -- <tt class="docutils literal">connects</tt> as a mapping, <tt class="docutils literal">shunt</tt>, the checks of
+<tt class="docutils literal">sim_config</tt>'s <tt class="docutils literal">chipped</tt>, and reaching the chip through <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>,
+stepped every packet interval. Not yet: <tt class="docutils literal">reach</tt> and the UDP simulated
+device, read-once registers, and every chip but the INA226. A simulated
+I2C payload that is not register-mapped writes packets of made-up bytes
+into register <tt class="docutils literal">0</tt> of an <tt class="docutils literal"><span class="pre">i2c-stub</span></tt> chip, as before. <tt class="docutils literal">i2c_tmass</tt>
+answers with one temperature, over UDP or through the stub.</p>
+<p>A mapping <tt class="docutils literal">connects</tt> is held, as every setting is, as one text:
+<tt class="docutils literal">bus_voltage=battery.voltage, current=camera.current</tt>, in the order
+written, which <tt class="docutils literal"><span class="pre">sim_config::measured_text</span></tt> makes and <tt class="docutils literal">measured_of</tt>
+takes apart.</p>
 <p>A real chip on a bus is a set of registers. The vehicle sets some of them
 up, then reads others, and what it reads depends both on the world and on
 how it set the chip up. tcspecial's side of that, register-mapped

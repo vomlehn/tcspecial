@@ -22,6 +22,9 @@
 //! sensor and an IIO node cannot be triggered, so what takes its place is the
 //! kernel's dummy device rather than anything here.
 
+/// The chips a register-mapped payload is simulated as, by maker and part:
+/// each part's registers and arithmetic, apart from how it is reached.
+pub mod chip;
 /// What the vehicle carries: simulations of hardware that is not here.
 pub mod payload;
 /// The physical model the simulated payloads measure and act on: one module

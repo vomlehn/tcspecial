@@ -1723,10 +1723,20 @@ changes:
 
 Simulated Chips
 ===============
-Not implemented: this is the design, for review. Today, a simulated I2C
-payload writes packets of made-up bytes into register ``0`` of an
-``i2c-stub`` chip. ``i2c_tmass`` answers with one temperature, over UDP
-or through the stub.
+Partly implemented. Built: the INA226's model (``tcs_sim::node::chip``),
+its statement in ``tcsprotocol::node::chip`` -- registers, measurements and
+settings -- ``connects`` as a mapping, ``shunt``, the checks of
+``sim_config``'s ``chipped``, and reaching the chip through ``i2c-stub``,
+stepped every packet interval. Not yet: ``reach`` and the UDP simulated
+device, read-once registers, and every chip but the INA226. A simulated
+I2C payload that is not register-mapped writes packets of made-up bytes
+into register ``0`` of an ``i2c-stub`` chip, as before. ``i2c_tmass``
+answers with one temperature, over UDP or through the stub.
+
+A mapping ``connects`` is held, as every setting is, as one text:
+``bus_voltage=battery.voltage, current=camera.current``, in the order
+written, which ``sim_config::measured_text`` makes and ``measured_of``
+takes apart.
 
 A real chip on a bus is a set of registers. The vehicle sets some of them
 up, then reads others, and what it reads depends both on the world and on

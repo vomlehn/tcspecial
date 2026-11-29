@@ -579,7 +579,8 @@ joystick gives out what tcs-sim's window sets it to, each axis held within
 minus one and one.
 
 A simulated payload is joined to one terminal by a setting of its own, which
-like every other setting may be stated on a group instead:
+like every other setting may be stated on a group instead -- or, for a
+chip, to one for each thing it measures, as below:
 
 .. code-block:: text
 
@@ -637,6 +638,79 @@ the two.
 A simulated heater has to be a payload the simulator can be driven through:
 a socket, or a set of discrete lines, which tcs-sim watches as the vehicle
 drives them.
+
+**A chip, simulated as its part.** An ``i2c`` payload whose node reads
+registers -- it gives ``reads``, as "Reading a chip register by register"
+in the tcspecial manual says -- is simulated as the part it is under, and
+answers as that part does, register by register, through the kernel's
+``i2c-stub``. tcs-sim has a model of one part so far, TI's INA226; a
+register-mapped payload under any other is refused, told which parts it
+can simulate. A chip measures more than one thing, so its ``connects``
+names a terminal for each, as a mapping, and it gives the board's
+settings the part needs:
+
+.. code-block:: text
+
+   connects               a terminal for each thing the part measures:
+                          an INA226's { bus_voltage: battery.voltage,
+                          current: camera.current }, in volts and amperes
+   shunt                  an INA226's shunt resistance: "2 mohm" or
+                          "0.002 ohm". Required of an INA226, and refused
+                          of every other payload
+
+To simulate an INA226 watching a camera's supply:
+
+1. Load the stub with a chip at the INA226's address, which needs root,
+   and note the bus it prints:
+
+   .. code-block:: console
+
+      $ ./bin/mki2c 0x40
+
+2. In the configuration, put the payload under ``manufacturer ti`` and
+   ``part ina226``, at that address, with its ``setup`` and ``reads``.
+3. In the simulator file, put its entry under the same maker and part,
+   and join it to the physical model:
+
+   .. code-block:: yaml
+
+      simulated_payloads:
+        - type i2c:
+            - manufacturer ti:
+                - part ina226:
+                    - payload: eps_monitor
+                      simulate: true
+                      packet_interval: 100 ms
+                      connects:
+                        bus_voltage: battery.voltage
+                        current: camera.current
+                      shunt: "2 mohm"
+
+   In XML, ``connects`` holds an element for each measurement:
+   ``<connects><bus_voltage>battery.voltage</bus_voltage>...</connects>``.
+4. Check the two files together:
+
+   .. code-block:: console
+
+      $ tcs-verify eps.ytcs eps-sim.yaml
+
+   A measurement the part does not make, one left unjoined, a terminal in
+   another unit, or a missing ``shunt`` is named. Nothing printed means
+   they are right.
+5. Run tcs-sim. Every packet interval it reads back the registers the
+   vehicle may write -- configuration, calibration, mask/enable and alert
+   limit -- and applies any that changed, works the chip's results out of
+   the terminals by the datasheet's arithmetic, and writes every register
+   into the stub, putting back any read-only one the vehicle wrote. A
+   write is late by at most one packet interval. The chip starts as the
+   part powers on, its calibration nought, so it reads no current until
+   the vehicle's ``setup`` writes one. Its panel counts each write it saw
+   as a packet received.
+
+What the stub cannot show is said when the chip starts: it records no
+reads, so the INA226's conversion-ready flag stays set from one conversion
+to the next rather than clearing when read, and a triggered mode converts
+once when it is chosen. The alert pin is not modelled.
 
 A simulator file with a model, and its payloads joined to it:
 

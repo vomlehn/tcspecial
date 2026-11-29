@@ -1056,6 +1056,10 @@ pub(crate) enum Content {
     Elements(Vec<(Element, String)>),
 }
 
+/// What makes one text of a mapping's names and texts, or says why not:
+/// see [`Reader::content_mapping`].
+pub(crate) type Mapping = fn(&[(String, String)]) -> Result<String, String>;
+
 /// The reader: the parser's events, and the text they come from.
 pub(crate) struct Reader<'t> {
     /// The text, for positions.
@@ -1174,6 +1178,32 @@ impl<'t> Reader<'t> {
     /// Text beside elements, an element inside one of its elements, and
     /// what the parser refuses.
     pub(crate) fn content(&mut self, parent: &Element) -> Step<Content> {
+        self.content_mapping(parent, None)
+    }
+
+    /// Reads what an element holds, as [`Reader::content`] does, but for
+    /// one of its elements that may hold elements of its own, a mapping,
+    /// which is made one text.
+    ///
+    /// # Arguments
+    ///
+    /// * `parent` - The element.
+    /// * `mapped` - The name of the element that may be a mapping, and what
+    ///              makes its text of each of its elements' names and texts;
+    ///              `None` for none.
+    ///
+    /// # Returns
+    ///
+    /// Its text, or its elements.
+    ///
+    /// # Errors
+    ///
+    /// As [`Reader::content`], and what `mapped` refuses.
+    pub(crate) fn content_mapping(
+        &mut self,
+        parent: &Element,
+        mapped: Option<(&str, Mapping)>,
+    ) -> Step<Content> {
         let mut text = String::new();
         let mut elements = Vec::new();
         loop {
@@ -1181,7 +1211,22 @@ impl<'t> Reader<'t> {
             match event {
                 Event::Start(start) => {
                     let child = Self::element(offset, &start)?;
-                    let said = self.text_of(&child)?;
+                    let said = match mapped {
+                        Some((name, join)) if child.name == name => {
+                            match self.content(&child)? {
+                                Content::Text(text) => text,
+                                Content::Elements(inner) => {
+                                    let pairs: Vec<(String, String)> = inner
+                                        .into_iter()
+                                        .map(|(e, text)| (e.name, text))
+                                        .collect();
+                                    join(&pairs)
+                                        .map_err(|why| child.fail(why))?
+                                }
+                            }
+                        }
+                        _ => self.text_of(&child)?,
+                    };
                     elements.push((child, said));
                 }
                 Event::End(_) => break,

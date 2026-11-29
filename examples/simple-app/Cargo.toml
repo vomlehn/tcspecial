@@ -6,6 +6,8 @@ license.workspace = true
 description = """\
 The ground end of the simple-app example, which prints the line its device \
 sends; the device itself is lorem_dev.py"""
+# A test or an example: never published on crates.io.
+publish = false
 
 [dependencies]
 # How the ground gets the device's words from the gateway node.

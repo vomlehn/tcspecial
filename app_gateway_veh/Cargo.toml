@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 license.workspace = true
 description = "A test app for the tcspecial node type app_gateway_veh"
+# A test or an example: never published on crates.io.
+publish = false
 
 [dependencies]
 tcsapp = { path = "../tcsapp" }

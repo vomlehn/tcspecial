@@ -7,6 +7,8 @@ description = """\
 The tests of the thermostat-yamcs example, whose ground station is Python 3: \
 they hold the Python, and the Yamcs mission database it generates, to the \
 Rust it is written after"""
+# A test or an example: never published on crates.io.
+publish = false
 
 # Nothing is built for the example itself: its ground station is
 # thermostat_yamcs.py beside this. What is here is the tests, which need the

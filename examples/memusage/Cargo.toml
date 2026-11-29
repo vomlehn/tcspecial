@@ -6,6 +6,8 @@ license.workspace = true
 description = """\
 The tests of the memusage example, whose ground station is Python 3: they \
 run the Python's own tests where the Rust's are run"""
+# A test or an example: never published on crates.io.
+publish = false
 
 # Nothing is built for the example itself: its ground station is memusage.py
 # beside this.

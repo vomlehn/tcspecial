@@ -7,6 +7,8 @@ description = """\
 The ground end of the beacon example: a window holding the beacon panel and \
 nothing else"""
 build = "build.rs"
+# A test or an example: never published on crates.io.
+publish = false
 
 [dependencies]
 # Listening for beacons, which is the half of it that is not a window.

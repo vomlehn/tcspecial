@@ -6,6 +6,8 @@ license.workspace = true
 description = """\
 The tests of the ping example, whose ground station is Python 3: they hold the \
 Python to the Rust it is written after"""
+# A test or an example: never published on crates.io.
+publish = false
 
 # Nothing is built for the example itself: its ground station is ping_gateway.py
 # beside this. What is here is the tests, which need the Rust to hold the

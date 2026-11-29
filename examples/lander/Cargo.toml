@@ -8,6 +8,8 @@ The lander example's ground station in Rust, lander-station, which a web \
 page runs as well as Linux; and the tests that run the Python station's \
 own"""
 build = "build.rs"
+# A test or an example: never published on crates.io.
+publish = false
 
 # Two ground stations watch the lander. lander_yamcs.py beside this, through
 # Yamcs, and lander-station, built here, which needs no Yamcs and runs in a

@@ -118,7 +118,7 @@ configuration.
                      file if it has one: once it is checked, print what
                      it uses of what must not clash or overflow -- every
                      address and port it states or implies and who binds
-                     it, every node's device id, every message ID and
+                     it, every node's node id, every message ID and
                      APID, and how many data and bytes a second each
                      link to the ground carries, with the beacon and the
                      total -- in aligned columns, after the problems.
@@ -162,7 +162,7 @@ configuration.
                      status 1 where there is one
   --links            with one configuration and nothing else: print, as
                      YAML, what the vehicle and the ground work out of
-                     it -- each node's device id; every link to the
+                     it -- each node's node id; every link to the
                      ground, the sent and those relayed from a
                      consolidator, with where it arrives, its APID and
                      how it is counted; every APID and message ID; each

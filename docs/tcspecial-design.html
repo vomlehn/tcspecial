@@ -1977,7 +1977,7 @@ station is given one file. <tt class="docutils literal"><span class="pre">tcspro
 <dd>Each attribute a command binding sets is a command,
 <tt class="docutils literal">set_&lt;node&gt;_&lt;attribute&gt;</tt>, laid out as the <tt class="docutils literal">SET_NODE</tt> that sets it
 is, the whole datagram: the opcode, the sequence the ground gives it,
-the node's device id and the attribute's name, each fixed, the value's
+the node's node id and the attribute's name, each fixed, the value's
 length, fixed at its type's width, and the value, an argument of the
 attribute's type, copied from <tt class="docutils literal">types.xtce</tt> as an argument type. A
 <tt class="docutils literal">SET_NODE</tt> carries the value in that type's own encoding, so a ground
@@ -2354,8 +2354,8 @@ endpoint's type decides what locates it:</p>
 <td><tt class="docutils literal">interval</tt>, <tt class="docutils literal">tlm_msgid</tt></td>
 </tr>
 <tr><td>the gateway node's data</td>
-<td><tt class="docutils literal">ground_base</tt> or <tt class="docutils literal">bridge_base</tt> plus the source's device id</td>
-<td><tt class="docutils literal">tlm_base</tt> plus the source's device id</td>
+<td><tt class="docutils literal">ground_base</tt> or <tt class="docutils literal">bridge_base</tt> plus the source's node id</td>
+<td><tt class="docutils literal">tlm_base</tt> plus the source's node id</td>
 </tr>
 </tbody>
 </table>
@@ -2597,7 +2597,7 @@ the digest it carries is the same digest.</dd>
 comes from it, or a line leaves it -- states <tt class="docutils literal">cmd_msgid</tt>, as a
 <tt class="docutils literal">gateway_radio</tt> node states <tt class="docutils literal">address</tt>. What each node
 drawn into it produces is published at <tt class="docutils literal">tlm_base</tt> plus the source's
-device id.</dd>
+node id.</dd>
 <dt>Requirement</dt>
 <dd><p class="first">tcs-sim simulates the cFS end as an SBN peer, and tcsmoc gains an SBN
 transport, so that tcs-moc can test a configuration that answers to cFS as
@@ -2744,7 +2744,7 @@ end decides what the configuration has to say and what can be made from it.</p>
 <dt>Requirement</dt>
 <dd><tt class="docutils literal">fprime_id_base</tt> is where the F´ IDs of what tcspecial sends begin:
 each source drawn into the node is the channel at <tt class="docutils literal">fprime_id_base</tt> plus
-its device id, named after the node. The bridge's F´ model -- its
+its node id, named after the node. The bridge's F´ model -- its
 channels and their names -- is generated from the configuration, by the
 same code that counts ports, and never written by hand, so the F´
 dictionary and tcspecial cannot disagree about which channel is which.
@@ -2762,22 +2762,22 @@ made when the component was, and a channel is written from it.</dd>
 each made for reliability first.</p>
 <p>The model is <tt class="docutils literal"><span class="pre">tcsprotocol::graph::fprime</span></tt>'s, and nothing else says any of
 it. It counts from <tt class="docutils literal"><span class="pre">tcsprotocol::graph::telemetry::of</span></tt>, the function that
-gives each source its port, so a channel's ID and its port are the one device id
+gives each source its port, so a channel's ID and its port are the one node id
 counted on from two bases. Each source drawn into the node is the channel at
-<tt class="docutils literal">fprime_id_base</tt> plus its device id, named after it; the bridge's own channels
+<tt class="docutils literal">fprime_id_base</tt> plus its node id, named after it; the bridge's own channels
 -- the beacon's stage and restart flag, the two halves of the match, the four
 counts of what has arrived, how many data were longer than a channel holds, and
-how many from a node of values were not one -- follow every device id the
+how many from a node of values were not one -- follow every node id the
 configuration has, so that drawing a new link never moves one. The component
 instance's base ID is
-<tt class="docutils literal">fprime_id_base</tt>, so an ID within the component is the device id itself;
+<tt class="docutils literal">fprime_id_base</tt>, so an ID within the component is the node id itself;
 the deployment gives it as <tt class="docutils literal">base id Tcs.TcsBridge.ID_BASE</tt>, a constant of
 the model, and the bridge refuses to run under any other.</p>
 <p><tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--fprime-model=&lt;directory&gt;</span> &lt;configuration&gt;</tt> writes the model,
 once the configuration has been checked and nothing found wrong with it, as
 <tt class="docutils literal">TcsBridgeModel.fppi</tt> -- the constants and every channel, which
 <tt class="docutils literal">TcsBridge.fpp</tt> includes -- and <tt class="docutils literal">TcsBridgeModel.cpp</tt>, which says which
-channel a source's datum is written to, as what, and which device id a node's
+channel a source's datum is written to, as what, and which node id a node's
 name is.
 In tcs-verify because a model is then made only from a configuration the
 vehicle would load, with every rule about the file in the one place they are
@@ -2806,7 +2806,7 @@ data under another's name.</dd>
 </dl>
 <p>The commands are one for each tcspecial command the bridge sends: <tt class="docutils literal">PING</tt>;
 <tt class="docutils literal">START_NODE</tt>, <tt class="docutils literal">STOP_NODE</tt> and <tt class="docutils literal">QUERY_NODE</tt>, each naming a node by its
-name, which the model turns into the device id; <tt class="docutils literal">QUERY_THREADS</tt>; and
+name, which the model turns into the node id; <tt class="docutils literal">QUERY_THREADS</tt>; and
 <tt class="docutils literal">RESTART_ARM</tt> and <tt class="docutils literal">RESTART</tt>. CONNECT is not a command: the bridge sends one for each
 beacon heard while it is not matched for commanding, because nothing comes down until one is answered and a flight
 computer has nobody at it to press a button. A node command naming a node
@@ -3004,7 +3004,7 @@ stream payload comes to be addressed as datagrams.</dd>
 <dd>A gateway node is the ground's end of the vehicle's data, and states where
 the ground is as <tt class="docutils literal">ground_base</tt>, <tt class="docutils literal">address:port</tt>. What each node drawn
 into it produces is sent by tcspecial as UDP datagrams to that address, at
-that port plus the source node's device id -- its position among the names
+that port plus the source node's node id -- its position among the names
 of all the configuration's nodes, in the canonical order (see <a class="reference internal" href="#what-each-end-read">What Each End
 Read</a>). So each source arrives on a port of its own and the ground tells
 them apart by the port, and the vehicle sends from the first reading without
@@ -3412,7 +3412,7 @@ far apart the two clocks are -- which a ping is the one exchange able to show.</
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> compute</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">pinger</span><span class="punctuation indicator">,</span><span class="name tag"> world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">ground</span><span class="whitespace"> </span><span class="punctuation indicator">}</span>
 </pre>
 <p>The ground sends its pings to the gateway link's <tt class="docutils literal">address</tt>, and
-the answers arrive at its <tt class="docutils literal">ground_base</tt> plus the ping node's device id, as any
+the answers arrive at its <tt class="docutils literal">ground_base</tt> plus the ping node's node id, as any
 node's telemetry does.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
@@ -3994,7 +3994,7 @@ any source may have several links; the reading then crosses the link
 twice, which <tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--summary</span></tt> points out.</dd>
 <dt>Requirement</dt>
 <dd>What the vehicle and the ground work out of a configuration rather than
-read in it -- each node's device id; every link to the ground, with its
+read in it -- each node's node id; every link to the ground, with its
 ports or message ID, its APID and how a string or bytes on it is
 counted; every APID and message ID; each consolidation's members, their
 offsets and the order of those that vary -- is worked out in one place,
@@ -4012,7 +4012,7 @@ reads a log's segment files reads it as the live datum is read.</dd>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A consolidator's datum reaches the ground as any source's does, on its
-own link: <tt class="docutils literal">ground_base</tt> plus its device id, under its own APID through
+own link: <tt class="docutils literal">ground_base</tt> plus its node id, under its own APID through
 a <tt class="docutils literal">gateway_yamcs</tt> node. Yamcs decodes it by the configuration's own
 XTCE, each member a parameter named for the consolidator and the input;
 F´ has it as one channel, holding the datum as it holds any datum that
@@ -4286,7 +4286,7 @@ What survives the check is turned into four tables, described under <a class="re
 graph</a>: <tt class="docutils literal">route</tt> says where each node's output goes and which link fills each
 of its named inputs, <tt class="docutils literal">schedule</tt> says when each group is next read,
 <tt class="docutils literal">telemetry</tt> gives each source its own link to the ground -- a gateway node's
-<tt class="docutils literal">ground_base</tt> counted on by that source's device id -- and <tt class="docutils literal">parameters</tt>
+<tt class="docutils literal">ground_base</tt> counted on by that source's node id -- and <tt class="docutils literal">parameters</tt>
 reads the <tt class="docutils literal">tcspecial</tt> section for the beacons, the log and the two command
 ports. None of the four opens anything, which is what lets each be tested
 against a file on a workstation.</p>
@@ -5540,7 +5540,7 @@ software runs the same graph whether a file exports or not; the check is
 a configuration that breaks it is refused before it flies.</p>
 <p><tt class="docutils literal"><span class="pre">tcsprotocol::graph::Graph::load</span></tt> is the reader, and the Python ground
 reader, <tt class="docutils literal">python/tcsprotocol/configuration.py</tt>, which reads each file
-through the Rust's reader, follows includes by the same rules, so that the two count a node's device id among the same names. How
+through the Rust's reader, follows includes by the same rules, so that the two count a node's node id among the same names. How
 tcs-cfge opens and writes an included file is in the <a class="reference external" href="tcs-cfge-design.html#subdiagrams">tcs-cfge design</a>.</p>
 <p>A small vehicle needs no split and should not have one. Where a split earns its
 place, the useful seam is who owns a file and how often it changes, not what
@@ -6626,9 +6626,9 @@ header on every packet, and no secondary header, so that a ground station that
 speaks CCSDS packets -- Yamcs -- tells them apart by APID. The kind frames every
 link in its section, as cFS's does: the beacon on <tt class="docutils literal">beacon.apid</tt>, the commands
 and their answers on <tt class="docutils literal">tcs_cmd.apid</tt>, each gateway node's uplink on its
-<tt class="docutils literal">apid_base</tt>, each source through it on <tt class="docutils literal">apid_base</tt> plus its device id, and
+<tt class="docutils literal">apid_base</tt>, each source through it on <tt class="docutils literal">apid_base</tt> plus its node id, and
 the telemetry of each payload nothing touches on <tt class="docutils literal">payload_telemetry.apid_base</tt>
-plus its device id. An APID is counted as a port is, from a base by the device
+plus its node id. An APID is counted as a port is, from a base by the device
 id, so the ground finds a payload's APID where it finds its port, and a node
 added moves both alike. The ground's packets are telecommands and the vehicle's
 telemetry, unsegmented, each sender counting its own sequence per APID; a packet
@@ -6638,7 +6638,7 @@ checked, a lost packet being no reason to refuse the next. The header is
 <tt class="docutils literal"><span class="pre">tcsprotocol::ccsds</span></tt>. The APIDs are stated rather than fixed, because
 which a mission's ground expects is the mission's, and they are checked where
 the file is read: each counted APID at most <tt class="docutils literal">0x7FF</tt>, and no two links on one,
-a gateway node's uplink and its device id 0's downlink excepted, told apart by
+a gateway node's uplink and its node id 0's downlink excepted, told apart by
 the packet type (<tt class="docutils literal"><span class="pre">tcsprotocol::graph::telemetry::apids</span></tt>). Yamcs's mission
 database is tcspecial's own XTCE with a wrapper that puts the header around it,
 which <tt class="docutils literal">python/tcsprotocol/yamcs.py</tt> generates from the configuration, as
@@ -9556,7 +9556,7 @@ in the order of the names of the terminals they come from.</dd>
 two files that differ only in order digest alike, as two that differ only
 in format or comments do.</dd>
 <dt>Requirement</dt>
-<dd>Device ids are counted in the canonical order: a node's id is its
+<dd>Node ids are counted in the canonical order: a node's id is its
 position among the names of all the configuration's nodes, across every
 included file and whatever its kind, the first being 0. The ids are
 therefore a function of the names alone. Two ends whose digests agree
@@ -12904,7 +12904,7 @@ and one for commands about a payload.</p>
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently. There is no <tt class="docutils literal">DH_UDP</tt>. A node's endpoint is per
 type -- <tt class="docutils literal">UdpEndpoint</tt>, <tt class="docutils literal">TcpEndpoint</tt>, <tt class="docutils literal">SerialEndpoint</tt>,
-<tt class="docutils literal">I2cEndpoint</tt>, <tt class="docutils literal">SpiEndpoint</tt>, <tt class="docutils literal">DeviceEndpoint</tt>, <tt class="docutils literal">CanEndpoint</tt>,
+<tt class="docutils literal">I2cEndpoint</tt>, <tt class="docutils literal">SpiEndpoint</tt>, <tt class="docutils literal">DeviceFileEndpoint</tt>, <tt class="docutils literal">CanEndpoint</tt>,
 <tt class="docutils literal">GpioEndpoint</tt>, the Unix socket pair, and the experimental
 <tt class="docutils literal">IioEndpoint</tt> and <tt class="docutils literal">RpmsgEndpoint</tt>. Telemetry no longer leaves from the
 payload's own node: every payload had an OC endpoint of its own, and a

@@ -206,7 +206,7 @@ def with_more_nodes(directory):
     """A copy of the example's configuration with a node more drawn into
     the gateway node -- "pong", a payload -- and two payloads nothing
     touches, "sensor" and "tank", which report over payload_telemetry.
-    Their names sort after "gateway" and "ping", whose device ids stay 0
+    Their names sort after "gateway" and "ping", whose node ids stay 0
     and 1. Written in a ``ping-yamcs`` directory of its own, with a copy of
     the file it includes in a ``ping-common`` beside it, as in ``examples``,
     and its own XTCE beside it, as ``make xtce`` writes the example's.

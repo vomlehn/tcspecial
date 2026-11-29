@@ -731,6 +731,6 @@ mod tests {
             .collect();
         assert_eq!(devices.len(), DHType::ALL.len() - 2);
         assert!(!DHType::Network.is_device());
-        assert!(!DHType::Device.is_device());
+        assert!(!DHType::DeviceFile.is_device());
     }
 }

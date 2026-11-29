@@ -808,7 +808,7 @@ fn read_into(
 /// station read.
 ///
 /// Different digests are different configurations -- a node, an attribute or a
-/// device id that is not the same -- so what this station says about where
+/// node id that is not the same -- so what this station says about where
 /// each source's data arrives may not be where the vehicle sends it.
 ///
 /// # Arguments

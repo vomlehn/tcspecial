@@ -49,12 +49,12 @@
             <!-- The F´ bridge's end of the link, both ways. What the bridge
                  sends goes up to address:port, which this node binds
                  aboard, and leaves it by moc-out for the heater. What
-                 comes down arrives at bridge_base plus the device id of the
+                 comes down arrives at bridge_base plus the node id of the
                  node that sent it, and the bridge gives it the F´ ID
-                 fprime_id_base plus that same id: heater_wanted, device id
+                 fprime_id_base plus that same id: heater_wanted, node id
                  2, arrives at 127.0.0.17:9702 as 0x3002, the thermometer,
-                 device id 3, at 127.0.0.17:9703 as 0x3003, and
-                 zone_temp, device id 4, at 127.0.0.17:9704 as 0x3004. -->
+                 node id 3, at 127.0.0.17:9703 as 0x3003, and
+                 zone_temp, node id 4, at 127.0.0.17:9704 as 0x3004. -->
             <gateway name="fsw">
                 <address>127.0.0.18:9600</address>
                 <bridge_base>127.0.0.17:9700</bridge_base>

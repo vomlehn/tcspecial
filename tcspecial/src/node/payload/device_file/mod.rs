@@ -20,7 +20,7 @@ use std::path::Path;
 use tcsos::fs::File;
 use tcsos::wait::{Ready, Source, Waitable};
 
-use tcsprotocol::{DeviceConfig, TcsError, TcsResult};
+use tcsprotocol::{DeviceFileConfig, TcsError, TcsResult};
 
 use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::{
@@ -29,12 +29,12 @@ use crate::endpoint::{
 };
 
 /// A node reached by opening a device file.
-pub struct DeviceEndpoint {
+pub struct DeviceFileEndpoint {
     file: File,
     _buffer: Vec<u8>,
 }
 
-impl DeviceEndpoint {
+impl DeviceFileEndpoint {
     /// Opens the device file a node names, for reading and writing.
     ///
     /// # Arguments
@@ -50,7 +50,7 @@ impl DeviceEndpoint {
     ///
     /// `TcsError::Endpoint`, naming the node and the path, if the file
     /// cannot be opened.
-    pub fn new(what: &str, config: &DeviceConfig) -> TcsResult<Self> {
+    pub fn new(what: &str, config: &DeviceFileConfig) -> TcsResult<Self> {
         // Not this process's terminal: see tcsos::linux::fs::open_device.
         // Named, because a bare `No such file or directory` says neither
         // which handler could not start nor what it was reaching for.
@@ -91,7 +91,7 @@ impl DeviceEndpoint {
     }
 }
 
-impl EndpointWaitable for DeviceEndpoint {
+impl EndpointWaitable for DeviceFileEndpoint {
     fn io_source(&self) -> Source {
         self.file.source()
     }
@@ -105,7 +105,7 @@ impl EndpointWaitable for DeviceEndpoint {
     }
 }
 
-impl EndpointReadable for DeviceEndpoint {
+impl EndpointReadable for DeviceFileEndpoint {
     fn read(&mut self, buffer: &mut [u8]) -> TcsResult<usize> {
         match self.file.read(buffer) {
             Ok(n) => Ok(n),
@@ -114,7 +114,7 @@ impl EndpointReadable for DeviceEndpoint {
     }
 }
 
-impl EndpointWritable for DeviceEndpoint {
+impl EndpointWritable for DeviceFileEndpoint {
     fn write(&mut self, data: &[u8]) -> TcsResult<usize> {
         match self.file.write(data) {
             Ok(n) => Ok(n),

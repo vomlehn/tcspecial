@@ -406,7 +406,7 @@ the thermostat is in the file the thermostat example includes.</p>
 <pre class="code console literal-block">
 <span class="generic output">examples/thermostat/../thermostat-common/thermostat.ytcs:72: error: nodes / thermostat / attributes / setpoint: examples/thermostat/thermostat.xtcs says &quot;290&quot; and examples/thermostat/thermostat.ytcs says &quot;293.15&quot;</span>
 </pre>
-<p>The order most things are written in is not compared: a node's device id
+<p>The order most things are written in is not compared: a node's node id
 comes from its name, not from where the file writes it, and the order of the
 nodes, their attributes, the groups and the bindings means nothing. A list is
 compared as the set it is, so one entry missing is one difference. The
@@ -527,12 +527,12 @@ implies, who binds it -- the vehicle, the ground, a payload, tcs-sim, or
 a software bus's far end -- and what it is. The <tt class="docutils literal">tcspecial</tt> section's
 links (<tt class="docutils literal">tcs_cmd</tt>, <tt class="docutils literal">payload_command</tt> and <tt class="docutils literal">beacon</tt>, or <tt class="docutils literal">sbn</tt> on a
 software bus); each gateway node's far end, its <tt class="docutils literal">ground_base</tt> or
-<tt class="docutils literal">bridge_base</tt> plus each source's device id, by source; each untouched
-payload's <tt class="docutils literal">payload_telemetry</tt> ports, plus its device id at both ends;
+<tt class="docutils literal">bridge_base</tt> plus each source's node id, by source; each untouched
+payload's <tt class="docutils literal">payload_telemetry</tt> ports, plus its node id at both ends;
 each gateway node's and network payload's own address and port; and each
 <tt class="docutils literal">sim_address</tt>. <tt class="docutils literal">payload_command.dest_base</tt> is one socket, with
 nothing added to it: the node a command is about is in the command.</li>
-<li><strong>Device ids</strong>: every node's, which every counted port and ID is counted
+<li><strong>Node ids</strong>: every node's, which every counted port and ID is counted
 by -- its place among the configuration's nodes sorted by name.</li>
 <li><strong>Message IDs</strong>, where the configuration is on a cFS software bus: the
 <tt class="docutils literal">msgid_range</tt> allotted, and every ID in it, command or telemetry, and
@@ -561,7 +561,7 @@ nodes itself too is said to be <em>sent twice</em>: it costs the link what the
 consolidator was there to save.</li>
 </ul>
 <p>The lists are each in an order no file can change -- by kind, then by
-gateway node and device id, then by name -- so two summaries can be
+gateway node and node id, then by name -- so two summaries can be
 compared with <tt class="docutils literal">diff</tt>. The summary of the thermostat example:</p>
 <pre class="code console literal-block">
 <span class="generic prompt">$ </span>cargo<span class="whitespace"> </span>run<span class="whitespace"> </span>--bin<span class="whitespace"> </span>tcs-verify<span class="whitespace"> </span>--<span class="whitespace"> </span>--summary<span class="whitespace"> </span>examples/thermostat/thermostat.ytcs<span class="whitespace">
@@ -575,12 +575,12 @@ Addresses and ports
   127.0.0.3:4300  ground    payload_command.source_base, where node commands come from
   127.0.0.4:5550  vehicle   beacon.send, where beacons come from
   127.0.0.3:5650  ground    beacon.recv, where beacons go
-  127.0.0.3:5100  ground    &quot;gateway&quot; ground_base plus device id 0: what &quot;consensus_temp&quot; sends
-  127.0.0.3:5102  ground    &quot;gateway&quot; ground_base plus device id 2: what &quot;gpio-out-tmass1&quot; sends
-  127.0.0.3:5103  ground    &quot;gateway&quot; ground_base plus device id 3: what &quot;gpio-out-tmass2&quot; sends
-  127.0.0.3:5108  ground    &quot;gateway&quot; ground_base plus device id 8: what &quot;to_k1&quot; sends
-  127.0.0.3:5109  ground    &quot;gateway&quot; ground_base plus device id 9: what &quot;to_k2&quot; sends
-  127.0.0.3:5110  ground    &quot;gateway&quot; ground_base plus device id 10: what &quot;to_k3&quot; sends
+  127.0.0.3:5100  ground    &quot;gateway&quot; ground_base plus node id 0: what &quot;consensus_temp&quot; sends
+  127.0.0.3:5102  ground    &quot;gateway&quot; ground_base plus node id 2: what &quot;gpio-out-tmass1&quot; sends
+  127.0.0.3:5103  ground    &quot;gateway&quot; ground_base plus node id 3: what &quot;gpio-out-tmass2&quot; sends
+  127.0.0.3:5108  ground    &quot;gateway&quot; ground_base plus node id 8: what &quot;to_k1&quot; sends
+  127.0.0.3:5109  ground    &quot;gateway&quot; ground_base plus node id 9: what &quot;to_k2&quot; sends
+  127.0.0.3:5110  ground    &quot;gateway&quot; ground_base plus node id 10: what &quot;to_k3&quot; sends
   127.0.0.4:5000  vehicle   &quot;gateway&quot; address and port, where the ground sends to it
   127.0.0.4:5204  tcs-sim   &quot;gpio-out-tmass1&quot; sim_address
   127.0.0.4:5205  tcs-sim   &quot;gpio-out-tmass2&quot; sim_address
@@ -588,7 +588,7 @@ Addresses and ports
   127.0.0.4:5202  tcs-sim   &quot;temp_2&quot; sim_address
   127.0.0.4:5203  tcs-sim   &quot;temp_3&quot; sim_address
 
-Device ids
+Node ids
   id  node
    0  consensus_temp
    1  gateway
@@ -626,7 +626,7 @@ Rates to the ground
   ID      carries    what
   0x4200  telemetry  tcs_cmd.response_msgid
   0x4201  telemetry  beacon.tlm_msgid
-  0x4210  telemetry  the answer message ID of &quot;fsw&quot;, payload_command.response_base plus its device id 0</span>
+  0x4210  telemetry  the answer message ID of &quot;fsw&quot;, payload_command.response_base plus its node id 0</span>
 </pre>
 <p>The summary says what is there; what is wrong with it is said with the
 other problems, above it, by the checks every run makes:</p>
@@ -667,7 +667,7 @@ a ground station to read rather than work out again:</p>
 <li><tt class="docutils literal">link_digest</tt>, the MD5 of everything after its line, which tcspecial
 puts in every beacon: a ground station whose own differs was built to
 work these out otherwise than the vehicle;</li>
-<li><tt class="docutils literal">ids</tt>, every node's device id;</li>
+<li><tt class="docutils literal">ids</tt>, every node's node id;</li>
 <li><tt class="docutils literal">links</tt>, every link to the ground -- those drawn into a gateway node
 and the untouched payloads' -- each with its source, its gateway node,
 where it leaves the vehicle and arrives at the ground or its message ID,

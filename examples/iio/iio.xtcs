@@ -43,8 +43,8 @@
             <!-- The ground's end of the link. Nothing goes up to an IIO
                  sensor, which is read and never written, so nothing leaves
                  this node by moc-out; what comes down arrives at
-                 ground_base plus the device id of the node that sent it:
-                 the sensor, device id 1, at 127.0.0.21:3741. -->
+                 ground_base plus the node id of the node that sent it:
+                 the sensor, node id 1, at 127.0.0.21:3741. -->
             <gateway name="moc">
                 <address>127.0.0.22:3640</address>
                 <ground_base>127.0.0.21:3740</ground_base>

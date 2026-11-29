@@ -648,7 +648,7 @@ pub(crate) fn pseudo_terminal(
 pub fn counted(node: &Node) -> bool {
     !is_gateway(&node.node_type)
         && DHType::from_spelling(&node.node_type).is_some_and(|kind| {
-            !matches!(kind, DHType::Network | DHType::Device)
+            !matches!(kind, DHType::Network | DHType::DeviceFile)
         })
 }
 
@@ -719,7 +719,7 @@ fn judged_at(host: &Host, endpoint: &EndpointConfig) -> Judged {
     match endpoint {
         EndpointConfig::Network(at) => payload::network::judged(at),
         // Never opened by a counted node: see `counted`.
-        EndpointConfig::Device(at) => Judged::hardware(
+        EndpointConfig::DeviceFile(at) => Judged::hardware(
             format!("{} is a device file, which is a real device", at.path),
             "path",
             "nothing: a device-file node is a real device",

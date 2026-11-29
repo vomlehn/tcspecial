@@ -51,13 +51,13 @@
         </msgid_range>
         <!-- Node k's commands are published as 0x4290 plus k, and their
              answers as 0x4210 plus k: the ground's setpoint for
-             probe_thermostat, device id 10, as 0x429A. -->
+             probe_thermostat, node id 10, as 0x429A. -->
         <payload_command>
             <cmd_base>0x4290</cmd_base>
             <response_base>0x4210</response_base>
         </payload_command>
         <!-- A payload nothing in the drawing touches would be published as
-             0x4220 plus its device id. Every payload here is drawn into the
+             0x4220 plus its node id. Every payload here is drawn into the
              gateway node, so none is, but the base is said all the
              same. -->
         <payload_telemetry>
@@ -98,9 +98,9 @@
     <gateways>
         <type name="gateway_cfs">
             <!-- The software bus's end of the link, both ways. What comes
-                 down is published as tlm_base plus the device id of the
-                 node that sent it: the camera, device id 0, as 0x4240, and
-                 hull_temp, device id 5, as 0x4245. The node has no address
+                 down is published as tlm_base plus the node id of the
+                 node that sent it: the camera, node id 0, as 0x4240, and
+                 hull_temp, node id 5, as 0x4245. The node has no address
                  and no port: it is reached through the peer. A command the
                  bus publishes as cmd_msgid is taken by this node, which the
                  command binding on the setpoint needs. -->

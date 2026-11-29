@@ -242,7 +242,7 @@ pub enum DHType {
     /// A handler whose payload is at a network address.
     Network,
     /// A handler whose payload is a device file, read as it comes.
-    Device,
+    DeviceFile,
     /// A handler whose payload is on a serial line.
     Serial,
     /// A handler whose payload is a device on an I2C bus.
@@ -434,7 +434,7 @@ impl DHType {
     /// file may simulate.
     pub const ALL: [DHType; 14] = [
         DHType::Network,
-        DHType::Device,
+        DHType::DeviceFile,
         DHType::Serial,
         DHType::I2c,
         DHType::Spi,
@@ -462,7 +462,7 @@ impl DHType {
     pub fn spelling(&self) -> &'static str {
         match self {
             DHType::Network => "network",
-            DHType::Device => "device-file",
+            DHType::DeviceFile => "device-file",
             DHType::Serial => "serial",
             DHType::I2c => "i2c",
             DHType::Spi => "spi",
@@ -523,7 +523,7 @@ impl DHType {
     ///
     /// `true` for every kind but `network` and `device-file`.
     pub fn is_device(self) -> bool {
-        !matches!(self, DHType::Network | DHType::Device)
+        !matches!(self, DHType::Network | DHType::DeviceFile)
     }
 
     /// "a" or "an", for a sentence naming this kind.
@@ -648,7 +648,7 @@ impl DHName {
 /// Which node of a configuration a command is about.
 ///
 /// A node's position among the configuration's nodes sorted by name, counting
-/// from nought: the device id
+/// from nought: the node id
 /// [`crate::graph::telemetry::ids`] gives, and not a number invented for
 /// commands. The id in a command and the port that node's telemetry arrives
 /// on are therefore the same number, worked out in one place.
@@ -1115,7 +1115,7 @@ pub enum SendsFrom {
 
 /// Configuration for a device endpoint
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct DeviceConfig {
+pub struct DeviceFileConfig {
     pub path: String,
 }
 
@@ -1372,7 +1372,7 @@ pub struct HdlcConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum EndpointConfig {
     Network(NetworkConfig),
-    Device(DeviceConfig),
+    DeviceFile(DeviceFileConfig),
     Serial(SerialConfig),
     I2c(I2cConfig),
     Spi(SpiConfig),
@@ -1431,7 +1431,7 @@ impl EndpointConfig {
     pub fn kind(&self) -> DHType {
         match self {
             EndpointConfig::Network(_) => DHType::Network,
-            EndpointConfig::Device(_) => DHType::Device,
+            EndpointConfig::DeviceFile(_) => DHType::DeviceFile,
             EndpointConfig::Serial(_) => DHType::Serial,
             EndpointConfig::I2c(_) => DHType::I2c,
             EndpointConfig::Spi(_) => DHType::Spi,
@@ -2289,7 +2289,7 @@ pub struct CcsdsFraming {
     /// their answers, as telemetry: `tcs_cmd.apid`.
     pub cmd_apid: u16,
     /// What the telemetry of a payload nothing touches is counted from by
-    /// the payload's device id, as its port is: `payload_telemetry.apid_base`.
+    /// the payload's node id, as its port is: `payload_telemetry.apid_base`.
     pub payload_apid_base: u16,
 }
 
@@ -2706,7 +2706,7 @@ impl CIConfigJson {
         };
         let beacon_apid = apid("beacon.apid", &self.beacon.apid)?;
         let cmd_apid = apid("tcs_cmd.apid", &self.tcs_cmd.apid)?;
-        // A base, which each payload's device id counts on from: whether
+        // A base, which each payload's node id counts on from: whether
         // what is counted is an APID, and used once, is a question for when
         // the nodes are known -- crate::graph::telemetry::apids.
         let payload_apid_base = apid(
@@ -3214,10 +3214,10 @@ mod tests {
         });
         assert_eq!(network.kind(), DHType::Network);
 
-        let device = EndpointConfig::Device(DeviceConfig {
+        let device = EndpointConfig::DeviceFile(DeviceFileConfig {
             path: "/dev/urandom".to_string(),
         });
-        assert_eq!(device.kind(), DHType::Device);
+        assert_eq!(device.kind(), DHType::DeviceFile);
 
         let serial = EndpointConfig::Serial(SerialConfig {
             path: "/dev/ttyS0".to_string(),

@@ -3,7 +3,7 @@
 //!
 //! A vehicle that answers to F´ sends what each node drawn into its
 //! `gateway_fprime` node produces to the bridge component, at the node's
-//! `bridge_base` plus the source's device id, as a radio's sends to the ground
+//! `bridge_base` plus the source's node id, as a radio's sends to the ground
 //! (see [`crate::graph::telemetry`]). The bridge hands each datum to the rest
 //! of its deployment as a telemetry channel, and F´ knows a channel by an ID
 //! and a name its dictionary gives. Here those are made from the
@@ -11,17 +11,17 @@
 //! dictionary and the vehicle cannot disagree about which channel is which:
 //!
 //! * each source drawn into the node is the channel at `fprime_id_base` plus
-//!   its device id, named after the source, and of the type the
+//!   its node id, named after the source, and of the type the
 //!   configuration says its data are (see [`Form`]);
 //! * a consolidator drawn into it is one such channel, holding its datum,
 //!   a structure of its inputs which the configuration's own XTCE
 //!   describes and `tcsprotocol::consolidation::Layout::unpack` takes
 //!   apart;
 //! * the bridge's own channels -- what it has heard of the beacon, whether it
-//!   is matched, what it has counted -- follow every device id the
+//!   is matched, what it has counted -- follow every node id the
 //!   configuration has, so that adding a link never moves one;
 //! * and the component instance's base ID is `fprime_id_base`, so an ID
-//!   within the component is the device id itself.
+//!   within the component is the node id itself.
 //!
 //! The model is written out as FPP and C++ for the component's build -- see
 //! [`Model::fppi`] and [`Model::cpp`] -- by `tcs-verify --fprime-model`, and
@@ -242,7 +242,7 @@ impl Form {
     ///
     /// # Returns
     ///
-    /// The words, which follow "What <node> produces, device id <n>:" in
+    /// The words, which follow "What <node> produces, node id <n>:" in
     /// the annotation the FPP gives the channel.
     fn about(self) -> String {
         match self {
@@ -275,8 +275,8 @@ impl Form {
 pub struct Channel {
     /// What F´ calls it: the source's name, or one of [`OWN_CHANNELS`].
     pub name: String,
-    /// Its ID within the component: the source's device id, or a number
-    /// after every device id for one of the bridge's own.
+    /// Its ID within the component: the source's node id, or a number
+    /// after every node id for one of the bridge's own.
     pub local: u32,
     /// Its ID in the deployment: `fprime_id_base` plus `local`.
     pub id: u32,
@@ -289,7 +289,7 @@ pub struct Source {
     pub form: Form,
 }
 
-/// One node a command may name, and the device id the vehicle knows it by.
+/// One node a command may name, and the node id the vehicle knows it by.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Named {
     pub name: String,
@@ -315,7 +315,7 @@ pub struct Model {
     pub data: Vec<Source>,
     /// The bridge's own channels, in [`OWN_CHANNELS`]' order.
     pub own: Vec<Channel>,
-    /// Every node in the configuration, in device-id order, which the
+    /// Every node in the configuration, in node-id order, which the
     /// bridge's node commands are given by name.
     pub nodes: Vec<Named>,
 }
@@ -661,7 +661,7 @@ impl Model {
             &mut out,
             format!(
                 "\n# What each node drawn into {} produces: the channel at \
-                 its device id.",
+                 its node id.",
                 self.gateway
             ),
         );
@@ -669,7 +669,7 @@ impl Model {
             line(
                 &mut out,
                 format!(
-                    "@ What {} produces, device id {}: {}\ntelemetry {}: {} \
+                    "@ What {} produces, node id {}: {}\ntelemetry {}: {} \
                      id {}{}",
                     channel.name,
                     channel.local,
@@ -683,7 +683,7 @@ impl Model {
         }
         line(
             &mut out,
-            "\n# The bridge's own, after every device id.".to_string(),
+            "\n# The bridge's own, after every node id.".to_string(),
         );
         for (channel, own) in self.own.iter().zip(OWN_CHANNELS) {
             line(
@@ -702,7 +702,7 @@ impl Model {
 
     /// Writes the model as C++: the two member functions of `TcsBridge`
     /// that differ from one configuration to another, which say which
-    /// channel a source's datum is written to, as what, and which device id
+    /// channel a source's datum is written to, as what, and which node id
     /// a node's name is. A datum is made into a channel's type by the
     /// component's own `asDatum`, `asValue` and `asDecision`, which are the
     /// same in every model; the model says only which.
@@ -973,17 +973,17 @@ mod tests {
         );
     }
 
-    /// heater_wanted, device id 2, a thermostat, is the channel 0x3002,
-    /// named after it and holding a decision; the thermometer, device id 3,
-    /// is 0x3003 and holds the i16 it reads; zone_temp, device id 4, a
+    /// heater_wanted, node id 2, a thermostat, is the channel 0x3002,
+    /// named after it and holding a decision; the thermometer, node id 3,
+    /// is 0x3003 and holds the i16 it reads; zone_temp, node id 4, a
     /// conversion,
     /// is 0x3004 and holds a temperature; and the bridge's own follow the
-    /// last device id.
+    /// last node id.
     #[test]
     fn a_source_is_its_device_id_past_the_base() {
         let model = of(&example(), "fsw").expect("a model");
         assert_eq!(model.id_base, 0x3000);
-        // In device-id order, which is not always the order of the links.
+        // In node-id order, which is not always the order of the links.
         let mut data = model.data.clone();
         data.sort_by_key(|s| s.channel.local);
         assert_eq!(
@@ -1028,7 +1028,7 @@ mod tests {
         assert_eq!(model.node_name_bytes(), "heater_wanted".len());
     }
 
-    /// The device id is the one the vehicle counts ports by: the channel
+    /// The node id is the one the vehicle counts ports by: the channel
     /// and the port agree for every source.
     #[test]
     fn a_channel_and_its_port_count_alike() {

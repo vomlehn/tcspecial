@@ -216,11 +216,11 @@ changes.</p>
 YAML or XML, as the vehicle does. It gives the configuration’s digest
 and each node’s id.</li>
 <li><strong>What a configuration works out to.</strong>
-<code>tcs_links_of_file</code> writes its link table – every node’s
-device id, every link to the ground with its port, APID or message ID,
-every APID and message ID, each consolidation’s layout, and the link
-digest of all of it – as the YAML <code>tcs-verify --links</code>
-prints, into the caller’s buffer as <code>snprintf</code> does;
+<code>tcs_links_of_file</code> writes its link table – every node’s node
+id, every link to the ground with its port, APID or message ID, every
+APID and message ID, each consolidation’s layout, and the link digest of
+all of it – as the YAML <code>tcs-verify --links</code> prints, into the
+caller’s buffer as <code>snprintf</code> does;
 <code>tcs_digest_of_file</code> writes its digest. Neither opens the
 configuration as a station, so one with warnings still has them. The
 Python stations read both through these.</li>

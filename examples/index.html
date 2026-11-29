@@ -531,7 +531,7 @@ href="fprime/fprime.pdf"><code>fprime.pdf</code></a>.</td>
 <td><code>cfs</code></td>
 <td>A vehicle that answers to a cFS flight computer: tcspecial joins its
 software bus as an SBN peer, a <code>gateway_cfs</code> node publishes
-each reading as its <code>tlm_base</code> plus the reading’s device id,
+each reading as its <code>tlm_base</code> plus the reading’s node id,
 and a command published as its <code>cmd_msgid</code> goes on to a
 heater. Every link is carried over the one peer, as message IDs.
 <code>make run-cfs</code> runs tcs-moc on it, tcs-sim simulating the cFS
@@ -551,7 +551,7 @@ href="minimal/minimal.pdf"><code>minimal.pdf</code></a>.</p>
 gateway, <code>ground</code>, a <code>gateway_radio</code> node that
 takes them down. The sensor’s <code>world-out</code> link carries each
 reading to <code>ground</code>, which sends it to its
-<code>ground_base</code> plus the sensor’s device id:
+<code>ground_base</code> plus the sensor’s node id:
 <code>127.0.0.27:5101</code>, the sensor being device 1 and
 <code>ground</code> device 0. tcs-sim simulates <code>sensor</code>,
 sending a packet of 16 bytes every second.</p>
@@ -734,11 +734,6 @@ the configuration’s gateway, <code>yamcs</code>, so every packet to and
 from the ground carries a CCSDS primary header, which tcspecial adds as
 each goes and takes off as each arrives:</p>
 <table>
-<colgroup>
-<col style="width: 26%" />
-<col style="width: 47%" />
-<col style="width: 26%" />
-</colgroup>
 <thead>
 <tr>
 <th>What</th>
@@ -765,14 +760,14 @@ each goes and takes off as each arrives:</p>
 <tr>
 <td>its answer</td>
 <td>down</td>
-<td><code>apid_base</code> plus the ping node’s device id, 0x201</td>
+<td><code>apid_base</code> plus the ping node’s node id, 0x201</td>
 </tr>
 </tbody>
 </table>
 <p>A payload nothing in the drawing touches would report as telemetry of
-<code>payload_telemetry.apid_base</code>, 0x300, plus its device id.
-This vehicle has none, so Yamcs is given no container for one – until
-one is added to the configuration, when it is.</p>
+<code>payload_telemetry.apid_base</code>, 0x300, plus its node id. This
+vehicle has none, so Yamcs is given no container for one – until one is
+added to the configuration, when it is.</p>
 <p><code>ping_yamcs.py</code> writes a Yamcs configuration from the
 tcspecial one – the ports and the APIDs, stated once – with a mission
 database of tcspecial’s own XTCE and a wrapper that puts the header
@@ -1170,7 +1165,7 @@ and from the ground carries a CCSDS primary header:</p>
 <tr>
 <td><code>consensus_temp</code></td>
 <td>down</td>
-<td><code>apid_base</code> plus its device id, 0x400</td>
+<td><code>apid_base</code> plus its node id, 0x400</td>
 </tr>
 <tr>
 <td><code>gpio-out-tmass1</code>, <code>gpio-out-tmass2</code></td>

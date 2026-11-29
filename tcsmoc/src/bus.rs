@@ -416,7 +416,7 @@ struct Keeper {
     /// Every telemetry message ID, sorted, and where it goes.
     routes: Vec<(u16, Route)>,
     spacecraft_commands: u16,
-    /// Each node's device id and the message ID its commands go under.
+    /// Each node's node id and the message ID its commands go under.
     node_commands: Vec<(usize, u16)>,
     readers: Arc<Mutex<Vec<(u16, SocketAddr)>>>,
     room: Vec<u8>,

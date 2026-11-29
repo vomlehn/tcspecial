@@ -1470,7 +1470,7 @@ Requirement
     Each attribute a command binding sets is a command,
     ``set_<node>_<attribute>``, laid out as the ``SET_NODE`` that sets it
     is, the whole datagram: the opcode, the sequence the ground gives it,
-    the node's device id and the attribute's name, each fixed, the value's
+    the node's node id and the attribute's name, each fixed, the value's
     length, fixed at its type's width, and the value, an argument of the
     attribute's type, copied from ``types.xtce`` as an argument type. A
     ``SET_NODE`` carries the value in that type's own encoding, so a ground
@@ -1859,8 +1859,8 @@ endpoint's type decides what locates it:
      - ``interval``, ``send``, ``recv``, as now
      - ``interval``, ``tlm_msgid``
    * - the gateway node's data
-     - ``ground_base`` or ``bridge_base`` plus the source's device id
-     - ``tlm_base`` plus the source's device id
+     - ``ground_base`` or ``bridge_base`` plus the source's node id
+     - ``tlm_base`` plus the source's node id
 
 Requirement
     A link in ``tcspecial`` states the attributes of the gateway kind and no
@@ -2121,7 +2121,7 @@ Requirement
     comes from it, or a line leaves it -- states ``cmd_msgid``, as a
     ``gateway_radio`` node states ``address``. What each node
     drawn into it produces is published at ``tlm_base`` plus the source's
-    device id.
+    node id.
 
 Requirement
     tcs-sim simulates the cFS end as an SBN peer, and tcsmoc gains an SBN
@@ -2280,7 +2280,7 @@ Requirement
 Requirement
     ``fprime_id_base`` is where the F´ IDs of what tcspecial sends begin:
     each source drawn into the node is the channel at ``fprime_id_base`` plus
-    its device id, named after the node. The bridge's F´ model -- its
+    its node id, named after the node. The bridge's F´ model -- its
     channels and their names -- is generated from the configuration, by the
     same code that counts ports, and never written by hand, so the F´
     dictionary and tcspecial cannot disagree about which channel is which.
@@ -2301,15 +2301,15 @@ each made for reliability first.
 
 The model is ``tcsprotocol::graph::fprime``'s, and nothing else says any of
 it. It counts from ``tcsprotocol::graph::telemetry::of``, the function that
-gives each source its port, so a channel's ID and its port are the one device id
+gives each source its port, so a channel's ID and its port are the one node id
 counted on from two bases. Each source drawn into the node is the channel at
-``fprime_id_base`` plus its device id, named after it; the bridge's own channels
+``fprime_id_base`` plus its node id, named after it; the bridge's own channels
 -- the beacon's stage and restart flag, the two halves of the match, the four
 counts of what has arrived, how many data were longer than a channel holds, and
-how many from a node of values were not one -- follow every device id the
+how many from a node of values were not one -- follow every node id the
 configuration has, so that drawing a new link never moves one. The component
 instance's base ID is
-``fprime_id_base``, so an ID within the component is the device id itself;
+``fprime_id_base``, so an ID within the component is the node id itself;
 the deployment gives it as ``base id Tcs.TcsBridge.ID_BASE``, a constant of
 the model, and the bridge refuses to run under any other.
 
@@ -2317,7 +2317,7 @@ the model, and the bridge refuses to run under any other.
 once the configuration has been checked and nothing found wrong with it, as
 ``TcsBridgeModel.fppi`` -- the constants and every channel, which
 ``TcsBridge.fpp`` includes -- and ``TcsBridgeModel.cpp``, which says which
-channel a source's datum is written to, as what, and which device id a node's
+channel a source's datum is written to, as what, and which node id a node's
 name is.
 In tcs-verify because a model is then made only from a configuration the
 vehicle would load, with every rule about the file in the one place they are
@@ -2347,7 +2347,7 @@ Requirement
 
 The commands are one for each tcspecial command the bridge sends: ``PING``;
 ``START_NODE``, ``STOP_NODE`` and ``QUERY_NODE``, each naming a node by its
-name, which the model turns into the device id; ``QUERY_THREADS``; and
+name, which the model turns into the node id; ``QUERY_THREADS``; and
 ``RESTART_ARM`` and ``RESTART``. CONNECT is not a command: the bridge sends one for each
 beacon heard while it is not matched for commanding, because nothing comes down until one is answered and a flight
 computer has nobody at it to press a button. A node command naming a node
@@ -2566,7 +2566,7 @@ Requirement
     A gateway node is the ground's end of the vehicle's data, and states where
     the ground is as ``ground_base``, ``address:port``. What each node drawn
     into it produces is sent by tcspecial as UDP datagrams to that address, at
-    that port plus the source node's device id -- its position among the names
+    that port plus the source node's node id -- its position among the names
     of all the configuration's nodes, in the canonical order (see `What Each End
     Read`_). So each source arrives on a port of its own and the ground tells
     them apart by the port, and the vehicle sends from the first reading without
@@ -2989,7 +2989,7 @@ far apart the two clocks are -- which a ping is the one exchange able to show.
          - { compute: pinger, world-out: ground }
 
 The ground sends its pings to the gateway link's ``address``, and
-the answers arrive at its ``ground_base`` plus the ping node's device id, as any
+the answers arrive at its ``ground_base`` plus the ping node's node id, as any
 node's telemetry does.
 
 Requirement
@@ -3568,7 +3568,7 @@ Requirement
 
 Requirement
     What the vehicle and the ground work out of a configuration rather than
-    read in it -- each node's device id; every link to the ground, with its
+    read in it -- each node's node id; every link to the ground, with its
     ports or message ID, its APID and how a string or bytes on it is
     counted; every APID and message ID; each consolidation's members, their
     offsets and the order of those that vary -- is worked out in one place,
@@ -3586,7 +3586,7 @@ The consolidation on the ground
 
 Requirement
     A consolidator's datum reaches the ground as any source's does, on its
-    own link: ``ground_base`` plus its device id, under its own APID through
+    own link: ``ground_base`` plus its node id, under its own APID through
     a ``gateway_yamcs`` node. Yamcs decodes it by the configuration's own
     XTCE, each member a parameter named for the consolidator and the input;
     F´ has it as one channel, holding the datum as it holds any datum that
@@ -3885,7 +3885,7 @@ What survives the check is turned into four tables, described under `Running a
 graph`_: ``route`` says where each node's output goes and which link fills each
 of its named inputs, ``schedule`` says when each group is next read,
 ``telemetry`` gives each source its own link to the ground -- a gateway node's
-``ground_base`` counted on by that source's device id -- and ``parameters``
+``ground_base`` counted on by that source's node id -- and ``parameters``
 reads the ``tcspecial`` section for the beacons, the log and the two command
 ports. None of the four opens anything, which is what lets each be tested
 against a file on a workstation.
@@ -5283,7 +5283,7 @@ a configuration that breaks it is refused before it flies.
 
 ``tcsprotocol::graph::Graph::load`` is the reader, and the Python ground
 reader, ``python/tcsprotocol/configuration.py``, which reads each file
-through the Rust's reader, follows includes by the same rules, so that the two count a node's device id among the same names. How
+through the Rust's reader, follows includes by the same rules, so that the two count a node's node id among the same names. How
 tcs-cfge opens and writes an included file is in the `tcs-cfge design
 <tcs-cfge-design.html#subdiagrams>`__.
 
@@ -6321,9 +6321,9 @@ header on every packet, and no secondary header, so that a ground station that
 speaks CCSDS packets -- Yamcs -- tells them apart by APID. The kind frames every
 link in its section, as cFS's does: the beacon on ``beacon.apid``, the commands
 and their answers on ``tcs_cmd.apid``, each gateway node's uplink on its
-``apid_base``, each source through it on ``apid_base`` plus its device id, and
+``apid_base``, each source through it on ``apid_base`` plus its node id, and
 the telemetry of each payload nothing touches on ``payload_telemetry.apid_base``
-plus its device id. An APID is counted as a port is, from a base by the device
+plus its node id. An APID is counted as a port is, from a base by the device
 id, so the ground finds a payload's APID where it finds its port, and a node
 added moves both alike. The ground's packets are telecommands and the vehicle's
 telemetry, unsegmented, each sender counting its own sequence per APID; a packet
@@ -6333,7 +6333,7 @@ checked, a lost packet being no reason to refuse the next. The header is
 ``tcsprotocol::ccsds``. The APIDs are stated rather than fixed, because
 which a mission's ground expects is the mission's, and they are checked where
 the file is read: each counted APID at most ``0x7FF``, and no two links on one,
-a gateway node's uplink and its device id 0's downlink excepted, told apart by
+a gateway node's uplink and its node id 0's downlink excepted, told apart by
 the packet type (``tcsprotocol::graph::telemetry::apids``). Yamcs's mission
 database is tcspecial's own XTCE with a wrapper that puts the header around it,
 which ``python/tcsprotocol/yamcs.py`` generates from the configuration, as
@@ -9241,7 +9241,7 @@ Requirement
     in format or comments do.
 
 Requirement
-    Device ids are counted in the canonical order: a node's id is its
+    Node ids are counted in the canonical order: a node's id is its
     position among the names of all the configuration's nodes, across every
     included file and whatever its kind, the first being 0. The ids are
     therefore a function of the names alone. Two ends whose digests agree
@@ -12544,7 +12544,7 @@ DH_UDP must implement DH and use UDP to send telemetry to tcsmoc
 .. note::
    Implemented differently. There is no ``DH_UDP``. A node's endpoint is per
    type -- ``UdpEndpoint``, ``TcpEndpoint``, ``SerialEndpoint``,
-   ``I2cEndpoint``, ``SpiEndpoint``, ``DeviceEndpoint``, ``CanEndpoint``,
+   ``I2cEndpoint``, ``SpiEndpoint``, ``DeviceFileEndpoint``, ``CanEndpoint``,
    ``GpioEndpoint``, the Unix socket pair, and the experimental
    ``IioEndpoint`` and ``RpmsgEndpoint``. Telemetry no longer leaves from the
    payload's own node: every payload had an OC endpoint of its own, and a

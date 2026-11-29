@@ -626,7 +626,7 @@ fn a_gateway_port_past_the_last_fails_the_run() {
 }
 
 /// `--summary` lists, after checking, the thermostat's gateway node's far
-/// end at its `ground_base` plus each source's device id, by source; and
+/// end at its `ground_base` plus each source's node id, by source; and
 /// the rates each link carries, with the beacon's and the total.
 #[test]
 fn the_summary_lists_the_gateway_ports_by_source() {
@@ -648,7 +648,7 @@ fn the_summary_lists_the_gateway_ports_by_source() {
     }
     for heading in [
         "Addresses and ports",
-        "Device ids",
+        "Node ids",
         "Message IDs",
         "APIDs",
         "Rates to the ground",

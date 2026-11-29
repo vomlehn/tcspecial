@@ -2516,7 +2516,7 @@ pub(crate) fn claims_of(
                 protocol: protocol.number(),
             },
         },
-        EndpointConfig::Device(device) => Claim::Path(device.path.clone()),
+        EndpointConfig::DeviceFile(device) => Claim::Path(device.path.clone()),
         EndpointConfig::Serial(serial) => Claim::Path(serial.path.clone()),
         // The whole interface, not a part of it. A raw HDLC frame carries no
         // address, so there is nothing to tell two nodes on one line apart --
@@ -3021,7 +3021,7 @@ mod tests {
 
     /// A configuration that answers to Yamcs through a `gateway_yamcs`
     /// node is sound, and each source's APID is the node's apid_base plus
-    /// its device id.
+    /// its node id.
     #[test]
     fn a_graph_answering_to_yamcs_is_sound() {
         let g = answering_yamcs(
@@ -3098,7 +3098,7 @@ mod tests {
 
     /// Two uses of one APID are refused, naming both, the APID and what to
     /// change; a downlink past eleven bits is refused; a gateway's own
-    /// apid_base and its device id 0's downlink may share one.
+    /// apid_base and its node id 0's downlink may share one.
     #[test]
     fn apids_that_collide_are_refused() {
         // Under the beacon's.
@@ -3116,7 +3116,7 @@ mod tests {
             &["beacon.apid", "apid_base of \"ground\"", "0x100", "change"]
         ));
 
-        // A downlink under the beacon's: the source at device id 1 -- its
+        // A downlink under the beacon's: the source at node id 1 -- its
         // name sorts after the gateway's -- counted from 0xFF is 0x100, the
         // beacon's.
         let mut ground = node("ground", "gateway_yamcs");
@@ -3160,7 +3160,7 @@ mod tests {
         second
             .attributes
             .insert("apid_base".into(), Scalar::of("0x202"));
-        // The source is device id 2, its name sorting after both gateways'.
+        // The source is node id 2, its name sorting after both gateways'.
         let g = answering_yamcs(
             vec![node("ground", "gateway_yamcs"), node("s", "i2c"), second],
             vec![link("s", &["ground"])],
@@ -3182,7 +3182,7 @@ mod tests {
         );
         assert!(clashes(&g, "ground", &["apid_base", "0x7ff", "lower"]));
 
-        // A gateway's own apid_base and its device id 0's downlink share
+        // A gateway's own apid_base and its node id 0's downlink share
         // one, told apart by the packet type.
         let g = answering_yamcs(
             vec![node("a", "i2c"), node("ground", "gateway_yamcs")],
@@ -3211,13 +3211,13 @@ mod tests {
     }
 
     /// Under Yamcs, the telemetry of a payload nothing touches is framed
-    /// too, under payload_telemetry.apid_base plus its device id, as its
+    /// too, under payload_telemetry.apid_base plus its node id, as its
     /// port is counted; an APID so counted that is another's, or past
     /// eleven bits, is refused, naming the payload and what to change.
     #[test]
     fn payload_telemetry_under_yamcs_carries_a_counted_apid() {
-        // "a" is drawn to the gateway, device id 0; "b" is touched by
-        // nothing, device id 1.
+        // "a" is drawn to the gateway, node id 0; "b" is touched by
+        // nothing, node id 1.
         let yamcs = || {
             answering_yamcs(
                 vec![
@@ -3391,7 +3391,7 @@ mod tests {
         assert_eq!(id_of(&Carries::NodeCommands(1)), Some(0x4291));
         assert_eq!(id_of(&Carries::NodeAnswers(2)), Some(0x4212));
         assert_eq!(id_of(&Carries::Gateway("fsw".into())), Some(0x4281));
-        // "a" is device id 0, drawn into fsw: its tlm_base plus nought.
+        // "a" is node id 0, drawn into fsw: its tlm_base plus nought.
         assert_eq!(id_of(&Carries::Telemetry("a to fsw".into())), Some(0x4240));
     }
 

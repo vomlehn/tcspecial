@@ -860,7 +860,7 @@ mod tests {
     /// Every node of a configuration has a state, numbered as its telemetry
     /// is.
     ///
-    /// The ids are the device ids, which is the whole reason a command names a
+    /// The ids are the node ids, which is the whole reason a command names a
     /// node by one: the id in a command and the port that node's telemetry
     /// arrives on are the same number.
     #[test]

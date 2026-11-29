@@ -21,12 +21,12 @@ attributes:
     about: >
       Where the bridge component is, as address:port. What each node linked
       into this one produces is sent to that address, at that port plus the
-      node's device id, from the start.
+      node's node id, from the start.
   - name: fprime_id_base
     required: true
     about: >
       The first of the F´ IDs the bridge gives what arrives: each node linked
-      into this one is this ID plus its own device id.
+      into this one is this ID plus its own node id.
   - name: address
     required: false
     about: >

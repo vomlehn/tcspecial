@@ -82,11 +82,11 @@ fn a_tee_sends_each_datum_both_ways() {
     );
 
     // Where the example's own ground hears each tee, which its diagram and
-    // the manual say: ground_base, 8700, plus each tee's device id.
+    // the manual say: ground_base, 8700, plus each tee's node id.
     let shipped =
         telemetry::of(&Graph::load(&example).expect("the example reads"))
             .expect("its links to the ground work out");
-    // echo is device id 1 and readings 4, by the order of the names.
+    // echo is node id 1 and readings 4, by the order of the names.
     for (source, at) in [("echo", 8701), ("readings", 8704)] {
         let link = shipped
             .iter()
@@ -132,7 +132,7 @@ fn a_tee_sends_each_datum_both_ways() {
     tcsos::fs::write(&configuration, &text).expect("written");
 
     // Where the ground hears each tee, as the vehicle works it out: the gateway
-    // node's ground_base plus the tee's device id.
+    // node's ground_base plus the tee's node id.
     let graph = Graph::load(&configuration).expect("it reads");
     let links =
         telemetry::of(&graph).expect("its links to the ground work out");

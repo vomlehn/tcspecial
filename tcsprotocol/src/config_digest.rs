@@ -217,7 +217,7 @@ pub fn digest_of_files<P: AsRef<Path>>(paths: &[P]) -> TcsResult<ConfigDigest> {
 /// and the description, neither of which changes what anything does.
 ///
 /// Each list in one order, whatever order the files wrote it in: the nodes
-/// by name -- which is also the order their device ids are counted in, so
+/// by name -- which is also the order their node ids are counted in, so
 /// the digest says which port each node's data reaches the ground on -- the
 /// links by the node they leave, the groups by name, the bindings by where
 /// they come from and what they set, and the included files by name. The
@@ -802,7 +802,7 @@ mod tests {
             digest
         );
 
-        // Two nodes swapped are the same configuration: a node's device id
+        // Two nodes swapped are the same configuration: a node's node id
         // is its place among the names, not its place in a file.
         let mut reordered = graph.clone();
         reordered.nodes.swap(1, 2);

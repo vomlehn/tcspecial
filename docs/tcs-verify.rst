@@ -47,7 +47,7 @@ the thermostat is in the file the thermostat example includes.
 
    examples/thermostat/../thermostat-common/thermostat.ytcs:72: error: nodes / thermostat / attributes / setpoint: examples/thermostat/thermostat.xtcs says "290" and examples/thermostat/thermostat.ytcs says "293.15"
 
-The order most things are written in is not compared: a node's device id
+The order most things are written in is not compared: a node's node id
 comes from its name, not from where the file writes it, and the order of the
 nodes, their attributes, the groups and the bindings means nothing. A list is
 compared as the set it is, so one entry missing is one difference. The
@@ -183,12 +183,12 @@ nodes sees it in one place:
   a software bus's far end -- and what it is. The ``tcspecial`` section's
   links (``tcs_cmd``, ``payload_command`` and ``beacon``, or ``sbn`` on a
   software bus); each gateway node's far end, its ``ground_base`` or
-  ``bridge_base`` plus each source's device id, by source; each untouched
-  payload's ``payload_telemetry`` ports, plus its device id at both ends;
+  ``bridge_base`` plus each source's node id, by source; each untouched
+  payload's ``payload_telemetry`` ports, plus its node id at both ends;
   each gateway node's and network payload's own address and port; and each
   ``sim_address``. ``payload_command.dest_base`` is one socket, with
   nothing added to it: the node a command is about is in the command.
-* **Device ids**: every node's, which every counted port and ID is counted
+* **Node ids**: every node's, which every counted port and ID is counted
   by -- its place among the configuration's nodes sorted by name.
 * **Message IDs**, where the configuration is on a cFS software bus: the
   ``msgid_range`` allotted, and every ID in it, command or telemetry, and
@@ -217,7 +217,7 @@ nodes sees it in one place:
   consolidator was there to save.
 
 The lists are each in an order no file can change -- by kind, then by
-gateway node and device id, then by name -- so two summaries can be
+gateway node and node id, then by name -- so two summaries can be
 compared with ``diff``. The summary of the thermostat example:
 
 .. code-block:: console
@@ -233,12 +233,12 @@ compared with ``diff``. The summary of the thermostat example:
      127.0.0.3:4300  ground    payload_command.source_base, where node commands come from
      127.0.0.4:5550  vehicle   beacon.send, where beacons come from
      127.0.0.3:5650  ground    beacon.recv, where beacons go
-     127.0.0.3:5100  ground    "gateway" ground_base plus device id 0: what "consensus_temp" sends
-     127.0.0.3:5102  ground    "gateway" ground_base plus device id 2: what "gpio-out-tmass1" sends
-     127.0.0.3:5103  ground    "gateway" ground_base plus device id 3: what "gpio-out-tmass2" sends
-     127.0.0.3:5108  ground    "gateway" ground_base plus device id 8: what "to_k1" sends
-     127.0.0.3:5109  ground    "gateway" ground_base plus device id 9: what "to_k2" sends
-     127.0.0.3:5110  ground    "gateway" ground_base plus device id 10: what "to_k3" sends
+     127.0.0.3:5100  ground    "gateway" ground_base plus node id 0: what "consensus_temp" sends
+     127.0.0.3:5102  ground    "gateway" ground_base plus node id 2: what "gpio-out-tmass1" sends
+     127.0.0.3:5103  ground    "gateway" ground_base plus node id 3: what "gpio-out-tmass2" sends
+     127.0.0.3:5108  ground    "gateway" ground_base plus node id 8: what "to_k1" sends
+     127.0.0.3:5109  ground    "gateway" ground_base plus node id 9: what "to_k2" sends
+     127.0.0.3:5110  ground    "gateway" ground_base plus node id 10: what "to_k3" sends
      127.0.0.4:5000  vehicle   "gateway" address and port, where the ground sends to it
      127.0.0.4:5204  tcs-sim   "gpio-out-tmass1" sim_address
      127.0.0.4:5205  tcs-sim   "gpio-out-tmass2" sim_address
@@ -246,7 +246,7 @@ compared with ``diff``. The summary of the thermostat example:
      127.0.0.4:5202  tcs-sim   "temp_2" sim_address
      127.0.0.4:5203  tcs-sim   "temp_3" sim_address
 
-   Device ids
+   Node ids
      id  node
       0  consensus_temp
       1  gateway
@@ -286,7 +286,7 @@ The cfs example's lists its message IDs instead, beginning:
      ID      carries    what
      0x4200  telemetry  tcs_cmd.response_msgid
      0x4201  telemetry  beacon.tlm_msgid
-     0x4210  telemetry  the answer message ID of "fsw", payload_command.response_base plus its device id 0
+     0x4210  telemetry  the answer message ID of "fsw", payload_command.response_base plus its node id 0
 
 The summary says what is there; what is wrong with it is said with the
 other problems, above it, by the checks every run makes:
@@ -328,7 +328,7 @@ a ground station to read rather than work out again:
 * ``link_digest``, the MD5 of everything after its line, which tcspecial
   puts in every beacon: a ground station whose own differs was built to
   work these out otherwise than the vehicle;
-* ``ids``, every node's device id;
+* ``ids``, every node's node id;
 * ``links``, every link to the ground -- those drawn into a gateway node
   and the untouched payloads' -- each with its source, its gateway node,
   where it leaves the vehicle and arrives at the ground or its message ID,

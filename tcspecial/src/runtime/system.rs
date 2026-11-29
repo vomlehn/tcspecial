@@ -3352,7 +3352,7 @@ vehicle:
 
     /// Under Yamcs a ping from the ground arrives at the gateway as a CCSDS
     /// telecommand under its apid_base and its answer goes to the ground as
-    /// CCSDS telemetry under apid_base plus the ping node's device id; an
+    /// CCSDS telemetry under apid_base plus the ping node's node id; an
     /// unframed datagram at the gateway is passed over, counted, and
     /// answers nothing.
     ///
@@ -3362,7 +3362,7 @@ vehicle:
         use tcsprotocol::ccsds::{read_header, PacketType, Sender};
         // Never the same port twice in this process: see `tcs_testing`.
         let free = tcs_testing::free;
-        // The ping node is device id 1, so it sends to ground_base plus 1.
+        // The ping node is node id 1, so it sends to ground_base plus 1.
         let ground = tcsos::net::UdpSocket::bind("127.0.0.1:0").expect("bound");
         ground
             .set_read_timeout(Some(tcsos::time::Duration::from_millis(500)))

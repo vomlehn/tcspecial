@@ -21,7 +21,7 @@ attributes:
     about: >
       Where the ground station is, as address:port. What each node linked
       into this one produces is sent to that address, at that port plus the
-      node's device id, from the start.
+      node's node id, from the start.
   - name: address
     required: false
     about: >

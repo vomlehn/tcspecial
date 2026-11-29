@@ -156,7 +156,7 @@ fn endpoint_parameters(out: &mut String, endpoint: &EndpointConfig) {
                 }
             }
         }
-        EndpointConfig::Device(device) => {
+        EndpointConfig::DeviceFile(device) => {
             let _ = writeln!(out, "  path             {}", device.path);
         }
         EndpointConfig::Serial(serial) => {
@@ -503,7 +503,8 @@ mod tests {
     use super::*;
     use crate::sim_config::SimConfigFile;
     use crate::{
-        ConfigFormat, DHName, DeviceConfig, I2cConfig, NetworkConfig, SpiConfig,
+        ConfigFormat, DHName, DeviceFileConfig, I2cConfig, NetworkConfig,
+        SpiConfig,
     };
     use tcsos::time::Duration;
 
@@ -731,7 +732,7 @@ mod tests {
         let mut dh = udp("DH0");
         dh.oc = None;
 
-        dh.endpoint = EndpointConfig::Device(DeviceConfig {
+        dh.endpoint = EndpointConfig::DeviceFile(DeviceFileConfig {
             path: "/dev/urandom".to_string(),
         });
         let shown = payload_parameters(&dh, None);

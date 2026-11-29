@@ -21,13 +21,13 @@ attributes:
     about: >
       Where the Yamcs ground station is, as address:port. What each node
       linked into this one produces is sent to that address, at that port
-      plus the node's device id, from the start.
+      plus the node's node id, from the start.
   - name: apid_base
     required: true
     about: >
       The APID, 0 to 0x7FF, of the CCSDS telecommands the ground sends this
       node. What each node linked into it produces goes to the ground as
-      CCSDS telemetry under this APID plus the node's device id. Decimal, or
+      CCSDS telemetry under this APID plus the node's node id. Decimal, or
       hexadecimal with 0x.
   - name: address
     required: false

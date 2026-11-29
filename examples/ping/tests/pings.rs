@@ -218,7 +218,7 @@ fn each_ping_is_answered_and_timed_and_the_beacon_is_heard() {
     }
 
     // The vehicle: each ping answered with the vehicle's time, as the node
-    // answers it, at ground_base plus the ping node's device id.
+    // answers it, at ground_base plus the ping node's node id.
     for count in 1..=2u64 {
         let mut buffer = [0u8; ping::REPLY_BYTES];
         let (got, _) = uplink.recv_from(&mut buffer).expect("a ping arrives");

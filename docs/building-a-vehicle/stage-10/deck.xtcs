@@ -41,7 +41,7 @@
         <max_consolidator_inputs>32</max_consolidator_inputs>
         <!-- Commands to a node are sent from source_base to tcspecial at
              dest_base: one link for every node, each command naming its node by
-             its device id, and its answer going back to source_base.
+             its node id, and its answer going back to source_base.
 
              Simple payloads, such as these, do not use payload commands:
              what a simple payload is configured with is in this file, and
@@ -52,9 +52,9 @@
             <source_base>127.0.0.35:4300</source_base>
         </payload_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's device id, and the MOC
+             source_base names, plus the payload's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's device id. -->
+             payload's node id. -->
         <payload_telemetry>
             <dest_base>127.0.0.35:6100</dest_base>
             <source_base>127.0.0.36:6000</source_base>
@@ -82,11 +82,11 @@
     <gateways>
         <type name="gateway_fprime">
             <!-- The F´ bridge's end of the link, both ways. What comes
-                 down arrives at bridge_base plus the device id of the node
+                 down arrives at bridge_base plus the node id of the node
                  that sent it, as a gateway_radio's ground_base is counted
                  on, and the bridge gives it the F´ ID fprime_id_base plus
-                 that same id: the camera, device id 0, arrives at
-                 127.0.0.35:5100 as 0x3000, and hull_temp, device id 5, at
+                 that same id: the camera, node id 0, arrives at
+                 127.0.0.35:5100 as 0x3000, and hull_temp, node id 5, at
                  127.0.0.35:5105 as 0x3005. What the bridge sends up arrives
                  at address and port. -->
             <gateway name="gateway">

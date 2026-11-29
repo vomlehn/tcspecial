@@ -162,7 +162,7 @@
           ]
         },
         "ground_base": {
-          "description": "Where the ground station is, as address:port. What each node linked into this gateway node produces is sent to that address, at that port plus the node's device id.",
+          "description": "Where the ground station is, as address:port. What each node linked into this gateway node produces is sent to that address, at that port plus the node's node id.",
           "type": [
             "string",
             "number",
@@ -171,7 +171,7 @@
           ]
         },
         "bridge_base": {
-          "description": "Where the F´ bridge component is, as address:port: a gateway_fprime node's ground_base. What each node linked into it produces is sent to that address, at that port plus the node's device id.",
+          "description": "Where the F´ bridge component is, as address:port: a gateway_fprime node's ground_base. What each node linked into it produces is sent to that address, at that port plus the node's node id.",
           "type": [
             "string",
             "number",
@@ -180,7 +180,7 @@
           ]
         },
         "apid_base": {
-          "description": "The APID, 0 to 0x7FF, of the CCSDS telecommands the ground sends a gateway_yamcs node: what each node linked into it produces goes to the ground as CCSDS telemetry under this APID plus its own device id. Decimal, or hexadecimal with 0x.",
+          "description": "The APID, 0 to 0x7FF, of the CCSDS telecommands the ground sends a gateway_yamcs node: what each node linked into it produces goes to the ground as CCSDS telemetry under this APID plus its own node id. Decimal, or hexadecimal with 0x.",
           "type": [
             "string",
             "number",
@@ -189,7 +189,7 @@
           ]
         },
         "fprime_id_base": {
-          "description": "The first of the F´ IDs the bridge gives what arrives at a gateway_fprime node: each node linked into it is this ID plus its own device id. Decimal, or hexadecimal with 0x.",
+          "description": "The first of the F´ IDs the bridge gives what arrives at a gateway_fprime node: each node linked into it is this ID plus its own node id. Decimal, or hexadecimal with 0x.",
           "type": [
             "string",
             "number",
@@ -207,7 +207,7 @@
           ]
         },
         "tlm_base": {
-          "description": "The first of the message IDs what arrives at a gateway_cfs node is published under: each node linked into it is this plus its own device id.",
+          "description": "The first of the message IDs what arrives at a gateway_cfs node is published under: each node linked into it is this plus its own node id.",
           "type": [
             "string",
             "number",

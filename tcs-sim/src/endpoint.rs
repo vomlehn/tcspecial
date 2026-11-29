@@ -117,8 +117,8 @@ pub fn payload_config_attached(
                 };
                 (protocol, net.address.clone(), net.port, 0)
             }
-            (EndpointConfig::Device(dev), None) => {
-                (PayloadProtocol::Device, dev.path.clone(), 0, 0)
+            (EndpointConfig::DeviceFile(dev), None) => {
+                (PayloadProtocol::DeviceFile, dev.path.clone(), 0, 0)
             }
             // A bus the simulator can simply be on: a CAN controller carries
             // every member's frames to every other, so the simulator opens a
@@ -305,7 +305,7 @@ pub fn endpoint_description(endpoint: &EndpointConfig) -> String {
                 _ => format!("{} {}:{}", protocol, net.address, net.port),
             }
         }
-        EndpointConfig::Device(dev) => format!("Device {}", dev.path),
+        EndpointConfig::DeviceFile(dev) => format!("Device {}", dev.path),
         EndpointConfig::Serial(serial) => {
             format!("Serial {} at {}", serial.path, serial.datarate)
         }
@@ -349,7 +349,7 @@ mod tests {
     use tcsos::time::Duration;
     use tcsprotocol::ResolvedSim;
     use tcsprotocol::{
-        BitOrder, CsActive, DHMode, DHName, DeviceConfig, I2cConfig,
+        BitOrder, CsActive, DHMode, DHName, DeviceFileConfig, I2cConfig,
         NetworkConfig, NetworkProtocol, SerialConfig, SpiConfig, SpiMode,
         StopBits,
     };
@@ -393,7 +393,7 @@ mod tests {
         let dh = DHConfig {
             part: None,
             name: DHName::new("DH7"),
-            endpoint: EndpointConfig::Device(DeviceConfig {
+            endpoint: EndpointConfig::DeviceFile(DeviceFileConfig {
                 path: "/dev/urandom".to_string(),
             }),
             packet_size: 4,
@@ -408,7 +408,7 @@ mod tests {
 
         let config = payload_config_from(&dh, &sim(250, 100, 2)).unwrap();
         assert_eq!(config.address, "/dev/urandom");
-        assert!(config.protocol == PayloadProtocol::Device);
+        assert!(config.protocol == PayloadProtocol::DeviceFile);
         // The packet size is the tcspecial configuration's; everything else is
         // the simulator file's.
         assert_eq!(config.packet_size.load(Ordering::SeqCst), 4);
@@ -514,7 +514,7 @@ mod tests {
         let deaf = [
             (
                 "DH12",
-                EndpointConfig::Device(DeviceConfig {
+                EndpointConfig::DeviceFile(DeviceFileConfig {
                     path: "/dev/urandom".to_string(),
                 }),
                 "device",

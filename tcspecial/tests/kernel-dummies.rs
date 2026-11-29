@@ -230,7 +230,7 @@ impl Flown {
     }
 
     /// Binds the socket the ground hears a source on: the gateway node's
-    /// ground_base plus the source's device id, as the vehicle works it out.
+    /// ground_base plus the source's node id, as the vehicle works it out.
     ///
     /// # Arguments
     ///

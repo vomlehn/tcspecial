@@ -31,7 +31,7 @@ use crate::endpoint_config::{
 use crate::gateway::{is_gateway, GatewayKind};
 use crate::graph::Node;
 use crate::types::{
-    host_port_of, DeviceConfig, EndpointConfig, HostPort, NetworkConfig,
+    host_port_of, DeviceFileConfig, EndpointConfig, HostPort, NetworkConfig,
 };
 use crate::{DHType, NetworkProtocol};
 
@@ -75,7 +75,7 @@ pub struct Reach {
     ///
     /// For a gateway node, and only for one. What each node linked into the
     /// gateway node produces is sent to this host, at this port plus that
-    /// node's device id -- see `crate::graph::telemetry` -- so the ground
+    /// node's node id -- see `crate::graph::telemetry` -- so the ground
     /// tells the nodes apart by the port their data arrives at, and the
     /// vehicle sends from the first reading without being spoken to.
     pub ground: Option<HostPort>,
@@ -286,7 +286,7 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
     // The two types that are not on a link have no terms, so a term on one of
     // them is refused here: the per-type rules that would have refused it are
     // the ones that are never consulted for these two.
-    if matches!(kind, DHType::Network | DHType::Device) {
+    if matches!(kind, DHType::Network | DHType::DeviceFile) {
         if let Some(term) = a_link_term(&terms, &[]) {
             return Err(format!(
                 "\"{what}\" is {} {} node, which is not on a link, so {term} \
@@ -297,7 +297,7 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
         }
         // A network node's rule is settled below, once its protocol says
         // whether it is a stream.
-        if stream_stated && kind == DHType::Device {
+        if stream_stated && kind == DHType::DeviceFile {
             return Err(format!(
                 "\"{what}\" is {} {} node, and where a read ends is a property \
                  of a stream -- a line, or a tcp or unix_stream socket: \
@@ -411,7 +411,7 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
         }
         // A file, opened: see tcspecial::node::payload::device_file for why
         // that is a type of its own and not every other type as well.
-        DHType::Device => EndpointConfig::Device(DeviceConfig {
+        DHType::DeviceFile => EndpointConfig::DeviceFile(DeviceFileConfig {
             path: required(
                 what,
                 node,
@@ -1146,7 +1146,7 @@ fn ground_of(what: &str, node: &Node) -> Result<Option<HostPort>, String> {
             base,
             "a link to the cFS software bus",
             "the first of the message IDs what arrives is published under -- \
-             each node linked into it is that ID plus its own device id",
+             each node linked into it is that ID plus its own node id",
         )?;
         crate::types::msgid_of(base, stated.as_str())
             .map_err(|why| format!("\"{what}\": {why}"))?;
@@ -1159,7 +1159,7 @@ fn ground_of(what: &str, node: &Node) -> Result<Option<HostPort>, String> {
         "a ground link",
         &format!(
             "where {} is, as address:port -- each node linked into it sends to \
-             that port plus its own device id",
+             that port plus its own node id",
             kind.far_end()
         ),
     )?;
@@ -1170,7 +1170,7 @@ fn ground_of(what: &str, node: &Node) -> Result<Option<HostPort>, String> {
             "fprime_id_base",
             "a link to an F´ bridge",
             "the first of the F´ IDs the bridge gives what arrives -- each \
-             node linked into it is that ID plus its own device id",
+             node linked into it is that ID plus its own node id",
         )?;
         number(what, "fprime_id_base", ids)?;
     }
@@ -1218,7 +1218,7 @@ pub fn apid_base_of(node: &Node) -> Result<Option<u16>, String> {
         &format!(
             "the APID of the CCSDS packets the ground sends it, 0 to {:#x} -- \
              each node linked into it is sent to the ground under that APID \
-             plus its own device id",
+             plus its own node id",
             crate::ccsds::MAX_APID
         ),
     )?;
@@ -1303,7 +1303,7 @@ fn kind_of(node: &Node) -> Result<DHType, String> {
         "gpio_out" => Ok(DHType::GpioOut),
         "gpio_inout" => Ok(DHType::GpioInout),
         "hdlc" => Ok(DHType::Hdlc),
-        "device-file" => Ok(DHType::Device),
+        "device-file" => Ok(DHType::DeviceFile),
         "network" => Ok(DHType::Network),
         other if is_gateway(other) => Ok(DHType::Network),
         "compute" => Err(format!(

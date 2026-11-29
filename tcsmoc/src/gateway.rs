@@ -2,7 +2,7 @@
 //!
 //! A gateway node is the ground's end of the vehicle's data. tcspecial sends
 //! what each node drawn into it produces as UDP datagrams to the node's
-//! `ground_base` address, at its port plus the source node's device id -- see
+//! `ground_base` address, at its port plus the source node's node id -- see
 //! `tcsprotocol::graph::telemetry`, which is where both ends work that out.
 //! So a gateway node is a set of ports, one per source, and the port a datagram
 //! arrives at says which node sent it.
@@ -176,7 +176,7 @@ impl GatewayReceiver {
 
     /// Open the ground's end of every payload that reports over the
     /// `tcspecial` section's `payload_telemetry`: the payloads nothing in the
-    /// drawing touches, each at `dest_base` plus its device id.
+    /// drawing touches, each at `dest_base` plus its node id.
     ///
     /// Gathered as one, named for the section, because it is the same thing to
     /// a caller: data, and which node it came from.

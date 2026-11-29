@@ -29,7 +29,7 @@
         <max_consolidator_inputs>32</max_consolidator_inputs>
         <!-- Commands to a node are sent from source_base to tcspecial at
              dest_base: one link for every node, each command naming its node by
-             its device id, and its answer going back to source_base.
+             its node id, and its answer going back to source_base.
 
              Simple payloads, such as these, do not use payload commands:
              what a simple payload is configured with is in this file, and
@@ -40,9 +40,9 @@
             <source_base>127.0.0.35:4300</source_base>
         </payload_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's device id, and the MOC
+             source_base names, plus the payload's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's device id. -->
+             payload's node id. -->
         <payload_telemetry>
             <dest_base>127.0.0.35:6100</dest_base>
             <source_base>127.0.0.36:6000</source_base>
@@ -70,7 +70,7 @@
                  regolith_kelvin makes need a line to somewhere, and the
                  ground is reached through a gateway node. tcspecial sends
                  what each node drawn into it produces to ground_base's
-                 address, at its port plus that node's device id:
+                 address, at its port plus that node's node id:
                  regolith_kelvin is id 1, so its temperatures arrive on
                  127.0.0.35:5101, and the seismometer, id 3, on 5103. It is
                  called gateway in every later stage, which is the name the

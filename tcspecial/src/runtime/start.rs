@@ -183,7 +183,7 @@ pub fn run_graph(
     // What this vehicle is serving: the build and the configuration's
     // digest. The ground compares the digest in every beacon with its own,
     // which is how it knows the vehicle is running the configuration it is
-    // reading -- the same ports, the same device ids, the same nodes.
+    // reading -- the same ports, the same node ids, the same nodes.
     summary(format!(
         "tcspecial v{} md5 {digest}",
         ConfigVersion::of_this_build()

@@ -38,8 +38,8 @@ gateways:
       # The ground's end of the link, both ways. What the ground sends goes up
       # to address:port, which this node binds aboard, and leaves it by
       # moc-out for the motor's commands. What comes down arrives at
-      # ground_base plus the device id of the node that sent it: the motor's
-      # status, device id 2, at 127.0.0.9:3702.
+      # ground_base plus the node id of the node that sent it: the motor's
+      # status, node id 2, at 127.0.0.9:3702.
       - gateway: moc
         address: "127.0.0.10:3600"
         ground_base: "127.0.0.9:3700"

@@ -522,7 +522,7 @@ byte</tt> for a heater's switch -- or, for a string or bytes, whose length is
 each datum's own, the node's <tt class="docutils literal">read_size</tt> where it states one. Where the
 configuration fixes neither, the panel says <tt class="docutils literal">Packet Size: not fixed</tt>. The
 number is
-the payload's device id, its place among the names of the configuration's
+the payload's node id, its place among the names of the configuration's
 nodes, counted from nought -- <tt class="docutils literal"><span class="pre">auto-send</span> (dev id 0)</tt> -- and nothing in the
 file states it. Both windows count the same way, so a payload is the same
 number in each. The status is <tt class="docutils literal">Active</tt>,
@@ -695,12 +695,12 @@ not a <tt class="docutils literal">Query</tt> has been answered.</p>
 <p class="caption">A consolidator's panel: its members, as many as fit.</p>
 </div>
 <div class="figure">
-<img alt="The housekeeping parameters pop-up: &quot;latest datum&quot; and under it sun=21509, wheel=-7, battery=85 and battery_age=3, a member to a line; then its device id, what it has moved, and &quot;what it has sent since the vehicle started&quot;: 41 datums, 6 with all new and 35 at its interval, and each input's new, held and default -- the battery 9 new, 31 held and 1 with its default." src="shots/tcs-moc-consolidation-configuration.png" />
+<img alt="The housekeeping parameters pop-up: &quot;latest datum&quot; and under it sun=21509, wheel=-7, battery=85 and battery_age=3, a member to a line; then its node id, what it has moved, and &quot;what it has sent since the vehicle started&quot;: 41 datums, 6 with all new and 35 at its interval, and each input's new, held and default -- the battery 9 new, 31 held and 1 with its default." src="shots/tcs-moc-consolidation-configuration.png" />
 <p class="caption">Its <tt class="docutils literal">Configuration</tt>: the whole datum, and after a <tt class="docutils literal">Query</tt> what it
 has sent.</p>
 </div>
 </li>
-<li><p class="first"><tt class="docutils literal">Disable</tt> on <tt class="docutils literal">to_k3</tt>'s panel sends <tt class="docutils literal">STOP_NODE</tt> for its device id.
+<li><p class="first"><tt class="docutils literal">Disable</tt> on <tt class="docutils literal">to_k3</tt>'s panel sends <tt class="docutils literal">STOP_NODE</tt> for its node id.
 The vehicle answers <tt class="docutils literal">Success</tt>, <tt class="docutils literal">Last Response</tt> says so, naming the
 node by id and name, and the panel says <tt class="docutils literal">Stopped</tt>, in grey.</p>
 <div class="figure">
@@ -931,7 +931,7 @@ node</tt> button too. It opens a window of its own, <tt class="docutils literal"
 <tt class="docutils literal">Send ping</tt> -- or Enter or Space, from the moment it opens -- sends the
 node a ping carrying the MOC's time. The ping goes up through the gateway
 node, the ping node adds its own time, and the answer comes down to the
-ground's port for that node, <tt class="docutils literal">ground_base</tt> plus its device id; the window
+ground's port for that node, <tt class="docutils literal">ground_base</tt> plus its node id; the window
 shows what went and what came back, each with its time, the round trip, and
 each way.</p>
 <div class="figure">
@@ -996,7 +996,7 @@ bytes, so the YAML and the XML of one set digest alike, and so do two files
 differing only in comments, spacing or order -- of their sections, types,
 nodes, attributes, links, groups or bindings. Nothing in a configuration is in
 an order that means anything: the digest takes everything in one canonical
-order, by name, and device ids are counted in that same order, so a node's id
+order, by name, and node ids are counted in that same order, so a node's id
 is its position among the names of all the nodes. In a set written as several
 files, the names its
 include list gives them count too; the top file's own name does not.</p>

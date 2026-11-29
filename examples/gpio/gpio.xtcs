@@ -43,8 +43,8 @@
             <!-- The ground's end of the link, both ways. What the ground
                  sends goes up to address:port, which this node binds
                  aboard, and leaves it by moc-out for the lamp. What
-                 comes down arrives at ground_base plus the device id of the
-                 node that sent it: the switch, device id 2, at
+                 comes down arrives at ground_base plus the node id of the
+                 node that sent it: the switch, node id 2, at
                  127.0.0.19:3722. -->
             <gateway name="moc">
                 <address>127.0.0.20:3620</address>

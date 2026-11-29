@@ -2649,13 +2649,13 @@ mod tests {
     /// that endpoint.
     #[test]
     fn a_quiet_node_does_not_block_the_pass() {
-        use tcsprotocol::DeviceConfig;
+        use tcsprotocol::DeviceFileConfig;
 
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("pipe");
         tcsos::linux::fs::make_fifo(&path).expect("a named pipe");
 
-        let config = EndpointConfig::Device(DeviceConfig {
+        let config = EndpointConfig::DeviceFile(DeviceFileConfig {
             path: path.to_string_lossy().to_string(),
         });
         let mut port = EndpointPort::connect("sensor", &config, Use::Read)
@@ -2692,13 +2692,13 @@ mod tests {
     /// as the endpoint is concerned.
     #[test]
     fn a_device_file_opened_by_the_factory_carries_both_ways() {
-        use tcsprotocol::DeviceConfig;
+        use tcsprotocol::DeviceFileConfig;
 
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("pipe");
         tcsos::linux::fs::make_fifo(&path).expect("a named pipe");
 
-        let config = EndpointConfig::Device(DeviceConfig {
+        let config = EndpointConfig::DeviceFile(DeviceFileConfig {
             path: path.to_string_lossy().to_string(),
         });
         let mut port = EndpointPort::connect("loopback", &config, Use::Both)

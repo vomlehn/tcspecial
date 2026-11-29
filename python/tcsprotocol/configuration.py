@@ -25,7 +25,7 @@ read into the same :class:`Configuration`, and the two spellings say the same
 thing, which ``make comparespellings`` and tcs-verify hold them to;
 ``examples/ping/tests/agrees.rs`` holds what this reads to what the Rust
 reads. A configuration's ``include`` list is followed as the Rust follows it
-(``graph::Graph::load``), so that a node's device id is counted among the
+(``graph::Graph::load``), so that a node's node id is counted among the
 same names: see :func:`load`.
 
 The digest is not worked out here. It is taken over what a configuration says
@@ -338,7 +338,7 @@ class Configuration:
     #: The ``tcspecial`` section, flat: ``beacon.recv`` and the rest.
     tcspecial: dict
     #: Every node, by name: the order a file writes them in means nothing,
-    #: and a node's device id is its place among the names.
+    #: and a node's node id is its place among the names.
     nodes: list
     #: The command bindings, each the gateway node a command arrives on
     #: and the ``node.attribute`` it sets: ``(from, sets)``.
@@ -373,8 +373,8 @@ class Configuration:
                 return node
         raise ValueError(f'{self.path}: there is no node called "{name}"')
 
-    def device_id(self, name):
-        """A node's device id: its place among the configuration's nodes
+    def node_id(self, name):
+        """A node's node id: its place among the configuration's nodes
         sorted by name, counting from nought, as ``graph::telemetry::ids``
         gives it in :meth:`links`.
 
@@ -382,7 +382,7 @@ class Configuration:
             name: The node's name.
 
         Returns:
-            Its device id.
+            Its node id.
 
         Raises:
             ValueError: There is no node called ``name``, or as
@@ -441,7 +441,7 @@ class Configuration:
 
     def node_command_msgid(self, name):
         """The message ID commands about a node are published under:
-        ``payload_command.cmd_base`` plus its device id, as :meth:`links`
+        ``payload_command.cmd_base`` plus its node id, as :meth:`links`
         gives it.
 
         Args:
@@ -458,7 +458,7 @@ class Configuration:
 
     def node_answer_msgid(self, name):
         """The message ID the answers about a node are published under:
-        ``payload_command.response_base`` plus its device id, as
+        ``payload_command.response_base`` plus its node id, as
         :meth:`links` gives it.
 
         Args:
@@ -495,7 +495,7 @@ class Configuration:
     def downlink_msgid(self, gateway, source):
         """The message ID what ``source`` sends to the ``gateway_cfs`` node
         called ``gateway`` is published under: its ``tlm_base`` plus the
-        source's device id, as :meth:`links` gives it.
+        source's node id, as :meth:`links` gives it.
 
         Args:
             gateway: The gateway node's name.
@@ -597,7 +597,7 @@ class Configuration:
     def downlink_apid(self, gateway, source):
         """The APID what ``source`` sends to the ``gateway_yamcs`` node
         called ``gateway`` carries as telemetry: its ``apid_base`` plus
-        the source's device id, as :meth:`links` gives it.
+        the source's node id, as :meth:`links` gives it.
 
         Args:
             gateway: The gateway node's name.
@@ -632,7 +632,7 @@ class Configuration:
     def payload_telemetry_link(self, payload):
         """Where the telemetry of ``payload``, which nothing touches, leaves
         the vehicle and arrives at the ground: ``payload_telemetry``'s
-        ``source_base`` and ``dest_base``, each counted on by its device id,
+        ``source_base`` and ``dest_base``, each counted on by its node id,
         as :meth:`links` gives them.
 
         Args:
@@ -654,7 +654,7 @@ class Configuration:
     def payload_telemetry_apid(self, payload):
         """The APID the telemetry of ``payload``, which nothing touches,
         carries as CCSDS telemetry: ``payload_telemetry.apid_base`` plus its
-        device id, as :meth:`links` gives it.
+        node id, as :meth:`links` gives it.
 
         Args:
             payload: The payload's name.
@@ -676,8 +676,8 @@ class Configuration:
 
         The beacon's and the command links', each ``gateway_yamcs`` node's
         ``apid_base``, every source drawn into one at that base plus its
-        device id, and every payload nothing touches at ``payload_telemetry.apid_base``
-        plus its device id. Two uses may share an APID only as
+        node id, and every payload nothing touches at ``payload_telemetry.apid_base``
+        plus its node id. Two uses may share an APID only as
         :meth:`ApidUse.may_share` allows: tcs-verify refuses any other two.
 
         Returns:
@@ -893,7 +893,7 @@ class Configuration:
         Returns:
             The :class:`HostPort`: the gateway's ``ground_base`` -- or
             ``bridge_base``, for an F´ gateway -- its port counted on by the
-            source's device id, so that each source arrives on a port of its
+            source's node id, so that each source arrives on a port of its
             own, as :meth:`links` gives it.
 
         Raises:
@@ -952,7 +952,7 @@ class Configuration:
 
     def links(self):
         """What the vehicle and the ground work out of this configuration:
-        each node's device id, every link to the ground, every APID and
+        each node's node id, every link to the ground, every APID and
         message ID, each consolidation's layout and the link digest of all
         of it, as ``tcs-verify --links`` gives them. Read once, and kept.
 
@@ -1138,7 +1138,7 @@ def load(path):
     section, none read twice, no subdiagram named twice in any file, and no
     node named in two of them. An included file may include others, and
     their nodes are counted too. Their
-    nodes are counted with the top file's, because a node's device id is its
+    nodes are counted with the top file's, because a node's node id is its
     place among the names of the whole configuration: a station that counted
     only the top file's would receive on the wrong ports.
 

@@ -1,6 +1,6 @@
 # A consolidator drawn into a gateway_yamcs node, for the tests of how its
 # inputs reach Yamcs: temp and valve reach the gateway only in its datum,
-# and label is drawn in itself as well. The device ids, by name: gateway 0,
+# and label is drawn in itself as well. The node ids, by name: gateway 0,
 # label 1, pack 2, temp 3, valve 4; so temp's and valve's relayed links are
 # on ground_base plus 3 and 4, under apid_base plus 3 and 4.
 

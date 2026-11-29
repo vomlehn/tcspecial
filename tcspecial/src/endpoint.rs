@@ -27,7 +27,7 @@ use tcsprotocol::{
 #[cfg(feature = "can")]
 use crate::node::payload::can::CanEndpoint;
 #[cfg(feature = "device-file")]
-use crate::node::payload::device_file::DeviceEndpoint;
+use crate::node::payload::device_file::DeviceFileEndpoint;
 #[cfg(any(
     feature = "gpio_in",
     feature = "gpio_out",
@@ -374,8 +374,8 @@ pub fn bind_endpoint_pair(
             )),
         },
         #[cfg(feature = "device-file")]
-        EndpointConfig::Device(dev_config) => {
-            let reader = DeviceEndpoint::new(what, dev_config)?;
+        EndpointConfig::DeviceFile(dev_config) => {
+            let reader = DeviceFileEndpoint::new(what, dev_config)?;
             let writer = reader.try_clone()?;
             Ok((Box::new(reader), Box::new(writer)))
         }
@@ -673,8 +673,8 @@ pub fn hearing_endpoint_pair(
             NetworkProtocol::Raw(_) => Err(not_built(what, tcsprotocol::RAW)),
         },
         #[cfg(feature = "device-file")]
-        EndpointConfig::Device(dev_config) => {
-            let reader = DeviceEndpoint::new(what, dev_config)?;
+        EndpointConfig::DeviceFile(dev_config) => {
+            let reader = DeviceFileEndpoint::new(what, dev_config)?;
             let writer = reader.try_clone()?;
             Ok((Box::new(reader), Box::new(writer)))
         }

@@ -450,7 +450,7 @@ impl Publisher {
 enum Route {
     /// To the command interpreter, as a command about the spacecraft.
     Spacecraft,
-    /// To it, as a command about the node of this device id.
+    /// To it, as a command about the node of this node id.
     Node(usize),
     /// To this `gateway_cfs` node's inbox.
     Gateway(usize),
@@ -496,7 +496,7 @@ pub struct BusReader {
     subscriptions: Vec<u16>,
     inboxes: Vec<Arc<Inbox>>,
     /// Where answers are published: the spacecraft's, and each node's by
-    /// device id.
+    /// node id.
     spacecraft_answers: u16,
     node_answers: Vec<u16>,
 }

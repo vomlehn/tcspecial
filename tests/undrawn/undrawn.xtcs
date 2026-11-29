@@ -22,7 +22,7 @@
         <max_consolidator_inputs>32</max_consolidator_inputs>
         <!-- Commands to a node are sent from source_base to tcspecial at
              dest_base: one link for every node, each command naming its node by
-             its device id, and its answer going back to source_base.
+             its node id, and its answer going back to source_base.
 
              Simple payloads, such as this sensor, do not use payload
              commands: what a simple payload is configured with is in this
@@ -33,9 +33,9 @@
             <source_base>127.0.0.27:4300</source_base>
         </payload_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's device id, and the MOC
+             source_base names, plus the payload's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's device id. -->
+             payload's node id. -->
         <payload_telemetry>
             <dest_base>127.0.0.27:6100</dest_base>
             <source_base>127.0.0.28:6000</source_base>

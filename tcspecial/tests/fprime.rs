@@ -102,7 +102,7 @@ fn a_vehicle_answering_to_fprime_reports_to_the_bridge_and_takes_its_commands()
     );
 
     // Where the example's own bridge hears the thermometer, which its
-    // comments say: bridge_base, 9700, plus the thermometer's device id, 3,
+    // comments say: bridge_base, 9700, plus the thermometer's node id, 3,
     // its place among the names.
     let shipped =
         telemetry::of(&Graph::load(&example).expect("the example reads"))
@@ -112,7 +112,7 @@ fn a_vehicle_answering_to_fprime_reports_to_the_bridge_and_takes_its_commands()
         .find(|link| link.source == "thermometer")
         .expect("the thermometer reports");
     assert_eq!(reading.ground().expect("over UDP").port, 9703);
-    // And heater_wanted, the thermostat, device id 2, as the comments say.
+    // And heater_wanted, the thermostat, node id 2, as the comments say.
     let advice = shipped
         .iter()
         .find(|link| link.source == "heater_wanted")
@@ -156,7 +156,7 @@ fn a_vehicle_answering_to_fprime_reports_to_the_bridge_and_takes_its_commands()
     tcsos::fs::write(&configuration, &text).expect("written");
 
     // Where the bridge hears the thermometer, as the vehicle works it out:
-    // the gateway node's bridge_base plus the thermometer's device id.
+    // the gateway node's bridge_base plus the thermometer's node id.
     let graph = Graph::load(&configuration).expect("it reads");
     let links =
         telemetry::of(&graph).expect("its links to the bridge work out");
@@ -171,7 +171,7 @@ fn a_vehicle_answering_to_fprime_reports_to_the_bridge_and_takes_its_commands()
     bridge
         .set_read_timeout(Some(Duration::from_millis(100)))
         .expect("a timeout");
-    // And where it hears zone_temp, device id 4, the reading made a value.
+    // And where it hears zone_temp, node id 4, the reading made a value.
     let value = links
         .iter()
         .find(|link| link.source == "zone_temp")

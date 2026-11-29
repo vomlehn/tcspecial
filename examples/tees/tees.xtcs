@@ -43,7 +43,7 @@
             <!-- The ground's end of the link, both ways. What the ground
                  sends goes up to address:port, which this node binds
                  aboard, and leaves it by moc-out for the tee. What
-                 comes down arrives at ground_base plus the device id of the
+                 comes down arrives at ground_base plus the node id of the
                  node that sent it. -->
             <gateway name="moc">
                 <address>127.0.0.34:8600</address>

@@ -1593,7 +1593,7 @@ mod tests {
     }
 
     /// The order most things are written in means nothing -- a node's
-    /// device id is its place among the names -- so two spellings that
+    /// node id is its place among the names -- so two spellings that
     /// differ only in that agree, and such a list is compared as the set it
     /// is.
     #[test]

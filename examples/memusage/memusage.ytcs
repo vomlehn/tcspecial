@@ -29,7 +29,7 @@ tcspecial:
     dest_base: "127.0.0.26:18300"
     source_base: "127.0.0.1:0"
   # A payload nothing in the drawing touches would report to dest_base plus
-  # its device id, as telemetry of APID apid_base plus that device id. This
+  # its node id, as telemetry of APID apid_base plus that node id. This
   # vehicle has none, but a configuration that answers to Yamcs says where
   # their APIDs would begin all the same.
   payload_telemetry:
@@ -54,7 +54,7 @@ gateways:
       # Yamcs's end of the link to the ping nodes, both ways. Nothing pings
       # them here: they are three threads with stacks to measure, and what
       # the example shows is those stacks. Each answers to Yamcs at
-      # ground_base plus its device id -- gateway is 0, and ping1, ping2 and
+      # ground_base plus its node id -- gateway is 0, and ping1, ping2 and
       # ping3 are 1, 2 and 3 -- as telemetry of APID apid_base plus that id.
       - gateway: gateway
         address: "127.0.0.26:18600"

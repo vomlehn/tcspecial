@@ -1,5 +1,5 @@
 //! What a configuration uses of what must not clash or overflow, in one
-//! place, for `--summary`: every address and port, every device id, every
+//! place, for `--summary`: every address and port, every node id, every
 //! message ID and APID, how much it sends the ground, and how each
 //! consolidator lays out its datum.
 //!
@@ -107,15 +107,15 @@ fn addresses(out: &mut String, sockets: &[Socket]) {
     table(out, &[false, false, false], &rows);
 }
 
-/// Writes every node's device id, which every counted port and ID is
+/// Writes every node's node id, which every counted port and ID is
 /// counted by.
 ///
 /// # Arguments
 ///
 /// * `out`   - Where it is written.
 /// * `graph` - The configuration.
-fn device_ids(out: &mut String, graph: &Graph) {
-    out.push_str("Device ids\n");
+fn node_ids(out: &mut String, graph: &Graph) {
+    out.push_str("Node ids\n");
     let mut ids: Vec<(usize, String)> = telemetry::ids(graph)
         .into_iter()
         .map(|(name, id)| (id, name))
@@ -457,14 +457,14 @@ fn consolidators(out: &mut String, graph: &Graph) {
 ///
 /// # Returns
 ///
-/// The summary: addresses and ports, device ids, parts, message IDs,
+/// The summary: addresses and ports, node ids, parts, message IDs,
 /// APIDs, rates and consolidators, each under its heading, a blank line
 /// between them.
 pub fn written(graph: &Graph) -> String {
     let mut out = String::new();
     addresses(&mut out, &tcsprotocol::graph::sockets::of(graph));
     out.push('\n');
-    device_ids(&mut out, graph);
+    node_ids(&mut out, graph);
     out.push('\n');
     parts(&mut out, graph);
     out.push('\n');

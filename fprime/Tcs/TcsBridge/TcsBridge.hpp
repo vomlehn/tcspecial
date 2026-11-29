@@ -112,11 +112,11 @@ private:
 	 *               node. */
 	bool writeDatum(const tcs_datum &datum);
 
-	/** Finds the device id of a node, by its name. In
+	/** Finds the node id of a node, by its name. In
 	 * model/TcsBridgeModel.cpp, which tcs-verify --fprime-model writes.
 	 *
 	 * @param name  The node's name.
-	 * @param id    Where its device id is written.
+	 * @param id    Where its node id is written.
 	 * @return      true, or false where the configuration has no such
 	 *              node. */
 	static bool nodeId(const char *name, U32 &id);
@@ -226,14 +226,14 @@ private:
 			    FwOpcodeType opCode, U32 cmdSeq, U64 key,
 			    const Fw::CmdStringArg &target);
 
-	/** Finds a node's device id, and fails the command where there is no
+	/** Finds a node's node id, and fails the command where there is no
 	 * such node.
 	 *
 	 * @param command  The command's name, for the event.
 	 * @param opCode   The F´ command's opcode.
 	 * @param cmdSeq   Its sequence number.
 	 * @param node     The node's name, as the command gave it.
-	 * @param id       Where the node's device id is written.
+	 * @param id       Where the node's node id is written.
 	 * @return         true where there is such a node. */
 	bool found(const char *command, FwOpcodeType opCode, U32 cmdSeq,
 		   const Fw::CmdStringArg &node, U32 &id);

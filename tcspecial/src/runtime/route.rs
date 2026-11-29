@@ -15,7 +15,7 @@
 //! And the links to the ground, which are where what goes to the ground is
 //! actually delivered. A line drawn into a gateway node is delivered to that
 //! source's own link to the gateway node's `ground_base`, at the port plus the
-//! source's device id; and a payload nothing touches is delivered to its link
+//! source's node id; and a payload nothing touches is delivered to its link
 //! over the `tcspecial` section's `payload_telemetry`. They are in the same
 //! table because they are the same question -- where does this reading go --
 //! and each is named for what it carries: see
@@ -811,7 +811,7 @@ mod tests {
     }
 
     /// A line into a gateway node goes to the source's own link to the ground,
-    /// at the gateway node's ground_base plus the source's device id -- and
+    /// at the gateway node's ground_base plus the source's node id -- and
     /// nothing is delivered to the gateway node itself, which only receives.
     #[test]
     fn a_line_into_a_gateway_node_goes_to_its_own_link() {

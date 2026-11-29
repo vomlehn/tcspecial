@@ -99,7 +99,7 @@ science computer that sends each reading over UDP of its own accord.
 Nothing is drawn from the seismometer to anywhere, so tcspecial sends what it
 reads straight to the ground over the ``tcspecial`` section's
 ``payload_telemetry``: to its ``dest_base`` port plus the seismometer's
-*device id*. A device id is a node's place among the names of all the nodes,
+*node id*. A node id is a node's place among the names of all the nodes,
 sorted, counting from nought. The seismometer is the only node, so it is 0,
 and the ground hears it on 127.0.0.35:6100.
 
@@ -136,11 +136,11 @@ It is asked once a second, by its own ``trigger_interval``.
 The simulator file gains a device for it too, a pseudo-terminal at
 ``/tmp/tcs-deck-regolith`` that answers when asked.
 
-Adding a node can move every other node's port. Device ids are places in the
+Adding a node can move every other node's port. Node ids are places in the
 sorted names, and ``regolith_thermometer`` sorts before ``seismometer``:
 
 ========================  =========  =============  ================
-Node                      Device id  Port, stage 1  Port, stage 2
+Node                      Node id  Port, stage 1  Port, stage 2
 ========================  =========  =============  ================
 ``regolith_thermometer``  0          --             6100
 ``seismometer``           1 (was 0)  6100           **6101** (moved)
@@ -348,7 +348,7 @@ says which of its nodes a line from another file may reach, in its
    :end-before: # Payloads read together
 
 A line that crosses into or out of a file anywhere else is refused, saying
-which list to add the node to. Device ids, and so ports, do not change: a
+which list to add the node to. Node ids, and so ports, do not change: a
 node is known by its name in every file.
 
 .. figure:: shots/vehicle-stage-07.png
@@ -480,7 +480,7 @@ subsystem file changes. What does change is how each reading is addressed
 on its way:
 
 ==================  ==========  ==================  ==============================
-Stage               gateway     gateway node        a reading from device id *k*
+Stage               gateway     gateway node        a reading from node id *k*
 ==================  ==========  ==================  ==============================
 ``stage-09``        ``radio``   ``gateway_radio``   a UDP datagram to
                                                     ``ground_base`` + *k*
@@ -536,7 +536,7 @@ same thing.
 
 ``tcs-verify --summary`` adds, after the problems, everything the vehicle
 uses of what must not clash or overflow: each address and port, and who
-binds it; the device ids; message IDs and APIDs, where there are any; and
+binds it; the node ids; message IDs and APIDs, where there are any; and
 the rates that reach the ground, added up. Two things on one socket fail the
 run. For stage 9, shortened:
 
@@ -546,9 +546,9 @@ run. For stage 9, shortened:
      address          bound by  what
      127.0.0.36:4000  vehicle   tcs_cmd.recv, where spacecraft commands ...
      ...
-     127.0.0.35:5100  ground    "gateway" ground_base plus device id 0: ...
-     127.0.0.35:5105  ground    "gateway" ground_base plus device id 5: ...
-     127.0.0.35:5114  ground    "gateway" ground_base plus device id 14: ...
+     127.0.0.35:5100  ground    "gateway" ground_base plus node id 0: ...
+     127.0.0.35:5105  ground    "gateway" ground_base plus node id 5: ...
+     127.0.0.35:5114  ground    "gateway" ground_base plus node id 14: ...
      ...
    Rates to the ground
      link                     data/s  bytes/datum  bytes/s  how

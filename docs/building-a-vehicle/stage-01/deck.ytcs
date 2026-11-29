@@ -22,7 +22,7 @@ tcspecial:
     segment_size: "65536"
   max_consolidator_inputs: "32"
   # Commands to a node are sent from source_base to tcspecial at dest_base: one
-  # link for every node, each command naming its node by its device id, and its
+  # link for every node, each command naming its node by its node id, and its
   # answer going back to source_base.
   #
   # Simple payloads, such as these, do not use payload commands: what a simple
@@ -33,8 +33,8 @@ tcspecial:
     dest_base: "127.0.0.36:4200"
     source_base: "127.0.0.35:4300"
   # tcspecial sends telemetry from the network interface source_base names,
-  # plus the payload's device id, and the MOC receives it on the network
-  # interface dest_base names, plus the payload's device id.
+  # plus the payload's node id, and the MOC receives it on the network
+  # interface dest_base names, plus the payload's node id.
   payload_telemetry:
     dest_base: "127.0.0.35:6100"
     source_base: "127.0.0.36:6000"
@@ -57,8 +57,8 @@ payloads:
       # each reading over UDP of its own accord, so nothing here says when to
       # read it. No line is drawn from it, so tcspecial sends what it reads to
       # the ground over the tcspecial section's payload_telemetry: from
-      # source_base plus the seismometer's device id to dest_base plus the same
-      # id. A device id is a node's place among the names of all the nodes,
+      # source_base plus the seismometer's node id to dest_base plus the same
+      # id. A node id is a node's place among the names of all the nodes,
       # sorted, counting from nought, and the seismometer is the only node, so
       # it is 0 and the ground hears it on 127.0.0.35:6100.
       - payload: seismometer

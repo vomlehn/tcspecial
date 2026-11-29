@@ -202,7 +202,7 @@ mod tests {
             chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
-            protocol: PayloadProtocol::Device,
+            protocol: PayloadProtocol::DeviceFile,
             address: path.display().to_string(),
             port: 0,
             bus_address: 0,

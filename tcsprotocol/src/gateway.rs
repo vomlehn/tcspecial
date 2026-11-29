@@ -128,7 +128,7 @@ impl GatewayKind {
     }
 
     /// Names the attribute a gateway node of the kind says where its data
-    /// goes with, counted on by each source's device id: an `address:port`
+    /// goes with, counted on by each source's node id: an `address:port`
     /// for a kind on sockets, a message ID for one on a bus.
     ///
     /// Named for what is there: the ground for a radio and for Yamcs, the

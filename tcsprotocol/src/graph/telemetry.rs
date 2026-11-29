@@ -4,9 +4,9 @@
 //! written down, so the vehicle sends from the first reading without being
 //! spoken to, and each source arrives at a port of its own -- which is how the
 //! ground tells one node's data from another's. The port is a base plus the
-//! source node's device id.
+//! source node's node id.
 //!
-//! # Device ids
+//! # Node ids
 //!
 //! Every node has one: its position among the configuration's nodes sorted
 //! by name, counting from nought, across every file the configuration is
@@ -46,9 +46,9 @@
 //! A configuration that answers to Yamcs has ports as the radio's does, and
 //! every packet on them is a CCSDS Space Packet, its APID counted as its port
 //! is: what goes through a `gateway_yamcs` node carries the node's
-//! `apid_base` plus the source's device id, and the telemetry of a payload
+//! `apid_base` plus the source's node id, and the telemetry of a payload
 //! nothing touches the section's `payload_telemetry.apid_base` plus the
-//! payload's device id. [`apids`] is every APID such a configuration uses,
+//! payload's node id. [`apids`] is every APID such a configuration uses,
 //! and holds each to being one, at most 0x7FF, and used once.
 //!
 //! A consolidator's datum is one link's, like any node's: its inputs reach
@@ -100,7 +100,7 @@ pub struct Telemetered {
     pub name: String,
     /// The node whose data it carries.
     pub source: String,
-    /// That node's device id.
+    /// That node's node id.
     pub id: usize,
     /// Which kind of link it is.
     pub via: Via,
@@ -184,7 +184,7 @@ pub struct Refused {
     pub why: String,
 }
 
-/// Gives every node's device id, which is its place among the
+/// Gives every node's node id, which is its place among the
 /// configuration's nodes sorted by name.
 ///
 /// By name, because nothing else about a node is in an order: the order a
@@ -200,7 +200,7 @@ pub struct Refused {
 ///
 /// # Returns
 ///
-/// Each node's device id, by name.
+/// Each node's node id, by name.
 pub fn ids(graph: &Graph) -> BTreeMap<String, usize> {
     let names: std::collections::BTreeSet<&str> =
         graph.nodes.iter().map(|node| node.name.as_str()).collect();
@@ -211,7 +211,7 @@ pub fn ids(graph: &Graph) -> BTreeMap<String, usize> {
         .collect()
 }
 
-/// A message ID base, counted on by a node's device id.
+/// A message ID base, counted on by a node's node id.
 ///
 /// The one place the sum is taken for message IDs, as [`HostPort::at`] is
 /// for ports, so that both ends of a software bus work out the same ID from
@@ -220,7 +220,7 @@ pub fn ids(graph: &Graph) -> BTreeMap<String, usize> {
 /// # Arguments
 ///
 /// * `base` - The base.
-/// * `id`   - The node's device id.
+/// * `id`   - The node's node id.
 ///
 /// # Returns
 ///
@@ -244,12 +244,12 @@ pub fn counted(base: u16, id: usize) -> Result<u16, String> {
         })
 }
 
-/// An APID base, counted on by a node's device id: [`counted`] for APIDs.
+/// An APID base, counted on by a node's node id: [`counted`] for APIDs.
 ///
 /// # Arguments
 ///
 /// * `base` - The base.
-/// * `id`   - The node's device id.
+/// * `id`   - The node's node id.
 ///
 /// # Returns
 ///
@@ -265,7 +265,7 @@ pub fn counted_apid(base: u16, id: usize) -> Result<u16, String> {
         .filter(|sum| *sum <= crate::ccsds::MAX_APID)
         .ok_or_else(|| {
             format!(
-                "{base:#x} plus the device id {id} is past an APID's eleven \
+                "{base:#x} plus the node id {id} is past an APID's eleven \
                  bits, {:#x}: lower the base, or give the node a name that \
                  sorts earlier",
                 crate::ccsds::MAX_APID
@@ -306,7 +306,7 @@ fn sent_by(node: Option<&Node>) -> LinkType {
 /// # Arguments
 ///
 /// * `graph`  - The configuration.
-/// * `ids`    - Every node's device id.
+/// * `ids`    - Every node's node id.
 /// * `source` - The node whose data it carries.
 /// * `to`     - The node it is drawn into.
 ///
@@ -586,7 +586,7 @@ pub enum Carries {
     SpacecraftCommands,
     /// Their answers.
     SpacecraftAnswers,
-    /// Commands about the node of this device id.
+    /// Commands about the node of this node id.
     NodeCommands(usize),
     /// Their answers.
     NodeAnswers(usize),
@@ -670,7 +670,7 @@ pub fn msgids(graph: &Graph) -> Result<Vec<MsgIdUse>, Refused> {
             counted(base, id).map_err(|why| Refused {
                 node: Some(node.name.clone()),
                 why: format!(
-                    "\"{}\"'s message ID, {name} plus its device id {id}: {why}",
+                    "\"{}\"'s message ID, {name} plus its node id {id}: {why}",
                     node.name
                 ),
             })
@@ -680,7 +680,7 @@ pub fn msgids(graph: &Graph) -> Result<Vec<MsgIdUse>, Refused> {
             command: true,
             what: format!(
                 "the command message ID of \"{}\", payload_command.cmd_base \
-                 plus its device id {id}",
+                 plus its node id {id}",
                 node.name
             ),
             node: Some(node.name.clone()),
@@ -694,7 +694,7 @@ pub fn msgids(graph: &Graph) -> Result<Vec<MsgIdUse>, Refused> {
             command: false,
             what: format!(
                 "the answer message ID of \"{}\", \
-                 payload_command.response_base plus its device id {id}",
+                 payload_command.response_base plus its node id {id}",
                 node.name
             ),
             node: Some(node.name.clone()),
@@ -726,12 +726,12 @@ pub fn msgids(graph: &Graph) -> Result<Vec<MsgIdUse>, Refused> {
             let what = match &link.via {
                 Via::Gateway(gateway) => format!(
                     "the message ID of what \"{}\" sends to \"{gateway}\", \
-                     its tlm_base plus the device id {}",
+                     its tlm_base plus the node id {}",
                     link.source, link.id
                 ),
                 Via::PayloadTelemetry => format!(
                     "the message ID of \"{}\"'s telemetry, \
-                     payload_telemetry.tlm_base plus its device id {}",
+                     payload_telemetry.tlm_base plus its node id {}",
                     link.source, link.id
                 ),
             };
@@ -844,7 +844,7 @@ impl ApidUse {
 /// station sorts what arrives into streams by APID, so two kinds of packet
 /// under one would each be read as the other. The one exception is a
 /// gateway node's own `apid_base` and the first APID counted from it, the
-/// device id 0's: one carries telecommands and the other telemetry, and the
+/// node id 0's: one carries telecommands and the other telemetry, and the
 /// packet type tells them apart.
 ///
 /// # Arguments
@@ -913,7 +913,7 @@ pub fn apids(graph: &Graph) -> Result<Vec<ApidUse>, Refused> {
                 apid,
                 what: format!(
                     "the APID of what \"{}\" sends to \"{gateway}\", its \
-                     apid_base plus the device id {}",
+                     apid_base plus the node id {}",
                     link.source, link.id
                 ),
                 change: format!("the apid_base of \"{gateway}\""),
@@ -927,7 +927,7 @@ pub fn apids(graph: &Graph) -> Result<Vec<ApidUse>, Refused> {
                 apid,
                 what: format!(
                     "the APID of \"{}\"'s telemetry, \
-                     payload_telemetry.apid_base plus its device id {}",
+                     payload_telemetry.apid_base plus its node id {}",
                     link.source, link.id
                 ),
                 change: "payload_telemetry.apid_base".to_string(),
@@ -1036,7 +1036,7 @@ mod tests {
     ///
     /// # Returns
     ///
-    /// Each link's source, device id, and ground address and port.
+    /// Each link's source, node id, and ground address and port.
     fn summary(links: &[Telemetered]) -> Vec<(&str, usize, &str, u16)> {
         links
             .iter()

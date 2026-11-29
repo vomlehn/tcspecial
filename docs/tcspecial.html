@@ -2870,7 +2870,7 @@ directory of its own, <tt class="docutils literal">/tmp/telemetry/</tt><em>examp
 <tt class="docutils literal">/tmp/telemetry/minimal</tt>, which <tt class="docutils literal">tcsx</tt> makes afresh before it runs the
 example, leaving the others' alone, and keeps a state file of its own. A test
 run holds the examples to this as <a class="reference external" href="tcs-conflict.html">tcs-conflict</a> would:
-no two share a socket, a port reached as a base plus a device id included, a
+no two share a socket, a port reached as a base plus a node id included, a
 log directory or a state file. Examples meant to share -- the stages of
 <a class="reference external" href="building-a-vehicle.html">Building a Vehicle</a>, which log in
 <tt class="docutils literal"><span class="pre">/tmp/telemetry/building-a-vehicle</span></tt>, <tt class="docutils literal"><span class="pre">lander-a</span></tt> and <tt class="docutils literal"><span class="pre">lander-b</span></tt>, and the
@@ -3016,7 +3016,7 @@ of the cFS build, which names both, names the <tt class="docutils literal">cfs</
 numbered. Loopback goes no further than its machine or its container, as
 <tt class="docutils literal">127.0.0.1</tt> alone did; on macOS only <tt class="docutils literal">127.0.0.1</tt> answers until each other
 host is added to <tt class="docutils literal">lo0</tt> as an alias.</p>
-<p>Every node has a <em>device id</em>: its position among the names of all the
+<p>Every node has a <em>node id</em>: its position among the names of all the
 configuration's nodes, sorted, counting from nought -- whatever section or
 type each is written under, and across the top file and the files it
 includes. Where a node is written in a file makes no difference to it. The
@@ -3075,7 +3075,7 @@ failures, the triggers sent, the deliveries dropped because the node was
 stopped, and when it last moved anything. They are what the node has moved
 since the vehicle started, not since it was last enabled, so a payload
 stopped and started again has moved what it moved before.</p>
-<p>A command names a node by the device id its panel shows, which is the node's
+<p>A command names a node by the node id its panel shows, which is the node's
 position among the names of the configuration's nodes. That is why nothing is
 sent until <tt class="docutils literal">CONNECT</tt> has agreed: the same id means a different node in a
 different configuration, and a command sent under that misunderstanding would
@@ -3109,7 +3109,7 @@ through a gateway.</p>
 <tt class="docutils literal">gateway_radio</tt> node. tcspecial binds the sensor's address and reads
 whatever arrives there, and the sensor's <tt class="docutils literal"><span class="pre">world-out</span></tt> link carries each
 reading to <tt class="docutils literal">ground</tt>, which sends it down to its <tt class="docutils literal">ground_base</tt> plus the
-sensor's device id: <tt class="docutils literal">127.0.0.27:5101</tt>, the sensor being device 1 and
+sensor's node id: <tt class="docutils literal">127.0.0.27:5101</tt>, the sensor being device 1 and
 <tt class="docutils literal">ground</tt> device 0. <tt class="docutils literal">ground</tt> binds <tt class="docutils literal">127.0.0.28:5000</tt>, where what the
 ground sends up would arrive. Each reading is up to 16 bytes, its
 <tt class="docutils literal"><span class="pre">world-out-type</span></tt> says, so that what carries it down is sized for it.</p>
@@ -3161,7 +3161,7 @@ theirs, so that no one part number can take the whole trio out.</p>
 <p>Each reading is converted to kelvin by its own <tt class="docutils literal">to_kelvin</tt> node,
 <tt class="docutils literal">to_k1</tt>, <tt class="docutils literal">to_k2</tt> or <tt class="docutils literal">to_k3</tt>, and each converted reading goes two ways:
 to the ground through the gateway node -- at its <tt class="docutils literal">ground_base</tt>,
-<tt class="docutils literal">127.0.0.3:5100</tt>, plus each source's device id, so <tt class="docutils literal">to_k1</tt>, <tt class="docutils literal">to_k2</tt> and
+<tt class="docutils literal">127.0.0.3:5100</tt>, plus each source's node id, so <tt class="docutils literal">to_k1</tt>, <tt class="docutils literal">to_k2</tt> and
 <tt class="docutils literal">to_k3</tt>, ids 8 to 10, arrive on ports 5108 to 5110 -- and into
 <tt class="docutils literal">consensus_temp</tt> as the input <tt class="docutils literal">in0</tt>, <tt class="docutils literal">in1</tt> or <tt class="docutils literal">in2</tt>.</p>
 <p><tt class="docutils literal">consensus_temp</tt> is a <tt class="docutils literal">vote</tt>: one temperature out of the three by the
@@ -3436,7 +3436,7 @@ configuration with the argument
 the first line of the lorem ipsum text one word per packet, then a packet
 holding the line terminator.</p>
 <p>tcspecial sends the words to the gateway node on the ground, <tt class="docutils literal"><span class="pre">gateway-1</span></tt>, at
-its <tt class="docutils literal">ground_base</tt>, <tt class="docutils literal">127.0.0.31:5100</tt>, plus <tt class="docutils literal">lorem</tt>'s device id, 1: port
+its <tt class="docutils literal">ground_base</tt>, <tt class="docutils literal">127.0.0.31:5100</tt>, plus <tt class="docutils literal">lorem</tt>'s node id, 1: port
 5101. The ground is <tt class="docutils literal">lorem_gateway</tt>, the example's second program. It gets
 the words from <tt class="docutils literal"><span class="pre">gateway-1</span></tt> with
 <tt class="docutils literal"><span class="pre">tcsmoc::gateway::GatewayReceiver::receive_into</span></tt>, into a buffer it made
@@ -3569,7 +3569,7 @@ up to the gateway node, which binds <tt class="docutils literal">address:port</t
 <tt class="docutils literal"><span class="pre">moc-out</span></tt> link to the <tt class="docutils literal">ping</tt> node. The <tt class="docutils literal">ping</tt> node answers with the
 ping, a space, and the vehicle's time, and sends that by its <tt class="docutils literal"><span class="pre">world-out</span></tt>
 link back to the gateway node and so down to the ground, at <tt class="docutils literal">ground_base</tt> plus
-its device id. Each time is seconds since the UNIX epoch to the nanosecond:
+its node id. Each time is seconds since the UNIX epoch to the nanosecond:
 <tt class="docutils literal">1760900000.000000001</tt>. What a ping and its answer say is
 <tt class="docutils literal"><span class="pre">tcsprotocol::node::vehicle::ping</span></tt>.</p>
 <p>The ground station is a Python 3 program, <tt class="docutils literal">ping_gateway.py</tt>, that reads its
@@ -3673,7 +3673,7 @@ from the ground: see <a class="reference internal" href="#what-the-vehicle-answe
 telemetry of APID <tt class="docutils literal">0x100</tt>; CONNECT and its answer are on <tt class="docutils literal">tcs_cmd.apid</tt>,
 <tt class="docutils literal">0x101</tt>; a ping goes up as a telecommand of the gateway node's
 <tt class="docutils literal">apid_base</tt>, <tt class="docutils literal">0x200</tt>, and its answer comes down as telemetry of
-<tt class="docutils literal">apid_base</tt> plus the ping node's device id, <tt class="docutils literal">0x201</tt>.</p>
+<tt class="docutils literal">apid_base</tt> plus the ping node's node id, <tt class="docutils literal">0x201</tt>.</p>
 <p><tt class="docutils literal"><span class="pre">examples/ping-yamcs/ping_yamcs.py</span></tt> runs it, with the Yamcs release
 <tt class="docutils literal">YAMCS_HOME</tt> names, or, where it names none, Yamcs 5.14.0, fetched the first
 time, checked and kept in <tt class="docutils literal"><span class="pre">~/.cache/tcspecial</span></tt>; Yamcs needs Java:</p>
@@ -3819,7 +3819,7 @@ the same, so they answer whether tcs-sim is ready at one address. What differs i
 gateway, <tt class="docutils literal">yamcs</tt>: the beacon is telemetry of APID <tt class="docutils literal">0x110</tt>, CONNECT and
 its answer are on <tt class="docutils literal">0x111</tt>, and each source drawn into the gateway node
 comes down as telemetry of its <tt class="docutils literal">apid_base</tt>, <tt class="docutils literal">0x400</tt>, plus the source's
-device id -- <tt class="docutils literal">consensus_temp</tt> on <tt class="docutils literal">0x400</tt>, <tt class="docutils literal"><span class="pre">gpio-out-tmass1</span></tt> and
+node id -- <tt class="docutils literal">consensus_temp</tt> on <tt class="docutils literal">0x400</tt>, <tt class="docutils literal"><span class="pre">gpio-out-tmass1</span></tt> and
 <tt class="docutils literal"><span class="pre">gpio-out-tmass2</span></tt> on <tt class="docutils literal">0x402</tt> and <tt class="docutils literal">0x403</tt>, and <tt class="docutils literal">to_k1</tt> to <tt class="docutils literal">to_k3</tt> on
 <tt class="docutils literal">0x408</tt> to <tt class="docutils literal">0x40a</tt>.</p>
 <p>The mission database gives each of them a parameter of the type the
@@ -3943,7 +3943,7 @@ value no reading is, and so does 65535 for a sun angle and for the age; a
 wheel at rest reads 0, so its default cannot be told from a reading. After
 an input's first reading, the datum carries its latest, held until another
 comes. Only <tt class="docutils literal">housekeeping</tt> is drawn into the gateway node; it arrives at
-<tt class="docutils literal">ground_base</tt> plus its device id, <tt class="docutils literal">127.0.0.13:5102</tt>.</p>
+<tt class="docutils literal">ground_base</tt> plus its node id, <tt class="docutils literal">127.0.0.13:5102</tt>.</p>
 <p>On the ground the datum is <tt class="docutils literal">housekeeping</tt>'s, as any node's datum is its
 own: the configuration's own XTCE describes it, member by member, and tcs-moc
 shows it in <tt class="docutils literal">housekeeping</tt>'s panel the same way, <tt class="docutils literal">sun=21509 <span class="pre">wheel=-7</span>
@@ -3976,7 +3976,7 @@ gateway_fprime node, and to zone_temp, a to_kelvin compute node
 whose temperatures go to fsw too and to heater_wanted, a thermostat
 compute node whose decisions go to fsw, and all three on to the F´
 deployment's TcsBridge component at bridge_base plus the sender's
-device id; a command from the bridge goes up to fsw and on to the
+node id; a command from the bridge goes up to fsw and on to the
 heater.</object>
 <p class="caption"><tt class="docutils literal">examples/fprime</tt>: a vehicle that answers to an F´ flight computer.</p>
 </div>
@@ -3991,9 +3991,9 @@ protocol, and everything in the <tt class="docutils literal">tcspecial</tt> sect
 radio.</p>
 <p>What differs is the gateway node. Where a gateway node says where the ground
 station is as <tt class="docutils literal">ground_base</tt>, a <tt class="docutils literal">gateway_fprime</tt> node says where the bridge
-is as <tt class="docutils literal">bridge_base</tt>, counted on the same way: the <tt class="docutils literal">thermometer</tt>, device id
+is as <tt class="docutils literal">bridge_base</tt>, counted on the same way: the <tt class="docutils literal">thermometer</tt>, node id
 3, reports to <tt class="docutils literal">127.0.0.17:9703</tt>. It also states <tt class="docutils literal">fprime_id_base</tt>, the first
-of the F´ IDs the bridge gives what arrives, counted on by the same device id
+of the F´ IDs the bridge gives what arrives, counted on by the same node id
 -- the thermometer's readings are F´ channel <tt class="docutils literal">0x3003</tt> -- which the bridge's
 model is made from and nothing aboard reads. A command the bridge sends up to
 <tt class="docutils literal">fsw</tt>, which binds <tt class="docutils literal">127.0.0.18:9600</tt>, leaves it by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> for
@@ -4006,7 +4006,7 @@ reads back, and tcs-sim's heater switches a heater warming it, so that what the
 flight computer sends the heater shows in the temperature it reads.</p>
 <p><tt class="docutils literal">zone_temp</tt>'s temperatures go on to <tt class="docutils literal">heater_wanted</tt>, a <tt class="docutils literal">thermostat</tt>
 compute node -- on below 283.65 K, off above 284.65 K -- whose decisions go
-to <tt class="docutils literal">fsw</tt>: device id 2, <tt class="docutils literal">127.0.0.17:9702</tt>, channel <tt class="docutils literal">0x3002</tt>. It is
+to <tt class="docutils literal">fsw</tt>: node id 2, <tt class="docutils literal">127.0.0.17:9702</tt>, channel <tt class="docutils literal">0x3002</tt>. It is
 advice and drives nothing, the heater being the flight computer's to drive,
 and it shows the bridge a node that sends decisions.</p>
 <p><tt class="docutils literal">make <span class="pre">-C</span> examples <span class="pre">run-fprime</span></tt> runs tcs-moc on the example, which starts
@@ -4038,7 +4038,7 @@ fprime example unless told otherwise, with</p>
 </pre>
 <p>which checks the configuration first and writes nothing from one with errors.
 Each node drawn into the <tt class="docutils literal">gateway_fprime</tt> node is a channel named after it,
-at <tt class="docutils literal">fprime_id_base</tt> plus its device id -- <tt class="docutils literal">thermometer</tt>, <tt class="docutils literal">0x3003</tt> --
+at <tt class="docutils literal">fprime_id_base</tt> plus its node id -- <tt class="docutils literal">thermometer</tt>, <tt class="docutils literal">0x3003</tt> --
 of the type the node states it sends. A node that sends a value type --
 <tt class="docutils literal">to_kelvin</tt>, a <tt class="docutils literal">to_value</tt>, <tt class="docutils literal">vote</tt> or <tt class="docutils literal">process</tt> -- has an <tt class="docutils literal">F64</tt>
 channel in that node's unit, formatted with it -- <tt class="docutils literal">zone_temp</tt>, <tt class="docutils literal">0x3004</tt>,
@@ -4060,7 +4060,7 @@ must be
 named as F´ names things, with letters, digits and underscores, and every
 program that checks a configuration refuses one that is not, as it refuses
 two <tt class="docutils literal">gateway_fprime</tt> nodes whose F´ IDs overlap. The bridge's own channels
-follow every device id: <tt class="docutils literal">BeaconStage</tt>, <tt class="docutils literal">RestartFlag</tt>,
+follow every node id: <tt class="docutils literal">BeaconStage</tt>, <tt class="docutils literal">RestartFlag</tt>,
 <tt class="docutils literal">ListeningMatched</tt>, <tt class="docutils literal">CommandingMatched</tt>, <tt class="docutils literal">PacketsReceived</tt>,
 <tt class="docutils literal">PacketsProcessed</tt>, <tt class="docutils literal">PacketsMalformed</tt>, <tt class="docutils literal">PacketsMismatched</tt>,
 <tt class="docutils literal">DataCutShort</tt>, <tt class="docutils literal">DataNotValues</tt>, <tt class="docutils literal">DataNotDecisions</tt>,
@@ -4119,7 +4119,7 @@ listens on TCP port 50000.</p>
 <div class="figure">
 <object data="../examples/cfs/cfs.svg" style="width: 100%;" type="image/svg+xml">The cfs example: the thermometer's readings go to fsw, a gateway_cfs
 node, and are published on the cFS software bus as fsw's tlm_base
-plus the thermometer's device id; a command the bus publishes as
+plus the thermometer's node id; a command the bus publishes as
 fsw's cmd_msgid goes to fsw and on to the heater.</object>
 <p class="caption"><tt class="docutils literal">examples/cfs</tt>: a vehicle that answers to a cFS flight computer.</p>
 </div>
@@ -4205,7 +4205,7 @@ tcs-verify's report to say so. Check the two against each other whenever
 either changes.</p>
 </div>
 <p>The gateway node says where what is drawn into it is published, <tt class="docutils literal">tlm_base</tt>,
-counted on by each source's device id: the <tt class="docutils literal">thermometer</tt>, device id 2, is
+counted on by each source's node id: the <tt class="docutils literal">thermometer</tt>, node id 2, is
 published as <tt class="docutils literal">0x4242</tt>. It has no address, and one written on it is refused:
 it is reached through the peer. A command the bus publishes as its
 <tt class="docutils literal">cmd_msgid</tt>, <tt class="docutils literal">0x4281</tt>, is taken by <tt class="docutils literal">fsw</tt> and leaves it by its
@@ -4288,7 +4288,7 @@ on the bus, filtered to its identifier, so <tt class="docutils literal">motor_st
 frames and nothing else, and <tt class="docutils literal">motor_command</tt> hears nothing it has not sent.
 Each status frame's data goes by <tt class="docutils literal">motor_status</tt>'s <tt class="docutils literal"><span class="pre">world-out</span></tt> to the
 gateway node <tt class="docutils literal">moc</tt> and down to the MOC at <tt class="docutils literal">ground_base</tt> plus its
-device id, <tt class="docutils literal">127.0.0.9:3702</tt>. What the ground sends up to <tt class="docutils literal">moc</tt>, which
+node id, <tt class="docutils literal">127.0.0.9:3702</tt>. What the ground sends up to <tt class="docutils literal">moc</tt>, which
 binds <tt class="docutils literal">127.0.0.10:3600</tt>, leaves it by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> for
 <tt class="docutils literal">motor_command</tt> and goes out as one frame, so a command is at most eight
 bytes.</p>
@@ -5043,10 +5043,10 @@ counting its own sequence per APID. Each link states its APID:</p>
         </span><span class="name tag">apid_base</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x200&quot;</span>
 </pre>
 <p>A gateway node's uplink takes telecommands of its <tt class="docutils literal">apid_base</tt>, and each
-source sends through it as telemetry of <tt class="docutils literal">apid_base</tt> plus its device id. A
+source sends through it as telemetry of <tt class="docutils literal">apid_base</tt> plus its node id. A
 payload nothing in the drawing touches, which reports over
 <tt class="docutils literal">payload_telemetry</tt>, is framed too: its telemetry goes as telemetry of
-<tt class="docutils literal">payload_telemetry.apid_base</tt> plus its device id, to <tt class="docutils literal">dest_base</tt> plus the
+<tt class="docutils literal">payload_telemetry.apid_base</tt> plus its node id, to <tt class="docutils literal">dest_base</tt> plus the
 same id. An APID is counted as a port is, so a ground station finds a
 payload's APID where it finds its port. <tt class="docutils literal">beacon.apid</tt>, <tt class="docutils literal">tcs_cmd.apid</tt> and
 <tt class="docutils literal">payload_telemetry.apid_base</tt> are required in a yamcs configuration and
@@ -5054,7 +5054,7 @@ refused in any other, as <tt class="docutils literal">apid_base</tt> is on any n
 Each APID, counted ones included, is 0 to <tt class="docutils literal">0x7FF</tt>, and no two links may
 share one: the beacon, the commands, each gateway node's uplink and each of
 its sources, and each untouched payload. The one exception is a gateway
-node's uplink and the downlink of the node of device id 0 through it, one
+node's uplink and the downlink of the node of node id 0 through it, one
 telecommands and the other telemetry. A configuration that breaks either rule
 is refused where it is read, naming the two links and what to change.</p>
 <p>A command link's sender may be written with port <tt class="docutils literal">0</tt> -- <tt class="docutils literal">tcs_cmd.send:

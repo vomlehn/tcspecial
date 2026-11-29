@@ -128,10 +128,10 @@ fn python_payload_telemetry(path: &Path) -> Vec<String> {
 }
 
 /// A payload nothing touches, under Yamcs, reports framed under
-/// `payload_telemetry.apid_base` plus its device id, and the Python works
+/// `payload_telemetry.apid_base` plus its node id, and the Python works
 /// out the APID, and the ports, as the Rust does. The example has no such
 /// payload, so two are added to a copy of it: "sensor" and "tank", whose
-/// names sort after "gateway" and "ping", device ids 2 and 3.
+/// names sort after "gateway" and "ping", node ids 2 and 3.
 #[test]
 fn the_python_counts_payload_telemetry_apids_as_the_rust_does() {
     let text = std::fs::read_to_string(here().join("ping-yamcs.xtcs"))

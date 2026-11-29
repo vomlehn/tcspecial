@@ -191,7 +191,7 @@
       <xs:element name="path" type="xs:string"/>
       <xs:element name="address" type="xs:string"/>
       <!-- Where a ground link's data goes: address:port, the port counted on
-           by each source node's device id. -->
+           by each source node's node id. -->
       <xs:element name="ground_base" type="xs:string"/>
       <!-- An F´ gateway's ground_base: where its bridge component is. -->
       <xs:element name="bridge_base" type="xs:string"/>
@@ -199,13 +199,13 @@
       <xs:element name="fprime_id_base" type="xs:string"/>
       <!-- A Yamcs gateway's APID: what the ground's CCSDS telecommands to
            it carry, and the first of the APIDs what goes through it to the
-           ground is counted from, by each source node's device id. -->
+           ground is counted from, by each source node's node id. -->
       <xs:element name="apid_base" type="xs:string"/>
       <!-- The message ID what a gateway_cfs node sends on is published
            under on the cFS software bus. -->
       <xs:element name="cmd_msgid" type="xs:string"/>
       <!-- Where the message IDs of what reaches a gateway_cfs node begin,
-           counted on by each source node's device id. -->
+           counted on by each source node's node id. -->
       <xs:element name="tlm_base" type="xs:string"/>
       <xs:element name="protocol" type="xs:string"/>
       <!-- The IP protocol number of a raw socket: `protocol` raw. -->

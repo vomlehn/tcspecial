@@ -292,14 +292,14 @@ class _Named:
     """A node's id and name, for the report."""
 
     def __init__(self, position, name):
-        #: Its device id, the position of its name among all of them.
+        #: Its node id, the position of its name among all of them.
         self.position = position
         #: What the configuration calls it.
         self.name = name
 
 
 def configuration_nodes(config):
-    """Each node's device id and name.
+    """Each node's node id and name.
 
     Args:
         config: The :class:`tcsprotocol.configuration.Configuration`.

@@ -39,7 +39,7 @@ They need PyYAML and libtcsmoc-c beside the standard library:
   a configuration with: a file is refused as tcs-verify refuses it, at the
   same line and in the same words. The two spellings say the same thing, and
   the tests hold them to reading alike.
-- What a station works out of a configuration -- each node's device id, the
+- What a station works out of a configuration -- each node's node id, the
   port, APID or message ID each link arrives on, each consolidation's layout
   -- is not worked out here. `tcsprotocol/library.py` asks libtcsmoc-c for
   the link table, the YAML `tcs-verify --links` prints, and PyYAML reads it:

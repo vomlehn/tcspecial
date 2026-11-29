@@ -164,7 +164,7 @@ fn run_kind(
             )
         }
         #[cfg(target_os = "linux")]
-        PayloadProtocol::Device => {
+        PayloadProtocol::DeviceFile => {
             crate::node::payload::device_file::run_device_file_node(
                 config, running, stats,
             )
@@ -247,7 +247,7 @@ pub enum PayloadProtocol {
     GpioUdp,
     Tcp,
     Udp,
-    Device,
+    DeviceFile,
     /// A serial line, which the simulator simulates with a pty: see
     /// [`crate::node::payload::serial`].
     Serial,

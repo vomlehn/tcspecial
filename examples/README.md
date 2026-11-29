@@ -145,7 +145,7 @@ the vehicle saying it is alive, the vehicle answering a ping. Start with
 | `tees` | The four nodes that do nothing to what passes: a `tee-gateway` sends each command on to a heater and back to the ground, a `tee-payload` sends each reading to the ground and on aboard, and a `null-gateway` and a `null-payload` drop what they are sent. `tcspecial/tests/tees.rs` flies it. Printed by tcs-cfge: [`tees.pdf`](tees/tees.pdf). |
 | `consolidator` | Three sensors' readings -- a `u16`, an `i32` and a `u8`, each at its own pace -- put together by a `consolidator` computation into one datum, a structure of the three, and sent down when all three are new or every two seconds. Each sensor's default goes in its place until it reports -- 255 for the battery, a charge no reading can be -- and its latest reading, held, after. A held reading looks like a new one, so `battery_age.py`, an `app_all_veh` program, sends how many seconds since the battery last reported, a fourth input beside the charge it is about. The datum arrives as the consolidator's own, which the configuration's own XTCE describes member by member, and the consolidator's `Configuration` in tcs-moc, after a Query, says how often each input went in held or with its default. `make run-consolidator` runs it, its sensors sending from the start, and needs Python 3; `tcspecial/tests/consolidator.rs` flies it. Printed by tcs-cfge: [`consolidator.pdf`](consolidator/consolidator.pdf). |
 | `fprime` | A vehicle that answers to an F´ flight computer rather than to the ground: a `gateway_fprime` node sends each reading, the temperature a `to_kelvin` node makes of it and what a `thermostat` node decides of that, to the deployment's bridge component at its `bridge_base`, and takes the bridge's commands on to a heater. `tcspecial/tests/fprime.rs` flies it, and `make fprime-test` runs the bridge itself, in `fprime/`, against it. Printed by tcs-cfge: [`fprime.pdf`](fprime/fprime.pdf). |
-| `cfs` | A vehicle that answers to a cFS flight computer: tcspecial joins its software bus as an SBN peer, a `gateway_cfs` node publishes each reading as its `tlm_base` plus the reading's device id, and a command published as its `cmd_msgid` goes on to a heater. Every link is carried over the one peer, as message IDs. `make run-cfs` runs tcs-moc on it, tcs-sim simulating the cFS side; `tcspecial/tests/cfs.rs` flies it against a test playing the cFS side, and `tcspecial/tests/cfs_ground.rs` commands it from tcsmoc. Printed by tcs-cfge: [`cfs.pdf`](cfs/cfs.pdf). |
+| `cfs` | A vehicle that answers to a cFS flight computer: tcspecial joins its software bus as an SBN peer, a `gateway_cfs` node publishes each reading as its `tlm_base` plus the reading's node id, and a command published as its `cmd_msgid` goes on to a heater. Every link is carried over the one peer, as message IDs. `make run-cfs` runs tcs-moc on it, tcs-sim simulating the cFS side; `tcspecial/tests/cfs.rs` flies it against a test playing the cFS side, and `tcspecial/tests/cfs_ground.rs` commands it from tcsmoc. Printed by tcs-cfge: [`cfs.pdf`](cfs/cfs.pdf). |
 
 ### minimal
 
@@ -155,7 +155,7 @@ The smallest configuration that does anything: one payload, `sensor`, a
 program on this host at `127.0.0.28:5001` that sends its readings over UDP,
 and one gateway, `ground`, a `gateway_radio` node that takes them down. The
 sensor's `world-out` link carries each reading to `ground`, which sends it to
-its `ground_base` plus the sensor's device id: `127.0.0.27:5101`, the sensor
+its `ground_base` plus the sensor's node id: `127.0.0.27:5101`, the sensor
 being device 1 and `ground` device 0. tcs-sim simulates `sensor`, sending a
 packet of 16 bytes every second.
 
@@ -358,10 +358,10 @@ arrives:
 | the beacon | down | `beacon.apid`, 0x100 |
 | CONNECT and its answer | up, down | `tcs_cmd.apid`, 0x101 |
 | a ping | up | the gateway node's `apid_base`, 0x200 |
-| its answer | down | `apid_base` plus the ping node's device id, 0x201 |
+| its answer | down | `apid_base` plus the ping node's node id, 0x201 |
 
 A payload nothing in the drawing touches would report as telemetry of
-`payload_telemetry.apid_base`, 0x300, plus its device id. This vehicle has
+`payload_telemetry.apid_base`, 0x300, plus its node id. This vehicle has
 none, so Yamcs is given no container for one -- until one is added to the
 configuration, when it is.
 
@@ -675,7 +675,7 @@ ground carries a CCSDS primary header:
 | the beacon | down | `beacon.apid`, 0x110 |
 | CONNECT and its answer | up, down | `tcs_cmd.apid`, 0x111 |
 | what Yamcs sends the gateway node | up | its `apid_base`, 0x400 |
-| `consensus_temp` | down | `apid_base` plus its device id, 0x400 |
+| `consensus_temp` | down | `apid_base` plus its node id, 0x400 |
 | `gpio-out-tmass1`, `gpio-out-tmass2` | down | 0x402 and 0x403 |
 | `to_k1`, `to_k2`, `to_k3` | down | 0x408 to 0x40a |
 

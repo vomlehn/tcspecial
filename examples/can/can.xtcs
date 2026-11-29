@@ -44,8 +44,8 @@
                  sends goes up to address:port, which this node binds
                  aboard, and leaves it by moc-out for the motor's
                  commands. What comes down arrives at ground_base plus the
-                 device id of the node that sent it: the motor's status,
-                 device id 2, at 127.0.0.9:3702. -->
+                 node id of the node that sent it: the motor's status,
+                 node id 2, at 127.0.0.9:3702. -->
             <gateway name="moc">
                 <address>127.0.0.10:3600</address>
                 <ground_base>127.0.0.9:3700</ground_base>

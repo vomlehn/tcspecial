@@ -3,7 +3,7 @@
 //!
 //! A configuration places sockets in several places at once: the `tcspecial`
 //! section's links, each gateway node's own address and its far end counted
-//! on by every source's device id, the `payload_telemetry` bases counted on
+//! on by every source's node id, the `payload_telemetry` bases counted on
 //! by every payload nothing touches, each network payload's address, and
 //! each `sim_address` tcs-sim answers at. Some of those are held apart by
 //! rules of their own already -- two nodes at one address
@@ -78,12 +78,12 @@ pub enum Kind {
     /// A link of the `tcspecial` section, or one of its SBN peer's ends.
     Section,
     /// The ground's end of a source's link: a gateway node's far end, or
-    /// `payload_telemetry.dest_base`, counted on by the source's device id.
+    /// `payload_telemetry.dest_base`, counted on by the source's node id.
     /// Two of these on one port are refused by
     /// [`crate::graph::telemetry::of`].
     GroundLink,
     /// tcspecial's end of an untouched payload's link,
-    /// `payload_telemetry.source_base` counted on by its device id.
+    /// `payload_telemetry.source_base` counted on by its node id.
     VehicleLink,
     /// A node's own address, a gateway's or a network payload's. Two of
     /// these at one place are refused as `Problem::TwoNodesWantOneThing`.
@@ -166,7 +166,7 @@ fn section(at: &HostPort, bound_by: BoundBy, what: &str) -> Socket {
 
 /// Lists every socket a configuration states or implies, in the order a
 /// reader meets them: the `tcspecial` section's, then each source's link to
-/// the ground, by gateway node and device id, then each node's own address
+/// the ground, by gateway node and node id, then each node's own address
 /// and each `sim_address`, by node name.
 ///
 /// What does not read is left out: what is wrong with it is said where it is
@@ -244,7 +244,7 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
     }
 
     // Each source's link to the ground, gathered by where it goes and in
-    // device id order there, so that a gateway node's ports read upwards.
+    // node id order there, so that a gateway node's ports read upwards.
     let mut links = telemetry::of(graph).unwrap_or_default();
     links.sort_by(|a, b| {
         let via = |link: &telemetry::Telemetered| match &link.via {
@@ -276,7 +276,7 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
             bound_by: BoundBy::Ground,
             kind: Kind::GroundLink,
             what: format!(
-                "{attribute} plus device id {}: what \"{}\" sends",
+                "{attribute} plus node id {}: what \"{}\" sends",
                 link.id, link.source
             ),
             node: Some(link.source.clone()),
@@ -291,7 +291,7 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
                 bound_by: BoundBy::Vehicle,
                 kind: Kind::VehicleLink,
                 what: format!(
-                    "payload_telemetry.source_base plus device id {}: where \
+                    "payload_telemetry.source_base plus node id {}: where \
                      \"{}\"'s telemetry comes from",
                     link.id, link.source
                 ),
@@ -492,7 +492,7 @@ mod tests {
     }
 
     /// The thermostat's gateway node's far end, counted on by each source's
-    /// device id, and every shipped example free of clashes.
+    /// node id, and every shipped example free of clashes.
     #[test]
     fn the_thermostat_lists_its_ground_ports_by_source() {
         let graph = example("thermostat/thermostat.ytcs");

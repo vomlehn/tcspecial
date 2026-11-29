@@ -4,7 +4,7 @@
 //!
 //! The configuration digest says that two ends read the same file; it
 //! cannot say that they worked the same things out of it. A port or an APID
-//! counted on from a base by a device id, the count before a string, and the
+//! counted on from a base by a node id, the count before a string, and the
 //! bit layout of a consolidation are each derived by tcsprotocol's code, and
 //! a vehicle and a ground station built from different versions of that code
 //! would read one file and disagree about all of them without a word: packets
@@ -13,7 +13,7 @@
 //! digest of its table in every beacon for the ground to compare with its own
 //! (see `beacon`).
 //!
-//! The table is every node's device id; every link to the ground, with
+//! The table is every node's node id; every link to the ground, with
 //! where it arrives, its APID and how it is counted;
 //! every APID and every message ID used, and what each carries; and every
 //! consolidation's layout. It is written as YAML, in one order and one
@@ -73,7 +73,7 @@ impl std::fmt::Display for LinkDigest {
 /// worked out of its configuration.
 #[derive(Debug, Clone)]
 pub struct LinkTable {
-    /// Every node's device id, by name.
+    /// Every node's node id, by name.
     pub ids: BTreeMap<String, usize>,
     /// Every link to the ground: those drawn into a gateway node, then the
     /// untouched payloads'.
@@ -301,7 +301,7 @@ impl LinkTable {
              #\n\
              #     {file}\n\
              #\n\
-             # each node's device id; every link to the ground, with where\n\
+             # each node's node id; every link to the ground, with where\n\
              # it arrives, its APID and how a string or bytes on it is\n\
              # counted;\n\
              # every APID and message ID used; and each consolidation's\n\

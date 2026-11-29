@@ -7,11 +7,11 @@
 //! APID, and one sent bare or under another APID is not answered at all;
 //! and once matched, a ping sent to the `gateway_yamcs` node under its
 //! `apid_base` comes back from the ping node under `apid_base` plus that
-//! node's device id. `tcs_cmd.send` is written with port 0, so commands
+//! node's node id. `tcs_cmd.send` is written with port 0, so commands
 //! from any port of the ground's host are taken, as Yamcs sends them. A
 //! payload nothing in the drawing touches reports over `payload_telemetry`,
 //! framed too: as telemetry under `payload_telemetry.apid_base` plus its
-//! device id, at `dest_base` plus the same. The test is the ground station.
+//! node id, at `dest_base` plus the same. The test is the ground station.
 
 use tcsos::net::{SocketAddr, UdpSocket};
 use tcsos::time::{Duration, Instant};
@@ -73,7 +73,7 @@ fn a_vehicle_answering_to_yamcs_frames_every_packet() {
     let dir = tempfile::tempdir().expect("a directory");
     let beacons = bound();
     let commands = bound();
-    // The ping node's name sorts second of the two, device id 1, so what it
+    // The ping node's name sorts second of the two, node id 1, so what it
     // sends goes to ground_base plus one: the ground socket's port.
     let downlink = bound();
     let take_at = free();
@@ -172,7 +172,7 @@ vehicle:
     assert!(matches!(Telemetry::read(data), Ok(Telemetry::Ping(_))));
 
     // Matched: a ping up through the gateway comes back down from the ping
-    // node, under apid_base plus its device id.
+    // node, under apid_base plus its node id.
     let gateway: SocketAddr =
         format!("127.0.0.1:{gateway_at}").parse().unwrap();
     let mut up = Sender::new(PacketType::Telecommand, 0x200).unwrap();
@@ -237,14 +237,14 @@ fn connect_framed(
 
 /// A payload nothing touches reports over payload_telemetry, and under
 /// Yamcs each datagram goes as CCSDS telemetry under
-/// payload_telemetry.apid_base plus the payload's device id, to dest_base
+/// payload_telemetry.apid_base plus the payload's node id, to dest_base
 /// plus the same.
 #[test]
 fn an_untouched_payload_reports_framed_under_its_counted_apid() {
     let dir = tempfile::tempdir().expect("a directory");
     let beacons = bound();
     let commands = bound();
-    // "first" and "second" are the only nodes, so "second" is device id
+    // "first" and "second" are the only nodes, so "second" is node id
     // 1: its telemetry goes to dest_base plus one, the ground socket's
     // port, under apid_base plus one.
     let telemetry = bound();

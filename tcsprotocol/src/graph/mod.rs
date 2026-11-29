@@ -1078,7 +1078,7 @@ impl Graph {
 
         // In the one order there is: by name. Nothing a file writes is in an
         // order that means anything -- not its types, not its nodes, not the
-        // files it includes -- so a node's device id, its place in this
+        // files it includes -- so a node's node id, its place in this
         // list, is its place among the names (see `telemetry::ids`), and the
         // links are held by the node they leave and then where they go.
         // Each link matched to a name its far end listed, and turned into

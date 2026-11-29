@@ -66,8 +66,8 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(link.send, HostPort("127.0.0.30", 7500))
         self.assertEqual(link.recv, HostPort("127.0.0.29", 7510))
         self.assertEqual(config.uplink("gateway"), HostPort("127.0.0.30", 7600))
-        # ping is the second of the two names, device id 1.
-        self.assertEqual(config.device_id("ping"), 1)
+        # ping is the second of the two names, node id 1.
+        self.assertEqual(config.node_id("ping"), 1)
         self.assertEqual(config.downlink("gateway", "ping"),
                          HostPort("127.0.0.29", 7701))
 
@@ -97,7 +97,7 @@ class ConfigurationTest(unittest.TestCase):
                 name, id = line.split(" ")
                 expected[name] = int(id)
         self.assertEqual(len(expected), 8)
-        self.assertEqual({node.name: config.device_id(node.name)
+        self.assertEqual({node.name: config.node_id(node.name)
                           for node in config.nodes},
                          expected)
 
@@ -113,7 +113,7 @@ class ConfigurationTest(unittest.TestCase):
             'm.p</world-out></compute></type></vehicle>')
         with directory:
             config = configuration.load(path)
-            self.assertEqual([config.device_id(n) for n in "abmp"],
+            self.assertEqual([config.node_id(n) for n in "abmp"],
                              [0, 1, 2, 3])
             self.assertEqual([node.name for node in config.nodes],
                              ["a", "b", "m", "p"])
@@ -153,7 +153,7 @@ class ConfigurationTest(unittest.TestCase):
             config = configuration.load(top)
             self.assertEqual(config.included,
                              [configuration.Include("s", "../common/zone")])
-            self.assertEqual([config.device_id(n) for n in "abc"],
+            self.assertEqual([config.node_id(n) for n in "abc"],
                              [0, 1, 2])
 
     def test_an_include_name_says_includes_are_relative(self):

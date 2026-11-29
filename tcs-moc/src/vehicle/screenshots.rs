@@ -523,7 +523,7 @@ struct Aboard {
     /// The checksum of the configuration it runs, which a CONNECT is
     /// answered with.
     digest: ConfigDigest,
-    /// Whether each node, by device id, is running.
+    /// Whether each node, by node id, is running.
     running: BTreeMap<u32, bool>,
     /// A node whose START_NODE is refused, as a node is whose device has
     /// failed: `None` where every node starts.

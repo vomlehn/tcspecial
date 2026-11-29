@@ -2527,7 +2527,7 @@ directory of its own, ``/tmp/telemetry/``\ *example*, such as
 ``/tmp/telemetry/minimal``, which ``tcsx`` makes afresh before it runs the
 example, leaving the others' alone, and keeps a state file of its own. A test
 run holds the examples to this as `tcs-conflict <tcs-conflict.html>`__ would:
-no two share a socket, a port reached as a base plus a device id included, a
+no two share a socket, a port reached as a base plus a node id included, a
 log directory or a state file. Examples meant to share -- the stages of
 `Building a Vehicle <building-a-vehicle.html>`__, which log in
 ``/tmp/telemetry/building-a-vehicle``, ``lander-a`` and ``lander-b``, and the
@@ -2651,7 +2651,7 @@ numbered. Loopback goes no further than its machine or its container, as
 ``127.0.0.1`` alone did; on macOS only ``127.0.0.1`` answers until each other
 host is added to ``lo0`` as an alias.
 
-Every node has a *device id*: its position among the names of all the
+Every node has a *node id*: its position among the names of all the
 configuration's nodes, sorted, counting from nought -- whatever section or
 type each is written under, and across the top file and the files it
 includes. Where a node is written in a file makes no difference to it. The
@@ -2716,7 +2716,7 @@ stopped, and when it last moved anything. They are what the node has moved
 since the vehicle started, not since it was last enabled, so a payload
 stopped and started again has moved what it moved before.
 
-A command names a node by the device id its panel shows, which is the node's
+A command names a node by the node id its panel shows, which is the node's
 position among the names of the configuration's nodes. That is why nothing is
 sent until ``CONNECT`` has agreed: the same id means a different node in a
 different configuration, and a command sent under that misunderstanding would
@@ -2756,7 +2756,7 @@ The smallest configuration that does something. It has one payload,
 ``gateway_radio`` node. tcspecial binds the sensor's address and reads
 whatever arrives there, and the sensor's ``world-out`` link carries each
 reading to ``ground``, which sends it down to its ``ground_base`` plus the
-sensor's device id: ``127.0.0.27:5101``, the sensor being device 1 and
+sensor's node id: ``127.0.0.27:5101``, the sensor being device 1 and
 ``ground`` device 0. ``ground`` binds ``127.0.0.28:5000``, where what the
 ground sends up would arrive. Each reading is up to 16 bytes, its
 ``world-out-type`` says, so that what carries it down is sized for it.
@@ -2816,7 +2816,7 @@ theirs, so that no one part number can take the whole trio out.
 Each reading is converted to kelvin by its own ``to_kelvin`` node,
 ``to_k1``, ``to_k2`` or ``to_k3``, and each converted reading goes two ways:
 to the ground through the gateway node -- at its ``ground_base``,
-``127.0.0.3:5100``, plus each source's device id, so ``to_k1``, ``to_k2`` and
+``127.0.0.3:5100``, plus each source's node id, so ``to_k1``, ``to_k2`` and
 ``to_k3``, ids 8 to 10, arrive on ports 5108 to 5110 -- and into
 ``consensus_temp`` as the input ``in0``, ``in1`` or ``in2``.
 
@@ -3131,7 +3131,7 @@ the first line of the lorem ipsum text one word per packet, then a packet
 holding the line terminator.
 
 tcspecial sends the words to the gateway node on the ground, ``gateway-1``, at
-its ``ground_base``, ``127.0.0.31:5100``, plus ``lorem``'s device id, 1: port
+its ``ground_base``, ``127.0.0.31:5100``, plus ``lorem``'s node id, 1: port
 5101. The ground is ``lorem_gateway``, the example's second program. It gets
 the words from ``gateway-1`` with
 ``tcsmoc::gateway::GatewayReceiver::receive_into``, into a buffer it made
@@ -3280,7 +3280,7 @@ up to the gateway node, which binds ``address:port`` aboard and hands it by its
 ``moc-out`` link to the ``ping`` node. The ``ping`` node answers with the
 ping, a space, and the vehicle's time, and sends that by its ``world-out``
 link back to the gateway node and so down to the ground, at ``ground_base`` plus
-its device id. Each time is seconds since the UNIX epoch to the nanosecond:
+its node id. Each time is seconds since the UNIX epoch to the nanosecond:
 ``1760900000.000000001``. What a ping and its answer say is
 ``tcsprotocol::node::vehicle::ping``.
 
@@ -3395,7 +3395,7 @@ from the ground: see `What the vehicle answers to`_. The beacon is
 telemetry of APID ``0x100``; CONNECT and its answer are on ``tcs_cmd.apid``,
 ``0x101``; a ping goes up as a telecommand of the gateway node's
 ``apid_base``, ``0x200``, and its answer comes down as telemetry of
-``apid_base`` plus the ping node's device id, ``0x201``.
+``apid_base`` plus the ping node's node id, ``0x201``.
 
 ``examples/ping-yamcs/ping_yamcs.py`` runs it, with the Yamcs release
 ``YAMCS_HOME`` names, or, where it names none, Yamcs 5.14.0, fetched the first
@@ -3562,7 +3562,7 @@ the same, so they answer whether tcs-sim is ready at one address. What differs i
 gateway, ``yamcs``: the beacon is telemetry of APID ``0x110``, CONNECT and
 its answer are on ``0x111``, and each source drawn into the gateway node
 comes down as telemetry of its ``apid_base``, ``0x400``, plus the source's
-device id -- ``consensus_temp`` on ``0x400``, ``gpio-out-tmass1`` and
+node id -- ``consensus_temp`` on ``0x400``, ``gpio-out-tmass1`` and
 ``gpio-out-tmass2`` on ``0x402`` and ``0x403``, and ``to_k1`` to ``to_k3`` on
 ``0x408`` to ``0x40a``.
 
@@ -3703,7 +3703,7 @@ value no reading is, and so does 65535 for a sun angle and for the age; a
 wheel at rest reads 0, so its default cannot be told from a reading. After
 an input's first reading, the datum carries its latest, held until another
 comes. Only ``housekeeping`` is drawn into the gateway node; it arrives at
-``ground_base`` plus its device id, ``127.0.0.13:5102``.
+``ground_base`` plus its node id, ``127.0.0.13:5102``.
 
 On the ground the datum is ``housekeeping``'s, as any node's datum is its
 own: the configuration's own XTCE describes it, member by member, and tcs-moc
@@ -3738,7 +3738,7 @@ The fprime example
          whose temperatures go to fsw too and to heater_wanted, a thermostat
          compute node whose decisions go to fsw, and all three on to the F´
          deployment's TcsBridge component at bridge_base plus the sender's
-         device id; a command from the bridge goes up to fsw and on to the
+         node id; a command from the bridge goes up to fsw and on to the
          heater.
    :width: 100%
 
@@ -3757,9 +3757,9 @@ radio.
 
 What differs is the gateway node. Where a gateway node says where the ground
 station is as ``ground_base``, a ``gateway_fprime`` node says where the bridge
-is as ``bridge_base``, counted on the same way: the ``thermometer``, device id
+is as ``bridge_base``, counted on the same way: the ``thermometer``, node id
 3, reports to ``127.0.0.17:9703``. It also states ``fprime_id_base``, the first
-of the F´ IDs the bridge gives what arrives, counted on by the same device id
+of the F´ IDs the bridge gives what arrives, counted on by the same node id
 -- the thermometer's readings are F´ channel ``0x3003`` -- which the bridge's
 model is made from and nothing aboard reads. A command the bridge sends up to
 ``fsw``, which binds ``127.0.0.18:9600``, leaves it by its ``moc-out`` for
@@ -3774,7 +3774,7 @@ flight computer sends the heater shows in the temperature it reads.
 
 ``zone_temp``'s temperatures go on to ``heater_wanted``, a ``thermostat``
 compute node -- on below 283.65 K, off above 284.65 K -- whose decisions go
-to ``fsw``: device id 2, ``127.0.0.17:9702``, channel ``0x3002``. It is
+to ``fsw``: node id 2, ``127.0.0.17:9702``, channel ``0x3002``. It is
 advice and drives nothing, the heater being the flight computer's to drive,
 and it shows the bridge a node that sends decisions.
 
@@ -3814,7 +3814,7 @@ fprime example unless told otherwise, with
 
 which checks the configuration first and writes nothing from one with errors.
 Each node drawn into the ``gateway_fprime`` node is a channel named after it,
-at ``fprime_id_base`` plus its device id -- ``thermometer``, ``0x3003`` --
+at ``fprime_id_base`` plus its node id -- ``thermometer``, ``0x3003`` --
 of the type the node states it sends. A node that sends a value type --
 ``to_kelvin``, a ``to_value``, ``vote`` or ``process`` -- has an ``F64``
 channel in that node's unit, formatted with it -- ``zone_temp``, ``0x3004``,
@@ -3836,7 +3836,7 @@ must be
 named as F´ names things, with letters, digits and underscores, and every
 program that checks a configuration refuses one that is not, as it refuses
 two ``gateway_fprime`` nodes whose F´ IDs overlap. The bridge's own channels
-follow every device id: ``BeaconStage``, ``RestartFlag``,
+follow every node id: ``BeaconStage``, ``RestartFlag``,
 ``ListeningMatched``, ``CommandingMatched``, ``PacketsReceived``,
 ``PacketsProcessed``, ``PacketsMalformed``, ``PacketsMismatched``,
 ``DataCutShort``, ``DataNotValues``, ``DataNotDecisions``,
@@ -3899,7 +3899,7 @@ The cfs example
 .. figure:: ../examples/cfs/cfs.svg
    :alt: The cfs example: the thermometer's readings go to fsw, a gateway_cfs
          node, and are published on the cFS software bus as fsw's tlm_base
-         plus the thermometer's device id; a command the bus publishes as
+         plus the thermometer's node id; a command the bus publishes as
          fsw's cmd_msgid goes to fsw and on to the heater.
    :width: 100%
 
@@ -3989,7 +3989,7 @@ message ID or a base where a radio's configuration has a socket:
    either changes.
 
 The gateway node says where what is drawn into it is published, ``tlm_base``,
-counted on by each source's device id: the ``thermometer``, device id 2, is
+counted on by each source's node id: the ``thermometer``, node id 2, is
 published as ``0x4242``. It has no address, and one written on it is refused:
 it is reached through the peer. A command the bus publishes as its
 ``cmd_msgid``, ``0x4281``, is taken by ``fsw`` and leaves it by its
@@ -4081,7 +4081,7 @@ on the bus, filtered to its identifier, so ``motor_status`` hears the status
 frames and nothing else, and ``motor_command`` hears nothing it has not sent.
 Each status frame's data goes by ``motor_status``'s ``world-out`` to the
 gateway node ``moc`` and down to the MOC at ``ground_base`` plus its
-device id, ``127.0.0.9:3702``. What the ground sends up to ``moc``, which
+node id, ``127.0.0.9:3702``. What the ground sends up to ``moc``, which
 binds ``127.0.0.10:3600``, leaves it by its ``moc-out`` for
 ``motor_command`` and goes out as one frame, so a command is at most eight
 bytes.
@@ -4925,10 +4925,10 @@ counting its own sequence per APID. Each link states its APID:
            apid_base: "0x200"
 
 A gateway node's uplink takes telecommands of its ``apid_base``, and each
-source sends through it as telemetry of ``apid_base`` plus its device id. A
+source sends through it as telemetry of ``apid_base`` plus its node id. A
 payload nothing in the drawing touches, which reports over
 ``payload_telemetry``, is framed too: its telemetry goes as telemetry of
-``payload_telemetry.apid_base`` plus its device id, to ``dest_base`` plus the
+``payload_telemetry.apid_base`` plus its node id, to ``dest_base`` plus the
 same id. An APID is counted as a port is, so a ground station finds a
 payload's APID where it finds its port. ``beacon.apid``, ``tcs_cmd.apid`` and
 ``payload_telemetry.apid_base`` are required in a yamcs configuration and
@@ -4936,7 +4936,7 @@ refused in any other, as ``apid_base`` is on any node but a ``gateway_yamcs``.
 Each APID, counted ones included, is 0 to ``0x7FF``, and no two links may
 share one: the beacon, the commands, each gateway node's uplink and each of
 its sources, and each untouched payload. The one exception is a gateway
-node's uplink and the downlink of the node of device id 0 through it, one
+node's uplink and the downlink of the node of node id 0 through it, one
 telecommands and the other telemetry. A configuration that breaks either rule
 is refused where it is read, naming the two links and what to change.
 

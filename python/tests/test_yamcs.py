@@ -92,9 +92,9 @@ class YamcsGatewayTest(unittest.TestCase):
 
 
 #: A configuration that answers to Yamcs, in YAML, with a gateway_yamcs node
-#: ("m", device id 0) a ping node sends to ("p", device id 3), and two
-#: payloads: "n", which nothing touches (device id 1), and "o", which a
-#: command binding names (device id 2).
+#: ("m", node id 0) a ping node sends to ("p", node id 3), and two
+#: payloads: "n", which nothing touches (node id 1), and "o", which a
+#: command binding names (node id 2).
 YAMCS = """\
 tcspecial:
   gateway: yamcs
@@ -143,7 +143,7 @@ def yamcs(directory, base="0x300", gateway="yamcs", renamed=None,
         base:        Its ``payload_telemetry.apid_base``.
         gateway:     Its ``tcspecial.gateway``.
         renamed:     Each node to rename, and its new name: the names a
-                     test gives must keep the device ids' order.
+                     test gives must keep the node ids' order.
         ping_from_m: Whether "m" binds aboard and its data goes to "p", as
                      a ping goes up to a ping node.
 
@@ -235,7 +235,7 @@ class ApidTest(unittest.TestCase):
 
     def test_a_gateway_nodes_commands_may_share_its_first_downlink(self):
         with tempfile.TemporaryDirectory() as directory:
-            # "a" sorts first: device id 0, its downlink the apid_base.
+            # "a" sorts first: node id 0, its downlink the apid_base.
             config = yamcs(directory, renamed={"p": "a"})
             uses = config.apids()
             self.assertEqual([(use.carries, use.apid) for use in uses

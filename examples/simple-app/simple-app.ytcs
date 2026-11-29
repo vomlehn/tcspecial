@@ -34,7 +34,7 @@ gateways:
   - type gateway_radio:
       # The ground's end of the vehicle's data. tcspecial sends what each node
       # drawn into it produces as UDP datagrams to ground_base's address, at its
-      # port plus that node's device id: lorem is id 1, so its words go to
+      # port plus that node's node id: lorem is id 1, so its words go to
       # 127.0.0.31:5101. Ground software gets them from this node with a function
       # call, tcsmoc::gateway::GatewayReceiver::receive: run `lorem_gateway`
       # to be that ground. It states no address or port of its own, because

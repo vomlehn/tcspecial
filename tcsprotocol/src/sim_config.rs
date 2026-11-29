@@ -702,7 +702,7 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
     // exactly like a handler whose polling had stopped working.
     if dh.mode.polling().is_some() {
         let cannot = match &dh.endpoint {
-            EndpointConfig::Device(_) => {
+            EndpointConfig::DeviceFile(_) => {
                 Some("a device, which tcspecial reads directly")
             }
             EndpointConfig::I2c(_) => {
@@ -3471,7 +3471,7 @@ impl SimConfigFile {
 mod tests {
     use super::*;
     use crate::{
-        DHMode, DHName, DeviceConfig, EndpointConfig, NetworkConfig,
+        DHMode, DHName, DeviceFileConfig, EndpointConfig, NetworkConfig,
         NetworkProtocol,
     };
 
@@ -4111,7 +4111,7 @@ simulated_payloads:
     /// A periodic handler of `/dev/urandom`, with four-byte packets.
     fn device(name: &str) -> DHConfig {
         let mut dh = handler(name, 4);
-        dh.endpoint = EndpointConfig::Device(DeviceConfig {
+        dh.endpoint = EndpointConfig::DeviceFile(DeviceFileConfig {
             path: "/dev/urandom".to_string(),
         });
         dh
@@ -5127,7 +5127,7 @@ simulated_payloads:
         let device = DHConfig {
             part: None,
             name: DHName::new("DH0"),
-            endpoint: EndpointConfig::Device(DeviceConfig {
+            endpoint: EndpointConfig::DeviceFile(DeviceFileConfig {
                 path: "/dev/urandom".to_string(),
             }),
             packet_size: 4,
@@ -5389,7 +5389,7 @@ simulated_payloads:
         );
 
         let mut dh = handler("DEV", 1);
-        dh.endpoint = EndpointConfig::Device(DeviceConfig {
+        dh.endpoint = EndpointConfig::DeviceFile(DeviceFileConfig {
             path: "/dev/urandom".to_string(),
         });
 

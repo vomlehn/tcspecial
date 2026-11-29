@@ -490,8 +490,8 @@ science computer that sends each reading over UDP of its own accord.</p>
       # each reading over UDP of its own accord, so nothing here says when to
       # read it. No line is drawn from it, so tcspecial sends what it reads to
       # the ground over the tcspecial section's payload_telemetry: from
-      # source_base plus the seismometer's device id to dest_base plus the same
-      # id. A device id is a node's place among the names of all the nodes,
+      # source_base plus the seismometer's node id to dest_base plus the same
+      # id. A node id is a node's place among the names of all the nodes,
       # sorted, counting from nought, and the seismometer is the only node, so
       # it is 0 and the ground hears it on 127.0.0.35:6100.
       - payload: seismometer
@@ -504,7 +504,7 @@ science computer that sends each reading over UDP of its own accord.</p>
 <p>Nothing is drawn from the seismometer to anywhere, so tcspecial sends what it
 reads straight to the ground over the <tt class="docutils literal">tcspecial</tt> section's
 <tt class="docutils literal">payload_telemetry</tt>: to its <tt class="docutils literal">dest_base</tt> port plus the seismometer's
-<em>device id</em>. A device id is a node's place among the names of all the nodes,
+<em>node id</em>. A node id is a node's place among the names of all the nodes,
 sorted, counting from nought. The seismometer is the only node, so it is 0,
 and the ground hears it on 127.0.0.35:6100.</p>
 <div class="figure">
@@ -550,35 +550,21 @@ It is asked once a second, by its own <tt class="docutils literal">trigger_inter
 </pre>
 <p>The simulator file gains a device for it too, a pseudo-terminal at
 <tt class="docutils literal"><span class="pre">/tmp/tcs-deck-regolith</span></tt> that answers when asked.</p>
-<p>Adding a node can move every other node's port. Device ids are places in the
+<p>Adding a node can move every other node's port. Node ids are places in the
 sorted names, and <tt class="docutils literal">regolith_thermometer</tt> sorts before <tt class="docutils literal">seismometer</tt>:</p>
-<table border="1" class="docutils">
-<colgroup>
-<col width="39%" />
-<col width="15%" />
-<col width="21%" />
-<col width="26%" />
-</colgroup>
-<thead valign="bottom">
-<tr><th class="head">Node</th>
-<th class="head">Device id</th>
-<th class="head">Port, stage 1</th>
-<th class="head">Port, stage 2</th>
-</tr>
-</thead>
-<tbody valign="top">
-<tr><td><tt class="docutils literal">regolith_thermometer</tt></td>
-<td>0</td>
-<td>--</td>
-<td>6100</td>
-</tr>
-<tr><td><tt class="docutils literal">seismometer</tt></td>
-<td>1 (was 0)</td>
-<td>6100</td>
-<td><strong>6101</strong> (moved)</td>
-</tr>
-</tbody>
-</table>
+<div class="system-message">
+<p class="system-message-title">System Message: ERROR/3 (<tt class="docutils">building-a-vehicle.rst</tt>, line 143)</p>
+<p>Malformed table.
+Text in column margin in table line 2.</p>
+<pre class="literal-block">
+========================  =========  =============  ================
+Node                      Node id  Port, stage 1  Port, stage 2
+========================  =========  =============  ================
+``regolith_thermometer``  0          --             6100
+``seismometer``           1 (was 0)  6100           **6101** (moved)
+========================  =========  =============  ================
+</pre>
+</div>
 <p>A ground station written for stage 1 now listens to the thermometer on the
 seismometer's old port. This is why a ground station should take its ports from
 the configuration -- tcsmoc's and tcs-moc's do -- rather than from a list
@@ -642,7 +628,7 @@ one place to receive everything from:</p>
       # else, so the temperatures regolith_kelvin makes need a line to
       # somewhere, and the ground is reached through a gateway node. tcspecial
       # sends what each node drawn into it produces to ground_base's address,
-      # at its port plus that node's device id: regolith_kelvin is id 1, so its
+      # at its port plus that node's node id: regolith_kelvin is id 1, so its
       # temperatures arrive on 127.0.0.35:5101, and the seismometer, id 3, on
       # 5103. It is called gateway in every later stage, which is the name the
       # links to it are written with.
@@ -877,7 +863,7 @@ says which of its nodes a line from another file may reach, in its
 
 </pre>
 <p>A line that crosses into or out of a file anywhere else is refused, saying
-which list to add the node to. Device ids, and so ports, do not change: a
+which list to add the node to. Node ids, and so ports, do not change: a
 node is known by its name in every file.</p>
 <div class="figure">
 <img alt="tcs-cfge showing two subdiagram boxes, science and thermal, each with several lines to the gateway node." src="shots/vehicle-stage-07.png" style="width: 100%;" />
@@ -1001,10 +987,10 @@ decodes them by a mission database written in XTCE.</dd>
 <pre class="literal-block">
 
       # The F´ bridge's end of the link, both ways. What comes down arrives at
-      # bridge_base plus the device id of the node that sent it, as a
+      # bridge_base plus the node id of the node that sent it, as a
       # gateway_radio's ground_base is counted on, and the bridge gives it the
-      # F´ ID fprime_id_base plus that same id: the camera, device id 0,
-      # arrives at 127.0.0.35:5100 as 0x3000, and hull_temp, device id 5, at
+      # F´ ID fprime_id_base plus that same id: the camera, node id 0,
+      # arrives at 127.0.0.35:5100 as 0x3000, and hull_temp, node id 5, at
       # 127.0.0.35:5105 as 0x3005. What the bridge sends up arrives at address
       # and port.
       - gateway: gateway
@@ -1039,7 +1025,7 @@ on its way:</p>
 <tr><th class="head">Stage</th>
 <th class="head">gateway</th>
 <th class="head">gateway node</th>
-<th class="head">a reading from device id <em>k</em></th>
+<th class="head">a reading from node id <em>k</em></th>
 </tr>
 </thead>
 <tbody valign="top">
@@ -1081,8 +1067,8 @@ the vehicle is one more SBN peer:</p>
 <pre class="literal-block">
 
       # The software bus's end of the link, both ways. What comes down is
-      # published as tlm_base plus the device id of the node that sent it: the
-      # camera, device id 0, as 0x4240, and hull_temp, device id 5, as 0x4245.
+      # published as tlm_base plus the node id of the node that sent it: the
+      # camera, node id 0, as 0x4240, and hull_temp, node id 5, as 0x4245.
       # The node has no address and no port: it is reached through the peer.
       # A command the bus publishes as cmd_msgid is taken by this node, which
       # the command binding on the setpoint needs.
@@ -1125,7 +1111,7 @@ the simulator file beside it:</p>
 same thing.</p>
 <p><tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--summary</span></tt> adds, after the problems, everything the vehicle
 uses of what must not clash or overflow: each address and port, and who
-binds it; the device ids; message IDs and APIDs, where there are any; and
+binds it; the node ids; message IDs and APIDs, where there are any; and
 the rates that reach the ground, added up. Two things on one socket fail the
 run. For stage 9, shortened:</p>
 <pre class="code text literal-block">
@@ -1133,9 +1119,9 @@ Addresses and ports
   address          bound by  what
   127.0.0.36:4000  vehicle   tcs_cmd.recv, where spacecraft commands ...
   ...
-  127.0.0.35:5100  ground    &quot;gateway&quot; ground_base plus device id 0: ...
-  127.0.0.35:5105  ground    &quot;gateway&quot; ground_base plus device id 5: ...
-  127.0.0.35:5114  ground    &quot;gateway&quot; ground_base plus device id 14: ...
+  127.0.0.35:5100  ground    &quot;gateway&quot; ground_base plus node id 0: ...
+  127.0.0.35:5105  ground    &quot;gateway&quot; ground_base plus node id 5: ...
+  127.0.0.35:5114  ground    &quot;gateway&quot; ground_base plus node id 14: ...
   ...
 Rates to the ground
   link                     data/s  bytes/datum  bytes/s  how

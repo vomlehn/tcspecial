@@ -34,7 +34,7 @@ tcspecial:
     segment_size: "65536"
   max_consolidator_inputs: "32"
   # Commands to a node are sent from source_base to tcspecial at dest_base: one
-  # link for every node, each command naming its node by its device id, and its
+  # link for every node, each command naming its node by its node id, and its
   # answer going back to source_base.
   #
   # Simple payloads, such as these, do not use payload commands: what a simple
@@ -45,9 +45,9 @@ tcspecial:
     dest_base: "127.0.0.36:4200"
     source_base: "127.0.0.1:4300"
   # tcspecial sends telemetry from the network interface source_base names,
-  # plus the payload's device id, and the MOC receives it on the network
-  # interface dest_base names, plus the payload's device id, as telemetry of
-  # APID apid_base plus that device id. Every payload here is drawn into the
+  # plus the payload's node id, and the MOC receives it on the network
+  # interface dest_base names, plus the payload's node id, as telemetry of
+  # APID apid_base plus that node id. Every payload here is drawn into the
   # gateway node, so none sends this way, but a configuration that answers to
   # Yamcs says where their APIDs would begin all the same.
   payload_telemetry:
@@ -81,9 +81,9 @@ include:
 gateways:
   - type gateway_yamcs:
       # Yamcs's end of the link. Each reading drawn into this node comes down
-      # to Yamcs at ground_base plus its source's device id, as telemetry of
-      # APID apid_base plus that device id: the camera, device id 0, at
-      # 127.0.0.1:5100 as APID 0x400, and hull_temp, device id 5, at
+      # to Yamcs at ground_base plus its source's node id, as telemetry of
+      # APID apid_base plus that node id: the camera, node id 0, at
+      # 127.0.0.1:5100 as APID 0x400, and hull_temp, node id 5, at
       # 127.0.0.1:5105 as 0x405. What Yamcs sends up to address and port, the
       # ground's setpoint command among it, goes as a telecommand of APID
       # apid_base.

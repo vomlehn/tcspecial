@@ -7,7 +7,7 @@
          its own in ../common, included here as a subdiagram, and this file
          keeps what is the vehicle's as a whole: the tcspecial section and
          the gateway node, which the subsystems' links name. Every node,
-         link and device id is what stage 6 had. -->
+         link and node id is what stage 6 had. -->
 
     <description>A lunar lander's science deck</description>
     <tcspecial>
@@ -36,7 +36,7 @@
         <max_consolidator_inputs>32</max_consolidator_inputs>
         <!-- Commands to a node are sent from source_base to tcspecial at
              dest_base: one link for every node, each command naming its node by
-             its device id, and its answer going back to source_base.
+             its node id, and its answer going back to source_base.
 
              Simple payloads, such as these, do not use payload commands:
              what a simple payload is configured with is in this file, and
@@ -47,9 +47,9 @@
             <source_base>127.0.0.35:4300</source_base>
         </payload_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's device id, and the MOC
+             source_base names, plus the payload's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's device id. -->
+             payload's node id. -->
         <payload_telemetry>
             <dest_base>127.0.0.35:6100</dest_base>
             <source_base>127.0.0.36:6000</source_base>
@@ -78,7 +78,7 @@
         <type name="gateway_radio">
             <!-- The ground's end of the vehicle's data. tcspecial sends
                  what each node drawn into it produces to ground_base's
-                 address, at its port plus that node's device id, so each
+                 address, at its port plus that node's node id, so each
                  source arrives on a port of its own: hull_temp, id 4, on
                  127.0.0.35:5104, and the seismometer, id 12, on 5112. What
                  the ground sends up arrives at address and port, which the

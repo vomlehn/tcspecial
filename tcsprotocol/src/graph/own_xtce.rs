@@ -22,7 +22,7 @@
 //!
 //! Each attribute a command binding sets is a command, `set_<node>_<attribute>`,
 //! laid out as the `SET_NODE` that sets it is, the whole of the datagram:
-//! the opcode, the sequence the ground gives it, the node's device id and
+//! the opcode, the sequence the ground gives it, the node's node id and
 //! the attribute's name, each fixed, and the value, an argument of the
 //! attribute's type copied from `types.xtce` (see
 //! [`crate::graph::settings`]).

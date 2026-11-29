@@ -1189,7 +1189,7 @@ mod tests {
     ///
     /// # Arguments
     ///
-    /// * `row`  - The panel's row, which is also its device id.
+    /// * `row`  - The panel's row, which is also its node id.
     /// * `name` - The source's name.
     ///
     /// # Returns
@@ -1208,7 +1208,7 @@ mod tests {
             oc_time: SharedString::from(NO_TRANSFER_TIME),
             oc_data: SharedString::new(),
             packets_recv: 0,
-            parameters: SharedString::from(format!("{name} (device id {row})")),
+            parameters: SharedString::from(format!("{name} (node id {row})")),
             settable: SharedString::new(),
             setting: SharedString::new(),
             inputs: SharedString::new(),
@@ -2510,7 +2510,7 @@ mod tests {
     #[test]
     fn a_panel_row_names_the_source_at_that_index() {
         // The shipped fixture, through the builder the window uses: the
-        // panels are its sources in device id order, which is what the rows
+        // panels are its sources in node id order, which is what the rows
         // are counted by.
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("..")
@@ -2530,7 +2530,7 @@ mod tests {
         assert!(model.len() > 1, "the fixture has {} panels", model.len());
 
         // Row 1 is the second source, whatever it is called, and the number
-        // beside it is the node's own device id rather than the row: a
+        // beside it is the node's own node id rather than the row: a
         // command names the id, and a panel that showed the row would name
         // the wrong node the moment a source was left out of the window.
         let mut ids: Vec<usize> = links.iter().map(|link| link.id).collect();

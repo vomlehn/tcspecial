@@ -2,7 +2,7 @@
 //!
 //! A vehicle is a graph of nodes, and what the window shows is that graph: each
 //! node drawn into a gateway node sends to the gateway node's `ground_base`
-//! plus its device id, and each payload nothing touches sends over
+//! plus its node id, and each payload nothing touches sends over
 //! `payload_telemetry` -- see `tcsprotocol::graph::telemetry`. So there is
 //! one panel per source, filled through `tcsmoc::gateway`, the same
 //! function call any ground software uses.
@@ -12,7 +12,7 @@
 //! The vehicle takes commands on two links, and binds the second once for
 //! every node, the node's id in the message saying which -- see
 //! `tcsprotocol::NodeId`. So Enable and Disable on a panel are START_NODE
-//! and STOP_NODE about the node that panel is for, by the device id the panel
+//! and STOP_NODE about the node that panel is for, by the node id the panel
 //! already shows.
 //!
 //! The unit is a node and not a payload, which is what makes this worth
@@ -728,7 +728,7 @@ fn size_of(graph: &Graph, source: &str, carries: &LinkType) -> String {
 ///
 /// # Returns
 ///
-/// The panels, in device id order, with nothing yet received.
+/// The panels, in node id order, with nothing yet received.
 pub fn panels(
     graph: &Graph,
     links: &[Telemetered],
@@ -753,7 +753,7 @@ pub fn panels(
             };
             DHInfo {
                 name: SharedString::from(link.source.clone()),
-                // The node's device id, which is what its port is counted on.
+                // The node's node id, which is what its port is counted on.
                 dev_id: i32::try_from(link.id).unwrap_or(i32::MAX),
                 config: SharedString::from(format!("{via}, at {at}")),
                 packet_size: SharedString::from(packet_size_of(graph, link)),
@@ -762,7 +762,7 @@ pub fn panels(
                 oc_data: SharedString::new(),
                 packets_recv: 0,
                 parameters: SharedString::from(format!(
-                    "{} (device id {})\nsends {via}\nthe ground receives at \
+                    "{} (node id {})\nsends {via}\nthe ground receives at \
                      {at}",
                     link.source, link.id
                 )),
@@ -1777,7 +1777,7 @@ impl Asking {
 /// rather than replacing it: both are about the same node, and an operator
 /// reading one wants the other beside it.
 fn describes(info: &DHInfo) -> String {
-    format!("{} (device id {})\n{}", info.name, info.dev_id, info.config)
+    format!("{} (node id {})\n{}", info.name, info.dev_id, info.config)
 }
 
 /// What a consolidator has sent and how often each input went into a datum
@@ -4306,7 +4306,7 @@ pub(crate) mod tests {
         let dir = tempfile::tempdir().expect("a directory");
         let path = dir.path().join("vehicle.ytcs");
         // The ping node's name sorts after the gateway node's, so it is
-        // device id 1 and its answers arrive at ground_base plus one: `port`.
+        // node id 1 and its answers arrive at ground_base plus one: `port`.
         tcsos::fs::write(
             &path,
             format!(
@@ -4414,7 +4414,7 @@ payloads:
         protocol: udp
         world-out: [ground.b]
 ",
-                // a and b sort before ground: device ids 0 and 1.
+                // a and b sort before ground: node ids 0 and 1.
                 port
             ),
         )
@@ -4538,10 +4538,10 @@ vehicle:
         };
         let consolidated = consolidated_of(&graph);
         let layout = consolidated["pack"].clone();
-        // The consolidator's port: ground_base plus its device id.
+        // The consolidator's port: ground_base plus its node id.
         let at = port
             + u16::try_from(tcsprotocol::graph::telemetry::ids(&graph)["pack"])
-                .expect("a device id");
+                .expect("a node id");
 
         let rows = Arc::new(BTreeMap::from([("pack".to_string(), 0)]));
         let arrivals: Arrivals = Arc::new(Mutex::new(vec![None]));
@@ -4701,7 +4701,7 @@ vehicle:
         );
     }
 
-    /// One panel per source, in device id order, saying where its data
+    /// One panel per source, in node id order, saying where its data
     /// arrives.
     #[test]
     fn each_source_has_a_panel_in_device_id_order() {
@@ -4726,7 +4726,7 @@ vehicle:
                 ("to_k3".to_string(), 10),
             ]
         );
-        // to_k3, device id 10, at ground_base plus that.
+        // to_k3, node id 10, at ground_base plus that.
         assert!(
             panels[5].config.contains("to gateway"),
             "{}",
@@ -5459,7 +5459,7 @@ vehicle:
             "and the counts should be in the popup: {shown}"
         );
         assert!(
-            shown.contains("device id"),
+            shown.contains("node id"),
             "beside what the popup said already: {shown}"
         );
         // And the popup shows the counts whole: as wide and as tall as the

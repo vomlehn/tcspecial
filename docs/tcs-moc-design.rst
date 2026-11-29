@@ -806,7 +806,7 @@ is watching the window for.
 
 Requirement
     A panel says which payload of the configuration it is, beside the name:
-    ``auto-send (dev id 0)``. The number is the payload's device id, its
+    ``auto-send (dev id 0)``. The number is the payload's node id, its
     place among the names of the configuration's nodes, counted from nought,
     and nothing in the file states it -- a payload stated a ``dh_id`` once and
     that was a second identity to keep consistent by hand. Both windows count

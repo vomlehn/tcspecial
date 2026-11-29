@@ -2,7 +2,7 @@
 //!
 //! This test is the vehicle: it sends the words the payload would have sent to
 //! the port a gateway node's data arrives at -- its `ground_base` plus the
-//! sending node's device id -- which is what tcspecial does. The ground
+//! sending node's node id -- which is what tcspecial does. The ground
 //! station gets them from the gateway node with `tcsmoc::gateway`, so it is
 //! given a configuration of its own, whose gateway node is somewhere free. What
 //! this reads is what the ground station printed.
@@ -35,7 +35,7 @@ fn sent(word: &[u8]) -> Vec<u8> {
 
 /// A configuration whose gateway node takes `lorem`'s words on a port nothing
 /// holds, and that port: `lorem` sorts after `gateway-1`, the only other
-/// node, so it is device id 1 and its port is the base plus one.
+/// node, so it is node id 1 and its port is the base plus one.
 ///
 /// # Returns
 ///

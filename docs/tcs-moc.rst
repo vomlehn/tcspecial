@@ -162,7 +162,7 @@ byte`` for a heater's switch -- or, for a string or bytes, whose length is
 each datum's own, the node's ``read_size`` where it states one. Where the
 configuration fixes neither, the panel says ``Packet Size: not fixed``. The
 number is
-the payload's device id, its place among the names of the configuration's
+the payload's node id, its place among the names of the configuration's
 nodes, counted from nought -- ``auto-send (dev id 0)`` -- and nothing in the
 file states it. Both windows count the same way, so a payload is the same
 number in each. The status is ``Active``,
@@ -378,7 +378,7 @@ Commanding a node
    .. figure:: shots/tcs-moc-consolidation-configuration.png
       :alt: The housekeeping parameters pop-up: "latest datum" and under it
             sun=21509, wheel=-7, battery=85 and battery_age=3, a member to
-            a line; then its device id, what it has moved, and "what it has
+            a line; then its node id, what it has moved, and "what it has
             sent since the vehicle started": 41 datums, 6 with all new and
             35 at its interval, and each input's new, held and default --
             the battery 9 new, 31 held and 1 with its default.
@@ -386,7 +386,7 @@ Commanding a node
       Its ``Configuration``: the whole datum, and after a ``Query`` what it
       has sent.
 
-3. ``Disable`` on ``to_k3``'s panel sends ``STOP_NODE`` for its device id.
+3. ``Disable`` on ``to_k3``'s panel sends ``STOP_NODE`` for its node id.
    The vehicle answers ``Success``, ``Last Response`` says so, naming the
    node by id and name, and the panel says ``Stopped``, in grey.
 
@@ -670,7 +670,7 @@ node`` button too. It opens a window of its own, ``tcs-moc: ping``, whose
 ``Send ping`` -- or Enter or Space, from the moment it opens -- sends the
 node a ping carrying the MOC's time. The ping goes up through the gateway
 node, the ping node adds its own time, and the answer comes down to the
-ground's port for that node, ``ground_base`` plus its device id; the window
+ground's port for that node, ``ground_base`` plus its node id; the window
 shows what went and what came back, each with its time, the round trip, and
 each way.
 
@@ -749,7 +749,7 @@ bytes, so the YAML and the XML of one set digest alike, and so do two files
 differing only in comments, spacing or order -- of their sections, types,
 nodes, attributes, links, groups or bindings. Nothing in a configuration is in
 an order that means anything: the digest takes everything in one canonical
-order, by name, and device ids are counted in that same order, so a node's id
+order, by name, and node ids are counted in that same order, so a node's id
 is its position among the names of all the nodes. In a set written as several
 files, the names its
 include list gives them count too; the top file's own name does not.

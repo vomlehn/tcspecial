@@ -262,7 +262,7 @@ vehicle:
             free(),
             port(&interpreter),
             port(&uplink),
-            // ping's name sorts after the gateway node's, so it is device
+            // ping's name sorts after the gateway node's, so it is node
             // id 1 and its data arrives one above the base.
             ground_data - 1,
         ),

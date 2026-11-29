@@ -192,7 +192,7 @@ pub struct GraphFile {
     /// What the vehicle itself runs: computations, logs, pass-throughs,
     /// pages.
     pub vehicle: Vec<grouped::Typed>,
-    /// What the vehicle carries: a device on a bus, a line it drives, a link
+    /// What the vehicle carries: hardware on a bus, a line it drives, a link
     /// to something aboard.
     pub devices: Vec<grouped::Typed>,
     /// Which commands from the ground may set which attribute of which node.
@@ -625,7 +625,7 @@ pub fn starts_and_stops(node_type: &str) -> bool {
 #[derive(Debug, Clone, PartialEq)]
 pub struct NodeFile {
     pub node: Node,
-    /// The maker and part it is written under, for a device's node; `None`
+    /// The maker and part it is written under, for a hardware node; `None`
     /// for any other. See [`PartOf`].
     pub part: Option<PartOf>,
     /// Where this node's groundward data goes: each line its `world-out`
@@ -702,7 +702,7 @@ impl Group {
     }
 }
 
-/// Which part a device's node is: the maker and the part number it is
+/// Which part a hardware node is: the maker and the part number it is
 /// written under, `- manufacturer ti:` and `- part ina226:`.
 ///
 /// Said by where the node is written rather than by an attribute of it, so
@@ -761,7 +761,7 @@ pub struct Node {
 impl Node {
     /// Whether this node is a device: something the vehicle carries.
     ///
-    /// A device on a bus, a line it drives, a link to something aboard. The
+    /// Hardware on a bus, a line it drives, a link to something aboard. The
     /// rest of a graph is not -- a computation, a log and the ground link are
     /// parts of the telemetry and control system itself rather than things
     /// bolted to the vehicle for a flight.
@@ -771,7 +771,7 @@ impl Node {
     /// name, and counting it as a device would pile a second complaint on
     /// top of the one that says what is actually wrong.
     ///
-    /// A device need not be a device. Two of the app node types are devices
+    /// A device need not be hardware. Two of the app node types are devices
     /// -- a device that is a program rather than something on a bus -- and
     /// which app kinds those are is `crate::node::app`'s to say rather than a
     /// second list here: see [`crate::node::app::Kind::is_device`].
@@ -966,7 +966,7 @@ pub struct Graph {
     /// own, before the next. The files after the first in [`Graph::files`],
     /// one for one.
     pub includes: Vec<Include>,
-    /// The maker and part of each device's node, by node name: see
+    /// The maker and part of each hardware node, by node name: see
     /// [`PartOf`]. A node of any other kind has no entry.
     pub parts: BTreeMap<String, PartOf>,
 }
@@ -1846,7 +1846,7 @@ mod tests {
     /// What the reader says is wrong with it.
     fn yaml_node(node_type: &str, body: &str) -> Result<NodeFile, String> {
         let section = section_of(node_type);
-        // A device's node is written under a maker and a part, two layers
+        // A hardware node is written under a maker and a part, two layers
         // deeper than any other.
         let device = crate::types::DHType::from_spelling(node_type)
             .is_some_and(|kind| kind.is_hardware());

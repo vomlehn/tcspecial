@@ -532,9 +532,9 @@ it.</p>
 both spellings, each with its own ports and state file so that the two can
 run at once; <tt class="docutils literal"><span class="pre">tcs-conflict</span></tt> checks the pair. Each has:</p>
 <ul class="simple">
-<li>devices that read its axis of the joystick, and its axis's position,
+<li>sensors that read its axis of the joystick, and its axis's position,
 velocity and acceleration;</li>
-<li>one driven device, its axis's thrust;</li>
+<li>one actuator, its axis's thrust;</li>
 <li><tt class="docutils literal">to_value</tt> nodes for the readings;</li>
 <li>the joystick's reading passed through to the thrust, so that the pilot
 is in the loop and nothing aboard needs floating point;</li>
@@ -767,8 +767,8 @@ and crashed, as outputs. The thrust, mass and fuel are as described
 above, extending what <tt class="docutils literal">body</tt> and <tt class="docutils literal">engine</tt> do on one axis.</li>
 <li><tt class="docutils literal">joystick_3_4</tt>, the three-armed joystick: two inputs, which tcs-sim's
 window drives as a simulated
-device drives an input, and two outputs, X and Y from -1 to 1, which
-simulated devices report.</li>
+actuator drives an input, and two outputs, X and Y from -1 to 1, which
+simulated sensors report.</li>
 <li>a unit, metres per second squared, for the acceleration: a type in
 <tt class="docutils literal">tcsprotocol/xtce/types.xtce</tt> and the unit table. It changes the
 interface digest every configuration states, so it comes last, and

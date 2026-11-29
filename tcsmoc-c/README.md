@@ -94,7 +94,7 @@ peer (see "A vehicle on a cFS software bus" in
   binds an address and port aboard, and each `tcs_uplink_send` sends one
   datum there, which leaves the node by its `moc-out` links for the
   nodes they reach: a heater driven, a line set. It is tcsmoc's
-  `ping::Uplink`, the way the ping goes up. What goes up drives a device
+  `ping::Uplink`, the way the ping goes up. What goes up drives an actuator
   as a command does, so it goes only while the station is matched for
   commanding, and fails unsent before, saying the configurations are not
   yet matched.
@@ -197,7 +197,7 @@ an operator typed, and `tcs_configuration_setting` writes it from that text.
 It went from 4 to 5 when devices came to be written under their maker and
 part: `tcs_yaml_node`, `tcs_xml_node`, `tcs_sim_yaml_payload` and
 `tcs_sim_xml_payload` gained `manufacturer` and `part` after the type,
-which are NULL for a type that is not a device.
+which are NULL for a type that is not hardware.
 
 It went from 5 to 6 when payloads became devices: `TCS_SECTION_PAYLOADS`
 is `TCS_SECTION_DEVICES`, `tcs_sim_yaml_payload` and its kin are

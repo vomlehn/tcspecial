@@ -53,7 +53,7 @@ pub const DEFAULT_PACKET_BYTES: usize = 16;
 /// # Arguments
 ///
 /// * `graph`   - The configuration.
-/// * `device` - The name of the device node whose readings are encoded.
+/// * `device`  - The name of the device node whose readings are encoded.
 /// * `unit`    - The unit of the terminal it reports.
 ///
 /// # Returns
@@ -131,7 +131,7 @@ pub fn reading_of(
 /// # Arguments
 ///
 /// * `graph`   - The configuration.
-/// * `device` - The sensor's name.
+/// * `device`  - The sensor's name.
 ///
 /// # Returns
 ///
@@ -167,7 +167,7 @@ fn laid_out(
 /// # Arguments
 ///
 /// * `graph`   - The configuration.
-/// * `device` - The name of the simulated device node.
+/// * `device`  - The name of the simulated device node.
 /// * `unit`    - The unit of the input it drives.
 ///
 /// # Returns
@@ -363,10 +363,10 @@ pub fn handlers_in(
         .iter()
         .filter(|n| n.is_device() && named(&n.name))
     {
-        // A device that is only driven -- a heater, a valve -- is written to
-        // and never read. Simulated, it sends nothing and watches what arrives,
-        // counting it, so that it is shown and switched as every other
-        // simulated device is; one joined to a heater switches it as well. See
+        // An actuator -- a heater, a valve -- is written to and never read.
+        // Simulated, it sends nothing and watches what arrives, counting it,
+        // so that it is shown and switched as every other simulated device
+        // is; one joined to a heater switches it as well. See
         // `crate::types::DHConfig::driven`.
         let leaves = graph.links.iter().any(|l| l.origin().node == node.name);
         let arrives = graph.links.iter().any(|l| {

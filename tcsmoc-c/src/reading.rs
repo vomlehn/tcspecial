@@ -251,7 +251,7 @@ impl Said {
     /// # Arguments
     ///
     /// * `part` - The maker and part it is written under, or `None` for a
-    ///            type that is not a device.
+    ///            type that is not hardware.
     ///
     /// # Returns
     ///
@@ -269,7 +269,7 @@ impl Said {
     /// # Arguments
     ///
     /// * `part` - The maker and part it is written under, or `None` for a
-    ///            type that is not a device.
+    ///            type that is not hardware.
     ///
     /// # Returns
     ///

@@ -8,7 +8,7 @@
 # sensor in it, whose buffer a software trigger fills on a timer.
 #
 # Unlike the I2C and GPIO dummy devices there is no simulator side to this
-# one. A buffer is a stream out of the device and an IIO device cannot be
+# one. A buffer is a stream out of the sensor and an IIO device cannot be
 # triggered, so the dummy *is* the device and tcspecial reads it -- which
 # makes it the more faithful of the two ways to run an IIO device with no
 # sensor, the other being the simulated device, a pty, the tests use.

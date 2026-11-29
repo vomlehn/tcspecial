@@ -511,9 +511,9 @@ comes from the lines, a GPIO node may not state <tt class="docutils literal">rea
 <dd>A gateway, a log and the null types take whatever arrives, since they
 pass it on or keep it without looking at it.</dd>
 <dt>The default</dt>
-<dd>A device with no branch of its own is a device, and gets the device
-rule: <tt class="docutils literal"><span class="pre">world-out-type</span></tt>, <tt class="docutils literal"><span class="pre">moc-in-type</span></tt> and <tt class="docutils literal">format</tt>. A new device
-needs nothing in <tt class="docutils literal">carries</tt>.</dd>
+<dd>A device with no branch of its own gets the device rule:
+<tt class="docutils literal"><span class="pre">world-out-type</span></tt>, <tt class="docutils literal"><span class="pre">moc-in-type</span></tt> and <tt class="docutils literal">format</tt>. A new device needs
+nothing in <tt class="docutils literal">carries</tt>.</dd>
 </dl>
 <p>A vehicle type with no branch of its own also falls through to the device
 rule, which is almost never right and is not refused, so a new vehicle type

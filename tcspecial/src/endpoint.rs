@@ -479,8 +479,8 @@ pub fn bind_endpoint_pair(
 /// is reached by binding its address and waiting to hear from it, and a device
 /// that is spoken to first has nothing to say until it is -- so the wait would
 /// never end and every write would be refused for want of a peer. A heater is
-/// such a device, and so is a valve: the vehicle decides and the device obeys.
-/// So is a sensor that is asked: the trigger is the first word.
+/// such a device, and so is a valve: the vehicle decides and the actuator
+/// obeys. So is a sensor that is asked: the trigger is the first word.
 /// [`tcsprotocol::graph::interface::speaks_first`] says which devices
 /// these are.
 ///

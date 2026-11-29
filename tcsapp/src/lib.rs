@@ -5,7 +5,7 @@
 //! to wherever the configuration says. What a built-in node cannot be -- a
 //! part of the arrangement written in something else, or changed without
 //! rebuilding the flight software. Most are the vehicle's own; two kinds are
-//! devices, a device that is a program rather than a device on a bus.
+//! devices, a device that is a program rather than hardware on a bus.
 //!
 //! This crate is the one statement of how such a program is talked to. Both
 //! ends of it are here: [`app`], which is what the program itself holds, and

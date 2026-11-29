@@ -245,7 +245,7 @@ pub enum DHType {
     DeviceFile,
     /// A handler whose device is on a serial line.
     Serial,
-    /// A handler whose device is a device on an I2C bus.
+    /// A handler whose device is a part on an I2C bus.
     I2c,
     /// A handler whose device is a SPI peripheral.
     Spi,
@@ -509,14 +509,14 @@ impl DHType {
         }
     }
 
-    /// Whether this kind is a device: a piece of hardware, a particular part
+    /// Whether this kind is hardware: a piece of hardware, a particular part
     /// by a particular maker, which a configuration writes under its maker
     /// and part number (see [`crate::node::chip`]).
     ///
     /// Every kind but two. A `network` device is a socket at an address,
     /// the same to tcspecial whatever answers it, and a `device-file` one is
     /// a file; neither is a part. The one statement of which kinds are
-    /// devices, so that the readers, the writers and the checks cannot
+    /// hardware, so that the readers, the writers and the checks cannot
     /// disagree about where a maker may be written.
     ///
     /// # Returns
@@ -1364,9 +1364,9 @@ pub struct HdlcConfig {
 /// protocol it runs over, and the other four are not addressed that way at
 /// all.
 ///
-/// `Device` is a device file opened and read as it comes, and nothing more:
-/// the kinds that are also device files but have terms of their own -- a
-/// serial line's framing, a bus address, a clock mode -- are their own
+/// `DeviceFile` is a device file opened and read as it comes, and nothing
+/// more: the kinds that are also device files but have terms of their own --
+/// a serial line's framing, a bus address, a clock mode -- are their own
 /// variants, because a handler that lost those on the way to being started
 /// would open the right file and talk to it wrongly.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -1591,10 +1591,10 @@ pub struct DHConfig {
     /// send.
     #[serde(default)]
     pub driven: bool,
-    /// The maker and part this device's node is written under, for a
-    /// device's: see [`crate::graph::PartOf`]. Not part of what is sent or
-    /// stored, but what the simulator file's entry for the device is held
-    /// to: the two files say what one device is, and must agree.
+    /// The maker and part this device's node is written under, for one
+    /// that is hardware: see [`crate::graph::PartOf`]. Not part of what is
+    /// sent or stored, but what the simulator file's entry for the device is
+    /// held to: the two files say what one device is, and must agree.
     #[serde(skip)]
     pub part: Option<crate::graph::PartOf>,
     /// Whether the device is a sensor, an actuator or both, as windows
@@ -2027,7 +2027,7 @@ impl Default for LogJson {
 /// message ID per node, counted from `cmd_base` by the node's id, and its
 /// answers' from `response_base` the same way.
 ///
-/// It was one socket for all of them -- `device_interface` -- which worked
+/// It was one socket for all of them -- `payload_interface` -- which worked
 /// and left one thing undone: nothing said which socket the ground sent from,
 /// so tcspecial could not be told what a device command should come from the
 /// way it is told about every other link.

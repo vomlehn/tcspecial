@@ -393,9 +393,9 @@ impl EndpointPort {
     /// to again.
     ///
     /// Set where the node type is known, which is [`EndpointPort::open`]: a
-    /// device is a device and a gateway link is not, and the two are the same
-    /// kind of socket otherwise. Off by default, so a port built by hand --
-    /// a test's, a ground link's -- is not one by accident.
+    /// device is a thing in the world and a gateway link is not, and the two
+    /// are the same kind of socket otherwise. Off by default, so a port built
+    /// by hand -- a test's, a ground link's -- is not one by accident.
     pub fn is_a_device(mut self) -> EndpointPort {
         self.holds = true;
         self

@@ -348,7 +348,7 @@ Commanding a node
    small for it; a click outside closes it.
 
    .. figure:: shots/tcs-moc-configuration.png
-      :alt: The consensus_temp parameters pop-up over its panel: its device
+      :alt: The consensus_temp parameters pop-up over its panel: its node
             id and where the ground receives it, then "what it has moved
             since the vehicle started" with taken, reads failed, given 2400
             bytes in 600 deliveries, refused, dropped, asked, strangers and
@@ -718,7 +718,7 @@ pop-up a refused command brings comes up in the main window.
 What each end read
 ==================
 When a link comes up, tcs-moc sends its software version and an MD5 of the
-device configuration it read, and tcspecial answers with its own. Each
+configuration it read, and tcspecial answers with its own. Each
 prints what it read on the terminal it was
 started from before it makes the socket, so they are there to read even
 when the link never comes up -- the MOC's first, then tcspecial's, then what
@@ -731,7 +731,7 @@ the answer said:
    CONNECT answer: tcspecial v0.1.0 md5 36999e46a4bf436854442d8f97a2248d
 
 The first two lines are written the same way by the two programs, each naming
-itself, so two ends reading one device set print the same version and
+itself, so two ends reading one configuration set print the same version and
 digest -- which is what makes a difference in any
 part of it worth reading. The third says what came back over
 the link.
@@ -743,7 +743,7 @@ the link.
    tcspecial agrees: v0.1.0 md5 36999e46a4bf436854442d8f97a2248d
 
 The verdict is reached on the software version and the digest. They are the
-same device
+same configuration
 set if the digests match: the digest is of what a file says rather than of its
 bytes, so the YAML and the XML of one set digest alike, and so do two files
 differing only in comments, spacing or order -- of their sections, types,
@@ -1017,10 +1017,10 @@ TCSpecial sends a beacon every ``beacon.reset_interval`` from when it starts,
 or from when a restart is initiated, until it takes a ``Connect`` carrying
 its configuration's checksum, and every
 ``beacon.default_interval`` after that (see Initiate restart, above), from the
-address the device set's ``tcspecial`` section names to the address beside it,
-or ``tcspecial.ytcs``'s pair for a set with no section. Tcs-moc binds that same
-receiving address, having read the same files. Tcs-moc displays the
-following beacon colors:
+address the configuration set's ``tcspecial`` section names to the address
+beside it, or ``tcspecial.ytcs``'s pair for a set with no section. Tcs-moc
+binds that same receiving address, having read the same files. Tcs-moc
+displays the following beacon colors:
 
 steady grey
   No beacon message has been received yet. The indicator is grey only then:
@@ -1110,7 +1110,7 @@ beacon arrives, and when a beacon outage ends. The panels then say what it
 answers: ``Active`` for one that is running, ``Stopped`` for one that is
 not, and ``Unknown`` for a handler this tcspecial has not got -- which is
 what an operator sees when the MOC has attached to a tcspecial left running
-for another device set. A device whose last press was ``Disable`` is left
+for another configuration set. A device whose last press was ``Disable`` is left
 out: the operator said to stop that one, so there is nothing to ask. It is
 not a poll -- nothing is asked while contact simply holds -- and the asking
 is done off the window's thread, so the window keeps repainting while the

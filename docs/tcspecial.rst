@@ -217,7 +217,7 @@ on TCSpecial. Each has its repository, manual and packages, and its own
 taken up without this one.
 
 **C/C++, Rust and Python are all supported.** A program that runs aboard -- the
-program of an app node, or a device that is a program rather than a device --
+program of an app node, or a device that is a program rather than hardware --
 is talked to through file descriptors it inherits, which a program in any of the
 three already knows how to read and write, so it may be written in C, C++, Rust
 or Python. On the ground, a station is built on ``tcsmoc`` in Rust, on
@@ -289,7 +289,7 @@ node
 
 device
     A node that is real hardware, reached over one of the interfaces. These
-    were called *devices*, which said what they were for rather than what they
+    were called *payloads*, which said what they were for rather than what they
     are, and said nothing at all about a device being driven rather than read.
 
 device file
@@ -368,8 +368,8 @@ terminal
     Where a link is attached: a node's **data source** is where data leaves it
     and a **data sink** is where data arrives. A terminal has a name, and the
     name says whose data it is and whether it arrives or leaves, not what is
-    at the other end of it: ``device-`` is the device's own data on its way
-    to the ground, ``gateway-`` is what the ground sends on its way to a
+    at the other end of it: ``world-`` is the device's own data on its way
+    to the ground, ``moc-`` is what the ground sends on its way to a
     device, and ``-in`` arrives where ``-out`` leaves. So every ``-out`` is a
     data source and every ``-in`` a data sink. There are four of them, two per
     stream:
@@ -769,8 +769,8 @@ name="i2c">`` in XML -- and the device is then held to that type's attributes
 and no others: a device file stating a ``protocol``, or a network device
 stating a ``path``, is refused.
 
-A device -- a device of any type but ``network``, ``device-file`` and the
-programs, ``app_dev`` and ``app_all_dev`` -- is a particular part, so its
+A device of any type but ``network``, ``device-file`` and the programs,
+``app_dev`` and ``app_all_dev``, is a particular part, so its
 node is written under its maker and then its part number, between the type
 and the node:
 
@@ -984,7 +984,7 @@ What a device starts in
    init           what to write to the device as the vehicle opens it, in
                   the notation a trigger is written in. Optional
 
-A device the vehicle drives is in whatever state its hardware came up in
+An actuator is in whatever state its hardware came up in
 until the vehicle first decides something about it, which may be a while: a
 thermostat decides when its group has been read, and a heater circuit that
 came up on is warming the zone until then. ``init`` is what it is set to
@@ -1454,8 +1454,8 @@ and refuses a simulator file that asks it to.
          ip_protocol: 253
          address: 10.0.0.7
 
-A Device File Device
----------------------
+A Device File
+-------------
 Keyword ``type device-file``. A file in the filesystem, opened and read as
 the data comes.
 
@@ -1477,13 +1477,13 @@ tcs-sim window <tcs-sim.html#the-tcs-sim-window>`__); a file left by one killed
 outright holds a prefix of the text, and the next start replaces it. Where
 something else is already at ``path`` -- a real device, or a file the simulator
 did not write -- the simulator leaves it alone and says so, rather than writing
-over it. A device-file device is a real device under every simulation mode,
+over it. A device-file node is a real device under every simulation mode,
 whether or not tcs-sim's file of text is what it opens: see `Simulated, Dummy or
 Real Devices: simulate`_.
 
-Three other types are reached through a device file too and are not devices in
-this sense: a serial line, a bus and a SPI peripheral each have terms of their
-own, which is why each has a type of its own below.
+Three other types are reached through a device file too and are not
+device-file nodes in this sense: a serial line, a bus and a SPI peripheral
+each have terms of their own, which is why each has a type of its own below.
 
 A CAN Device
 -------------
@@ -1866,7 +1866,7 @@ after it is set, and a parity the port did not take is an error rather than a
 handler quietly checking nothing. And a simulated line is a pseudo-terminal,
 which will not take a parity at all -- it rejects ``even`` outright and drops
 the others silently -- so a device meant to be run against tcs-sim states
-``parity: none``, which is what a device link commonly runs anyway.
+``parity: none``, which is what such a link commonly runs anyway.
 
 **RS-485: a two-wire bus** -- experimental, not yet supported
 
@@ -2245,7 +2245,7 @@ otherwise produces a device that looks configured and is not:
   two devices from one entry. The rule reaches no further than the file --
   two sets may name their devices and their groups alike, and the shipped
   examples do.
-* An **attribute of another type** -- a device file device stating
+* An **attribute of another type** -- a device-file node stating
   ``address`` or ``protocol``, or a network device stating ``path``. Each
   type is located by its own attributes, and the refusal says which:
   ``"random-device" is a device-file node, so protocol does not locate it:
@@ -2257,7 +2257,7 @@ otherwise produces a device that looks configured and is not:
   rewrites a file so. A simulator file's ``own_port`` is refused the same
   way, folded into ``own_address``.
 * A **term of a link on a type that is not on one**: a ``datarate`` or a
-  ``spi_mode`` or a set of ``lines`` on a network or device file device. Each
+  ``spi_mode`` or a set of ``lines`` on a network or device-file node. Each
   type
   that *is* on a link refuses what belongs to another type as its own terms are
   read, and those two types have no terms of their own to read -- so a term
@@ -3122,7 +3122,7 @@ The simple-app example
 Its configuration, printed by tcs-cfge:
 `simple-app.pdf <../examples/simple-app/simple-app.pdf>`__.
 
-A device need not be a device. ``lorem`` is an ``app_dev`` node: a program,
+A device need not be hardware. ``lorem`` is an ``app_dev`` node: a program,
 ``lorem_dev.py``, written in Python 3, that tcspecial starts from the
 configuration with the argument
 ``1`` and talks to over the file interfaces an app node is run with. It sends
@@ -4149,7 +4149,7 @@ The ``iio`` type is experimental, and this example is what its test flies:
 see `An IIO Device`_. The sensor is one of the kernel's ``iio_dummy``, which
 ``sudo bin/mk-kernel-dummies iio`` makes where the kernel's has a buffer,
 its buffer filled by a timer, so the dummy device
-is the whole device and tcs-sim makes nothing. The configuration names
+is the whole of it and tcs-sim makes nothing. The configuration names
 ``/dev/iio:device1``, which is what the dummy is on a host with one sensor of
 its own; write the number the script printed. ``make -C examples run-iio``
 runs tcs-moc on the example, and ``tcspecial/tests/kernel-dummies.rs`` is
@@ -4760,7 +4760,7 @@ tcs-sim alone takes several configuration files, for two tcspecials on one
 vehicle whose devices read one physical model: it simulates all of them in
 one world, from one simulator file they share. That file is beside none of
 them, so it is named, by ``--simulator=FILE`` or ``DEVICE_SIM_YAML``, and
-each device it simulates is a device of exactly one of the
+each device it simulates belongs to exactly one of the
 configurations. See the `tcs-sim manual <tcs-sim.html>`__.
 
 .. code-block:: console
@@ -5580,7 +5580,7 @@ device's socket on each side is that side's base plus **the device's own
 id**, so a set of four devices based at 4300 and 4200 is commanded from 4300
 to 4303 on the ground and takes those commands on 4200 to 4203 aboard.
 
-Simple devices -- a device or a socket that tcspecial reads or drives -- do
+Simple devices -- hardware or a socket that tcspecial reads or drives -- do
 not use device commands. What a simple device is configured with is in the
 tcspecial configuration file, and it is not changed while tcspecial is
 running. At present only applications, the devices and vehicle nodes that are
@@ -5787,7 +5787,7 @@ below. A synchronous HDLC line with no ``sim_address`` is always hardware,
 and anything that cannot be told -- nothing at the path -- is taken for
 hardware.
 
-A ``network`` or ``device-file`` device is a real device under every mode,
+A ``network`` or ``device-file`` node is a real device under every mode,
 and the mode does not count it: a socket or a file is the same node whether
 tcs-sim answers at its far end or something else does, so there is nothing
 to tell apart. tcs-sim answers there when the simulator file says

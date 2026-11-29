@@ -2037,7 +2037,7 @@ mod tests {
         (record.clone(), Box::new(Recorder(record)))
     }
 
-    /// A recorder simulating a device: a heater, a valve.
+    /// A recorder simulating an actuator: a heater, a valve.
     ///
     /// The difference is [`Port::holds`], which is what decides whether a
     /// decision asserted a second time is sent to it.

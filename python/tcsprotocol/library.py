@@ -1,7 +1,7 @@
 """libtcsmoc-c, loaded with ctypes: the Rust a Python ground station calls
 rather than says again.
 
-What a ground station works out of a configuration -- each node's device
+What a ground station works out of a configuration -- each node's node
 id, the ports, APIDs and message IDs of its links, each consolidation's
 layout, and the digests a beacon is compared with -- is worked out by
 tcsprotocol, once, and handed to Python as tcs-verify --links would print

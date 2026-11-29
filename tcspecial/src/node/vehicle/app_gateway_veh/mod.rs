@@ -11,8 +11,8 @@
 //! and writes device data there. So this end writes gateway data and reads
 //! device data. Descriptor 0 is not opened for it at all.
 //!
-//! Which makes a node of this kind the shape a device has: it is asked for
-//! something and answers with it.
+//! Which makes a node of this kind the shape of a sensor that is asked: it is
+//! asked for something and answers with it.
 //!
 //! # Where it sits
 //!

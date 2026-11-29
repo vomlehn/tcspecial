@@ -272,7 +272,7 @@ impl EndpointReadable for HdlcEndpoint {
 }
 
 impl EndpointWritable for HdlcEndpoint {
-    /// One device into one frame, addressed to the interface: a raw HDLC
+    /// One payload into one frame, addressed to the interface: a raw HDLC
     /// frame carries no address, there being one far end and no bus.
     fn write(&mut self, data: &[u8]) -> TcsResult<usize> {
         self.line.send(data).map_err(|e| {

@@ -1,7 +1,7 @@
 # A device that is a program and is asked: it answers with a reading.
 #
 # A device: what the vehicle carries this flight, and this one is a program
-# the mission wrote rather than a device on a bus. Its readings leave by
+# the mission wrote rather than a chip on a bus. Its readings leave by
 # world-out on their way to the ground, and what asks for them -- a trigger,
 # a command -- arrives at moc-in, which is the shape every device has. It
 # is run with one file interface, on which it reads what asks and writes the

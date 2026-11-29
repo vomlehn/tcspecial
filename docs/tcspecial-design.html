@@ -775,13 +775,13 @@ experimental: <tt class="docutils literal">iio</tt>, <tt class="docutils literal
 a network endpoint
 carries the protocol it runs over, and no other type is addressed that
 way.</dd>
-<dt>device</dt>
+<dt>device-file endpoint</dt>
 <dd>An endpoint that is a device file, opened and read as it comes. Not the
-general word for hardware: a serial line, an I2C device and a SPI
+general word for hardware: a serial line, an I2C part and a SPI
 peripheral are all reached through device files and are none of them a
-device endpoint, because each has terms of its own that a plain device has
-not. A device <em>file</em> is the thing in the filesystem; a device <em>endpoint</em> is
-one type among the nine.</dd>
+device-file endpoint, because each has terms of its own that a plain
+device file has not. A device <em>file</em> is the thing in the filesystem; a
+device-file <em>endpoint</em> is one type among the nine.</dd>
 <dt>bus</dt>
 <dd>A device that several devices are reached through, each by an address on
 it. I2C is the one in use. The bus is named by a device file and the device
@@ -1252,7 +1252,7 @@ order, and a node is moved from one part to another, not edited.</dd>
 <p>A link joins one node's <strong>data source</strong> to another's <strong>data sink</strong>. Each end
 has a name, and the name says two things about the data and nothing about what
 is at the other end: whose it is, and whether it arrives here or leaves.
-<tt class="docutils literal">device-</tt> is a device's own data, on its way to the ground; <tt class="docutils literal">gateway-</tt> is
+<tt class="docutils literal">world-</tt> is a device's own data, on its way to the ground; <tt class="docutils literal">moc-</tt> is
 what the ground sends, on its way to a device. <tt class="docutils literal"><span class="pre">-in</span></tt> is where it arrives and
 <tt class="docutils literal"><span class="pre">-out</span></tt> is where it leaves -- so <strong>every ``-out`` is a data source and every
 ``-in`` a data sink</strong>, which is the whole of the rule a reader has to remember.
@@ -2152,7 +2152,7 @@ addresses because the link has two ends: tcspecial takes node commands at
 it: one link carries the commands about every node, and the node a command is
 about is named in the command by its id (see <a class="reference internal" href="#how-a-command-names-a-node">How a command names a node</a>
 and <a class="reference internal" href="#how-many-links-and-what-the-thread-does-with-one">How many links, and what the thread does with one</a>).</p>
-<p>Simple devices -- a device or a socket that tcspecial reads or drives -- do
+<p>Simple devices -- hardware or a socket that tcspecial reads or drives -- do
 not use device commands. What a simple device is configured with is in the
 tcspecial configuration file, and it is not changed while tcspecial is
 running. At present only applications, the devices and vehicle nodes that are
@@ -2229,12 +2229,12 @@ vehicle that answers to cFS through it (see <a class="reference internal" href="
 ground was the only thing a vehicle answered to: the section and the radio's
 node type were <tt class="docutils literal">moc</tt>, the links <tt class="docutils literal"><span class="pre">moc-in</span></tt> and <tt class="docutils literal"><span class="pre">moc-out</span></tt>, the others
 <tt class="docutils literal"><span class="pre">tee-moc</span></tt>, <tt class="docutils literal"><span class="pre">null-moc</span></tt> and <tt class="docutils literal">app_moc_veh</tt>, and an app's argument for the
-stream <tt class="docutils literal"><span class="pre">app-moc-arg</span></tt>. The rename was held back to land with the <tt class="docutils literal">device</tt>
-rename and no longer is; the <tt class="docutils literal">device</tt> rename still is, so <tt class="docutils literal">devices:</tt>,
-<tt class="docutils literal"><span class="pre">world-in</span></tt> and <tt class="docutils literal"><span class="pre">world-out</span></tt> keep their names. The section was then
-<tt class="docutils literal">gateway</tt>, and became <tt class="docutils literal">gateways</tt> when the nodes were grouped by type; a
-file in that older shape is refused as well, saying how the node it found
-first is written now.</p>
+stream <tt class="docutils literal"><span class="pre">app-moc-arg</span></tt>. The rename was held back to land with the renaming
+of <tt class="docutils literal">payloads:</tt> and no longer is; that one has since been made as well, so
+<tt class="docutils literal">devices:</tt>, <tt class="docutils literal"><span class="pre">world-in</span></tt> and <tt class="docutils literal"><span class="pre">world-out</span></tt> are the names now. The section
+was then <tt class="docutils literal">gateway</tt>, and became <tt class="docutils literal">gateways</tt> when the nodes were grouped by
+type; a file in that older shape is refused as well, saying how the node it
+found first is written now.</p>
 <p>tcspecial was written to answer to the ground. What it does well -- reach a
 device over any of the interfaces in <a class="reference internal" href="#devices">Devices</a> from a configuration
 alone, and check that configuration before it flies -- is what a flight
@@ -3587,8 +3587,8 @@ that is would not be caught, and nothing downstream could catch it either --
 which is the argument for the conversions being the only nodes that make
 values.</p>
 <p>A <strong>decision</strong> is not a value and is still text: <tt class="docutils literal">1</tt> or <tt class="docutils literal">0</tt>, one byte,
-which is what a thermostat sends a heater. A device driven by a decision is
-driven by the byte the configuration says that device wants, and a heater's
+which is what a thermostat sends a heater. An actuator driven by a decision is
+driven by the byte the configuration says that actuator wants, and a heater's
 line is not a number. Where a value becomes text -- a program's pipe, a
 command's value from the ground -- the conversion happens at that boundary and
 nowhere else.</p>
@@ -4079,7 +4079,7 @@ and the one type that carries both, each kept apart, with something done to
 what passes.</dd>
 </dl>
 <p>And two are devices: what the vehicle carries this flight, where what it
-carries is a program the mission wrote rather than a device on a bus. A device
+carries is a program the mission wrote rather than hardware on a bus. A device
 sends readings and is sent what asks for them, so neither of these is run with
 the device interface -- device data is what they <em>write</em>, and the interface
 device data is written on is the gateway one. Both are written in the
@@ -4096,7 +4096,7 @@ into it.</dd>
 <dt><tt class="docutils literal">app_all_dev</tt></dt>
 <dd>Reads gateway data, writes device data, which is a device's own shape:
 asked for a reading, and answering with one. It states no <tt class="docutils literal">trigger</tt> as a
-device on a bus does, and for the reason a trigger exists: the bytes that
+sensor on a bus does, and for the reason a trigger exists: the bytes that
 ask a sensor are written before a read because a sensor has no other way of
 being told, where a program is told by being given the packet.</dd>
 </dl>
@@ -4548,8 +4548,8 @@ one nothing would read.</dd>
 </div>
 <div class="section" id="what-a-device-starts-in">
 <h3><a class="toc-backref" href="#toc-entry-49">What a device starts in</a></h3>
-<p>A device the vehicle drives is in whatever state its hardware came up in
-until the vehicle first decides something about it, and that may be a while:
+<p>An actuator is in whatever state its hardware came up in until the vehicle
+first decides something about it, and that may be a while:
 a thermostat decides when its group has been read, and a heater that came up
 on warms the zone until then. A device's <tt class="docutils literal">init</tt> says what it starts in
 instead.</p>
@@ -4634,10 +4634,10 @@ once for every temperature that arrives, and a vote over a trio of sensors
 produces one on every reading -- so a trio read ten times a second is thirty
 assertions a second to each heater. That follows from the vote, not from the
 thermostat, and it is the rate at which a lost decision is corrected.</p>
-<p>What it is not is a substitute for reading the device back. Nothing here knows
-what a heater is doing; it knows what it was last told. A device that can be
-read as well as driven would say more, and the discrete lines of the shipped
-example can be: that is worth having and is not what this is.</p>
+<p>What it is not is a substitute for reading the actuator back. Nothing here
+knows what a heater is doing; it knows what it was last told. An actuator that
+can be read as well as driven would say more, and the discrete lines of the
+shipped example can be: that is worth having and is not what this is.</p>
 </div>
 <div class="section" id="what-each-command-means">
 <h3><a class="toc-backref" href="#toc-entry-51">What each command means</a></h3>
@@ -5847,7 +5847,7 @@ systems as follows:</p>
 ===========================:==================================================
                            :
 +=======================+  :   +===========================+   +=============+
-||  Ground Ops         ||  :   ||  Flight Software        ||   || Device Bay||
+||  Ground Ops         ||  :   ||  Flight Software        ||   ||  Device Bay||
 +=======================+  :   +===========================+   +=============+
 |  +---------+          |  :   |tcspecial (tcsprotocol)    |   |             |
 |  | Mission |          |  :   |  +---------------------+  |   |             |
@@ -5856,14 +5856,14 @@ systems as follows:</p>
 |  +---------+          |  :   |  | Beacon              |  |   |             |
 |       ^               |  :   |  +---------------------+  |   |             |
 |       |               |  :   |  | The graph           |  |   | +---------+ |
-|       v               |  :   |  |  gateway nodes      |  |   | |Device 0| |
+|       v               |  :   |  |  gateway nodes      |  |   | |Device 0 | |
 |  +-----------------+  |  :   |  |  vehicle nodes:     |  |   | +---------+ |
 |  | tcsmoc          |&lt;-------&gt;|  |   compute, log,     |  |   | +---------+ |
-|  | tcsmoc-c        |  |  :   |  |   tee, null, ping,  |  |   | |Device 1| |
+|  | tcsmoc-c        |  |  :   |  |   tee, null, ping,  |  |   | |Device 1 | |
 |  |python/tcsmoc    |  |  :   |  |   apps              |  |   | +---------+ |
-|  |(tcsprotocol)    |  |  :   |  |  device nodes  &lt;-------------&gt;   .     | |
+|  |(tcsprotocol)    |  |  :   |  |  device nodes   &lt;-------------&gt;   .     | |
 |  +-----------------+  |  :   |  +---------------------+  |   | +---------+ |
-|  |  configuration  |  |  :   |  |  configuration      |  |   | |Device n| |
+|  |  configuration  |  |  :   |  |  configuration      |  |   | |Device n | |
 |  +-----------------+  |  :   |  +---------------------+  |   | +---------+ |
 +-----------------------+  :   +---------------------------+   +-------------+
 </pre>
@@ -6614,7 +6614,7 @@ link in its section, as cFS's does: the beacon on <tt class="docutils literal">b
 and their answers on <tt class="docutils literal">tcs_cmd.apid</tt>, each gateway node's uplink on its
 <tt class="docutils literal">apid_base</tt>, each source through it on <tt class="docutils literal">apid_base</tt> plus its node id, and
 the telemetry of each device nothing touches on <tt class="docutils literal">device_telemetry.apid_base</tt>
-plus its node id. An APID is counted as a port is, from a base by the device
+plus its node id. An APID is counted as a port is, from a base by the node
 id, so the ground finds a device's APID where it finds its port, and a node
 added moves both alike. The ground's packets are telecommands and the vehicle's
 telemetry, unsegmented, each sender counting its own sequence per APID; a packet
@@ -8715,7 +8715,7 @@ on a raw socket, and so is 255, <tt class="docutils literal">IPPROTO_RAW</tt>, w
 <dd>The raw socket is connected to the node's address, whichever way the node
 is used: a connected raw socket is handed only its protocol's datagrams
 from that address and sends to it, and there is no port for either end to
-wait at. What a read hands on is the device, the IPv4 header taken off in
+wait at. What a read hands on is the payload, the IPv4 header taken off in
 the buffer it was read into; IPv6 delivers none.</dd>
 <dt>Requirement</dt>
 <dd>Two raw nodes reading one protocol from one host are refused as two
@@ -9249,19 +9249,19 @@ to devices and not how it is switched</td>
 <p>What is not in the table is not known to be absent. Blue Origin's Blue Moon,
 the Chandrayaan landers, Beresheet, SLIM, ispace's landers, Luna 25 and ESA's
 planned Argonaut publish no device interface in a form found for this table:
-ispace and Intuitive Machines give their full device user's guides on
+ispace and Intuitive Machines give their full payload user's guides on
 request. Firefly's public guide to Blue Ghost states the Wi-Fi it gives a
 deployed device and not its wired interface. The historic landers' rows are
 from how their experiments were connected -- Apollo's ALSEP experiments to
 its central station by analog channels, discrete commands and a bit stream
-the station clocked out -- rather than from a device user's guide, which
+the station clocked out -- rather than from a payload user's guide, which
 they did not have.</p>
-<p>The sources: Astrobotic's <em>Lunar Landers Device User's Guide</em> (2021), for
-Peregrine and Griffin; Masten's <em>Lunar Delivery Service Device User's Guide</em>
-(Rev 1.0, 2019), for XL-1; Firefly's <em>Blue Ghost Lunar Lander Device User's
+<p>The sources: Astrobotic's <em>Lunar Landers Payload User's Guide</em> (2021), for
+Peregrine and Griffin; Masten's <em>Lunar Delivery Service Payload User's Guide</em>
+(Rev 1.0, 2019), for XL-1; Firefly's <em>Blue Ghost Lunar Lander Payload User's
 Guide</em> (condensed, 2021); Intuitive Machines and Space Applications'
-<em>Lunar Device Delivery &amp; Mobility Service</em> (ESA BSGN, 2024); the Chang'e-4
-lander's device electrical control box test system (<em>Chinese Journal of
+<em>Lunar Payload Delivery &amp; Mobility Service</em> (ESA BSGN, 2024); the Chang'e-4
+lander's payload electrical control box test system (<em>Chinese Journal of
 Space Science</em>, 2021); and the <em>Apollo 12 ALSEP Systems Handbook</em>.</p>
 <p>The gaps that matter most are SpaceWire, which three landers offer and
 Linux has no driver for, and time at the tone, which a device that stamps
@@ -9803,7 +9803,7 @@ one file with the names in another. The shipped sets rely on it: set 3 is
 set 2's first device over a stream and carries the same name,
 <tt class="docutils literal"><span class="pre">auto-send</span></tt>.</dd>
 <dt>Requirement</dt>
-<dd>An attribute of another type of device is an error. A device file device
+<dd>An attribute of another type of device is an error. A <tt class="docutils literal"><span class="pre">device-file</span></tt> node
 stating a protocol, an address or a port, or a network device stating a
 path, has written something nothing will read -- and a device that looks
 configured and is not is worse than one that is refused. A link's own
@@ -9930,8 +9930,8 @@ Devices: a Synchronous Line</a>.</p>
 network address and a plain device file. Every other type refuses what
 belongs to another type as its own rules are asked, and these two have no
 rules to ask -- so a term written on one of them was read and dropped. A
-device file device could state a data rate, or a sensor's channels, and be
-read as a device file device that had said nothing of the sort: a
+<tt class="docutils literal"><span class="pre">device-file</span></tt> node could state a data rate, or a sensor's channels, and
+be read as a <tt class="docutils literal"><span class="pre">device-file</span></tt> node that had said nothing of the sort: a
 misspelling that configured nothing and reported nothing. A network
 device's <tt class="docutils literal">protocol</tt> is a term of its own type and is allowed.</dd>
 <dt>Requirement</dt>
@@ -10239,7 +10239,7 @@ program that wants a stream of samples enables the channels it cares about and
 a buffer, both through <tt class="docutils literal">sysfs</tt>, and then reads <tt class="docutils literal">/dev/iio:deviceN</tt>, which
 hands over packed sample sets as they become ready.</p>
 <p>That is a device file a handler reads, which is nearly a <tt class="docutils literal"><span class="pre">device-file</span></tt>
-device.
+node.
 What makes it a type of its own is that it is read-only. The rules are in
 <tt class="docutils literal"><span class="pre">tcsprotocol::node::iio</span></tt>, the endpoint in <tt class="docutils literal"><span class="pre">tcspecial::node::iio</span></tt> and the
 simulation in <tt class="docutils literal"><span class="pre">tcs_sim::node::iio</span></tt>.</p>
@@ -10551,7 +10551,7 @@ order the drivers expect.</dd>
 <dd>The frames move over an <tt class="docutils literal">AF_PACKET</tt> socket of type <tt class="docutils literal">SOCK_DGRAM</tt> bound
 to the interface. <tt class="docutils literal">SOCK_DGRAM</tt> rather than <tt class="docutils literal">SOCK_RAW</tt> because a raw
 HDLC frame has no link header worth seeing: a read hands over one frame's
-device and a write puts one payload into one frame, as on a CAN bus.</dd>
+payload and a write puts one payload into one frame, as on a CAN bus.</dd>
 <dt>Requirement</dt>
 <dd>An hdlc device has no stream rule. A frame is its own length, so there
 is nothing for a rule about where a read ends to say.</dd>
@@ -10629,7 +10629,7 @@ device, and listed with the rest above</td>
 <p>A serial port is configured by describing how a byte is framed on the wire.
 I2C needs none of that, because the protocol fixes it: every byte is eight
 data bits, most significant bit first, followed by an acknowledge bit. What a
-device does carry is how the master addresses the device and how far it will go
+device does carry is how the master addresses the chip and how far it will go
 to complete a transfer.</p>
 <p><strong>A bus's terms</strong></p>
 <table border="1" class="docutils">
@@ -10912,7 +10912,7 @@ readings; a part's identity registers. Reading them at every reading
 would spend the bus, and sending them at every reading would spend the
 downlink, for values that do not change. So they are read once, each time
 the device is opened, and kept in a file, where whatever needs them reads
-them: a <tt class="docutils literal"><span class="pre">device-file</span></tt> device that sends them to the ground once, or a
+them: a <tt class="docutils literal"><span class="pre">device-file</span></tt> node that sends them to the ground once, or a
 compute node that works out the pressure.</p>
 <p>An MS5837-30BA, at its one address, <tt class="docutils literal">0x76</tt>, its PROM's seven words read
 once, and each reading its pressure's conversion, which the graph's
@@ -11076,7 +11076,7 @@ read today as a <tt class="docutils literal">network</tt> device, a value tcs-si
 <p>A hand controller -- a joystick, a crewed rover's drive stick, a pilot's
 throttle -- is an input device in Linux. Its driver, whether USB, Bluetooth
 or a GPIO-wired panel, gives an event device, <tt class="docutils literal">/dev/input/eventN</tt>, and the
-same reads serve every one of them. An <tt class="docutils literal">input</tt> device reads such a
+same reads serve every one of them. An <tt class="docutils literal">input</tt> node reads such a
 device. Its axes are absolute axes: the stick's place within a range the
 driver states.</p>
 <p><strong>An input device's terms</strong></p>
@@ -11836,7 +11836,7 @@ what is wrong with them.</p>
                            :
 +=======================+  :    +=========================+     +=================+
 ||  Simulated MOC      ||  :    ||  Flight Software      ||     ||  Simulated    ||
-||                     ||  :    ||                       ||     || Devices      ||
+||                     ||  :    ||                       ||     || Devices       ||
 +=======================+  :    +=========================+     +=================+
 |  +---------+          |  :    |    +=================+  |     |                 |
 |  | tcs-moc |          |  :  ----+-&gt;| tcspecial      |  |     |                 |
@@ -11845,16 +11845,16 @@ what is wrong with them.</p>
 |  +---------+          |  : |  | |  | Command         |  |     |                 |
 |       ^               |  : |  | +-&gt;| Interpreter     |  |     |                 |
 |       |               |  : |  | |  +-----------------+  |     |  +-----------+  |
-|       v               |  : |  | |  | Data            |&lt;-------|-&gt;| Device 0 |  |
+|       v               |  : |  | |  | Data            |&lt;-------|-&gt;| Device 0  |  |
 |  +-----------------+  |  : |  | +-&gt;| Handler 0       |  |     |  +-----------+  |
 |  | tcsmoc          |&lt;------   | |  +-----------------+  |     |  +-----------+  |
-|  |(tcsprotocol)    |  |  :    | |  | Data            |&lt;---------&gt;| Device 1 |  |
+|  |(tcsprotocol)    |  |  :    | |  | Data            |&lt;---------&gt;| Device 1  |  |
 |  +-----------------+  |  :    | |  | Handler 1       |  |     |  +-----------+  |
 |  |  configuration  |  |  :    | |  |      .          |  |     |                 |
 |  +-----------------+  |  :    |           .             |     |                 |
 +-----------------------+  :    | |  |      .          |  |     |                 |
                            :    | |  +-----------------+  |     |  +-----------+  |
-                           :    | +-&gt;| Data            |&lt;---------&gt;| Device n |  |
+                           :    | +-&gt;| Data            |&lt;---------&gt;| Device n  |  |
                            :    |    | Handler n       |  |     |  +-----------+  |
                            :    |    +-----------------+  |     |                 |
                            :    |    |  configuration  |  |     |                 |
@@ -12000,12 +12000,12 @@ gpio_inout   simulated: reached at a sim_address, under some or all,
 </pre>
 <p class="last">A <tt class="docutils literal">network</tt> or <tt class="docutils literal"><span class="pre">device-file</span></tt> node is a real device and is not judged;
 see <a class="reference internal" href="#simulation-modes">Simulation Modes</a>. Where the simulator file says <tt class="docutils literal">simulate: true</tt>,
-tcs-sim answers at a network node's address, and for a device-file device
+tcs-sim answers at a network node's address, and for a device-file node
 writes a regular file at its path, which it lengthens with a packet of lorem
 ipsum every packet interval, paced and faulted as its simulator file says,
 until the text runs out; tcspecial reads what has been added each time it
 looks, so the data comes for a while and then stops. Tcs-sim makes the file
-new and removes it when the device stops, replaces only a file holding the
+new and removes it when the node stops, replaces only a file holding the
 start of its own text, and leaves anything else at the path alone, saying
 so.</p>
 </dd>
@@ -12092,7 +12092,7 @@ is refused, saying which script makes it.</li>
 is refused: a device meant to be real that the run would in fact
 simulate.</li>
 </ul>
-<p class="last">A <tt class="docutils literal">network</tt> or <tt class="docutils literal"><span class="pre">device-file</span></tt> device is not compared: it is a real
+<p class="last">A <tt class="docutils literal">network</tt> or <tt class="docutils literal"><span class="pre">device-file</span></tt> node is not compared: it is a real
 device whichever end answers.</p>
 </dd>
 <dt>Requirement</dt>
@@ -12160,8 +12160,8 @@ answers nothing and acts on nothing -- a heater warms no zone -- and what
 reaches it is still counted, as what the vehicle did.</p>
 </dd>
 <dt>Requirement</dt>
-<dd>A device that is only driven -- a heater, a valve -- is simulated as any
-other: it sends nothing and counts what reaches it, and its
+<dd>An actuator that is only driven -- a heater, a valve -- is simulated as
+any other: it sends nothing and counts what reaches it, and its
 simulator entry gives no packet interval, there being nothing to send.
 One joined to a heater switches it as well.</dd>
 <dt>Requirement</dt>
@@ -12796,7 +12796,7 @@ written, with the implementation notes that say where the software does
 something else. They are here rather than in a file of their own so that a
 requirement and the design that answers it are read together: a requirement
 kept somewhere else is a requirement nobody reads while making a decision.</p>
-<p>TCSpecial is a framework for passing commands to device devices from an
+<p>TCSpecial is a framework for passing commands to devices from an
 operations center and for conduiting telemetry from the devices back to it.
 What follows sets out the requirements for its operation.</p>
 <div class="section" id="about-the-names-and-the-notes">
@@ -12809,7 +12809,7 @@ testing GUI became two programs, <strong>tcs-moc</strong> for the ground and <st
 the devices, rather than one <tt class="docutils literal">tcstest</tt>. A third test program, <strong>tcs-verify</strong>,
 checks the configuration files without running any of them.</p>
 <p>Four words changed as well, and these requirements use the old ones throughout.
-What a requirement calls a <strong>device</strong> is a <strong>device</strong> where it is hardware,
+What a requirement calls a <strong>device</strong> is a device where it is hardware,
 and a <strong>node</strong> where the statement is about anything the configuration can name
 -- a device, a gateway link, or a compute element. Where it says <em>device</em> and
 means an entry in the filesystem, that is a <strong>device file</strong>. Where it says

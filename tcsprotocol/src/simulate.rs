@@ -746,7 +746,7 @@ fn judged_at(host: &Host, endpoint: &EndpointConfig) -> Judged {
 ///
 /// # Arguments
 ///
-/// * `mode`     - The run's mode.
+/// * `mode`    - The run's mode.
 /// * `devices` - Each device's name and judgement.
 ///
 /// # Returns
@@ -799,26 +799,24 @@ pub fn refusals(mode: Mode, devices: &[(&str, &Judged)]) -> Vec<String> {
                 .count();
             if devices.is_empty() {
                 vec![format!(
-                    "{flag} wants at least one device that is a real device \
-                     and one that is not, and this configuration has no \
-                     devices the mode counts (network and device-file \
-                     devices are real devices, and not counted): state \
-                     {all} or {none}"
+                    "{flag} wants at least one real device and one that is \
+                     not, and this configuration has no devices the mode \
+                     counts (network and device-file devices are real \
+                     devices, and not counted): state {all} or {none}"
                 )]
             } else if unreal == 0 {
                 vec![format!(
-                    "{flag} wants at least one device that is a simulated or \
-                     dummy device, and none of the {} is one ({}): state \
-                     {none} for a run on hardware alone, or simulate one of \
-                     them",
+                    "{flag} wants at least one simulated or dummy device, \
+                     and none of the {} is one ({}): state {none} for a run \
+                     on hardware alone, or simulate one of them",
                     devices.len(),
                     names(devices)
                 )]
             } else if unreal == devices.len() {
                 vec![format!(
-                    "{flag} wants at least one device that is a real device, \
-                     and none is ({}): state {all} for a run on simulated \
-                     and dummy devices alone",
+                    "{flag} wants at least one real device, and none is \
+                     ({}): state {all} for a run on simulated and dummy \
+                     devices alone",
                     names(devices)
                 )]
             } else {

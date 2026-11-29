@@ -3,7 +3,7 @@
 # How tcs-sim simulates the devices of simple-app.ytcs: it does not, and
 # there is nothing here to say so with.
 #
-# The one device of this example is a program, not a device, so there is
+# The one device of this example is a program, not hardware, so there is
 # nothing at the far end of an interface for the simulator to be. `lorem_dev`
 # *is* the device, and it is started by tcspecial from the configuration like
 # any other app node. The file is here because an example is a pair and a

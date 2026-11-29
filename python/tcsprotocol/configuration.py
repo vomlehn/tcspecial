@@ -17,7 +17,7 @@ It reads either spelling, chosen by the file's extension as the Rust's
 ``format::ConfigFormat`` chooses it, through the reader every program reads
 a configuration with, libtcsmoc-c's (:mod:`tcsprotocol.handler`): a file is
 refused here as it is everywhere, at the same line and in the same words,
-and is read with no PyYAML. What is worked out of a configuration -- device
+and is read with no PyYAML. What is worked out of a configuration -- node
 ids, the port, APID or message ID of every link, each consolidation's layout
 -- is not worked out here but read from the link table libtcsmoc-c gives
 (:meth:`Configuration.links`), so the rules are stated once. Both are

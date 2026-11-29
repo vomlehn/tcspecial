@@ -70,8 +70,9 @@ file states the run's simulation mode in a `tcspecial` section, which every
 program reads there: `simulate: all`, the run being one with simulated and
 dummy devices only, but for `ping` and `ping-yamcs`, which run as a flight
 does, `simulate: none`. A run with no simulator file gets the flight
-setting, `none`, and refuses every simulated and dummy device. A `network` or `device-file` device is a real device under any
-mode, whether or not tcs-sim answers at its far end. See "Simulated, Dummy or
+setting, `none`, and refuses every simulated and dummy device. A `network` or
+`device-file` node is a real device under any mode, whether or not tcs-sim
+answers at its far end. See "Simulated, Dummy or
 Real Devices: simulate" in the manual.
 
 The examples' programs -- `beacon`, `lorem_gateway` and `ping_gateway.py` --
@@ -156,7 +157,7 @@ program on this host at `127.0.0.28:5001` that sends its readings over UDP,
 and one gateway, `ground`, a `gateway_radio` node that takes them down. The
 sensor's `world-out` link carries each reading to `ground`, which sends it to
 its `ground_base` plus the sensor's node id: `127.0.0.27:5101`, the sensor
-being device 1 and `ground` device 0. tcs-sim simulates `sensor`, sending a
+being node 1 and `ground` node 0. tcs-sim simulates `sensor`, sending a
 packet of 16 bytes every second.
 
 ```
@@ -513,7 +514,7 @@ make run-gpio
 Its configuration, printed by tcs-cfge: [`iio.pdf`](iio/iio.pdf).
 
 The sensor is one of the kernel's `iio_dummy`, whose buffer a software
-trigger fills a hundred times a second: the dummy device is the whole device,
+trigger fills a hundred times a second: the dummy device is the whole sensor,
 and tcs-sim makes nothing. Its buffer is there only where the kernel's
 `iio_dummy` was built with `CONFIG_IIO_SIMPLE_DUMMY_BUFFER`, which a stock
 distribution kernel's is not; `bin/mk-kernel-dummies iio` says so where it
@@ -544,7 +545,7 @@ with it aboard and on the ground.
 | `thermostat-yamcs` | The thermostat, with Yamcs as its ground station, over CCSDS packets: the zone's temperature and the three readings arrive in Yamcs as temperatures in kelvin, and the thermostat's decision as on or off, each a parameter the configuration types, and a Python 3 program shows them. |
 | `battery` | A power bus through an orbit: a power monitor asked over a serial line, a shunt, the battery's charge counted by a Python 3 program, and the science load shed in eclipse by a thermostat. tcs-sim simulates every device, joined to a physical model of a sun, a solar array, loads, a bus and a battery. |
 | `descent` | A lander's terminal descent: a radar altimeter's altitude flown down by a Python 3 guidance program throttling the engine, a Doppler velocimeter, and a touchdown switch that speaks the moment the lander is down. tcs-sim simulates every device, joined to a physical model of an engine and the body it brakes. |
-| `simple-app` | A device that is a program rather than a device: an `app_dev` node sending a line of text one word per packet, and a ground station that prints the line. Two programs of its own beside the configuration: the device in Python 3, the ground station in Rust. |
+| `simple-app` | A device that is a program rather than hardware: an `app_dev` node sending a line of text one word per packet, and a ground station that prints the line. Two programs of its own beside the configuration: the device in Python 3, the ground station in Rust. |
 
 ### thermostat
 
@@ -793,7 +794,7 @@ Languages:
 Its configuration, printed by tcs-cfge: [`descent.pdf`](descent/descent.pdf).
 
 A lander's terminal descent over the Moon: the example of a computation that
-drives a device with a value, and of a device that speaks the moment
+drives an actuator with a value, and of a sensor that speaks the moment
 something happens.
 
 `radar`, a radar altimeter on UDP port 5401, sends the altitude ten times a

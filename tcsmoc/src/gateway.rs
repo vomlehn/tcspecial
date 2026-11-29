@@ -687,7 +687,7 @@ mod tests {
     ///
     /// # Arguments
     ///
-    /// * `port` - Where the `ground_base` puts the first source -- device
+    /// * `port` - Where the `ground_base` puts the first source -- node
     ///            id 0, its name sorting before the gateway node's; the
     ///            second goes on the one after.
     ///

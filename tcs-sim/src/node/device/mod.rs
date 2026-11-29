@@ -2,7 +2,8 @@
 //!
 //! One per device kind, each putting at the far end of a node the thing the
 //! node expects to find: a pseudo-terminal where a serial line would be, a
-//! socket where a network device would be, a file where a device would be.
+//! socket where a network device would be, a file where a device file would
+//! be.
 
 #[cfg(target_os = "linux")]
 pub mod can;

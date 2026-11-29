@@ -129,7 +129,7 @@
   </xs:complexType>
 
   <!-- One type's simulated devices, the type named by its attribute. -->
-  <!-- Or, for a device's type, its makers, each holding its parts, each
+  <!-- Or, for a hardware type, its makers, each holding its parts, each
        holding its devices, as the configuration writes its nodes; which a
        type holds is the reader's to say, as in tcspecial.xsd. -->
   <xs:complexType name="typed">
@@ -147,7 +147,7 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- One maker of a device type, and its parts. -->
+  <!-- One maker of a hardware type, and its parts. -->
   <xs:complexType name="maker">
     <xs:sequence>
       <xs:element name="part" type="part" maxOccurs="unbounded"/>

@@ -203,8 +203,8 @@ Verification tools
 ------------------
 
 `The tcs-sim manual <tcs-sim.html>`__
-    The device simulator. tcs-sim answers for a vehicle's devices as their
-    devices would; its manual also describes the simulator configuration
+    The device simulator. tcs-sim answers for a vehicle's devices as the
+    real devices would; its manual also describes the simulator configuration
     that says how.
 
 `The tcs-moc manual <tcs-moc.html>`__

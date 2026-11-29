@@ -225,8 +225,8 @@ impl UnixDatagramEndpoint {
     /// The socket is bound to a name the kernel chooses, in the abstract
     /// namespace rather than the filesystem, so that a device that is asked
     /// has somewhere to send its answer, and nothing is left behind to be
-    /// cleared up when the node goes. A device that is only driven does not
-    /// answer, and is none the worse for being able to.
+    /// cleared up when the node goes. An actuator that is only driven does
+    /// not answer, and is none the worse for being able to.
     ///
     /// # Arguments
     ///
@@ -607,7 +607,7 @@ mod tests {
 
     /// A node that is only driven is sent to where the file says it is.
     ///
-    /// The case binding cannot serve: a device that is never read never
+    /// The case binding cannot serve: an actuator that is never read never
     /// writes, so a handler waiting to learn where it is would wait for ever
     /// and refuse every write meanwhile -- which for a heater or a valve is
     /// the vehicle deciding and nothing happening. Driven from a socket with

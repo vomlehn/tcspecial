@@ -297,8 +297,8 @@ up to a gateway node that binds an address and port aboard, and each
 <code>tcs_uplink_send</code> sends one datum there, which leaves the
 node by its <code>moc-out</code> links for the nodes they reach: a
 heater driven, a line set. It is tcsmoc’s <code>ping::Uplink</code>, the
-way the ping goes up. What goes up drives a device as a command does, so
-it goes only while the station is matched for commanding, and fails
+way the ping goes up. What goes up drives an actuator as a command does,
+so it goes only while the station is matched for commanding, and fails
 unsent before, saying the configurations are not yet matched.</li>
 <li><strong>Commands.</strong> <code>tcs_client_open</code> opens the
 two command links the configuration states.
@@ -402,7 +402,7 @@ where it was the text an operator typed, and
 and part: <code>tcs_yaml_node</code>, <code>tcs_xml_node</code>,
 <code>tcs_sim_yaml_payload</code> and <code>tcs_sim_xml_payload</code>
 gained <code>manufacturer</code> and <code>part</code> after the type,
-which are NULL for a type that is not a device.</p>
+which are NULL for a type that is not hardware.</p>
 <p>It went from 5 to 6 when payloads became devices:
 <code>TCS_SECTION_PAYLOADS</code> is <code>TCS_SECTION_DEVICES</code>,
 <code>tcs_sim_yaml_payload</code> and its kin are

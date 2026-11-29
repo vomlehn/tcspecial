@@ -399,7 +399,8 @@ pub fn run_unix_dgram_node(
     }
 }
 
-/// Plays a datagram device the vehicle drives and never reads.
+/// Plays a datagram actuator: a device the vehicle drives and never
+/// reads.
 ///
 /// The mirror of `run_driven_udp_node`, and the same loop with the sending
 /// taken out: whatever the vehicle writes is counted and acted on, and

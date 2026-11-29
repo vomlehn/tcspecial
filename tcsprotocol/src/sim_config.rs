@@ -139,7 +139,7 @@ pub enum SimConfigError {
         in_device_file: DHType,
         in_sim_file: DHType,
     },
-    /// A device's device under another maker or part than its node is
+    /// A device's entry under another maker or part than its node is
     /// under in the configuration, or under none where it is under one.
     PartMismatch {
         device: String,
@@ -689,11 +689,11 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
     }
 
     // A device that answers requests has to be able to hear one. Two kinds
-    // cannot: tcspecial opens a device and reads it, so there is nothing for
-    // the simulator to be written to, and an I2C master's read is the trigger
-    // itself, which a second master on the bus cannot see. Refused rather
-    // than simulated as a device that answers nothing, which would look
-    // exactly like a handler whose polling had stopped working.
+    // cannot: tcspecial opens a device file and reads it, so there is nothing
+    // for the simulator to be written to, and an I2C master's read is the
+    // trigger itself, which a second master on the bus cannot see. Refused
+    // rather than simulated as a device that answers nothing, which would
+    // look exactly like a handler whose polling had stopped working.
     if dh.mode.polling().is_some() {
         let cannot = match &dh.endpoint {
             EndpointConfig::DeviceFile(_) => {
@@ -725,7 +725,8 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
 ///
 /// A stream has one: the handler connects and the device may hang up. A
 /// datagram socket has none, and the kinds the handler opens rather than
-/// connects to -- a device, a bus, a line -- have nothing to hang up either.
+/// connects to -- a device file, a bus, a line -- have nothing to hang up
+/// either.
 ///
 /// # Arguments
 ///
@@ -1100,7 +1101,7 @@ pub struct SimSettings {
     /// read, and a group has none.
     #[serde(skip)]
     pub dh_type: Option<String>,
-    /// The maker and part a device's device is written under, as the
+    /// The maker and part a device's entry is written under, as the
     /// configuration writes its node: see [`crate::graph::PartOf`]. Set by
     /// [`crate::sim_handler`] as the file is read, as `dh_type` is, and
     /// never a group's.
@@ -1520,7 +1521,7 @@ pub struct SimDevice {
     /// Name of the group supplying settings this device does not state.
     #[serde(default)]
     pub group: Option<String>,
-    /// Which configuration the device is a device of, where the file is
+    /// Which configuration the device is one of, where the file is
     /// shared by several configurations simulated together: the
     /// configuration file's name without its extension, `lander-a`. A
     /// reader of the file with one configuration takes the devices of no
@@ -3014,7 +3015,7 @@ impl SimConfigFile {
                 dh.mode.polling().is_some(),
                 dh.sends_from.as_ref(),
             )?;
-            // And which part it is, which a device's device says by where
+            // And which part it is, which a device's entry says by where
             // it is written, as its node does.
             if device.settings.part != dh.part {
                 return Err(SimConfigError::PartMismatch {
@@ -3212,7 +3213,7 @@ impl SimConfigFile {
             }
 
             // And closing a link needs a link that can be closed. A
-            // datagram socket has none, and a device, a bus or a
+            // datagram socket has none, and a device file, a bus or a
             // pseudo-terminal is opened by the handler rather than
             // connected to.
             if faults.close_after > 0 && !has_a_connection(&dh.endpoint) {
@@ -4085,7 +4086,8 @@ simulated_devices:
         assert!(file.resolve(&[handler("DH0", 1)]).is_ok());
     }
 
-    /// A device handler, for the tests that need a kind that is not network.
+    /// A device-file handler, for the tests that need a kind that is not
+    /// network.
     ///
     /// # Arguments
     ///
@@ -4404,7 +4406,7 @@ simulated_devices:
         );
         assert!(said.contains("/tmp/dh.sock"), "{said}");
 
-        // A device has no address at all.
+        // A device file has no address at all.
         let file = parse(
             "simulated_devices:\n  \
              - type device-file:\n      \
@@ -4633,8 +4635,8 @@ simulated_devices:
             "{said}"
         );
 
-        // And a device that states none resolves, which is the whole of what
-        // a device has to say about how it is reached.
+        // And a device-file node that states none resolves, which is the
+        // whole of what one has to say about how it is reached.
         let file = parse(
             "simulated_devices:\n  \
              - type device-file:\n      \

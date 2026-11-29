@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../tcsprotocol/schema/tcspecial.schema.json
 
 # Stage 4 of "Building a Vehicle" (docs/building-a-vehicle.rst): commands down
-# to a device. The probe has a heater, on a GPIO line, which a thermostat
+# to an actuator. The probe has a heater, on a GPIO line, which a thermostat
 # switches from the probe's temperature, and the ground may set the temperature
 # the thermostat holds.
 
@@ -73,7 +73,7 @@ vehicle:
       # The probe is warmed above the regolith around it, and how fast the
       # warmth leaves it says how well the regolith conducts heat, which is
       # what the experiment is for. What it decides leaves by its moc-out for
-      # the heater's moc-in: a decision for a device to act on, travelling
+      # the heater's moc-in: a decision for an actuator to act on, travelling
       # towards it as a command from the ground would.
       - compute: probe_thermostat
         function: "thermostat"

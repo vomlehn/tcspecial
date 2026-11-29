@@ -161,9 +161,9 @@ The vehicles
 both spellings, each with its own ports and state file so that the two can
 run at once; ``tcs-conflict`` checks the pair. Each has:
 
-* devices that read its axis of the joystick, and its axis's position,
+* sensors that read its axis of the joystick, and its axis's position,
   velocity and acceleration;
-* one driven device, its axis's thrust;
+* one actuator, its axis's thrust;
 * ``to_value`` nodes for the readings;
 * the joystick's reading passed through to the thrust, so that the pilot
   is in the loop and nothing aboard needs floating point;
@@ -425,8 +425,8 @@ In this order, each stage checked before the next:
      above, extending what ``body`` and ``engine`` do on one axis.
    * ``joystick_3_4``, the three-armed joystick: two inputs, which tcs-sim's
      window drives as a simulated
-     device drives an input, and two outputs, X and Y from -1 to 1, which
-     simulated devices report.
+     actuator drives an input, and two outputs, X and Y from -1 to 1, which
+     simulated sensors report.
    * a unit, metres per second squared, for the acceleration: a type in
      ``tcsprotocol/xtce/types.xtce`` and the unit table. It changes the
      interface digest every configuration states, so it comes last, and

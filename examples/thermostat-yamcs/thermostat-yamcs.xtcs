@@ -67,7 +67,7 @@
     <gateways>
         <type name="gateway_yamcs">
             <!-- Yamcs's end of the link. Each reading drawn into this node
-                 comes down to Yamcs at ground_base plus its source's device
+                 comes down to Yamcs at ground_base plus its source's node
                  id (to_k3 is the last of the eleven names, here and in the
                  file this one includes, node id 10, so 17710) as
                  telemetry of APID apid_base plus that node id, 0x40a.

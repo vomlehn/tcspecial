@@ -218,7 +218,7 @@ mod tests {
         tcsos::thread::sleep(Duration::from_millis(100));
         assert!(
             !tcsos::fs::path_exists(std::path::Path::new(&path)),
-            "the simulated device outlived the device"
+            "the buffer's path outlived the stopped device"
         );
     }
 

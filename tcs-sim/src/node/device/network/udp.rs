@@ -201,7 +201,7 @@ pub fn run_udp_node(
     }
 }
 
-/// Plays a device the vehicle drives and never reads.
+/// Plays an actuator: a device the vehicle drives and never reads.
 ///
 /// The loop is the ordinary one with the sending taken out: whatever the
 /// vehicle writes is counted and acted on, and nothing goes the other way.

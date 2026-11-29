@@ -274,7 +274,7 @@ mod tests {
     /// # Arguments
     ///
     /// * `gateway_says` - Lines added to the ground's entry.
-    /// * `device_says` - Lines added to the device's entry.
+    /// * `device_says`  - Lines added to the device's entry.
     ///
     /// # Returns
     ///
@@ -288,7 +288,7 @@ mod tests {
     ///
     /// If the file cannot be written.
     fn pair(gateway_says: &str, device_says: &str) -> TcsResult<Graph> {
-        // The device is a device, two layers deeper than the gateway: its
+        // The device is hardware, two layers deeper than the gateway: its
         // lines are given at a node's depth, and moved to its own.
         let device_says = device_says
             .lines()

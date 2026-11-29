@@ -31,7 +31,7 @@
 //! seconds unless told otherwise.
 //!
 //! SIGHUP, SIGINT and SIGTERM stop tcs-sim as its Quit button does: every
-//! device stops and its simulated device is cleared before tcs-sim exits,
+//! simulated device stops and is cleared before tcs-sim exits,
 //! with the status a shell gives a process the signal ended, 128 more than
 //! its number.
 //! A second one, for a stop that is taking too long, ends tcs-sim at once.

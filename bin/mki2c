@@ -2,12 +2,12 @@
 #
 # Make the dummy device, an i2c-stub bus, a simulated I2C device needs.
 #
-# A device on an I2C bus is one of the device types the simulator cannot
-# simply be the far end of. A serial line has a pty and a socket has another
-# socket, but a device on a bus has to answer when a master addresses it, and
-# nothing in user space can. What the kernel offers instead is `i2c-stub`: an
-# adapter whose chips are a bank of registers in memory, so the bank is the
-# device -- tcs-sim writes it and tcspecial reads it.
+# I2C is one of the device types the simulator cannot simply be the far end
+# of. A serial line has a pty and a socket has another socket, but a device on
+# a bus has to answer when a master addresses it, and nothing in user space
+# can. What the kernel offers instead is `i2c-stub`: an adapter whose chips
+# are a bank of registers in memory, so the bank is the device -- tcs-sim
+# writes it and tcspecial reads it.
 #
 # The module is the kernel's and loading it needs root, so tcs-sim does not make
 # the bus: it finds one and says how to make one if there is none. This is

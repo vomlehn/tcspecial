@@ -259,7 +259,7 @@ an orbit, a lander's engine and the body it brakes -- because each models only
 what its example needs. The physical layer is not limited to that. Every
 component is simulated alone and joined to the others through its terminals,
 so components can be added until the model is the entire vehicle: its power,
-its heat, its mass and its motion, each device's readings a consequence of
+its heat, its mass and its motion, each sensor's readings a consequence of
 all the rest, and a fault in one part seen where it shows up in another.
 The real sensors and actuators that could be simulated next, each the part
 its field uses -- cubesats and small undersea vehicles to begin with -- are
@@ -590,24 +590,24 @@ chip, to one for each thing it measures, as below:
                           that watches lines names a decision for each line,
                           in the order of its lines: heater_1.heating,
                           heater_2.heating
-   offset                 how far the place a reporting device is on sits
-                          from what its terminal says, in the terminal's
+   offset                 how far the place a sensor is on sits from
+                          what its terminal says, in the terminal's
                           unit: "+0.2 K". Optional
 
-A device joined to an output reports a value in the encoding of the conversion
+A sensor joined to an output reports a value in the encoding of the conversion
 its readings go to, and a decision -- a lander's contact with the ground -- as
 the text ``1`` or ``0``: at once when it changes, waiting on the model for the
 moment rather than for its next turn, and again every packet interval. A
-device joined to records -- a lander's ``sky`` -- sends four whole records
+sensor joined to records -- a lander's ``sky`` -- sends four whole records
 a packet, never one split between two, every packet interval, round and
 round, and nothing while they are quenched: a lander's sky's records are each
-16 bytes, laid out as tcsprotocol's ``node::physical::lander`` says. A
-device joined to an input drives it with what the vehicle sends: a whole
+16 bytes, laid out as tcsprotocol's ``node::physical::lander`` says. An
+actuator joined to an input drives it with what the vehicle sends: a whole
 number -- a set of lines, or a thermostat's decision as the ``u8`` a switch
 takes, a thermal mass's heater being on where it is not nought -- or a value,
 four bytes of its unit's steps, which has to come
 from a node sending that unit -- an engine's throttle from a ``process``
-answering a ``ratio``. An input is driven by one device, and not by one and a
+answering a ``ratio``. An input is driven by one actuator, and not by one and a
 connection too: two would each switch it over the other. A heater's ``on`` that
 nothing drives is refused, being a part nothing can switch, and so is a
 component nothing is joined to, which is most likely a misspelled ``connects``.
@@ -629,7 +629,7 @@ terminal, is refused.
 
 A simulated heater sends nothing: being driven is the whole of what it is
 for. Its packet interval is how often it looks for what the vehicle decided,
-which is the one thing pacing still means for a device that sends nothing,
+which is the one thing pacing still means for an actuator that sends nothing,
 and it wants to be shorter than the sample interval: the vehicle cannot see
 the band crossed until its next sample and the heaters cannot hear about it
 until they next look, so the zone overshoots by their heat over the sum of
@@ -780,7 +780,7 @@ sensor's alone, and a vote over three can outvote it; what goes wrong in the
 zone every sensor sees, and no vote removes it. Each of these is a datasheet
 or mission figure, and each is off unless it is stated.
 
-At a sensor, as settings of a device that reports, or of its group, each in
+At a sensor, as its own settings or its group's, each in
 the unit of the terminal it reports:
 
 .. code-block:: text
@@ -799,7 +799,7 @@ the unit of the terminal it reports:
                           sensor is a small body of its own and follows the
                           one it is on that far behind
 
-A sensor's errors are refused on a simulated device that drives. At a heater,
+A sensor's errors are refused on a simulated actuator. At a heater,
 its ``ripple`` and ``ripple_time``; in the zone, its ``swing``, ``period``,
 ``wander`` and ``wander_time``: what the world does is the model's, and what a
 simulated sensor gets wrong is the simulator file's.
@@ -996,9 +996,9 @@ A simulated triggered device sends one packet for each request it is sent and
 nothing otherwise. The segment settings still apply to it -- how a device
 divides an answer is its own business however it was prompted -- but the packet
 interval does not, and is refused. Two types cannot be asked at all and are
-refused outright: a device, which tcspecial opens and reads directly, and a
-device on a bus, where the master's own read is the request and a second master
-cannot see it.
+refused outright: a device file, which tcspecial opens and reads directly,
+and a device on a bus, where the master's own read is the request and a
+second master cannot see it.
 
 This is the shipped ``examples/thermostat/thermostat-sim.yaml``, a link to
 ``examples/thermostat-common/thermostat-sim.yaml``, which the thermostat
@@ -1092,7 +1092,7 @@ once with status 1 and clears nothing.
 Each panel shows, from the top:
 
 the name, the number and the status
-  The number is the device's place in the device configuration, as tcs-moc's
+  The number is the device's place in the configuration, as tcs-moc's
   panels show it, so the two windows name the same device the same way. The
   status says ``Running`` while the device is sending and ``Stopped``
   while it is not, in black for the one and in bold red for the other.
@@ -1204,7 +1204,7 @@ both. From the top:
   from halfway up the square to its far end. When the button is let go the
   plus comes back and both axes read nought. The joystick's X, from minus one
   to one, and Y, from nought to one, are what its ``x`` and ``y`` give out,
-  for the vehicle to read through the simulated devices joined to them. When
+  for the vehicle to read through the simulated sensors joined to them. When
   the window opens, and each time the lander starts again -- after a
   crash, from the pad, or by Restart, and even while Autoland flies it --
   unless a hand is on the joystick then, the joystick beckons: its square flashes orange
@@ -1219,7 +1219,7 @@ At the foot of the pane are two buttons:
   the joystick takes nothing meanwhile: the
   lander hangs where it is, its fuel and speeds unchanged, its flashing
   lights, the pad's and the joystick's beckoning too, held as they were,
-  and the devices go on reporting it there. The time spent paused is left out of the
+  and the sensors go on reporting it there. The time spent paused is left out of the
   world's time.
 
 ``Autoland`` and ``Stop Autoland``

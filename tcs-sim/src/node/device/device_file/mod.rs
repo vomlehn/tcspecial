@@ -47,7 +47,7 @@ impl TextFile {
     ///
     /// # Arguments
     ///
-    /// * `path` - The path the device-file device names.
+    /// * `path` - The path the device-file node names.
     ///
     /// # Returns
     ///

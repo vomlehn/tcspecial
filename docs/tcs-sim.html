@@ -603,7 +603,7 @@ an orbit, a lander's engine and the body it brakes -- because each models only
 what its example needs. The physical layer is not limited to that. Every
 component is simulated alone and joined to the others through its terminals,
 so components can be added until the model is the entire vehicle: its power,
-its heat, its mass and its motion, each device's readings a consequence of
+its heat, its mass and its motion, each sensor's readings a consequence of
 all the rest, and a fault in one part seen where it shows up in another.
 The real sensors and actuators that could be simulated next, each the part
 its field uses -- cubesats and small undersea vehicles to begin with -- are
@@ -917,24 +917,24 @@ connects               the terminal it is joined to: zone.temperature,
                        that watches lines names a decision for each line,
                        in the order of its lines: heater_1.heating,
                        heater_2.heating
-offset                 how far the place a reporting device is on sits
-                       from what its terminal says, in the terminal's
+offset                 how far the place a sensor is on sits from
+                       what its terminal says, in the terminal's
                        unit: &quot;+0.2 K&quot;. Optional
 </pre>
-<p>A device joined to an output reports a value in the encoding of the conversion
+<p>A sensor joined to an output reports a value in the encoding of the conversion
 its readings go to, and a decision -- a lander's contact with the ground -- as
 the text <tt class="docutils literal">1</tt> or <tt class="docutils literal">0</tt>: at once when it changes, waiting on the model for the
 moment rather than for its next turn, and again every packet interval. A
-device joined to records -- a lander's <tt class="docutils literal">sky</tt> -- sends four whole records
+sensor joined to records -- a lander's <tt class="docutils literal">sky</tt> -- sends four whole records
 a packet, never one split between two, every packet interval, round and
 round, and nothing while they are quenched: a lander's sky's records are each
-16 bytes, laid out as tcsprotocol's <tt class="docutils literal"><span class="pre">node::physical::lander</span></tt> says. A
-device joined to an input drives it with what the vehicle sends: a whole
+16 bytes, laid out as tcsprotocol's <tt class="docutils literal"><span class="pre">node::physical::lander</span></tt> says. An
+actuator joined to an input drives it with what the vehicle sends: a whole
 number -- a set of lines, or a thermostat's decision as the <tt class="docutils literal">u8</tt> a switch
 takes, a thermal mass's heater being on where it is not nought -- or a value,
 four bytes of its unit's steps, which has to come
 from a node sending that unit -- an engine's throttle from a <tt class="docutils literal">process</tt>
-answering a <tt class="docutils literal">ratio</tt>. An input is driven by one device, and not by one and a
+answering a <tt class="docutils literal">ratio</tt>. An input is driven by one actuator, and not by one and a
 connection too: two would each switch it over the other. A heater's <tt class="docutils literal">on</tt> that
 nothing drives is refused, being a part nothing can switch, and so is a
 component nothing is joined to, which is most likely a misspelled <tt class="docutils literal">connects</tt>.
@@ -954,7 +954,7 @@ readings reach no conversion, or two, or one in another unit than its
 terminal, is refused.</p>
 <p>A simulated heater sends nothing: being driven is the whole of what it is
 for. Its packet interval is how often it looks for what the vehicle decided,
-which is the one thing pacing still means for a device that sends nothing,
+which is the one thing pacing still means for an actuator that sends nothing,
 and it wants to be shorter than the sample interval: the vehicle cannot see
 the band crossed until its next sample and the heaters cannot hear about it
 until they next look, so the zone overshoots by their heat over the sum of
@@ -1093,7 +1093,7 @@ the difference matters to a loop: what goes wrong at a sensor is that
 sensor's alone, and a vote over three can outvote it; what goes wrong in the
 zone every sensor sees, and no vote removes it. Each of these is a datasheet
 or mission figure, and each is off unless it is stated.</p>
-<p>At a sensor, as settings of a device that reports, or of its group, each in
+<p>At a sensor, as its own settings or its group's, each in
 the unit of the terminal it reports:</p>
 <pre class="code text literal-block">
 noise                  the random error on each reading: a standard
@@ -1110,7 +1110,7 @@ lag                    its own time constant, as a length of time: a
                        sensor is a small body of its own and follows the
                        one it is on that far behind
 </pre>
-<p>A sensor's errors are refused on a simulated device that drives. At a heater,
+<p>A sensor's errors are refused on a simulated actuator. At a heater,
 its <tt class="docutils literal">ripple</tt> and <tt class="docutils literal">ripple_time</tt>; in the zone, its <tt class="docutils literal">swing</tt>, <tt class="docutils literal">period</tt>,
 <tt class="docutils literal">wander</tt> and <tt class="docutils literal">wander_time</tt>: what the world does is the model's, and what a
 simulated sensor gets wrong is the simulator file's.</p>
@@ -1277,9 +1277,9 @@ below is, needs none.</p>
 nothing otherwise. The segment settings still apply to it -- how a device
 divides an answer is its own business however it was prompted -- but the packet
 interval does not, and is refused. Two types cannot be asked at all and are
-refused outright: a device, which tcspecial opens and reads directly, and a
-device on a bus, where the master's own read is the request and a second master
-cannot see it.</p>
+refused outright: a device file, which tcspecial opens and reads directly,
+and a device on a bus, where the master's own read is the request and a
+second master cannot see it.</p>
 <p>This is the shipped <tt class="docutils literal"><span class="pre">examples/thermostat/thermostat-sim.yaml</span></tt>, a link to
 <tt class="docutils literal"><span class="pre">examples/thermostat-common/thermostat-sim.yaml</span></tt>, which the thermostat
 example shares with thermostat-yamcs, its world shortened here:</p>
@@ -1368,7 +1368,7 @@ once with status 1 and clears nothing.</p>
 <p>Each panel shows, from the top:</p>
 <dl class="docutils">
 <dt>the name, the number and the status</dt>
-<dd>The number is the device's place in the device configuration, as tcs-moc's
+<dd>The number is the device's place in the configuration, as tcs-moc's
 panels show it, so the two windows name the same device the same way. The
 status says <tt class="docutils literal">Running</tt> while the device is sending and <tt class="docutils literal">Stopped</tt>
 while it is not, in black for the one and in bold red for the other.</dd>
@@ -1474,7 +1474,7 @@ rectangles, from end to end, and a horizontal one across the top rectangle,
 from halfway up the square to its far end. When the button is let go the
 plus comes back and both axes read nought. The joystick's X, from minus one
 to one, and Y, from nought to one, are what its <tt class="docutils literal">x</tt> and <tt class="docutils literal">y</tt> give out,
-for the vehicle to read through the simulated devices joined to them. When
+for the vehicle to read through the simulated sensors joined to them. When
 the window opens, and each time the lander starts again -- after a
 crash, from the pad, or by Restart, and even while Autoland flies it --
 unless a hand is on the joystick then, the joystick beckons: its square flashes orange
@@ -1489,7 +1489,7 @@ hold of the square, or pressing Pause or Autoland, ends it.</li>
 the joystick takes nothing meanwhile: the
 lander hangs where it is, its fuel and speeds unchanged, its flashing
 lights, the pad's and the joystick's beckoning too, held as they were,
-and the devices go on reporting it there. The time spent paused is left out of the
+and the sensors go on reporting it there. The time spent paused is left out of the
 world's time.</dd>
 <dt><tt class="docutils literal">Autoland</tt> and <tt class="docutils literal">Stop Autoland</tt></dt>
 <dd><p class="first">Have tcs-sim try to land the lander, flying it through the joystick as a

@@ -64,7 +64,7 @@ gateways:
   - type gateway_cfs:
       # The software bus's end of the link, both ways. What the bus publishes as
       # cmd_msgid, 0x4281, is taken by this node and leaves it by moc-out
-      # for the heater. What comes down is published as tlm_base plus the device
+      # for the heater. What comes down is published as tlm_base plus the node
       # id of the node that sent it: the thermometer, node id 2, as 0x4242.
       - gateway: fsw
         cmd_msgid: "0x4281"

@@ -53,7 +53,7 @@
         </type>
     </gateways>
     <devices>
-        <!-- A device that is a program rather than a device: it is never -->
+        <!-- A device that is a program rather than hardware: it is never -->
         <!-- asked, and reports one word of its line at a time, then a -->
         <!-- packet holding the line terminator. `app-device-arg` is which -->
         <!-- line it sends, counting from one. -->

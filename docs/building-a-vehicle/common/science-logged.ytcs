@@ -29,7 +29,7 @@ vehicle:
       # The probe is warmed above the regolith around it, and how fast the
       # warmth leaves it says how well the regolith conducts heat, which is
       # what the experiment is for. What it decides leaves by its moc-out for
-      # the heater's moc-in: a decision for a device to act on, travelling
+      # the heater's moc-in: a decision for an actuator to act on, travelling
       # towards it as a command from the ground would.
       - compute: probe_thermostat
         function: "thermostat"

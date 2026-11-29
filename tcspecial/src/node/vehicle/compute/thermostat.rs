@@ -27,9 +27,9 @@
 //! it thinks it has already sent. One lost packet, a mass with no bound on
 //! where it goes.
 //!
-//! So the decision is now asserted on every sample -- the devices are held at
-//! what the vehicle last decided, and a lost datagram costs one sample
-//! instead of the mission -- and a re-assertion reaches the devices alone.
+//! So the decision is now asserted on every sample -- the actuators are held
+//! at what the vehicle last decided, and a lost datagram costs one sample
+//! instead of the mission -- and a re-assertion reaches the actuators alone.
 //! Nothing records it: a log and a ground link still see the transitions and
 //! nothing else, which is what the argument above was really asking for. The
 //! state it keeps is still the last decision; what changed is that silence is
@@ -162,7 +162,7 @@ impl Function for Thermostat {
         };
         if self.last == Some(wanted) {
             // Already doing it, so there is nothing new to pass on. What
-            // holds the devices at it is `held`, which the port asks on
+            // holds the actuators at it is `held`, which the port asks on
             // every arrival that produced nothing: the decision reaches them
             // again and reaches nothing that records it.
             return Ok(None);
@@ -410,7 +410,7 @@ mod tests {
     /// What the heaters are held at between decisions.
     ///
     /// The thermostat says nothing new while its decision stands, and the
-    /// devices are driven to it all the same -- so what it is holding them at
+    /// actuators are driven to it all the same -- so what it is holding them at
     /// has to be askable. A thermostat that has decided nothing holds nothing:
     /// asserting `Off` before it had looked would be a decision nobody made.
     #[test]

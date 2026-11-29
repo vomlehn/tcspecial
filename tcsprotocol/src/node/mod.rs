@@ -41,10 +41,10 @@
 /// of the five kinds are the vehicle's own and two are devices: see
 /// `app::Kind::is_device`, which `crate::graph::section_of` reads.
 pub mod app;
-/// The makers and parts TCS knows, which a device's node is written under.
-/// Not a family either: a part is what a device node is, not a kind of node.
+/// The makers and parts TCS knows, which a hardware node is written under.
+/// Not a family either: a part is what a hardware node is, not a kind of node.
 pub mod chip;
-/// What the vehicle carries: a device on a bus, a line it drives, a link to
+/// What the vehicle carries: hardware on a bus, a line it drives, a link to
 /// something aboard.
 pub mod device;
 /// The physical model: the vehicle's physical components, which the simulator's

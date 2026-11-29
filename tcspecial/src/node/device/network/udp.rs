@@ -430,13 +430,13 @@ mod tests {
         assert_eq!(&buffer[..size], b"again");
     }
 
-    /// A device that is only driven is sent to where the node says it is.
+    /// An actuator is sent to where the node says it is.
     ///
     /// The case the ordinary arrangement cannot serve. A heater never speaks,
     /// so an endpoint that bound its address and waited to learn where it was
     /// would wait for ever and refuse every write for want of a peer -- the
     /// vehicle deciding to switch the heaters on and having nowhere to send
-    /// it. Here the device is the end that waits and the vehicle sends to the
+    /// it. Here the actuator is the end that waits and the vehicle sends to the
     /// configured address, which is what that address means.
     #[test]
     fn a_driven_device_is_sent_to_where_the_node_says_it_is() {

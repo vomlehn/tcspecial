@@ -11,7 +11,7 @@
 //!
 //! # What it reads
 //!
-//! The bytes each sensor device sends, as they leave it: so a reading the
+//! The bytes each sensor sends, as they leave it: so a reading the
 //! simulator drops never arrives, and one it truncates or corrupts arrives as
 //! the vehicle would see it. Each is read as the conversion the sensor feeds
 //! reads it -- `Format::counts`, then the scale and the offset -- and one that

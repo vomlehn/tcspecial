@@ -106,7 +106,7 @@ categories, for every TCS project.
   below, but never for a node.
 - **terminals**: `world-in` (upper left), `world-out` (upper right),
   `moc-out` (lower left), `moc-in` (lower right). `world-` carries a
-  device's readings towards the ground, `moc-` what the ground sends back.
+  sensor's readings towards the ground, `moc-` what the ground sends back.
   A link is written under the source as `node.name`, and the node it
   reaches lists `name` under the sink -- `world-in: [readings]`; a vote's
   world-in names are its inputs. They were `payload-` and `gateway-`.
@@ -131,7 +131,7 @@ categories, for every TCS project.
 ## Fixed facts
 
 - The link between the MOC and tcspecial is UDP, and will never be TCP.
-  (TCP devices are a different thing and are supported.)
+  (Devices reached over TCP are a different thing and are supported.)
 - C support always means C and C++: every C interface must also work from
   C++ (headers includable from C++ as they stand, `extern "C"` guards), and
   is built, tested and documented as C/C++.

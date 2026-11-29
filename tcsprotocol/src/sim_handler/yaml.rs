@@ -296,7 +296,7 @@ pub struct GroupParts {
 pub struct DeviceParts {
     /// Its type, from the key of the entry it is written under.
     pub device_type: String,
-    /// The maker and part it is written under, for a device's device.
+    /// The maker and part it is written under, for a hardware device.
     pub part: Option<crate::graph::PartOf>,
     /// The scalar under `device`.
     pub name: String,
@@ -524,9 +524,9 @@ pub(crate) fn group_made(
 /// # Arguments
 ///
 /// * `device_type` - Its type.
-/// * `part`         - The maker and part it is under, for a device's.
-/// * `name`         - Its name.
-/// * `settings`     - Its settings.
+/// * `part`        - The maker and part it is under, for hardware.
+/// * `name`        - Its name.
+/// * `settings`    - Its settings.
 ///
 /// # Returns
 ///
@@ -556,7 +556,7 @@ pub(crate) fn device_made(
 /// * `sections`    - What was made of each section of settings.
 /// * `world`       - Its world.
 /// * `groups`      - Its groups.
-/// * `devices`    - Each type's devices.
+/// * `devices`     - Each type's devices.
 /// * `editor`      - The editor's section.
 ///
 /// # Returns
@@ -1721,8 +1721,8 @@ impl<'de, H: Handler> Visitor<'de> for DeviceList<'_, '_, H> {
         mut seq: A,
     ) -> Result<Self::Value, A::Error> {
         let mut devices = Vec::new();
-        // A device's devices are under its makers and parts, as its nodes
-        // are in the configuration.
+        // A hardware type's devices are under its makers and parts, as its
+        // nodes are in the configuration.
         if let Some(kind) =
             DHType::from_spelling(self.kind).filter(|kind| kind.is_hardware())
         {
@@ -1776,7 +1776,7 @@ fn layer_in_key<'k>(
     Some(Ok(named))
 }
 
-/// One maker of a device type's simulated devices: `- manufacturer ti:`.
+/// One maker of a hardware type's simulated devices: `- manufacturer ti:`.
 struct SimMakerSeed<'h, 'm, H: Handler> {
     /// The handler.
     h: &'h mut H,
@@ -1814,7 +1814,7 @@ impl<'de, H: Handler> Visitor<'de> for SimMakerSeed<'_, '_, H> {
         let kind_word = self.kind_word;
         let Some(key) = map.next_key::<String>()? else {
             return Err(refuse(format!(
-                "an entry of type {kind_word} is empty: a device's device is \
+                "an entry of type {kind_word} is empty: a hardware device is \
                  written under its maker and part, as in the configuration"
             )));
         };
@@ -1822,7 +1822,7 @@ impl<'de, H: Handler> Visitor<'de> for SimMakerSeed<'_, '_, H> {
             Some(named) => named.map_err(refuse)?.to_string(),
             None if key == "device" => {
                 return Err(refuse(format!(
-                    "{} {kind_word} device is a device's, and is written \
+                    "{} {kind_word} device is hardware, and is written \
                      under the maker and part its node is under in the \
                      configuration: `- manufacturer ti:`, then `- part \
                      ina226:`, then the device",
@@ -1831,7 +1831,7 @@ impl<'de, H: Handler> Visitor<'de> for SimMakerSeed<'_, '_, H> {
             }
             None => {
                 return Err(refuse(format!(
-                    "\"{key}\" is not a maker: each entry of a device type \
+                    "\"{key}\" is not a maker: each entry of a hardware type \
                      is the word manufacturer, a space and the maker's name, \
                      as `- manufacturer ti:`"
                 )))
@@ -2071,7 +2071,7 @@ struct DeviceSeed<'h, 'k, H> {
     h: &'h mut H,
     /// Its type.
     kind: &'k str,
-    /// Its maker and part, for a device's device.
+    /// Its maker and part, for a hardware device.
     part: Option<&'k crate::graph::PartOf>,
 }
 

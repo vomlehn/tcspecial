@@ -60,9 +60,9 @@ pub struct Node {
     /// file, which it does after every edit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
-    /// The maker and part a device's node is written under, as the file
-    /// said: see `tcsprotocol::graph::PartOf`. `None` for a node that is no
-    /// device, and for a device's node not yet given one, which is written
+    /// The maker and part a hardware node is written under, as the file
+    /// said: see `tcsprotocol::graph::PartOf`. `None` for a node that is not
+    /// hardware, and for a hardware node not yet given one, which is written
     /// under `unknown` and the next `unk-` number: see `Document::part_of`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part: Option<tcsprotocol::graph::PartOf>,
@@ -3181,7 +3181,7 @@ impl Document {
         // tcs-verify applies on the ground and tcspecial applies again aboard;
         // see tcsprotocol::graph::check, which is where the reasoning is.
         //
-        // Only a device that is read. One that is written and never read -- a
+        // Only a device that is read. An actuator, written and never read -- a
         // heater, a valve, a latch -- is driven rather than asked, and a
         // trigger on one would be bytes written before a read that never
         // happens. And only one asked by a trigger at all, which a program
@@ -3433,7 +3433,7 @@ impl Document {
         let mut simulator = self.simulator.clone()?;
         simulator.path = at.to_path_buf();
         let devices = self.simulated_devices();
-        // Each device's device under the part its node is under, which is
+        // Each simulated device under the part its node is under, which is
         // the configuration's to say.
         for node in &self.nodes {
             if let Some(part) = self.part_of(node) {
@@ -4971,7 +4971,7 @@ pub fn thermostat_example() -> Document {
 
     link(&mut document, "ambient", "world-out", "gateway", None);
     link(&mut document, "ambient", "world-out", "thermostat", None);
-    // The heaters are a device, so what drives them leaves the thermostat by
+    // The heaters are actuators, so what drives them leaves the thermostat by
     // its moc-out: the vehicleward stream, which is what reaches a device.
     link(&mut document, "thermostat", "moc-out", "heaters_1", None);
     link(&mut document, "thermostat", "moc-out", "heaters_2", None);
@@ -5134,7 +5134,7 @@ mod tests {
         );
     }
 
-    /// A device that is only driven is not asked for a trigger.
+    /// An actuator, which is only driven, is not asked for a trigger.
     ///
     /// The heaters of the shipped thermostat: written and never read, so there
     /// is nothing to ask them for.

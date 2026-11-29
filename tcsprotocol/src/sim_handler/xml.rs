@@ -168,7 +168,7 @@ pub struct GroupParts {
 pub struct DeviceParts {
     /// Its type, from the `<type>` it is in.
     pub device_type: String,
-    /// The maker and part it is in, for a device's device.
+    /// The maker and part it is in, for a hardware device.
     pub part: Option<PartOf>,
     /// The `name` attribute.
     pub name: String,
@@ -217,9 +217,9 @@ pub struct FileParts<H: Handler + ?Sized> {
 ///
 /// * `r`       - The reader.
 /// * `h`       - The handler.
-/// * `device` - The `<device>` element.
+/// * `device`  - The `<device>` element.
 /// * `named`   - Its type.
-/// * `part`    - Its maker and part, for a device's device.
+/// * `part`    - Its maker and part, for a hardware device.
 ///
 /// # Returns
 ///
@@ -247,7 +247,7 @@ fn sim_device<H: Handler>(
     .map_err(|why| device.fail(why))
 }
 
-/// Reads one maker of a device type's simulated devices, `<manufacturer
+/// Reads one maker of a hardware type's simulated devices, `<manufacturer
 /// name="ti">`, and its parts' devices.
 ///
 /// # Arguments
@@ -258,7 +258,7 @@ fn sim_device<H: Handler>(
 /// * `named`    - The type.
 /// * `kind`     - Its kind.
 /// * `makers`   - The type's makers so far, to refuse one said twice.
-/// * `devices` - The type's devices so far, which this maker's join.
+/// * `devices`  - The type's devices so far, which this maker's join.
 ///
 /// # Returns
 ///
@@ -280,7 +280,7 @@ fn sim_maker<H: Handler>(
     if element.name != "manufacturer" {
         let why = if element.name == Entry::Device.word() {
             format!(
-                "{} {named} device is a device's, and is written inside the \
+                "{} {named} device is hardware, and is written inside the \
                  maker and part its node is inside in the configuration: \
                  <manufacturer name=\"ti\">, then <part name=\"ina226\">, \
                  then the device",
@@ -971,8 +971,8 @@ fn device_types<H: Handler>(
         let mut devices = Vec::new();
         let device = DHType::from_spelling(&named).filter(|k| k.is_hardware());
         if let Some(kind) = device {
-            // A device's devices are inside its makers and parts, as its
-            // nodes are in the configuration.
+            // A hardware type's devices are inside its makers and parts, as
+            // its nodes are in the configuration.
             let mut makers = BTreeSet::new();
             r.children(&typed, |r, maker| {
                 sim_maker(r, h, &maker, &named, kind, &mut makers, &mut devices)

@@ -17,11 +17,11 @@
 //!
 //! # What a read hands over
 //!
-//! The device's bytes, which is what every other endpoint hands over. An IPv4
-//! raw socket gives each datagram with its IP header in front -- and an IPv6
-//! one without -- so the header is taken off here, in the caller's buffer,
-//! rather than being passed on for every node downstream to know about. A
-//! write is the device's bytes too: the kernel puts the header on.
+//! The datagram's payload, which is what every other endpoint hands over. An
+//! IPv4 raw socket gives each datagram with its IP header in front -- and an
+//! IPv6 one without -- so the header is taken off here, in the caller's
+//! buffer, rather than being passed on for every node downstream to know
+//! about. A write is a payload too: the kernel puts the header on.
 //!
 //! # Privilege
 //!
@@ -143,7 +143,7 @@ impl RawEndpoint {
 }
 
 /// Takes the IPv4 header off the `got` bytes of a datagram at the front of
-/// `buffer`, leaving its device at the front, and says how long that is.
+/// `buffer`, leaving its payload at the front, and says how long that is.
 ///
 /// The header's length is in it -- the low four bits of its first byte, in
 /// words of four bytes -- since options make it longer than twenty. A
@@ -153,13 +153,13 @@ impl RawEndpoint {
 /// # Arguments
 ///
 /// * `what`   - The node's name, for the error.
-/// * `buffer` - The datagram as read, header first; its device is moved
+/// * `buffer` - The datagram as read, header first; its payload is moved
 ///              to the front.
 /// * `got`    - How many bytes of `buffer` the read filled.
 ///
 /// # Returns
 ///
-/// The length of the device now at the front of `buffer`; 0 if nothing
+/// The length of the payload now at the front of `buffer`; 0 if nothing
 /// was read.
 ///
 /// # Errors
@@ -252,11 +252,11 @@ mod tests {
         }
     }
 
-    /// What a read hands over is the device, the IPv4 header off it, however
+    /// What a read hands over is the payload, the IPv4 header off it, however
     /// long the header is.
     #[test]
     fn an_ipv4_header_is_taken_off_what_is_read() {
-        // Twenty bytes of header, the plainest there is, and three of device.
+        // Twenty bytes of header, the plainest there is, and three of payload.
         let mut buffer = [0u8; 64];
         buffer[0] = 0x45;
         buffer[20..23].copy_from_slice(b"abc");
@@ -316,7 +316,7 @@ mod tests {
     }
 
     /// Where the test is run with CAP_NET_RAW, a datagram sent to this host
-    /// on an experimental protocol arrives as its device alone.
+    /// on an experimental protocol arrives as its payload alone.
     #[test]
     fn a_datagram_arrives_as_its_device_where_raw_sockets_can_be_opened() {
         let Ok(mut here) = RawEndpoint::connect("here", &raw("127.0.0.1"))

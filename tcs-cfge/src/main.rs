@@ -11489,8 +11489,8 @@ mod tests {
         }
     }
 
-    /// The apps take the device colours again from the top, and the devices
-    /// keep the colours they had before there were apps.
+    /// The apps take the device colours again from the top, and the other
+    /// devices keep the colours they had before there were apps.
     #[test]
     fn the_apps_reuse_the_device_colours_in_order() {
         let devices = [
@@ -11789,8 +11789,8 @@ mod tests {
             // deliberately, which is what this assertion is for. The vehicle
             // has seven types since the three apps joined the computation, the
             // pass-through and the log, and four rungs; the devices have
-            // twelve since the two devices that are programs joined the ten
-            // devices, and ten rungs. The apps are the ones that wrap, taking
+            // twelve since the two that are programs joined the ten kinds of
+            // hardware, and ten rungs. The apps are the ones that wrap, taking
             // the top of the ramp again, so the types that were there first
             // keep the colours they had. Allowed because colour is the fourth
             // channel in this scheme and not the first -- every pair of types
@@ -18038,10 +18038,9 @@ mod tests {
             Editor::open(&where_.path().join("graph.ytcs"), dividers())
                 .expect("it opens"),
         ));
-        // A compute rather than a device: a device is a device and is held
-        // in the device working pane, so a drag of one measures the pane's
-        // edge as much as the gesture. That is worth a test of its own, and
-        // has one below.
+        // A compute rather than a device: a device is held in the device
+        // working pane, so a drag of one measures the pane's edge as much as
+        // the gesture. That is worth a test of its own, and has one below.
         editor.borrow_mut().edit(Edit::AddNode {
             name: "to_kelvin".to_string(),
             node_type: "compute".to_string(),

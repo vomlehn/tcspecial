@@ -5,7 +5,7 @@
 //! part that changes between missions, which is why the tree is divided this
 //! way.
 //!
-//! Two of these are devices that are not devices: `app_dev` and `app_all_dev`
+//! Two of these are devices that are not hardware: `app_dev` and `app_all_dev`
 //! are programs the mission wrote, run by tcspecial and read the way a sensor
 //! is read. What a file may say about either is `tcsprotocol::node::app`,
 //! that rule being one rule for all five app node types, and the interfaces
@@ -47,7 +47,7 @@ pub mod serial;
 pub mod spi;
 #[cfg(feature = "spi_tmass")]
 pub mod spi_tmass;
-// A device that is a program rather than a device: one that is asked for a
+// A device that is a program rather than hardware: one that is asked for a
 // reading, and one that is never asked.
 pub mod app_all_dev;
 pub mod app_dev;

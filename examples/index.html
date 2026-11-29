@@ -371,7 +371,7 @@ devices only, but for <code>ping</code> and <code>ping-yamcs</code>,
 which run as a flight does, <code>simulate: none</code>. A run with no
 simulator file gets the flight setting, <code>none</code>, and refuses
 every simulated and dummy device. A <code>network</code> or
-<code>device-file</code> device is a real device under any mode, whether
+<code>device-file</code> node is a real device under any mode, whether
 or not tcs-sim answers at its far end. See “Simulated, Dummy or Real
 Devices: simulate” in the manual.</p>
 <p>The examples’ programs – <code>beacon</code>,
@@ -552,8 +552,8 @@ gateway, <code>ground</code>, a <code>gateway_radio</code> node that
 takes them down. The sensor’s <code>world-out</code> link carries each
 reading to <code>ground</code>, which sends it to its
 <code>ground_base</code> plus the sensor’s node id:
-<code>127.0.0.27:5101</code>, the sensor being device 1 and
-<code>ground</code> device 0. tcs-sim simulates <code>sensor</code>,
+<code>127.0.0.27:5101</code>, the sensor being node 1 and
+<code>ground</code> node 0. tcs-sim simulates <code>sensor</code>,
 sending a packet of 16 bytes every second.</p>
 <pre><code>make run-simple</code></pre>
 <p>That runs tcs-moc on the example, which starts tcspecial and tcs-sim
@@ -946,7 +946,7 @@ number is given as chips appear, so write the one
 href="iio/iio.pdf"><code>iio.pdf</code></a>.</p>
 <p>The sensor is one of the kernel’s <code>iio_dummy</code>, whose
 buffer a software trigger fills a hundred times a second: the dummy
-device is the whole device, and tcs-sim makes nothing. Its buffer is
+device is the whole sensor, and tcs-sim makes nothing. Its buffer is
 there only where the kernel’s <code>iio_dummy</code> was built with
 <code>CONFIG_IIO_SIMPLE_DUMMY_BUFFER</code>, which a stock distribution
 kernel’s is not; <code>bin/mk-kernel-dummies iio</code> says so where it
@@ -1011,7 +1011,7 @@ engine and the body it brakes.</td>
 </tr>
 <tr>
 <td><code>simple-app</code></td>
-<td>A device that is a program rather than a device: an
+<td>A device that is a program rather than hardware: an
 <code>app_dev</code> node sending a line of text one word per packet,
 and a ground station that prints the line. Two programs of its own
 beside the configuration: the device in Python 3, the ground station in
@@ -1292,7 +1292,7 @@ pseudo-terminal at its path, the shunt and the science switch.</li>
 <p>Its configuration, printed by tcs-cfge: <a
 href="descent/descent.pdf"><code>descent.pdf</code></a>.</p>
 <p>A lander’s terminal descent over the Moon: the example of a
-computation that drives a device with a value, and of a device that
+computation that drives an actuator with a value, and of a sensor that
 speaks the moment something happens.</p>
 <p><code>radar</code>, a radar altimeter on UDP port 5401, sends the
 altitude ten times a second, which <code>altitude</code> makes metres.

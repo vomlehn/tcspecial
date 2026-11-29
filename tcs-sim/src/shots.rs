@@ -8,7 +8,7 @@
 //! which `make screenshots-tcs-sim` runs. Each picture is the program's own
 //! window, built by the code `main` builds it with and drawn by Slint's
 //! software renderer into memory: no window opens on the desktop, and no
-//! device's device is made, so nothing is bound and nothing is sent. Where
+//! device's endpoint is made, so nothing is bound and nothing is sent. Where
 //! a device's thread would send a packet, or a heater's would take what the
 //! vehicle drove it to, the test does that turn itself, through the same
 //! functions the thread calls -- see `SimulatedDevice::take_a_turn` -- and
@@ -141,7 +141,7 @@ impl Area {
 }
 
 /// The tcs-sim window on a device set, as `main` builds it, with the
-/// devices made but none of their devices.
+/// devices made but none of the endpoints they would be reached at.
 struct Scene {
     /// The window.
     ui: MainWindow,

@@ -4244,7 +4244,7 @@ mod tests {
         );
     }
 
-    /// The rule is about devices that are devices and nothing else.
+    /// The rule is about devices and nothing else.
     ///
     /// A computation, a log and the ground link all take inputs and none of
     /// them is a thing the vehicle carries: a trigger would mean nothing on
@@ -4273,7 +4273,7 @@ mod tests {
         ] {
             assert!(node("x", node_type).is_device(), "{node_type}");
         }
-        // The two devices that are programs: devices, and asked for no
+        // The two types that are programs: devices, and asked for no
         // trigger. One of them cannot even be written to.
         for node_type in ["app_dev", "app_all_dev"] {
             assert!(node("x", node_type).is_device(), "{node_type}");
@@ -5451,7 +5451,7 @@ mod tests {
         );
         assert_eq!(g.check(), Vec::new());
 
-        // A device's readings are not pings, and a ping node has nowhere for
+        // A sensor's readings are not pings, and a ping node has nowhere for
         // them to arrive.
         let g = graph(
             vec![

@@ -11,13 +11,13 @@
 //! and writes device data there. So this end writes gateway data and reads
 //! device data. Descriptor 0 is not opened for it at all.
 //!
-//! Which makes a node of this kind the shape every device has: it is asked
-//! for a reading -- by a trigger, a command, whatever the mission sends -- and
-//! answers with one. The difference between this and an `app_gateway_veh`,
-//! whose program holds the same interface and does the same two things with it,
-//! is which side of the graph the node stands on: this one is in the `devices`
-//! section, is drawn on the device pane, and is what the vehicle carries this
-//! flight.
+//! Which makes a node of this kind the shape of a sensor that is asked: it
+//! is asked for a reading -- by a trigger, a command, whatever the mission
+//! sends -- and answers with one. The difference between this and an
+//! `app_gateway_veh`, whose program holds the same interface and does the same
+//! two things with it, is which side of the graph the node stands on: this one
+//! is in the `devices` section, is drawn on the device pane, and is what the
+//! vehicle carries this flight.
 //!
 //! What asks it is the datum that arrives, which is why it states no `trigger`
 //! as a device on a bus does: the bytes that ask a sensor are written before a

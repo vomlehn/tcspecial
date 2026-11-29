@@ -1166,8 +1166,8 @@ connections:
 
     /// A free port, for a device that is the end which waits.
     ///
-    /// A heater binds the address the configuration gives, because a device
-    /// the vehicle drives is the end that has to be findable, so the test
+    /// A heater binds the address the configuration gives, because an
+    /// actuator is the end that has to be findable, so the test
     /// has to name one that is free rather than take whatever a socket of
     /// its own was given.
     ///

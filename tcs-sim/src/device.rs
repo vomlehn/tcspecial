@@ -12,8 +12,8 @@
 //! * [`crate::node::device::network::tcp`] -- a stream the handler connects to
 //! * [`crate::node::device::network::udp`] -- datagrams sent to where the
 //!   handler waits
-//! * [`crate::node::device::device_file`] -- a device, which produces rather
-//!   than sends
+//! * [`crate::node::device::device_file`] -- a device file, which produces
+//!   rather than sends
 //! * [`crate::node::device::serial`] -- a line, which is a pty the configured
 //!   path leads to
 //! * [`crate::node::device::i2c`] -- a device on a bus, which is a chip of the
@@ -207,7 +207,7 @@ fn run_kind(
                 config, running, stats,
             )
         }
-        // Where Linux's devices are not, a device is simulated over UDP or
+        // Where there is no Linux, a device is simulated over UDP or
         // TCP, or as GPIO lines over UDP, and nothing else.
         #[cfg(not(target_os = "linux"))]
         _ => {
@@ -465,7 +465,7 @@ impl SimulatedDevice {
 
 /// What the device's thread does, done by hand, for the screenshots the
 /// manual shows (see `crate::shots`): the same packet made the same way, with
-/// the device it would have gone over left out.
+/// the endpoint it would have gone over left out.
 #[cfg(test)]
 impl SimulatedDevice {
     /// Takes one turn of a device that sends on its own, as its thread

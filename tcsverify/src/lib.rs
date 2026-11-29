@@ -30,7 +30,7 @@
 //!   the graph has, a group the file declares and uses, no setting that is not
 //!   one; see `tcsprotocol::SimConfigFile::problems_by_name`. And, where
 //!   those are all right, that the simulator would simulate what it names --
-//!   not for a device that is only driven, nor for one that is a program --
+//!   not for an actuator, nor for a device that is a program --
 //!   which is `tcsprotocol::graph::simulated::handlers`, the question
 //!   tcs-sim and tcs-moc ask before they start one.
 //!
@@ -1433,7 +1433,7 @@ mod tests {
         assert!(report.findings[0].message.contains("nothing converts"));
     }
 
-    /// A device driven with a value of another type than it takes is
+    /// An actuator driven with a value of another type than it takes is
     /// reported at the link: guidance answering newtons to an engine whose
     /// throttle is a ratio. The two ends of the link state their types, so it
     /// is the configuration that is wrong, and the simulator file is not
@@ -1820,7 +1820,7 @@ gateways:
         );
         assert_eq!(said[0].line, 9, "the heater's entry");
 
-        // And without the interval, nothing: a driven device is simulated,
+        // And without the interval, nothing: an actuator is simulated,
         // tcs-sim counting what the vehicle sends it.
         let set = written(
             ".ytcs",

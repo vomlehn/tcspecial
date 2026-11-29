@@ -87,7 +87,7 @@ gateways:
           - seismometer
 
 devices:
-  # A device that is a program rather than a device: tcspecial starts it, and
+  # A device that is a program rather than hardware: tcspecial starts it, and
   # it writes its readings to tcspecial over the file interfaces an app node is
   # run with (see tcsapp). It is never asked, so nothing here says when it
   # sends.

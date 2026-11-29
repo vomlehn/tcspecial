@@ -1,6 +1,6 @@
 //! The makers and parts TCS knows: the one statement of what each part is.
 //!
-//! A configuration writes each device's node under its type, then its maker,
+//! A configuration writes each hardware node under its type, then its maker,
 //! then its part number -- `- type i2c:`, `- manufacturer ti:`, `- part
 //! ina226:` -- and this is what those names are checked against: which makers
 //! there are, which parts each makes, which kinds of node a part can be, and
@@ -280,7 +280,7 @@ pub const MAKERS: &[Maker] = &[
         called: "Sea-Bird Scientific",
         parts: &[Part {
             number: "gpctd",
-            what: "glider device CTD",
+            what: "glider payload CTD",
             kinds: &[DHType::Serial],
             i2c_addresses: &[],
             registers: &[],

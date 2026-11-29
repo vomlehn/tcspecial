@@ -443,7 +443,7 @@ pub(crate) fn type_twice(node_type: &str, section: &str) -> String {
     )
 }
 
-/// The kind of a type whose nodes are devices, which are written under
+/// The kind of a type whose nodes are hardware, which are written under
 /// their makers and parts; `None` for any other type.
 ///
 /// # Arguments
@@ -452,7 +452,7 @@ pub(crate) fn type_twice(node_type: &str, section: &str) -> String {
 ///
 /// # Returns
 ///
-/// The kind, where it is a device's.
+/// The kind, where it is hardware's.
 pub(crate) fn hardware_kind(node_type: &str) -> Option<crate::types::DHType> {
     crate::types::DHType::from_spelling(node_type)
         .filter(|kind| kind.is_hardware())
@@ -479,7 +479,7 @@ pub(crate) struct NodeSaid {
     pub name: String,
     /// Its type, as the group it is written under says.
     pub node_type: String,
-    /// The maker and part it is written under, for a device's node.
+    /// The maker and part it is written under, for a hardware node.
     pub part: Option<PartOf>,
     /// The device group it is read with, if any.
     pub group: Option<String>,

@@ -89,7 +89,7 @@
     <gateways>
         <type name="gateway_yamcs">
             <!-- Yamcs's end of the link. Each reading drawn into this node
-                 comes down to Yamcs at ground_base plus its source's device
+                 comes down to Yamcs at ground_base plus its source's node
                  id, as telemetry of APID apid_base plus that node id: the
                  camera, node id 0, at 127.0.0.1:5100 as APID 0x400, and
                  hull_temp, node id 5, at 127.0.0.1:5105 as 0x405. What
@@ -112,7 +112,7 @@
         </type>
     </gateways>
     <devices>
-        <!-- A device that is a program rather than a device: tcspecial
+        <!-- A device that is a program rather than hardware: tcspecial
              starts it, and it writes its readings to tcspecial over the
              file interfaces an app node is run with (see tcsapp). It is
              never asked, so nothing here says when it sends. -->

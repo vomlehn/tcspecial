@@ -1,7 +1,7 @@
 //! The device file node: an entry in the filesystem, opened once and read and
 //! written.
 //!
-//! A *device file* and not a device, which is the distinction this module is
+//! A *device file* and not hardware, which is the distinction this module is
 //! named for. "Device" meant two things here -- a piece of hardware on a bus,
 //! and an entry in the filesystem such as `/dev/urandom` or a named pipe --
 //! and it meant them in exactly the places that had to be exact. What this

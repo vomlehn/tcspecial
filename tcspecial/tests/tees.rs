@@ -184,7 +184,7 @@ fn a_tee_sends_each_datum_both_ways() {
         format!("127.0.0.1:{uplink}").parse().expect("an address");
     assert_eq!(until_heard(&ground, up, b"on", &heater), b"on");
     // To the ground the tee's bytes go after the count of them, in groups
-    // of seven bits; to the heater, a device, as they are.
+    // of seven bits; to the heater, an actuator, as they are.
     assert_eq!(
         heard(&echoed).as_deref(),
         Some(&b"\x02on"[..]),

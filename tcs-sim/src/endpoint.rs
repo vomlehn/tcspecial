@@ -175,7 +175,7 @@ pub fn device_config_attached(
             (EndpointConfig::Serial(serial), None) => {
                 (DeviceProtocol::Serial, serial.path.clone(), 0, 0)
             }
-            // A bus the simulator can be on, though not by being a device: the
+            // A bus the simulator can be on, though not by being a chip: the
             // kernel's i2c-stub is an adapter whose chips are a bank of
             // registers in memory, and every master on that bus reads and
             // writes the same bank. So the bank is the device, and the
@@ -488,10 +488,10 @@ mod tests {
     /// A triggered device the simulator cannot be the asked end of is
     /// refused by name, rather than simulated as one that answers nothing.
     ///
-    /// Two kinds cannot hear a request. Tcspecial opens a device and reads
-    /// it, so there is nothing for the simulator to be written to; and an I2C
-    /// master's own read is the trigger, which a second master on the bus
-    /// cannot see. A device that answered nothing would look exactly like a
+    /// Two kinds cannot hear a request. Tcspecial opens a device file and
+    /// reads it, so there is nothing for the simulator to be written to; and
+    /// an I2C master's own read is the trigger, which a second master on the
+    /// bus cannot see. A device that answered nothing would look exactly like a
     /// handler whose polling had stopped working, which is the confusion
     /// worth refusing.
     #[test]
@@ -670,14 +670,14 @@ mod tests {
         assert_eq!(config.segment_size.load(Ordering::SeqCst), 2);
     }
 
-    /// A device on an I2C bus becomes a device at the bus the handler was
-    /// told to open, carrying the address on it.
+    /// A chip on an I2C bus becomes a simulated device at the bus the
+    /// handler was told to open, carrying the address on it.
     ///
     /// The address is not the port -- a bus has no port -- and not the
     /// address, which for a bus is the bus itself. It is the one thing about
     /// an I2C device that neither of the other two fields could hold, and
     /// losing it would have the simulator filling the registers of whichever
-    /// device the bus was last pointed at.
+    /// chip the bus was last pointed at.
     #[test]
     fn an_i2c_device_becomes_a_device_on_its_bus_at_its_address() {
         let dh = DHConfig {

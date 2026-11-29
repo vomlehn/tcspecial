@@ -14,7 +14,7 @@ from a real one, and how tcspecial waits for tcs-sim, are in Testing, in
 Simulator Configuration Files
 =============================
 The tcspecial configuration describes devices. Simulating one takes more than
-that description holds, and the extra is not device configuration: how often a
+that description holds, and the extra does not belong in it: how often a
 device produces a packet, and how it divides a packet into segments, are
 choices about a simulation. They are stated in a separate file, which only
 tcs-sim acts on. A shipped pair is ``examples/minimal/minimal.ytcs`` and
@@ -23,8 +23,9 @@ tcs-sim acts on. A shipped pair is ``examples/minimal/minimal.ytcs`` and
 Requirement
     The parser lives with the other three configuration languages rather than
     inside tcs-sim. Both GUIs read this file now -- one to simulate devices
-    and one to show what a device set says about them -- and a configuration
-    language read by two programs cannot live inside one of them.
+    and one to show what a configuration set says about them -- and a
+    configuration language read by two programs cannot live inside one of
+    them.
 
 The format is chosen from the extension exactly as every other configuration
 file's is, so a simulator configuration may be written in YAML or XML.
@@ -123,19 +124,19 @@ Requirement
 |                     | time   | to the packet interval                      |
 +---------------------+--------+---------------------------------------------+
 | segment_size        | number | Bytes in one segment. Defaults to the whole |
-|                     |        | packet, whose size the device configuration |
-|                     |        | gives                                       |
+|                     |        | packet, whose size the tcspecial            |
+|                     |        | configuration gives                         |
 +---------------------+--------+---------------------------------------------+
 
 **What it simulates.** Neither of these is a setting of the simulation.
-The device configuration decides both, and they are stated here again only so
+The tcspecial configuration decides both, and they are stated here again only so
 that the two files can be checked against each other.
 
 +---------------------+--------+---------------------------------------------+
 | Attribute           | Type   | Meaning                                     |
 +=====================+========+=============================================+
 | type                | string | The type of device this simulates, in the   |
-|                     |        | device configuration's own word:            |
+|                     |        | tcspecial configuration's own word:         |
 |                     |        | ``network``, ``device-file``, ``serial``,   |
 |                     |        | ``i2c``, ``spi``, ``can``, ``iio``,         |
 |                     |        | ``rpmsg``, ``gpio_in``, ``gpio_out``,       |
@@ -210,7 +211,7 @@ Requirement
 
 Requirement
     The simulator refuses a triggered device it cannot hear a request on.
-    Tcspecial opens a device and reads it, so there is nothing for the
+    Tcspecial opens a device file and reads it, so there is nothing for the
     simulator to be written to; and an I2C master's own read is the trigger,
     which a second master on the bus cannot see. A device that answered
     nothing would look exactly like a handler whose polling had stopped
@@ -219,7 +220,7 @@ Requirement
 What a Simulated Device Simulates
 ----------------------------------
 The two files are joined by handler name and by nothing else, and a name is
-exactly what survives a device set copied from another one. Two sets that
+exactly what survives a configuration set copied from another one. Two sets that
 differ only in how their device is reached -- one a datagram socket, one a
 stream -- therefore have simulator files that each parse perfectly well
 against the other's devices, and the run that follows looks like a
@@ -229,7 +230,7 @@ and the statement is compared rather than used.
 Requirement
     A simulated device states the type of device it simulates, by the type
     it is written under, and a network device the transport as well.
-    Neither is taken from this file: the device configuration decides both,
+    Neither is taken from this file: the tcspecial configuration decides both,
     and a device that stated neither could not be checked against anything.
 
 Requirement
@@ -244,7 +245,7 @@ Requirement
     stated for it would govern nothing.
 
 Requirement
-    The type and the transport are written in the same words the device
+    The type and the transport are written in the same words the tcspecial
     configuration uses, and the error that refuses a word that is neither
     lists the words that would have worked. The spellings are one table read
     from both files, so the two cannot come to disagree about what a type is
@@ -252,7 +253,7 @@ Requirement
 
 Requirement
     Where the device is is not stated here. The simulator takes it from the
-    device configuration, which decides it, so this file stating it again
+    tcspecial configuration, which decides it, so this file stating it again
     would be a second place to keep in step and nothing gained:
     ``device_interface`` written here -- or ``address`` and ``port``, which
     that file spelled it before -- is refused with the file it belongs in, and
@@ -275,10 +276,10 @@ Requirement
 
 Requirement
     Only a datagram device has an address of its own to bind. A stream
-    device is the end that waits, so it binds the address the device
+    device is the end that waits, so it binds the address the tcspecial
     configuration gives it, and a second address stated here would be two
-    answers to where it is; a device, a line, a bus or a peripheral has no
-    address at all.
+    answers to where it is; a device file, a line, a bus or a peripheral has
+    no address at all.
 
 Requirement
     A Unix datagram device answers from a path, so its ``own_address``
@@ -434,15 +435,15 @@ Requirement
     model does not have is refused, naming what it has.
 
 Requirement
-    A simulated device reporting a value sends it in the encoding of the
+    A simulated sensor reporting a value sends it in the encoding of the
     conversion its readings go to. One reporting a decision sends the text ``1``
     or ``0``, again every packet interval and at once when it changes: it waits
     on the world for the change, and the world advances itself to each event it
     foresees at that event's moment on the wall clock, so the vehicle hears of a
-    touchdown when it happens and not at the simulated device's next turn.
+    touchdown when it happens and not at the simulated sensor's next turn.
 
 Requirement
-    A simulated device joined to records -- a lander's ``sky``, its stars,
+    A simulated sensor joined to records -- a lander's ``sky``, its stars,
     made where its pane's are, in ``physical::sky``, so that a ground station
     drawing what it is sent shows the pane's sky -- sends a few whole records
     a packet, round and round, every packet interval: none is split between
@@ -450,18 +451,18 @@ Requirement
     quenches them holds their generation, it sends nothing.
 
 Requirement
-    A simulated device driving a decision takes ``1`` or ``0``, as a thermostat
-    sends it. One driving a value takes four bytes of its unit's steps, as every
-    value on a link is, and what reaches it must be values in that unit: a node
-    sending another is refused, naming both units, since an engine reading
-    newtons as a ratio would be at full throttle. The settings that joined a
-    device to a thermal mass, ``reads``, ``heats``, ``output``, ``input`` and
-    ``rate``, are refused, told what says it now.
+    A simulated actuator driving a decision takes ``1`` or ``0``, as a
+    thermostat sends it. One driving a value takes four bytes of its unit's
+    steps, as every value on a link is, and what reaches it must be values in
+    that unit: a node sending another is refused, naming both units, since an
+    engine reading newtons as a ratio would be at full throttle. The settings
+    that joined a device to a thermal mass, ``reads``, ``heats``, ``output``,
+    ``input`` and ``rate``, are refused, told what says it now.
 
 Requirement
-    An input is driven by one simulated device, and not by a simulated device
-    and a connection. Two would each switch it over the other, and which was in
-    force would depend on which the vehicle drove last.
+    An input is driven by one simulated actuator, and not by a simulated
+    actuator and a connection. Two would each switch it over the other, and
+    which was in force would depend on which the vehicle drove last.
 
 Requirement
     A component nothing is joined to -- no connection and no simulated device
@@ -683,8 +684,8 @@ Requirement
     A ``joystick_3_4``, the three-armed joystick, takes ``set_x`` and
     ``set_y``, which nothing in the model
     drives: tcs-sim's window drives them as its joystick is moved, as a
-    simulated device drives an input. It gives them out as ``x`` and
-    ``y``, each held within minus one and one, for simulated devices
+    simulated actuator drives an input. It gives them out as ``x`` and
+    ``y``, each held within minus one and one, for simulated sensors
     joined to them to report.
 
 Requirement
@@ -770,22 +771,22 @@ Requirement
 **What a heater's simulated device is**
 
 Requirement
-    A simulated device that drives sends nothing. Being driven is the whole of
+    A simulated actuator sends nothing. Being driven is the whole of
     what it is for, so a packet of its own would be bytes nothing reads.
 
 Requirement
     Its packet interval is how often it looks for what the vehicle decided.
-    It is the one thing pacing still means for a device that sends nothing,
+    It is the one thing pacing still means for an actuator that sends nothing,
     and it is part of how promptly the loop responds: the vehicle cannot see
     a band crossed until its next sample, and the heaters cannot hear about
     it until they next look, so the overshoot is their heat over the sum of
     the two.
 
 Requirement
-    It acts on the last thing the vehicle said and not on the next thing in the
-    queue. A decision is not a reading -- it says what the device should be now
-    -- so a vehicle deciding faster than the simulated device looks must not
-    leave it acting on a decision that is older every pass.
+    It acts on the last thing the vehicle said and not on the next thing in
+    the queue. A decision is not a reading -- it says what the actuator should
+    be now -- so a vehicle deciding faster than the simulated device looks
+    must not leave it acting on a decision that is older every pass.
 
 Requirement
     It must be a kind of device the simulator can be driven through: a
@@ -964,7 +965,7 @@ Requirement
 Requirement
     A name is defined once in a file. Two groups or two simulated devices
     sharing a name is an error rather than one silently shadowing the other,
-    and as in the device configuration the rule reaches no further than the
+    and as in the tcspecial configuration the rule reaches no further than the
     file: a simulator file names the devices of the set it belongs to, and
     two sets may name their devices alike. Two configurations sharing one
     simulator file are one set, and name theirs apart.
@@ -980,7 +981,7 @@ Requirement
 
 Requirement
     A group is named by a simulated device. A group no device names is an
-    error rather than a group with no effect, for the same reason a device
+    error rather than a group with no effect, for the same reason a tcspecial
     configuration's unnamed group is: it is also what a misspelled group name
     looks like. As there, the error is reported from the device's end.
 
@@ -1055,12 +1056,12 @@ no dummy device is needed. Shortened:
 
 The tcs-sim program
 ===================
-Tcs-sim is a GUI simulating the devices. It reads two files. The device
-definition comes from the configuration, named by the ``SIM_DEVICE_CONFIG_PATH``
-environment variable when that is set, and says which devices exist, how each
-is reached, and how big its packets are. What simulating them takes comes from
-the simulator file beside it, named by ``DEVICE_SIM_YAML``; see `Simulator Configuration
-Files`_.
+Tcs-sim is a GUI simulating the devices. It reads two files. The
+first is the configuration, named by the ``SIM_DEVICE_CONFIG_PATH``
+environment variable when that is set, which says which devices exist, how
+each is reached, and how big its packets are. What simulating them takes
+comes from the simulator file beside it, named by ``DEVICE_SIM_YAML``; see
+`Simulator Configuration Files`_.
 
 Several configurations can be simulated together, in one world: two
 tcspecials on one vehicle, each with its own configuration, whose devices
@@ -1116,7 +1117,7 @@ Requirement
 Which Types Can Be Simulated
 ----------------------------
 A simulated device has to be whatever is at the far end of its handler's
-device endpoint, and the types of endpoint are not equally easy to be. The
+endpoint, and the types of endpoint are not equally easy to be. The
 ``can``, ``iio``, ``rpmsg`` and GPIO types are covered where each of them
 is: a CAN bus of peers, a sensor's buffer, a channel to another core and a set
 of discrete lines.
@@ -1139,12 +1140,12 @@ Device Is Reached <tcspecial-design.html#how-a-simulated-device-is-reached>`__
 says. When it does:
 
 Requirement
-    Tcs-sim makes each simulated device's device the way its ``reach``
+    Tcs-sim makes each simulated device's endpoint the way its ``reach``
     says, from the settings under that way: it binds the ``sim_address``
     under ``simulated``, makes its pseudo-terminal and the link to it at the
     ``path`` under ``pty``, or opens the dummy device at the ``path`` under
     ``dummy``. It checks the settings of the ways not chosen but makes
-    nothing for them, so a run never has two devices for one device.
+    nothing for them, so a run never has two endpoints for one device.
 
 Not implemented: an ``input`` device, `Input Devices: a Joystick
 <tcspecial-design.html#input-devices-a-joystick>`__, and its dummy device.
@@ -1180,7 +1181,7 @@ Requirement
 
 Two lander tcspecials read one joystick: ``lander-a`` its ``ABS_X`` and
 ``lander-b`` its ``ABS_Y``. An event device may be opened by any number of
-readers, so both devices' ``dummy`` paths name one device, ``tcs-sim
+readers, so both devices' ``dummy`` paths name one event device, ``tcs-sim
 joystick_3_4``, which tcs-sim makes once for the two.
 
 Requirement
@@ -1212,9 +1213,10 @@ Requirement
     device is from the first datagram, as it does over UDP.
 
 Requirement
-    A simulated device of a device endpoint produces data and counts it.
-    Tcspecial opens and reads the device itself, so there is nothing for the
-    simulator to write to and the pacing is the whole of the behaviour.
+    A simulated device of a device-file endpoint produces data and counts
+    it. Tcspecial opens and reads the device file itself, so there is
+    nothing for the simulator to write to and the pacing is the whole of the
+    behaviour.
 
 Requirement
     A simulated device of a serial endpoint is a pseudo-terminal. Its slave
@@ -1314,7 +1316,7 @@ shares and a SPI peripheral is a pty with no clock behind it. Each type's own
 file says which it is.
 
 Requirement
-    A handler opens a device device with ``O_NOCTTY``. A device that is a
+    A handler opens a device's file with ``O_NOCTTY``. A device that is a
     terminal -- a real serial port, or a pty simulating one -- otherwise
     becomes the controlling terminal of the process that opened it, and then a
     read from a background process group stops the handler with ``SIGTTIN``
@@ -1504,10 +1506,11 @@ Requirement
 Requirement
     Each panel has a button that shows every parameter read from the two
     configuration files for that device, in both programs. What a panel has
-    room for is a name, a size and what has moved; a device set says a good
-    deal more than that -- a trigger, a line rate, a slave address, a clock
-    mode, a fault -- and until this there was nowhere to see it but the files
-    themselves, which is no use for telling what the program actually read.
+    room for is a name, a size and what has moved; a configuration set says a
+    good deal more than that -- a trigger, a line rate, a slave address, a
+    clock mode, a fault -- and until this there was nowhere to see it but the
+    files themselves, which is no use for telling what the program actually
+    read.
 
 Requirement
     That button is labelled ``Configuration`` in both programs and sits to the
@@ -1548,9 +1551,9 @@ Requirement
 
 Requirement
     Both programs describe a device with one function. They show the same
-    device set from opposite ends of a link, so two descriptions would be two
-    things to keep in step and a difference between them would read as a
-    difference in the configuration.
+    configuration set from opposite ends of a link, so two descriptions would
+    be two things to keep in step and a difference between them would read as
+    a difference in the configuration.
 
 Requirement
     Tcs-moc reads the simulator configuration to show it, and does not require
@@ -1624,7 +1627,7 @@ Requirement
     The dummy device is a card of ``snd-aloop``, which ``bin/mkaloop``
     loads. Its two devices are joined: what is played on one is captured
     from the other, at the same subdevice. tcspecial opens one device and
-    tcs-sim the other, so tcs-sim plays what a capturing device hears and
+    tcs-sim the other, so tcs-sim plays what a capturing node hears and
     captures what a playing one sends. The card is judged a dummy device
     where its driver is ``snd_aloop``.
 

@@ -110,8 +110,8 @@ endef
 # $(1) is the example's directory, whose configuration is named for it. tcs-moc
 # starts tcspecial on the same file, and tcs-sim where the simulator file
 # beside it -- $(1)-sim.yaml, found by name -- simulates anything; its panels
-# show what each source sends to the ground. A device on a device -- the
-# thermostat's I2C, SPI and GPIO -- needs that device. `make mkstubs` in the
+# show what each source sends to the ground. A device on a bus -- the
+# thermostat's I2C, SPI and GPIO -- needs that bus. `make mkstubs` in the
 # top-level directory makes dummy devices for I2C, GPIO, IIO and CAN where
 # there is no hardware; the kernel has no dummy for SPI, so the thermostat's SPI
 # sensor needs a real /dev/spidev0.0.

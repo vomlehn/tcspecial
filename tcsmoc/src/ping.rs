@@ -218,7 +218,7 @@ impl Uplink {
     /// RESTART until it is.
     ///
     /// What goes up to a gateway node leaves it by its `moc-out` links
-    /// for a device, so it drives that device as a command does: a heater
+    /// for an actuator, so it drives that actuator as a command does: a heater
     /// switched, a line set. A datum that means one thing under the
     /// station's configuration may mean another under the vehicle's, so it
     /// waits on the match a command waits on. A station that keeps no match

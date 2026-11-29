@@ -842,14 +842,14 @@ agreeing with the count.</p>
 <div class="section" id="the-working-panes">
 <h2><a class="toc-backref" href="#toc-entry-15">The working panes</a></h2>
 <p>The canvas is divided in three, and each part says in its top left corner what
-it is for. Left to right: the <em>device working pane</em>, labelled <tt class="docutils literal">Devices</tt>,
-which holds everything the vehicle carries: a device on a bus, a line it
-drives, a link to something aboard; the <em>vehicle working pane</em>, labelled
-<tt class="docutils literal">Vehicle</tt>, which holds the vehicle's own graph -- the computations, the log,
-a page of its own; and the <em>gateway working pane</em>, labelled <tt class="docutils literal">Gateway</tt>, which
-holds the ground link. It is the order the examples' diagrams in the manual are
-drawn in, so a diagram there and the same configuration in the editor read
-alike.</p>
+it is for. Left to right: the <em>device working pane</em>, labelled
+<tt class="docutils literal">Sensors/actuators</tt>, which holds everything the vehicle carries: a device on
+a bus, a line it drives, a link to something aboard; the <em>vehicle working
+pane</em>, labelled <tt class="docutils literal">Vehicle</tt>, which holds the vehicle's own graph -- the
+computations, the log, a page of its own; and the <em>gateway working pane</em>,
+labelled <tt class="docutils literal">Gateway</tt>, which holds the ground link. It is the order the
+examples' diagrams in the manual are drawn in, so a diagram there and the same
+configuration in the editor read alike.</p>
 <p>The labels are light grey and italic, which is this window's way of saying &quot;not
 part of the drawing&quot;: one in the colour and the face of a node would read as
 something placed. They are drawn under the nodes, so a node may cover one. A
@@ -1449,8 +1449,8 @@ that and is not light enough: the device pane is the darkest of the three at
 84 of lightness, and its shade on its own lightest body is 3.4 to one, under
 the floor for text somebody has to read. White clears 4.5 to one against every
 body, and a test says so.</p>
-<p>Each link line is a <strong>darker shade of the pane its data comes from</strong>. The
-device's own readings start in the device pane and generally end at the
+<p>Each link line is a <strong>darker shade of the pane its data comes from</strong>. A
+sensor's readings start in the device pane and generally end at the
 ground, so that line is a teal taken from the teal pane they leave; what the
 ground sends starts in the gateway pane and ends at a device, so that line is
 a darker blue. A reader can then see where a line's data started without
@@ -2041,7 +2041,7 @@ and arranging puts it where anybody could have dragged it.</p>
 <div class="section" id="concerns">
 <h2><a class="toc-backref" href="#toc-entry-36">Concerns</a></h2>
 <p>Things that might be wrong are counted on a button rather than refused.</p>
-<p>A <strong>concern</strong> is a shape that might be a mistake and might be meant: a device
+<p>A <strong>concern</strong> is a shape that might be a mistake and might be meant: a sensor
 whose readings reach nothing, a vehicle node a stream arrives at and nothing
 leaves, one something leaves and nothing arrives at. None of those stops a
 configuration being read, and every one of them is the ordinary state of a
@@ -2056,7 +2056,7 @@ they are two questions: &quot;is there anything I have not looked at&quot;, and 
 I decide to leave&quot; -- a decision nobody can find again is a decision nobody can
 change.</p>
 <p>Which rules apply to a node depends on which pane it is in, because that is
-what the data flow is: a device is where the device's own data begins and a
+what the data flow is: a device is where its own data begins and a
 gateway link is where it ends, and the other stream runs the other way. A
 device's <tt class="docutils literal"><span class="pre">world-out</span></tt> with nothing on it is a concern -- those readings
 reach nobody -- where a computation's is not, a computation being free to send
@@ -2410,11 +2410,11 @@ not written, and a file the editor begins names each device and nothing more.</p
 </div>
 <div class="section" id="the-simulator-s-file">
 <h2><a class="toc-backref" href="#toc-entry-45">The simulator's file</a></h2>
-<p>The simulator's own configuration is edited from the menu too, where the editor
-was given one: tcs-cfge takes a second file name, and <strong>Edit simulated device
-groups</strong>, in the File menu, opens the groups of settings it declares. The entry
-is greyed when there is no second file rather than hidden -- a menu whose
-entries come and go is a menu nobody learns.</p>
+<p>The simulator's own configuration is edited from the menu too, where the
+editor was given one: tcs-cfge takes a second file name, and <strong>Edit simulated
+sensor/actuator groups</strong>, in the File menu, opens the groups of settings it
+declares. The entry is greyed when there is no second file rather than
+hidden -- a menu whose entries come and go is a menu nobody learns.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd><p class="first">The simulator configuration is written with every key that holds a value

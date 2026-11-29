@@ -533,7 +533,7 @@ It is asked once a second, by its own <tt class="docutils literal">trigger_inter
               # the lander, on a serial line. Asked for its temperature with T?,
               # it answers two bytes, signed, most significant first, in
               # sixteenths of a degree Celsius. It is asked once a second, by
-              # its own trigger_interval. It is device 0, the first name sorted,
+              # its own trigger_interval. It is node 0, the first name sorted,
               # so the ground hears it on 127.0.0.35:6100.
               - device: regolith_thermometer
                 byte_length: &quot;8&quot;
@@ -813,7 +813,7 @@ conversion, and a <tt class="docutils literal">vote</tt> that takes the three an
       # The probe is warmed above the regolith around it, and how fast the
       # warmth leaves it says how well the regolith conducts heat, which is
       # what the experiment is for. What it decides leaves by its moc-out for
-      # the heater's moc-in: a decision for a device to act on, travelling
+      # the heater's moc-in: a decision for an actuator to act on, travelling
       # towards it as a command from the ground would.
       - compute: probe_thermostat
         function: &quot;thermostat&quot;

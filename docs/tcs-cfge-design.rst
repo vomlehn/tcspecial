@@ -455,14 +455,14 @@ The working panes
 -----------------
 
 The canvas is divided in three, and each part says in its top left corner what
-it is for. Left to right: the *device working pane*, labelled ``Devices``,
-which holds everything the vehicle carries: a device on a bus, a line it
-drives, a link to something aboard; the *vehicle working pane*, labelled
-``Vehicle``, which holds the vehicle's own graph -- the computations, the log,
-a page of its own; and the *gateway working pane*, labelled ``Gateway``, which
-holds the ground link. It is the order the examples' diagrams in the manual are
-drawn in, so a diagram there and the same configuration in the editor read
-alike.
+it is for. Left to right: the *device working pane*, labelled
+``Sensors/actuators``, which holds everything the vehicle carries: a device on
+a bus, a line it drives, a link to something aboard; the *vehicle working
+pane*, labelled ``Vehicle``, which holds the vehicle's own graph -- the
+computations, the log, a page of its own; and the *gateway working pane*,
+labelled ``Gateway``, which holds the ground link. It is the order the
+examples' diagrams in the manual are drawn in, so a diagram there and the same
+configuration in the editor read alike.
 
 The labels are light grey and italic, which is this window's way of saying "not
 part of the drawing": one in the colour and the face of a node would read as
@@ -1126,8 +1126,8 @@ that and is not light enough: the device pane is the darkest of the three at
 the floor for text somebody has to read. White clears 4.5 to one against every
 body, and a test says so.
 
-Each link line is a **darker shade of the pane its data comes from**. The
-device's own readings start in the device pane and generally end at the
+Each link line is a **darker shade of the pane its data comes from**. A
+sensor's readings start in the device pane and generally end at the
 ground, so that line is a teal taken from the teal pane they leave; what the
 ground sends starts in the gateway pane and ends at a device, so that line is
 a darker blue. A reader can then see where a line's data started without
@@ -1776,7 +1776,7 @@ Concerns
 
 Things that might be wrong are counted on a button rather than refused.
 
-A **concern** is a shape that might be a mistake and might be meant: a device
+A **concern** is a shape that might be a mistake and might be meant: a sensor
 whose readings reach nothing, a vehicle node a stream arrives at and nothing
 leaves, one something leaves and nothing arrives at. None of those stops a
 configuration being read, and every one of them is the ordinary state of a
@@ -1793,7 +1793,7 @@ I decide to leave" -- a decision nobody can find again is a decision nobody can
 change.
 
 Which rules apply to a node depends on which pane it is in, because that is
-what the data flow is: a device is where the device's own data begins and a
+what the data flow is: a device is where its own data begins and a
 gateway link is where it ends, and the other stream runs the other way. A
 device's ``world-out`` with nothing on it is a concern -- those readings
 reach nobody -- where a computation's is not, a computation being free to send
@@ -2180,11 +2180,11 @@ not written, and a file the editor begins names each device and nothing more.
 The simulator's file
 --------------------
 
-The simulator's own configuration is edited from the menu too, where the editor
-was given one: tcs-cfge takes a second file name, and **Edit simulated device
-groups**, in the File menu, opens the groups of settings it declares. The entry
-is greyed when there is no second file rather than hidden -- a menu whose
-entries come and go is a menu nobody learns.
+The simulator's own configuration is edited from the menu too, where the
+editor was given one: tcs-cfge takes a second file name, and **Edit simulated
+sensor/actuator groups**, in the File menu, opens the groups of settings it
+declares. The entry is greyed when there is no second file rather than
+hidden -- a menu whose entries come and go is a menu nobody learns.
 
 Requirement
     The simulator configuration is written with every key that holds a value

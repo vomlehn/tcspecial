@@ -816,7 +816,7 @@ fn every_example() -> Vec<(PathBuf, String)> {
 /// No two examples bind one socket, so that any two may run at once: each
 /// has its own pair of loopback hosts, the MOC on the odd one and the
 /// vehicle on the even one after it, and binds nothing at `0.0.0.0`, which
-/// would hold its port on every host. A port reached as a base plus a device
+/// would hold its port on every host. A port reached as a base plus a node
 /// id counts, as `--summary` lists it. Examples that are one vehicle -- the
 /// stages of Building a Vehicle, the two landers, the two thermostats --
 /// share theirs, and run one at a time.

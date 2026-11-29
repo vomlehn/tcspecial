@@ -337,7 +337,7 @@ pub fn unbounded_senders(graph: &Graph) -> Vec<String> {
                 || node.attributes.contains_key("carries");
             let producer = is_hardware(node)
                 || crate::node::app::Kind::of(&node.node_type).is_some();
-            // A device that is only driven -- a heater, a valve -- sends
+            // An actuator that is only driven -- a heater, a valve -- sends
             // nothing, and nothing need be sized by it.
             producer
                 && sends(graph, node)

@@ -2,7 +2,7 @@
 TCSpecial: flight software that relays commands and telemetry between an operation center and devices
 
 This is TCSpecial. Its TCSpecial Flight Executive is flight software for
-devices that relay data between a set of devices and a remote operations
+computers that relay data between a set of devices and a remote operations
 center (OC). It was designed for spacecraft several light seconds away, such
 as at the Moon, which shaped it to work over unreliable communication links.
 However, it works over any distance, and can be extended to use reliable
@@ -360,7 +360,7 @@ Key TCSpecial features are:
 
 * Test Software
 
-  * The TCSpecial test interface (tcstest) provides simulated device devices and
+  * The TCSpecial test interface (tcstest) provides simulated devices and
     uses tcsmoc to verify the behavior of TCSpecial.
 
 

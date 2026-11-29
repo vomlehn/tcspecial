@@ -63,13 +63,13 @@ static void copy(char *to, size_t size, const char *from)
 }
 
 /** Writes a type, and the maker and part a device is under, into a fixed
- * buffer: "i2c ti/ina226", or "compute" for a type that is not a device.
+ * buffer: "i2c ti/ina226", or "compute" for a type that is not hardware.
  * Cut short where it is too long.
  *
  * @param to     The buffer.
  * @param size   Its size.
  * @param type   The type.
- * @param maker  The maker, or NULL for a type that is not a device.
+ * @param maker  The maker, or NULL for a type that is not hardware.
  * @param part   The part number, or NULL likewise. */
 static void typed(char *to, size_t size, const char *type,
                   const char *maker, const char *part)
@@ -115,7 +115,7 @@ static void drop(void *context, void *made)
  * @param c          The context.
  * @param section    Its section.
  * @param node_type  Its type.
- * @param maker      Its maker, or NULL for a type that is not a device.
+ * @param maker      Its maker, or NULL for a type that is not hardware.
  * @param part       Its part number, or NULL likewise.
  * @param name       Its name.
  * @param line       Its line, or 0.

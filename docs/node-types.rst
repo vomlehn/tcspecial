@@ -140,9 +140,9 @@ Any type
     pass it on or keep it without looking at it.
 
 The default
-    A device with no branch of its own is a device, and gets the device
-    rule: ``world-out-type``, ``moc-in-type`` and ``format``. A new device
-    needs nothing in ``carries``.
+    A device with no branch of its own gets the device rule:
+    ``world-out-type``, ``moc-in-type`` and ``format``. A new device needs
+    nothing in ``carries``.
 
 A vehicle type with no branch of its own also falls through to the device
 rule, which is almost never right and is not refused, so a new vehicle type

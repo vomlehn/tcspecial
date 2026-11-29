@@ -1283,7 +1283,7 @@ pub enum NodeType {
     AppDeviceVeh,
     AppGatewayVeh,
     AppAllVeh,
-    /// And a device that is a program rather than a device: one that is asked
+    /// And a device that is a program rather than hardware: one that is asked
     /// for a reading and answers, and one that is never asked and reports of
     /// its own accord. The same file interfaces, on the other side of the
     /// graph, so these two are placed on the device pane.
@@ -1868,7 +1868,7 @@ impl NodeType {
 
     /// Whether this type is a device.
     ///
-    /// A device is something the vehicle carries and reads: a device on a
+    /// A device is something the vehicle carries and reads: a chip on a
     /// bus, a line it drives, a link to something aboard. The rest of the
     /// graph is not -- a computation, a log, the ground station, a page of its
     /// own are all parts of the telemetry and control system itself rather
@@ -1903,7 +1903,7 @@ impl NodeType {
             | NodeType::GpioIn
             | NodeType::GpioOut
             | NodeType::GpioInout
-            // A device need not be a device. These two are programs, and
+            // A device need not be hardware. These two are programs, and
             // what makes them devices is that they are what the vehicle
             // carries this flight: they are written in the `devices` section
             // and read the way a sensor is read.

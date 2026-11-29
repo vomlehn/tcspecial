@@ -3,7 +3,7 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../tcsprotocol/schema/tcspecial.xsd">
     <!-- Stage 4 of "Building a Vehicle" (docs/building-a-vehicle.rst):
-         commands down to a device. The probe has a heater, on a GPIO
+         commands down to an actuator. The probe has a heater, on a GPIO
          line, which a thermostat switches from the probe's temperature,
          and the ground may set the temperature the thermostat holds. -->
 
@@ -89,7 +89,7 @@
                  regolith around it, and how fast the warmth leaves it says
                  how well the regolith conducts heat, which is what the
                  experiment is for. What it decides leaves by its moc-out
-                 for the heater's moc-in: a decision for a device to act
+                 for the heater's moc-in: a decision for an actuator to act
                  on, travelling towards it as a command from the ground
                  would. -->
             <compute name="probe_thermostat">

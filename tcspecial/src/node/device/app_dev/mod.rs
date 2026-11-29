@@ -18,8 +18,8 @@
 //! in the program.
 //!
 //! A device, then, and not a program of the vehicle's own: it stands where an
-//! I2C sensor stands and is read the same way. What it is not is a device,
-//! which is the whole of what this type adds -- a device whose readings come
+//! I2C sensor stands and is read the same way. What it is not is hardware,
+//! which is the whole of what this type adds -- a sensor whose readings come
 //! from something the mission wrote rather than something on a bus.
 //!
 //! # Where it sits

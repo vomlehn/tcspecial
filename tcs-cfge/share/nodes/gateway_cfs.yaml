@@ -21,7 +21,7 @@ attributes:
     required: true
     about: >
       The first of the message IDs what arrives here is published under on
-      the bus: each node linked into this one is this ID plus its own device
+      the bus: each node linked into this one is this ID plus its own node
       id, inside the tcspecial section's msgid_range.
   - name: cmd_msgid
     required: false

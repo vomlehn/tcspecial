@@ -678,7 +678,7 @@ since the vehicle started, as the vehicle counts it. The pop-up is as
 wide and as tall as the list, and scrolls only where the window is too
 small for it; a click outside closes it.</p>
 <div class="figure">
-<img alt="The consensus_temp parameters pop-up over its panel: its device id and where the ground receives it, then &quot;what it has moved since the vehicle started&quot; with taken, reads failed, given 2400 bytes in 600 deliveries, refused, dropped, asked, strangers and last moved, each line whole, and under it &quot;No command binding names this node, so nothing on it may be set from the ground.&quot;" src="shots/tcs-moc-configuration.png" />
+<img alt="The consensus_temp parameters pop-up over its panel: its node id and where the ground receives it, then &quot;what it has moved since the vehicle started&quot; with taken, reads failed, given 2400 bytes in 600 deliveries, refused, dropped, asked, strangers and last moved, each line whole, and under it &quot;No command binding names this node, so nothing on it may be set from the ground.&quot;" src="shots/tcs-moc-configuration.png" />
 <p class="caption">What <tt class="docutils literal">Configuration</tt> shows after a <tt class="docutils literal">Query</tt>.</p>
 </div>
 <p>A consolidator's <tt class="docutils literal">Query</tt> asks <tt class="docutils literal">QUERY_CONSOLIDATOR</tt> too, and its
@@ -970,7 +970,7 @@ pop-up a refused command brings comes up in the main window.</p>
 <div class="section" id="what-each-end-read">
 <h1><a class="toc-backref" href="#toc-entry-11">What each end read</a></h1>
 <p>When a link comes up, tcs-moc sends its software version and an MD5 of the
-device configuration it read, and tcspecial answers with its own. Each
+configuration it read, and tcspecial answers with its own. Each
 prints what it read on the terminal it was
 started from before it makes the socket, so they are there to read even
 when the link never comes up -- the MOC's first, then tcspecial's, then what
@@ -981,7 +981,7 @@ tcspecial v0.1.0 md5 36999e46a4bf436854442d8f97a2248d
 CONNECT answer: tcspecial v0.1.0 md5 36999e46a4bf436854442d8f97a2248d</span>
 </pre>
 <p>The first two lines are written the same way by the two programs, each naming
-itself, so two ends reading one device set print the same version and
+itself, so two ends reading one configuration set print the same version and
 digest -- which is what makes a difference in any
 part of it worth reading. The third says what came back over
 the link.</p>
@@ -990,7 +990,7 @@ the link.</p>
 tcspecial agrees: v0.1.0 md5 36999e46a4bf436854442d8f97a2248d
 </pre>
 <p>The verdict is reached on the software version and the digest. They are the
-same device
+same configuration
 set if the digests match: the digest is of what a file says rather than of its
 bytes, so the YAML and the XML of one set digest alike, and so do two files
 differing only in comments, spacing or order -- of their sections, types,
@@ -1243,10 +1243,10 @@ panel's buttons start, stop and set.</p>
 or from when a restart is initiated, until it takes a <tt class="docutils literal">Connect</tt> carrying
 its configuration's checksum, and every
 <tt class="docutils literal">beacon.default_interval</tt> after that (see Initiate restart, above), from the
-address the device set's <tt class="docutils literal">tcspecial</tt> section names to the address beside it,
-or <tt class="docutils literal">tcspecial.ytcs</tt>'s pair for a set with no section. Tcs-moc binds that same
-receiving address, having read the same files. Tcs-moc displays the
-following beacon colors:</p>
+address the configuration set's <tt class="docutils literal">tcspecial</tt> section names to the address
+beside it, or <tt class="docutils literal">tcspecial.ytcs</tt>'s pair for a set with no section. Tcs-moc
+binds that same receiving address, having read the same files. Tcs-moc
+displays the following beacon colors:</p>
 <dl class="docutils">
 <dt>steady grey</dt>
 <dd>No beacon message has been received yet. The indicator is grey only then:
@@ -1348,7 +1348,7 @@ beacon arrives, and when a beacon outage ends. The panels then say what it
 answers: <tt class="docutils literal">Active</tt> for one that is running, <tt class="docutils literal">Stopped</tt> for one that is
 not, and <tt class="docutils literal">Unknown</tt> for a handler this tcspecial has not got -- which is
 what an operator sees when the MOC has attached to a tcspecial left running
-for another device set. A device whose last press was <tt class="docutils literal">Disable</tt> is left
+for another configuration set. A device whose last press was <tt class="docutils literal">Disable</tt> is left
 out: the operator said to stop that one, so there is nothing to ask. It is
 not a poll -- nothing is asked while contact simply holds -- and the asking
 is done off the window's thread, so the window keeps repainting while the

@@ -241,8 +241,8 @@ pub(crate) fn endpoint_of(
             // shape it cannot produce. A CAN device is on an interface and
             // not a path at all, for the same reason.
             GroupKind::I2c(_) => Err(format!(
-                "\"{what}\" names a device alone, but a device on an I2C bus \
-                 needs the bus and the address on it"
+                "\"{what}\" names a device file alone, but a device on an I2C \
+                 bus needs the bus and the address on it"
             )),
             GroupKind::Iio(_) => {
                 Ok(EndpointConfig::Iio(IioConfig { path: path.clone() }))
@@ -343,7 +343,7 @@ impl GroupKind {
 /// but one a file must state by giving `read_timeout: none`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StreamParams {
-    /// Longest device one read may deliver, in bytes. Always present.
+    /// Longest payload one read may deliver, in bytes. Always present.
     pub max_length: u32,
     /// How long a read waits, or `None` for a read that does not time out.
     pub timeout: Option<Duration>,
@@ -1042,9 +1042,9 @@ fn type_specific_fields(g: &LinkTerms) -> [(&'static str, bool); 32] {
 /// For the two kinds that are not on a link -- a network address and a plain
 /// device file -- which have no rules of their own to refuse what belongs to
 /// another kind. Every other kind refuses them with
-/// [`reject_foreign_fields`], and these two were left ignoring them: a device
-/// device could state a data rate, or a sensor's channels, and be read as a
-/// device device that said nothing of the sort.
+/// [`reject_foreign_fields`], and these two were left ignoring them: a
+/// device-file node could state a data rate, or a sensor's channels, and be
+/// read as one that said nothing of the sort.
 ///
 /// # Arguments
 ///

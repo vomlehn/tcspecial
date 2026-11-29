@@ -1364,7 +1364,7 @@ pub fn open(
         // A node whose work is a program, started here and talked to over the
         // file interfaces `tcsapp` describes. Three of the five kinds are the
         // vehicle's own and two are devices -- a device that is a program
-        // rather than a device -- and one port holds any of them.
+        // rather than hardware -- and one port holds any of them.
         other if tcsprotocol::node::app::Kind::of(other).is_some() => {
             Ok(Box::new(AppPort::open(node)?))
         }

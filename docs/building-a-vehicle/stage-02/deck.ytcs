@@ -73,7 +73,7 @@ devices:
               # the lander, on a serial line. Asked for its temperature with T?,
               # it answers two bytes, signed, most significant first, in
               # sixteenths of a degree Celsius. It is asked once a second, by
-              # its own trigger_interval. It is device 0, the first name sorted,
+              # its own trigger_interval. It is node 0, the first name sorted,
               # so the ground hears it on 127.0.0.35:6100.
               - device: regolith_thermometer
                 byte_length: "8"

@@ -398,7 +398,7 @@ ul.auto-toc {
 <li><a class="reference internal" href="#how-a-device-s-data-is-read" id="toc-entry-21">How a Device's Data Is Read</a></li>
 <li><a class="reference internal" href="#lengths-of-time" id="toc-entry-22">Lengths of Time</a></li>
 <li><a class="reference internal" href="#a-network-device" id="toc-entry-23">A Network Device</a></li>
-<li><a class="reference internal" href="#a-device-file-device" id="toc-entry-24">A Device File Device</a></li>
+<li><a class="reference internal" href="#a-device-file" id="toc-entry-24">A Device File</a></li>
 <li><a class="reference internal" href="#a-can-device" id="toc-entry-25">A CAN Device</a></li>
 <li><a class="reference internal" href="#a-gpio-device" id="toc-entry-26">A GPIO Device</a></li>
 <li><a class="reference internal" href="#an-hdlc-device" id="toc-entry-27">An HDLC Device</a></li>
@@ -706,7 +706,7 @@ on TCSpecial. Each has its repository, manual and packages, and its own
 <tt class="docutils literal">make <span class="pre">install-tools</span></tt> to set up what building it needs, so either can be
 taken up without this one.</p>
 <p><strong>C/C++, Rust and Python are all supported.</strong> A program that runs aboard -- the
-program of an app node, or a device that is a program rather than a device --
+program of an app node, or a device that is a program rather than hardware --
 is talked to through file descriptors it inherits, which a program in any of the
 three already knows how to read and write, so it may be written in C, C++, Rust
 or Python. On the ground, a station is built on <tt class="docutils literal">tcsmoc</tt> in Rust, on
@@ -770,7 +770,7 @@ that were used loosely.</p>
 gateway, or a compute element. The generic term.</dd>
 <dt>device</dt>
 <dd>A node that is real hardware, reached over one of the interfaces. These
-were called <em>devices</em>, which said what they were for rather than what they
+were called <em>payloads</em>, which said what they were for rather than what they
 are, and said nothing at all about a device being driven rather than read.</dd>
 <dt>device file</dt>
 <dd>A node reached as an entry in the filesystem -- <tt class="docutils literal">/dev/urandom</tt>, a named
@@ -839,8 +839,8 @@ entry says it is connected both ways.</dd>
 <dd><p class="first">Where a link is attached: a node's <strong>data source</strong> is where data leaves it
 and a <strong>data sink</strong> is where data arrives. A terminal has a name, and the
 name says whose data it is and whether it arrives or leaves, not what is
-at the other end of it: <tt class="docutils literal">device-</tt> is the device's own data on its way
-to the ground, <tt class="docutils literal">gateway-</tt> is what the ground sends on its way to a
+at the other end of it: <tt class="docutils literal">world-</tt> is the device's own data on its way
+to the ground, <tt class="docutils literal">moc-</tt> is what the ground sends on its way to a
 device, and <tt class="docutils literal"><span class="pre">-in</span></tt> arrives where <tt class="docutils literal"><span class="pre">-out</span></tt> leaves. So every <tt class="docutils literal"><span class="pre">-out</span></tt> is a
 data source and every <tt class="docutils literal"><span class="pre">-in</span></tt> a data sink. There are four of them, two per
 stream:</p>
@@ -1204,8 +1204,8 @@ type is the <tt class="docutils literal">type</tt> it is written under -- <tt cl
 <span class="pre">name=&quot;i2c&quot;&gt;</span></tt> in XML -- and the device is then held to that type's attributes
 and no others: a device file stating a <tt class="docutils literal">protocol</tt>, or a network device
 stating a <tt class="docutils literal">path</tt>, is refused.</p>
-<p>A device -- a device of any type but <tt class="docutils literal">network</tt>, <tt class="docutils literal"><span class="pre">device-file</span></tt> and the
-programs, <tt class="docutils literal">app_dev</tt> and <tt class="docutils literal">app_all_dev</tt> -- is a particular part, so its
+<p>A device of any type but <tt class="docutils literal">network</tt>, <tt class="docutils literal"><span class="pre">device-file</span></tt> and the programs,
+<tt class="docutils literal">app_dev</tt> and <tt class="docutils literal">app_all_dev</tt>, is a particular part, so its
 node is written under its maker and then its part number, between the type
 and the node:</p>
 <pre class="code yaml literal-block">
@@ -1396,7 +1396,7 @@ trigger that a YAML one states with the format's own escapes.</p>
 init           what to write to the device as the vehicle opens it, in
                the notation a trigger is written in. Optional
 </pre>
-<p>A device the vehicle drives is in whatever state its hardware came up in
+<p>An actuator is in whatever state its hardware came up in
 until the vehicle first decides something about it, which may be a while: a
 thermostat decides when its group has been read, and a heater circuit that
 came up on is warming the zone until then. <tt class="docutils literal">init</tt> is what it is set to
@@ -1908,8 +1908,8 @@ and refuses a simulator file that asks it to.</p>
       </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">10.0.0.7</span>
 </pre>
 </div>
-<div class="section" id="a-device-file-device">
-<h2><a class="toc-backref" href="#toc-entry-24">A Device File Device</a></h2>
+<div class="section" id="a-device-file">
+<h2><a class="toc-backref" href="#toc-entry-24">A Device File</a></h2>
 <p>Keyword <tt class="docutils literal">type <span class="pre">device-file</span></tt>. A file in the filesystem, opened and read as
 the data comes.</p>
 <pre class="code text literal-block">
@@ -1928,12 +1928,12 @@ tcs-sim window</a>); a file left by one killed
 outright holds a prefix of the text, and the next start replaces it. Where
 something else is already at <tt class="docutils literal">path</tt> -- a real device, or a file the simulator
 did not write -- the simulator leaves it alone and says so, rather than writing
-over it. A device-file device is a real device under every simulation mode,
+over it. A device-file node is a real device under every simulation mode,
 whether or not tcs-sim's file of text is what it opens: see <a class="reference internal" href="#simulated-dummy-or-real-devices-simulate">Simulated, Dummy or
 Real Devices: simulate</a>.</p>
-<p>Three other types are reached through a device file too and are not devices in
-this sense: a serial line, a bus and a SPI peripheral each have terms of their
-own, which is why each has a type of its own below.</p>
+<p>Three other types are reached through a device file too and are not
+device-file nodes in this sense: a serial line, a bus and a SPI peripheral
+each have terms of their own, which is why each has a type of its own below.</p>
 </div>
 <div class="section" id="a-can-device">
 <h2><a class="toc-backref" href="#toc-entry-25">A CAN Device</a></h2>
@@ -2266,7 +2266,7 @@ after it is set, and a parity the port did not take is an error rather than a
 handler quietly checking nothing. And a simulated line is a pseudo-terminal,
 which will not take a parity at all -- it rejects <tt class="docutils literal">even</tt> outright and drops
 the others silently -- so a device meant to be run against tcs-sim states
-<tt class="docutils literal">parity: none</tt>, which is what a device link commonly runs anyway.</p>
+<tt class="docutils literal">parity: none</tt>, which is what such a link commonly runs anyway.</p>
 <p><strong>RS-485: a two-wire bus</strong> -- experimental, not yet supported</p>
 <p>A start-stop line may be a half-duplex RS-485 bus rather than a point-to-point
 RS-232 or RS-422 line. One pair of wires carries several transmitters, so a
@@ -2599,7 +2599,7 @@ simulator configuration is joined to the devices by name, so it would drive
 two devices from one entry. The rule reaches no further than the file --
 two sets may name their devices and their groups alike, and the shipped
 examples do.</li>
-<li>An <strong>attribute of another type</strong> -- a device file device stating
+<li>An <strong>attribute of another type</strong> -- a device-file node stating
 <tt class="docutils literal">address</tt> or <tt class="docutils literal">protocol</tt>, or a network device stating <tt class="docutils literal">path</tt>. Each
 type is located by its own attributes, and the refusal says which:
 <tt class="docutils literal"><span class="pre">&quot;random-device&quot;</span> is a <span class="pre">device-file</span> node, so protocol does not locate it:
@@ -2611,7 +2611,7 @@ told to write <tt class="docutils literal">address: &quot;127.0.0.1:5000&quot;</
 rewrites a file so. A simulator file's <tt class="docutils literal">own_port</tt> is refused the same
 way, folded into <tt class="docutils literal">own_address</tt>.</li>
 <li>A <strong>term of a link on a type that is not on one</strong>: a <tt class="docutils literal">datarate</tt> or a
-<tt class="docutils literal">spi_mode</tt> or a set of <tt class="docutils literal">lines</tt> on a network or device file device. Each
+<tt class="docutils literal">spi_mode</tt> or a set of <tt class="docutils literal">lines</tt> on a network or device-file node. Each
 type
 that <em>is</em> on a link refuses what belongs to another type as its own terms are
 read, and those two types have no terms of their own to read -- so a term
@@ -3428,7 +3428,7 @@ that prints what it sends.</p>
 </div>
 <p>Its configuration, printed by tcs-cfge:
 <a class="reference external" href="../examples/simple-app/simple-app.pdf">simple-app.pdf</a>.</p>
-<p>A device need not be a device. <tt class="docutils literal">lorem</tt> is an <tt class="docutils literal">app_dev</tt> node: a program,
+<p>A device need not be hardware. <tt class="docutils literal">lorem</tt> is an <tt class="docutils literal">app_dev</tt> node: a program,
 <tt class="docutils literal">lorem_dev.py</tt>, written in Python 3, that tcspecial starts from the
 configuration with the argument
 <tt class="docutils literal">1</tt> and talks to over the file interfaces an app node is run with. It sends
@@ -4347,7 +4347,7 @@ made in <tt class="docutils literal">sysfs</tt> by whoever brings it up, and not
 see <a class="reference internal" href="#an-iio-device">An IIO Device</a>. The sensor is one of the kernel's <tt class="docutils literal">iio_dummy</tt>, which
 <tt class="docutils literal">sudo <span class="pre">bin/mk-kernel-dummies</span> iio</tt> makes where the kernel's has a buffer,
 its buffer filled by a timer, so the dummy device
-is the whole device and tcs-sim makes nothing. The configuration names
+is the whole of it and tcs-sim makes nothing. The configuration names
 <tt class="docutils literal">/dev/iio:device1</tt>, which is what the dummy is on a host with one sensor of
 its own; write the number the script printed. <tt class="docutils literal">make <span class="pre">-C</span> examples <span class="pre">run-iio</span></tt>
 runs tcs-moc on the example, and <tt class="docutils literal"><span class="pre">tcspecial/tests/kernel-dummies.rs</span></tt> is
@@ -4903,7 +4903,7 @@ tcs-moc's file would name theirs as well.</p>
 vehicle whose devices read one physical model: it simulates all of them in
 one world, from one simulator file they share. That file is beside none of
 them, so it is named, by <tt class="docutils literal"><span class="pre">--simulator=FILE</span></tt> or <tt class="docutils literal">DEVICE_SIM_YAML</tt>, and
-each device it simulates is a device of exactly one of the
+each device it simulates belongs to exactly one of the
 configurations. See the <a class="reference external" href="tcs-sim.html">tcs-sim manual</a>.</p>
 <pre class="code console literal-block">
 <span class="generic prompt">$ </span>cargo<span class="whitespace"> </span>run<span class="whitespace"> </span>--bin<span class="whitespace"> </span>tcs-sim<span class="whitespace"> </span>--<span class="whitespace"> </span><span class="literal string escape">\
@@ -5623,7 +5623,7 @@ for the same reason <tt class="docutils literal">device_telemetry</tt> does: the
 device's socket on each side is that side's base plus <strong>the device's own
 id</strong>, so a set of four devices based at 4300 and 4200 is commanded from 4300
 to 4303 on the ground and takes those commands on 4200 to 4203 aboard.</p>
-<p>Simple devices -- a device or a socket that tcspecial reads or drives -- do
+<p>Simple devices -- hardware or a socket that tcspecial reads or drives -- do
 not use device commands. What a simple device is configured with is in the
 tcspecial configuration file, and it is not changed while tcspecial is
 running. At present only applications, the devices and vehicle nodes that are
@@ -5799,7 +5799,7 @@ for a serial, SPI, rpmsg or IIO device, or a loopback <tt class="docutils litera
 below. A synchronous HDLC line with no <tt class="docutils literal">sim_address</tt> is always hardware,
 and anything that cannot be told -- nothing at the path -- is taken for
 hardware.</p>
-<p>A <tt class="docutils literal">network</tt> or <tt class="docutils literal"><span class="pre">device-file</span></tt> device is a real device under every mode,
+<p>A <tt class="docutils literal">network</tt> or <tt class="docutils literal"><span class="pre">device-file</span></tt> node is a real device under every mode,
 and the mode does not count it: a socket or a file is the same node whether
 tcs-sim answers at its far end or something else does, so there is nothing
 to tell apart. tcs-sim answers there when the simulator file says

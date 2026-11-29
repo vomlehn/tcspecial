@@ -50,7 +50,7 @@
     </tcspecial>
     <gateways>
         <type name="gateway_radio">
-            <!-- Each node drawn in arrives at ground_base plus its device
+            <!-- Each node drawn in arrives at ground_base plus its node
                  id: housekeeping, node id 2, at 5102. Its inputs reach
                  the ground only in its datum. -->
             <gateway name="gateway">

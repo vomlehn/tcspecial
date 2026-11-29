@@ -161,18 +161,18 @@ side, the selection column on the left and the sheet on the right.
 
    The battery example as it opens, with its simulator file: (1) the
    menus, (2) the bar, (3) the selection column, (4) to (7) the Physical,
-   Devices, Vehicle and Gateway panes, (8) a divider's handle.
+   Sensors/actuators, Vehicle and Gateway panes, (8) a divider's handle.
 
 The sheet and its panes
 -----------------------
 
 The sheet is divided into working panes, each with its name in light grey
-italic at its top: ``Devices``, ``Vehicle`` and ``Gateway``, left to right.
-What the vehicle carries -- devices, driven lines, programs it runs as
-devices -- goes in the Sensors/actuators pane; the vehicle's own graph --
-computations, logs, tees, apps and subdiagram boxes -- in the Vehicle pane;
-the link to the ground in the Gateway pane. A node stays in its own pane: a
-drag that would carry it across a divider stops at the divider. A
+italic at its top: ``Sensors/actuators``, ``Vehicle`` and ``Gateway``, left to
+right. What the vehicle carries -- sensors, actuators, driven lines, programs
+it runs as devices -- goes in the Sensors/actuators pane; the vehicle's own
+graph -- computations, logs, tees, apps and subdiagram boxes -- in the Vehicle
+pane; the link to the ground in the Gateway pane. A node stays in its own pane:
+a drag that would carry it across a divider stops at the divider. A
 configuration read from a file that draws a node in the wrong pane, or off
 the grid, or on top of another, is shown with the node moved into place;
 that is not an edit, and nothing is written until the node is moved by hand.
@@ -588,9 +588,9 @@ file.
 heading. A file tcs-cfge begins names each device of the configuration under
 its type and nothing else; a setting is written only when it holds a value.
 
-**Simulator groups** are edited from **File -> Edit simulated device
-groups**, which can also make a group with **New** and remove one with
-**Remove**.
+**Simulator groups** are edited from **File -> Edit simulated
+sensor/actuator groups**, which can also make a group with **New** and remove
+one with **Remove**.
 
 **Physical components** are placed from the physical list, under ``Thermal``,
 ``Power`` and ``Motion``, as nodes are from theirs: click a type and it is
@@ -729,7 +729,7 @@ Here, in the battery example, a port that cannot be one is typed into the
       :alt: The shunt's window: its name, its type network, the same
             sentence about port 99999 in red italic, and its fields --
             protocol udp, address 127.0.0.1, port 99999 and the rest --
-            with, under them, the heading simulated device and the
+            with, under them, the heading simulated sensor/actuator and the
             simulator's settings in two columns, in italic.
 
       Choose the first. The ``shunt`` is selected in the middle of the
@@ -740,7 +740,7 @@ Concerns
 --------
 
 A **concern** is a shape that might be a mistake and might be meant: a
-device whose readings reach nothing, a vehicle node a stream arrives at and
+sensor whose readings reach nothing, a vehicle node a stream arrives at and
 nothing leaves, one something leaves and nothing arrives at. None of them
 stops a configuration being read, and all are normal while a diagram is being
 drawn, so they are counted rather than refused, and not at all while the
@@ -878,11 +878,11 @@ pages of one PDF. Each page is headed by which it is: the configuration's
 file name, or the subdiagram's name and the file it comes from. A page with
 nothing on it is left out.
 
-Each page is its working panes -- Physical, Devices, Vehicle and Gateway --
-as the window draws them, without the selection lists down the left, trimmed
-to the nodes and the lines between them, with a margin round them and the
-panes' names along the top. A subdiagram's page takes in the whole of its
-*outside* margin where a line reaches it. Nothing is drawn selected, and the
+Each page is its working panes -- Physical, Sensors/actuators, Vehicle and
+Gateway -- as the window draws them, without the selection lists down the
+left, trimmed to the nodes and the lines between them, with a margin round
+them and the panes' names along the top. A subdiagram's page takes in the
+whole of its *outside* margin where a line reaches it. Nothing is drawn selected, and the
 dividers' handles are left out.
 
 The picture is made at full size, whatever the window's zoom, by moving the

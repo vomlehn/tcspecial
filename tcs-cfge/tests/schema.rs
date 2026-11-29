@@ -932,7 +932,7 @@ fn every_key_of_a_shipped_configuration_is_in_the_schema() {
 ///
 /// # Returns
 ///
-/// Its nodes, or its devices.
+/// Its nodes, or its simulated devices.
 fn under_parts(list: &serde_norway::Value) -> Vec<&serde_norway::Value> {
     let entries = list.as_sequence().expect("a list");
     let layer = |entry: &serde_norway::Value, word: &str| -> bool {

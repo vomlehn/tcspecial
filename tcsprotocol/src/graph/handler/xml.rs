@@ -315,7 +315,7 @@ pub struct GroupParts {
 pub struct NodeParts {
     /// The section it is written in.
     pub section: Section,
-    /// The maker and part it is written under, for a device's node: the
+    /// The maker and part it is written under, for a hardware node: the
     /// layers between its type and it. `None` for any other node.
     pub part: Option<PartOf>,
     /// Its type, from the `<type>` it is in.
@@ -1857,9 +1857,9 @@ impl<'t> Reader<'t> {
         }
         let mut nodes = Vec::new();
         if let Some(kind) = hardware_kind(&name) {
-            // A device's nodes are under its makers, each maker's under its
-            // parts: the layers are read here and the nodes come out of
-            // them in one list, each knowing its part.
+            // A hardware type's nodes are under its makers, each maker's
+            // under its parts: the layers are read here and the nodes come
+            // out of them in one list, each knowing its part.
             let mut makers = BTreeSet::new();
             self.children(element, |r, child| {
                 r.maker(
@@ -1904,7 +1904,7 @@ impl<'t> Reader<'t> {
         .map_err(|why| element.fail(why))
     }
 
-    /// Reads one maker of a device type, `<manufacturer name="ti">`, and
+    /// Reads one maker of a hardware type, `<manufacturer name="ti">`, and
     /// the nodes of its parts.
     ///
     /// # Arguments
@@ -1940,7 +1940,7 @@ impl<'t> Reader<'t> {
         if element.name != "manufacturer" {
             let why = if element.name == word {
                 format!(
-                    "{} {node_type} node is a device, and is written inside \
+                    "{} {node_type} node is hardware, and is written inside \
                      its maker and part: <manufacturer name=\"ti\">, then \
                      <part name=\"ina226\">, then the node. Where they are \
                      not known, write <manufacturer name=\"{}\"> and a part \
@@ -2066,7 +2066,7 @@ impl<'t> Reader<'t> {
     /// * `element`   - The element, at its start.
     /// * `section`   - The section it is in.
     /// * `node_type` - Its type.
-    /// * `part`      - Its maker and part, for a device's node.
+    /// * `part`      - Its maker and part, for a hardware node.
     ///
     /// # Returns
     ///
@@ -2125,21 +2125,21 @@ impl<'t> Reader<'t> {
         let mut seen = BTreeSet::new();
         self.children(element, |r, child| {
             let key = child.name.as_str();
-            // A maker or a part is a layer a device is written inside,
+            // A maker or a part is a layer hardware is written inside,
             // never a word of a node: here it is either a node that is not
-            // a device, or one written a level too deep.
+            // hardware, or one written a level too deep.
             if matches!(key, "manufacturer" | "part") {
                 let why = if hardware_kind(node_type).is_some() {
                     format!(
                         "{whom} has <{key}> inside it: a maker and a part \
-                         are what a device's node is written inside, \
+                         are what a hardware node is written inside, \
                          <manufacturer name=\"ti\"> and then <part \
                          name=\"ina226\">"
                     )
                 } else {
                     format!(
                         "{whom} has <{key}> inside it, and a {node_type} \
-                         node is not a device: only a device has a maker"
+                         node is not hardware: only hardware has a maker"
                     )
                 };
                 return Err(child.fail(why));

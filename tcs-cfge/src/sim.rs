@@ -94,7 +94,7 @@ pub struct Simulator {
     /// is here whether or not it states anything.
     #[serde(default)]
     pub kinds: BTreeMap<String, String>,
-    /// The maker and part each device's simulated device is written under,
+    /// The maker and part each simulated device is written under,
     /// by its name: as the file said it, and set from the configuration's
     /// node before the file is written, so that the two files say one part
     /// for one device. See `crate::document::Document::part_of`.
@@ -436,7 +436,7 @@ struct Entry {
     name: String,
     /// A device's type; `None` for a group.
     kind: Option<String>,
-    /// The maker and part a device's device is written under.
+    /// The maker and part a simulated device is written under.
     part: Option<tcsprotocol::graph::PartOf>,
     /// Each setting it states, as written.
     said: BTreeMap<String, Scalar>,
@@ -1051,7 +1051,7 @@ pub fn to_yaml(simulator: &Simulator, devices: &[(String, String)]) -> String {
             typed.entry(kind.as_str()).or_default().insert(name, said);
         }
     }
-    // A device's device with no part yet -- one the configuration has not
+    // A simulated device with no part yet -- one the configuration has not
     // given one, where the file is written without it -- is written under
     // `unknown` and the next `unk-` number, as the configuration's writer
     // gives its nodes: see `crate::document::Document::part_of`.
@@ -1088,7 +1088,7 @@ pub fn to_yaml(simulator: &Simulator, devices: &[(String, String)]) -> String {
                 out.push('\n');
             }
             out.push_str(&format!("  - type {kind}:\n"));
-            // A device's devices under the maker and part each is under in
+            // A type's simulated devices under the maker and part each has in
             // the configuration, in that order, then by name.
             let mut entries: Vec<(&str, &Settings)> =
                 entries.into_iter().collect();

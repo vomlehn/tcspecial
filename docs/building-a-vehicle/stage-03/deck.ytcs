@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../tcsprotocol/schema/tcspecial.schema.json
 
 # Stage 3 of "Building a Vehicle" (docs/building-a-vehicle.rst): a computation
-# between a device and the ground: the regolith thermometer's readings made
+# between a sensor and the ground: the regolith thermometer's readings made
 # temperatures in kelvin. A computation's output goes only where a line takes
 # it, so this is also the stage that adds the gateway node, the ground's end of
 # the vehicle's data, and draws the seismometer into it too.

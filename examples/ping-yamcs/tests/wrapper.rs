@@ -128,7 +128,7 @@ fn answer_and_fields(
     (answer, fields)
 }
 
-/// A ping's answer, framed under `apid_base` plus the ping node's device
+/// A ping's answer, framed under `apid_base` plus the ping node's node
 /// id, is the ping node's container, its parameters the answer's text field
 /// by field, as the ping node's interface document lays it out, and every
 /// byte of it read.

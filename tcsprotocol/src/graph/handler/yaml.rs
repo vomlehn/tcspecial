@@ -301,7 +301,7 @@ pub struct GroupParts {
 pub struct NodeParts {
     /// The section it is written in.
     pub section: Section,
-    /// The maker and part it is written under, for a device's node: the
+    /// The maker and part it is written under, for a hardware node: the
     /// layers between its type and it. `None` for any other node.
     pub part: Option<PartOf>,
     /// Its type, from the key of the entry it is written under.
@@ -2181,9 +2181,9 @@ impl<'de, H: Handler> Visitor<'de> for NodesSeed<'_, '_, H> {
         mut seq: A,
     ) -> Result<Vec<H::Node>, A::Error> {
         let mut all = Vec::new();
-        // A device's nodes are under its makers, each maker's under its
-        // parts: the layers are read here and the nodes come out of them
-        // in one list, each knowing its part.
+        // A hardware type's nodes are under its makers, each maker's under
+        // its parts: the layers are read here and the nodes come out of
+        // them in one list, each knowing its part.
         if let Some(kind) = hardware_kind(self.node_type) {
             let mut makers = BTreeSet::new();
             while let Some(()) = seq.next_element_seed(MakerSeed {
@@ -2239,7 +2239,7 @@ fn layer_in_key<'k>(
     Some(Ok(named))
 }
 
-/// One maker of a device type: `- manufacturer ti:` and its parts.
+/// One maker of a hardware type: `- manufacturer ti:` and its parts.
 struct MakerSeed<'h, 'm, H: Handler> {
     /// The handler.
     h: &'h mut H,
@@ -2328,7 +2328,7 @@ impl<'de, H: Handler> Visitor<'de> for MakerSeed<'_, '_, H> {
     }
 }
 
-/// What a device type's entry that is not a maker is told: a node written
+/// What a hardware type's entry that is not a maker is told: a node written
 /// straight under its type, or some other word.
 ///
 /// # Arguments
@@ -2343,7 +2343,7 @@ impl<'de, H: Handler> Visitor<'de> for MakerSeed<'_, '_, H> {
 fn not_under_a_part(section: Section, node_type: &str, key: &str) -> String {
     if key == section.node_word() {
         format!(
-            "{} {node_type} node is a device, and is written under its maker \
+            "{} {node_type} node is hardware, and is written under its maker \
              and part: `- manufacturer ti:`, then `- part ina226:`, then the \
              node. Where they are not known, write `- manufacturer {}:` and a \
              part number of its own, `- part {}1:`",
@@ -2353,7 +2353,7 @@ fn not_under_a_part(section: Section, node_type: &str, key: &str) -> String {
         )
     } else {
         format!(
-            "\"{key}\" is not a maker: each entry of a device type is the \
+            "\"{key}\" is not a maker: each entry of a hardware type is the \
              word manufacturer, a space and the maker's name, as `- \
              manufacturer ti:`"
         )
@@ -2574,7 +2574,7 @@ struct NodeSeed<'h, 'n, H> {
     section: Section,
     /// Its type.
     node_type: &'n str,
-    /// Its maker and part, for a device's node.
+    /// Its maker and part, for a hardware node.
     part: Option<&'n PartOf>,
 }
 
@@ -2659,9 +2659,9 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
                     )));
                 }
                 "type" => return Err(refuse(own_type(&whom))),
-                // A maker or a part is a layer a device is written under,
+                // A maker or a part is a layer hardware is written under,
                 // never a word of a node: here it is either a node that
-                // is not a device, or one written a level too deep.
+                // is not hardware, or one written a level too deep.
                 layer
                     if layer_in_key("manufacturer", layer).is_some()
                         || layer_in_key("part", layer).is_some() =>
@@ -2768,8 +2768,8 @@ fn layer_on_node(whom: &str, node_type: &str) -> String {
         )
     } else {
         format!(
-            "{whom} names a maker or a part, and a {node_type} node is not a \
-             device: only a device has a maker"
+            "{whom} names a maker or a part, and a {node_type} node is not \
+             hardware: only hardware has a maker"
         )
     }
 }

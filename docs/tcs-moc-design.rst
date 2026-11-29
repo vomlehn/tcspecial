@@ -14,7 +14,7 @@ connection to tcspecial.
 For testing purposes, tcs-moc uses tcsmoc, along with simulated devices, to
 support a simple GUI.
 
-Tcs-moc gets the device definition from a file named on its command line, and
+Tcs-moc gets the configuration from a file named on its command line, and
 reads the shipped fixture when the command line names none. It takes an argument
 rather than an environment variable because it starts tcspecial and tcs-sim as
 subprocesses and they inherit its environment: a variable naming tcs-moc's file
@@ -313,12 +313,12 @@ operators with different authority. One link per device divides them again,
 for a smaller version of the same reason: a device that takes a second to
 start should not hold up a question about one that would answer at once.
 
-On a space link the division is by virtual channel, which is where the
-priority between them is really decided and where a command link gets COP-1's
-sequence control. Over IP there is no such thing, so it is two ports -- what
-an IP network has to divide traffic with. A device set that is flown rather
+On a space link the division is by virtual channel, which is where the priority
+between them is really decided and where a command link gets COP-1's sequence
+control. Over IP there is no such thing, so it is two ports -- what an IP
+network has to divide traffic with. A configuration set that is flown rather
 than tested would map ``tcs_cmd.recv`` to the command virtual channel and the
-device links to device ones.
+device links to virtual channels of their own.
 
 Requirement
     One table says which link a command belongs on, read by the ground when
@@ -371,7 +371,7 @@ Requirement
     them; the MOC takes a response only from the socket its command went to,
     which is ``tcs_cmd.recv``; it takes a beacon only from ``beacon.send``;
     and it takes a device's telemetry only from
-    ``device_telemetry.source_base`` counted on by that device's id. Where
+    ``device_telemetry.source_base`` counted on by that device's node id. Where
     the configuration names every interface -- ``0.0.0.0``, which the vehicle's
     side of every link usually is -- the port is all there is to compare, the
     address a datagram carries then being whichever interface the route chose.
@@ -582,21 +582,21 @@ Requirement
     reading different configurations.
 
 Attaching is what makes this worth saying. A tcspecial left running from an
-earlier device set is attached to rather than replaced, and it goes on serving
-the set it was started with while the panels in front of the operator are the
-new set's -- so a device the configuration plainly contains is answered
+earlier configuration set is attached to rather than replaced, and it goes on
+serving the set it was started with while the panels in front of the operator
+are the new set's -- so a device the configuration plainly contains is answered
 ``NotFound``. The command carries the device's name, which put the name in the
 answer and made it read as a name that had been looked up and missed; nothing
-is looked up by name, the id is what addresses a handler, and the file tcspecial
-read twenty hours ago is the fact that explains it. A status cannot carry that,
-so the log says it.
+is looked up by name, the id is what addresses a handler, and the file
+tcspecial read twenty hours ago is the fact that explains it. A status cannot
+carry that, so the log says it.
 
 An argument is what makes this possible. Tcs-moc has no variable of its own
 because its children inherit its environment: a variable naming tcs-moc's file
 would name theirs as well, and could not point one at a different file from
 the other. An argument reaches exactly the program it is given to, and beats
 anything that program would otherwise have taken from the environment, so for
-the run of a device set tcs-moc's file is the one that counts.
+the run of a configuration set tcs-moc's file is the one that counts.
 
 Tcs-moc builds each child's command without running it, so what a child would
 be started with is checked by a test rather than by starting it: the programs
@@ -674,13 +674,13 @@ Requirement
 Requirement
     The MOC opens the device data path of every device that has a ground
     link: one socket per device, bound where
-    ``device_telemetry.dest_base`` counted on by that device's id says the
+    ``device_telemetry.dest_base`` counted on by that device's node id says the
     ground's end is, which reads what arrives and shows the latest in the
     panel with the time it arrived. It sends nothing.
 
 Requirement
     tcspecial sends a device's telemetry to the end the configuration names
-    -- ``device_telemetry.dest_base`` counted on by the device's id -- and
+    -- ``device_telemetry.dest_base`` counted on by the device's node id -- and
     not to wherever that socket was last spoken to from. A device's own
     socket still learns its peer, because the device is the end that speaks
     first over UDP and no configuration says where it will speak from; the

@@ -411,7 +411,7 @@
       }
     },
     "simulated_devices": {
-      "description": "The devices tcs-sim simulates, grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's simulated devices, each named by its first key, `device: <name>`. The type is the kind of device it is, the type the configuration writes that device under: one of the interfaces a device is reached over, a device that is a program being the program itself and not simulated. Said here as well as in the configuration so that a simulator file paired with the wrong configuration is caught rather than simulating the wrong thing. A device's simulated devices are under the maker and part its node is under in the configuration, `- manufacturer ti:` and `- part ina226:`.",
+      "description": "The devices tcs-sim simulates, grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's simulated devices, each named by its first key, `device: <name>`. The type is the kind of device it is, the type the configuration writes that device under: one of the interfaces a device is reached over, a device that is a program being the program itself and not simulated. Said here as well as in the configuration so that a simulator file paired with the wrong configuration is caught rather than simulating the wrong thing. A hardware type's simulated devices are under the maker and part each one's node is under in the configuration, `- manufacturer ti:` and `- part ina226:`.",
       "type": "array",
       "items": {
         "type": "object",
@@ -611,7 +611,7 @@
           ]
         },
         "configuration": {
-          "description": "Which configuration this device is a device of, where the file is shared by several simulated together: the configuration file's name without its extension, lander-a. A reader of the file with one configuration takes no other's devices. Unstated, the device is any configuration's that has it.",
+          "description": "Which configuration this device belongs to, where the file is shared by several simulated together: the configuration file's name without its extension, lander-a. A reader of the file with one configuration takes no other's devices. Unstated, the device is any configuration's that has it.",
           "type": [
             "string",
             "null"
@@ -1270,7 +1270,7 @@
       "additionalProperties": false
     },
     "makerEntry": {
-      "description": "One maker of a device type's simulated devices, as the configuration writes it: `manufacturer ti`, or `manufacturer unknown`.",
+      "description": "One maker of a hardware type's simulated devices, as the configuration writes it: `manufacturer ti`, or `manufacturer unknown`.",
       "type": "object",
       "minProperties": 1,
       "maxProperties": 1,

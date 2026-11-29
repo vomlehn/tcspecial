@@ -3,7 +3,7 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../tcsprotocol/schema/tcspecial.xsd">
     <!-- Stage 3 of "Building a Vehicle" (docs/building-a-vehicle.rst): a
-         computation between a device and the ground: the regolith
+         computation between a sensor and the ground: the regolith
          thermometer's readings made temperatures in kelvin. A
          computation's output goes only where a line takes it, so this is
          also the stage that adds the gateway node, the ground's end of the

@@ -27,7 +27,7 @@
 
 /// What the vehicle carries, and the ground link with it: a device on a bus, a
 /// line the vehicle drives, a socket to something aboard or on the ground, a
-/// program standing where a device would.
+/// program standing where hardware would.
 pub mod device;
 /// What the vehicle itself runs: a computation, a log, a pass-through, a
 /// program of its own.

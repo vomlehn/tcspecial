@@ -2247,7 +2247,7 @@
       ]
     },
     "makerEntry": {
-      "description": "One maker of a device type's parts: one key, the word manufacturer, one space and the maker's name in lower case -- `manufacturer ti`, or `manufacturer unknown` where it is not known -- whose value is the list of that maker's parts. See tcsprotocol::node::chip.",
+      "description": "One maker of a hardware type's parts: one key, the word manufacturer, one space and the maker's name in lower case -- `manufacturer ti`, or `manufacturer unknown` where it is not known -- whose value is the list of that maker's parts. See tcsprotocol::node::chip.",
       "type": "object",
       "minProperties": 1,
       "maxProperties": 1,
@@ -2740,7 +2740,7 @@
       }
     },
     "devices": {
-      "description": "What the vehicle carries this flight. Grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's nodes, each named by its first key, `device: <name>`. A device's nodes -- every type but network, device-file and the programs -- are under its maker and then its part number, `- manufacturer ti:` and `- part ina226:`.",
+      "description": "What the vehicle carries this flight. Grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's nodes, each named by its first key, `device: <name>`. Hardware nodes -- every type but network, device-file and the programs -- are under their maker and then their part number, `- manufacturer ti:` and `- part ina226:`.",
       "type": "array",
       "items": {
         "type": "object",

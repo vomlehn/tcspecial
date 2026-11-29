@@ -543,8 +543,8 @@ mod tests {
         assert_eq!(yaml.devices[0].node_type, "i2c");
         assert_eq!(yaml.devices[0].nodes[1].node.name, "t2");
         assert_eq!(yaml.devices[0].nodes[1].node.node_type, "i2c");
-        // Each device's node knows the maker and part it is under; a node
-        // that is not a device has none.
+        // Each hardware node knows the maker and part it is under; a node
+        // that is not hardware has none.
         let part = |maker: &str, number: &str| {
             Some(crate::graph::PartOf {
                 manufacturer: maker.to_string(),
@@ -627,7 +627,7 @@ mod tests {
         );
     }
 
-    /// A device's node is written under its maker and part, in either
+    /// A hardware node is written under its maker and part, in either
     /// language, and everything the layers may get wrong is refused, saying
     /// what to write.
     #[test]
@@ -682,12 +682,12 @@ mod tests {
         ] {
             refused(ConfigFormat::Yaml, &yaml(&layers), &[words]);
         }
-        // A maker on a node that is not a device's, or on a device's node.
+        // A maker on a node that is not hardware, or on a hardware node.
         refused(
             ConfigFormat::Yaml,
             "devices:\n  - type network:\n      - device: a\n        \
              manufacturer ti: x\n",
-            &["only a device has a maker"],
+            &["only hardware has a maker"],
         );
         // A maker TCS does not know, and a part number it does not, are
         // read: they are not checked against anything.
@@ -733,7 +733,7 @@ mod tests {
             ConfigFormat::Xml,
             &xml("<type name=\"network\"><device name=\"a\">\
                   <manufacturer>ti</manufacturer></device></type>"),
-            &["only a device has a maker"],
+            &["only hardware has a maker"],
         );
     }
 

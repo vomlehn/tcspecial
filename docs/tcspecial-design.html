@@ -539,65 +539,68 @@ ul.auto-toc {
 <li><a class="reference internal" href="#hdlc-payloads-a-synchronous-line" id="toc-entry-130">HDLC Payloads: a Synchronous Line</a></li>
 <li><a class="reference internal" href="#i2c-payloads-a-bus" id="toc-entry-131">I2C Payloads: a Bus</a></li>
 <li><a class="reference internal" href="#spi-payloads-a-peripheral" id="toc-entry-132">SPI Payloads: a Peripheral</a></li>
-<li><a class="reference internal" href="#where-a-read-of-a-line-ends" id="toc-entry-133">Where a Read of a Line Ends</a></li>
-<li><a class="reference internal" href="#value-syntax" id="toc-entry-134">Value Syntax</a></li>
+<li><a class="reference internal" href="#input-payloads-a-joystick" id="toc-entry-133">Input Payloads: a Joystick</a></li>
+<li><a class="reference internal" href="#audio-camera-clock-and-radio-payloads" id="toc-entry-134">Audio, Camera, Clock and Radio Payloads</a></li>
+<li><a class="reference internal" href="#where-a-read-of-a-line-ends" id="toc-entry-135">Where a Read of a Line Ends</a></li>
+<li><a class="reference internal" href="#value-syntax" id="toc-entry-136">Value Syntax</a></li>
 </ul>
 </li>
 </ul>
 </li>
-<li><a class="reference internal" href="#platforms-and-porting" id="toc-entry-135">Platforms and Porting</a><ul>
-<li><a class="reference internal" href="#what-the-flight-software-assumes" id="toc-entry-136">What the flight software assumes</a></li>
-<li><a class="reference internal" href="#linux-only" id="toc-entry-137">Linux-only</a></li>
-<li><a class="reference internal" href="#posix" id="toc-entry-138">POSIX</a></li>
-<li><a class="reference internal" href="#rust-s-standard-library" id="toc-entry-139">Rust's standard library</a></li>
-<li><a class="reference internal" href="#thoughts-on-real-time-operating-systems" id="toc-entry-140">Thoughts on real-time operating systems</a></li>
+<li><a class="reference internal" href="#platforms-and-porting" id="toc-entry-137">Platforms and Porting</a><ul>
+<li><a class="reference internal" href="#what-the-flight-software-assumes" id="toc-entry-138">What the flight software assumes</a></li>
+<li><a class="reference internal" href="#linux-only" id="toc-entry-139">Linux-only</a></li>
+<li><a class="reference internal" href="#posix" id="toc-entry-140">POSIX</a></li>
+<li><a class="reference internal" href="#rust-s-standard-library" id="toc-entry-141">Rust's standard library</a></li>
+<li><a class="reference internal" href="#thoughts-on-real-time-operating-systems" id="toc-entry-142">Thoughts on real-time operating systems</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#testing" id="toc-entry-141">Testing</a><ul>
-<li><a class="reference internal" href="#simulation-modes" id="toc-entry-142">Simulation Modes</a><ul>
-<li><a class="reference internal" href="#how-a-simulated-or-dummy-device-is-recognised" id="toc-entry-143">How a Simulated or Dummy Device Is Recognised</a></li>
-<li><a class="reference internal" href="#saying-which-payloads-are-simulated" id="toc-entry-144">Saying Which Payloads Are Simulated</a></li>
-<li><a class="reference internal" href="#what-each-program-does-with-the-mode" id="toc-entry-145">What Each Program Does With the Mode</a></li>
+<li><a class="reference internal" href="#testing" id="toc-entry-143">Testing</a><ul>
+<li><a class="reference internal" href="#simulation-modes" id="toc-entry-144">Simulation Modes</a><ul>
+<li><a class="reference internal" href="#how-a-simulated-or-dummy-device-is-recognised" id="toc-entry-145">How a Simulated or Dummy Device Is Recognised</a></li>
+<li><a class="reference internal" href="#saying-which-payloads-are-simulated" id="toc-entry-146">Saying Which Payloads Are Simulated</a></li>
+<li><a class="reference internal" href="#how-a-simulated-payload-is-reached" id="toc-entry-147">How a Simulated Payload Is Reached</a></li>
+<li><a class="reference internal" href="#what-each-program-does-with-the-mode" id="toc-entry-148">What Each Program Does With the Mode</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#test-code-never-flies" id="toc-entry-146">Test Code Never Flies</a></li>
-<li><a class="reference internal" href="#simulation-done-by-the-ground" id="toc-entry-147">Simulation Done by the Ground</a></li>
-<li><a class="reference internal" href="#waiting-for-the-simulator" id="toc-entry-148">Waiting for the Simulator</a></li>
-<li><a class="reference internal" href="#gui-framework" id="toc-entry-149">GUI Framework</a></li>
+<li><a class="reference internal" href="#test-code-never-flies" id="toc-entry-149">Test Code Never Flies</a></li>
+<li><a class="reference internal" href="#simulation-done-by-the-ground" id="toc-entry-150">Simulation Done by the Ground</a></li>
+<li><a class="reference internal" href="#waiting-for-the-simulator" id="toc-entry-151">Waiting for the Simulator</a></li>
+<li><a class="reference internal" href="#gui-framework" id="toc-entry-152">GUI Framework</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#hints" id="toc-entry-150">Hints</a></li>
-<li><a class="reference internal" href="#possible-enhancements" id="toc-entry-151">Possible Enhancements</a></li>
-<li><a class="reference internal" href="#possible-future-directions" id="toc-entry-152">Possible Future Directions</a></li>
-<li><a class="reference internal" href="#development-approach" id="toc-entry-153">Development Approach</a></li>
-<li><a class="reference internal" href="#requirements" id="toc-entry-154">Requirements</a><ul>
-<li><a class="reference internal" href="#about-the-names-and-the-notes" id="toc-entry-155">About the names and the notes</a></li>
-<li><a class="reference internal" href="#the-name-of-the-project-is-tcspecial" id="toc-entry-156">The name of the project is TCSpecial</a></li>
-<li><a class="reference internal" href="#tcspecial-shall-include-a-process-named-tcspecial-that-runs-on-the-spacecraft" id="toc-entry-157">TCSpecial shall include a process named tcspecial that runs on the spacecraft</a></li>
-<li><a class="reference internal" href="#tcspecial-shall-include-a-library-named-tcsmoc-that-links-with-misssion-control-software" id="toc-entry-158">TCSpecial shall include a library named tcsmoc that links with misssion control software</a></li>
-<li><a class="reference internal" href="#tcspecial-shall-include-a-library-named-tcsprotocol-that-is-shared-between-tcspecial-and-tcsmoc" id="toc-entry-159">TCSpecial shall include a library named tcsprotocol that is shared between tcspecial and tcsmoc</a></li>
-<li><a class="reference internal" href="#tcspecial-shall-include-applications-named-tcs-moc-and-tcs-sim-that-provide-guis-for-testing-tcspecial-tcsprotocol-and-tcsmoc" id="toc-entry-160">TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs for testing tcspecial, tcsprotocol, and tcsmoc</a></li>
-<li><a class="reference internal" href="#tcspecial-must-have-a-trait-named-command-interpreter-ci-that-parses-commands-sent-by-tcsmoc" id="toc-entry-161">TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc</a></li>
-<li><a class="reference internal" href="#tcspecial-must-have-a-trait-named-data-handler-dh-that-is-called-by-ci-to-process-commands" id="toc-entry-162">TCSpecial must have a trait named data handler (DH) that is called by CI to process commands</a><ul>
-<li><a class="reference internal" href="#ci-must-be-implemented-by-ci-udp-that-communicates-with-tcsmoc-via-udp-ip" id="toc-entry-163">CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP</a></li>
-<li><a class="reference internal" href="#dh-udp-must-implement-dh-and-use-udp-to-send-telemetry-to-tcsmoc" id="toc-entry-164">DH_UDP must implement DH and use UDP to send telemetry to tcsmoc</a></li>
-<li><a class="reference internal" href="#ci-must-have-an-element-named-dh-of-type-btreemap" id="toc-entry-165">CI must have an element named dh of type BTreeMap</a><ul>
-<li><a class="reference internal" href="#ci-must-support-sending-telemetry-responses-to-all-ci-commands" id="toc-entry-166">CI must support sending telemetry responses to all CI commands</a></li>
-<li><a class="reference internal" href="#each-ci-telemetry-response-to-a-command-must-contain-a-timestamp-command-sequence-number-a-success-or-error-indication" id="toc-entry-167">Each CI telemetry response to a command must contain a timestamp, command sequence number, a success or error indication</a></li>
-<li><a class="reference internal" href="#ci-must-periodically-send-a-telemetry-beacon-message-with-a-timestamp-and-unique-sequence-number" id="toc-entry-168">CI must periodically send a Telemetry::Beacon message with a timestamp and unique sequence number</a></li>
-<li><a class="reference internal" href="#ci-must-parse-commands-from-the-ground-receved-via-udp-ip" id="toc-entry-169">CI must parse commands from the ground receved via UDP/IP</a></li>
-<li><a class="reference internal" href="#all-ci-commands-must-include-a-sequence-number-that-increments-for-each-command-sent" id="toc-entry-170">All CI commands must include a sequence number that increments for each command sent</a></li>
-<li><a class="reference internal" href="#ci-must-support-an-exit-command-that-terminates-the-tcspecial-process" id="toc-entry-171">CI must support an EXIT command that terminates the tcspecial process</a></li>
+<li><a class="reference internal" href="#hints" id="toc-entry-153">Hints</a></li>
+<li><a class="reference internal" href="#possible-enhancements" id="toc-entry-154">Possible Enhancements</a></li>
+<li><a class="reference internal" href="#possible-future-directions" id="toc-entry-155">Possible Future Directions</a></li>
+<li><a class="reference internal" href="#development-approach" id="toc-entry-156">Development Approach</a></li>
+<li><a class="reference internal" href="#requirements" id="toc-entry-157">Requirements</a><ul>
+<li><a class="reference internal" href="#about-the-names-and-the-notes" id="toc-entry-158">About the names and the notes</a></li>
+<li><a class="reference internal" href="#the-name-of-the-project-is-tcspecial" id="toc-entry-159">The name of the project is TCSpecial</a></li>
+<li><a class="reference internal" href="#tcspecial-shall-include-a-process-named-tcspecial-that-runs-on-the-spacecraft" id="toc-entry-160">TCSpecial shall include a process named tcspecial that runs on the spacecraft</a></li>
+<li><a class="reference internal" href="#tcspecial-shall-include-a-library-named-tcsmoc-that-links-with-misssion-control-software" id="toc-entry-161">TCSpecial shall include a library named tcsmoc that links with misssion control software</a></li>
+<li><a class="reference internal" href="#tcspecial-shall-include-a-library-named-tcsprotocol-that-is-shared-between-tcspecial-and-tcsmoc" id="toc-entry-162">TCSpecial shall include a library named tcsprotocol that is shared between tcspecial and tcsmoc</a></li>
+<li><a class="reference internal" href="#tcspecial-shall-include-applications-named-tcs-moc-and-tcs-sim-that-provide-guis-for-testing-tcspecial-tcsprotocol-and-tcsmoc" id="toc-entry-163">TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs for testing tcspecial, tcsprotocol, and tcsmoc</a></li>
+<li><a class="reference internal" href="#tcspecial-must-have-a-trait-named-command-interpreter-ci-that-parses-commands-sent-by-tcsmoc" id="toc-entry-164">TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc</a></li>
+<li><a class="reference internal" href="#tcspecial-must-have-a-trait-named-data-handler-dh-that-is-called-by-ci-to-process-commands" id="toc-entry-165">TCSpecial must have a trait named data handler (DH) that is called by CI to process commands</a><ul>
+<li><a class="reference internal" href="#ci-must-be-implemented-by-ci-udp-that-communicates-with-tcsmoc-via-udp-ip" id="toc-entry-166">CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP</a></li>
+<li><a class="reference internal" href="#dh-udp-must-implement-dh-and-use-udp-to-send-telemetry-to-tcsmoc" id="toc-entry-167">DH_UDP must implement DH and use UDP to send telemetry to tcsmoc</a></li>
+<li><a class="reference internal" href="#ci-must-have-an-element-named-dh-of-type-btreemap" id="toc-entry-168">CI must have an element named dh of type BTreeMap</a><ul>
+<li><a class="reference internal" href="#ci-must-support-sending-telemetry-responses-to-all-ci-commands" id="toc-entry-169">CI must support sending telemetry responses to all CI commands</a></li>
+<li><a class="reference internal" href="#each-ci-telemetry-response-to-a-command-must-contain-a-timestamp-command-sequence-number-a-success-or-error-indication" id="toc-entry-170">Each CI telemetry response to a command must contain a timestamp, command sequence number, a success or error indication</a></li>
+<li><a class="reference internal" href="#ci-must-periodically-send-a-telemetry-beacon-message-with-a-timestamp-and-unique-sequence-number" id="toc-entry-171">CI must periodically send a Telemetry::Beacon message with a timestamp and unique sequence number</a></li>
+<li><a class="reference internal" href="#ci-must-parse-commands-from-the-ground-receved-via-udp-ip" id="toc-entry-172">CI must parse commands from the ground receved via UDP/IP</a></li>
+<li><a class="reference internal" href="#all-ci-commands-must-include-a-sequence-number-that-increments-for-each-command-sent" id="toc-entry-173">All CI commands must include a sequence number that increments for each command sent</a></li>
+<li><a class="reference internal" href="#ci-must-support-an-exit-command-that-terminates-the-tcspecial-process" id="toc-entry-174">CI must support an EXIT command that terminates the tcspecial process</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#tcspecial-includes-zero-or-more-components-named-data-handler-dh" id="toc-entry-172">Tcspecial includes zero or more components named Data Handler (DH)</a></li>
+<li><a class="reference internal" href="#tcspecial-includes-zero-or-more-components-named-data-handler-dh" id="toc-entry-175">Tcspecial includes zero or more components named Data Handler (DH)</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-top-part-of-the-tcs-moc-window-is-for-sending-commands-to-tcspecial-s-ci-and-viewing-telemetry-from-tcspecial-s-ci" id="toc-entry-173">The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI</a></li>
-<li><a class="reference internal" href="#the-middle-part-of-the-tcs-moc-window-is-for-viewing-telemetry-from-individual-dhs" id="toc-entry-174">The middle part of the tcs-moc window is for viewing telemetry from individual DHs</a></li>
+<li><a class="reference internal" href="#the-top-part-of-the-tcs-moc-window-is-for-sending-commands-to-tcspecial-s-ci-and-viewing-telemetry-from-tcspecial-s-ci" id="toc-entry-176">The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI</a></li>
+<li><a class="reference internal" href="#the-middle-part-of-the-tcs-moc-window-is-for-viewing-telemetry-from-individual-dhs" id="toc-entry-177">The middle part of the tcs-moc window is for viewing telemetry from individual DHs</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-175">See Also</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-178">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="introduction">
@@ -10552,6 +10555,295 @@ ACPI, and a program holding an endpoint open cannot change it -- so a file
 stating one would be stating a value nothing applies. It was a term once,
 recorded and never applied, and is refused by name now.</dd>
 </dl>
+<p><strong>A device's registers</strong></p>
+<p>Not implemented: this is the design, for review. The code reads and
+writes one register, <tt class="docutils literal">0</tt>, as a stream of bytes.</p>
+<p>Almost every chip on a bus is a set of registers, not a stream. To read
+one, the master writes the register's number, its <em>pointer</em>, and then
+reads that register's bytes. Before it measures anything, it is set up by
+writing a few of them. A TI INA226 current and power monitor is a typical
+example (<a class="reference external" href="https://www.ti.com/lit/ds/symlink/ina226.pdf">datasheet</a>):
+its bus voltage is register <tt class="docutils literal">02h</tt> and its current <tt class="docutils literal">04h</tt>, and it gives
+no current until its calibration, <tt class="docutils literal">05h</tt>, is written. So are the TMP101
+temperature sensor, the RM3100 magnetometer and the ISIS antenna
+deployer listed in <a class="reference external" href="simulated-parts.html">Parts to Simulate</a>. A node
+that can read only a stream cannot run any of them.</p>
+<p>So an I2C payload may state five more terms:</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="20%" />
+<col width="13%" />
+<col width="67%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Name</th>
+<th class="head">Required</th>
+<th class="head">Description</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>part</td>
+<td>No</td>
+<td>The part at the address, by its maker's part
+number, such as <tt class="docutils literal">ina226</tt>, where TCS knows it</td>
+</tr>
+<tr><td>setup</td>
+<td>No</td>
+<td>The registers written once each time the device
+is opened, in order: each a <tt class="docutils literal">register</tt>, its
+<tt class="docutils literal">bytes</tt> and the <tt class="docutils literal">value</tt> written to it</td>
+</tr>
+<tr><td>reads</td>
+<td>No</td>
+<td>The registers read for each reading, in order:
+each a <tt class="docutils literal">register</tt> and its <tt class="docutils literal">bytes</tt></td>
+</tr>
+<tr><td>read_once</td>
+<td>No</td>
+<td>The registers read once each time the device is
+opened, after <tt class="docutils literal">setup</tt>, in order: each a
+<tt class="docutils literal">register</tt> and its <tt class="docutils literal">bytes</tt></td>
+</tr>
+<tr><td>read_once_file</td>
+<td>With
+read_once</td>
+<td>The file their values are written to, an
+absolute path</td>
+</tr>
+</tbody>
+</table>
+<p>An INA226 watching a 2 mΩ shunt, with a current step of 1 mA, set to the
+chip's own default configuration and its calibration worked out by the
+datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:</p>
+<pre class="code yaml literal-block">
+<span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+      </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-1</span><span class="whitespace">
+      </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x40&quot;</span><span class="whitespace">
+      </span><span class="name tag">part</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">ina226</span><span class="whitespace">
+      </span><span class="name tag">setup</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x00&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="punctuation indicator">,</span><span class="name tag"> value</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x4127&quot;</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x05&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="punctuation indicator">,</span><span class="name tag"> value</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x0A00&quot;</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+      </span><span class="name tag">reads</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x02&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x04&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span>
+</pre>
+<pre class="code xml literal-block">
+<span class="name tag">&lt;type</span><span class="whitespace"> </span><span class="name attribute">name=</span><span class="literal string">&quot;i2c&quot;</span><span class="name tag">&gt;</span><span class="whitespace">
+    </span><span class="name tag">&lt;payload</span><span class="whitespace"> </span><span class="name attribute">name=</span><span class="literal string">&quot;eps_monitor&quot;</span><span class="name tag">&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;path&gt;</span>/dev/i2c-1<span class="name tag">&lt;/path&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;address&gt;</span>0x40<span class="name tag">&lt;/address&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;part&gt;</span>ina226<span class="name tag">&lt;/part&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;setup&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;register&gt;</span>0x00<span class="name tag">&lt;/register&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;bytes&gt;</span>2<span class="name tag">&lt;/bytes&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;value&gt;</span>0x4127<span class="name tag">&lt;/value&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;/setup&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;setup&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;register&gt;</span>0x05<span class="name tag">&lt;/register&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;bytes&gt;</span>2<span class="name tag">&lt;/bytes&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;value&gt;</span>0x0A00<span class="name tag">&lt;/value&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;/setup&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;reads&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;register&gt;</span>0x02<span class="name tag">&lt;/register&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;bytes&gt;</span>2<span class="name tag">&lt;/bytes&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;/reads&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;reads&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;register&gt;</span>0x04<span class="name tag">&lt;/register&gt;</span><span class="whitespace">
+            </span><span class="name tag">&lt;bytes&gt;</span>2<span class="name tag">&lt;/bytes&gt;</span><span class="whitespace">
+        </span><span class="name tag">&lt;/reads&gt;</span><span class="whitespace">
+    </span><span class="name tag">&lt;/payload&gt;</span><span class="whitespace">
+</span><span class="name tag">&lt;/type&gt;</span>
+</pre>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A payload with <tt class="docutils literal">reads</tt> is a register-mapped device. Each reading is
+the registers <tt class="docutils literal">reads</tt> names, read in its order, their bytes passed
+on together as one packet. A payload with neither <tt class="docutils literal">setup</tt> nor
+<tt class="docutils literal">reads</tt> is a stream device and is read as it is now.</dd>
+</dl>
+<p>The XML follows &quot;How the two correspond&quot;, in <a class="reference internal" href="#configuration-files">Configuration Files</a>:
+each entry of a list is a repeated element named for the list,
+<tt class="docutils literal">&lt;setup&gt;</tt> or <tt class="docutils literal">&lt;reads&gt;</tt>, and its values are child elements, never
+attributes.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A register is a number from <tt class="docutils literal">0x00</tt> to <tt class="docutils literal">0xFF</tt>, and <tt class="docutils literal">bytes</tt> is
+from <tt class="docutils literal">1</tt> to <tt class="docutils literal">32</tt>, the most one I2C block transfer carries. A
+<tt class="docutils literal">value</tt> must fit in its <tt class="docutils literal">bytes</tt>. Anything else is refused, naming
+the payload, the entry and what to write.</dd>
+<dt>Requirement</dt>
+<dd>Where the payload names its <tt class="docutils literal">part</tt>, the part's register map, stated
+once in <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt>, is checked against <tt class="docutils literal">setup</tt> and
+<tt class="docutils literal">reads</tt>: each register must be one the part has, of the part's size,
+and one <tt class="docutils literal">setup</tt> writes must be one the part lets be written. A
+mistake is refused naming the payload, the register and the part. So
+the configuration is checked against the chip it is for by tcs-verify
+alone, with no simulator file, before it flies. A <tt class="docutils literal">part</tt> TCS does not
+know is refused, listing the parts it does. A payload naming no
+<tt class="docutils literal">part</tt> is not checked against one, and cannot be simulated as a
+chip.</dd>
+<dt>Requirement</dt>
+<dd>A register-mapped payload states no <tt class="docutils literal">packet_size</tt>: its packet is the
+sum of its reads' <tt class="docutils literal">bytes</tt>. One that states it is refused, told that
+<tt class="docutils literal">reads</tt> says it already. A register named twice in <tt class="docutils literal">reads</tt>, or
+twice in <tt class="docutils literal">setup</tt>, is refused too, since a reading that reads one
+register twice is a mistake rather than a design.</dd>
+<dt>Requirement</dt>
+<dd>A register's bytes are passed on in the order the chip sends them on
+the wire, whichever transfer carried them, and a <tt class="docutils literal">value</tt> is written
+in that order too, written most significant digit first as a number
+is. What reaches the conversion nodes is then the same on real
+hardware, on a dummy device and over UDP, and the conversion is
+written once, stating the byte order the part's datasheet gives.</dd>
+<dt>Requirement</dt>
+<dd>Register transfers are SMBus transfers, on real hardware and on the
+dummy device alike, and not raw I2C on one and SMBus on the other: a
+register of one byte is an SMBus byte transfer, of two a word transfer,
+and of three to thirty-two an I2C block transfer. Raw I2C is not needed
+for a register: each of these is the pointer write and the read in one
+transfer. So the code that runs on a desk is the code that flies. SMBus
+carries a word least significant byte first, and most chips, the
+INA226 among them, send theirs the other way round, so tcspecial puts a
+word back in the chip's order, as Linux's own drivers do. An adapter
+without the transfers a payload's sizes need is refused when the device
+is opened, naming the bus and the transfer.</dd>
+</dl>
+<p><strong>Writes from the ground's side</strong></p>
+<p>A chip that converts on command -- TE's MS5837 pressure sensor is one --
+is told to convert by a write, and read after its conversion time. The
+write comes from the graph, as every write to a payload does: what reaches
+a register-mapped payload's <tt class="docutils literal"><span class="pre">moc-in</span></tt> is written to the device. A compute
+node, or the ground, sends the command; the payload's next reading reads
+the result. Its <tt class="docutils literal">reads</tt> names the result, the MS5837's ADC result being
+three bytes read from <tt class="docutils literal">0x00</tt>.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A packet reaching a register-mapped payload's <tt class="docutils literal"><span class="pre">moc-in</span></tt> is one write:
+a register's number, then from none to thirty-two bytes. A number
+alone is a command, the SMBus send-byte transfer; with bytes it is a
+register write. A packet of no bytes, or of more than thirty-three, is
+dropped and counted as a bad packet, as on any payload.</dd>
+<dt>Requirement</dt>
+<dd>Where the payload names its <tt class="docutils literal">part</tt>, a write is checked against the
+part's statement as it arrives: a register the part does not let be
+written, a command the part does not have or bytes of the wrong size
+are dropped and counted. A write the vehicle can never sensibly make is
+then never put on the bus.</dd>
+<dt>Requirement</dt>
+<dd><tt class="docutils literal">setup</tt> is written each time the device is opened, which includes
+every reopen after a failure. A chip that lost power, or was reset, has
+gone back to its defaults, and a reading taken before it was set up
+again would be a wrong number with nothing to say so. After it writes
+<tt class="docutils literal">setup</tt>, tcspecial reads each of those registers back, and a register
+that does not read back as written is a fault of the device, reported
+as a failed open is. A register that may not read back as written, such
+as one with a reset bit that clears itself, is the chip's business:
+leave that bit out of <tt class="docutils literal">value</tt>.</dd>
+<dt>Requirement</dt>
+<dd><tt class="docutils literal">setup</tt> is fixed in the configuration, and the ground cannot change it
+in flight. A chip's setup follows from its board, such as the shunt's
+resistance, and is as fixed as its address. A different setup is a
+different configuration, loaded as any other is.</dd>
+</dl>
+<p><strong>What is read once</strong></p>
+<p>Some of what a chip holds is fixed for that one chip: the MS5837's
+calibration constants, written into its PROM at the factory and different
+in every unit, without which no pressure can be worked out from its
+readings; a part's identity registers. Reading them at every reading
+would spend the bus, and sending them at every reading would spend the
+downlink, for values that do not change. So they are read once, each time
+the device is opened, and kept in a file, where whatever needs them reads
+them: a <tt class="docutils literal"><span class="pre">device-file</span></tt> payload that sends them to the ground once, or a
+compute node that works out the pressure.</p>
+<p>An MS5837-30BA, at its one address, <tt class="docutils literal">0x76</tt>, its PROM's seven words read
+once, and each reading its pressure's conversion, which the graph's
+command <tt class="docutils literal">0x48</tt> to its <tt class="docutils literal"><span class="pre">moc-in</span></tt> starts, read as three bytes:</p>
+<pre class="code yaml literal-block">
+<span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">depth</span><span class="whitespace">
+      </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-1</span><span class="whitespace">
+      </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x76&quot;</span><span class="whitespace">
+      </span><span class="name tag">part</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">ms5837-30ba</span><span class="whitespace">
+      </span><span class="name tag">read_once</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0xA0&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0xA2&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0xA4&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0xA6&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0xA8&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0xAA&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0xAC&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+      </span><span class="name tag">read_once_file</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/var/opt/tcs/depth-prom</span><span class="whitespace">
+      </span><span class="name tag">reads</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x00&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">3</span><span class="whitespace"> </span><span class="punctuation indicator">}</span>
+</pre>
+<p>Each PROM word is read by its own command, <tt class="docutils literal">0xA0</tt> and the word's number
+times two, and then two bytes: on the bus, that is a register read, which
+is why <tt class="docutils literal">read_once</tt> names them as registers.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd><tt class="docutils literal">read_once</tt> and <tt class="docutils literal">read_once_file</tt> are stated together or not at
+all, and each is refused without the other, naming the one missing.
+<tt class="docutils literal">read_once_file</tt> is an absolute path. Two payloads naming one file
+are refused, naming both. <tt class="docutils literal">read_once</tt> takes the checks <tt class="docutils literal">reads</tt>
+does: registers, sizes and the part's register map.</dd>
+<dt>Requirement</dt>
+<dd>Each time the device is opened, after <tt class="docutils literal">setup</tt> is written and read
+back, tcspecial reads the <tt class="docutils literal">read_once</tt> registers in order and writes
+their bytes, in the order the chip sends them, one register after
+another and nothing else, to <tt class="docutils literal">read_once_file</tt>. It writes a file
+beside it and renames it into place, so a reader sees the old values
+or the new ones, never a part of each. A file that cannot be written
+is a failed open, named with the reason, since the values are there
+because something needs them.</dd>
+<dt>Requirement</dt>
+<dd>Where the file already holds values when the device is opened, and
+they differ from what is read now, tcspecial logs it as an event,
+giving the payload and both values, before it replaces them: a chip's
+fixed values that changed mean a different chip, a bad read, or a
+failing part, and each is worth knowing.</dd>
+<dt>Requirement</dt>
+<dd>Where the payload names its <tt class="docutils literal">part</tt>, and the part's statement gives a
+check of its read-once values -- the MS5837's PROM carries a CRC-4 in
+its first word -- tcspecial checks it, and values that fail it are a
+failed open, reported as a fault of the device. They are still written
+to the file, so that the ground can see what was read.</dd>
+<dt>Requirement</dt>
+<dd>The buffer the values are read into is allocated at startup, its size
+being known from <tt class="docutils literal">read_once</tt>, so a reopen in the main loop allocates
+nothing.</dd>
+</dl>
+<p><strong>Over UDP</strong></p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A register-mapped <tt class="docutils literal">i2c</tt> payload may be reached over UDP, which the
+simulator file chooses (see <a class="reference internal" href="#how-a-simulated-payload-is-reached">How a Simulated Payload Is Reached</a>), so
+that a run needs no root to load <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>. A dummy device is still
+the better test, since its transfers are the ones that fly. A stream
+<tt class="docutils literal">i2c</tt> payload has no UDP form.</dd>
+<dt>Requirement</dt>
+<dd><p class="first">Over UDP, each datagram is what the master would put on the bus.
+tcspecial always sends to the payload's <tt class="docutils literal">sim_address</tt>, and tcs-sim
+always binds it, as for the GPIO types:</p>
+<ul class="simple">
+<li>a write is <tt class="docutils literal">0</tt>, the register's number, and its bytes, none for a
+command, and is not answered;</li>
+<li>a read is <tt class="docutils literal">1</tt>, the register's number and how many bytes, and
+tcs-sim answers it with the register's number and those bytes.</li>
+</ul>
+<p class="last">The first byte is the bus's own read/write bit, so that a command and
+a read, each a register's number alone on the bus, cannot be taken for
+one another. Bytes are in the order the chip sends them. An answer that
+names some other register than the one asked for is a late answer to an
+earlier read, and is thrown away. A read with no
+answer within the payload's <tt class="docutils literal">timeout</tt> fails as a transfer the device
+did not acknowledge would, and is retried as <tt class="docutils literal">retries</tt> says.</p>
+</dd>
+</dl>
+<p>A register-mapped payload takes the same terms as before -- <tt class="docutils literal">ten_bit</tt>,
+<tt class="docutils literal">pec</tt>, <tt class="docutils literal">retries</tt>, <tt class="docutils literal">timeout</tt> -- since those are about the bus, and the
+registers are about the chip. tcs-verify checks the terms, and reports
+problems by file and line, as it does for the rest of a payload.</p>
 </div>
 <div class="section" id="spi-payloads-a-peripheral">
 <h3><a class="toc-backref" href="#toc-entry-132">SPI Payloads: a Peripheral</a></h3>
@@ -10617,8 +10909,312 @@ and so runs at the greatest rate it can produce that does not exceed the
 rate the payload gives.</dd>
 </dl>
 </div>
+<div class="section" id="input-payloads-a-joystick">
+<h3><a class="toc-backref" href="#toc-entry-133">Input Payloads: a Joystick</a></h3>
+<p>Not implemented: this is the design, for review. The lander's joystick is
+read today as a <tt class="docutils literal">network</tt> payload, a value tcs-sim sends over UDP.</p>
+<p>A hand controller -- a joystick, a crewed rover's drive stick, a pilot's
+throttle -- is an input device in Linux. Its driver, whether USB, Bluetooth
+or a GPIO-wired panel, gives an event device, <tt class="docutils literal">/dev/input/eventN</tt>, and the
+same reads serve every one of them. An <tt class="docutils literal">input</tt> payload reads such a
+device. Its axes are absolute axes: the stick's place within a range the
+driver states.</p>
+<p><strong>An input device's terms</strong></p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="20%" />
+<col width="13%" />
+<col width="67%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Name</th>
+<th class="head">Required</th>
+<th class="head">Description</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>path</td>
+<td>Yes</td>
+<td>The event device, best a stable name such as
+<tt class="docutils literal"><span class="pre">/dev/input/by-id/...</span></tt>, since the numbers of
+<tt class="docutils literal">eventN</tt> follow the order devices are found in</td>
+</tr>
+<tr><td>axes</td>
+<td>Yes</td>
+<td>The axes each reading reports, in order: each an
+<tt class="docutils literal">axis</tt>, by its Linux name such as <tt class="docutils literal">ABS_X</tt>,
+and the <tt class="docutils literal">minimum</tt> and <tt class="docutils literal">maximum</tt> the device
+must state for it</td>
+</tr>
+</tbody>
+</table>
+<pre class="code yaml literal-block">
+<span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type input</span><span class="punctuation">:</span><span class="whitespace">
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">joystick_3_4_x</span><span class="whitespace">
+      </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/input/by-id/usb-Example_Stick-event-joystick</span><span class="whitespace">
+      </span><span class="name tag">axes</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> axis</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">ABS_X</span><span class="punctuation indicator">,</span><span class="name tag"> minimum</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">-10000</span><span class="punctuation indicator">,</span><span class="name tag"> maximum</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">10000</span><span class="whitespace"> </span><span class="punctuation indicator">}</span>
+</pre>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A reading is each named axis's value now, as the device holds it, read
+with <tt class="docutils literal">EVIOCGABS</tt>, and passed on as a signed 32-bit number, most
+significant byte first, in the order of <tt class="docutils literal">axes</tt>. So a reading is a
+sample, like a register's, not a queue of events: a reading cannot fall
+behind the stick, and a stick held still still gives a reading. The
+events the device queues are not read, and the kernel drops them when
+its buffer is full, which costs nothing.</dd>
+<dt>Requirement</dt>
+<dd>When it opens the device, tcspecial checks that it has each named axis,
+and that the axis's range is the <tt class="docutils literal">minimum</tt> and <tt class="docutils literal">maximum</tt> the
+configuration states. A device that differs is refused, naming the
+axis and both ranges. The conversion node after the payload is written
+for a range, and a stick with another one would turn a full deflection
+into the wrong number with nothing to say so.</dd>
+<dt>Requirement</dt>
+<dd>An axis is named by its Linux name, <tt class="docutils literal">ABS_X</tt> to <tt class="docutils literal">ABS_MISC</tt>, and a
+name Linux does not have, or one named twice, is refused. An input
+payload states no <tt class="docutils literal">packet_size</tt>: it is four bytes an axis.</dd>
+<dt>Requirement</dt>
+<dd>An input payload is only read. Nothing is written to the device:
+force feedback and lights are not supported.</dd>
+</dl>
+<p>How its simulated and dummy devices are told apart is in <a class="reference internal" href="#how-a-simulated-payload-is-reached">How a Simulated
+Payload Is Reached</a>: its dummy device is one tcs-sim makes through the
+kernel's <tt class="docutils literal">uinput</tt>.</p>
+</div>
+<div class="section" id="audio-camera-clock-and-radio-payloads">
+<h3><a class="toc-backref" href="#toc-entry-134">Audio, Camera, Clock and Radio Payloads</a></h3>
+<p>Not implemented: this is the design, for review. None of these types
+exists yet.</p>
+<p>Five more kinds of device, each read through its own kernel interface,
+and each with a simulated device and, where the kernel offers one, a dummy
+device (see <a class="reference internal" href="#how-a-simulated-payload-is-reached">How a Simulated Payload Is Reached</a>). Which real part each
+stands in for, a hydrophone or a camera, is chosen by the rule of <a class="reference external" href="simulated-parts.html">Parts
+to Simulate</a> when it is built.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Each type reads its device through the kernel's own interface, with
+system calls and no library between: ALSA's PCM device, V4L2, the RTC
+device, nl80211 and the Bluetooth sockets. A library such as alsa-lib
+is one more thing the flight software depends on and one more place a
+dummy device and the hardware could be read differently.</dd>
+<dt>Requirement</dt>
+<dd>Each sets its device up as its configuration says when it opens it,
+and refuses a device that will not take exactly that, naming the term
+and what the device offered. A device that quietly gives a different
+rate or size would hand the conversion after it numbers it was not
+written for.</dd>
+<dt>Requirement</dt>
+<dd>Each allocates what it reads into when it opens the device -- a
+period's samples, a camera's frame buffers -- and reuses it, so no
+reading allocates in tcspecial's main loop.</dd>
+</dl>
+<p><strong>Audio: an</strong> <tt class="docutils literal">audio</tt> <strong>payload</strong></p>
+<p>An ALSA PCM device, <tt class="docutils literal">/dev/snd/pcmC0D0c</tt> to capture or
+<tt class="docutils literal">/dev/snd/pcmC0D0p</tt> to play: a hydrophone, or the analogue side of an
+acoustic modem.</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="20%" />
+<col width="13%" />
+<col width="67%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Name</th>
+<th class="head">Required</th>
+<th class="head">Description</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>path</td>
+<td>Yes</td>
+<td>The PCM device. Its last letter, <tt class="docutils literal">c</tt> or <tt class="docutils literal">p</tt>,
+says whether it captures or plays</td>
+</tr>
+<tr><td>rate</td>
+<td>Yes</td>
+<td>Samples a second, such as <tt class="docutils literal">&quot;48000 Hz&quot;</tt></td>
+</tr>
+<tr><td>channels</td>
+<td>Yes</td>
+<td>Channels in each frame</td>
+</tr>
+<tr><td>format</td>
+<td>Yes</td>
+<td>ALSA's name for a sample, such as <tt class="docutils literal">S16_LE</tt></td>
+</tr>
+<tr><td>period</td>
+<td>Yes</td>
+<td>Frames in each packet</td>
+</tr>
+</tbody>
+</table>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A capturing payload's reading is one period of frames, as the device
+gave them. A playing payload plays what reaches its <tt class="docutils literal"><span class="pre">moc-in</span></tt>, each
+packet a whole number of frames. An overrun or underrun is counted and
+logged, and the device prepared again, as a dropped packet is
+elsewhere.</dd>
+</dl>
+<p><strong>A camera: a</strong> <tt class="docutils literal">camera</tt> <strong>payload</strong></p>
+<p>A V4L2 capture device, <tt class="docutils literal">/dev/videoN</tt>.</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="20%" />
+<col width="13%" />
+<col width="67%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Name</th>
+<th class="head">Required</th>
+<th class="head">Description</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>path</td>
+<td>Yes</td>
+<td>The capture device, best a stable name under
+<tt class="docutils literal"><span class="pre">/dev/v4l/by-id</span></tt></td>
+</tr>
+<tr><td>width,
+height</td>
+<td>Yes</td>
+<td>The frame's size, in pixels</td>
+</tr>
+<tr><td>pixel_format</td>
+<td>Yes</td>
+<td>V4L2's four-character code, such as <tt class="docutils literal">YUYV</tt> or
+<tt class="docutils literal">GREY</tt></td>
+</tr>
+<tr><td>buffers</td>
+<td>No</td>
+<td>Frame buffers to stream into. Default <tt class="docutils literal">2</tt></td>
+</tr>
+</tbody>
+</table>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A reading is one whole frame. Frames stream into buffers mapped from
+the device when it opens, and a frame is passed on from its buffer.
+A frame is far larger than a downlink carries, so a camera payload is
+meant to feed a compute node -- a thumbnail, a crop, a compression --
+before anything reaches the ground.</dd>
+</dl>
+<p><strong>A clock: an</strong> <tt class="docutils literal">rtc</tt> <strong>payload</strong></p>
+<p>A real-time clock, <tt class="docutils literal">/dev/rtcN</tt>: the vehicle's own clock, which keeps
+time with the computer off and drifts.</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="20%" />
+<col width="13%" />
+<col width="67%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Name</th>
+<th class="head">Required</th>
+<th class="head">Description</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>path</td>
+<td>Yes</td>
+<td>The clock device</td>
+</tr>
+</tbody>
+</table>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A reading is the clock's time, as whole seconds since 1970 UTC, a
+signed 64-bit number, most significant byte first. A clock holds no
+time zone, and one that has none set yet is reported as such and
+gives no reading.</dd>
+<dt>Requirement</dt>
+<dd>A packet reaching its <tt class="docutils literal"><span class="pre">moc-in</span></tt> sets the clock: the time, as a
+reading is written. That is how the ground corrects a clock that has
+drifted. Alarms are not supported.</dd>
+</dl>
+<p><strong>Wi-Fi: a</strong> <tt class="docutils literal">wifi</tt> <strong>payload</strong></p>
+<p>The vehicle's Wi-Fi interface, read through nl80211: what an undersea
+vehicle on the surface, or a rover near its base, needs to know before
+it sends a large amount of data.</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="20%" />
+<col width="13%" />
+<col width="67%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Name</th>
+<th class="head">Required</th>
+<th class="head">Description</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>interface</td>
+<td>Yes</td>
+<td>The network interface, such as <tt class="docutils literal">wlan0</tt></td>
+</tr>
+</tbody>
+</table>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A reading is the interface's link: one byte, <tt class="docutils literal">1</tt> when it is joined
+to an access point and <tt class="docutils literal">0</tt> when it is not; its signal, in dBm, a
+signed byte; and its sending rate, in units of 100 kbit/s, an unsigned
+32-bit number, most significant byte first, as nl80211 gives it.</dd>
+<dt>Requirement</dt>
+<dd>A <tt class="docutils literal">wifi</tt> payload only reads. Joining a network is the vehicle's
+system's business, by its own supplicant, and not tcspecial's. Data
+sent over the interface is sent by <tt class="docutils literal">network</tt> payloads and gateways,
+which are not changed.</dd>
+</dl>
+<p><strong>Bluetooth: a</strong> <tt class="docutils literal">bluetooth</tt> <strong>payload</strong></p>
+<p>A Bluetooth Low Energy sensor, read through the kernel's Bluetooth
+sockets: the attribute protocol over L2CAP, without a daemon.</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="20%" />
+<col width="13%" />
+<col width="67%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Name</th>
+<th class="head">Required</th>
+<th class="head">Description</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>adapter</td>
+<td>Yes</td>
+<td>The controller, such as <tt class="docutils literal">hci0</tt></td>
+</tr>
+<tr><td>address</td>
+<td>Yes</td>
+<td>The sensor's device address</td>
+</tr>
+<tr><td>handle</td>
+<td>Yes</td>
+<td>The attribute handle of the value it reads</td>
+</tr>
+<tr><td>notify</td>
+<td>No</td>
+<td><tt class="docutils literal">true</tt> to take the value as the sensor
+notifies it rather than reading it. Default
+<tt class="docutils literal">false</tt></td>
+</tr>
+</tbody>
+</table>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A reading is the attribute's value as the sensor gives it. A packet
+reaching its <tt class="docutils literal"><span class="pre">moc-in</span></tt> is written to the attribute. A lost
+connection is retried as any payload's endpoint is reopened.</dd>
+</dl>
+</div>
 <div class="section" id="where-a-read-of-a-line-ends">
-<h3><a class="toc-backref" href="#toc-entry-133">Where a Read of a Line Ends</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-135">Where a Read of a Line Ends</a></h3>
 <p>A stream delivers bytes with no frame boundaries of its own, so a node on one
 needs to be told where one read ends. Four attributes say so, written flat
 beside the node's other terms. A stream is a line or a stream socket: a
@@ -10768,7 +11364,7 @@ guess. Writing <tt class="docutils literal">read_timeout: none</tt> says the fir
 neither attribute is reported as an error rather than being taken for it.</p>
 </div>
 <div class="section" id="value-syntax">
-<h3><a class="toc-backref" href="#toc-entry-134">Value Syntax</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-136">Value Syntax</a></h3>
 <p>XML carries every attribute value as text, while YAML distinguishes
 numbers from strings. Both are accepted everywhere a value is expected, so the
 same value may be written <tt class="docutils literal">8</tt> or <tt class="docutils literal">&quot;8&quot;</tt> without changing its meaning.</p>
@@ -10838,7 +11434,7 @@ the answer's reason, and the vehicle's log.</dd>
 </div>
 </div>
 <div class="section" id="platforms-and-porting">
-<h1><a class="toc-backref" href="#toc-entry-135">Platforms and Porting</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-137">Platforms and Porting</a></h1>
 <p>TCSpecial runs on Linux, and only on Linux. This section says which parts
 of it depend on Linux, which on POSIX, and which only on Rust's standard
 library, and sets down some thoughts on how each might be carried to a
@@ -10850,7 +11446,7 @@ documentation for the release and board in question. <a class="reference interna
 Built</a> gives the rule that already stops a build that asks for a Linux
 interface on another operating system.</p>
 <div class="section" id="what-the-flight-software-assumes">
-<h2><a class="toc-backref" href="#toc-entry-136">What the flight software assumes</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-138">What the flight software assumes</a></h2>
 <p>The flight software is ordinary hosted Rust. It uses the standard library
 throughout -- <tt class="docutils literal"><span class="pre">std::thread</span></tt>, <tt class="docutils literal"><span class="pre">std::net</span></tt>, <tt class="docutils literal"><span class="pre">std::fs</span></tt>, <tt class="docutils literal"><span class="pre">std::process</span></tt>
 and <tt class="docutils literal"><span class="pre">std::os::unix</span></tt> -- and nothing is <tt class="docutils literal">no_std</tt>. Its model of waiting is
@@ -10865,7 +11461,7 @@ what needs only Rust's standard library, what needs POSIX, and what needs
 Linux itself.</p>
 </div>
 <div class="section" id="linux-only">
-<h2><a class="toc-backref" href="#toc-entry-137">Linux-only</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-139">Linux-only</a></h2>
 <p>Each of these uses an interface only Linux has: a kernel ABI through a
 character device and <tt class="docutils literal">ioctl</tt>, a socket family, or a Linux file system.</p>
 <table border="1" class="docutils">
@@ -10941,7 +11537,7 @@ parity, and the baud rates above 921600</td>
 are not gated, and are smaller.</p>
 </div>
 <div class="section" id="posix">
-<h2><a class="toc-backref" href="#toc-entry-138">POSIX</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-140">POSIX</a></h2>
 <p>These need a POSIX layer, which VxWorks (in real-time processes), QNX,
 RTEMS, LynxOS and INTEGRITY's POSIX subsystem have in some measure, and
 FreeRTOS and Zephyr have only in part.</p>
@@ -10967,7 +11563,7 @@ it with <tt class="docutils literal">waitpid</tt>.</li>
 </ul>
 </div>
 <div class="section" id="rust-s-standard-library">
-<h2><a class="toc-backref" href="#toc-entry-139">Rust's standard library</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-141">Rust's standard library</a></h2>
 <p>These need only an operating system that Rust's standard library has been
 ported to.</p>
 <ul class="simple">
@@ -10987,7 +11583,7 @@ not a porting concern: they run on the ground, on Linux or another desktop
 system.</p>
 </div>
 <div class="section" id="thoughts-on-real-time-operating-systems">
-<h2><a class="toc-backref" href="#toc-entry-140">Thoughts on real-time operating systems</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-142">Thoughts on real-time operating systems</a></h2>
 <p>The first question for any of them is whether Rust's standard library is
 there, because that decides whether the work is a port or a rewrite.</p>
 <p>Where it is, most of TCSpecial would build as it is, and the work is in
@@ -11066,7 +11662,7 @@ Linux companion is likely the better answer.</p>
 </div>
 </div>
 <div class="section" id="testing">
-<h1><a class="toc-backref" href="#toc-entry-141">Testing</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-143">Testing</a></h1>
 <p>There are two components of testing software. Tcs-sim is a GUI used to simulate
 payloads and tcs-moc is used to simulate the MOC. Both allow user interaction
 to change parameters and see what result the changes produce. A third program,
@@ -11105,7 +11701,7 @@ what is wrong with them.</p>
                            :    +-------------------------+     +-----------------+
 </pre>
 <div class="section" id="simulation-modes">
-<h2><a class="toc-backref" href="#toc-entry-142">Simulation Modes</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-144">Simulation Modes</a></h2>
 <p>Implemented, except that the mode and the judgements are not yet written
 to the telemetry log: they are said in the startup summary only. The run's
 simulator file is found and its mode read by
@@ -11194,7 +11790,7 @@ file says so, but the node is the same node either way, so there is
 nothing for the mode to tell apart.</dd>
 </dl>
 <div class="section" id="how-a-simulated-or-dummy-device-is-recognised">
-<h3><a class="toc-backref" href="#toc-entry-143">How a Simulated or Dummy Device Is Recognised</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-145">How a Simulated or Dummy Device Is Recognised</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Tcspecial decides for itself whether each payload is a real device, a dummy
@@ -11287,7 +11883,7 @@ should say what kind of run it was.</dd>
 </dl>
 </div>
 <div class="section" id="saying-which-payloads-are-simulated">
-<h3><a class="toc-backref" href="#toc-entry-144">Saying Which Payloads Are Simulated</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-146">Saying Which Payloads Are Simulated</a></h3>
 <p>Implemented: <tt class="docutils literal">simulate</tt> is read by
 <tt class="docutils literal"><span class="pre">tcsprotocol::sim_config::SimConfigFile::simulate_of</span></tt>, tcs-sim's
 comparison is <tt class="docutils literal"><span class="pre">tcsprotocol::simulate::disagreement</span></tt>, and a simulated
@@ -11339,7 +11935,8 @@ simulate.</li>
 device whichever end answers.</p>
 </dd>
 <dt>Requirement</dt>
-<dd><p class="first">A node of a type the operating system has no faithful dummy device for may
+<dd><p class="first">To be replaced by <a class="reference internal" href="#how-a-simulated-payload-is-reached">How a Simulated Payload Is Reached</a>, not yet built.</p>
+<p>A node of a type the operating system has no faithful dummy device for may
 state <tt class="docutils literal">sim_address</tt>, a loopback <tt class="docutils literal">address:port</tt>, in the tcspecial
 configuration. The types are <tt class="docutils literal">hdlc</tt>, which has no virtual interface at
 all; <tt class="docutils literal">spi</tt>, <tt class="docutils literal">rpmsg</tt> and <tt class="docutils literal">iio</tt>, whose pseudo-terminal simulated devices
@@ -11415,8 +12012,212 @@ simulation mode, is unchanged and stays the last one: only tcspecial opens
 the hardware.</dd>
 </dl>
 </div>
+<div class="section" id="how-a-simulated-payload-is-reached">
+<h3><a class="toc-backref" href="#toc-entry-147">How a Simulated Payload Is Reached</a></h3>
+<p>Not implemented: this is the design, for review. When it is built, it
+replaces the <tt class="docutils literal">sim_address</tt> requirement of <a class="reference internal" href="#saying-which-payloads-are-simulated">Saying Which Payloads Are
+Simulated</a>, and narrows that section's last requirement, that tcspecial
+does not read the simulator file.</p>
+<p>Today a run on a desk changes the configuration to say how a simulated
+payload is reached. A <tt class="docutils literal">sim_address</tt> sends it over UDP, and a dummy
+device is reached by pointing <tt class="docutils literal">path</tt> at it: the i2c-stub's bus, say,
+rather than the flight bus. So the configuration tested on a desk is not
+the configuration that flies, and moving a payload from one way to the
+other is an edit to the flight file.</p>
+<p>Here, the simulator file says how each simulated payload is reached, and
+can keep the settings for every way, with one of them chosen. The
+configuration says only where the flight hardware is. It is then the
+same, byte for byte, on a desk in either way and in flight, and its
+checksum is the same too.</p>
+<p>A payload can be reached three ways. In the terms of <a class="reference internal" href="#how-a-simulated-or-dummy-device-is-recognised">How a Simulated or
+Dummy Device Is Recognised</a>, two are simulated devices and one is a dummy
+device:</p>
+<dl class="docutils">
+<dt><tt class="docutils literal">simulated</tt></dt>
+<dd>A simulated device: tcs-sim answers over UDP at <tt class="docutils literal">sim_address</tt>, a
+loopback <tt class="docutils literal">address:port</tt>.</dd>
+<dt><tt class="docutils literal">pty</tt></dt>
+<dd>A simulated device: tcs-sim makes a pseudo-terminal, and a link to it
+at <tt class="docutils literal">path</tt>, which tcspecial opens.</dd>
+<dt><tt class="docutils literal">dummy</tt></dt>
+<dd>A dummy device: the kernel's, at <tt class="docutils literal">path</tt>, which tcspecial opens as it
+would the hardware. A script in <tt class="docutils literal">bin/</tt> makes it, except for an
+<tt class="docutils literal">input</tt> device and a Bluetooth controller, which only live while the
+program that made them holds them open: tcs-sim makes those, through
+<tt class="docutils literal">uinput</tt> and <tt class="docutils literal">hci_vhci</tt>, once <tt class="docutils literal">bin/mkuinput</tt> or <tt class="docutils literal">bin/mkvhci</tt>
+has let it, and links <tt class="docutils literal">path</tt> to an input device, as it links a
+pseudo-terminal.</dd>
+</dl>
+<p>Which ways a type has:</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="41%" />
+<col width="23%" />
+<col width="36%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Types</th>
+<th class="head">Ways</th>
+<th class="head">The dummy device</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td><tt class="docutils literal">i2c</tt> with <tt class="docutils literal">reads</tt>,
+<tt class="docutils literal">i2c_tmass</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>an <tt class="docutils literal"><span class="pre">i2c-stub</span></tt> bus, from
+<tt class="docutils literal">bin/mki2c</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">gpio_in</tt>, <tt class="docutils literal">gpio_out</tt>,
+<tt class="docutils literal">gpio_inout</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>a <tt class="docutils literal"><span class="pre">gpio-sim</span></tt> chip, from
+<tt class="docutils literal">bin/mkgpio</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">input</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>a <tt class="docutils literal">uinput</tt> device
+tcs-sim makes, once
+<tt class="docutils literal">bin/mkuinput</tt> lets it</td>
+</tr>
+<tr><td><tt class="docutils literal">audio</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>a <tt class="docutils literal"><span class="pre">snd-aloop</span></tt> card,
+from <tt class="docutils literal">bin/mkaloop</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">camera</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>a <tt class="docutils literal">vivid</tt> device, from
+<tt class="docutils literal">bin/mkvivid</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">rtc</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>an <tt class="docutils literal"><span class="pre">rtc-test</span></tt> clock,
+from <tt class="docutils literal">bin/mkrtc</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">wifi</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>a <tt class="docutils literal">mac80211_hwsim</tt>
+radio, from
+<tt class="docutils literal">bin/mkhwsim</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">bluetooth</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>a <tt class="docutils literal">hci_vhci</tt>
+controller tcs-sim makes,
+once <tt class="docutils literal">bin/mkvhci</tt> lets
+it</td>
+</tr>
+<tr><td><tt class="docutils literal">iio</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">pty</tt>,
+<tt class="docutils literal">dummy</tt></td>
+<td>an <tt class="docutils literal">iio_dummy</tt> device,
+from <tt class="docutils literal">bin/mkiio</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">spi</tt>, <tt class="docutils literal">spi_tmass</tt>,
+<tt class="docutils literal">rpmsg</tt></td>
+<td><tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">pty</tt></td>
+<td>none</td>
+</tr>
+<tr><td><tt class="docutils literal">hdlc</tt></td>
+<td><tt class="docutils literal">simulated</tt></td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>Every other type is reached at the configuration's own endpoint, as now:
+it has one faithful simulated or dummy device, and nothing to choose.
+<tt class="docutils literal">i2c</tt> without <tt class="docutils literal">reads</tt> is among them: a stream on a bus is the stub's
+register <tt class="docutils literal">0</tt>, and has no UDP form.</p>
+<p>A <tt class="docutils literal">network</tt> payload, over UDP or TCP, has nothing to choose for a
+stronger reason: the real device, a simulated one and a dummy one are the
+same to tcspecial, a socket at an address, so the code that runs is the
+code that flies whichever answers. The difference is only in the software
+at the far end, so it states no <tt class="docutils literal">reach</tt>, and is never judged.</p>
+<p>An INA226 kept both ways, and reached through the stub:</p>
+<pre class="code yaml literal-block">
+<span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
+  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+        </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
+        </span><span class="name tag">reach</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">dummy</span><span class="whitespace">
+        </span><span class="name tag">simulated</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.4:5300&quot;</span><span class="whitespace">
+        </span><span class="name tag">dummy</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-7</span>
+</pre>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A simulated payload of a type in the table states <tt class="docutils literal">reach</tt>, one of the
+ways its type has, and the settings of that way: <tt class="docutils literal">simulated</tt> with
+<tt class="docutils literal">sim_address</tt>, <tt class="docutils literal">pty</tt> with <tt class="docutils literal">path</tt>, or <tt class="docutils literal">dummy</tt> with <tt class="docutils literal">path</tt>. It
+may keep the settings of its other ways as well, which are checked and
+otherwise unused, so that switching is a change to <tt class="docutils literal">reach</tt> alone. A
+payload of such a type with <tt class="docutils literal">simulate: true</tt> and no <tt class="docutils literal">reach</tt> is
+refused, naming its ways: how a device is reached is not left to a
+default. A way its type does not have, or a chosen way without its
+settings, is refused, saying what to write. <tt class="docutils literal">reach</tt> and its settings
+are refused in a payload with <tt class="docutils literal">simulate: false</tt>, which is reached at
+the hardware, and on any other type.</dd>
+<dt>Requirement</dt>
+<dd><tt class="docutils literal">sim_address</tt> is a loopback address, and is refused off this host,
+since a simulated device reached off the host is one nothing here can
+tell from the hardware. Two payloads given one <tt class="docutils literal">sim_address</tt> are
+refused, naming both, and so are two given one <tt class="docutils literal">pty</tt> path. Payloads
+may share a <tt class="docutils literal">dummy</tt> path where the hardware would be shared too:
+I2C payloads on one bus, which then differ in <tt class="docutils literal">address</tt>, and input
+payloads reading one stick, which an event device allows. Two I2C
+payloads at one <tt class="docutils literal">path</tt> and <tt class="docutils literal">address</tt> are refused.</dd>
+<dt>Requirement</dt>
+<dd><tt class="docutils literal">sim_address</tt> is no longer said in a tcspecial configuration. A file
+still stating it is refused, in either spelling, naming the node and
+the line, and told to move it to the node's payload in the simulator
+file, under <tt class="docutils literal">simulated:</tt>, with <tt class="docutils literal">reach: simulated</tt>. The refusal is
+<tt class="docutils literal"><span class="pre">tcsprotocol::graph::renamed</span></tt>'s, as for the other words a
+configuration no longer says.</dd>
+<dt>Requirement</dt>
+<dd>Under <tt class="docutils literal">simulate: none</tt>, the flight setting, tcspecial reads nothing of
+the simulator file but its mode, and reaches every node at the endpoint
+its configuration gives. So no simulator file, however wrong, can send a
+flight somewhere other than its hardware. Under <tt class="docutils literal">some</tt> or <tt class="docutils literal">all</tt>,
+tcspecial reaches each simulated payload the way its <tt class="docutils literal">reach</tt> says, and
+every other node at its configuration's endpoint.</dd>
+<dt>Requirement</dt>
+<dd>Tcspecial still judges what it reaches, by the rules of <a class="reference internal" href="#how-a-simulated-or-dummy-device-is-recognised">How a Simulated
+or Dummy Device Is Recognised</a>: the file says what was meant, and the
+judgement says whether it is so. A <tt class="docutils literal">dummy</tt> path that is real hardware,
+or a <tt class="docutils literal">pty</tt> path that is not tcs-sim's pseudo-terminal, is refused as
+any endpoint the mode does not allow is.</dd>
+<dt>Requirement</dt>
+<dd>One rule says where each node is reached, <tt class="docutils literal"><span class="pre">Reach::opened</span></tt>, and it now
+takes the simulator file as well as the configuration. Tcspecial's
+opening, its judgement, tcs-sim's simulated devices and tcs-verify all
+ask it, so none of them can come to disagree about where a payload is.</dd>
+<dt>Requirement</dt>
+<dd>What each way carries is as each type says now. Over UDP, a GPIO node's
+datagrams are its lines, as in <a class="reference internal" href="#saying-which-payloads-are-simulated">Saying Which Payloads Are Simulated</a>,
+and a register-mapped <tt class="docutils literal">i2c</tt> node's are its register transfers, as in
+<a class="reference internal" href="#i2c-payloads-a-bus">I2C Payloads: a Bus</a>. Which end speaks first is as for any UDP
+payload.</dd>
+<dt>Requirement</dt>
+<dd>The shipped examples keep each simulated payload's settings for every
+way its type has, and choose the dummy device where there is one, since
+its transfers are the ones that fly. Those that need no root say so in
+their README, and choose <tt class="docutils literal">simulated</tt>.</dd>
+</dl>
+</div>
 <div class="section" id="what-each-program-does-with-the-mode">
-<h3><a class="toc-backref" href="#toc-entry-145">What Each Program Does With the Mode</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-148">What Each Program Does With the Mode</a></h3>
 <p>Tcspecial checks what it finds; tcs-sim checks what it has been asked to do.
 The two catch different mistakes, and only the first protects the hardware.</p>
 <dl class="docutils">
@@ -11458,7 +12259,7 @@ served only testing.</dd>
 </div>
 </div>
 <div class="section" id="test-code-never-flies">
-<h2><a class="toc-backref" href="#toc-entry-146">Test Code Never Flies</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-149">Test Code Never Flies</a></h2>
 <p>Implemented: the checks are <tt class="docutils literal"><span class="pre">tcspecial::flight_checks</span></tt>, the beacon's field
 <tt class="docutils literal"><span class="pre">tcsprotocol::beacon::FlightCheck</span></tt>, and the ground's alarm
 <tt class="docutils literal"><span class="pre">tcsmoc::beacon::Beacons::flying</span></tt>.</p>
@@ -11516,7 +12317,7 @@ flight code.</dd>
 </dl>
 </div>
 <div class="section" id="simulation-done-by-the-ground">
-<h2><a class="toc-backref" href="#toc-entry-147">Simulation Done by the Ground</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-150">Simulation Done by the Ground</a></h2>
 <p>Implemented: the check is <tt class="docutils literal"><span class="pre">tcsmoc::simulation::allow</span></tt> (in Python,
 <tt class="docutils literal">tcsmoc.simulation.allow</tt>), the bit errors <tt class="docutils literal"><span class="pre">tcsmoc::loss</span></tt>, and the
 relays <tt class="docutils literal"><span class="pre">tcs_moc::relay</span></tt>, the <tt class="docutils literal"><span class="pre">tcs-relay</span></tt> program, which
@@ -11573,7 +12374,7 @@ a random seed can be stated to have its run again.</dd>
 </dl>
 </div>
 <div class="section" id="waiting-for-the-simulator">
-<h2><a class="toc-backref" href="#toc-entry-148">Waiting for the Simulator</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-151">Waiting for the Simulator</a></h2>
 <p>Implemented: the messages are <tt class="docutils literal"><span class="pre">tcsprotocol::ready</span></tt>, tcs-sim's end is
 <tt class="docutils literal"><span class="pre">tcs-sim/src/ready.rs</span></tt>, a harness waits through <tt class="docutils literal"><span class="pre">tcsmoc::simulator</span></tt> or
 <tt class="docutils literal">python/tcsmoc/simulator.py</tt>, and tcs-moc and <tt class="docutils literal"><span class="pre">tcs-sim</span> <span class="pre">--wait</span></tt> are
@@ -11700,7 +12501,7 @@ a harness neither starts one nor asks.</dd>
 </dl>
 </div>
 <div class="section" id="gui-framework">
-<h2><a class="toc-backref" href="#toc-entry-149">GUI Framework</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-152">GUI Framework</a></h2>
 <p>The testing GUIs will all use
 the Rust slint crate
 with black on white. All windows will have a go away box which will shut down
@@ -11715,7 +12516,7 @@ outside them rather than on any press, a press inside being somebody selecting.<
 </div>
 </div>
 <div class="section" id="hints">
-<h1><a class="toc-backref" href="#toc-entry-150">Hints</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-153">Hints</a></h1>
 <p>These are some things that Claude doesn't seem to figure out by itself.</p>
 <ul class="simple">
 <li>Do not pass an i32 to PollFd::new() as the first argument. Instead, pass the i32
@@ -11730,7 +12531,7 @@ JSON.</li>
 </ul>
 </div>
 <div class="section" id="possible-enhancements">
-<h1><a class="toc-backref" href="#toc-entry-151">Possible Enhancements</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-154">Possible Enhancements</a></h1>
 <p>Build-time selection of CI and DH protocols to OC/spacecraft radio</p>
 <blockquote>
 Though most or all of on-board spacecraft protocols are based on datagrams, use
@@ -11748,7 +12549,7 @@ The EndpointWaitable trait, and each device interface, could be
 extended to other operating systems: see <a class="reference internal" href="#platforms-and-porting">Platforms and Porting</a>.</blockquote>
 </div>
 <div class="section" id="possible-future-directions">
-<h1><a class="toc-backref" href="#toc-entry-152">Possible Future Directions</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-155">Possible Future Directions</a></h1>
 <p>pkg-config files and the naming rule</p>
 <blockquote>
 <p>A pkg-config file tells a C or C++ build how to compile and link with an
@@ -11819,7 +12620,7 @@ code, so for now a name of one of these says only what it belongs to.</p>
 </blockquote>
 </div>
 <div class="section" id="development-approach">
-<h1><a class="toc-backref" href="#toc-entry-153">Development Approach</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-156">Development Approach</a></h1>
 <p>As of this writing, this design document is all there is of TCSpecial. The intent
 is to use AI to generate it from this code. Going from design to code, if
 AI is ready, should both save time and improve quality but these will only
@@ -11827,7 +12628,7 @@ be true to the extent that the design is accurate and complete. Right now
 I am using Claude Code as the AI code generator.</p>
 </div>
 <div class="section" id="requirements">
-<h1><a class="toc-backref" href="#toc-entry-154">Requirements</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-157">Requirements</a></h1>
 <p>These are the requirements TCSpecial was written against, as they were
 written, with the implementation notes that say where the software does
 something else. They are here rather than in a file of their own so that a
@@ -11837,7 +12638,7 @@ kept somewhere else is a requirement nobody reads while making a decision.</p>
 operations center and for conduiting telemetry from the payloads back to it.
 What follows sets out the requirements for its operation.</p>
 <div class="section" id="about-the-names-and-the-notes">
-<h2><a class="toc-backref" href="#toc-entry-155">About the names and the notes</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-158">About the names and the notes</a></h2>
 <p>The requirements below are as they were written, with two types of change.</p>
 <p>The names are the ones the software goes by. Three were settled differently
 after this was written: the spacecraft process is <strong>tcspecial</strong>, not <tt class="docutils literal">tcssvr</tt>;
@@ -11867,19 +12668,19 @@ RS-485 on a serial line, and the <tt class="docutils literal">iio</tt>, <tt clas
 each has been flown against the kernel's dummy device for it.</p>
 </div>
 <div class="section" id="the-name-of-the-project-is-tcspecial">
-<h2><a class="toc-backref" href="#toc-entry-156">The name of the project is TCSpecial</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-159">The name of the project is TCSpecial</a></h2>
 </div>
 <div class="section" id="tcspecial-shall-include-a-process-named-tcspecial-that-runs-on-the-spacecraft">
-<h2><a class="toc-backref" href="#toc-entry-157">TCSpecial shall include a process named tcspecial that runs on the spacecraft</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-160">TCSpecial shall include a process named tcspecial that runs on the spacecraft</a></h2>
 </div>
 <div class="section" id="tcspecial-shall-include-a-library-named-tcsmoc-that-links-with-misssion-control-software">
-<h2><a class="toc-backref" href="#toc-entry-158">TCSpecial shall include a library named tcsmoc that links with misssion control software</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-161">TCSpecial shall include a library named tcsmoc that links with misssion control software</a></h2>
 </div>
 <div class="section" id="tcspecial-shall-include-a-library-named-tcsprotocol-that-is-shared-between-tcspecial-and-tcsmoc">
-<h2><a class="toc-backref" href="#toc-entry-159">TCSpecial shall include a library named tcsprotocol that is shared between tcspecial and tcsmoc</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-162">TCSpecial shall include a library named tcsprotocol that is shared between tcspecial and tcsmoc</a></h2>
 </div>
 <div class="section" id="tcspecial-shall-include-applications-named-tcs-moc-and-tcs-sim-that-provide-guis-for-testing-tcspecial-tcsprotocol-and-tcsmoc">
-<h2><a class="toc-backref" href="#toc-entry-160">TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs for testing tcspecial, tcsprotocol, and tcsmoc</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-163">TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs for testing tcspecial, tcsprotocol, and tcsmoc</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented as two programs rather than one. Tcs-moc simulates the
@@ -11888,7 +12689,7 @@ ends of every link and one window driving both says less about either.</p>
 </div>
 </div>
 <div class="section" id="tcspecial-must-have-a-trait-named-command-interpreter-ci-that-parses-commands-sent-by-tcsmoc">
-<h2><a class="toc-backref" href="#toc-entry-161">TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-164">TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently. <tt class="docutils literal">CommandInterpreter</tt> is a struct, not a trait:
@@ -11899,7 +12700,7 @@ there really are many implementations, one per type of endpoint.</p>
 </div>
 </div>
 <div class="section" id="tcspecial-must-have-a-trait-named-data-handler-dh-that-is-called-by-ci-to-process-commands">
-<h2><a class="toc-backref" href="#toc-entry-162">TCSpecial must have a trait named data handler (DH) that is called by CI to process commands</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-165">TCSpecial must have a trait named data handler (DH) that is called by CI to process commands</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently, for the reason above: <tt class="docutils literal">DataHandler</tt> is a struct.
@@ -11907,7 +12708,7 @@ What differs between handlers is the endpoints they open, which is where
 the traits are.</p>
 </div>
 <div class="section" id="ci-must-be-implemented-by-ci-udp-that-communicates-with-tcsmoc-via-udp-ip">
-<h3><a class="toc-backref" href="#toc-entry-163">CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-166">CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently. There is no <tt class="docutils literal">CI_UDP</tt>: the command interpreter
@@ -11916,7 +12717,7 @@ and one for commands about a payload.</p>
 </div>
 </div>
 <div class="section" id="dh-udp-must-implement-dh-and-use-udp-to-send-telemetry-to-tcsmoc">
-<h3><a class="toc-backref" href="#toc-entry-164">DH_UDP must implement DH and use UDP to send telemetry to tcsmoc</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-167">DH_UDP must implement DH and use UDP to send telemetry to tcsmoc</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently. There is no <tt class="docutils literal">DH_UDP</tt>. A node's endpoint is per
@@ -11951,7 +12752,7 @@ the <tt class="docutils literal">commands</tt> section says the ground may set.<
 </div>
 </div>
 <div class="section" id="ci-must-have-an-element-named-dh-of-type-btreemap">
-<h3><a class="toc-backref" href="#toc-entry-165">CI must have an element named dh of type BTreeMap</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-168">CI must have an element named dh of type BTreeMap</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented as a <tt class="docutils literal">BTreeMap</tt>, of nodes rather than of handlers and under
@@ -11963,10 +12764,10 @@ whole map, so a node held open for a slow read does not hold up a command
 about another.</p>
 </div>
 <div class="section" id="ci-must-support-sending-telemetry-responses-to-all-ci-commands">
-<h4><a class="toc-backref" href="#toc-entry-166">CI must support sending telemetry responses to all CI commands</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-169">CI must support sending telemetry responses to all CI commands</a></h4>
 </div>
 <div class="section" id="each-ci-telemetry-response-to-a-command-must-contain-a-timestamp-command-sequence-number-a-success-or-error-indication">
-<h4><a class="toc-backref" href="#toc-entry-167">Each CI telemetry response to a command must contain a timestamp, command sequence number, a success or error indication</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-170">Each CI telemetry response to a command must contain a timestamp, command sequence number, a success or error indication</a></h4>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented. <tt class="docutils literal">TelemetryHeader</tt> carries the sequence number, the
@@ -11979,7 +12780,7 @@ read.</p>
 </div>
 </div>
 <div class="section" id="ci-must-periodically-send-a-telemetry-beacon-message-with-a-timestamp-and-unique-sequence-number">
-<h4><a class="toc-backref" href="#toc-entry-168">CI must periodically send a Telemetry::Beacon message with a timestamp and unique sequence number</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-171">CI must periodically send a Telemetry::Beacon message with a timestamp and unique sequence number</a></h4>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p>Implemented, from one stated socket to another: a beacon went to a
@@ -11998,13 +12799,13 @@ says otherwise and is not met: one of the two is to change.</p>
 </div>
 </div>
 <div class="section" id="ci-must-parse-commands-from-the-ground-receved-via-udp-ip">
-<h4><a class="toc-backref" href="#toc-entry-169">CI must parse commands from the ground receved via UDP/IP</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-172">CI must parse commands from the ground receved via UDP/IP</a></h4>
 </div>
 <div class="section" id="all-ci-commands-must-include-a-sequence-number-that-increments-for-each-command-sent">
-<h4><a class="toc-backref" href="#toc-entry-170">All CI commands must include a sequence number that increments for each command sent</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-173">All CI commands must include a sequence number that increments for each command sent</a></h4>
 </div>
 <div class="section" id="ci-must-support-an-exit-command-that-terminates-the-tcspecial-process">
-<h4><a class="toc-backref" href="#toc-entry-171">CI must support an EXIT command that terminates the tcspecial process</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-174">CI must support an EXIT command that terminates the tcspecial process</a></h4>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Not implemented. There is no EXIT command. RESTART comes nearest, and is
@@ -12023,7 +12824,7 @@ gave; a ground station asks about every node by asking about each.</p>
 </div>
 </div>
 <div class="section" id="tcspecial-includes-zero-or-more-components-named-data-handler-dh">
-<h3><a class="toc-backref" href="#toc-entry-172">Tcspecial includes zero or more components named Data Handler (DH)</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-175">Tcspecial includes zero or more components named Data Handler (DH)</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented, as nodes: a configuration draws zero or more, and what a
@@ -12035,10 +12836,10 @@ let a decision be made aboard.</p>
 </div>
 </div>
 <div class="section" id="the-top-part-of-the-tcs-moc-window-is-for-sending-commands-to-tcspecial-s-ci-and-viewing-telemetry-from-tcspecial-s-ci">
-<h2><a class="toc-backref" href="#toc-entry-173">The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-176">The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI</a></h2>
 </div>
 <div class="section" id="the-middle-part-of-the-tcs-moc-window-is-for-viewing-telemetry-from-individual-dhs">
-<h2><a class="toc-backref" href="#toc-entry-174">The middle part of the tcs-moc window is for viewing telemetry from individual DHs</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-177">The middle part of the tcs-moc window is for viewing telemetry from individual DHs</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented, one panel per node the configuration draws. What the panel
@@ -12051,7 +12852,7 @@ payload nobody sends to.</p>
 </div>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-175">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-178">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="https://vomlehn.github.io/tcs-xtce/docs/manual.html">tcs-xtce manual</a></dt>
 <dd>tcs-xtce turns an XTCE description of telemetry and command packets

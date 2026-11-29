@@ -2469,6 +2469,33 @@ name there that no payload has is an error rather than a line with no effect.
 So a file whose payloads were renamed shows the new names with nothing in them,
 which is the truth about it. The groups window offers what the simulator file
 declares and can make and remove one, a group being that file's own.</p>
+<p>Not implemented: a simulated payload's ways of being reached, from <a class="reference external" href="tcspecial-design.html#how-a-simulated-payload-is-reached">How a
+Simulated Payload Is Reached</a>.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A simulated payload of a type that can be reached more than one way
+shows, in its node's window below the rule, a radio button for each way
+its type has -- <tt class="docutils literal">simulated</tt>, <tt class="docutils literal">pty</tt>, <tt class="docutils literal">dummy</tt> -- labelled with the way and
+what it is, such as &quot;UDP (simulated device)&quot; and &quot;i2c-stub (dummy
+device)&quot;. Choosing one sets <tt class="docutils literal">reach</tt>. The settings of every way are
+shown, each under its button, and the ones not chosen stay editable and
+are kept in the file, so switching back finds them as they were. A type
+with one way, <tt class="docutils literal">hdlc</tt>, shows its settings and no buttons. A payload
+with <tt class="docutils literal">simulate: false</tt> shows neither, since it is reached at its
+hardware.</dd>
+<dt>Requirement</dt>
+<dd>Setting <tt class="docutils literal">simulate</tt> to <tt class="docutils literal">false</tt> takes <tt class="docutils literal">reach</tt> and the settings of
+every way out of the file, in that one edit, and the status line says
+which settings went; Undo puts them back. The file never keeps
+settings nothing reads: they would build up, unexplained, until nobody
+knew what they were for, so tcs-verify refuses them and the editor
+does not write them.</dd>
+<dt>Requirement</dt>
+<dd>Switching <tt class="docutils literal">reach</tt> is one edit, undone as one, and changes only the
+simulator file. The configuration's own fields are not touched, since
+the way a desk run reaches a payload is not something the flight file
+says.</dd>
+</dl>
 <p>Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the
 last edit touched. Every setting is optional -- what a payload does not state

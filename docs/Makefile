@@ -21,7 +21,7 @@ DESIGNS = design.html tcs-cfge-design.html tcs-moc-design.html \
 .PHONY: all
 all:	index.html tcspecial-design.html $(DESIGNS) $(MANUALS) \
 	third-party.html node-types.html building-a-vehicle.html \
-	desk-to-flight.html getting-started.html
+	desk-to-flight.html getting-started.html simulated-parts.html
 
 # The page the site gives at docs/: what each document here is, made from
 # README.rst, which GitHub shows when the directory is browsed.
@@ -77,6 +77,10 @@ third-party.html: third-party.rst
 node-types.html: node-types.rst
 	rst2html node-types.rst node-types.html
 
+# The real parts tcs-sim could simulate, by the fields that use them.
+simulated-parts.html: simulated-parts.rst
+	rst2html simulated-parts.rst simulated-parts.html
+
 # The guide from the examples to a whole vehicle. Its excerpts are read from
 # the stage files as the page is made, so a stage changed is a page made
 # again; its figures are tcs-cfge's drawings of the stages, which
@@ -95,4 +99,5 @@ desk-to-flight.html: desk-to-flight.rst
 .PHONY: clean
 clean:
 	rm -f tcspecial-design.html $(DESIGNS) $(MANUALS) third-party.html \
-		node-types.html building-a-vehicle.html desk-to-flight.html
+		node-types.html building-a-vehicle.html desk-to-flight.html \
+		simulated-parts.html

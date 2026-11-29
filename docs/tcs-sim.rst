@@ -132,6 +132,13 @@ each one is named. A ``network`` or ``device-file`` payload is a real device
 either way and is not compared: ``simulate: true`` has tcs-sim answer at its
 far end, and ``false`` leaves it to whatever is there.
 
+A simulated device and a dummy device test different things: tcs-sim answers
+a simulated device itself, while tcspecial opens a dummy device in ``/dev`` as
+it would the hardware. `Choosing a simulated or a dummy device: reach
+<tcspecial.html#choosing-a-simulated-or-a-dummy-device-reach>`__, in the
+tcspecial manual, gives the difference and how a simulator file will choose
+between them (not built yet).
+
 Each simulated payload has the same panel, whatever simulates it: its
 button, which has it take part or not, and what it sent and what reached it.
 Where the kernel makes a dummy device, tcs-sim watches it -- the
@@ -254,6 +261,9 @@ component is simulated alone and joined to the others through its terminals,
 so components can be added until the model is the entire vehicle: its power,
 its heat, its mass and its motion, each payload's readings a consequence of
 all the rest, and a fault in one part seen where it shows up in another.
+The real sensors and actuators that could be simulated next, each the part
+its field uses -- cubesats and small undersea vehicles to begin with -- are
+catalogued in `Parts to Simulate <simulated-parts.html>`__.
 
 The model is in the simulator file's ``world`` section, beside the simulated
 payloads joined to it, so that one file says the whole of what tcs-sim simulates

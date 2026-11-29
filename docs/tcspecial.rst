@@ -5709,6 +5709,154 @@ named by ``TCSPECIAL_SIM_FILE`` or ``PAYLOAD_SIM_YAML``:
 
    $ make runmocy TCSPECIAL_SIM_FILE=mine-some-sim.yaml
 
+Choosing a simulated or a dummy device: ``reach``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+**Not built yet.** This is how it will work, and the design is in `How a
+Simulated Payload Is Reached
+<tcspecial-design.html#how-a-simulated-payload-is-reached>`__. Until it is
+built, a payload is moved to UDP by giving ``sim_address`` in the
+configuration, as above.
+
+Many payloads can be stood in for two ways on a desk, and it helps to know
+what each one tests.
+
+**A simulated device** is made by tcs-sim. tcs-sim is the device: it
+answers tcspecial itself, over UDP at a loopback address, or, for a few
+types, through a pseudo-terminal it makes. Nothing needs root, and tcs-sim
+sees every transfer tcspecial makes.
+
+**A dummy device** is made by the kernel, by a script in ``bin/``, which asks
+for root: an I2C bus of ``i2c-stub``, a GPIO chip of ``gpio-sim``, an IIO
+sensor of ``iio_dummy``. tcspecial opens it in ``/dev`` exactly as it
+opens the hardware, with the same system calls, and tcs-sim keeps what the
+device holds up to date: the stub's registers, the chip's lines. There is
+no UDP between tcspecial and tcs-sim: the kernel's device is all the two
+share.
+
++-------------------------+---------------------------+---------------------------+
+|                         | Simulated device          | Dummy device              |
++=========================+===========================+===========================+
+| Made by                 | tcs-sim, as it starts     | the kernel, by a script   |
+|                         |                           | in ``bin/``               |
++-------------------------+---------------------------+---------------------------+
+| Needs root              | No                        | Once, to make the device  |
++-------------------------+---------------------------+---------------------------+
+| tcspecial reaches it    | over UDP, or a            | by opening it in          |
+|                         | pseudo-terminal           | ``/dev``, as the hardware |
++-------------------------+---------------------------+---------------------------+
+| Code it tests           | everything above the      | everything, down to the   |
+|                         | driver's transfers        | kernel's system calls     |
++-------------------------+---------------------------+---------------------------+
+| tcs-sim sees            | every read and write      | writes, at its next step; |
+|                         |                           | never a read              |
++-------------------------+---------------------------+---------------------------+
+| Best for                | a laptop, a container, a  | the last test on a desk   |
+|                         | quick run                 | before the hardware       |
++-------------------------+---------------------------+---------------------------+
+
+So a dummy device is the better test, because the code that runs is the
+code that flies, and a simulated device is the easier one to run.
+
+You choose in the **simulator file**, never in the configuration, so the
+configuration you test is the one that flies, byte for byte. Each payload
+of a type with a choice says ``reach``, and may keep the settings of both
+ways, so switching is changing one word:
+
+.. code-block:: yaml
+
+   simulated_payloads:
+     - type i2c:
+         - payload: eps_monitor
+           simulate: true
+           reach: dummy                 # or: simulated
+           simulated:
+             sim_address: "127.0.0.4:5300"
+           dummy:
+             path: /dev/i2c-7
+
+``reach`` takes:
+
+``simulated``
+    tcs-sim answers over UDP at ``sim_address``.
+``pty``
+    tcs-sim makes a pseudo-terminal and a link to it at ``path``: also a
+    simulated device, for the types that carry bytes, such as ``spi``.
+``dummy``
+    tcspecial opens the kernel's dummy device at ``path``.
+
+The types with a choice, and their ways:
+
+* ``i2c`` that reads registers, and ``i2c_tmass``: ``simulated``,
+  ``dummy``.
+* ``gpio_in``, ``gpio_out``, ``gpio_inout``: ``simulated``, ``dummy``.
+* ``input``, such as a joystick: ``simulated``, ``dummy``. Its dummy
+  device is one tcs-sim makes as it starts, once ``bin/mkuinput`` has
+  given you ``/dev/uinput``.
+* ``iio``: ``simulated``, ``pty``, ``dummy``.
+* ``spi``, ``spi_tmass``, ``rpmsg``: ``simulated``, ``pty``.
+* ``audio``, ``camera``, ``rtc``, ``wifi`` and ``bluetooth``: ``simulated``,
+  ``dummy``. Their dummy devices are the kernel's loopback sound card, its
+  video test driver, its test clock, its simulated Wi-Fi radios and a
+  virtual Bluetooth controller.
+* ``hdlc``: ``simulated`` only, since there is no HDLC dummy device.
+
+Every other type has one way, at the configuration's own endpoint, and
+says no ``reach``. A ``network`` payload, over UDP or TCP, needs no choice
+at all: to tcspecial, the real device, a simulated one and a dummy one are
+all a socket at an address, and only the software answering at the far
+end differs. So a network payload is the same test whatever answers it.
+
+To move a payload from a simulated device to a dummy device:
+
+1. Make the dummy device, once per boot. For an I2C payload at address
+   ``0x40``:
+
+   .. code-block:: console
+
+      $ bin/mki2c 0x40
+
+   It asks for your password, since loading the kernel's module needs
+   root, and ends by printing the bus it made, such as ``path:
+   /dev/i2c-7``. Give it every address the configuration's I2C payloads
+   use, in one run: the stub takes its addresses only as it is loaded.
+
+2. Put that bus under the payload's ``dummy:`` in the simulator file, as
+   ``path``, and set ``reach: dummy``.
+
+3. Check the pair:
+
+   .. code-block:: console
+
+      $ cargo run -q --bin tcs-verify -- mine.ytcs mine-sim.yaml
+
+   It prints nothing when they agree. A ``reach`` with no settings for its
+   way, or a way the type does not have, is named with what to write.
+
+4. Run as before. tcspecial's start-up summary says what it reached, for
+   example::
+
+      eps_monitor: a dummy device: /dev/i2c-7 is the i2c-stub's adapter
+
+   and with ``reach: simulated``::
+
+      eps_monitor: a simulated device: 127.0.0.4:5300 is a loopback address
+
+What goes wrong:
+
+* **"no chip at 0x40"**: the stub was made without that address. Run
+  ``bin/mki2c`` again with every address the configuration uses.
+* **"/dev/i2c-7 is a real adapter"**: the number moved, which bus numbers
+  do after a reboot or a new device. Run ``bin/mki2c`` again and use the
+  bus it prints.
+* **"reach is not stated"**: a payload of a type with a choice gives none.
+  There is no default: say which way.
+* **"sim_address is no longer said in a configuration"**: an older
+  configuration. Move the address to the payload's ``simulated:`` in the
+  simulator file, with ``reach: simulated``.
+
+Under ``simulate: none``, the flight setting, ``reach`` is not read at all,
+and every payload is opened at the hardware its configuration names.
+
 Waiting for the simulator
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 A simulated device has to exist before tcspecial looks for it, so in a run

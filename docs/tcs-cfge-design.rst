@@ -2244,6 +2244,36 @@ So a file whose payloads were renamed shows the new names with nothing in them,
 which is the truth about it. The groups window offers what the simulator file
 declares and can make and remove one, a group being that file's own.
 
+Not implemented: a simulated payload's ways of being reached, from `How a
+Simulated Payload Is Reached
+<tcspecial-design.html#how-a-simulated-payload-is-reached>`__.
+
+Requirement
+    A simulated payload of a type that can be reached more than one way
+    shows, in its node's window below the rule, a radio button for each way
+    its type has -- ``simulated``, ``pty``, ``dummy`` -- labelled with the way and
+    what it is, such as "UDP (simulated device)" and "i2c-stub (dummy
+    device)". Choosing one sets ``reach``. The settings of every way are
+    shown, each under its button, and the ones not chosen stay editable and
+    are kept in the file, so switching back finds them as they were. A type
+    with one way, ``hdlc``, shows its settings and no buttons. A payload
+    with ``simulate: false`` shows neither, since it is reached at its
+    hardware.
+
+Requirement
+    Setting ``simulate`` to ``false`` takes ``reach`` and the settings of
+    every way out of the file, in that one edit, and the status line says
+    which settings went; Undo puts them back. The file never keeps
+    settings nothing reads: they would build up, unexplained, until nobody
+    knew what they were for, so tcs-verify refuses them and the editor
+    does not write them.
+
+Requirement
+    Switching ``reach`` is one edit, undone as one, and changes only the
+    simulator file. The configuration's own fields are not touched, since
+    the way a desk run reaches a payload is not something the flight file
+    says.
+
 Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the
 last edit touched. Every setting is optional -- what a payload does not state

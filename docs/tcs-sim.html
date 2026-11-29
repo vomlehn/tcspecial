@@ -493,6 +493,11 @@ same is refused too: tcs-sim controls and shows every simulated payload, so
 each one is named. A <tt class="docutils literal">network</tt> or <tt class="docutils literal"><span class="pre">device-file</span></tt> payload is a real device
 either way and is not compared: <tt class="docutils literal">simulate: true</tt> has tcs-sim answer at its
 far end, and <tt class="docutils literal">false</tt> leaves it to whatever is there.</p>
+<p>A simulated device and a dummy device test different things: tcs-sim answers
+a simulated device itself, while tcspecial opens a dummy device in <tt class="docutils literal">/dev</tt> as
+it would the hardware. <a class="reference external" href="tcspecial.html#choosing-a-simulated-or-a-dummy-device-reach">Choosing a simulated or a dummy device: reach</a>, in the
+tcspecial manual, gives the difference and how a simulator file will choose
+between them (not built yet).</p>
 <p>Each simulated payload has the same panel, whatever simulates it: its
 button, which has it take part or not, and what it sent and what reached it.
 Where the kernel makes a dummy device, tcs-sim watches it -- the
@@ -599,7 +604,10 @@ what its example needs. The physical layer is not limited to that. Every
 component is simulated alone and joined to the others through its terminals,
 so components can be added until the model is the entire vehicle: its power,
 its heat, its mass and its motion, each payload's readings a consequence of
-all the rest, and a fault in one part seen where it shows up in another.</p>
+all the rest, and a fault in one part seen where it shows up in another.
+The real sensors and actuators that could be simulated next, each the part
+its field uses -- cubesats and small undersea vehicles to begin with -- are
+catalogued in <a class="reference external" href="simulated-parts.html">Parts to Simulate</a>.</p>
 <p>The model is in the simulator file's <tt class="docutils literal">world</tt> section, beside the simulated
 payloads joined to it, so that one file says the whole of what tcs-sim simulates
 and a payload's <tt class="docutils literal">connects</tt> names a terminal the same file says is there. Two

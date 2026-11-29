@@ -54,6 +54,9 @@ Guides
 - `Writing Node Types <node-types.html>`__: adding a kind of node.
 - `Third-Party Integration <third-party.html>`__: the libraries the TCS
   projects use, and how each is brought in.
+- `Parts to Simulate <simulated-parts.html>`__: the real sensors and
+  actuators tcs-sim could simulate next, for cubesats and small undersea
+  vehicles, each the part its field uses. Work in progress.
 
 Elsewhere
 =========

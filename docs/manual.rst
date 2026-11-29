@@ -305,6 +305,11 @@ Other documents
 `Writing node types <node-types.html>`__
     How to add a node type to TCSpecial.
 
+`Parts to simulate <simulated-parts.html>`__
+    The real sensors and actuators tcs-sim could simulate next, for cubesats
+    and small undersea vehicles: each the part its field uses, with its
+    protocol and datasheet. Work in progress.
+
 `Third-party integration <third-party.html>`__
     The plan for making the tcs projects work with NASA's core Flight
     System (cFS) and JPL's F´ (F Prime). Work in progress.

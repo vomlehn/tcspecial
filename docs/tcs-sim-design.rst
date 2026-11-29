@@ -1125,6 +1125,56 @@ Requirement
     card would be, rather than becoming a payload that looks simulated and
     is not.
 
+Not implemented: how a payload of these types is reached is to move from the
+configuration's ``sim_address`` into the simulator file, as `How a Simulated
+Payload Is Reached <tcspecial-design.html#how-a-simulated-payload-is-reached>`__
+says. When it does:
+
+Requirement
+    Tcs-sim makes each simulated payload's device the way its ``reach``
+    says, from the settings under that way: it binds the ``sim_address``
+    under ``simulated``, makes its pseudo-terminal and the link to it at the
+    ``path`` under ``pty``, or opens the dummy device at the ``path`` under
+    ``dummy``. It checks the settings of the ways not chosen but makes
+    nothing for them, so a run never has two devices for one payload.
+
+Not implemented: an ``input`` payload, `Input Payloads: a Joystick
+<tcspecial-design.html#input-payloads-a-joystick>`__, and its dummy device.
+
+Requirement
+    The dummy device of an ``input`` payload is an event device tcs-sim
+    makes through the kernel's ``uinput``, one for each component of the
+    physical model the payloads read, named ``tcs-sim`` and the
+    component's name, with every axis and range those payloads' ``axes``
+    give. Payloads that state one axis with two ranges are refused,
+    naming both.
+    It lives while tcs-sim holds it open, so tcs-sim makes it as it starts,
+    links the ``path`` under the payload's ``dummy`` to the event device
+    the kernel gave it, as it links a pseudo-terminal, and removes the link
+    as it ends. Each step it sets each axis to the value of the terminal
+    its payload ``connects`` to, scaled from minus one and one to the
+    axis's range.
+
+Requirement
+    An event device is judged a dummy device where its sysfs entry is under
+    ``/sys/devices/virtual/input`` and its name begins ``tcs-sim``. A
+    virtual input device of anything else, such as a remote-desktop
+    program's, is judged hardware: it is not tcs-sim's to drive.
+
+Requirement
+    ``/dev/uinput`` and the event devices it makes are root's, so
+    ``bin/mkuinput`` gives them to the user who runs it, until the next
+    boot: it lets that user write ``/dev/uinput``, and adds a udev rule,
+    under ``/run/udev``, giving that user the event devices named
+    ``tcs-sim``. ``bin/mk-kernel-dummies`` runs it with the others, and
+    ``bin/rmuinput`` takes it away. Where it has not been run, tcs-sim
+    refuses the payload, naming the script.
+
+Two lander tcspecials read one joystick: ``lander-a`` its ``ABS_X`` and
+``lander-b`` its ``ABS_Y``. An event device may be opened by any number of
+readers, so both payloads' ``dummy`` paths name one device, ``tcs-sim
+joystick_3_4``, which tcs-sim makes once for the two.
+
 Requirement
     A simulated payload of a network endpoint is a socket of the configured
     protocol, for all four of them. A stream payload listens; a datagram
@@ -1531,6 +1581,344 @@ payloads give a row of three and a row of one in a 584x478 window; their names
 make it wider. The size is the one ``window_size`` gives, which a test reads out
 of this document so that the number here cannot quietly stop being the one the
 program opens at.
+
+More Simulated and Dummy Devices
+================================
+Not implemented: this is the design, for review. tcspecial's side of each
+type is in `Audio, Camera, Clock and Radio Payloads
+<tcspecial-design.html#audio-camera-clock-and-radio-payloads>`__.
+
+Five types have both a simulated device, where tcs-sim answers over UDP,
+and a dummy device, where tcspecial opens the kernel's device as it opens
+the hardware and tcs-sim works its other side. As for every type, the
+simulator file's ``reach`` chooses, and the dummy device is the better
+test.
+
+Requirement
+    Each dummy device's script follows ``bin/mki2c``: it needs root once,
+    gives what it makes to the user who ran it, leaves nothing after a
+    reboot, and has an ``rm`` script that takes it away.
+    ``bin/mk-kernel-dummies`` makes any of them by name, and checks the
+    kernel has every module first.
+
+Requirement
+    Each dummy device is judged a dummy device by what the kernel says made
+    it, given for each type below, and never by its path or number.
+
+**Audio**
+
+Requirement
+    Over UDP, each datagram is one period of frames: tcs-sim sends what a
+    capturing payload captures, and takes what a playing one plays.
+
+Requirement
+    The dummy device is a card of ``snd-aloop``, which ``bin/mkaloop``
+    loads. Its two devices are joined: what is played on one is captured
+    from the other, at the same subdevice. tcspecial opens one device and
+    tcs-sim the other, so tcs-sim plays what a capturing payload hears and
+    captures what a playing one sends. The card is judged a dummy device
+    where its driver is ``snd_aloop``.
+
+**A camera**
+
+Requirement
+    Over UDP, a frame is larger than a datagram, so each datagram carries
+    the frame's number and the offset of its bytes in the frame, each an
+    unsigned 32-bit number, most significant byte first, and then the
+    bytes. tcspecial passes a frame on once every byte of it has come, and
+    counts and drops one that a later frame's number overtakes.
+
+Requirement
+    The dummy device is a ``vivid`` device, which ``bin/mkvivid`` loads
+    with one video output and one video capture, and with its Loop Video
+    control on, so that what is written to the output is what the capture
+    gives, on the conditions ``vivid``'s documentation states. tcs-sim
+    writes each frame to the output and tcspecial captures it. The device
+    is judged a dummy device where ``VIDIOC_QUERYCAP`` names its driver
+    ``vivid``.
+
+Without its loop, ``vivid`` makes test patterns of its own, which no
+simulator file can decide and no physical model drive. With it, tcs-sim
+chooses every frame, as it chooses every other payload's bytes.
+
+**A clock**
+
+Requirement
+    Over UDP, a read is ``1`` and is answered with the time, as a reading
+    is; a set is ``0`` and the time, and is not answered. The clock tcs-sim
+    keeps runs at the rate of its ``drift``, a setting in parts per million
+    such as ``"+20 ppm"``, so that a vehicle's correcting of its clock can
+    be watched.
+
+Requirement
+    The dummy device is a clock of ``rtc-test``, which ``bin/mkrtc``
+    loads. It keeps the host's time plus an offset that a set changes.
+    tcs-sim works ``drift`` into it by setting it, once a second, to the
+    time the drift has reached, from the offset the vehicle last set, which
+    tcs-sim reads back first, as it reads back a stub's registers. The
+    clock is judged a dummy device where its driver is ``rtc-test``.
+
+**Wi-Fi**
+
+Requirement
+    Over UDP, tcs-sim sends each reading, joined or not, signal and rate,
+    from the terminals of the physical model the payload ``connects``.
+
+Requirement
+    The dummy device is a pair of ``mac80211_hwsim`` radios, which
+    ``bin/mkhwsim`` loads: one is the vehicle's interface, and the other an
+    access point, run by ``hostapd``. tcs-sim takes the radios' medium, as
+    ``wmediumd`` does, by registering with ``mac80211_hwsim`` over generic
+    netlink, so every frame passes through it: it gives each frame the
+    signal the physical model says, and drops the frames the model says
+    are lost. tcspecial reads the link through nl80211, as on the vehicle.
+    The interface is judged a dummy device where its driver is
+    ``mac80211_hwsim``.
+
+**Bluetooth**
+
+Requirement
+    Over UDP, a read is ``1`` and is answered with the attribute's value;
+    a write is ``0`` and the value; and tcs-sim sends a notification of
+    its own accord at the payload's packet interval, where ``notify`` is
+    set.
+
+Requirement
+    The dummy device is a controller tcs-sim makes through ``hci_vhci``,
+    which ``bin/mkvhci`` lets it open. tcs-sim is then both the controller
+    and the sensor at the other end of its radio: it answers the commands
+    the kernel sends a controller, as the kernel's own Bluetooth tests'
+    emulator does, and serves the sensor's attributes. The controller
+    lives while tcs-sim holds it open. It is judged a dummy device where
+    its bus is ``VIRTUAL``.
+
+This is the largest of these: a controller is a long protocol, and it is
+built last.
+
+**Used as they are**
+
+Some of the kernel's dummy devices need nothing new. They are used through
+their usual kernel interfaces, as the hardware is, and only the path
+changes:
+
+* ``softdog``, a watchdog at ``/dev/watchdog``. It must be loaded with
+  ``soft_noboot=1``, so that a missed pet is logged rather than a reboot
+  of the desk machine.
+* ``nandsim`` and ``mtdram``, flash at ``/dev/mtdN``, and ``null_blk``
+  and ``brd``, disks at ``/dev/nullb0`` and ``/dev/ram0``: storage that
+  can be filled, worn or made to fail, ``nandsim`` with bad blocks and
+  ``null_blk`` with errors and delays.
+* ``dummy_hcd`` with ``raw_gadget``, a USB host and a device behind it:
+  a USB serial sensor then appears as ``/dev/ttyACM0`` through the
+  kernel's real driver, which a ``serial`` payload opens as it would the
+  hardware.
+
+Simulated Chips
+===============
+Not implemented: this is the design, for review. Today, a simulated I2C
+payload writes packets of made-up bytes into register ``0`` of an
+``i2c-stub`` chip. ``i2c_tmass`` answers with one temperature, over UDP
+or through the stub.
+
+A real chip on a bus is a set of registers. The vehicle sets some of them
+up, then reads others, and what it reads depends both on the world and on
+how it set the chip up. tcspecial's side of that, register-mapped
+payloads, is in `I2C Payloads: a Bus
+<tcspecial-design.html#i2c-payloads-a-bus>`__. This is tcs-sim's side: a
+simulated device that is a particular part, by maker and part number,
+answering as that part does, as `Parts to Simulate
+<simulated-parts.html>`__ asks.
+
+A simulated chip has two parts, kept apart:
+
+* **the chip model**: the part's registers, what writing each one does,
+  and how its measurements follow from the physical model. It knows
+  nothing about how it is reached.
+* **how it is reached**: either a *simulated device*, ``reach: simulated``,
+  where tcs-sim answers the register transfers itself over UDP, or a
+  *dummy device*, ``reach: dummy``, where tcs-sim keeps the registers of
+  an ``i2c-stub`` chip up to date and tcspecial reads them through the
+  kernel, as it would read the real part.
+
+One model serves both, so a chip is written once. The simulator file keeps
+the settings of both ways, and its ``reach`` chooses one, as `How a
+Simulated Payload Is Reached
+<tcspecial-design.html#how-a-simulated-payload-is-reached>`__ says, so a
+run moves from one to the other by changing ``reach`` alone, and the
+tcspecial configuration does not change at all.
+
+Requirement
+    Which part a payload is, is the configuration's to say, as its
+    ``part``, and the simulator file does not say it again. A simulated
+    payload whose configuration names a ``part`` is simulated as that
+    chip. The parts are stated once, in ``tcsprotocol::node::chip``: each
+    part's name, its registers and their sizes, which may be written, its
+    commands, its settings and the terminals it measures. tcs-verify
+    checks the configuration's ``setup`` and ``reads`` against that
+    statement with the configuration alone, as `I2C Payloads: a Bus
+    <tcspecial-design.html#i2c-payloads-a-bus>`__ says, so a mistake there
+    is found before the simulator is involved. A simulated register-mapped
+    payload with no ``part`` is refused, told to name one: tcs-sim has
+    nothing to answer as. A simulated ``i2c`` payload that is not
+    register-mapped is a stream payload, and is simulated as now.
+
+Requirement
+    The simulator file gives the part's settings, the things about it that
+    are the board's and not the part's, such as the INA226's shunt
+    resistance, and the terminals it measures. A setting the part does not
+    have is refused, and so is one it needs and is not given, naming the
+    payload and the setting.
+
+Requirement
+    A chip's measured terminals are named in ``connects`` as a mapping, a
+    terminal of the physical model for each thing the chip measures, such
+    as ``connects: { bus_voltage: battery.voltage, current:
+    camera.current }``. A chip that measures one thing may keep the plain
+    form, ``connects: zone.temperature``. A measurement left unjoined, or
+    one joined that the chip does not measure, is refused, naming both.
+
+Requirement
+    The chip model is stepped with the physical model. At each step it
+    takes its terminals' values, applies the setup the vehicle has written,
+    and works out its result registers by the datasheet's arithmetic,
+    including its resolution and the limits it saturates at. A reading
+    between two steps reads the registers of the last one, as a real
+    chip's registers hold their last conversion.
+
+Requirement
+    Writing a register, or sending a command, does what the datasheet says
+    it does, and a write to a read-only register changes nothing, as on the
+    part. A result read before its conversion has finished reads what
+    the part gives then, such as the MS5837's zero. A reset bit puts
+    every register back to the part's power-on value. The part's identity
+    registers, if it has them, read the maker's values, so that a driver
+    that checks them before it trusts the part is run as it flies.
+
+Requirement
+    Over UDP, tcs-sim binds the ``sim_address`` under the payload's
+    ``simulated`` and answers each read with the register's number and
+    its bytes, in the order the chip sends them, as `I2C Payloads: a Bus
+    <tcspecial-design.html#i2c-payloads-a-bus>`__ says. It applies each
+    write and each command to the model as it arrives, so the next read
+    sees it.
+
+Requirement
+    Through ``i2c-stub``, tcs-sim opens the bus at the ``path`` under the
+    payload's ``dummy`` and writes each of the chip's registers into the
+    stub chip's bank after each step, by the transfer tcspecial will read
+    it with: a register of one byte as a byte, of two as a word, swapped so
+    that tcspecial, which puts a word back in the part's order, reads the
+    right value, and of three or more as an I2C block. The stub keeps a
+    word and a byte at one register apart, so a register written by one
+    transfer and read by another would read wrong; the part's statement
+    gives each register's size, which settles the transfer. The stub tells nobody when a master writes it, so at each step,
+    before it writes, tcs-sim first reads back the registers the chip lets
+    be written, and applies to the model any that changed. A write the
+    vehicle makes between two steps takes effect at the next one, so it
+    is late by at most one step. tcs-sim then puts back any
+    read-only register the vehicle wrote, which a real part would never
+    have changed.
+
+The stub's bank is shared memory, with nothing to say a master has used
+it, so there is no other way for tcs-sim to see a write. Reading back at
+each step is cheap: a chip has a handful of writable registers.
+
+Requirement
+    What a dummy device cannot show is said, not faked. The stub records
+    no reads and no writes, only what the registers hold, so through it
+    tcs-sim cannot see a read, nor a write of a value already there. A
+    part's behaviour that depends on either is simulated over UDP only:
+    a flag that clears when it is read, such as the INA226's
+    conversion-ready flag; a conversion that a write starts, such as its
+    triggered modes; and a command, which on the stub only moves its
+    pointer, such as the MS5837's convert command. Through the stub, the
+    flag stays set from its conversion until the next, a triggered mode
+    converts once when it is chosen, and a part that converts on command
+    keeps its result registers up to date as if every conversion asked for
+    had just finished. Each chip's statement lists what it does differently
+    through the stub, and tcs-sim says so in its log when such a chip
+    starts.
+
+Requirement
+    A chip's read-once registers -- its PROM, its identity -- are answered
+    from the chip model, as any register is. Where a part's values differ
+    in every unit, as the MS5837's calibration constants do, the simulator
+    file may give them, as the part's settings; given none, the model uses
+    the example unit of the part's datasheet. Whatever check the part's
+    values carry, such as the MS5837's CRC-4, the model works out from
+    them, so tcspecial's check passes. A setting ``corrupt_prom: true``
+    makes the check fail, so that a vehicle's handling of a bad part can be
+    tried.
+
+Requirement
+    The stub is still loaded by ``bin/mki2c``, which needs root, at the
+    addresses the configuration's chips use. A chip whose address is not
+    one the stub was loaded with is refused, giving the command that would
+    load it, as a stream payload's is now.
+
+**The INA226**
+
+The first chip is TI's INA226, a current and power monitor across a
+shunt (`datasheet <https://www.ti.com/lit/ds/symlink/ina226.pdf>`__). It
+watches a cubesat's power lines, as `Parts to Simulate
+<simulated-parts.html>`__ says.
+
+Requirement
+    The INA226 is ``part: ina226``, with one setting, ``shunt``, its
+    resistance, written with its unit, such as ``"2 mohm"``. It measures
+    ``bus_voltage``, in volts, and ``current``, in amperes, the current
+    through the shunt. Its addresses are ``0x40`` to ``0x4F``, and any
+    other is refused.
+
+Requirement
+    Its registers are those of the datasheet: configuration ``00h``, shunt
+    voltage ``01h``, bus voltage ``02h``, power ``03h``, current ``04h``,
+    calibration ``05h``, mask/enable ``06h``, alert limit ``07h``,
+    manufacturer ID ``FEh``, reading ``0x5449``, and die ID ``FFh``,
+    reading ``0x2260``. All are 16 bits. ``00h``, ``05h``, ``06h`` and
+    ``07h`` may be written, and the rest are read-only.
+
+Requirement
+    The shunt voltage is the current times ``shunt``, in steps of 2.5 µV
+    and held within ±81.92 mV. The bus voltage is in steps of 1.25 mV and
+    held within 0 to 40.96 V. The current register is the shunt voltage
+    register times calibration over 2048, and the power register is the
+    current register times the bus voltage register over 20000, both as
+    the datasheet works them out. With calibration still zero, as the
+    part starts, both read zero.
+
+Requirement
+    The configuration register's operating mode is followed: shutdown
+    stops conversions, a triggered mode converts once each time the
+    configuration register is written, and the continuous modes convert
+    in turn. Its averaging and conversion
+    times set how often the result registers change, and mask/enable's
+    conversion-ready flag is set when they do. The alert pin is not
+    modelled: there is no line for it to drive. The flags it would act on
+    are kept in mask/enable, where a driver reads them.
+
+A cubesat's simulator file joins the INA226, named as ``part: ina226``
+in the configuration, to its power model, watching the camera's line,
+and keeps both ways, reaching it through the stub:
+
+.. code-block:: yaml
+
+   simulated_payloads:
+     - type i2c:
+         - payload: eps_monitor
+           shunt: "2 mohm"
+           connects:
+             bus_voltage: battery.voltage
+             current: camera.current
+           simulate: true
+           reach: dummy
+           simulated:
+             sim_address: "127.0.0.4:5300"
+           dummy:
+             path: /dev/i2c-7
+
+``i2c_tmass`` stays as it is for now. It could become the simplest chip,
+a sensor with one register, and is not changed as part of this.
 
 See Also
 ========

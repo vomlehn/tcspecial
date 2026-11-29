@@ -10283,6 +10283,296 @@ Requirement
     stating one would be stating a value nothing applies. It was a term once,
     recorded and never applied, and is refused by name now.
 
+**A device's registers**
+
+Not implemented: this is the design, for review. The code reads and
+writes one register, ``0``, as a stream of bytes.
+
+Almost every chip on a bus is a set of registers, not a stream. To read
+one, the master writes the register's number, its *pointer*, and then
+reads that register's bytes. Before it measures anything, it is set up by
+writing a few of them. A TI INA226 current and power monitor is a typical
+example (`datasheet <https://www.ti.com/lit/ds/symlink/ina226.pdf>`__):
+its bus voltage is register ``02h`` and its current ``04h``, and it gives
+no current until its calibration, ``05h``, is written. So are the TMP101
+temperature sensor, the RM3100 magnetometer and the ISIS antenna
+deployer listed in `Parts to Simulate <simulated-parts.html>`__. A node
+that can read only a stream cannot run any of them.
+
+So an I2C payload may state five more terms:
+
++---------------+----------+--------------------------------------------------+
+| Name          | Required | Description                                      |
++===============+==========+==================================================+
+| part          | No       | The part at the address, by its maker's part     |
+|               |          | number, such as ``ina226``, where TCS knows it   |
++---------------+----------+--------------------------------------------------+
+| setup         | No       | The registers written once each time the device  |
+|               |          | is opened, in order: each a ``register``, its    |
+|               |          | ``bytes`` and the ``value`` written to it        |
++---------------+----------+--------------------------------------------------+
+| reads         | No       | The registers read for each reading, in order:   |
+|               |          | each a ``register`` and its ``bytes``            |
++---------------+----------+--------------------------------------------------+
+| read_once     | No       | The registers read once each time the device is  |
+|               |          | opened, after ``setup``, in order: each a        |
+|               |          | ``register`` and its ``bytes``                   |
++---------------+----------+--------------------------------------------------+
+| read_once_file| With     | The file their values are written to, an         |
+|               | read_once| absolute path                                    |
++---------------+----------+--------------------------------------------------+
+
+An INA226 watching a 2 mΩ shunt, with a current step of 1 mA, set to the
+chip's own default configuration and its calibration worked out by the
+datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:
+
+.. code-block:: yaml
+
+   - type i2c:
+       - payload: eps_monitor
+         path: /dev/i2c-1
+         address: "0x40"
+         part: ina226
+         setup:
+           - { register: "0x00", bytes: 2, value: "0x4127" }
+           - { register: "0x05", bytes: 2, value: "0x0A00" }
+         reads:
+           - { register: "0x02", bytes: 2 }
+           - { register: "0x04", bytes: 2 }
+
+.. code-block:: xml
+
+   <type name="i2c">
+       <payload name="eps_monitor">
+           <path>/dev/i2c-1</path>
+           <address>0x40</address>
+           <part>ina226</part>
+           <setup>
+               <register>0x00</register>
+               <bytes>2</bytes>
+               <value>0x4127</value>
+           </setup>
+           <setup>
+               <register>0x05</register>
+               <bytes>2</bytes>
+               <value>0x0A00</value>
+           </setup>
+           <reads>
+               <register>0x02</register>
+               <bytes>2</bytes>
+           </reads>
+           <reads>
+               <register>0x04</register>
+               <bytes>2</bytes>
+           </reads>
+       </payload>
+   </type>
+
+Requirement
+    A payload with ``reads`` is a register-mapped device. Each reading is
+    the registers ``reads`` names, read in its order, their bytes passed
+    on together as one packet. A payload with neither ``setup`` nor
+    ``reads`` is a stream device and is read as it is now.
+
+The XML follows "How the two correspond", in `Configuration Files`_:
+each entry of a list is a repeated element named for the list,
+``<setup>`` or ``<reads>``, and its values are child elements, never
+attributes.
+
+Requirement
+    A register is a number from ``0x00`` to ``0xFF``, and ``bytes`` is
+    from ``1`` to ``32``, the most one I2C block transfer carries. A
+    ``value`` must fit in its ``bytes``. Anything else is refused, naming
+    the payload, the entry and what to write.
+
+Requirement
+    Where the payload names its ``part``, the part's register map, stated
+    once in ``tcsprotocol::node::chip``, is checked against ``setup`` and
+    ``reads``: each register must be one the part has, of the part's size,
+    and one ``setup`` writes must be one the part lets be written. A
+    mistake is refused naming the payload, the register and the part. So
+    the configuration is checked against the chip it is for by tcs-verify
+    alone, with no simulator file, before it flies. A ``part`` TCS does not
+    know is refused, listing the parts it does. A payload naming no
+    ``part`` is not checked against one, and cannot be simulated as a
+    chip.
+
+Requirement
+    A register-mapped payload states no ``packet_size``: its packet is the
+    sum of its reads' ``bytes``. One that states it is refused, told that
+    ``reads`` says it already. A register named twice in ``reads``, or
+    twice in ``setup``, is refused too, since a reading that reads one
+    register twice is a mistake rather than a design.
+
+Requirement
+    A register's bytes are passed on in the order the chip sends them on
+    the wire, whichever transfer carried them, and a ``value`` is written
+    in that order too, written most significant digit first as a number
+    is. What reaches the conversion nodes is then the same on real
+    hardware, on a dummy device and over UDP, and the conversion is
+    written once, stating the byte order the part's datasheet gives.
+
+Requirement
+    Register transfers are SMBus transfers, on real hardware and on the
+    dummy device alike, and not raw I2C on one and SMBus on the other: a
+    register of one byte is an SMBus byte transfer, of two a word transfer,
+    and of three to thirty-two an I2C block transfer. Raw I2C is not needed
+    for a register: each of these is the pointer write and the read in one
+    transfer. So the code that runs on a desk is the code that flies. SMBus
+    carries a word least significant byte first, and most chips, the
+    INA226 among them, send theirs the other way round, so tcspecial puts a
+    word back in the chip's order, as Linux's own drivers do. An adapter
+    without the transfers a payload's sizes need is refused when the device
+    is opened, naming the bus and the transfer.
+
+**Writes from the ground's side**
+
+A chip that converts on command -- TE's MS5837 pressure sensor is one --
+is told to convert by a write, and read after its conversion time. The
+write comes from the graph, as every write to a payload does: what reaches
+a register-mapped payload's ``moc-in`` is written to the device. A compute
+node, or the ground, sends the command; the payload's next reading reads
+the result. Its ``reads`` names the result, the MS5837's ADC result being
+three bytes read from ``0x00``.
+
+Requirement
+    A packet reaching a register-mapped payload's ``moc-in`` is one write:
+    a register's number, then from none to thirty-two bytes. A number
+    alone is a command, the SMBus send-byte transfer; with bytes it is a
+    register write. A packet of no bytes, or of more than thirty-three, is
+    dropped and counted as a bad packet, as on any payload.
+
+Requirement
+    Where the payload names its ``part``, a write is checked against the
+    part's statement as it arrives: a register the part does not let be
+    written, a command the part does not have or bytes of the wrong size
+    are dropped and counted. A write the vehicle can never sensibly make is
+    then never put on the bus.
+
+Requirement
+    ``setup`` is written each time the device is opened, which includes
+    every reopen after a failure. A chip that lost power, or was reset, has
+    gone back to its defaults, and a reading taken before it was set up
+    again would be a wrong number with nothing to say so. After it writes
+    ``setup``, tcspecial reads each of those registers back, and a register
+    that does not read back as written is a fault of the device, reported
+    as a failed open is. A register that may not read back as written, such
+    as one with a reset bit that clears itself, is the chip's business:
+    leave that bit out of ``value``.
+
+Requirement
+    ``setup`` is fixed in the configuration, and the ground cannot change it
+    in flight. A chip's setup follows from its board, such as the shunt's
+    resistance, and is as fixed as its address. A different setup is a
+    different configuration, loaded as any other is.
+
+**What is read once**
+
+Some of what a chip holds is fixed for that one chip: the MS5837's
+calibration constants, written into its PROM at the factory and different
+in every unit, without which no pressure can be worked out from its
+readings; a part's identity registers. Reading them at every reading
+would spend the bus, and sending them at every reading would spend the
+downlink, for values that do not change. So they are read once, each time
+the device is opened, and kept in a file, where whatever needs them reads
+them: a ``device-file`` payload that sends them to the ground once, or a
+compute node that works out the pressure.
+
+An MS5837-30BA, at its one address, ``0x76``, its PROM's seven words read
+once, and each reading its pressure's conversion, which the graph's
+command ``0x48`` to its ``moc-in`` starts, read as three bytes:
+
+.. code-block:: yaml
+
+   - type i2c:
+       - payload: depth
+         path: /dev/i2c-1
+         address: "0x76"
+         part: ms5837-30ba
+         read_once:
+           - { register: "0xA0", bytes: 2 }
+           - { register: "0xA2", bytes: 2 }
+           - { register: "0xA4", bytes: 2 }
+           - { register: "0xA6", bytes: 2 }
+           - { register: "0xA8", bytes: 2 }
+           - { register: "0xAA", bytes: 2 }
+           - { register: "0xAC", bytes: 2 }
+         read_once_file: /var/opt/tcs/depth-prom
+         reads:
+           - { register: "0x00", bytes: 3 }
+
+Each PROM word is read by its own command, ``0xA0`` and the word's number
+times two, and then two bytes: on the bus, that is a register read, which
+is why ``read_once`` names them as registers.
+
+Requirement
+    ``read_once`` and ``read_once_file`` are stated together or not at
+    all, and each is refused without the other, naming the one missing.
+    ``read_once_file`` is an absolute path. Two payloads naming one file
+    are refused, naming both. ``read_once`` takes the checks ``reads``
+    does: registers, sizes and the part's register map.
+
+Requirement
+    Each time the device is opened, after ``setup`` is written and read
+    back, tcspecial reads the ``read_once`` registers in order and writes
+    their bytes, in the order the chip sends them, one register after
+    another and nothing else, to ``read_once_file``. It writes a file
+    beside it and renames it into place, so a reader sees the old values
+    or the new ones, never a part of each. A file that cannot be written
+    is a failed open, named with the reason, since the values are there
+    because something needs them.
+
+Requirement
+    Where the file already holds values when the device is opened, and
+    they differ from what is read now, tcspecial logs it as an event,
+    giving the payload and both values, before it replaces them: a chip's
+    fixed values that changed mean a different chip, a bad read, or a
+    failing part, and each is worth knowing.
+
+Requirement
+    Where the payload names its ``part``, and the part's statement gives a
+    check of its read-once values -- the MS5837's PROM carries a CRC-4 in
+    its first word -- tcspecial checks it, and values that fail it are a
+    failed open, reported as a fault of the device. They are still written
+    to the file, so that the ground can see what was read.
+
+Requirement
+    The buffer the values are read into is allocated at startup, its size
+    being known from ``read_once``, so a reopen in the main loop allocates
+    nothing.
+
+**Over UDP**
+
+Requirement
+    A register-mapped ``i2c`` payload may be reached over UDP, which the
+    simulator file chooses (see `How a Simulated Payload Is Reached`_), so
+    that a run needs no root to load ``i2c-stub``. A dummy device is still
+    the better test, since its transfers are the ones that fly. A stream
+    ``i2c`` payload has no UDP form.
+
+Requirement
+    Over UDP, each datagram is what the master would put on the bus.
+    tcspecial always sends to the payload's ``sim_address``, and tcs-sim
+    always binds it, as for the GPIO types:
+
+    * a write is ``0``, the register's number, and its bytes, none for a
+      command, and is not answered;
+    * a read is ``1``, the register's number and how many bytes, and
+      tcs-sim answers it with the register's number and those bytes.
+
+    The first byte is the bus's own read/write bit, so that a command and
+    a read, each a register's number alone on the bus, cannot be taken for
+    one another. Bytes are in the order the chip sends them. An answer that
+    names some other register than the one asked for is a late answer to an
+    earlier read, and is thrown away. A read with no
+    answer within the payload's ``timeout`` fails as a transfer the device
+    did not acknowledge would, and is retried as ``retries`` says.
+
+A register-mapped payload takes the same terms as before -- ``ten_bit``,
+``pec``, ``retries``, ``timeout`` -- since those are about the bus, and the
+registers are about the chip. tcs-verify checks the terms, and reports
+problems by file and line, as it does for the rest of a payload.
+
 SPI Payloads: a Peripheral
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 SPI is clocked and full duplex, so, as with I2C, there is no parity and there
@@ -10325,6 +10615,225 @@ Requirement
     The clock rate is an upper bound. A controller divides its own clock down
     and so runs at the greatest rate it can produce that does not exceed the
     rate the payload gives.
+
+Input Payloads: a Joystick
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+Not implemented: this is the design, for review. The lander's joystick is
+read today as a ``network`` payload, a value tcs-sim sends over UDP.
+
+A hand controller -- a joystick, a crewed rover's drive stick, a pilot's
+throttle -- is an input device in Linux. Its driver, whether USB, Bluetooth
+or a GPIO-wired panel, gives an event device, ``/dev/input/eventN``, and the
+same reads serve every one of them. An ``input`` payload reads such a
+device. Its axes are absolute axes: the stick's place within a range the
+driver states.
+
+**An input device's terms**
+
++---------------+----------+--------------------------------------------------+
+| Name          | Required | Description                                      |
++===============+==========+==================================================+
+| path          | Yes      | The event device, best a stable name such as     |
+|               |          | ``/dev/input/by-id/...``, since the numbers of   |
+|               |          | ``eventN`` follow the order devices are found in |
++---------------+----------+--------------------------------------------------+
+| axes          | Yes      | The axes each reading reports, in order: each an |
+|               |          | ``axis``, by its Linux name such as ``ABS_X``,   |
+|               |          | and the ``minimum`` and ``maximum`` the device   |
+|               |          | must state for it                                |
++---------------+----------+--------------------------------------------------+
+
+.. code-block:: yaml
+
+   - type input:
+       - payload: joystick_3_4_x
+         path: /dev/input/by-id/usb-Example_Stick-event-joystick
+         axes:
+           - { axis: ABS_X, minimum: -10000, maximum: 10000 }
+
+Requirement
+    A reading is each named axis's value now, as the device holds it, read
+    with ``EVIOCGABS``, and passed on as a signed 32-bit number, most
+    significant byte first, in the order of ``axes``. So a reading is a
+    sample, like a register's, not a queue of events: a reading cannot fall
+    behind the stick, and a stick held still still gives a reading. The
+    events the device queues are not read, and the kernel drops them when
+    its buffer is full, which costs nothing.
+
+Requirement
+    When it opens the device, tcspecial checks that it has each named axis,
+    and that the axis's range is the ``minimum`` and ``maximum`` the
+    configuration states. A device that differs is refused, naming the
+    axis and both ranges. The conversion node after the payload is written
+    for a range, and a stick with another one would turn a full deflection
+    into the wrong number with nothing to say so.
+
+Requirement
+    An axis is named by its Linux name, ``ABS_X`` to ``ABS_MISC``, and a
+    name Linux does not have, or one named twice, is refused. An input
+    payload states no ``packet_size``: it is four bytes an axis.
+
+Requirement
+    An input payload is only read. Nothing is written to the device:
+    force feedback and lights are not supported.
+
+How its simulated and dummy devices are told apart is in `How a Simulated
+Payload Is Reached`_: its dummy device is one tcs-sim makes through the
+kernel's ``uinput``.
+
+Audio, Camera, Clock and Radio Payloads
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Not implemented: this is the design, for review. None of these types
+exists yet.
+
+Five more kinds of device, each read through its own kernel interface,
+and each with a simulated device and, where the kernel offers one, a dummy
+device (see `How a Simulated Payload Is Reached`_). Which real part each
+stands in for, a hydrophone or a camera, is chosen by the rule of `Parts
+to Simulate <simulated-parts.html>`__ when it is built.
+
+Requirement
+    Each type reads its device through the kernel's own interface, with
+    system calls and no library between: ALSA's PCM device, V4L2, the RTC
+    device, nl80211 and the Bluetooth sockets. A library such as alsa-lib
+    is one more thing the flight software depends on and one more place a
+    dummy device and the hardware could be read differently.
+
+Requirement
+    Each sets its device up as its configuration says when it opens it,
+    and refuses a device that will not take exactly that, naming the term
+    and what the device offered. A device that quietly gives a different
+    rate or size would hand the conversion after it numbers it was not
+    written for.
+
+Requirement
+    Each allocates what it reads into when it opens the device -- a
+    period's samples, a camera's frame buffers -- and reuses it, so no
+    reading allocates in tcspecial's main loop.
+
+**Audio: an** ``audio`` **payload**
+
+An ALSA PCM device, ``/dev/snd/pcmC0D0c`` to capture or
+``/dev/snd/pcmC0D0p`` to play: a hydrophone, or the analogue side of an
+acoustic modem.
+
++---------------+----------+--------------------------------------------------+
+| Name          | Required | Description                                      |
++===============+==========+==================================================+
+| path          | Yes      | The PCM device. Its last letter, ``c`` or ``p``, |
+|               |          | says whether it captures or plays                |
++---------------+----------+--------------------------------------------------+
+| rate          | Yes      | Samples a second, such as ``"48000 Hz"``         |
++---------------+----------+--------------------------------------------------+
+| channels      | Yes      | Channels in each frame                           |
++---------------+----------+--------------------------------------------------+
+| format        | Yes      | ALSA's name for a sample, such as ``S16_LE``     |
++---------------+----------+--------------------------------------------------+
+| period        | Yes      | Frames in each packet                            |
++---------------+----------+--------------------------------------------------+
+
+Requirement
+    A capturing payload's reading is one period of frames, as the device
+    gave them. A playing payload plays what reaches its ``moc-in``, each
+    packet a whole number of frames. An overrun or underrun is counted and
+    logged, and the device prepared again, as a dropped packet is
+    elsewhere.
+
+**A camera: a** ``camera`` **payload**
+
+A V4L2 capture device, ``/dev/videoN``.
+
++---------------+----------+--------------------------------------------------+
+| Name          | Required | Description                                      |
++===============+==========+==================================================+
+| path          | Yes      | The capture device, best a stable name under     |
+|               |          | ``/dev/v4l/by-id``                               |
++---------------+----------+--------------------------------------------------+
+| width,        | Yes      | The frame's size, in pixels                      |
+| height        |          |                                                  |
++---------------+----------+--------------------------------------------------+
+| pixel_format  | Yes      | V4L2's four-character code, such as ``YUYV`` or  |
+|               |          | ``GREY``                                         |
++---------------+----------+--------------------------------------------------+
+| buffers       | No       | Frame buffers to stream into. Default ``2``      |
++---------------+----------+--------------------------------------------------+
+
+Requirement
+    A reading is one whole frame. Frames stream into buffers mapped from
+    the device when it opens, and a frame is passed on from its buffer.
+    A frame is far larger than a downlink carries, so a camera payload is
+    meant to feed a compute node -- a thumbnail, a crop, a compression --
+    before anything reaches the ground.
+
+**A clock: an** ``rtc`` **payload**
+
+A real-time clock, ``/dev/rtcN``: the vehicle's own clock, which keeps
+time with the computer off and drifts.
+
++---------------+----------+--------------------------------------------------+
+| Name          | Required | Description                                      |
++===============+==========+==================================================+
+| path          | Yes      | The clock device                                 |
++---------------+----------+--------------------------------------------------+
+
+Requirement
+    A reading is the clock's time, as whole seconds since 1970 UTC, a
+    signed 64-bit number, most significant byte first. A clock holds no
+    time zone, and one that has none set yet is reported as such and
+    gives no reading.
+
+Requirement
+    A packet reaching its ``moc-in`` sets the clock: the time, as a
+    reading is written. That is how the ground corrects a clock that has
+    drifted. Alarms are not supported.
+
+**Wi-Fi: a** ``wifi`` **payload**
+
+The vehicle's Wi-Fi interface, read through nl80211: what an undersea
+vehicle on the surface, or a rover near its base, needs to know before
+it sends a large amount of data.
+
++---------------+----------+--------------------------------------------------+
+| Name          | Required | Description                                      |
++===============+==========+==================================================+
+| interface     | Yes      | The network interface, such as ``wlan0``         |
++---------------+----------+--------------------------------------------------+
+
+Requirement
+    A reading is the interface's link: one byte, ``1`` when it is joined
+    to an access point and ``0`` when it is not; its signal, in dBm, a
+    signed byte; and its sending rate, in units of 100 kbit/s, an unsigned
+    32-bit number, most significant byte first, as nl80211 gives it.
+
+Requirement
+    A ``wifi`` payload only reads. Joining a network is the vehicle's
+    system's business, by its own supplicant, and not tcspecial's. Data
+    sent over the interface is sent by ``network`` payloads and gateways,
+    which are not changed.
+
+**Bluetooth: a** ``bluetooth`` **payload**
+
+A Bluetooth Low Energy sensor, read through the kernel's Bluetooth
+sockets: the attribute protocol over L2CAP, without a daemon.
+
++---------------+----------+--------------------------------------------------+
+| Name          | Required | Description                                      |
++===============+==========+==================================================+
+| adapter       | Yes      | The controller, such as ``hci0``                 |
++---------------+----------+--------------------------------------------------+
+| address       | Yes      | The sensor's device address                      |
++---------------+----------+--------------------------------------------------+
+| handle        | Yes      | The attribute handle of the value it reads       |
++---------------+----------+--------------------------------------------------+
+| notify        | No       | ``true`` to take the value as the sensor         |
+|               |          | notifies it rather than reading it. Default      |
+|               |          | ``false``                                        |
++---------------+----------+--------------------------------------------------+
+
+Requirement
+    A reading is the attribute's value as the sensor gives it. A packet
+    reaching its ``moc-in`` is written to the attribute. A lost
+    connection is retried as any payload's endpoint is reopened.
 
 Where a Read of a Line Ends
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -11043,6 +11552,8 @@ Requirement
     device whichever end answers.
 
 Requirement
+    To be replaced by `How a Simulated Payload Is Reached`_, not yet built.
+
     A node of a type the operating system has no faithful dummy device for may
     state ``sim_address``, a loopback ``address:port``, in the tcspecial
     configuration. The types are ``hdlc``, which has no virtual interface at
@@ -11122,6 +11633,178 @@ Requirement
     wrong about. Tcspecial's own check, of each endpoint against the
     simulation mode, is unchanged and stays the last one: only tcspecial opens
     the hardware.
+
+How a Simulated Payload Is Reached
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Not implemented: this is the design, for review. When it is built, it
+replaces the ``sim_address`` requirement of `Saying Which Payloads Are
+Simulated`_, and narrows that section's last requirement, that tcspecial
+does not read the simulator file.
+
+Today a run on a desk changes the configuration to say how a simulated
+payload is reached. A ``sim_address`` sends it over UDP, and a dummy
+device is reached by pointing ``path`` at it: the i2c-stub's bus, say,
+rather than the flight bus. So the configuration tested on a desk is not
+the configuration that flies, and moving a payload from one way to the
+other is an edit to the flight file.
+
+Here, the simulator file says how each simulated payload is reached, and
+can keep the settings for every way, with one of them chosen. The
+configuration says only where the flight hardware is. It is then the
+same, byte for byte, on a desk in either way and in flight, and its
+checksum is the same too.
+
+A payload can be reached three ways. In the terms of `How a Simulated or
+Dummy Device Is Recognised`_, two are simulated devices and one is a dummy
+device:
+
+``simulated``
+    A simulated device: tcs-sim answers over UDP at ``sim_address``, a
+    loopback ``address:port``.
+``pty``
+    A simulated device: tcs-sim makes a pseudo-terminal, and a link to it
+    at ``path``, which tcspecial opens.
+``dummy``
+    A dummy device: the kernel's, at ``path``, which tcspecial opens as it
+    would the hardware. A script in ``bin/`` makes it, except for an
+    ``input`` device and a Bluetooth controller, which only live while the
+    program that made them holds them open: tcs-sim makes those, through
+    ``uinput`` and ``hci_vhci``, once ``bin/mkuinput`` or ``bin/mkvhci``
+    has let it, and links ``path`` to an input device, as it links a
+    pseudo-terminal.
+
+Which ways a type has:
+
++------------------------------+-----------------+---------------------------+
+| Types                        | Ways            | The dummy device          |
++==============================+=================+===========================+
+| ``i2c`` with ``reads``,      | ``simulated``,  | an ``i2c-stub`` bus, from |
+| ``i2c_tmass``                | ``dummy``       | ``bin/mki2c``             |
++------------------------------+-----------------+---------------------------+
+| ``gpio_in``, ``gpio_out``,   | ``simulated``,  | a ``gpio-sim`` chip, from |
+| ``gpio_inout``               | ``dummy``       | ``bin/mkgpio``            |
++------------------------------+-----------------+---------------------------+
+| ``input``                    | ``simulated``,  | a ``uinput`` device       |
+|                              | ``dummy``       | tcs-sim makes, once       |
+|                              |                 | ``bin/mkuinput`` lets it  |
++------------------------------+-----------------+---------------------------+
+| ``audio``                    | ``simulated``,  | a ``snd-aloop`` card,     |
+|                              | ``dummy``       | from ``bin/mkaloop``      |
++------------------------------+-----------------+---------------------------+
+| ``camera``                   | ``simulated``,  | a ``vivid`` device, from  |
+|                              | ``dummy``       | ``bin/mkvivid``           |
++------------------------------+-----------------+---------------------------+
+| ``rtc``                      | ``simulated``,  | an ``rtc-test`` clock,    |
+|                              | ``dummy``       | from ``bin/mkrtc``        |
++------------------------------+-----------------+---------------------------+
+| ``wifi``                     | ``simulated``,  | a ``mac80211_hwsim``      |
+|                              | ``dummy``       | radio, from               |
+|                              |                 | ``bin/mkhwsim``           |
++------------------------------+-----------------+---------------------------+
+| ``bluetooth``                | ``simulated``,  | a ``hci_vhci``            |
+|                              | ``dummy``       | controller tcs-sim makes, |
+|                              |                 | once ``bin/mkvhci`` lets  |
+|                              |                 | it                        |
++------------------------------+-----------------+---------------------------+
+| ``iio``                      | ``simulated``,  | an ``iio_dummy`` device,  |
+|                              | ``pty``,        | from ``bin/mkiio``        |
+|                              | ``dummy``       |                           |
++------------------------------+-----------------+---------------------------+
+| ``spi``, ``spi_tmass``,      | ``simulated``,  | none                      |
+| ``rpmsg``                    | ``pty``         |                           |
++------------------------------+-----------------+---------------------------+
+| ``hdlc``                     | ``simulated``   | none                      |
++------------------------------+-----------------+---------------------------+
+
+Every other type is reached at the configuration's own endpoint, as now:
+it has one faithful simulated or dummy device, and nothing to choose.
+``i2c`` without ``reads`` is among them: a stream on a bus is the stub's
+register ``0``, and has no UDP form.
+
+A ``network`` payload, over UDP or TCP, has nothing to choose for a
+stronger reason: the real device, a simulated one and a dummy one are the
+same to tcspecial, a socket at an address, so the code that runs is the
+code that flies whichever answers. The difference is only in the software
+at the far end, so it states no ``reach``, and is never judged.
+
+An INA226 kept both ways, and reached through the stub:
+
+.. code-block:: yaml
+
+   simulated_payloads:
+     - type i2c:
+         - payload: eps_monitor
+           simulate: true
+           reach: dummy
+           simulated:
+             sim_address: "127.0.0.4:5300"
+           dummy:
+             path: /dev/i2c-7
+
+Requirement
+    A simulated payload of a type in the table states ``reach``, one of the
+    ways its type has, and the settings of that way: ``simulated`` with
+    ``sim_address``, ``pty`` with ``path``, or ``dummy`` with ``path``. It
+    may keep the settings of its other ways as well, which are checked and
+    otherwise unused, so that switching is a change to ``reach`` alone. A
+    payload of such a type with ``simulate: true`` and no ``reach`` is
+    refused, naming its ways: how a device is reached is not left to a
+    default. A way its type does not have, or a chosen way without its
+    settings, is refused, saying what to write. ``reach`` and its settings
+    are refused in a payload with ``simulate: false``, which is reached at
+    the hardware, and on any other type.
+
+Requirement
+    ``sim_address`` is a loopback address, and is refused off this host,
+    since a simulated device reached off the host is one nothing here can
+    tell from the hardware. Two payloads given one ``sim_address`` are
+    refused, naming both, and so are two given one ``pty`` path. Payloads
+    may share a ``dummy`` path where the hardware would be shared too:
+    I2C payloads on one bus, which then differ in ``address``, and input
+    payloads reading one stick, which an event device allows. Two I2C
+    payloads at one ``path`` and ``address`` are refused.
+
+Requirement
+    ``sim_address`` is no longer said in a tcspecial configuration. A file
+    still stating it is refused, in either spelling, naming the node and
+    the line, and told to move it to the node's payload in the simulator
+    file, under ``simulated:``, with ``reach: simulated``. The refusal is
+    ``tcsprotocol::graph::renamed``'s, as for the other words a
+    configuration no longer says.
+
+Requirement
+    Under ``simulate: none``, the flight setting, tcspecial reads nothing of
+    the simulator file but its mode, and reaches every node at the endpoint
+    its configuration gives. So no simulator file, however wrong, can send a
+    flight somewhere other than its hardware. Under ``some`` or ``all``,
+    tcspecial reaches each simulated payload the way its ``reach`` says, and
+    every other node at its configuration's endpoint.
+
+Requirement
+    Tcspecial still judges what it reaches, by the rules of `How a Simulated
+    or Dummy Device Is Recognised`_: the file says what was meant, and the
+    judgement says whether it is so. A ``dummy`` path that is real hardware,
+    or a ``pty`` path that is not tcs-sim's pseudo-terminal, is refused as
+    any endpoint the mode does not allow is.
+
+Requirement
+    One rule says where each node is reached, ``Reach::opened``, and it now
+    takes the simulator file as well as the configuration. Tcspecial's
+    opening, its judgement, tcs-sim's simulated devices and tcs-verify all
+    ask it, so none of them can come to disagree about where a payload is.
+
+Requirement
+    What each way carries is as each type says now. Over UDP, a GPIO node's
+    datagrams are its lines, as in `Saying Which Payloads Are Simulated`_,
+    and a register-mapped ``i2c`` node's are its register transfers, as in
+    `I2C Payloads: a Bus`_. Which end speaks first is as for any UDP
+    payload.
+
+Requirement
+    The shipped examples keep each simulated payload's settings for every
+    way its type has, and choose the dummy device where there is one, since
+    its transfers are the ones that fly. Those that need no root say so in
+    their README, and choose ``simulated``.
 
 What Each Program Does With the Mode
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

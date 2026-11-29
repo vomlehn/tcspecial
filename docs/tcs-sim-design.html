@@ -380,7 +380,9 @@ ul.auto-toc {
 <li><a class="reference internal" href="#which-types-can-be-simulated" id="toc-entry-9">Which Types Can Be Simulated</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-10">See Also</a></li>
+<li><a class="reference internal" href="#more-simulated-and-dummy-devices" id="toc-entry-10">More Simulated and Dummy Devices</a></li>
+<li><a class="reference internal" href="#simulated-chips" id="toc-entry-11">Simulated Chips</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-12">See Also</a></li>
 </ul>
 </div>
 <p>How tcs-sim, the payload simulator, works and why: the simulator
@@ -1477,6 +1479,54 @@ Which Payloads Are Simulated</a>); one that gives none is refused where
 the simulator is asked to simulate it, naming the interface and what a
 card would be, rather than becoming a payload that looks simulated and
 is not.</dd>
+</dl>
+<p>Not implemented: how a payload of these types is reached is to move from the
+configuration's <tt class="docutils literal">sim_address</tt> into the simulator file, as <a class="reference external" href="tcspecial-design.html#how-a-simulated-payload-is-reached">How a Simulated
+Payload Is Reached</a>
+says. When it does:</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Tcs-sim makes each simulated payload's device the way its <tt class="docutils literal">reach</tt>
+says, from the settings under that way: it binds the <tt class="docutils literal">sim_address</tt>
+under <tt class="docutils literal">simulated</tt>, makes its pseudo-terminal and the link to it at the
+<tt class="docutils literal">path</tt> under <tt class="docutils literal">pty</tt>, or opens the dummy device at the <tt class="docutils literal">path</tt> under
+<tt class="docutils literal">dummy</tt>. It checks the settings of the ways not chosen but makes
+nothing for them, so a run never has two devices for one payload.</dd>
+</dl>
+<p>Not implemented: an <tt class="docutils literal">input</tt> payload, <a class="reference external" href="tcspecial-design.html#input-payloads-a-joystick">Input Payloads: a Joystick</a>, and its dummy device.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>The dummy device of an <tt class="docutils literal">input</tt> payload is an event device tcs-sim
+makes through the kernel's <tt class="docutils literal">uinput</tt>, one for each component of the
+physical model the payloads read, named <tt class="docutils literal"><span class="pre">tcs-sim</span></tt> and the
+component's name, with every axis and range those payloads' <tt class="docutils literal">axes</tt>
+give. Payloads that state one axis with two ranges are refused,
+naming both.
+It lives while tcs-sim holds it open, so tcs-sim makes it as it starts,
+links the <tt class="docutils literal">path</tt> under the payload's <tt class="docutils literal">dummy</tt> to the event device
+the kernel gave it, as it links a pseudo-terminal, and removes the link
+as it ends. Each step it sets each axis to the value of the terminal
+its payload <tt class="docutils literal">connects</tt> to, scaled from minus one and one to the
+axis's range.</dd>
+<dt>Requirement</dt>
+<dd>An event device is judged a dummy device where its sysfs entry is under
+<tt class="docutils literal">/sys/devices/virtual/input</tt> and its name begins <tt class="docutils literal"><span class="pre">tcs-sim</span></tt>. A
+virtual input device of anything else, such as a remote-desktop
+program's, is judged hardware: it is not tcs-sim's to drive.</dd>
+<dt>Requirement</dt>
+<dd><tt class="docutils literal">/dev/uinput</tt> and the event devices it makes are root's, so
+<tt class="docutils literal">bin/mkuinput</tt> gives them to the user who runs it, until the next
+boot: it lets that user write <tt class="docutils literal">/dev/uinput</tt>, and adds a udev rule,
+under <tt class="docutils literal">/run/udev</tt>, giving that user the event devices named
+<tt class="docutils literal"><span class="pre">tcs-sim</span></tt>. <tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt> runs it with the others, and
+<tt class="docutils literal">bin/rmuinput</tt> takes it away. Where it has not been run, tcs-sim
+refuses the payload, naming the script.</dd>
+</dl>
+<p>Two lander tcspecials read one joystick: <tt class="docutils literal"><span class="pre">lander-a</span></tt> its <tt class="docutils literal">ABS_X</tt> and
+<tt class="docutils literal"><span class="pre">lander-b</span></tt> its <tt class="docutils literal">ABS_Y</tt>. An event device may be opened by any number of
+readers, so both payloads' <tt class="docutils literal">dummy</tt> paths name one device, <tt class="docutils literal"><span class="pre">tcs-sim</span>
+joystick_3_4</tt>, which tcs-sim makes once for the two.</p>
+<dl class="docutils">
 <dt>Requirement</dt>
 <dd>A simulated payload of a network endpoint is a socket of the configured
 protocol, for all four of them. A stream payload listens; a datagram
@@ -1845,8 +1895,314 @@ of this document so that the number here cannot quietly stop being the one the
 program opens at.</p>
 </div>
 </div>
+<div class="section" id="more-simulated-and-dummy-devices">
+<h1><a class="toc-backref" href="#toc-entry-10">More Simulated and Dummy Devices</a></h1>
+<p>Not implemented: this is the design, for review. tcspecial's side of each
+type is in <a class="reference external" href="tcspecial-design.html#audio-camera-clock-and-radio-payloads">Audio, Camera, Clock and Radio Payloads</a>.</p>
+<p>Five types have both a simulated device, where tcs-sim answers over UDP,
+and a dummy device, where tcspecial opens the kernel's device as it opens
+the hardware and tcs-sim works its other side. As for every type, the
+simulator file's <tt class="docutils literal">reach</tt> chooses, and the dummy device is the better
+test.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Each dummy device's script follows <tt class="docutils literal">bin/mki2c</tt>: it needs root once,
+gives what it makes to the user who ran it, leaves nothing after a
+reboot, and has an <tt class="docutils literal">rm</tt> script that takes it away.
+<tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt> makes any of them by name, and checks the
+kernel has every module first.</dd>
+<dt>Requirement</dt>
+<dd>Each dummy device is judged a dummy device by what the kernel says made
+it, given for each type below, and never by its path or number.</dd>
+</dl>
+<p><strong>Audio</strong></p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Over UDP, each datagram is one period of frames: tcs-sim sends what a
+capturing payload captures, and takes what a playing one plays.</dd>
+<dt>Requirement</dt>
+<dd>The dummy device is a card of <tt class="docutils literal"><span class="pre">snd-aloop</span></tt>, which <tt class="docutils literal">bin/mkaloop</tt>
+loads. Its two devices are joined: what is played on one is captured
+from the other, at the same subdevice. tcspecial opens one device and
+tcs-sim the other, so tcs-sim plays what a capturing payload hears and
+captures what a playing one sends. The card is judged a dummy device
+where its driver is <tt class="docutils literal">snd_aloop</tt>.</dd>
+</dl>
+<p><strong>A camera</strong></p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Over UDP, a frame is larger than a datagram, so each datagram carries
+the frame's number and the offset of its bytes in the frame, each an
+unsigned 32-bit number, most significant byte first, and then the
+bytes. tcspecial passes a frame on once every byte of it has come, and
+counts and drops one that a later frame's number overtakes.</dd>
+<dt>Requirement</dt>
+<dd>The dummy device is a <tt class="docutils literal">vivid</tt> device, which <tt class="docutils literal">bin/mkvivid</tt> loads
+with one video output and one video capture, and with its Loop Video
+control on, so that what is written to the output is what the capture
+gives, on the conditions <tt class="docutils literal">vivid</tt>'s documentation states. tcs-sim
+writes each frame to the output and tcspecial captures it. The device
+is judged a dummy device where <tt class="docutils literal">VIDIOC_QUERYCAP</tt> names its driver
+<tt class="docutils literal">vivid</tt>.</dd>
+</dl>
+<p>Without its loop, <tt class="docutils literal">vivid</tt> makes test patterns of its own, which no
+simulator file can decide and no physical model drive. With it, tcs-sim
+chooses every frame, as it chooses every other payload's bytes.</p>
+<p><strong>A clock</strong></p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Over UDP, a read is <tt class="docutils literal">1</tt> and is answered with the time, as a reading
+is; a set is <tt class="docutils literal">0</tt> and the time, and is not answered. The clock tcs-sim
+keeps runs at the rate of its <tt class="docutils literal">drift</tt>, a setting in parts per million
+such as <tt class="docutils literal">&quot;+20 ppm&quot;</tt>, so that a vehicle's correcting of its clock can
+be watched.</dd>
+<dt>Requirement</dt>
+<dd>The dummy device is a clock of <tt class="docutils literal"><span class="pre">rtc-test</span></tt>, which <tt class="docutils literal">bin/mkrtc</tt>
+loads. It keeps the host's time plus an offset that a set changes.
+tcs-sim works <tt class="docutils literal">drift</tt> into it by setting it, once a second, to the
+time the drift has reached, from the offset the vehicle last set, which
+tcs-sim reads back first, as it reads back a stub's registers. The
+clock is judged a dummy device where its driver is <tt class="docutils literal"><span class="pre">rtc-test</span></tt>.</dd>
+</dl>
+<p><strong>Wi-Fi</strong></p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Over UDP, tcs-sim sends each reading, joined or not, signal and rate,
+from the terminals of the physical model the payload <tt class="docutils literal">connects</tt>.</dd>
+<dt>Requirement</dt>
+<dd>The dummy device is a pair of <tt class="docutils literal">mac80211_hwsim</tt> radios, which
+<tt class="docutils literal">bin/mkhwsim</tt> loads: one is the vehicle's interface, and the other an
+access point, run by <tt class="docutils literal">hostapd</tt>. tcs-sim takes the radios' medium, as
+<tt class="docutils literal">wmediumd</tt> does, by registering with <tt class="docutils literal">mac80211_hwsim</tt> over generic
+netlink, so every frame passes through it: it gives each frame the
+signal the physical model says, and drops the frames the model says
+are lost. tcspecial reads the link through nl80211, as on the vehicle.
+The interface is judged a dummy device where its driver is
+<tt class="docutils literal">mac80211_hwsim</tt>.</dd>
+</dl>
+<p><strong>Bluetooth</strong></p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Over UDP, a read is <tt class="docutils literal">1</tt> and is answered with the attribute's value;
+a write is <tt class="docutils literal">0</tt> and the value; and tcs-sim sends a notification of
+its own accord at the payload's packet interval, where <tt class="docutils literal">notify</tt> is
+set.</dd>
+<dt>Requirement</dt>
+<dd>The dummy device is a controller tcs-sim makes through <tt class="docutils literal">hci_vhci</tt>,
+which <tt class="docutils literal">bin/mkvhci</tt> lets it open. tcs-sim is then both the controller
+and the sensor at the other end of its radio: it answers the commands
+the kernel sends a controller, as the kernel's own Bluetooth tests'
+emulator does, and serves the sensor's attributes. The controller
+lives while tcs-sim holds it open. It is judged a dummy device where
+its bus is <tt class="docutils literal">VIRTUAL</tt>.</dd>
+</dl>
+<p>This is the largest of these: a controller is a long protocol, and it is
+built last.</p>
+<p><strong>Used as they are</strong></p>
+<p>Some of the kernel's dummy devices need nothing new. They are used through
+their usual kernel interfaces, as the hardware is, and only the path
+changes:</p>
+<ul class="simple">
+<li><tt class="docutils literal">softdog</tt>, a watchdog at <tt class="docutils literal">/dev/watchdog</tt>. It must be loaded with
+<tt class="docutils literal">soft_noboot=1</tt>, so that a missed pet is logged rather than a reboot
+of the desk machine.</li>
+<li><tt class="docutils literal">nandsim</tt> and <tt class="docutils literal">mtdram</tt>, flash at <tt class="docutils literal">/dev/mtdN</tt>, and <tt class="docutils literal">null_blk</tt>
+and <tt class="docutils literal">brd</tt>, disks at <tt class="docutils literal">/dev/nullb0</tt> and <tt class="docutils literal">/dev/ram0</tt>: storage that
+can be filled, worn or made to fail, <tt class="docutils literal">nandsim</tt> with bad blocks and
+<tt class="docutils literal">null_blk</tt> with errors and delays.</li>
+<li><tt class="docutils literal">dummy_hcd</tt> with <tt class="docutils literal">raw_gadget</tt>, a USB host and a device behind it:
+a USB serial sensor then appears as <tt class="docutils literal">/dev/ttyACM0</tt> through the
+kernel's real driver, which a <tt class="docutils literal">serial</tt> payload opens as it would the
+hardware.</li>
+</ul>
+</div>
+<div class="section" id="simulated-chips">
+<h1><a class="toc-backref" href="#toc-entry-11">Simulated Chips</a></h1>
+<p>Not implemented: this is the design, for review. Today, a simulated I2C
+payload writes packets of made-up bytes into register <tt class="docutils literal">0</tt> of an
+<tt class="docutils literal"><span class="pre">i2c-stub</span></tt> chip. <tt class="docutils literal">i2c_tmass</tt> answers with one temperature, over UDP
+or through the stub.</p>
+<p>A real chip on a bus is a set of registers. The vehicle sets some of them
+up, then reads others, and what it reads depends both on the world and on
+how it set the chip up. tcspecial's side of that, register-mapped
+payloads, is in <a class="reference external" href="tcspecial-design.html#i2c-payloads-a-bus">I2C Payloads: a Bus</a>. This is tcs-sim's side: a
+simulated device that is a particular part, by maker and part number,
+answering as that part does, as <a class="reference external" href="simulated-parts.html">Parts to Simulate</a> asks.</p>
+<p>A simulated chip has two parts, kept apart:</p>
+<ul class="simple">
+<li><strong>the chip model</strong>: the part's registers, what writing each one does,
+and how its measurements follow from the physical model. It knows
+nothing about how it is reached.</li>
+<li><strong>how it is reached</strong>: either a <em>simulated device</em>, <tt class="docutils literal">reach: simulated</tt>,
+where tcs-sim answers the register transfers itself over UDP, or a
+<em>dummy device</em>, <tt class="docutils literal">reach: dummy</tt>, where tcs-sim keeps the registers of
+an <tt class="docutils literal"><span class="pre">i2c-stub</span></tt> chip up to date and tcspecial reads them through the
+kernel, as it would read the real part.</li>
+</ul>
+<p>One model serves both, so a chip is written once. The simulator file keeps
+the settings of both ways, and its <tt class="docutils literal">reach</tt> chooses one, as <a class="reference external" href="tcspecial-design.html#how-a-simulated-payload-is-reached">How a
+Simulated Payload Is Reached</a> says, so a
+run moves from one to the other by changing <tt class="docutils literal">reach</tt> alone, and the
+tcspecial configuration does not change at all.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Which part a payload is, is the configuration's to say, as its
+<tt class="docutils literal">part</tt>, and the simulator file does not say it again. A simulated
+payload whose configuration names a <tt class="docutils literal">part</tt> is simulated as that
+chip. The parts are stated once, in <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt>: each
+part's name, its registers and their sizes, which may be written, its
+commands, its settings and the terminals it measures. tcs-verify
+checks the configuration's <tt class="docutils literal">setup</tt> and <tt class="docutils literal">reads</tt> against that
+statement with the configuration alone, as <a class="reference external" href="tcspecial-design.html#i2c-payloads-a-bus">I2C Payloads: a Bus</a> says, so a mistake there
+is found before the simulator is involved. A simulated register-mapped
+payload with no <tt class="docutils literal">part</tt> is refused, told to name one: tcs-sim has
+nothing to answer as. A simulated <tt class="docutils literal">i2c</tt> payload that is not
+register-mapped is a stream payload, and is simulated as now.</dd>
+<dt>Requirement</dt>
+<dd>The simulator file gives the part's settings, the things about it that
+are the board's and not the part's, such as the INA226's shunt
+resistance, and the terminals it measures. A setting the part does not
+have is refused, and so is one it needs and is not given, naming the
+payload and the setting.</dd>
+<dt>Requirement</dt>
+<dd>A chip's measured terminals are named in <tt class="docutils literal">connects</tt> as a mapping, a
+terminal of the physical model for each thing the chip measures, such
+as <tt class="docutils literal">connects: { bus_voltage: battery.voltage, current:
+camera.current }</tt>. A chip that measures one thing may keep the plain
+form, <tt class="docutils literal">connects: zone.temperature</tt>. A measurement left unjoined, or
+one joined that the chip does not measure, is refused, naming both.</dd>
+<dt>Requirement</dt>
+<dd>The chip model is stepped with the physical model. At each step it
+takes its terminals' values, applies the setup the vehicle has written,
+and works out its result registers by the datasheet's arithmetic,
+including its resolution and the limits it saturates at. A reading
+between two steps reads the registers of the last one, as a real
+chip's registers hold their last conversion.</dd>
+<dt>Requirement</dt>
+<dd>Writing a register, or sending a command, does what the datasheet says
+it does, and a write to a read-only register changes nothing, as on the
+part. A result read before its conversion has finished reads what
+the part gives then, such as the MS5837's zero. A reset bit puts
+every register back to the part's power-on value. The part's identity
+registers, if it has them, read the maker's values, so that a driver
+that checks them before it trusts the part is run as it flies.</dd>
+<dt>Requirement</dt>
+<dd>Over UDP, tcs-sim binds the <tt class="docutils literal">sim_address</tt> under the payload's
+<tt class="docutils literal">simulated</tt> and answers each read with the register's number and
+its bytes, in the order the chip sends them, as <a class="reference external" href="tcspecial-design.html#i2c-payloads-a-bus">I2C Payloads: a Bus</a> says. It applies each
+write and each command to the model as it arrives, so the next read
+sees it.</dd>
+<dt>Requirement</dt>
+<dd>Through <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>, tcs-sim opens the bus at the <tt class="docutils literal">path</tt> under the
+payload's <tt class="docutils literal">dummy</tt> and writes each of the chip's registers into the
+stub chip's bank after each step, by the transfer tcspecial will read
+it with: a register of one byte as a byte, of two as a word, swapped so
+that tcspecial, which puts a word back in the part's order, reads the
+right value, and of three or more as an I2C block. The stub keeps a
+word and a byte at one register apart, so a register written by one
+transfer and read by another would read wrong; the part's statement
+gives each register's size, which settles the transfer. The stub tells nobody when a master writes it, so at each step,
+before it writes, tcs-sim first reads back the registers the chip lets
+be written, and applies to the model any that changed. A write the
+vehicle makes between two steps takes effect at the next one, so it
+is late by at most one step. tcs-sim then puts back any
+read-only register the vehicle wrote, which a real part would never
+have changed.</dd>
+</dl>
+<p>The stub's bank is shared memory, with nothing to say a master has used
+it, so there is no other way for tcs-sim to see a write. Reading back at
+each step is cheap: a chip has a handful of writable registers.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>What a dummy device cannot show is said, not faked. The stub records
+no reads and no writes, only what the registers hold, so through it
+tcs-sim cannot see a read, nor a write of a value already there. A
+part's behaviour that depends on either is simulated over UDP only:
+a flag that clears when it is read, such as the INA226's
+conversion-ready flag; a conversion that a write starts, such as its
+triggered modes; and a command, which on the stub only moves its
+pointer, such as the MS5837's convert command. Through the stub, the
+flag stays set from its conversion until the next, a triggered mode
+converts once when it is chosen, and a part that converts on command
+keeps its result registers up to date as if every conversion asked for
+had just finished. Each chip's statement lists what it does differently
+through the stub, and tcs-sim says so in its log when such a chip
+starts.</dd>
+<dt>Requirement</dt>
+<dd>A chip's read-once registers -- its PROM, its identity -- are answered
+from the chip model, as any register is. Where a part's values differ
+in every unit, as the MS5837's calibration constants do, the simulator
+file may give them, as the part's settings; given none, the model uses
+the example unit of the part's datasheet. Whatever check the part's
+values carry, such as the MS5837's CRC-4, the model works out from
+them, so tcspecial's check passes. A setting <tt class="docutils literal">corrupt_prom: true</tt>
+makes the check fail, so that a vehicle's handling of a bad part can be
+tried.</dd>
+<dt>Requirement</dt>
+<dd>The stub is still loaded by <tt class="docutils literal">bin/mki2c</tt>, which needs root, at the
+addresses the configuration's chips use. A chip whose address is not
+one the stub was loaded with is refused, giving the command that would
+load it, as a stream payload's is now.</dd>
+</dl>
+<p><strong>The INA226</strong></p>
+<p>The first chip is TI's INA226, a current and power monitor across a
+shunt (<a class="reference external" href="https://www.ti.com/lit/ds/symlink/ina226.pdf">datasheet</a>). It
+watches a cubesat's power lines, as <a class="reference external" href="simulated-parts.html">Parts to Simulate</a> says.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>The INA226 is <tt class="docutils literal">part: ina226</tt>, with one setting, <tt class="docutils literal">shunt</tt>, its
+resistance, written with its unit, such as <tt class="docutils literal">&quot;2 mohm&quot;</tt>. It measures
+<tt class="docutils literal">bus_voltage</tt>, in volts, and <tt class="docutils literal">current</tt>, in amperes, the current
+through the shunt. Its addresses are <tt class="docutils literal">0x40</tt> to <tt class="docutils literal">0x4F</tt>, and any
+other is refused.</dd>
+<dt>Requirement</dt>
+<dd>Its registers are those of the datasheet: configuration <tt class="docutils literal">00h</tt>, shunt
+voltage <tt class="docutils literal">01h</tt>, bus voltage <tt class="docutils literal">02h</tt>, power <tt class="docutils literal">03h</tt>, current <tt class="docutils literal">04h</tt>,
+calibration <tt class="docutils literal">05h</tt>, mask/enable <tt class="docutils literal">06h</tt>, alert limit <tt class="docutils literal">07h</tt>,
+manufacturer ID <tt class="docutils literal">FEh</tt>, reading <tt class="docutils literal">0x5449</tt>, and die ID <tt class="docutils literal">FFh</tt>,
+reading <tt class="docutils literal">0x2260</tt>. All are 16 bits. <tt class="docutils literal">00h</tt>, <tt class="docutils literal">05h</tt>, <tt class="docutils literal">06h</tt> and
+<tt class="docutils literal">07h</tt> may be written, and the rest are read-only.</dd>
+<dt>Requirement</dt>
+<dd>The shunt voltage is the current times <tt class="docutils literal">shunt</tt>, in steps of 2.5 µV
+and held within ±81.92 mV. The bus voltage is in steps of 1.25 mV and
+held within 0 to 40.96 V. The current register is the shunt voltage
+register times calibration over 2048, and the power register is the
+current register times the bus voltage register over 20000, both as
+the datasheet works them out. With calibration still zero, as the
+part starts, both read zero.</dd>
+<dt>Requirement</dt>
+<dd>The configuration register's operating mode is followed: shutdown
+stops conversions, a triggered mode converts once each time the
+configuration register is written, and the continuous modes convert
+in turn. Its averaging and conversion
+times set how often the result registers change, and mask/enable's
+conversion-ready flag is set when they do. The alert pin is not
+modelled: there is no line for it to drive. The flags it would act on
+are kept in mask/enable, where a driver reads them.</dd>
+</dl>
+<p>A cubesat's simulator file joins the INA226, named as <tt class="docutils literal">part: ina226</tt>
+in the configuration, to its power model, watching the camera's line,
+and keeps both ways, reaching it through the stub:</p>
+<pre class="code yaml literal-block">
+<span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
+  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+        </span><span class="name tag">shunt</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2</span><span class="name variable"> </span><span class="literal string">mohm&quot;</span><span class="whitespace">
+        </span><span class="name tag">connects</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="name tag">bus_voltage</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">battery.voltage</span><span class="whitespace">
+          </span><span class="name tag">current</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">camera.current</span><span class="whitespace">
+        </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
+        </span><span class="name tag">reach</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">dummy</span><span class="whitespace">
+        </span><span class="name tag">simulated</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.4:5300&quot;</span><span class="whitespace">
+        </span><span class="name tag">dummy</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-7</span>
+</pre>
+<p><tt class="docutils literal">i2c_tmass</tt> stays as it is for now. It could become the simplest chip,
+a sensor with one register, and is not changed as part of this.</p>
+</div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-10">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-12">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="design.html">The TCSpecial design documents</a></dt>
 <dd>What each of TCSpecial's design documents covers.</dd>

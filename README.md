@@ -399,6 +399,10 @@ manual](https://vomlehn.github.io/tcspecial/docs/tcspecial.html):
 * [Third-party integration](https://vomlehn.github.io/tcspecial/docs/third-party.html): how tcspecial would
   work with cFS and F´.
 
+* [Parts to simulate](https://vomlehn.github.io/tcspecial/docs/simulated-parts.html): the real sensors and
+  actuators tcs-sim could simulate next, for cubesats and small undersea
+  vehicles, each the part its field uses.
+
 License
 =======
 Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)

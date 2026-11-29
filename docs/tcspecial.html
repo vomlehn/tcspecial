@@ -494,20 +494,21 @@ ul.auto-toc {
 <li><a class="reference internal" href="#where-the-links-are" id="toc-entry-99">Where the links are</a></li>
 <li><a class="reference internal" href="#where-the-logs-segments-go" id="toc-entry-100">Where the logs' segments go</a></li>
 <li><a class="reference internal" href="#simulated-dummy-or-real-devices-simulate" id="toc-entry-101">Simulated, Dummy or Real Devices: <tt class="docutils literal">simulate</tt></a><ul>
-<li><a class="reference internal" href="#waiting-for-the-simulator" id="toc-entry-102">Waiting for the simulator</a></li>
-<li><a class="reference internal" href="#every-simulated-device-at-once" id="toc-entry-103">Every simulated device at once</a></li>
+<li><a class="reference internal" href="#choosing-a-simulated-or-a-dummy-device-reach" id="toc-entry-102">Choosing a simulated or a dummy device: <tt class="docutils literal">reach</tt></a></li>
+<li><a class="reference internal" href="#waiting-for-the-simulator" id="toc-entry-103">Waiting for the simulator</a></li>
+<li><a class="reference internal" href="#every-simulated-device-at-once" id="toc-entry-104">Every simulated device at once</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#building-tcspecial-for-a-vehicle" id="toc-entry-104">Building tcspecial for a vehicle</a></li>
-<li><a class="reference internal" href="#watching-tcspecial-work" id="toc-entry-105">Watching tcspecial work</a></li>
-<li><a class="reference internal" href="#a-lossy-link-to-the-ground" id="toc-entry-106">A lossy link to the ground</a></li>
-<li><a class="reference internal" href="#test-code-and-the-flight-check" id="toc-entry-107">Test code and the flight check</a></li>
+<li><a class="reference internal" href="#building-tcspecial-for-a-vehicle" id="toc-entry-105">Building tcspecial for a vehicle</a></li>
+<li><a class="reference internal" href="#watching-tcspecial-work" id="toc-entry-106">Watching tcspecial work</a></li>
+<li><a class="reference internal" href="#a-lossy-link-to-the-ground" id="toc-entry-107">A lossy link to the ground</a></li>
+<li><a class="reference internal" href="#test-code-and-the-flight-check" id="toc-entry-108">Test code and the flight check</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#testing" id="toc-entry-108">Testing</a></li>
-<li><a class="reference internal" href="#crates-used" id="toc-entry-109">Crates Used</a></li>
-<li><a class="reference internal" href="#license" id="toc-entry-110">License</a></li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-111">See Also</a></li>
+<li><a class="reference internal" href="#testing" id="toc-entry-109">Testing</a></li>
+<li><a class="reference internal" href="#crates-used" id="toc-entry-110">Crates Used</a></li>
+<li><a class="reference internal" href="#license" id="toc-entry-111">License</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-112">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="tcs-in-plain-words">
@@ -5722,8 +5723,171 @@ named by <tt class="docutils literal">TCSPECIAL_SIM_FILE</tt> or <tt class="docu
 <pre class="code console literal-block">
 <span class="generic prompt">$ </span>make<span class="whitespace"> </span>runmocy<span class="whitespace"> </span><span class="name variable">TCSPECIAL_SIM_FILE</span><span class="operator">=</span>mine-some-sim.yaml
 </pre>
+<div class="section" id="choosing-a-simulated-or-a-dummy-device-reach">
+<h3><a class="toc-backref" href="#toc-entry-102">Choosing a simulated or a dummy device: <tt class="docutils literal">reach</tt></a></h3>
+<p><strong>Not built yet.</strong> This is how it will work, and the design is in <a class="reference external" href="tcspecial-design.html#how-a-simulated-payload-is-reached">How a
+Simulated Payload Is Reached</a>. Until it is
+built, a payload is moved to UDP by giving <tt class="docutils literal">sim_address</tt> in the
+configuration, as above.</p>
+<p>Many payloads can be stood in for two ways on a desk, and it helps to know
+what each one tests.</p>
+<p><strong>A simulated device</strong> is made by tcs-sim. tcs-sim is the device: it
+answers tcspecial itself, over UDP at a loopback address, or, for a few
+types, through a pseudo-terminal it makes. Nothing needs root, and tcs-sim
+sees every transfer tcspecial makes.</p>
+<p><strong>A dummy device</strong> is made by the kernel, by a script in <tt class="docutils literal">bin/</tt>, which asks
+for root: an I2C bus of <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>, a GPIO chip of <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>, an IIO
+sensor of <tt class="docutils literal">iio_dummy</tt>. tcspecial opens it in <tt class="docutils literal">/dev</tt> exactly as it
+opens the hardware, with the same system calls, and tcs-sim keeps what the
+device holds up to date: the stub's registers, the chip's lines. There is
+no UDP between tcspecial and tcs-sim: the kernel's device is all the two
+share.</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="32%" />
+<col width="34%" />
+<col width="34%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">&nbsp;</th>
+<th class="head">Simulated device</th>
+<th class="head">Dummy device</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>Made by</td>
+<td>tcs-sim, as it starts</td>
+<td>the kernel, by a script
+in <tt class="docutils literal">bin/</tt></td>
+</tr>
+<tr><td>Needs root</td>
+<td>No</td>
+<td>Once, to make the device</td>
+</tr>
+<tr><td>tcspecial reaches it</td>
+<td>over UDP, or a
+pseudo-terminal</td>
+<td>by opening it in
+<tt class="docutils literal">/dev</tt>, as the hardware</td>
+</tr>
+<tr><td>Code it tests</td>
+<td>everything above the
+driver's transfers</td>
+<td>everything, down to the
+kernel's system calls</td>
+</tr>
+<tr><td>tcs-sim sees</td>
+<td>every read and write</td>
+<td>writes, at its next step;
+never a read</td>
+</tr>
+<tr><td>Best for</td>
+<td>a laptop, a container, a
+quick run</td>
+<td>the last test on a desk
+before the hardware</td>
+</tr>
+</tbody>
+</table>
+<p>So a dummy device is the better test, because the code that runs is the
+code that flies, and a simulated device is the easier one to run.</p>
+<p>You choose in the <strong>simulator file</strong>, never in the configuration, so the
+configuration you test is the one that flies, byte for byte. Each payload
+of a type with a choice says <tt class="docutils literal">reach</tt>, and may keep the settings of both
+ways, so switching is changing one word:</p>
+<pre class="code yaml literal-block">
+<span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
+  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+        </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
+        </span><span class="name tag">reach</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">dummy</span><span class="whitespace">                 </span><span class="comment single"># or: simulated</span><span class="whitespace">
+        </span><span class="name tag">simulated</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.4:5300&quot;</span><span class="whitespace">
+        </span><span class="name tag">dummy</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-7</span>
+</pre>
+<p><tt class="docutils literal">reach</tt> takes:</p>
+<dl class="docutils">
+<dt><tt class="docutils literal">simulated</tt></dt>
+<dd>tcs-sim answers over UDP at <tt class="docutils literal">sim_address</tt>.</dd>
+<dt><tt class="docutils literal">pty</tt></dt>
+<dd>tcs-sim makes a pseudo-terminal and a link to it at <tt class="docutils literal">path</tt>: also a
+simulated device, for the types that carry bytes, such as <tt class="docutils literal">spi</tt>.</dd>
+<dt><tt class="docutils literal">dummy</tt></dt>
+<dd>tcspecial opens the kernel's dummy device at <tt class="docutils literal">path</tt>.</dd>
+</dl>
+<p>The types with a choice, and their ways:</p>
+<ul class="simple">
+<li><tt class="docutils literal">i2c</tt> that reads registers, and <tt class="docutils literal">i2c_tmass</tt>: <tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt>.</li>
+<li><tt class="docutils literal">gpio_in</tt>, <tt class="docutils literal">gpio_out</tt>, <tt class="docutils literal">gpio_inout</tt>: <tt class="docutils literal">simulated</tt>, <tt class="docutils literal">dummy</tt>.</li>
+<li><tt class="docutils literal">input</tt>, such as a joystick: <tt class="docutils literal">simulated</tt>, <tt class="docutils literal">dummy</tt>. Its dummy
+device is one tcs-sim makes as it starts, once <tt class="docutils literal">bin/mkuinput</tt> has
+given you <tt class="docutils literal">/dev/uinput</tt>.</li>
+<li><tt class="docutils literal">iio</tt>: <tt class="docutils literal">simulated</tt>, <tt class="docutils literal">pty</tt>, <tt class="docutils literal">dummy</tt>.</li>
+<li><tt class="docutils literal">spi</tt>, <tt class="docutils literal">spi_tmass</tt>, <tt class="docutils literal">rpmsg</tt>: <tt class="docutils literal">simulated</tt>, <tt class="docutils literal">pty</tt>.</li>
+<li><tt class="docutils literal">audio</tt>, <tt class="docutils literal">camera</tt>, <tt class="docutils literal">rtc</tt>, <tt class="docutils literal">wifi</tt> and <tt class="docutils literal">bluetooth</tt>: <tt class="docutils literal">simulated</tt>,
+<tt class="docutils literal">dummy</tt>. Their dummy devices are the kernel's loopback sound card, its
+video test driver, its test clock, its simulated Wi-Fi radios and a
+virtual Bluetooth controller.</li>
+<li><tt class="docutils literal">hdlc</tt>: <tt class="docutils literal">simulated</tt> only, since there is no HDLC dummy device.</li>
+</ul>
+<p>Every other type has one way, at the configuration's own endpoint, and
+says no <tt class="docutils literal">reach</tt>. A <tt class="docutils literal">network</tt> payload, over UDP or TCP, needs no choice
+at all: to tcspecial, the real device, a simulated one and a dummy one are
+all a socket at an address, and only the software answering at the far
+end differs. So a network payload is the same test whatever answers it.</p>
+<p>To move a payload from a simulated device to a dummy device:</p>
+<ol class="arabic">
+<li><p class="first">Make the dummy device, once per boot. For an I2C payload at address
+<tt class="docutils literal">0x40</tt>:</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span>bin/mki2c<span class="whitespace"> </span>0x40
+</pre>
+<p>It asks for your password, since loading the kernel's module needs
+root, and ends by printing the bus it made, such as <tt class="docutils literal">path:
+<span class="pre">/dev/i2c-7</span></tt>. Give it every address the configuration's I2C payloads
+use, in one run: the stub takes its addresses only as it is loaded.</p>
+</li>
+<li><p class="first">Put that bus under the payload's <tt class="docutils literal">dummy:</tt> in the simulator file, as
+<tt class="docutils literal">path</tt>, and set <tt class="docutils literal">reach: dummy</tt>.</p>
+</li>
+<li><p class="first">Check the pair:</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span>cargo<span class="whitespace"> </span>run<span class="whitespace"> </span>-q<span class="whitespace"> </span>--bin<span class="whitespace"> </span>tcs-verify<span class="whitespace"> </span>--<span class="whitespace"> </span>mine.ytcs<span class="whitespace"> </span>mine-sim.yaml
+</pre>
+<p>It prints nothing when they agree. A <tt class="docutils literal">reach</tt> with no settings for its
+way, or a way the type does not have, is named with what to write.</p>
+</li>
+<li><p class="first">Run as before. tcspecial's start-up summary says what it reached, for
+example:</p>
+<pre class="literal-block">
+eps_monitor: a dummy device: /dev/i2c-7 is the i2c-stub's adapter
+</pre>
+<p>and with <tt class="docutils literal">reach: simulated</tt>:</p>
+<pre class="literal-block">
+eps_monitor: a simulated device: 127.0.0.4:5300 is a loopback address
+</pre>
+</li>
+</ol>
+<p>What goes wrong:</p>
+<ul class="simple">
+<li><strong>&quot;no chip at 0x40&quot;</strong>: the stub was made without that address. Run
+<tt class="docutils literal">bin/mki2c</tt> again with every address the configuration uses.</li>
+<li><strong>&quot;/dev/i2c-7 is a real adapter&quot;</strong>: the number moved, which bus numbers
+do after a reboot or a new device. Run <tt class="docutils literal">bin/mki2c</tt> again and use the
+bus it prints.</li>
+<li><strong>&quot;reach is not stated&quot;</strong>: a payload of a type with a choice gives none.
+There is no default: say which way.</li>
+<li><strong>&quot;sim_address is no longer said in a configuration&quot;</strong>: an older
+configuration. Move the address to the payload's <tt class="docutils literal">simulated:</tt> in the
+simulator file, with <tt class="docutils literal">reach: simulated</tt>.</li>
+</ul>
+<p>Under <tt class="docutils literal">simulate: none</tt>, the flight setting, <tt class="docutils literal">reach</tt> is not read at all,
+and every payload is opened at the hardware its configuration names.</p>
+</div>
 <div class="section" id="waiting-for-the-simulator">
-<h3><a class="toc-backref" href="#toc-entry-102">Waiting for the simulator</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-103">Waiting for the simulator</a></h3>
 <p>A simulated device has to exist before tcspecial looks for it, so in a run
 with simulated devices tcs-sim is started first, and tcspecial only once
 tcs-sim has said it has made them all. tcs-sim makes every simulated device as
@@ -5767,7 +5931,7 @@ every one sending, for a test with nobody at the window: the F´ bridge's is
 one (see <a class="reference internal" href="#the-f-bridge">The F´ bridge</a>).</p>
 </div>
 <div class="section" id="every-simulated-device-at-once">
-<h3><a class="toc-backref" href="#toc-entry-103">Every simulated device at once</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-104">Every simulated device at once</a></h3>
 <p><tt class="docutils literal">make <span class="pre">simulated-devices-test</span></tt> runs tcspecial against tcs-sim with a payload
 of each type tcs-sim simulates, and checks that each one's data reaches the
 ground:</p>
@@ -5797,7 +5961,7 @@ test that starts tcspecial and tcs-sim and holds the same lock.</p>
 </div>
 </div>
 <div class="section" id="building-tcspecial-for-a-vehicle">
-<h2><a class="toc-backref" href="#toc-entry-104">Building tcspecial for a vehicle</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-105">Building tcspecial for a vehicle</a></h2>
 <p>A tcspecial contains the payload types it was built with, and no others.
 Each type is a Cargo feature named as a configuration writes the type --
 <tt class="docutils literal"><span class="pre">device-file</span></tt>, <tt class="docutils literal">serial</tt>, <tt class="docutils literal">i2c</tt>, <tt class="docutils literal">spi</tt>, <tt class="docutils literal">i2c_tmass</tt>, <tt class="docutils literal">spi_tmass</tt>,
@@ -5835,7 +5999,7 @@ configuration</span>
 vehicle; see the <a class="reference external" href="tcs-verify.html">tcs-verify manual</a>.</p>
 </div>
 <div class="section" id="watching-tcspecial-work">
-<h2><a class="toc-backref" href="#toc-entry-105">Watching tcspecial work</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-106">Watching tcspecial work</a></h2>
 <p>A tcspecial built with the <tt class="docutils literal">visual</tt> feature can show what it is doing. Never
 build a tcspecial that flies this way: the feature is for a vehicle on a desk,
 and the window toolkit it brings in, Slint, is licensed to TCS for desktop
@@ -5869,7 +6033,7 @@ anything is opened: a window there would be a window opened in flight.</p>
 build one that has it.</p>
 </div>
 <div class="section" id="a-lossy-link-to-the-ground">
-<h2><a class="toc-backref" href="#toc-entry-106">A lossy link to the ground</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-107">A lossy link to the ground</a></h2>
 <p>The ground can lose packets on its link to the vehicle, to test a ground
 station or a vehicle against a link that drops them. tcspecial does not: no
 build of it holds anything that loses a packet, so none can fly. The rate is
@@ -5907,7 +6071,7 @@ flight setting, as it refuses the lander's delay: a ground that lost packets
 in a flight would be as wrong as a vehicle that did.</p>
 </div>
 <div class="section" id="test-code-and-the-flight-check">
-<h2><a class="toc-backref" href="#toc-entry-107">Test code and the flight check</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-108">Test code and the flight check</a></h2>
 <p><tt class="docutils literal"><span class="pre">--visual</span></tt> is <em>test code</em>: there for testing, and
 never to fly. tcspecial checks for test code before it sends its first beacon,
 and every beacon then says what it found, in the field after the restart
@@ -5927,7 +6091,7 @@ station that has heard no beacon has not heard the check.</p>
 </div>
 </div>
 <div class="section" id="testing">
-<h1><a class="toc-backref" href="#toc-entry-108">Testing</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-109">Testing</a></h1>
 <p>Testing is done with two programs, and a third that checks the files they
 read, each with a manual of its own:</p>
 <ul class="simple">
@@ -5940,7 +6104,7 @@ running any of it: see the <a class="reference external" href="tcs-verify.html">
 </ul>
 </div>
 <div class="section" id="crates-used">
-<h1><a class="toc-backref" href="#toc-entry-109">Crates Used</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-110">Crates Used</a></h1>
 <p>These are the crates the workspace's <tt class="docutils literal">Cargo.toml</tt> files name directly --
 every one of the nineteen manifests, the root and each crate under it. The
 crates they depend on in turn are not listed: <tt class="docutils literal">cargo tree</tt> shows the whole
@@ -6136,7 +6300,7 @@ $ cargo metadata --format-version 1
 </pre>
 </div>
 <div class="section" id="license">
-<h1><a class="toc-backref" href="#toc-entry-110">License</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-111">License</a></h1>
 <p>TCSpecial -- the flight software, the libraries, the ground programs and the
 examples -- is licensed under either of the Apache License, Version 2.0
 (<tt class="docutils literal"><span class="pre">LICENSE-APACHE</span></tt>, or <a class="reference external" href="http://www.apache.org/licenses/LICENSE-2.0">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
@@ -6149,7 +6313,7 @@ dual licensed as above, without any additional terms or conditions.</p>
 <a class="reference internal" href="#crates-used">Crates Used</a>.</p>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-111">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-112">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="manual.html">TCS Design and Documentation</a></dt>
 <dd>Every TCS manual and design document, divided by the category of

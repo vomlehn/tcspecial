@@ -3664,6 +3664,28 @@ impl Document {
                         {
                             continue;
                         }
+                        // A list of records is the element once for each
+                        // record, its fields elements in it, in the order
+                        // written: see tcsprotocol::graph::RECORDS.
+                        if tcsprotocol::graph::recorded(attribute).is_some() {
+                            for one in tcsprotocol::graph::entries(value) {
+                                let fields: String =
+                                    tcsprotocol::graph::record_fields(one)
+                                        .into_iter()
+                                        .map(|(field, said)| {
+                                            format!(
+                                                "<{field}>{}</{field}>",
+                                                escape(said)
+                                            )
+                                        })
+                                        .collect();
+                                inside.push_str(&format!(
+                                    "                <{attribute}>{fields}\
+                                     </{attribute}>\n"
+                                ));
+                            }
+                            continue;
+                        }
                         // A list is the element once for each entry, which is
                         // how XML writes one: see
                         // tcsprotocol::graph::LISTED.
@@ -4032,7 +4054,26 @@ impl Document {
                         // the two formats would read differently, and the
                         // digest of one would not match the other. Quoting
                         // keeps the spelling the person wrote. A list is a
-                        // sequence: see tcsprotocol::graph::LISTED.
+                        // sequence: see tcsprotocol::graph::LISTED. A list
+                        // of records is a sequence of mappings, in the order
+                        // written: see tcsprotocol::graph::RECORDS.
+                        if tcsprotocol::graph::recorded(attribute).is_some() {
+                            out.push_str(&format!("        {attribute}:\n"));
+                            for one in tcsprotocol::graph::entries(value) {
+                                let fields: Vec<String> =
+                                    tcsprotocol::graph::record_fields(one)
+                                        .into_iter()
+                                        .map(|(field, said)| {
+                                            format!("{field}: {}", quoted(said))
+                                        })
+                                        .collect();
+                                out.push_str(&format!(
+                                    "          - {{ {} }}\n",
+                                    fields.join(", ")
+                                ));
+                            }
+                            continue;
+                        }
                         if tcsprotocol::graph::LISTED
                             .contains(&attribute.as_str())
                         {
@@ -6655,6 +6696,61 @@ mod tests {
                 "\"\\r\\n\", [03]",
                 "{name}"
             );
+        }
+    }
+
+    /// A register list is written as a list of records -- a YAML sequence
+    /// of mappings, an XML element for each with its fields in it -- in the
+    /// order written, and read back as the one value the editor holds it
+    /// in, in either format.
+    #[test]
+    fn a_register_list_is_written_in_its_order_and_read_back() {
+        let mut document = Document::new();
+        document.apply(&add("eps", "i2c"));
+        let setup = "register=0x05 bytes=2 value=0x0A00, \
+                     register=0x00 bytes=2 value=0x4127";
+        let reads = "register=0x04 bytes=2, register=0x02 bytes=2";
+        for (attribute, value) in [
+            ("path", "/dev/i2c-1"),
+            ("address", "0x40"),
+            ("setup", setup),
+            ("reads", reads),
+        ] {
+            document.apply(&Edit::SetAttribute {
+                node: "eps".into(),
+                attribute: attribute.into(),
+                was: None,
+                now: Some(value.into()),
+            });
+        }
+
+        let yaml = document.to_yaml();
+        assert!(
+            yaml.contains(
+                "reads:\n\
+                 \x20                 - { register: \"0x04\", bytes: \"2\" }\n\
+                 \x20                 - { register: \"0x02\", bytes: \"2\" }\n"
+            ),
+            "{yaml}"
+        );
+        let xml = document.to_xml();
+        assert!(
+            xml.contains(
+                "<setup><register>0x05</register><bytes>2</bytes>\
+                 <value>0x0A00</value></setup>"
+            ),
+            "{xml}"
+        );
+
+        let where_ = tempfile::tempdir().expect("a directory");
+        for (name, text) in [("c.ytcs", &yaml), ("c.xtcs", &xml)] {
+            let path = where_.path().join(name);
+            std::fs::write(&path, text).expect("written");
+            let graph =
+                tcsprotocol::graph::Graph::load(&path).expect("read back");
+            let eps = graph.node("eps").expect("the node");
+            assert_eq!(eps.attributes["setup"].as_str(), setup, "{name}");
+            assert_eq!(eps.attributes["reads"].as_str(), reads, "{name}");
         }
     }
 

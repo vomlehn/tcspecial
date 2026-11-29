@@ -23,8 +23,8 @@ use quick_xml::XmlVersion;
 use super::super::grouped::{type_of_section, Typed};
 use super::super::parameters::Parameter;
 use super::super::{
-    exports::Exports, Aside, CommandBinding, GraphFile, Group, Include,
-    NodeFile, PartOf, Placed, Section, TcsCfge, LISTED,
+    exports::Exports, record_text, recorded, Aside, CommandBinding, GraphFile,
+    Group, Include, NodeFile, PartOf, Placed, Section, TcsCfge, LISTED,
 };
 use super::{
     article, bare_include, coordinate, destination_entry, device_kind,
@@ -2115,7 +2115,8 @@ impl<'t> Reader<'t> {
             // repeat; nothing else does.
             let repeats =
                 matches!(key, "world-out" | "moc-out" | "world-in" | "moc-in")
-                    || LISTED.contains(&key);
+                    || LISTED.contains(&key)
+                    || recorded(key).is_some();
             if !seen.insert(key.to_string()) && !repeats {
                 return Err(child.fail(format!("{whom} states <{key}> twice")));
             }
@@ -2155,6 +2156,28 @@ impl<'t> Reader<'t> {
                         parts.world_in.push(name);
                     } else {
                         parts.moc_in.push(name);
+                    }
+                }
+                recording if recorded(recording).is_some() => {
+                    let record = recorded(recording).expect("a record list");
+                    let fields = match r.content(&child)? {
+                        Content::Elements(inner) => inner
+                            .into_iter()
+                            .map(|(field, text)| (field.name, text))
+                            .collect::<Vec<_>>(),
+                        Content::Text(_) => {
+                            return Err(child.fail(format!(
+                                "{whom}: each <{key}> holds its fields as \
+                                 elements, such as <register>0x02</register>\
+                                 <bytes>2</bytes>"
+                            )))
+                        }
+                    };
+                    let one = record_text(&whom, record, &fields)
+                        .map_err(|why| child.fail(why))?;
+                    match parts.listed.iter_mut().find(|(at, _)| at == key) {
+                        Some((_, each)) => each.push(one),
+                        None => parts.listed.push((key.to_string(), vec![one])),
                     }
                 }
                 listing if LISTED.contains(&listing) => {

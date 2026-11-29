@@ -14,6 +14,64 @@
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
     },
+    "registerWrite": {
+      "description": "A register an I2C device's setup writes when it is opened.",
+      "type": "object",
+      "properties": {
+        "register": {
+          "description": "The register's number, its pointer: 0x00 to 0xFF.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "bytes": {
+          "description": "How many bytes it is: 1 to 32, the most one I2C block transfer carries.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "value": {
+          "description": "What is written to it, as a number, most significant digit first; it must fit in its bytes.",
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "register",
+        "bytes",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "registerRead": {
+      "description": "A register an I2C device reads for each reading.",
+      "type": "object",
+      "properties": {
+        "register": {
+          "description": "The register's number, its pointer: 0x00 to 0xFF.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "bytes": {
+          "description": "How many bytes it is: 1 to 32, the most one I2C block transfer carries.",
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "register",
+        "bytes"
+      ],
+      "additionalProperties": false
+    },
     "gatewayNode": {
       "type": "object",
       "properties": {
@@ -1597,6 +1655,20 @@
             "boolean",
             "null"
           ]
+        },
+        "setup": {
+          "description": "An i2c device's registers written, in order, each time it is opened, and read back: each a register, its bytes and the value written. Only beside reads.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/registerWrite"
+          }
+        },
+        "reads": {
+          "description": "An i2c device's registers read, in order, for each reading: each a register and its bytes. Their bytes together are the reading, which says read_size, so the node gives none. A node with reads is register-mapped; one without is read as a stream.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/registerRead"
+          }
         },
         "trigger_interval": {
           "description": "How often the trigger goes out, as a length of time: how often this payload is asked. For a payload that states a trigger and is in no group -- a payload in one is asked when its group is read. A payload with no trigger has nothing to send, and states `poll_interval` instead.",

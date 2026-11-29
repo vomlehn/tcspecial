@@ -415,6 +415,146 @@ pub fn is_node_type(node_type: &str) -> bool {
 /// consolidator's triggers and its inputs' defaults.
 pub const LISTED: &[&str] = &["terminators", "send", "defaults"];
 
+/// One attribute a node writes as a list of records: a YAML sequence of
+/// mappings, or one XML element for each record with an element for each
+/// field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Recorded {
+    /// The attribute: `setup`.
+    pub attribute: &'static str,
+    /// The node type it is an attribute of: `i2c`.
+    pub node_type: &'static str,
+    /// Its records' fields, in the order a record is written in.
+    pub fields: &'static [&'static str],
+    /// Which of them a record must give; the others may be left out.
+    pub required: &'static [&'static str],
+}
+
+/// The attributes a node writes as a list of records.
+///
+/// Unlike a [`LISTED`] attribute's entries, which are a set, a record list's
+/// order means something -- `setup` is written in its order, `reads` read in
+/// its -- so it is kept as written. A node holds each list as one value, its
+/// records joined by commas as a listed attribute's entries are, and each
+/// record as its fields, `register=0x00 bytes=2 value=0x4127`, in the order
+/// [`Recorded::fields`] gives: see [`record_text`] and [`record_fields`].
+/// So the C and Python handlers are given a record as that text, an entry
+/// of the node's listed attributes. The one list: the readers, the checks
+/// and the editor's writers ask it.
+///
+/// `setup` and `reads`, a register-mapped I2C device's: see
+/// `node::payload::i2c::registers_of`.
+pub const RECORDS: &[Recorded] = &[
+    Recorded {
+        attribute: "setup",
+        node_type: "i2c",
+        fields: &["register", "bytes", "value"],
+        required: &["register", "bytes", "value"],
+    },
+    Recorded {
+        attribute: "reads",
+        node_type: "i2c",
+        fields: &["register", "bytes"],
+        required: &["register", "bytes"],
+    },
+];
+
+/// The record list an attribute is, if it is one.
+///
+/// # Arguments
+///
+/// * `attribute` - The attribute.
+///
+/// # Returns
+///
+/// Its statement, or `None` where it is not a record list.
+pub fn recorded(attribute: &str) -> Option<&'static Recorded> {
+    RECORDS.iter().find(|r| r.attribute == attribute)
+}
+
+/// One record as a node holds it: each field given, `name=value`, in the
+/// order its statement lists them, with a space between.
+///
+/// # Arguments
+///
+/// * `who`    - The node, as a message names it.
+/// * `record` - The list's statement.
+/// * `fields` - Each field and its value, as written, in any order.
+///
+/// # Returns
+///
+/// The record's text.
+///
+/// # Errors
+///
+/// A message naming the node and the list, for a field the record does
+/// not have, one given twice, one it must have and does not, or a value
+/// that is empty or holds a space, a comma or an `=`, which no number does.
+pub fn record_text(
+    who: &str,
+    record: &Recorded,
+    fields: &[(String, String)],
+) -> Result<String, String> {
+    let list = record.attribute;
+    let written = record
+        .fields
+        .iter()
+        .map(|f| format!("{f}: ..."))
+        .collect::<Vec<_>>()
+        .join(", ");
+    for (at, (field, _)) in fields.iter().enumerate() {
+        if !record.fields.contains(&field.as_str()) {
+            return Err(format!(
+                "{who}: an entry of {list} has no field \"{field}\": each \
+                 is {{ {written} }}"
+            ));
+        }
+        if fields[..at].iter().any(|(earlier, _)| earlier == field) {
+            return Err(format!(
+                "{who}: an entry of {list} gives {field} twice: give it once"
+            ));
+        }
+    }
+    let mut said = Vec::new();
+    for field in record.fields {
+        let Some((_, value)) = fields.iter().find(|(f, _)| f == field) else {
+            if record.required.contains(field) {
+                return Err(format!(
+                    "{who}: an entry of {list} has no {field}: each is \
+                     {{ {written} }}"
+                ));
+            }
+            continue;
+        };
+        let value = value.trim();
+        if value.is_empty()
+            || value.contains(|c: char| c.is_whitespace() || ",=".contains(c))
+        {
+            return Err(format!(
+                "{who}: {list}'s {field} {value:?} is not a number: write \
+                 it as one, such as 2 or \"0x4127\""
+            ));
+        }
+        said.push(format!("{field}={value}"));
+    }
+    Ok(said.join(" "))
+}
+
+/// Takes one record, as a node holds it, back apart: see [`record_text`].
+///
+/// # Arguments
+///
+/// * `text` - The record, `register=0x00 bytes=2`.
+///
+/// # Returns
+///
+/// Each field and its value, in the order held.
+pub fn record_fields(text: &str) -> Vec<(&str, &str)> {
+    text.split_whitespace()
+        .map(|pair| pair.split_once('=').unwrap_or((pair, "")))
+        .collect()
+}
+
 /// Splits a listed attribute, as the model holds it, into its entries: see
 /// [`LISTED`].
 ///

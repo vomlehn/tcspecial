@@ -152,6 +152,25 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- A register an I2C device's setup writes: its number, 0x00 to 0xFF,
+       its size, 1 to 32 bytes, and the value written, most significant
+       digit first. -->
+  <xs:complexType name="registerWrite">
+    <xs:all>
+      <xs:element name="register" type="xs:string"/>
+      <xs:element name="bytes" type="xs:string"/>
+      <xs:element name="value" type="xs:string"/>
+    </xs:all>
+  </xs:complexType>
+
+  <!-- A register an I2C device reads for each reading. -->
+  <xs:complexType name="registerRead">
+    <xs:all>
+      <xs:element name="register" type="xs:string"/>
+      <xs:element name="bytes" type="xs:string"/>
+    </xs:all>
+  </xs:complexType>
+
   <!-- What a node says, whichever section it is in, but for its name,
        which is its name attribute, and its type, which is the type it is
        written under. -->
@@ -202,6 +221,12 @@
       <xs:element name="can_id" type="xs:string"/>
       <!-- How it is read. -->
       <xs:element name="read_size" type="xs:string"/>
+      <!-- A register-mapped I2C device's registers: each <setup> one
+           written, in order, each time it is opened, and each <reads> one
+           read, in order, for each reading. Their bytes together are the
+           reading, so a node with them gives no read_size. -->
+      <xs:element name="setup" type="registerWrite"/>
+      <xs:element name="reads" type="registerRead"/>
       <xs:element name="trigger" type="xs:string"/>
       <!-- What a payload is set to as the vehicle opens it, written as a
            trigger is. -->

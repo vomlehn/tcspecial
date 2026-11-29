@@ -24,8 +24,9 @@ use serde::Deserializer;
 use super::super::grouped::{type_of_section, Typed};
 use super::super::parameters::Parameter;
 use super::super::{
-    exports::Exports, types_in, Aside, CommandBinding, GraphFile, Group,
-    Include, NodeFile, PartOf, Placed, Section, TcsCfge, LISTED,
+    exports::Exports, record_text, recorded, types_in, Aside, CommandBinding,
+    GraphFile, Group, Include, NodeFile, PartOf, Placed, Section, TcsCfge,
+    LISTED,
 };
 use super::{
     article, bare_include, coordinate, destination_entry, device_kind,
@@ -1164,6 +1165,88 @@ impl<'de> Visitor<'de> for Values<'_> {
             "{} is a list of values, and this is a mapping",
             self.what
         )))
+    }
+}
+
+/// A list of records: a sequence of mappings of scalars, such as
+/// `- { register: "0x02", bytes: 2 }`. See `crate::graph::RECORDS`.
+struct Records<'a> {
+    /// The list, for the messages.
+    what: &'a str,
+}
+
+impl<'de> DeserializeSeed<'de> for Records<'_> {
+    type Value = Vec<Vec<(String, String)>>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for Records<'_> {
+    type Value = Vec<Vec<(String, String)>>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}, a list of entries, each a mapping", self.what)
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut all = Vec::new();
+        while let Some(one) =
+            seq.next_element_seed(Record { what: self.what })?
+        {
+            all.push(one);
+        }
+        Ok(all)
+    }
+}
+
+/// One record of a list: a mapping of scalars.
+struct Record<'a> {
+    /// The list it is in, for the messages.
+    what: &'a str,
+}
+
+impl<'de> DeserializeSeed<'de> for Record<'_> {
+    type Value = Vec<(String, String)>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for Record<'_> {
+    type Value = Vec<(String, String)>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "an entry of {}, a mapping such as {{ register: \"0x02\", \
+             bytes: 2 }}",
+            self.what
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut fields = Vec::new();
+        while let Some(key) = map.next_key::<String>()? {
+            let what = format!("{}'s {key}", self.what);
+            let value = required(&mut map, &what)?;
+            fields.push((key, value));
+        }
+        Ok(fields)
     }
 }
 
@@ -2609,6 +2692,16 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
                     }
                 }
                 "inputs" => return Err(refuse(inputs_said(&whom))),
+                recording if recorded(recording).is_some() => {
+                    let record = recorded(recording).expect("a record list");
+                    let each = map
+                        .next_value_seed(Records { what: &key })?
+                        .iter()
+                        .map(|fields| record_text(&whom, record, fields))
+                        .collect::<Result<Vec<_>, _>>()
+                        .map_err(refuse)?;
+                    listed.push((key, each));
+                }
                 listing if LISTED.contains(&listing) => {
                     let each = map
                         .next_value_seed(Values { what: &key })?

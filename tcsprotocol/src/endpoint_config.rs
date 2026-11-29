@@ -160,6 +160,8 @@ pub(crate) fn endpoint_of(
                 address: *address,
                 ten_bit: i2c.ten_bit,
                 pec: i2c.pec,
+                setup: Vec::new(),
+                reads: Vec::new(),
             })),
             // Only an I2C group gives an endpoint a bus and an address, so
             // this is unreachable through the parser; an error rather than a

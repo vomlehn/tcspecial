@@ -10721,8 +10721,20 @@ stating one would be stating a value nothing applies. It was a term once,
 recorded and never applied, and is refused by name now.</dd>
 </dl>
 <p><strong>A device's registers</strong></p>
-<p>Not implemented: this is the design, for review. The code reads and
-writes one register, <tt class="docutils literal">0</tt>, as a stream of bytes.</p>
+<p>Partly implemented. <tt class="docutils literal">setup</tt> and <tt class="docutils literal">reads</tt>, their checks against the part,
+and register writes from <tt class="docutils literal"><span class="pre">moc-in</span></tt> are built: the configuration's
+<tt class="docutils literal"><span class="pre">node::payload::i2c</span></tt> reads them, <tt class="docutils literal"><span class="pre">node::chip</span></tt> holds the INA226's
+registers, and tcspecial's <tt class="docutils literal"><span class="pre">node::payload::i2c</span></tt> makes the transfers. Not
+yet: <tt class="docutils literal">read_once</tt> and <tt class="docutils literal">read_once_file</tt>, and a write from <tt class="docutils literal"><span class="pre">moc-in</span></tt>
+checked against the part as it arrives. A node with neither <tt class="docutils literal">setup</tt> nor
+<tt class="docutils literal">reads</tt> is read and written as a stream of bytes through register <tt class="docutils literal">0</tt>,
+as before.</p>
+<p>Each list is held in the configuration's model as one value, its entries
+joined by commas, as a listed attribute's are, and each entry as its
+fields, <tt class="docutils literal">register=0x00 bytes=2 value=0x4127</tt>: which is the text the C
+and Python handlers are given for one, an entry of the node's listed
+attributes, and what tcs-cfge shows. Unlike a listed attribute's, the
+entries keep the order written.</p>
 <p>Almost every chip on a bus is a set of registers, not a stream. To read
 one, the master writes the register's number, its <em>pointer</em>, and then
 reads that register's bytes. Before it measures anything, it is set up by
@@ -10777,8 +10789,7 @@ absolute path</td>
 chip's own default configuration and its calibration worked out by the
 datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:</p>
 <pre class="code yaml literal-block">
-<span class="comment single"># Not built yet: the design, for review.</span><span class="whitespace">
-</span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+<span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
     </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer ti</span><span class="punctuation">:</span><span class="whitespace">
         </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part ina226</span><span class="punctuation">:</span><span class="whitespace">
             </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
@@ -10848,9 +10859,10 @@ chip it is for by tcs-verify alone, with no simulator file, before it
 flies. A payload under a part TCS has no statement for is not checked
 against one, and cannot be simulated as a chip.</dd>
 <dt>Requirement</dt>
-<dd>A register-mapped payload states no <tt class="docutils literal">packet_size</tt>: its packet is the
+<dd>A register-mapped payload states no <tt class="docutils literal">read_size</tt>: its packet is the
 sum of its reads' <tt class="docutils literal">bytes</tt>. One that states it is refused, told that
-<tt class="docutils literal">reads</tt> says it already. A register named twice in <tt class="docutils literal">reads</tt>, or
+<tt class="docutils literal">reads</tt> says it already. One that gives <tt class="docutils literal">setup</tt> and no <tt class="docutils literal">reads</tt> is
+refused too, told to list what each reading reads. A register named twice in <tt class="docutils literal">reads</tt>, or
 twice in <tt class="docutils literal">setup</tt>, is refused too, since a reading that reads one
 register twice is a mistake rather than a design.</dd>
 <dt>Requirement</dt>

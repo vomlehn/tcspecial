@@ -374,6 +374,19 @@ pub enum Problem {
         /// The addresses the part can answer at, in words.
         allowed: String,
     },
+    /// A register-mapped device names a register its part does not have,
+    /// gives one a size not its own, or writes one the part does not let be
+    /// written.
+    NotPartRegister {
+        /// The node.
+        node: String,
+        /// Its maker and part.
+        part: crate::graph::PartOf,
+        /// The list naming it: `setup` or `reads`.
+        list: &'static str,
+        /// What is wrong, naming the register and the part.
+        why: String,
+    },
 }
 
 impl Graph {
@@ -414,6 +427,16 @@ impl Graph {
             };
             let on_i2c = DHType::from_spelling(&found.node_type)
                 .is_some_and(|kind| kind.reached_as() == DHType::I2c);
+            problems.extend(
+                Self::register_problems(found, known).into_iter().map(
+                    |(list, why)| Problem::NotPartRegister {
+                        node: node.clone(),
+                        part: part.clone(),
+                        list,
+                        why,
+                    },
+                ),
+            );
             // An address that does not read is the type's own check to
             // refuse, with its own message; only one that reads is held to
             // the part.
@@ -446,6 +469,53 @@ impl Graph {
         }
         problems
     }
+
+    /// What is wrong with a register-mapped device's registers, against
+    /// its part's. A list that does not read is the node's own check to
+    /// refuse, with its own message; only one that reads is held to the
+    /// part.
+    ///
+    /// # Arguments
+    ///
+    /// * `found` - The node.
+    /// * `known` - What TCS knows of its part.
+    ///
+    /// # Returns
+    ///
+    /// Each list and what is wrong with it, in the order written.
+    fn register_problems(
+        found: &crate::graph::Node,
+        known: &crate::node::chip::Part,
+    ) -> Vec<(&'static str, String)> {
+        use crate::node::chip::register_refused;
+        use crate::node::payload::i2c::{reads_of, setup_of};
+        let mut problems = Vec::new();
+        let said = |list: &str| found.attributes.get(list).map(|v| v.as_str());
+        if let Some(Ok(setup)) =
+            said("setup").map(|text| setup_of(&found.name, text))
+        {
+            for write in setup {
+                let bytes = write.value.len() as u8;
+                if let Some(why) =
+                    register_refused(known, write.register, bytes, true)
+                {
+                    problems.push(("setup", why));
+                }
+            }
+        }
+        if let Some(Ok(reads)) =
+            said("reads").map(|text| reads_of(&found.name, text))
+        {
+            for read in reads {
+                if let Some(why) =
+                    register_refused(known, read.register, read.bytes, false)
+                {
+                    problems.push(("reads", why));
+                }
+            }
+        }
+        problems
+    }
 }
 
 impl Problem {
@@ -468,6 +538,7 @@ impl Problem {
                 About::Node(second.0.clone())
             }
             Problem::NotAtPartAddress { node, .. } => About::Node(node.clone()),
+            Problem::NotPartRegister { node, .. } => About::Node(node.clone()),
             Problem::NamelessNode => About::Section("nodes"),
             Problem::UnknownType { node, .. } => About::Node(node.clone()),
             Problem::NotBuilt { node, .. } => About::Node(node.clone()),
@@ -618,6 +689,15 @@ impl Problem {
                 "node \"{node}\" is at address {address:#04x}, and a {} {} \
                  answers only at {allowed}: give it one of those, or put it \
                  under the part it is",
+                part.manufacturer, part.part
+            ),
+            Problem::NotPartRegister {
+                node,
+                part,
+                list,
+                why,
+            } => format!(
+                "node \"{node}\" is a {} {}, and its {list} is wrong: {why}",
                 part.manufacturer, part.part
             ),
             Problem::EmptyGroup { group } => {

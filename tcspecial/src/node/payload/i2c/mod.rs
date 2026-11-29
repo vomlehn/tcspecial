@@ -17,7 +17,7 @@ use std::io::{Read, Write};
 use tcsos::fs::{File, OpenOptions};
 use tcsos::wait::{Ready, Source, Waitable};
 
-use tcsprotocol::{I2cConfig, TcsError, TcsResult};
+use tcsprotocol::{I2cConfig, RegisterRead, TcsError, TcsResult};
 
 use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::{
@@ -26,7 +26,9 @@ use crate::endpoint::{
 };
 
 use tcsos::linux::i2c::{
-    FUNC_I2C, FUNC_SMBUS_READ_I2C_BLOCK, FUNC_SMBUS_WRITE_I2C_BLOCK,
+    FUNC_I2C, FUNC_SMBUS_READ_BYTE_DATA, FUNC_SMBUS_READ_I2C_BLOCK,
+    FUNC_SMBUS_READ_WORD_DATA, FUNC_SMBUS_WRITE_BYTE_DATA,
+    FUNC_SMBUS_WRITE_I2C_BLOCK, FUNC_SMBUS_WRITE_WORD_DATA,
 };
 
 /// SMBus transfers are addressed to a register within the device, and nothing
@@ -93,11 +95,103 @@ impl Transfers {
     }
 }
 
+/// The SMBus transfer that carries a register of a size, read or written,
+/// and what an adapter says when it has it.
+///
+/// One byte is a byte transfer, two a word, and three to thirty-two an I2C
+/// block: the pointer write and the read, or the write, in one transfer,
+/// on real hardware and on the kernel's `i2c-stub` alike.
+///
+/// # Arguments
+///
+/// * `bytes` - The register's size.
+/// * `write` - Whether it is written; read otherwise.
+///
+/// # Returns
+///
+/// The transfer's name, for a message, and its `I2C_FUNCS` bit.
+fn register_transfer(bytes: usize, write: bool) -> (&'static str, u64) {
+    match (bytes, write) {
+        (1, false) => ("SMBus byte reads", FUNC_SMBUS_READ_BYTE_DATA),
+        (1, true) => ("SMBus byte writes", FUNC_SMBUS_WRITE_BYTE_DATA),
+        (2, false) => ("SMBus word reads", FUNC_SMBUS_READ_WORD_DATA),
+        (2, true) => ("SMBus word writes", FUNC_SMBUS_WRITE_WORD_DATA),
+        (_, false) => ("SMBus block reads", FUNC_SMBUS_READ_I2C_BLOCK),
+        (_, true) => ("SMBus block writes", FUNC_SMBUS_WRITE_I2C_BLOCK),
+    }
+}
+
+/// Reads one register, by the transfer its size needs.
+///
+/// # Arguments
+///
+/// * `bus`      - The open bus, pointed at the device.
+/// * `register` - The register.
+/// * `into`     - Where its bytes go, as many as it is, in the order the
+///                chip sends them on the wire.
+///
+/// # Errors
+///
+/// What the bus said, or a block shorter than the register.
+fn read_register(
+    bus: &File,
+    register: u8,
+    into: &mut [u8],
+) -> std::io::Result<()> {
+    match into.len() {
+        1 => into[0] = tcsos::linux::i2c::read_byte(bus, register)?,
+        2 => {
+            into.copy_from_slice(&tcsos::linux::i2c::read_word(bus, register)?)
+        }
+        size => {
+            let got = tcsos::linux::i2c::read_block(bus, register, into)?;
+            if got != size {
+                return Err(std::io::Error::other(format!(
+                    "register {register:#04X} gave {got} of its {size} bytes"
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Writes one register, by the transfer its size needs; with no bytes, the
+/// register is a command, sent alone.
+///
+/// # Arguments
+///
+/// * `bus`      - The open bus, pointed at the device.
+/// * `register` - The register, or the command.
+/// * `value`    - Its bytes, in the order the chip takes them.
+///
+/// # Errors
+///
+/// What the bus said.
+fn write_register(
+    bus: &File,
+    register: u8,
+    value: &[u8],
+) -> std::io::Result<()> {
+    match value {
+        [] => tcsos::linux::i2c::send_byte(bus, register),
+        [byte] => tcsos::linux::i2c::write_byte(bus, register, *byte),
+        [first, second] => {
+            tcsos::linux::i2c::write_word(bus, register, [*first, *second])
+        }
+        block => {
+            tcsos::linux::i2c::write_block(bus, register, block).map(|_| ())
+        }
+    }
+}
+
 /// One device on an I2C bus.
 pub struct I2cEndpoint {
     bus: File,
     /// How transfers are made, settled when the bus was opened.
     transfers: Transfers,
+    /// The registers each reading reads, in order, for a register-mapped
+    /// device; empty for a stream device, read through [`Transfers`].
+    reads: Vec<RegisterRead>,
     /// Named for the complaints: an error from a transfer says which bus and
     /// device it was to.
     at: String,
@@ -170,11 +264,16 @@ impl I2cEndpoint {
             TcsError::Endpoint(format!("{on} will not say what it can do: {e}"))
         })?;
         let transfers = Transfers::of(funcs, &on)?;
+        let at = format!("{on} at {:#04X}", config.address);
+        if config.register_mapped() {
+            set_up(&bus, config, funcs, &at)?;
+        }
 
         Ok(Self {
             bus,
             transfers,
-            at: format!("{on} at {:#04X}", config.address),
+            reads: config.reads.clone(),
+            at,
             _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
@@ -197,10 +296,99 @@ impl I2cEndpoint {
         Ok(Self {
             bus: self.bus.try_clone()?,
             transfers: self.transfers,
+            reads: self.reads.clone(),
             at: self.at.clone(),
             _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
+}
+
+/// Makes a register-mapped device ready to be read: checks the adapter
+/// has every transfer its registers need, then writes its `setup` and reads
+/// each register back.
+///
+/// Each time the device is opened, a reopen after a failure among them: a
+/// chip that lost power, or was reset, has gone back to its defaults, and a
+/// reading taken before it was set up again would be a wrong number with
+/// nothing to say so.
+///
+/// # Arguments
+///
+/// * `bus`    - The open bus, pointed at the device.
+/// * `config` - The device's settings, its registers among them.
+/// * `funcs`  - What the adapter answered to `I2C_FUNCS`.
+/// * `at`     - The node, the bus and the address, for the messages.
+///
+/// # Errors
+///
+/// `TcsError::Endpoint`, naming the device, for an adapter without a
+/// transfer a register needs, a write or a read the bus refused, or a
+/// register that did not read back as written, which is a fault of the
+/// device.
+fn set_up(
+    bus: &File,
+    config: &I2cConfig,
+    funcs: u64,
+    at: &str,
+) -> TcsResult<()> {
+    let wanted = config
+        .reads
+        .iter()
+        .map(|read| register_transfer(usize::from(read.bytes), false))
+        .chain(config.setup.iter().flat_map(|write| {
+            [
+                register_transfer(write.value.len(), true),
+                register_transfer(write.value.len(), false),
+            ]
+        }));
+    for (transfer, bit) in wanted {
+        if funcs & bit == 0 {
+            return Err(TcsError::Endpoint(format!(
+                "{at}: its adapter has no {transfer} (it offers \
+                 {funcs:#010X}), which its registers' sizes need"
+            )));
+        }
+    }
+    let mut back = [0u8; tcsos::linux::i2c::BLOCK_MAX];
+    for write in &config.setup {
+        let register = write.register;
+        write_register(bus, register, &write.value).map_err(|e| {
+            TcsError::Endpoint(format!(
+                "{at}: setup could not write register {register:#04X}: {e}"
+            ))
+        })?;
+        let read = &mut back[..write.value.len()];
+        read_register(bus, register, read).map_err(|e| {
+            TcsError::Endpoint(format!(
+                "{at}: setup could not read register {register:#04X} back: \
+                 {e}"
+            ))
+        })?;
+        if read != write.value.as_slice() {
+            return Err(TcsError::Endpoint(format!(
+                "{at}: register {register:#04X} reads back {} where setup \
+                 wrote {}, which is a fault of the device: a bit that clears \
+                 itself, such as a reset bit, belongs out of setup's value",
+                hex(read),
+                hex(&write.value)
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Bytes as a number in hexadecimal, as a value is written: `0x4127`.
+///
+/// # Arguments
+///
+/// * `bytes` - The bytes, most significant first.
+///
+/// # Returns
+///
+/// The text.
+fn hex(bytes: &[u8]) -> String {
+    let digits: String = bytes.iter().map(|b| format!("{b:02X}")).collect();
+    format!("0x{digits}")
 }
 
 impl EndpointWaitable for I2cEndpoint {
@@ -222,7 +410,28 @@ impl EndpointWaitable for I2cEndpoint {
 }
 
 impl EndpointReadable for I2cEndpoint {
+    /// A register-mapped device's reading is each of its registers, read in
+    /// turn, their bytes one after another; a stream device's is whatever
+    /// the device sends.
     fn read(&mut self, buffer: &mut [u8]) -> TcsResult<usize> {
+        if !self.reads.is_empty() {
+            let mut filled = 0;
+            for read in &self.reads {
+                let size = usize::from(read.bytes);
+                let Some(into) = buffer.get_mut(filled..filled + size) else {
+                    return Err(TcsError::Endpoint(format!(
+                        "{}: a reading is more than the {} bytes there is \
+                         room for",
+                        self.at,
+                        buffer.len()
+                    )));
+                };
+                read_register(&self.bus, read.register, into)
+                    .map_err(TcsError::Io)?;
+                filled += size;
+            }
+            return Ok(filled);
+        }
         match self.transfers {
             Transfers::Raw => self.bus.read(buffer).map_err(TcsError::Io),
             Transfers::BlockRegister => {
@@ -234,7 +443,27 @@ impl EndpointReadable for I2cEndpoint {
 }
 
 impl EndpointWritable for I2cEndpoint {
+    /// To a register-mapped device, a packet is one write: a register's
+    /// number, then its bytes, or the number alone, a command. To a stream
+    /// device, it is bytes the device is sent.
     fn write(&mut self, data: &[u8]) -> TcsResult<usize> {
+        if !self.reads.is_empty() {
+            let Some((register, value)) = data.split_first() else {
+                return Ok(0);
+            };
+            if value.len() > tcsos::linux::i2c::BLOCK_MAX {
+                return Err(TcsError::Endpoint(format!(
+                    "{}: a write is a register and at most {} bytes, and \
+                     this is {}",
+                    self.at,
+                    tcsos::linux::i2c::BLOCK_MAX,
+                    value.len()
+                )));
+            }
+            write_register(&self.bus, *register, value)
+                .map_err(TcsError::Io)?;
+            return Ok(data.len());
+        }
         match self.transfers {
             Transfers::Raw => self.bus.write(data).map_err(TcsError::Io),
             // As much as one block carries. The caller is a conduit, which
@@ -299,6 +528,27 @@ mod tests {
         );
     }
 
+    /// A register is carried by the transfer its size needs, read or
+    /// written: a byte, a word, or an I2C block for three to thirty-two.
+    #[test]
+    fn a_register_is_carried_by_the_transfer_its_size_needs() {
+        assert_eq!(register_transfer(1, false).1, FUNC_SMBUS_READ_BYTE_DATA);
+        assert_eq!(register_transfer(1, true).1, FUNC_SMBUS_WRITE_BYTE_DATA);
+        assert_eq!(register_transfer(2, false).1, FUNC_SMBUS_READ_WORD_DATA);
+        assert_eq!(register_transfer(2, true).1, FUNC_SMBUS_WRITE_WORD_DATA);
+        for size in [3, 32] {
+            assert_eq!(
+                register_transfer(size, false).1,
+                FUNC_SMBUS_READ_I2C_BLOCK
+            );
+            assert_eq!(
+                register_transfer(size, true).1,
+                FUNC_SMBUS_WRITE_I2C_BLOCK
+            );
+        }
+        assert_eq!(hex(&[0x41, 0x27]), "0x4127");
+    }
+
     /// A file that is not a bus is reported, and reported as the bus it was
     /// asked to be rather than as a number nobody can place.
     #[test]
@@ -309,6 +559,8 @@ mod tests {
             address: 0x48,
             ten_bit: false,
             pec: false,
+            setup: Vec::new(),
+            reads: Vec::new(),
         };
 
         let e = match I2cEndpoint::new("instrument", &config) {

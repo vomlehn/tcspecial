@@ -556,6 +556,77 @@ mod tests {
         assert_eq!(yaml.payloads[1].nodes[0].part, None);
     }
 
+    /// A register list is read the same from either language: its records
+    /// in the order written, each record's fields in its list's order; and
+    /// a record that is not one is refused, saying what one is.
+    #[test]
+    fn a_register_list_reads_the_same_in_both_languages() {
+        let yaml = "payloads:\n  - type i2c:\n      - manufacturer ti:\n\
+                    \x20         - part ina226:\n\
+                    \x20             - payload: a\n\
+                    \x20               setup:\n\
+                    \x20                 - { register: \"0x05\", bytes: 2, \
+                    value: \"0x0A00\" }\n\
+                    \x20                 - { value: \"0x4127\", bytes: 2, \
+                    register: \"0x00\" }\n\
+                    \x20               reads:\n\
+                    \x20                 - { register: \"0x04\", bytes: 2 }\n\
+                    \x20                 - { register: \"0x02\", bytes: 2 }\n";
+        let in_xml = xml("<type name=\"i2c\"><manufacturer name=\"ti\">\
+             <part name=\"ina226\"><payload name=\"a\">\
+             <setup><register>0x05</register><bytes>2</bytes>\
+             <value>0x0A00</value></setup>\
+             <setup><value>0x4127</value><bytes>2</bytes>\
+             <register>0x00</register></setup>\
+             <reads><register>0x04</register><bytes>2</bytes></reads>\
+             <reads><register>0x02</register><bytes>2</bytes></reads>\
+             </payload></part></manufacturer></type>");
+        // In the order written, each record's fields in the list's order.
+        for text in [(ConfigFormat::Yaml, yaml), (ConfigFormat::Xml, &in_xml)] {
+            let file = read(text.0, text.1).expect("it reads");
+            let node = &file.payloads[0].nodes[0].node;
+            assert_eq!(
+                node.attributes["setup"].as_str(),
+                "register=0x05 bytes=2 value=0x0A00, \
+                 register=0x00 bytes=2 value=0x4127"
+            );
+            assert_eq!(
+                node.attributes["reads"].as_str(),
+                "register=0x04 bytes=2, register=0x02 bytes=2"
+            );
+        }
+        let one = |entry: &str| {
+            format!(
+                "payloads:\n  - type i2c:\n      - manufacturer ti:\n\
+                 \x20         - part ina226:\n\
+                 \x20             - payload: a\n\
+                 \x20               reads:\n\
+                 \x20                 - {entry}\n"
+            )
+        };
+        for (entry, words) in [
+            ("{ register: \"0x02\" }", "has no bytes"),
+            (
+                "{ register: \"0x02\", bytes: 2, size: 2 }",
+                "no field \"size\"",
+            ),
+            (
+                "{ register: \"0x02\", bytes: 2, value: 1 }",
+                "no field \"value\"",
+            ),
+            ("\"0x02\"", "a mapping"),
+        ] {
+            refused(ConfigFormat::Yaml, &one(entry), &[words]);
+        }
+        refused(
+            ConfigFormat::Xml,
+            &xml("<type name=\"i2c\"><manufacturer name=\"ti\">\
+                 <part name=\"ina226\"><payload name=\"a\">\
+                 <reads>0x02</reads></payload></part></manufacturer></type>"),
+            &["holds its fields as elements"],
+        );
+    }
+
     /// A device's node is written under its maker and part, in either
     /// language, and everything the layers may get wrong is refused, saying
     /// what to write.
@@ -976,6 +1047,68 @@ mod tests {
             "{}",
             address.describe()
         );
+    }
+
+    /// A register-mapped device under a part TCS knows the registers of is
+    /// held to them: a register the part has not, a size not its own, a
+    /// write to one it does not let be written; one that is right is not.
+    #[test]
+    fn a_register_list_is_held_to_its_parts_registers() {
+        use crate::graph::check::Problem;
+        let dir = tempfile::tempdir().expect("a directory");
+        let top = dir.path().join("top.ytcs");
+        let monitor = |name: &str, setup: &str, reads: &str| {
+            format!(
+                "              - payload: {name}\n\
+                 \x20               address: \"0x40\"\n\
+                 \x20               setup:\n{setup}\
+                 \x20               reads:\n{reads}"
+            )
+        };
+        let entry = |text: &str| format!("                  - {text}\n");
+        tcsos::fs::write(
+            &top,
+            format!(
+                "payloads:\n  - type i2c:\n      - manufacturer ti:\n\
+                 \x20         - part ina226:\n{}{}",
+                monitor(
+                    "right",
+                    &entry("{ register: \"0x05\", bytes: 2, value: 2560 }"),
+                    &(entry("{ register: \"0x02\", bytes: 2 }")
+                        + &entry("{ register: \"0xFE\", bytes: 2 }")),
+                ),
+                monitor(
+                    "wrong",
+                    &entry("{ register: \"0x02\", bytes: 2, value: 1 }"),
+                    &(entry("{ register: \"0x09\", bytes: 2 }")
+                        + &entry("{ register: \"0x04\", bytes: 1 }")),
+                ),
+            ),
+        )
+        .expect("written");
+        let graph = Graph::load(&top).expect("it reads");
+        let said: Vec<(String, String)> = graph
+            .check()
+            .iter()
+            .filter_map(|p| match p {
+                Problem::NotPartRegister { node, .. } => {
+                    Some((node.clone(), p.describe()))
+                }
+                _ => None,
+            })
+            .collect();
+        assert!(said.iter().all(|(node, _)| node == "wrong"), "{said:?}");
+        for words in [
+            "setup is wrong: the ina226's register 0x02, bus voltage, cannot \
+             be written: only 0x00, 0x05, 0x06, 0x07 can",
+            "reads is wrong: the ina226 has no register 0x09",
+            "register 0x04, current, is 2 bytes, not 1",
+        ] {
+            assert!(
+                said.iter().any(|(_, why)| why.contains(words)),
+                "{words:?} not in {said:?}"
+            );
+        }
     }
 
     /// A node's name is one across the whole configuration: two nodes of

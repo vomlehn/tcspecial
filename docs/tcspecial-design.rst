@@ -10460,8 +10460,21 @@ Requirement
 
 **A device's registers**
 
-Not implemented: this is the design, for review. The code reads and
-writes one register, ``0``, as a stream of bytes.
+Partly implemented. ``setup`` and ``reads``, their checks against the part,
+and register writes from ``moc-in`` are built: the configuration's
+``node::payload::i2c`` reads them, ``node::chip`` holds the INA226's
+registers, and tcspecial's ``node::payload::i2c`` makes the transfers. Not
+yet: ``read_once`` and ``read_once_file``, and a write from ``moc-in``
+checked against the part as it arrives. A node with neither ``setup`` nor
+``reads`` is read and written as a stream of bytes through register ``0``,
+as before.
+
+Each list is held in the configuration's model as one value, its entries
+joined by commas, as a listed attribute's are, and each entry as its
+fields, ``register=0x00 bytes=2 value=0x4127``: which is the text the C
+and Python handlers are given for one, an entry of the node's listed
+attributes, and what tcs-cfge shows. Unlike a listed attribute's, the
+entries keep the order written.
 
 Almost every chip on a bus is a set of registers, not a stream. To read
 one, the master writes the register's number, its *pointer*, and then
@@ -10501,7 +10514,6 @@ datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:
 
 .. code-block:: yaml
 
-   # Not built yet: the design, for review.
    - type i2c:
        - manufacturer ti:
            - part ina226:
@@ -10574,9 +10586,10 @@ Requirement
     against one, and cannot be simulated as a chip.
 
 Requirement
-    A register-mapped payload states no ``packet_size``: its packet is the
+    A register-mapped payload states no ``read_size``: its packet is the
     sum of its reads' ``bytes``. One that states it is refused, told that
-    ``reads`` says it already. A register named twice in ``reads``, or
+    ``reads`` says it already. One that gives ``setup`` and no ``reads`` is
+    refused too, told to list what each reading reads. A register named twice in ``reads``, or
     twice in ``setup``, is refused too, since a reading that reads one
     register twice is a mistake rather than a design.
 

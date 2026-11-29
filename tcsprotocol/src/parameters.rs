@@ -752,6 +752,8 @@ mod tests {
             address: 0x48,
             ten_bit: false,
             pec: true,
+            setup: Vec::new(),
+            reads: Vec::new(),
         });
         let shown = payload_parameters(&dh, None);
         assert!(shown.contains("bus              /dev/i2c-1"), "{shown}");

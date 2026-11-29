@@ -52,7 +52,89 @@ pub struct Part {
     /// The I2C addresses it can answer at, as inclusive ranges, for a node of
     /// a kind reached as `i2c`; empty where they are not checked.
     pub i2c_addresses: &'static [(u16, u16)],
+    /// Its registers, in number order, for a register-mapped part; empty
+    /// where they are not stated, and a node's `setup` and `reads` are then
+    /// not checked.
+    pub registers: &'static [Register],
 }
+
+/// One register of a part, as its datasheet gives it.
+#[derive(Debug)]
+pub struct Register {
+    /// Its number, its pointer: `0x02`.
+    pub number: u8,
+    /// What the datasheet calls it: `bus voltage`.
+    pub name: &'static str,
+    /// How many bytes it is.
+    pub bytes: u8,
+    /// Whether the vehicle may write it.
+    pub writable: bool,
+}
+
+/// The INA226's registers: all sixteen bits, and the configuration,
+/// calibration, mask/enable and alert limit the ones it lets be written.
+const INA226_REGISTERS: &[Register] = &[
+    Register {
+        number: 0x00,
+        name: "configuration",
+        bytes: 2,
+        writable: true,
+    },
+    Register {
+        number: 0x01,
+        name: "shunt voltage",
+        bytes: 2,
+        writable: false,
+    },
+    Register {
+        number: 0x02,
+        name: "bus voltage",
+        bytes: 2,
+        writable: false,
+    },
+    Register {
+        number: 0x03,
+        name: "power",
+        bytes: 2,
+        writable: false,
+    },
+    Register {
+        number: 0x04,
+        name: "current",
+        bytes: 2,
+        writable: false,
+    },
+    Register {
+        number: 0x05,
+        name: "calibration",
+        bytes: 2,
+        writable: true,
+    },
+    Register {
+        number: 0x06,
+        name: "mask/enable",
+        bytes: 2,
+        writable: true,
+    },
+    Register {
+        number: 0x07,
+        name: "alert limit",
+        bytes: 2,
+        writable: true,
+    },
+    Register {
+        number: 0xFE,
+        name: "manufacturer ID",
+        bytes: 2,
+        writable: false,
+    },
+    Register {
+        number: 0xFF,
+        name: "die ID",
+        bytes: 2,
+        writable: false,
+    },
+];
 
 /// Every maker TCS knows, in name order, each with its parts.
 pub const MAKERS: &[Maker] = &[
@@ -64,6 +146,7 @@ pub const MAKERS: &[Maker] = &[
             what: "leak sensor",
             kinds: &[DHType::GpioIn, DHType::GpioInout],
             i2c_addresses: &[],
+            registers: &[],
         }],
     },
     Maker {
@@ -74,6 +157,7 @@ pub const MAKERS: &[Maker] = &[
             what: "power system",
             kinds: &[DHType::I2c],
             i2c_addresses: &[],
+            registers: &[],
         }],
     },
     Maker {
@@ -84,6 +168,7 @@ pub const MAKERS: &[Maker] = &[
             what: "antenna system",
             kinds: &[DHType::I2c],
             i2c_addresses: &[],
+            registers: &[],
         }],
     },
     Maker {
@@ -94,6 +179,7 @@ pub const MAKERS: &[Maker] = &[
             what: "magnetometer",
             kinds: &[DHType::I2c, DHType::Spi],
             i2c_addresses: &[(0x20, 0x23)],
+            registers: &[],
         }],
     },
     Maker {
@@ -104,6 +190,7 @@ pub const MAKERS: &[Maker] = &[
             what: "conductivity, temperature and depth sensor",
             kinds: &[DHType::Serial],
             i2c_addresses: &[],
+            registers: &[],
         }],
     },
     Maker {
@@ -115,12 +202,14 @@ pub const MAKERS: &[Maker] = &[
                 what: "gyro",
                 kinds: &[DHType::Serial],
                 i2c_addresses: &[],
+                registers: &[],
             },
             Part {
                 number: "stim300",
                 what: "inertial measurement unit",
                 kinds: &[DHType::Serial],
                 i2c_addresses: &[],
+                registers: &[],
             },
         ],
     },
@@ -132,6 +221,7 @@ pub const MAKERS: &[Maker] = &[
             what: "glider payload CTD",
             kinds: &[DHType::Serial],
             i2c_addresses: &[],
+            registers: &[],
         }],
     },
     Maker {
@@ -142,6 +232,7 @@ pub const MAKERS: &[Maker] = &[
             what: "pressure sensor",
             kinds: &[DHType::I2c],
             i2c_addresses: &[(0x76, 0x76)],
+            registers: &[],
         }],
     },
     Maker {
@@ -153,24 +244,28 @@ pub const MAKERS: &[Maker] = &[
                 what: "current and power monitor",
                 kinds: &[DHType::I2c],
                 i2c_addresses: &[(0x40, 0x4F)],
+                registers: INA226_REGISTERS,
             },
             Part {
                 number: "lm71",
                 what: "temperature sensor",
                 kinds: &[DHType::Spi, DHType::SpiTmass],
                 i2c_addresses: &[],
+                registers: &[],
             },
             Part {
                 number: "tmp101",
                 what: "temperature sensor",
                 kinds: &[DHType::I2c, DHType::I2cTmass],
                 i2c_addresses: &[(0x48, 0x4A)],
+                registers: &[],
             },
             Part {
                 number: "tps2553-1",
                 what: "current limiter",
                 kinds: &[DHType::GpioIn, DHType::GpioOut, DHType::GpioInout],
                 i2c_addresses: &[],
+                registers: &[],
             },
         ],
     },
@@ -182,6 +277,7 @@ pub const MAKERS: &[Maker] = &[
             what: "altimeter",
             kinds: &[DHType::Serial],
             i2c_addresses: &[],
+            registers: &[],
         }],
     },
 ];
@@ -402,6 +498,69 @@ pub fn answers_at(part: &Part, address: u16) -> bool {
             .i2c_addresses
             .iter()
             .any(|&(low, high)| (low..=high).contains(&address))
+}
+
+/// What is wrong with a register a node names, against its part's
+/// registers, if anything is.
+///
+/// # Arguments
+///
+/// * `part`     - The part.
+/// * `register` - The register named.
+/// * `bytes`    - The size given it.
+/// * `written`  - Whether the node writes it, in its `setup`.
+///
+/// # Returns
+///
+/// A message naming the register and the part, for a register the part
+/// does not have, a size not its own, or a write to one it does not let be
+/// written; `None` where it is right, or the part's registers are not
+/// stated.
+pub fn register_refused(
+    part: &Part,
+    register: u8,
+    bytes: u8,
+    written: bool,
+) -> Option<String> {
+    if part.registers.is_empty() {
+        return None;
+    }
+    let Some(stated) = part.registers.iter().find(|r| r.number == register)
+    else {
+        let has: Vec<String> = part
+            .registers
+            .iter()
+            .map(|r| format!("{:#04x}", r.number))
+            .collect();
+        return Some(format!(
+            "the {} has no register {register:#04x}: it has {}",
+            part.number,
+            has.join(", ")
+        ));
+    };
+    if stated.bytes != bytes {
+        return Some(format!(
+            "the {}'s register {register:#04x}, {}, is {} bytes, not \
+             {bytes}",
+            part.number, stated.name, stated.bytes
+        ));
+    }
+    if written && !stated.writable {
+        let can: Vec<String> = part
+            .registers
+            .iter()
+            .filter(|r| r.writable)
+            .map(|r| format!("{:#04x}", r.number))
+            .collect();
+        return Some(format!(
+            "the {}'s register {register:#04x}, {}, cannot be written: \
+             only {} can",
+            part.number,
+            stated.name,
+            can.join(", ")
+        ));
+    }
+    None
 }
 
 #[cfg(test)]

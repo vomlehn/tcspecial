@@ -2407,7 +2407,7 @@ be found by: the bus and the address on it. Two payloads commonly sit on the
 same bus and differ only in which device the master addresses.</p>
 <pre class="code text literal-block">
 path           the bus
-payload_address the address of the device on it
+address        the address of the device on it
 
 ten_bit        true | false, ten address bits rather than seven
 pec            true | false, an SMBus packet error check on each transfer
@@ -2421,6 +2421,64 @@ can answer to one of those. With ten-bit addressing the whole range 0x000
 through 0x3FF is usable.</p>
 <p>There is no parity or byte length. I<sup>2</sup>C fixes the framing at
 eight data bits, most significant first, followed by an acknowledge bit.</p>
+<p><strong>Reading a chip register by register.</strong> Most chips on a bus are a set of
+registers: the vehicle writes a few of them to set the chip up, then reads
+others for each reading. Such a payload lists them:</p>
+<pre class="code text literal-block">
+setup          the registers written, in order, each time the device is
+               opened: each { register, bytes, value }
+reads          the registers read, in order, for each reading: each
+               { register, bytes }
+</pre>
+<p>A register is <tt class="docutils literal">0x00</tt> to <tt class="docutils literal">0xFF</tt> and is 1 to 32 bytes. A <tt class="docutils literal">value</tt> is a
+number, decimal or <tt class="docutils literal">0x</tt> hexadecimal, and must fit in its bytes. A
+payload with <tt class="docutils literal">reads</tt> gives no <tt class="docutils literal">read_size</tt>: its reading is its reads'
+bytes, one register after another, each in the order the chip sends it.
+A payload with neither is read as a stream of bytes, as before.</p>
+<p>To read a TI INA226's bus voltage and current, with its calibration set
+for a 2 mΩ shunt:</p>
+<ol class="arabic">
+<li><p class="first">Put the payload under its maker and part, <tt class="docutils literal">manufacturer ti</tt> and
+<tt class="docutils literal">part ina226</tt>, so that its registers are checked against the
+chip's.</p>
+</li>
+<li><p class="first">Give it <tt class="docutils literal">setup</tt> and <tt class="docutils literal">reads</tt>:</p>
+<pre class="code yaml literal-block">
+<span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer ti</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part ina226</span><span class="punctuation">:</span><span class="whitespace">
+            </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+              </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-1</span><span class="whitespace">
+              </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x40&quot;</span><span class="whitespace">
+              </span><span class="name tag">setup</span><span class="punctuation">:</span><span class="whitespace">
+                </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x00&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="punctuation indicator">,</span><span class="name tag"> value</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x4127&quot;</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+                </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x05&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="punctuation indicator">,</span><span class="name tag"> value</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x0A00&quot;</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+              </span><span class="name tag">reads</span><span class="punctuation">:</span><span class="whitespace">
+                </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x02&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span><span class="whitespace">
+                </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> register</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x04&quot;</span><span class="punctuation indicator">,</span><span class="name tag"> bytes</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2</span><span class="whitespace"> </span><span class="punctuation indicator">}</span>
+</pre>
+<p>In XML each entry is an element of its own, its fields elements in it:
+<tt class="docutils literal"><span class="pre">&lt;reads&gt;&lt;register&gt;0x02&lt;/register&gt;&lt;bytes&gt;2&lt;/bytes&gt;&lt;/reads&gt;</span></tt>.</p>
+</li>
+<li><p class="first">Check it:</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span>tcs-verify<span class="whitespace"> </span>eps.ytcs
+</pre>
+<p>A register the INA226 does not have, a size that is not its own, or a
+<tt class="docutils literal">setup</tt> writing one it does not let be written, is named with the
+chip's registers. Nothing printed means it is right.</p>
+</li>
+<li><p class="first">Run it. Each time tcspecial opens the device it writes <tt class="docutils literal">setup</tt> and
+reads each register back, and a register that does not read back as
+written stops the device, saying which: a chip that is not set up gives
+wrong numbers with nothing to say so. Each reading is then four bytes,
+the bus voltage's two and then the current's, most significant first,
+as the datasheet gives them.</p>
+</li>
+</ol>
+<p>What reaches the payload's <tt class="docutils literal"><span class="pre">moc-in</span></tt> is written to the chip: a register's
+number and then its bytes, or the number alone, which the chip takes as a
+command.</p>
 <p>Such a payload cannot be triggered by tcs-sim: the master's own
 read is the request, and a second master on the bus cannot see it.</p>
 <p>The dummy device for it is the kernel's <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>, an adapter whose

@@ -225,6 +225,229 @@ pub(crate) fn group_kind_named(
     }))
 }
 
+/// The most bytes one register is: what one I2C block transfer carries,
+/// as `tcsos::linux::i2c::BLOCK_MAX` is, which is Linux's alone.
+pub const REGISTER_BYTES_MAX: u8 = 32;
+
+/// One entry of a register list, as a node holds it, read: see
+/// `crate::graph::RECORDS`.
+///
+/// # Arguments
+///
+/// * `what`  - The node's name, for the messages.
+/// * `list`  - The list, `setup` or `reads`, for the messages.
+/// * `entry` - The entry, `register=0x00 bytes=2 value=0x4127`.
+///
+/// # Returns
+///
+/// The register, its size, and its value as written, if it gives one.
+///
+/// # Errors
+///
+/// A message naming the node and the list for a register that is not 0x00
+/// to 0xFF, or a size that is not 1 to 32.
+fn entry_of<'e>(
+    what: &str,
+    list: &str,
+    entry: &'e str,
+) -> Result<(u8, u8, Option<&'e str>), String> {
+    let fields = crate::graph::record_fields(entry);
+    let field = |name: &str| {
+        fields
+            .iter()
+            .find(|(f, _)| *f == name)
+            .map(|(_, value)| *value)
+    };
+    let register = field("register").unwrap_or_default();
+    let register = crate::whole::whole_u8(register).map_err(|_| {
+        format!(
+            "\"{what}\": {list} names register {register}, and a register \
+             is a number from 0x00 to 0xFF"
+        )
+    })?;
+    let bytes = field("bytes").unwrap_or_default();
+    let bytes = crate::whole::whole_u8(bytes)
+        .ok()
+        .filter(|b| (1..=REGISTER_BYTES_MAX).contains(b))
+        .ok_or_else(|| {
+            format!(
+                "\"{what}\": {list}'s register {register:#04X} is {bytes} \
+                 bytes, and a register is 1 to {REGISTER_BYTES_MAX} bytes, \
+                 the most one I2C block transfer carries"
+            )
+        })?;
+    Ok((register, bytes, field("value")))
+}
+
+/// A register's value, as written, in the order the chip takes it: most
+/// significant byte first, as a number is written.
+///
+/// # Arguments
+///
+/// * `what`     - The node's name, for the messages.
+/// * `register` - The register, for the messages.
+/// * `bytes`    - Its size.
+/// * `text`     - The value, decimal or `0x` hexadecimal; a hexadecimal one
+///                may be as long as the register.
+///
+/// # Returns
+///
+/// Its bytes, `bytes` of them.
+///
+/// # Errors
+///
+/// A message naming the node and the register for a value that is not a
+/// number, or does not fit in `bytes`.
+fn value_of(
+    what: &str,
+    register: u8,
+    bytes: u8,
+    text: &str,
+) -> Result<Vec<u8>, String> {
+    let too_big = || {
+        format!(
+            "\"{what}\": setup writes {text} to register {register:#04X}, \
+             which does not fit in its {bytes} bytes"
+        )
+    };
+    let size = usize::from(bytes);
+    let hex = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X"));
+    let mut value = vec![0u8; size];
+    match hex {
+        // Digit by digit, so a value as long as a block is written as one.
+        Some(digits) => {
+            let digits: Vec<u32> = digits
+                .chars()
+                .filter(|c| *c != '_')
+                .map(|c| c.to_digit(16))
+                .collect::<Option<_>>()
+                .filter(|d: &Vec<u32>| !d.is_empty())
+                .ok_or_else(|| {
+                    format!(
+                        "\"{what}\": setup's value {text} for register \
+                         {register:#04X} is not a number in hexadecimal"
+                    )
+                })?;
+            let significant: Vec<u32> =
+                digits.into_iter().skip_while(|d| *d == 0).collect();
+            if significant.len() > size * 2 {
+                return Err(too_big());
+            }
+            for (at, digit) in significant.iter().rev().enumerate() {
+                value[size - 1 - at / 2] |= (*digit as u8) << (4 * (at % 2));
+            }
+        }
+        None => {
+            let number = crate::whole::whole(text).map_err(|why| {
+                format!(
+                    "\"{what}\": setup's value for register {register:#04X}: \
+                     {why}"
+                )
+            })?;
+            let all = number.to_be_bytes();
+            let used = all.iter().skip_while(|b| **b == 0).count();
+            if used > size {
+                return Err(too_big());
+            }
+            value[size - used..].copy_from_slice(&all[all.len() - used..]);
+        }
+    }
+    Ok(value)
+}
+
+/// Says a register named twice in one list, which is a mistake rather than
+/// a design: a reading that reads one register twice, or a setup that
+/// writes one twice.
+///
+/// # Arguments
+///
+/// * `what`      - The node's name, for the message.
+/// * `list`      - The list, for the message.
+/// * `registers` - Its registers, in order.
+///
+/// # Errors
+///
+/// A message naming the node, the list and the register.
+fn once_each(
+    what: &str,
+    list: &str,
+    registers: impl Iterator<Item = u8>,
+) -> Result<(), String> {
+    let mut seen = std::collections::BTreeSet::new();
+    for register in registers {
+        if !seen.insert(register) {
+            return Err(format!(
+                "\"{what}\": {list} names register {register:#04X} twice: \
+                 name it once"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// A register-mapped device's `reads`, as a node holds them, read.
+///
+/// # Arguments
+///
+/// * `what`   - The node's name, for the messages.
+/// * `joined` - The list, its entries joined: see `crate::graph::RECORDS`.
+///
+/// # Returns
+///
+/// Each register read for a reading, in order.
+///
+/// # Errors
+///
+/// A message naming the node for a register or a size out of range, or a
+/// register named twice.
+pub(crate) fn reads_of(
+    what: &str,
+    joined: &str,
+) -> Result<Vec<crate::types::RegisterRead>, String> {
+    let reads = crate::graph::entries(joined)
+        .into_iter()
+        .map(|entry| {
+            entry_of(what, "reads", entry).map(|(register, bytes, _)| {
+                crate::types::RegisterRead { register, bytes }
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    once_each(what, "reads", reads.iter().map(|read| read.register))?;
+    Ok(reads)
+}
+
+/// A register-mapped device's `setup`, as a node holds it, read.
+///
+/// # Arguments
+///
+/// * `what`   - The node's name, for the messages.
+/// * `joined` - The list, its entries joined: see `crate::graph::RECORDS`.
+///
+/// # Returns
+///
+/// Each register written when the device is opened, in order.
+///
+/// # Errors
+///
+/// A message naming the node for a register or a size out of range, a
+/// value that does not fit its size, or a register named twice.
+pub(crate) fn setup_of(
+    what: &str,
+    joined: &str,
+) -> Result<Vec<crate::types::RegisterWrite>, String> {
+    let setup = crate::graph::entries(joined)
+        .into_iter()
+        .map(|entry| {
+            let (register, bytes, value) = entry_of(what, "setup", entry)?;
+            let value =
+                value_of(what, register, bytes, value.unwrap_or_default())?;
+            Ok(crate::types::RegisterWrite { register, value })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    once_each(what, "setup", setup.iter().map(|write| write.register))?;
+    Ok(setup)
+}
+
 /// The name the kernel's `i2c-stub` gives the adapter it makes, which is how
 /// `bin/mki2c` finds it and how a dummy bus is told from a real one.
 pub const STUB_ADAPTER: &str = "SMBus stub driver";

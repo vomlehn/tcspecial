@@ -1167,6 +1167,55 @@ pub struct I2cConfig {
     pub ten_bit: bool,
     /// Append an SMBus packet error check to each transfer.
     pub pec: bool,
+    /// The registers written, in order, each time the device is opened:
+    /// its `setup`. Empty for a device that is not register-mapped.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup: Vec<RegisterWrite>,
+    /// The registers read, in order, for each reading: its `reads`. Empty
+    /// for a stream device, which is read as a stream of bytes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reads: Vec<RegisterRead>,
+}
+
+impl I2cConfig {
+    /// Whether the device is read register by register, rather than as a
+    /// stream: whether it gives `reads`.
+    ///
+    /// # Returns
+    ///
+    /// `true` for a register-mapped device.
+    pub fn register_mapped(&self) -> bool {
+        !self.reads.is_empty()
+    }
+
+    /// How many bytes one reading of a register-mapped device is: its reads'
+    /// sizes added up.
+    ///
+    /// # Returns
+    ///
+    /// The bytes, nought for a stream device.
+    pub fn reading_bytes(&self) -> usize {
+        self.reads.iter().map(|read| usize::from(read.bytes)).sum()
+    }
+}
+
+/// A register read from an I2C device: an entry of its `reads`.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RegisterRead {
+    /// The register's number, its pointer.
+    pub register: u8,
+    /// How many bytes it is: 1 to 32.
+    pub bytes: u8,
+}
+
+/// A register written to an I2C device: an entry of its `setup`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RegisterWrite {
+    /// The register's number, its pointer.
+    pub register: u8,
+    /// Its value, in the order the chip takes its bytes on the wire: the
+    /// value's most significant byte first, as it is written.
+    pub value: Vec<u8>,
 }
 
 /// Configuration for a SPI endpoint
@@ -3185,6 +3234,8 @@ mod tests {
             address: 0x48,
             ten_bit: false,
             pec: false,
+            setup: Vec::new(),
+            reads: Vec::new(),
         });
         assert_eq!(i2c.kind(), DHType::I2c);
 

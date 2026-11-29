@@ -2033,7 +2033,7 @@ same bus and differ only in which device the master addresses.
 .. code-block:: text
 
    path           the bus
-   payload_address the address of the device on it
+   address        the address of the device on it
 
    ten_bit        true | false, ten address bits rather than seven
    pec            true | false, an SMBus packet error check on each transfer
@@ -2048,6 +2048,68 @@ through 0x3FF is usable.
 
 There is no parity or byte length. I\ :superscript:`2`\ C fixes the framing at
 eight data bits, most significant first, followed by an acknowledge bit.
+
+**Reading a chip register by register.** Most chips on a bus are a set of
+registers: the vehicle writes a few of them to set the chip up, then reads
+others for each reading. Such a payload lists them:
+
+.. code-block:: text
+
+   setup          the registers written, in order, each time the device is
+                  opened: each { register, bytes, value }
+   reads          the registers read, in order, for each reading: each
+                  { register, bytes }
+
+A register is ``0x00`` to ``0xFF`` and is 1 to 32 bytes. A ``value`` is a
+number, decimal or ``0x`` hexadecimal, and must fit in its bytes. A
+payload with ``reads`` gives no ``read_size``: its reading is its reads'
+bytes, one register after another, each in the order the chip sends it.
+A payload with neither is read as a stream of bytes, as before.
+
+To read a TI INA226's bus voltage and current, with its calibration set
+for a 2 mΩ shunt:
+
+1. Put the payload under its maker and part, ``manufacturer ti`` and
+   ``part ina226``, so that its registers are checked against the
+   chip's.
+2. Give it ``setup`` and ``reads``:
+
+   .. code-block:: yaml
+
+      - type i2c:
+          - manufacturer ti:
+              - part ina226:
+                  - payload: eps_monitor
+                    path: /dev/i2c-1
+                    address: "0x40"
+                    setup:
+                      - { register: "0x00", bytes: 2, value: "0x4127" }
+                      - { register: "0x05", bytes: 2, value: "0x0A00" }
+                    reads:
+                      - { register: "0x02", bytes: 2 }
+                      - { register: "0x04", bytes: 2 }
+
+   In XML each entry is an element of its own, its fields elements in it:
+   ``<reads><register>0x02</register><bytes>2</bytes></reads>``.
+3. Check it:
+
+   .. code-block:: console
+
+      $ tcs-verify eps.ytcs
+
+   A register the INA226 does not have, a size that is not its own, or a
+   ``setup`` writing one it does not let be written, is named with the
+   chip's registers. Nothing printed means it is right.
+4. Run it. Each time tcspecial opens the device it writes ``setup`` and
+   reads each register back, and a register that does not read back as
+   written stops the device, saying which: a chip that is not set up gives
+   wrong numbers with nothing to say so. Each reading is then four bytes,
+   the bus voltage's two and then the current's, most significant first,
+   as the datasheet gives them.
+
+What reaches the payload's ``moc-in`` is written to the chip: a register's
+number and then its bytes, or the number alone, which the chip takes as a
+command.
 
 Such a payload cannot be triggered by tcs-sim: the master's own
 read is the request, and a second master on the bus cannot see it.

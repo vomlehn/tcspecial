@@ -271,7 +271,7 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
         mut terms,
         stream,
         stream_stated,
-        read_size,
+        mut read_size,
         trigger,
         init,
         read_delay,
@@ -311,7 +311,7 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
 
     // What the rules settle about where a read ends, for a stream.
     let mut framing = None;
-    let endpoint = match kind {
+    let mut endpoint = match kind {
         // A socket: a host and a port, and which protocol is spoken to it.
         // The gateway link is one of these, and a gateway node needs no
         // protocol -- a ground link is a datagram link, as the one tcspecial
@@ -433,6 +433,12 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
         }
     };
 
+    // A register-mapped device's reading is its registers, which say how
+    // many bytes it is.
+    if let EndpointConfig::I2c(bus) = &mut endpoint {
+        registers(what, node, bus, &mut read_size)?;
+    }
+
     // A read is delivered as one datum, so one that could hold more than a
     // datum carries would arrive cut short -- and a line read in pieces is a
     // line whose pieces nothing knows how to put back together.
@@ -483,6 +489,53 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
         sends_from,
         sim_address,
     })
+}
+
+/// Reads a register-mapped I2C device's registers onto its endpoint.
+///
+/// # Arguments
+///
+/// * `what`      - The node's name, for the messages.
+/// * `node`      - The node, whose `setup` and `reads` are read.
+/// * `bus`       - Its endpoint, which is given them.
+/// * `read_size` - Its `read_size`, which its reads give it in its place.
+///
+/// # Errors
+///
+/// A message naming the node for a register list its rules refuse, a
+/// `setup` with no `reads`, or a `read_size` beside `reads`, which say it
+/// already.
+fn registers(
+    what: &str,
+    node: &Node,
+    bus: &mut crate::types::I2cConfig,
+    read_size: &mut Option<u32>,
+) -> Result<(), String> {
+    use crate::node::payload::i2c::{reads_of, setup_of};
+    if let Some(reads) = node.attributes.get("reads") {
+        bus.reads = reads_of(what, reads.as_str())?;
+    }
+    if let Some(setup) = node.attributes.get("setup") {
+        bus.setup = setup_of(what, setup.as_str())?;
+    }
+    if !bus.register_mapped() {
+        if !bus.setup.is_empty() {
+            return Err(format!(
+                "\"{what}\" gives setup and no reads: a register-mapped \
+                 device is read register by register, so list the registers \
+                 each reading reads under reads"
+            ));
+        }
+        return Ok(());
+    }
+    if read_size.is_some() {
+        return Err(format!(
+            "\"{what}\" gives reads, which say how many bytes a reading is \
+             already: take read_size out"
+        ));
+    }
+    *read_size = Some(bus.reading_bytes() as u32);
+    Ok(())
 }
 
 /// Where a node says its payload sends from, or what is wrong with it.
@@ -754,6 +807,23 @@ fn take(
                 kind.article(),
                 node.node_type
             ))
+        }
+        // A register-mapped device's registers, which only an i2c node has:
+        // read below, once its endpoint is made. See
+        // `node::payload::i2c::reads_of`.
+        listed if crate::graph::recorded(listed).is_some() => {
+            let record = crate::graph::recorded(listed).expect("a record");
+            if node.node_type != record.node_type {
+                return Err(format!(
+                    "\"{what}\" is {} {} node, and {listed} lists a \
+                     register-mapped device's registers: only {} {} node has \
+                     them",
+                    kind.article(),
+                    node.node_type,
+                    crate::graph::handler::article(record.node_type),
+                    record.node_type
+                ));
+            }
         }
         "read_size" => {
             let size = number(what, "read_size", value)?;
@@ -2727,6 +2797,127 @@ mod tests {
         assert_eq!(reach.simulated_at(Mode::None), None);
     }
 
+    /// A register-mapped I2C device's registers reach its endpoint: what
+    /// setup writes, in the chip's order, and what each reading reads,
+    /// whose sizes are the reading's.
+    #[test]
+    fn a_register_mapped_device_is_given_its_registers() {
+        use crate::types::{RegisterRead, RegisterWrite};
+        let at = [("path", "/dev/i2c-1"), ("address", "0x40")];
+        let monitor = reached(
+            "i2c",
+            &[
+                at[0],
+                at[1],
+                (
+                    "setup",
+                    "register=0x00 bytes=2 value=0x4127, \
+                     register=0x05 bytes=2 value=2560",
+                ),
+                ("reads", "register=0x02 bytes=2, register=0x04 bytes=2"),
+            ],
+        )
+        .expect("it reads");
+        let EndpointConfig::I2c(bus) = &monitor.endpoint else {
+            panic!("{:?}", monitor.endpoint)
+        };
+        assert_eq!(
+            bus.setup,
+            vec![
+                RegisterWrite {
+                    register: 0,
+                    value: vec![0x41, 0x27]
+                },
+                RegisterWrite {
+                    register: 5,
+                    value: vec![0x0A, 0x00]
+                },
+            ]
+        );
+        assert_eq!(
+            bus.reads,
+            vec![
+                RegisterRead {
+                    register: 2,
+                    bytes: 2
+                },
+                RegisterRead {
+                    register: 4,
+                    bytes: 2
+                },
+            ]
+        );
+        assert_eq!(monitor.read_size, Some(4));
+
+        // A long value is written whole, and a short one padded.
+        let long = reached(
+            "i2c",
+            &[
+                at[0],
+                at[1],
+                (
+                    "setup",
+                    "register=0x10 bytes=12 value=0x1_0000_0000_0000_00ff",
+                ),
+                ("reads", "register=0x02 bytes=1"),
+            ],
+        )
+        .expect("it reads");
+        let EndpointConfig::I2c(bus) = &long.endpoint else {
+            panic!("{:?}", long.endpoint)
+        };
+        let mut twelve = vec![0u8; 12];
+        twelve[3] = 1;
+        twelve[11] = 0xFF;
+        assert_eq!(bus.setup[0].value, twelve);
+
+        for (list, said, why) in [
+            ("reads", "register=0x100 bytes=2", "0x00 to 0xFF"),
+            ("reads", "register=0x02 bytes=0", "1 to 32 bytes"),
+            ("reads", "register=0x02 bytes=33", "1 to 32 bytes"),
+            (
+                "reads",
+                "register=0x02 bytes=2, register=0x02 bytes=2",
+                "twice",
+            ),
+            ("setup", "register=0x00 bytes=1 value=0x100", "does not fit"),
+            ("setup", "register=0x00 bytes=2 value=0xZZ", "hexadecimal"),
+        ] {
+            let mut attributes = vec![at[0], at[1], (list, said)];
+            if list == "setup" {
+                attributes.push(("reads", "register=0x02 bytes=2"));
+            }
+            let e = reached("i2c", &attributes).expect_err(said);
+            assert!(e.contains("\"p\"") && e.contains(why), "{said}: {e}");
+        }
+        let e = reached(
+            "i2c",
+            &[at[0], at[1], ("setup", "register=0x00 bytes=1 value=1")],
+        )
+        .expect_err("setup alone");
+        assert!(e.contains("no reads"), "{e}");
+        let e = reached(
+            "i2c",
+            &[
+                at[0],
+                at[1],
+                ("reads", "register=0x02 bytes=2"),
+                ("read_size", "2"),
+            ],
+        )
+        .expect_err("both");
+        assert!(e.contains("take read_size out"), "{e}");
+        let e = reached(
+            "spi",
+            &[
+                ("path", "/dev/spidev0.0"),
+                ("reads", "register=0x02 bytes=2"),
+            ],
+        )
+        .expect_err("not i2c");
+        assert!(e.contains("only an i2c node"), "{e}");
+    }
+
     /// A temperature sensor on a thermal mass is reached as the device on its
     /// bus is, as a kind of its own, and at its sim_address in a simulated run;
     /// and what is wrong with one is said of its own type.
@@ -3583,6 +3774,8 @@ mod tests {
                 address: 0x49,
                 ten_bit: false,
                 pec: false,
+                setup: Vec::new(),
+                reads: Vec::new(),
             })
         );
     }

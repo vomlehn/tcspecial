@@ -90,6 +90,9 @@ cargo doc -p tcsmoc --open
 ## See also
 
 - [This page as HTML](https://vomlehn.github.io/tcspecial/tcsmoc/index.html).
+- [TCSpecial](https://vomlehn.github.io/tcspecial/): the project this is part of.
+- [tcsos](https://vomlehn.github.io/tcspecial/tcsos/index.html): what the TCS programs ask of the operating
+  system, which this uses.
 - [tcsprotocol](https://vomlehn.github.io/tcspecial/tcsprotocol/index.html), what the ground and the vehicle share, and [tcsmoc-c](https://vomlehn.github.io/tcspecial/tcsmoc-c/index.html), this library for C and C++.
 - [The tcspecial
 manual](https://vomlehn.github.io/tcspecial/docs/tcspecial.html) and

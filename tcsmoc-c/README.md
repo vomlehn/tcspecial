@@ -278,6 +278,9 @@ header alone is also compiled as C99 and as C++11.
 ## See also
 
 - [This page as HTML](https://vomlehn.github.io/tcspecial/tcsmoc-c/index.html).
+- [TCSpecial](https://vomlehn.github.io/tcspecial/): the project this is part of.
+- [tcsos](https://vomlehn.github.io/tcspecial/tcsos/index.html): what the TCS programs ask of the operating
+  system, which this uses.
 - [tcsmoc](https://vomlehn.github.io/tcspecial/tcsmoc/index.html), the Rust library this one wraps, and [tcsprotocol](https://vomlehn.github.io/tcspecial/tcsprotocol/index.html), what the ground and the vehicle share.
 - [The tcspecial
 manual](https://vomlehn.github.io/tcspecial/docs/tcspecial.html) and

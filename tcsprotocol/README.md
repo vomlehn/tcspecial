@@ -118,6 +118,9 @@ cargo doc -p tcsprotocol --open
 ## See also
 
 - [This page as HTML](https://vomlehn.github.io/tcspecial/tcsprotocol/index.html).
+- [TCSpecial](https://vomlehn.github.io/tcspecial/): the project this is part of.
+- [tcsos](https://vomlehn.github.io/tcspecial/tcsos/index.html): what the TCS programs ask of the operating
+  system, which this uses.
 - [tcsmoc](https://vomlehn.github.io/tcspecial/tcsmoc/index.html), what a ground station is built on, and [tcsmoc-c](https://vomlehn.github.io/tcspecial/tcsmoc-c/index.html), the same for C and C++.
 - [The tcspecial
 manual](https://vomlehn.github.io/tcspecial/docs/tcspecial.html) and

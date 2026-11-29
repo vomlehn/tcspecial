@@ -1,0 +1,47 @@
+# tcs-sim
+
+**tcs-sim simulates the devices a tcspecial configuration reaches,** so that a vehicle can be run on a desk with no hardware.
+
+Two files describe what to simulate: the tcspecial
+configuration, which says what each device is and how tcspecial reaches it,
+and the simulator file, which says what simulating it takes -- how fast it
+sends, what it gets wrong, and which terminal of a physical model it reads or
+drives, so that what a sensor reports follows from what the actuators did. A
+register-mapped chip, such as an INA226, is simulated as its part, through
+the kernel's i2c-stub.
+
+It is a verification tool, and runs only when the simulator file says the
+run simulates.
+
+## Building
+
+Cargo builds it from the repository's root, as part of the workspace:
+
+```
+cargo build -p tcs-sim
+```
+
+`make` in this directory builds `index.html` from this file, and `make clean` removes it.
+
+## See also
+
+- [This page as HTML](https://vomlehn.github.io/tcspecial/tcs-sim/index.html).
+- [TCSpecial](https://vomlehn.github.io/tcspecial/): the project this crate is part of.
+- [tcsos](https://vomlehn.github.io/tcspecial/tcsos/index.html): what the TCS programs ask of the operating system.
+- [tcsprotocol](https://vomlehn.github.io/tcspecial/tcsprotocol/index.html): the protocol and configuration files the ground and the vehicle share.
+- [tcsverify](https://vomlehn.github.io/tcspecial/tcsverify/index.html): checks a configuration, every problem with its file and line.
+- [tcsmoc](https://vomlehn.github.io/tcspecial/tcsmoc/index.html): what a ground station is built on.
+- [tcs-ui](https://vomlehn.github.io/tcspecial/tcs-ui/index.html): window pieces the ground programs share.
+- [tcs-verify](https://vomlehn.github.io/tcspecial/tcs-verify/index.html): the program that prints a configuration's problems.
+- [The tcs-sim manual](https://vomlehn.github.io/tcspecial/docs/tcs-sim.html).
+- [The tcs-sim design](https://vomlehn.github.io/tcspecial/docs/tcs-sim-design.html).
+
+## License
+
+Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE)
+or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
+([LICENSE-MIT](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.

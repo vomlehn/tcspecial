@@ -5,6 +5,7 @@ edition = "2021"
 license.workspace = true
 description = """\
 Checks whether two tcspecial configurations can be run at once"""
+readme = "README.md"
 
 [dependencies]
 # The check this program prints, which is the library's: see

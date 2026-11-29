@@ -6,6 +6,7 @@ license.workspace = true
 description = """\
 Everything the TCS programs ask of the operating system, in one place: \
 Linux's interfaces, and the browser's substitutes for them"""
+readme = "README.md"
 
 # Linux's interfaces are reached through libc, and only here: no other TCS
 # crate names libc, nix or std::os::unix.

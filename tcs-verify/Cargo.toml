@@ -5,6 +5,7 @@ edition = "2021"
 license.workspace = true
 description = """\
 Checks a tcspecial configuration file, and the simulator file beside it"""
+readme = "README.md"
 
 [dependencies]
 # What the system is asked: see tcsos.

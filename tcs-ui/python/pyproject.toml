@@ -14,6 +14,7 @@ name = "tcs-ui"
 # python/tests/test_version.py fails when the two differ.
 version = "0.3.1"
 description = "The beacon panel and the Tk theme of tcspecial's windows"
+readme = "README.md"
 license = { text = "MIT OR Apache-2.0" }
 authors = [{ name = "David VomLehn", email = "dvomlehn@gmail.com" }]
 requires-python = ">=3.9"

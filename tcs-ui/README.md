@@ -1,0 +1,42 @@
+# tcs-ui
+
+**tcs-ui is the window pieces the TCSpecial ground programs share, and what to show on them.**
+
+It is the other half of `tcsmoc::beacon`. That one listens and
+says what is true of the spacecraft -- how stale the last beacon is, what it
+said, whether anything is being heard; this one says what that looks like:
+which colour the indicator is, with a word beside it so that colour never
+carries the meaning alone, and the two lines of text beside it.
+
+They are apart because the facts outlast any one window: a ground station
+with no window wants the facts with no toolkit linked in. tcs-moc and the
+desk tools use it; no operational code does. Its Python spelling, for Tk
+windows, is `tcs-ui/python`.
+
+## Building
+
+Cargo builds it from the repository's root, as part of the workspace:
+
+```
+cargo build -p tcs-ui
+```
+
+`make` in this directory builds `index.html` from this file, and `make clean` removes it.
+
+## See also
+
+- [This page as HTML](https://vomlehn.github.io/tcspecial/tcs-ui/index.html).
+- [TCSpecial](https://vomlehn.github.io/tcspecial/): the project this crate is part of.
+- [tcsos](https://vomlehn.github.io/tcspecial/tcsos/index.html): what the TCS programs ask of the operating system.
+- [tcsmoc](https://vomlehn.github.io/tcspecial/tcsmoc/index.html): what a ground station is built on.
+- [The tcs-moc manual](https://vomlehn.github.io/tcspecial/docs/tcs-moc.html).
+
+## License
+
+Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE)
+or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
+([LICENSE-MIT](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.

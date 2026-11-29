@@ -396,6 +396,19 @@ manual](https://vomlehn.github.io/tcspecial/docs/tcspecial.html):
   built on, and what the ground and the vehicle share: the TCSpecial MOC
   Correspondent, TCS Link Support, and the Correspondent for C and C++.
 
+* The rest of the packages, each with a page of its own:
+  [tcsos](https://vomlehn.github.io/tcspecial/tcsos/index.html), what the programs ask of the operating
+  system; [tcsapp](https://vomlehn.github.io/tcspecial/tcsapp/index.html), an app node's interfaces;
+  [tcsverify](https://vomlehn.github.io/tcspecial/tcsverify/index.html), the configuration checks;
+  [tcs-diagram](https://vomlehn.github.io/tcspecial/tcs-diagram/index.html), how a configuration is drawn;
+  [tcs-ui](https://vomlehn.github.io/tcspecial/tcs-ui/index.html), the ground windows' shared pieces, and
+  its [Python spelling](https://vomlehn.github.io/tcspecial/tcs-ui/python/index.html); the programs
+  [tcs-verify](https://vomlehn.github.io/tcspecial/tcs-verify/index.html),
+  [tcs-conflict](https://vomlehn.github.io/tcspecial/tcs-conflict/index.html),
+  [tcs-cfge](https://vomlehn.github.io/tcspecial/tcs-cfge/index.html), [tcs-moc](https://vomlehn.github.io/tcspecial/tcs-moc/index.html)
+  and [tcs-sim](https://vomlehn.github.io/tcspecial/tcs-sim/index.html); and
+  [tcspecial-moc](https://vomlehn.github.io/tcspecial/python/index.html), the Python package.
+
 * [Third-party integration](https://vomlehn.github.io/tcspecial/docs/third-party.html): how tcspecial would
   work with cFS and F´.
 

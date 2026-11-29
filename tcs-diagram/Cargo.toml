@@ -7,6 +7,7 @@ description = """\
 How a TCSpecial configuration is drawn: the working panes, the nodes, the link \
 routes and their colours, shared by the editor and the flight software's \
 visual window"""
+readme = "README.md"
 
 [dependencies]
 # The configuration's own words: node types, terminals, streams.

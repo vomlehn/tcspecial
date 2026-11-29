@@ -6,6 +6,7 @@ license.workspace = true
 description = """\
 Window pieces shared by the TCSpecial ground programs: the panels, and what to \
 show on them"""
+readme = "README.md"
 
 [dependencies]
 # What the system is asked: see tcsos.

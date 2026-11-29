@@ -6,6 +6,7 @@ license.workspace = true
 description = """\
 Checks a tcspecial configuration and its simulator file, giving every \
 problem with its file and line"""
+readme = "README.md"
 
 [dependencies]
 # What the system is asked: see tcsos.

@@ -2046,17 +2046,18 @@ run moves from one to the other by changing <tt class="docutils literal">reach</
 tcspecial configuration does not change at all.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>Which part a payload is, is the configuration's to say, as its
-<tt class="docutils literal">part</tt>, and the simulator file does not say it again. A simulated
-payload whose configuration names a <tt class="docutils literal">part</tt> is simulated as that
-chip. The parts are stated once, in <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt>: each
-part's name, its registers and their sizes, which may be written, its
-commands, its settings and the terminals it measures. tcs-verify
-checks the configuration's <tt class="docutils literal">setup</tt> and <tt class="docutils literal">reads</tt> against that
-statement with the configuration alone, as <a class="reference external" href="tcspecial-design.html#i2c-payloads-a-bus">I2C Payloads: a Bus</a> says, so a mistake there
-is found before the simulator is involved. A simulated register-mapped
-payload with no <tt class="docutils literal">part</tt> is refused, told to name one: tcs-sim has
-nothing to answer as. A simulated <tt class="docutils literal">i2c</tt> payload that is not
+<dd>Which part a payload is, is said by the maker and part it sits under,
+in the configuration and in the simulator file alike, which must agree,
+as <a class="reference external" href="tcspecial-design.html#devices-by-maker-and-part">Devices by Maker and Part</a> says. A simulated
+payload under a part is simulated as that chip. The parts are stated
+once, in <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt>: each part's number and maker, its
+registers and their sizes, which may be written, its commands, its
+settings and the terminals it measures. tcs-verify checks the
+configuration against that statement with the configuration alone, so
+a mistake there is found before the simulator is involved. A simulated
+register-mapped payload under a part TCS has no statement for, such as
+an <tt class="docutils literal">unk-</tt> part, is refused, told which parts tcs-sim can simulate:
+it has nothing to answer as. A simulated <tt class="docutils literal">i2c</tt> payload that is not
 register-mapped is a stream payload, and is simulated as now.</dd>
 <dt>Requirement</dt>
 <dd>The simulator file gives the part's settings, the things about it that
@@ -2150,7 +2151,8 @@ shunt (<a class="reference external" href="https://www.ti.com/lit/ds/symlink/ina
 watches a cubesat's power lines, as <a class="reference external" href="simulated-parts.html">Parts to Simulate</a> says.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>The INA226 is <tt class="docutils literal">part: ina226</tt>, with one setting, <tt class="docutils literal">shunt</tt>, its
+<dd>The INA226 is <tt class="docutils literal">part ina226</tt>, under <tt class="docutils literal">manufacturer ti</tt>, with one
+setting, <tt class="docutils literal">shunt</tt>, its
 resistance, written with its unit, such as <tt class="docutils literal">&quot;2 mohm&quot;</tt>. It measures
 <tt class="docutils literal">bus_voltage</tt>, in volts, and <tt class="docutils literal">current</tt>, in amperes, the current
 through the shunt. Its addresses are <tt class="docutils literal">0x40</tt> to <tt class="docutils literal">0x4F</tt>, and any
@@ -2180,23 +2182,25 @@ conversion-ready flag is set when they do. The alert pin is not
 modelled: there is no line for it to drive. The flags it would act on
 are kept in mask/enable, where a driver reads them.</dd>
 </dl>
-<p>A cubesat's simulator file joins the INA226, named as <tt class="docutils literal">part: ina226</tt>
-in the configuration, to its power model, watching the camera's line,
+<p>A cubesat's simulator file joins the INA226 to its power model, watching
+the camera's line, under the same maker and part as in the configuration,
 and keeps both ways, reaching it through the stub:</p>
 <pre class="code yaml literal-block">
 <span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
-        </span><span class="name tag">shunt</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2</span><span class="name variable"> </span><span class="literal string">mohm&quot;</span><span class="whitespace">
-        </span><span class="name tag">connects</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="name tag">bus_voltage</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">battery.voltage</span><span class="whitespace">
-          </span><span class="name tag">current</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">camera.current</span><span class="whitespace">
-        </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
-        </span><span class="name tag">reach</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">dummy</span><span class="whitespace">
-        </span><span class="name tag">simulated</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.4:5300&quot;</span><span class="whitespace">
-        </span><span class="name tag">dummy</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-7</span>
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer ti</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part ina226</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+                </span><span class="name tag">shunt</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2</span><span class="name variable"> </span><span class="literal string">mohm&quot;</span><span class="whitespace">
+                </span><span class="name tag">connects</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="name tag">bus_voltage</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">battery.voltage</span><span class="whitespace">
+                  </span><span class="name tag">current</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">camera.current</span><span class="whitespace">
+                </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
+                </span><span class="name tag">reach</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">dummy</span><span class="whitespace">
+                </span><span class="name tag">simulated</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.4:5300&quot;</span><span class="whitespace">
+                </span><span class="name tag">dummy</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-7</span>
 </pre>
 <p><tt class="docutils literal">i2c_tmass</tt> stays as it is for now. It could become the simplest chip,
 a sensor with one register, and is not changed as part of this.</p>

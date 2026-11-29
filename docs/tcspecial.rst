@@ -5766,13 +5766,15 @@ ways, so switching is changing one word:
 
    simulated_payloads:
      - type i2c:
-         - payload: eps_monitor
-           simulate: true
-           reach: dummy                 # or: simulated
-           simulated:
-             sim_address: "127.0.0.4:5300"
-           dummy:
-             path: /dev/i2c-7
+         - manufacturer ti:             # under its maker and part, as in
+             - part ina226:             # the configuration
+                 - payload: eps_monitor
+                   simulate: true
+                   reach: dummy         # or: simulated
+                   simulated:
+                     sim_address: "127.0.0.4:5300"
+                   dummy:
+                     path: /dev/i2c-7
 
 ``reach`` takes:
 

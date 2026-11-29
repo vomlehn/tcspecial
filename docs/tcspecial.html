@@ -5798,13 +5798,15 @@ ways, so switching is changing one word:</p>
 <pre class="code yaml literal-block">
 <span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
-        </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
-        </span><span class="name tag">reach</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">dummy</span><span class="whitespace">                 </span><span class="comment single"># or: simulated</span><span class="whitespace">
-        </span><span class="name tag">simulated</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.4:5300&quot;</span><span class="whitespace">
-        </span><span class="name tag">dummy</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-7</span>
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer ti</span><span class="punctuation">:</span><span class="whitespace">             </span><span class="comment single"># under its maker and part, as in</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part ina226</span><span class="punctuation">:</span><span class="whitespace">             </span><span class="comment single"># the configuration</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+                </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
+                </span><span class="name tag">reach</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">dummy</span><span class="whitespace">         </span><span class="comment single"># or: simulated</span><span class="whitespace">
+                </span><span class="name tag">simulated</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.4:5300&quot;</span><span class="whitespace">
+                </span><span class="name tag">dummy</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-7</span>
 </pre>
 <p><tt class="docutils literal">reach</tt> takes:</p>
 <dl class="docutils">

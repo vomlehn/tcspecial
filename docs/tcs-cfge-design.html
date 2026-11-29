@@ -2496,6 +2496,20 @@ simulator file. The configuration's own fields are not touched, since
 the way a desk run reaches a payload is not something the flight file
 says.</dd>
 </dl>
+<p>Not implemented: a device's maker and part, from <a class="reference external" href="tcspecial-design.html#devices-by-maker-and-part">Devices by Maker and Part</a>.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A device node's window offers its maker and part, as two lists of the
+ones <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt> states for the node's type, the makers
+with <tt class="docutils literal">unknown</tt> and each maker's parts with &quot;a new unknown part&quot;, and
+a field for a part number the statement does not have. Choosing &quot;a new
+unknown part&quot; gives the next <tt class="docutils literal">unk-</tt> number; choosing one moves the
+node under that maker and part in both files, as one edit, undone as
+one. A node placed new is put under <tt class="docutils literal">unknown</tt> and a new <tt class="docutils literal">unk-</tt>
+number until it is given its part. The
+canvas does not show the layers: a node is drawn as before, its part
+shown in its window and in what it says about itself.</dd>
+</dl>
 <p>Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the
 last edit touched. Every setting is optional -- what a payload does not state

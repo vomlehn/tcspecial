@@ -1748,18 +1748,19 @@ run moves from one to the other by changing ``reach`` alone, and the
 tcspecial configuration does not change at all.
 
 Requirement
-    Which part a payload is, is the configuration's to say, as its
-    ``part``, and the simulator file does not say it again. A simulated
-    payload whose configuration names a ``part`` is simulated as that
-    chip. The parts are stated once, in ``tcsprotocol::node::chip``: each
-    part's name, its registers and their sizes, which may be written, its
-    commands, its settings and the terminals it measures. tcs-verify
-    checks the configuration's ``setup`` and ``reads`` against that
-    statement with the configuration alone, as `I2C Payloads: a Bus
-    <tcspecial-design.html#i2c-payloads-a-bus>`__ says, so a mistake there
-    is found before the simulator is involved. A simulated register-mapped
-    payload with no ``part`` is refused, told to name one: tcs-sim has
-    nothing to answer as. A simulated ``i2c`` payload that is not
+    Which part a payload is, is said by the maker and part it sits under,
+    in the configuration and in the simulator file alike, which must agree,
+    as `Devices by Maker and Part
+    <tcspecial-design.html#devices-by-maker-and-part>`__ says. A simulated
+    payload under a part is simulated as that chip. The parts are stated
+    once, in ``tcsprotocol::node::chip``: each part's number and maker, its
+    registers and their sizes, which may be written, its commands, its
+    settings and the terminals it measures. tcs-verify checks the
+    configuration against that statement with the configuration alone, so
+    a mistake there is found before the simulator is involved. A simulated
+    register-mapped payload under a part TCS has no statement for, such as
+    an ``unk-`` part, is refused, told which parts tcs-sim can simulate:
+    it has nothing to answer as. A simulated ``i2c`` payload that is not
     register-mapped is a stream payload, and is simulated as now.
 
 Requirement
@@ -1864,7 +1865,8 @@ watches a cubesat's power lines, as `Parts to Simulate
 <simulated-parts.html>`__ says.
 
 Requirement
-    The INA226 is ``part: ina226``, with one setting, ``shunt``, its
+    The INA226 is ``part ina226``, under ``manufacturer ti``, with one
+    setting, ``shunt``, its
     resistance, written with its unit, such as ``"2 mohm"``. It measures
     ``bus_voltage``, in volts, and ``current``, in amperes, the current
     through the shunt. Its addresses are ``0x40`` to ``0x4F``, and any
@@ -1897,25 +1899,27 @@ Requirement
     modelled: there is no line for it to drive. The flags it would act on
     are kept in mask/enable, where a driver reads them.
 
-A cubesat's simulator file joins the INA226, named as ``part: ina226``
-in the configuration, to its power model, watching the camera's line,
+A cubesat's simulator file joins the INA226 to its power model, watching
+the camera's line, under the same maker and part as in the configuration,
 and keeps both ways, reaching it through the stub:
 
 .. code-block:: yaml
 
    simulated_payloads:
      - type i2c:
-         - payload: eps_monitor
-           shunt: "2 mohm"
-           connects:
-             bus_voltage: battery.voltage
-             current: camera.current
-           simulate: true
-           reach: dummy
-           simulated:
-             sim_address: "127.0.0.4:5300"
-           dummy:
-             path: /dev/i2c-7
+         - manufacturer ti:
+             - part ina226:
+                 - payload: eps_monitor
+                   shunt: "2 mohm"
+                   connects:
+                     bus_voltage: battery.voltage
+                     current: camera.current
+                   simulate: true
+                   reach: dummy
+                   simulated:
+                     sim_address: "127.0.0.4:5300"
+                   dummy:
+                     path: /dev/i2c-7
 
 ``i2c_tmass`` stays as it is for now. It could become the simplest chip,
 a sensor with one register, and is not changed as part of this.

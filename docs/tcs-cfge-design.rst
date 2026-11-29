@@ -2274,6 +2274,21 @@ Requirement
     the way a desk run reaches a payload is not something the flight file
     says.
 
+Not implemented: a device's maker and part, from `Devices by Maker and Part
+<tcspecial-design.html#devices-by-maker-and-part>`__.
+
+Requirement
+    A device node's window offers its maker and part, as two lists of the
+    ones ``tcsprotocol::node::chip`` states for the node's type, the makers
+    with ``unknown`` and each maker's parts with "a new unknown part", and
+    a field for a part number the statement does not have. Choosing "a new
+    unknown part" gives the next ``unk-`` number; choosing one moves the
+    node under that maker and part in both files, as one edit, undone as
+    one. A node placed new is put under ``unknown`` and a new ``unk-``
+    number until it is given its part. The
+    canvas does not show the layers: a node is drawn as before, its part
+    shown in its window and in what it says about itself.
+
 Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the
 last edit touched. Every setting is optional -- what a payload does not state

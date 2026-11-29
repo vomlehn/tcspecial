@@ -553,6 +553,156 @@ The sets of payloads that share a sampling interval are ``payload_groups``,
 which is what the simulator's file calls them too: one vocabulary for the two
 languages, so a reader who has learned one has learned the other.
 
+Devices by Maker and Part
+-------------------------
+Not implemented: this is the design, for review. Today a device's nodes sit
+directly under their type.
+
+A device is a particular part, by its maker and part number: an INA226 from
+Texas Instruments, an MS5837-30BA from TE Connectivity. Every device's node
+sits under its type, as every node does, then under its maker, then under
+its part number. What the part is, is then said once, by where the node
+is, and every node of one part is read together. A maker nobody knows is
+``unknown``, and a part number nobody knows is ``unk-`` and a number:
+
+.. code-block:: yaml
+
+   payloads:
+     - type i2c:
+         - manufacturer ti:
+             - part ina226:
+                 - payload: eps_monitor
+                   path: /dev/i2c-1
+                   address: "0x40"
+                 - payload: radio_monitor
+                   path: /dev/i2c-1
+                   address: "0x41"
+         - manufacturer te:
+             - part ms5837-30ba:
+                 - payload: depth
+                   path: /dev/i2c-1
+                   address: "0x76"
+         - manufacturer unknown:
+             - part unk-1:
+                 - payload: test_port
+                   path: /dev/i2c-2
+                   address: "0x50"
+
+.. code-block:: xml
+
+   <payloads>
+       <type name="i2c">
+           <manufacturer name="ti">
+               <part name="ina226">
+                   <payload name="eps_monitor">
+                       <path>/dev/i2c-1</path>
+                       <address>0x40</address>
+                   </payload>
+                   <payload name="radio_monitor">
+                       <path>/dev/i2c-1</path>
+                       <address>0x41</address>
+                   </payload>
+               </part>
+           </manufacturer>
+           <manufacturer name="te">
+               <part name="ms5837-30ba">
+                   <payload name="depth">
+                       <path>/dev/i2c-1</path>
+                       <address>0x76</address>
+                   </payload>
+               </part>
+           </manufacturer>
+           <manufacturer name="unknown">
+               <part name="unk-1">
+                   <payload name="test_port">
+                       <path>/dev/i2c-2</path>
+                       <address>0x50</address>
+                   </payload>
+               </part>
+           </manufacturer>
+       </type>
+   </payloads>
+
+The maker and the part are names, so they are attributes in XML, as a
+type's is, and a list in YAML keyed ``- manufacturer ti:`` and ``- part
+ina226:``, as a type's is ``- type i2c:``.
+
+Requirement
+    The layers are for nodes of the device types: ``i2c``, ``spi``,
+    ``serial``, ``can``, ``iio``, ``rpmsg``, ``hdlc``, the GPIO types,
+    ``input``, ``audio``, ``camera``, ``rtc``, ``wifi`` and ``bluetooth``.
+    A ``manufacturer`` under any other type -- ``network``,
+    ``device-file``, a vehicle node -- is refused, saying that only a
+    device has a maker.
+
+Requirement
+    The makers and parts TCS knows are stated once, in
+    ``tcsprotocol::node::chip``: each maker's name, and under it each
+    part's number, the device types it can be, its register map and
+    commands, its settings and the terminals it measures. Names are
+    written in lower case, the part number as its maker prints it
+    otherwise. A part the statement has, under another maker, is refused,
+    naming its maker; and one under a type it cannot be, an INA226 under
+    ``spi``, is refused, naming the types it can be.
+
+Requirement
+    Every node of a device type is under a maker and a part, and one
+    directly under its type is refused, told to put it under its maker and
+    part, or under ``unknown`` and a new ``unk-`` number. A configuration
+    in the shape before this is refused the same way, and
+    ``tools/convert-format.py`` rewrites it, putting each device node
+    under ``unknown`` and a part number of its own.
+
+Requirement
+    A maker whose name is not known is ``manufacturer unknown``. A part
+    whose number is not known is ``unk-`` and a decimal number, ``unk-1``,
+    ``unk-2``: the number is a whole number from 1, with no leading
+    zeros, and the next one is one more than the highest the configuration
+    already has, so numbers are not reused after a part is taken out, and
+    renumbering never changes what a name in another file refers to. An
+    ``unk-`` number names one part in the whole configuration: it may be
+    under more than one type, a part that can be either, but only ever
+    under one maker, and the same number under two makers is refused,
+    naming both. A maker known by name may have a part whose number is not
+    known, ``manufacturer ti`` and ``part unk-3``; ``unknown`` may have a
+    part whose number is known. ``unknown`` and ``unk-`` are TCS's own, and
+    no maker or part in the statement may be called by them.
+
+Requirement
+    A part the statement has is checked against it, as below. A part it
+    does not have -- an ``unk-`` part, a part under ``unknown``, or a real
+    part number TCS has no statement for -- is not checked against one,
+    and cannot be simulated as a chip. ``tcs-verify --summary`` lists those
+    parts, by maker and number, so what a configuration flies unchecked is
+    in one place.
+
+Requirement
+    A maker is written once in a type and a part once in a maker, and a
+    maker with no parts or a part with no nodes is refused, as a type with
+    no nodes is.
+
+Requirement
+    Where a node is under a part, the part's statement is checked against
+    what the node says, by tcs-verify with the configuration alone, before
+    it flies: for a register-mapped ``i2c`` node, its ``setup``, ``reads``,
+    ``read_once`` and the writes it takes (see `I2C Payloads: a Bus`_), and
+    for every type, the addresses the part can have. A node's settings that
+    are the part's own, such as which of its registers it reads, stay on
+    the node, since two nodes of one part may be used differently.
+
+Requirement
+    A simulator file's ``simulated_payloads`` take the same layers, and a
+    simulated payload sits under the same maker and part as its node in the
+    configuration. One under another part, or under none where its node is
+    under one, is refused, naming the payload and both places: the two
+    files are joined by name, and a payload whose files disagree about what
+    it is would be simulated as a part that is not the one flown.
+
+Requirement
+    Nothing in the layers is in an order that means anything, as for types
+    and nodes: tcs-cfge writes the makers, the parts and the nodes in name
+    order, and a node is moved from one part to another, not edited.
+
 Terminals: where a link is attached
 -----------------------------------
 
@@ -10299,14 +10449,12 @@ temperature sensor, the RM3100 magnetometer and the ISIS antenna
 deployer listed in `Parts to Simulate <simulated-parts.html>`__. A node
 that can read only a stream cannot run any of them.
 
-So an I2C payload may state five more terms:
+So an I2C payload may state four more terms, and is best under its maker
+and part (see `Devices by Maker and Part`_):
 
 +---------------+----------+--------------------------------------------------+
 | Name          | Required | Description                                      |
 +===============+==========+==================================================+
-| part          | No       | The part at the address, by its maker's part     |
-|               |          | number, such as ``ina226``, where TCS knows it   |
-+---------------+----------+--------------------------------------------------+
 | setup         | No       | The registers written once each time the device  |
 |               |          | is opened, in order: each a ``register``, its    |
 |               |          | ``bytes`` and the ``value`` written to it        |
@@ -10329,43 +10477,47 @@ datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:
 .. code-block:: yaml
 
    - type i2c:
-       - payload: eps_monitor
-         path: /dev/i2c-1
-         address: "0x40"
-         part: ina226
-         setup:
-           - { register: "0x00", bytes: 2, value: "0x4127" }
-           - { register: "0x05", bytes: 2, value: "0x0A00" }
-         reads:
-           - { register: "0x02", bytes: 2 }
-           - { register: "0x04", bytes: 2 }
+       - manufacturer ti:
+           - part ina226:
+               - payload: eps_monitor
+                 path: /dev/i2c-1
+                 address: "0x40"
+                 setup:
+                   - { register: "0x00", bytes: 2, value: "0x4127" }
+                   - { register: "0x05", bytes: 2, value: "0x0A00" }
+                 reads:
+                   - { register: "0x02", bytes: 2 }
+                   - { register: "0x04", bytes: 2 }
 
 .. code-block:: xml
 
    <type name="i2c">
-       <payload name="eps_monitor">
-           <path>/dev/i2c-1</path>
-           <address>0x40</address>
-           <part>ina226</part>
-           <setup>
-               <register>0x00</register>
-               <bytes>2</bytes>
-               <value>0x4127</value>
-           </setup>
-           <setup>
-               <register>0x05</register>
-               <bytes>2</bytes>
-               <value>0x0A00</value>
-           </setup>
-           <reads>
-               <register>0x02</register>
-               <bytes>2</bytes>
-           </reads>
-           <reads>
-               <register>0x04</register>
-               <bytes>2</bytes>
-           </reads>
-       </payload>
+       <manufacturer name="ti">
+           <part name="ina226">
+               <payload name="eps_monitor">
+                   <path>/dev/i2c-1</path>
+                   <address>0x40</address>
+                   <setup>
+                       <register>0x00</register>
+                       <bytes>2</bytes>
+                       <value>0x4127</value>
+                   </setup>
+                   <setup>
+                       <register>0x05</register>
+                       <bytes>2</bytes>
+                       <value>0x0A00</value>
+                   </setup>
+                   <reads>
+                       <register>0x02</register>
+                       <bytes>2</bytes>
+                   </reads>
+                   <reads>
+                       <register>0x04</register>
+                       <bytes>2</bytes>
+                   </reads>
+               </payload>
+           </part>
+       </manufacturer>
    </type>
 
 Requirement
@@ -10386,16 +10538,14 @@ Requirement
     the payload, the entry and what to write.
 
 Requirement
-    Where the payload names its ``part``, the part's register map, stated
-    once in ``tcsprotocol::node::chip``, is checked against ``setup`` and
-    ``reads``: each register must be one the part has, of the part's size,
-    and one ``setup`` writes must be one the part lets be written. A
-    mistake is refused naming the payload, the register and the part. So
-    the configuration is checked against the chip it is for by tcs-verify
-    alone, with no simulator file, before it flies. A ``part`` TCS does not
-    know is refused, listing the parts it does. A payload naming no
-    ``part`` is not checked against one, and cannot be simulated as a
-    chip.
+    Where the payload is under a part, the part's register map is checked
+    against ``setup``, ``reads`` and ``read_once``: each register must be
+    one the part has, of the part's size, and one ``setup`` writes must be
+    one the part lets be written. A mistake is refused naming the payload,
+    the register and the part. So the configuration is checked against the
+    chip it is for by tcs-verify alone, with no simulator file, before it
+    flies. A payload under a part TCS has no statement for is not checked
+    against one, and cannot be simulated as a chip.
 
 Requirement
     A register-mapped payload states no ``packet_size``: its packet is the
@@ -10443,7 +10593,7 @@ Requirement
     dropped and counted as a bad packet, as on any payload.
 
 Requirement
-    Where the payload names its ``part``, a write is checked against the
+    Where the payload is under a part, a write is checked against the
     part's statement as it arrives: a register the part does not let be
     written, a command the part does not have or bytes of the wrong size
     are dropped and counted. A write the vehicle can never sensibly make is
@@ -10485,21 +10635,22 @@ command ``0x48`` to its ``moc-in`` starts, read as three bytes:
 .. code-block:: yaml
 
    - type i2c:
-       - payload: depth
-         path: /dev/i2c-1
-         address: "0x76"
-         part: ms5837-30ba
-         read_once:
-           - { register: "0xA0", bytes: 2 }
-           - { register: "0xA2", bytes: 2 }
-           - { register: "0xA4", bytes: 2 }
-           - { register: "0xA6", bytes: 2 }
-           - { register: "0xA8", bytes: 2 }
-           - { register: "0xAA", bytes: 2 }
-           - { register: "0xAC", bytes: 2 }
-         read_once_file: /var/opt/tcs/depth-prom
-         reads:
-           - { register: "0x00", bytes: 3 }
+       - manufacturer te:
+           - part ms5837-30ba:
+               - payload: depth
+                 path: /dev/i2c-1
+                 address: "0x76"
+                 read_once:
+                   - { register: "0xA0", bytes: 2 }
+                   - { register: "0xA2", bytes: 2 }
+                   - { register: "0xA4", bytes: 2 }
+                   - { register: "0xA6", bytes: 2 }
+                   - { register: "0xA8", bytes: 2 }
+                   - { register: "0xAA", bytes: 2 }
+                   - { register: "0xAC", bytes: 2 }
+                 read_once_file: /var/opt/tcs/depth-prom
+                 reads:
+                   - { register: "0x00", bytes: 3 }
 
 Each PROM word is read by its own command, ``0xA0`` and the word's number
 times two, and then two bytes: on the bus, that is a register read, which
@@ -10530,7 +10681,7 @@ Requirement
     failing part, and each is worth knowing.
 
 Requirement
-    Where the payload names its ``part``, and the part's statement gives a
+    Where the payload is under a part, and the part's statement gives a
     check of its read-once values -- the MS5837's PROM carries a CRC-4 in
     its first word -- tcspecial checks it, and values that fail it are a
     failed open, reported as a fault of the device. They are still written
@@ -11733,13 +11884,15 @@ An INA226 kept both ways, and reached through the stub:
 
    simulated_payloads:
      - type i2c:
-         - payload: eps_monitor
-           simulate: true
-           reach: dummy
-           simulated:
-             sim_address: "127.0.0.4:5300"
-           dummy:
-             path: /dev/i2c-7
+         - manufacturer ti:
+             - part ina226:
+                 - payload: eps_monitor
+                   simulate: true
+                   reach: dummy
+                   simulated:
+                     sim_address: "127.0.0.4:5300"
+                   dummy:
+                     path: /dev/i2c-7
 
 Requirement
     A simulated payload of a type in the table states ``reach``, one of the

@@ -34,6 +34,10 @@ use serde::{Deserialize, Serialize};
 ///   world-in: [temp1, temp2, temp3]
 ///   world-out: [ambient]
 /// ```
+///
+/// A configuration file's exports are read by its language's reader -- see
+/// [`crate::graph::handler`] -- and not by serde. The derives are for
+/// tcs-cfge, which keeps its document, exports and all, in a form of its own.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exports {
@@ -97,17 +101,37 @@ impl Exports {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::format::ConfigFormat;
+
+    /// Reads a file's exports.
+    ///
+    /// # Arguments
+    ///
+    /// * `format` - Its language.
+    /// * `text`   - The file.
+    ///
+    /// # Returns
+    ///
+    /// Its exports, or why it is refused.
+    fn exports_of(format: ConfigFormat, text: &str) -> Result<Exports, String> {
+        crate::graph::handler::parse(format, text)
+            .map(|file| file.exports.unwrap_or_default())
+            .map_err(|e| e.to_string())
+    }
 
     /// Both spellings say the same thing.
     #[test]
     fn exports_read_the_same_in_both_spellings() {
-        let yaml: Exports = serde_norway::from_str(
-            "world-in: [temp1, temp2]\nworld-out: [ambient]\n",
+        let yaml = exports_of(
+            ConfigFormat::Yaml,
+            "exports:\n  world-in: [temp1, temp2]\n  world-out: [ambient]\n",
         )
         .expect("the YAML reads");
-        let xml: Exports = quick_xml::de::from_str(
-            "<exports><world-in>temp1</world-in><world-in>temp2</world-in>\
-             <world-out>ambient</world-out></exports>",
+        let xml = exports_of(
+            ConfigFormat::Xml,
+            "<configuration><exports><world-in>temp1</world-in>\
+             <world-in>temp2</world-in><world-out>ambient</world-out>\
+             </exports></configuration>",
         )
         .expect("the XML reads");
         assert_eq!(yaml, xml);
@@ -118,11 +142,19 @@ mod tests {
     }
 
     /// A misspelled terminal is refused, rather than read as a list nothing
-    /// looks at.
+    /// looks at, and told the spelling.
     #[test]
     fn an_unknown_terminal_is_refused() {
-        assert!(
-            serde_norway::from_str::<Exports>("world_in: [temp1]\n").is_err()
-        );
+        let said =
+            exports_of(ConfigFormat::Yaml, "exports:\n  world_in: [temp1]\n")
+                .expect_err("refused");
+        assert!(said.contains("spelled world-in"), "{said}");
+        let said = exports_of(
+            ConfigFormat::Xml,
+            "<configuration><exports><world_in>t</world_in></exports>\
+             </configuration>",
+        )
+        .expect_err("refused");
+        assert!(said.contains("spelled world-in"), "{said}");
     }
 }

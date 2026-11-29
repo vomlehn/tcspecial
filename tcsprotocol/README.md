@@ -72,6 +72,18 @@ the editor is the one the vehicle would have refused the file with.
 - `format`, `config`, `types`, `endpoint_config`, `whole`, `trigger`: reading
   the files. One parser per format, one set of types for both, one grammar
   for whole numbers, one for trigger bytes.
+- `graph::handler`: how a configuration file is read, in two layers. Each
+  language has its own set of callbacks (`yaml::Handler`, `xml::Handler`),
+  called for each thing a file holds as it is read, so a program can make
+  what it wants of a file; `yaml::Tree` and `xml::Tree` are the library's own
+  handlers, which make the `GraphFile` every program reads, and
+  `yaml::Observing` and `xml::Observing` make it and show each thing to an
+  `Observer` as it is made.
+- `sim_handler`: how a simulator file is read, in the same two layers: its
+  own `yaml` and `xml` callbacks, and the trees that make a `SimConfigFile`.
+  Both sets are C and C++ through `tcsmoc-c` (`tcs_yaml_parse`,
+  `tcs_sim_yaml_parse` and the rest), and Python through
+  `tcsprotocol.handler` and `tcsprotocol.sim_handler`.
 - `sim_config`: the simulator's own configuration file.
 - `verify`: what a problem in a configuration is about, so that tcs-verify and
   the editor can put it beside the line that has to change.

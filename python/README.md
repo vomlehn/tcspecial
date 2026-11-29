@@ -23,6 +23,8 @@ here too.
 | `tcsprotocol/sbn.py` | `tcsprotocol/src/sbn.rs` | SBN's wire format, as a ground station speaks it: the header, the message types, the ident and subscriptions, the release, the ground station's processor ID and the timing of a peer. Held to the Rust by the same examples in `tests/test_sbn.py`. |
 | `tcsprotocol/cfs.py` | `tcsprotocol/src/cfs.rs` | The cFS packet around a tcspecial packet on the bus: a command written, with cFE's checksum and spare bytes, and a telemetry packet read. |
 | `tcsprotocol/library.py` | `tcsmoc-c` | libtcsmoc-c, loaded with ctypes: the link table (`tcs_links_of_file`) and the digest (`tcs_digest_of_file`) of a configuration, which `configuration.py` reads rather than works out. |
+| `tcsprotocol/handler/` | `tcsprotocol::graph::handler` through libtcsmoc-c | Reading a configuration through handlers: a `Handler` class for YAML and one for XML, whose methods are called for each thing a file holds as the Rust reader reads it; a `Tree` that makes a tree of what the file says; and an `Observing` that shows each thing to an observer as it is made. |
+| `tcsprotocol/sim_handler/` | `tcsprotocol::sim_handler` through libtcsmoc-c | The same, for a simulator file. |
 | `tcsmoc/bus.py` | `tcsmoc/src/bus.rs` (`Ground`) | A station's one SBN peer of the cFS end as tcs-sim simulates it, on a thread of its own, turning the bus back into loopback UDP links, so that `beacon.open` and `listening.command_link_of` work for a configuration that answers to cFS as for one that answers to the radio. Only the fixed commands go over it. |
 
 And beside the ping example, because it is the example's own part of the ground
@@ -32,9 +34,11 @@ with.
 
 They need PyYAML and libtcsmoc-c beside the standard library:
 
-- A configuration is read in either spelling, by its extension: the XML with
-  the standard library, and the YAML with PyYAML; the two spellings say the
-  same thing, and the tests hold them to reading alike.
+- A configuration is read in either spelling, by its extension, through
+  libtcsmoc-c's reader (`tcsprotocol.handler`), the one every program reads
+  a configuration with: a file is refused as tcs-verify refuses it, at the
+  same line and in the same words. The two spellings say the same thing, and
+  the tests hold them to reading alike.
 - What a station works out of a configuration -- each node's device id, the
   port, APID or message ID each link arrives on, each consolidation's layout
   -- is not worked out here. `tcsprotocol/library.py` asks libtcsmoc-c for

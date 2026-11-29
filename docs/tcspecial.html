@@ -3460,9 +3460,9 @@ its device id. Each time is seconds since the UNIX epoch to the nanosecond:
 <tt class="docutils literal">1760900000.000000001</tt>. What a ping and its answer say is
 <tt class="docutils literal"><span class="pre">tcsprotocol::node::vehicle::ping</span></tt>.</p>
 <p>The ground station is a Python 3 program, <tt class="docutils literal">ping_gateway.py</tt>, that reads its
-configuration with the standard library and PyYAML -- its window is tkinter --
-and asks libtcsmoc-c where each link arrives and what the configuration's
-digest is. A beacon is text and
+configuration through libtcsmoc-c's reader -- its window is tkinter -- and
+asks libtcsmoc-c where each link arrives and what the configuration's digest
+is. A beacon is text and
 needs nothing to read; the interface digest it is compared with is worked
 out with tcsxtce, tcs-xtce's runtime, which is taken from the tcs-xtce
 checkout beside this tree, <tt class="docutils literal"><span class="pre">../tcs-xtce</span></tt>. It shows the beacon
@@ -3499,10 +3499,11 @@ and a little of its own, and the halves are the same ones in Python:
 <tt class="docutils literal">python/tcsmoc/beacon.py</tt> is <tt class="docutils literal"><span class="pre">tcsmoc::beacon</span></tt>,
 <tt class="docutils literal"><span class="pre">tcs-ui/python/tcs_ui/beacon_panel.py</span></tt> is <tt class="docutils literal"><span class="pre">tcs-ui</span></tt>'s panel, and
 <tt class="docutils literal">python/tcsprotocol</tt> holds the ping format and what a ground station reads
-out of a configuration. It reads the XML spelling, the standard library having
-no YAML, and asks <tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--digest</span></tt> for the digest it compares each
-beacon's with rather than working it out a second time. The rules are then
-written twice, in Rust and in Python, and the example's tests hold them to one
+out of a configuration. It reads either spelling through libtcsmoc-c's
+reader, the one every program reads a configuration with, and asks
+libtcsmoc-c for the digest it compares each beacon's with rather than working
+it out a second time. What little it works out for itself is written in
+Python as well as Rust, and the example's tests hold the two to one
 another: the Python's own tests use the Rust tests' examples, one test checks
 that the Python reads the same ports from <tt class="docutils literal">ping.xtcs</tt> as the Rust does from
 <tt class="docutils literal">ping.ytcs</tt>, and one plays the vehicle with the Rust -- the ping answered by

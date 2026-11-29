@@ -3166,9 +3166,9 @@ its device id. Each time is seconds since the UNIX epoch to the nanosecond:
 ``tcsprotocol::node::vehicle::ping``.
 
 The ground station is a Python 3 program, ``ping_gateway.py``, that reads its
-configuration with the standard library and PyYAML -- its window is tkinter --
-and asks libtcsmoc-c where each link arrives and what the configuration's
-digest is. A beacon is text and
+configuration through libtcsmoc-c's reader -- its window is tkinter -- and
+asks libtcsmoc-c where each link arrives and what the configuration's digest
+is. A beacon is text and
 needs nothing to read; the interface digest it is compared with is worked
 out with tcsxtce, tcs-xtce's runtime, which is taken from the tcs-xtce
 checkout beside this tree, ``../tcs-xtce``. It shows the beacon
@@ -3208,10 +3208,11 @@ and a little of its own, and the halves are the same ones in Python:
 ``python/tcsmoc/beacon.py`` is ``tcsmoc::beacon``,
 ``tcs-ui/python/tcs_ui/beacon_panel.py`` is ``tcs-ui``'s panel, and
 ``python/tcsprotocol`` holds the ping format and what a ground station reads
-out of a configuration. It reads the XML spelling, the standard library having
-no YAML, and asks ``tcs-verify --digest`` for the digest it compares each
-beacon's with rather than working it out a second time. The rules are then
-written twice, in Rust and in Python, and the example's tests hold them to one
+out of a configuration. It reads either spelling through libtcsmoc-c's
+reader, the one every program reads a configuration with, and asks
+libtcsmoc-c for the digest it compares each beacon's with rather than working
+it out a second time. What little it works out for itself is written in
+Python as well as Rust, and the example's tests hold the two to one
 another: the Python's own tests use the Rust tests' examples, one test checks
 that the Python reads the same ports from ``ping.xtcs`` as the Rust does from
 ``ping.ytcs``, and one plays the vehicle with the Rust -- the ping answered by

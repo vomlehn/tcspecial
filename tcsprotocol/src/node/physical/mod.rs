@@ -86,7 +86,6 @@ use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 
 use crate::error::TcsResult;
-use crate::sim_config::blank_is_unstated;
 use crate::verify::About;
 pub use setting::Wander;
 use terminal::{At, Direction, Terminal};
@@ -108,10 +107,10 @@ pub const TYPES: &[&str] = &[
     "joystick_3_4",
 ];
 
-/// The simulator file's `world` section, as it parses: the vehicle's
-/// physical, and the temperature its surroundings are about.
-#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
+/// The simulator file's `world` section, as it reads -- see
+/// [`crate::sim_handler::yaml`] -- the vehicle's physical, and the
+/// temperature its surroundings are about.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct WorldSection {
     /// The temperature every thermal mass's surroundings are about, in
     /// kelvin: `"288.15 K"`. One for the world, because a vehicle's zones
@@ -123,23 +122,18 @@ pub struct WorldSection {
     /// whose surroundings tracked the setpoint could never be driven away
     /// from it, and commanding the setpoint from the ground would then show
     /// nothing at all.
-    #[serde(default, deserialize_with = "blank_is_unstated")]
     pub ambient_temp: Option<String>,
     /// The components and their connections.
-    #[serde(default)]
     pub physical: PhysicalSection,
 }
 
-/// A physical model, as the `physical` of the `world` section parses.
-#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
+/// A physical model, as the `physical` of the `world` section reads.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PhysicalSection {
     /// Its components, in name order, whatever order the file writes them
     /// in: see [`grouped`].
-    #[serde(default, deserialize_with = "grouped::components")]
     pub components: Vec<Component>,
     /// How its components are joined, each an output to an input.
-    #[serde(default)]
     pub connections: Vec<Connection>,
 }
 
@@ -613,9 +607,15 @@ impl WorldSection {
     ///
     /// # Errors
     ///
-    /// What the YAML reader says, with the line it says it at.
+    /// What the YAML reader says, at the section's own line and column.
     pub fn parse(text: &str) -> TcsResult<WorldSection> {
-        crate::format::ConfigFormat::Yaml.parse(text)
+        // Read by the reader a simulator file's world is read with, so that
+        // the two refuse alike.
+        let world = crate::sim_handler::yaml::parse_world(
+            text,
+            &mut crate::sim_handler::yaml::Tree,
+        )?;
+        Ok(world.unwrap_or_default())
     }
 
     /// Reads every figure and finds every connection.
@@ -1255,5 +1255,17 @@ components:
         assert_eq!(world("ambient_temp: \"288.15 K\"\n"), Some(288.15));
         assert_eq!(world("ambient_temp: \"20 C\"\n"), None);
         assert_eq!(world("physical: {}\n"), None);
+    }
+
+    /// A world read alone is refused at its own line and column, as the
+    /// editor shows them, and not at those of a file wrapped round it.
+    #[test]
+    fn a_world_read_alone_is_refused_at_its_own_line() {
+        let why = WorldSection::parse(
+            "ambient_temp: \"288.15 K\"\nphysical:\n  components: 3\n",
+        )
+        .expect_err("refused")
+        .to_string();
+        assert!(why.contains("at line 3 column 15"), "{why}");
     }
 }

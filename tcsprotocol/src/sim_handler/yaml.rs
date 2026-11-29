@@ -1,0 +1,2278 @@
+//! Reading a simulator file written in YAML through callbacks shaped to
+//! YAML.
+//!
+//! A simulator file's YAML is a mapping of sections: three of them --
+//! `tcspecial`, `tcs-sim` and `gateway` -- mappings of settings; the
+//! groups a sequence of mappings, each named by its `group` key; the
+//! simulated payloads a sequence of entries, each a mapping of one key,
+//! `type network`, whose value is the sequence of its payloads, each named
+//! by its `payload` key; the world a mapping of its `ambient_temp` and its
+//! `physical`, whose components are grouped by type as the payloads are and
+//! named by their `component` key, and whose connections are each a `from`
+//! and a `to`; and the editor's section the places of the components and the
+//! pages they are drawn on. [`parse`] reads that shape and calls a
+//! [`Handler`] for each thing, bottom-up; [`Tree`] makes the
+//! [`SimConfigFile`] every program reads.
+//!
+//! A refusal -- the reader's or a handler's -- is reported with the path of
+//! keys and the line, as a configuration's is.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
+use serde::Deserializer;
+
+use super::{
+    kind_of, no_payloads, not_a_setting, payload_type_twice, section_twice,
+    setting_twice, settings_into, unknown_section, unnamed, Entry, Said,
+    Settings, SECTIONS,
+};
+use crate::graph::handler::coordinate;
+use crate::graph::handler::yaml::{
+    checked_key, once, refuse, Entries, Value, Values,
+};
+use crate::graph::Placed;
+use crate::node::physical::{
+    grouped as physical, Component, Connection, PhysicalSection, WorldSection,
+};
+use crate::sim_config::{
+    SimConfigFile, SimGateway, SimGroup, SimPayload, SimTcsCfge, SimTcsSim,
+    SimTcspecial,
+};
+use crate::{Scalar, TcsError, TcsResult};
+
+/// What a callback returns: what the handler made of a thing, or why it
+/// refuses the file, in words the reader puts the place beside.
+pub type Made<T> = Result<T, String>;
+
+/// One callback for each thing a YAML simulator file holds.
+///
+/// Each associated type is what the handler makes of such a thing, and the
+/// callback makes it from the thing's parts: its scalars, and what the
+/// handler made of each thing inside it, which were handed to their own
+/// callbacks first. A type a handler has no use for can be `()`. A callback
+/// that returns an error stops the reading, and [`parse`] returns it, at the
+/// place in the file the reader had got to.
+pub trait Handler {
+    /// What a section of settings is made into.
+    type Settings;
+    /// What a group of settings is made into.
+    type Group;
+    /// What a simulated payload is made into.
+    type Payload;
+    /// What a simulated payload type's entry is made into.
+    type PayloadType;
+    /// What a physical component is made into.
+    type Component;
+    /// What a physical component type's entry is made into.
+    type ComponentType;
+    /// What a connection is made into.
+    type Connection;
+    /// What the world is made into.
+    type World;
+    /// What a component's place in the editor is made into.
+    type Placed;
+    /// What a page of the editor is made into.
+    type Page;
+    /// What the editor's section is made into.
+    type Editor;
+    /// What the file is made into.
+    type File;
+
+    /// Makes something of a section of settings: `tcspecial`, `tcs-sim` or
+    /// `gateway`.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - Which section, and its settings.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn settings(&mut self, parts: SettingsParts) -> Made<Self::Settings>;
+
+    /// Makes something of a group of settings.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - Its name and settings.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn group(&mut self, parts: GroupParts) -> Made<Self::Group>;
+
+    /// Makes something of a simulated payload.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - Its type, name and settings.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn payload(&mut self, parts: PayloadParts) -> Made<Self::Payload>;
+
+    /// Makes something of a simulated payload type's entry.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - The type and what was made of its payloads.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn payload_type(
+        &mut self,
+        parts: PayloadTypeParts<Self>,
+    ) -> Made<Self::PayloadType>;
+
+    /// Makes something of a physical component.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - Its type, name and settings.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn component(&mut self, parts: ComponentParts) -> Made<Self::Component>;
+
+    /// Makes something of a physical component type's entry.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - The type and what was made of its components.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn component_type(
+        &mut self,
+        parts: ComponentTypeParts<Self>,
+    ) -> Made<Self::ComponentType>;
+
+    /// Makes something of a connection.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - Its two ends.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn connection(&mut self, parts: ConnectionParts) -> Made<Self::Connection>;
+
+    /// Makes something of the world.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - Its ambient temperature, and what was made of its
+    ///             components' types and its connections.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn world(&mut self, parts: WorldParts<Self>) -> Made<Self::World>;
+
+    /// Makes something of a component's place in the editor.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - The component and where it was drawn.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn placed(&mut self, parts: PlacedParts) -> Made<Self::Placed>;
+
+    /// Makes something of a page of the editor.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - The subdiagram and the components drawn on its page.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn page(&mut self, parts: PageParts) -> Made<Self::Page>;
+
+    /// Makes something of the editor's section.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - What was made of its places and its pages.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal, which stops the reading.
+    fn editor(&mut self, parts: EditorParts<Self>) -> Made<Self::Editor>;
+
+    /// Makes something of the file.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - Its description, and what was made of each section.
+    ///
+    /// # Returns
+    ///
+    /// What the handler makes of it, which [`parse`] returns.
+    ///
+    /// # Errors
+    ///
+    /// The handler's refusal.
+    fn file(&mut self, parts: FileParts<Self>) -> Made<Self::File>;
+}
+
+/// A section that is a mapping of settings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsParts {
+    /// Which section.
+    pub section: Settings,
+    /// Each setting and its scalar, in the order written, each once.
+    pub settings: Vec<(String, Scalar)>,
+}
+
+/// An entry of `simulated_payload_groups`: `- group: zone_temps` and its
+/// settings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GroupParts {
+    /// The scalar under `group`.
+    pub name: String,
+    /// Every other key and its scalar, in the order written, each once.
+    pub settings: Vec<(String, Scalar)>,
+}
+
+/// A simulated payload: `- payload: temp_1` and its settings, under its
+/// type's entry.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PayloadParts {
+    /// Its type, from the key of the entry it is written under.
+    pub payload_type: String,
+    /// The scalar under `payload`.
+    pub name: String,
+    /// Every other key and its scalar, in the order written, each once:
+    /// its settings, its `group` and its `configuration`.
+    pub settings: Vec<(String, Scalar)>,
+}
+
+/// An entry of `simulated_payloads`: `type network` and its payloads.
+pub struct PayloadTypeParts<H: Handler + ?Sized> {
+    /// The key, as written: `type network`.
+    pub key: String,
+    /// The type it names: `network`.
+    pub payload_type: String,
+    /// What was made of each payload, in the order written.
+    pub payloads: Vec<H::Payload>,
+}
+
+/// A physical component: `- component: zone` and its settings, under its
+/// type's entry.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ComponentParts {
+    /// Its type, from the key of the entry it is written under.
+    pub component_type: String,
+    /// The scalar under `component`.
+    pub name: String,
+    /// Every other key and its scalar, in the order written, each once.
+    pub settings: Vec<(String, Scalar)>,
+}
+
+/// An entry of the physical model's `components`: `type heater` and its
+/// components.
+pub struct ComponentTypeParts<H: Handler + ?Sized> {
+    /// The key, as written: `type heater`.
+    pub key: String,
+    /// The type it names: `heater`.
+    pub component_type: String,
+    /// What was made of each component, in the order written.
+    pub components: Vec<H::Component>,
+}
+
+/// An entry of the physical model's `connections`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConnectionParts {
+    /// The `from` scalar: an output, `heater_1.heat`.
+    pub from: String,
+    /// The `to` scalar: an input, `zone.heat`.
+    pub to: String,
+}
+
+/// The `world` section.
+pub struct WorldParts<H: Handler + ?Sized> {
+    /// The `ambient_temp` scalar, where it is written.
+    pub ambient_temp: Option<String>,
+    /// What was made of each entry of `physical`'s `components`.
+    pub components: Vec<H::ComponentType>,
+    /// What was made of each entry of `physical`'s `connections`.
+    pub connections: Vec<H::Connection>,
+}
+
+/// An entry of the editor's `nodes`: `- { node: zone, x: -94, y: 185 }`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacedParts {
+    /// The component.
+    pub node: String,
+    /// The `x` scalar, read.
+    pub x: i32,
+    /// The `y` scalar, read.
+    pub y: i32,
+}
+
+/// An entry of the editor's `pages`: `thermostat-common: [zone]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageParts {
+    /// The key: the subdiagram whose page it is.
+    pub subdiagram: String,
+    /// The components drawn on it, in the order written.
+    pub components: Vec<String>,
+}
+
+/// The `tcs-cfge` section.
+pub struct EditorParts<H: Handler + ?Sized> {
+    /// What was made of each entry of `nodes`.
+    pub nodes: Vec<H::Placed>,
+    /// What was made of each entry of `pages`.
+    pub pages: Vec<H::Page>,
+}
+
+/// The file: a mapping of sections.
+pub struct FileParts<H: Handler + ?Sized> {
+    /// The `description` scalar, trimmed.
+    pub description: Option<String>,
+    /// What was made of `tcspecial`, where the file has it.
+    pub tcspecial: Option<H::Settings>,
+    /// What was made of `tcs-sim`, where the file has it.
+    pub tcs_sim: Option<H::Settings>,
+    /// What was made of `gateway`, where the file has it.
+    pub gateway: Option<H::Settings>,
+    /// What was made of `world`, where the file has it.
+    pub world: Option<H::World>,
+    /// What was made of each group.
+    pub groups: Vec<H::Group>,
+    /// What was made of each entry of `simulated_payloads`.
+    pub payloads: Vec<H::PayloadType>,
+    /// What was made of `tcs-cfge`, where the file has it.
+    pub editor: Option<H::Editor>,
+}
+
+/// Reads a YAML simulator file through a handler.
+///
+/// # Arguments
+///
+/// * `text`    - The file's text.
+/// * `handler` - What is called for each thing the file holds.
+///
+/// # Returns
+///
+/// What the handler made of the file.
+///
+/// # Errors
+///
+/// [`TcsError::Yaml`], with the path of keys and the line, for text that is
+/// not YAML, a file not in a simulator file's shape, and a handler's
+/// refusal.
+pub fn parse<H: Handler>(text: &str, handler: &mut H) -> TcsResult<H::File> {
+    FileSeed(handler)
+        .deserialize(serde_norway::Deserializer::from_str(text))
+        .map_err(TcsError::from)
+}
+
+/// Reads a world section's text through a handler, as it would stand
+/// alone: `ambient_temp:` and `physical:` at the left margin. The same
+/// reading as a whole file's `world:`, its lines and columns its own.
+///
+/// # Arguments
+///
+/// * `text`    - The section's value.
+/// * `handler` - What is called for each thing the section holds.
+///
+/// # Returns
+///
+/// What the handler made of the world, or `None` for empty text.
+///
+/// # Errors
+///
+/// [`TcsError::Yaml`], with the path of keys and the line, for text that is
+/// not YAML, a world not in its shape, and a handler's refusal.
+pub(crate) fn parse_world<H: Handler>(
+    text: &str,
+    handler: &mut H,
+) -> TcsResult<Option<H::World>> {
+    WorldSeed(handler)
+        .deserialize(serde_norway::Deserializer::from_str(text))
+        .map_err(TcsError::from)
+}
+
+/// The handler that makes the tree every program reads: a
+/// [`SimConfigFile`], each list held in name order, as the order a file
+/// writes its entries in means nothing.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Tree;
+
+/// What the tree makes of a section of settings.
+#[derive(Debug, Clone)]
+pub enum MadeSettings {
+    /// The `tcspecial` section.
+    Tcspecial(SimTcspecial),
+    /// The `tcs-sim` section.
+    TcsSim(SimTcsSim),
+    /// The `gateway` section.
+    Gateway(SimGateway),
+}
+
+/// Makes a section of settings, as the tree does in either language.
+///
+/// # Arguments
+///
+/// * `section`  - Which.
+/// * `settings` - Its settings.
+///
+/// # Returns
+///
+/// The section, read.
+///
+/// # Errors
+///
+/// What the section's reader refuses.
+pub(crate) fn settings_made(
+    section: Settings,
+    settings: Vec<(String, Scalar)>,
+) -> Made<MadeSettings> {
+    Ok(match section {
+        Settings::Tcspecial => {
+            MadeSettings::Tcspecial(settings_into(settings)?)
+        }
+        Settings::TcsSim => MadeSettings::TcsSim(settings_into(settings)?),
+        Settings::Gateway => MadeSettings::Gateway(settings_into(settings)?),
+    })
+}
+
+/// Makes a group, as the tree does in either language.
+///
+/// # Arguments
+///
+/// * `name`     - Its name.
+/// * `settings` - Its settings.
+///
+/// # Returns
+///
+/// The group.
+///
+/// # Errors
+///
+/// What a group's reader refuses.
+pub(crate) fn group_made(
+    name: String,
+    mut settings: Vec<(String, Scalar)>,
+) -> Made<SimGroup> {
+    settings.push(("name".to_string(), Scalar::of(name)));
+    settings_into(settings)
+}
+
+/// Makes a simulated payload, as the tree does in either language.
+///
+/// # Arguments
+///
+/// * `payload_type` - Its type.
+/// * `name`         - Its name.
+/// * `settings`     - Its settings.
+///
+/// # Returns
+///
+/// The payload, its type set.
+///
+/// # Errors
+///
+/// What a payload's reader refuses.
+pub(crate) fn payload_made(
+    payload_type: String,
+    name: String,
+    mut settings: Vec<(String, Scalar)>,
+) -> Made<SimPayload> {
+    settings.push(("name".to_string(), Scalar::of(name)));
+    let mut payload: SimPayload = settings_into(settings)?;
+    payload.settings.dh_type = Some(payload_type);
+    Ok(payload)
+}
+
+/// Makes the file, as the tree does in either language.
+///
+/// # Arguments
+///
+/// * `description` - Its description.
+/// * `sections`    - What was made of each section of settings.
+/// * `world`       - Its world.
+/// * `groups`      - Its groups.
+/// * `payloads`    - Each type's payloads.
+/// * `editor`      - The editor's section.
+///
+/// # Returns
+///
+/// The file, its groups and payloads in name order.
+pub(crate) fn file_made(
+    description: Option<String>,
+    sections: impl IntoIterator<Item = MadeSettings>,
+    world: Option<WorldSection>,
+    mut groups: Vec<SimGroup>,
+    payloads: Vec<Vec<SimPayload>>,
+    editor: Option<SimTcsCfge>,
+) -> SimConfigFile {
+    let (mut tcspecial, mut tcs_sim, mut gateway) = (None, None, None);
+    for section in sections {
+        match section {
+            MadeSettings::Tcspecial(s) => tcspecial = Some(s),
+            MadeSettings::TcsSim(s) => tcs_sim = Some(s),
+            MadeSettings::Gateway(s) => gateway = Some(s),
+        }
+    }
+    groups.sort_by(|a, b| a.name.cmp(&b.name));
+    let mut payloads: Vec<SimPayload> =
+        payloads.into_iter().flatten().collect();
+    payloads.sort_by(|a, b| a.name.cmp(&b.name));
+    SimConfigFile {
+        description,
+        tcspecial,
+        tcs_sim,
+        gateway,
+        simulated_payload_groups: groups,
+        world,
+        simulated_payloads: payloads,
+        tcs_cfge: editor,
+    }
+}
+
+impl Handler for Tree {
+    type Settings = MadeSettings;
+    type Group = SimGroup;
+    type Payload = SimPayload;
+    type PayloadType = Vec<SimPayload>;
+    type Component = Component;
+    type ComponentType = Vec<Component>;
+    type Connection = Connection;
+    type World = WorldSection;
+    type Placed = Placed;
+    type Page = (String, Vec<String>);
+    type Editor = SimTcsCfge;
+    type File = SimConfigFile;
+
+    /// Reads the section with its own reader.
+    fn settings(&mut self, parts: SettingsParts) -> Made<MadeSettings> {
+        settings_made(parts.section, parts.settings)
+    }
+
+    /// Reads the group with a group's reader.
+    fn group(&mut self, parts: GroupParts) -> Made<SimGroup> {
+        group_made(parts.name, parts.settings)
+    }
+
+    /// Reads the payload with a payload's reader.
+    fn payload(&mut self, parts: PayloadParts) -> Made<SimPayload> {
+        payload_made(parts.payload_type, parts.name, parts.settings)
+    }
+
+    /// Gives the type's payloads.
+    fn payload_type(
+        &mut self,
+        parts: PayloadTypeParts<Self>,
+    ) -> Made<Vec<SimPayload>> {
+        Ok(parts.payloads)
+    }
+
+    /// Reads the component with its type's reader.
+    fn component(&mut self, parts: ComponentParts) -> Made<Component> {
+        let mut settings = parts.settings;
+        settings.push(("component".to_string(), Scalar::of(parts.name)));
+        physical::component_of(&parts.component_type, settings)
+    }
+
+    /// Gives the type's components.
+    fn component_type(
+        &mut self,
+        parts: ComponentTypeParts<Self>,
+    ) -> Made<Vec<Component>> {
+        Ok(parts.components)
+    }
+
+    /// Makes the connection.
+    fn connection(&mut self, parts: ConnectionParts) -> Made<Connection> {
+        Ok(Connection {
+            from: parts.from,
+            to: parts.to,
+        })
+    }
+
+    /// Makes the world, its components in name order, which is the order
+    /// it is made and run in.
+    fn world(&mut self, parts: WorldParts<Self>) -> Made<WorldSection> {
+        let mut components: Vec<Component> =
+            parts.components.into_iter().flatten().collect();
+        components.sort_by(|a, b| a.name().cmp(b.name()));
+        Ok(WorldSection {
+            ambient_temp: parts.ambient_temp.filter(|t| !t.is_empty()),
+            physical: PhysicalSection {
+                components,
+                connections: parts.connections,
+            },
+        })
+    }
+
+    /// Makes the component's place.
+    fn placed(&mut self, parts: PlacedParts) -> Made<Placed> {
+        Ok(crate::graph::handler::placed(parts.node, parts.x, parts.y))
+    }
+
+    /// Makes the page.
+    fn page(&mut self, parts: PageParts) -> Made<(String, Vec<String>)> {
+        Ok((parts.subdiagram, parts.components))
+    }
+
+    /// Makes the editor's section.
+    fn editor(&mut self, parts: EditorParts<Self>) -> Made<SimTcsCfge> {
+        Ok(SimTcsCfge {
+            nodes: parts.nodes,
+            pages: parts.pages.into_iter().collect(),
+        })
+    }
+
+    /// Makes the file.
+    fn file(&mut self, parts: FileParts<Self>) -> Made<SimConfigFile> {
+        Ok(file_made(
+            parts.description,
+            [parts.tcspecial, parts.tcs_sim, parts.gateway]
+                .into_iter()
+                .flatten(),
+            parts.world,
+            parts.groups,
+            parts.payloads,
+            parts.editor,
+        ))
+    }
+}
+
+impl<H: Handler + ?Sized> PayloadTypeParts<H> {
+    /// Gives the same parts as another handler's, one that makes a simulated
+    /// payload type's payloads as this one does: so a handler can hand its
+    /// parts on to another, as [`Observing`] hands them to [`Tree`].
+    ///
+    /// # Returns
+    ///
+    /// The parts, unchanged.
+    pub fn retyped<G: Handler<Payload = H::Payload> + ?Sized>(
+        self,
+    ) -> PayloadTypeParts<G> {
+        PayloadTypeParts {
+            key: self.key,
+            payload_type: self.payload_type,
+            payloads: self.payloads,
+        }
+    }
+}
+
+impl<H: Handler + ?Sized> ComponentTypeParts<H> {
+    /// Gives the same parts as another handler's, one that makes a physical
+    /// component type's components as this one does: so a handler can hand its
+    /// parts on to another, as [`Observing`] hands them to [`Tree`].
+    ///
+    /// # Returns
+    ///
+    /// The parts, unchanged.
+    pub fn retyped<G: Handler<Component = H::Component> + ?Sized>(
+        self,
+    ) -> ComponentTypeParts<G> {
+        ComponentTypeParts {
+            key: self.key,
+            component_type: self.component_type,
+            components: self.components,
+        }
+    }
+}
+
+impl<H: Handler + ?Sized> WorldParts<H> {
+    /// Gives the same parts as another handler's, one that makes the world as
+    /// this one does: so a handler can hand its parts on to another, as
+    /// [`Observing`] hands them to [`Tree`].
+    ///
+    /// # Returns
+    ///
+    /// The parts, unchanged.
+    pub fn retyped<
+        G: Handler<
+                ComponentType = H::ComponentType,
+                Connection = H::Connection,
+            > + ?Sized,
+    >(
+        self,
+    ) -> WorldParts<G> {
+        WorldParts {
+            ambient_temp: self.ambient_temp,
+            components: self.components,
+            connections: self.connections,
+        }
+    }
+}
+
+impl<H: Handler + ?Sized> EditorParts<H> {
+    /// Gives the same parts as another handler's, one that makes the editor's
+    /// section as this one does: so a handler can hand its parts on to another,
+    /// as [`Observing`] hands them to [`Tree`].
+    ///
+    /// # Returns
+    ///
+    /// The parts, unchanged.
+    pub fn retyped<G: Handler<Placed = H::Placed, Page = H::Page> + ?Sized>(
+        self,
+    ) -> EditorParts<G> {
+        EditorParts {
+            nodes: self.nodes,
+            pages: self.pages,
+        }
+    }
+}
+
+impl<H: Handler + ?Sized> FileParts<H> {
+    /// Gives the same parts as another handler's, one that makes the whole file
+    /// as this one does: so a handler can hand its parts on to another, as
+    /// [`Observing`] hands them to [`Tree`].
+    ///
+    /// # Returns
+    ///
+    /// The parts, unchanged.
+    pub fn retyped<
+        G: Handler<
+                Settings = H::Settings,
+                World = H::World,
+                Group = H::Group,
+                PayloadType = H::PayloadType,
+                Editor = H::Editor,
+            > + ?Sized,
+    >(
+        self,
+    ) -> FileParts<G> {
+        FileParts {
+            description: self.description,
+            tcspecial: self.tcspecial,
+            tcs_sim: self.tcs_sim,
+            gateway: self.gateway,
+            world: self.world,
+            groups: self.groups,
+            payloads: self.payloads,
+            editor: self.editor,
+        }
+    }
+}
+
+/// Callbacks that see each thing as [`Tree`] makes it, inner things before the
+/// things that hold them. Each does nothing unless overridden, so an observer
+/// implements only those it needs; [`Observing`] reads with one.
+pub trait Observer {
+    /// Sees a section of settings, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn settings(&mut self, v: &MadeSettings) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees a group of settings, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn group(&mut self, v: &SimGroup) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees a simulated payload, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn payload(&mut self, v: &SimPayload) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees a simulated payload type's payloads, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn payload_type(&mut self, v: &Vec<SimPayload>) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees a physical component, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn component(&mut self, v: &Component) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees a physical component type's components, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn component_type(&mut self, v: &Vec<Component>) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees a connection, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn connection(&mut self, v: &Connection) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees the world, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn world(&mut self, v: &WorldSection) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees a component's place in the editor, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn placed(&mut self, v: &Placed) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees a page of the editor, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn page(&mut self, v: &(String, Vec<String>)) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees the editor's section, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn editor(&mut self, v: &SimTcsCfge) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+
+    /// Sees the whole file, just made.
+    ///
+    /// # Arguments
+    ///
+    /// * `v` - What was made.
+    ///
+    /// # Returns
+    ///
+    /// Nothing, where it sees nothing wrong.
+    ///
+    /// # Errors
+    ///
+    /// A refusal the observer gives; reading the file stops with it.
+    fn file(&mut self, v: &SimConfigFile) -> Made<()> {
+        let _ = v;
+        Ok(())
+    }
+}
+
+/// The handler that makes the tree, as [`Tree`] does, and shows each thing to
+/// an [`Observer`] as it is made.
+#[derive(Debug, Clone, Default)]
+pub struct Observing<O: Observer>(
+    /// The observer.
+    pub O,
+);
+
+impl<O: Observer> Handler for Observing<O> {
+    type Settings = MadeSettings;
+    type Group = SimGroup;
+    type Payload = SimPayload;
+    type PayloadType = Vec<SimPayload>;
+    type Component = Component;
+    type ComponentType = Vec<Component>;
+    type Connection = Connection;
+    type World = WorldSection;
+    type Placed = Placed;
+    type Page = (String, Vec<String>);
+    type Editor = SimTcsCfge;
+    type File = SimConfigFile;
+
+    /// Makes a section of settings as [`Tree`] does, and shows it to the
+    /// observer.
+    fn settings(&mut self, parts: SettingsParts) -> Made<MadeSettings> {
+        let v = Tree.settings(parts)?;
+        self.0.settings(&v)?;
+        Ok(v)
+    }
+
+    /// Makes a group of settings as [`Tree`] does, and shows it to the
+    /// observer.
+    fn group(&mut self, parts: GroupParts) -> Made<SimGroup> {
+        let v = Tree.group(parts)?;
+        self.0.group(&v)?;
+        Ok(v)
+    }
+
+    /// Makes a simulated payload as [`Tree`] does, and shows it to the
+    /// observer.
+    fn payload(&mut self, parts: PayloadParts) -> Made<SimPayload> {
+        let v = Tree.payload(parts)?;
+        self.0.payload(&v)?;
+        Ok(v)
+    }
+
+    /// Makes a simulated payload type's payloads as [`Tree`] does, and shows it
+    /// to the observer.
+    fn payload_type(
+        &mut self,
+        parts: PayloadTypeParts<Self>,
+    ) -> Made<Vec<SimPayload>> {
+        let v = Tree.payload_type(parts.retyped())?;
+        self.0.payload_type(&v)?;
+        Ok(v)
+    }
+
+    /// Makes a physical component as [`Tree`] does, and shows it to the
+    /// observer.
+    fn component(&mut self, parts: ComponentParts) -> Made<Component> {
+        let v = Tree.component(parts)?;
+        self.0.component(&v)?;
+        Ok(v)
+    }
+
+    /// Makes a physical component type's components as [`Tree`] does, and shows
+    /// it to the observer.
+    fn component_type(
+        &mut self,
+        parts: ComponentTypeParts<Self>,
+    ) -> Made<Vec<Component>> {
+        let v = Tree.component_type(parts.retyped())?;
+        self.0.component_type(&v)?;
+        Ok(v)
+    }
+
+    /// Makes a connection as [`Tree`] does, and shows it to the observer.
+    fn connection(&mut self, parts: ConnectionParts) -> Made<Connection> {
+        let v = Tree.connection(parts)?;
+        self.0.connection(&v)?;
+        Ok(v)
+    }
+
+    /// Makes the world as [`Tree`] does, and shows it to the observer.
+    fn world(&mut self, parts: WorldParts<Self>) -> Made<WorldSection> {
+        let v = Tree.world(parts.retyped())?;
+        self.0.world(&v)?;
+        Ok(v)
+    }
+
+    /// Makes a component's place in the editor as [`Tree`] does, and shows it
+    /// to the observer.
+    fn placed(&mut self, parts: PlacedParts) -> Made<Placed> {
+        let v = Tree.placed(parts)?;
+        self.0.placed(&v)?;
+        Ok(v)
+    }
+
+    /// Makes a page of the editor as [`Tree`] does, and shows it to the
+    /// observer.
+    fn page(&mut self, parts: PageParts) -> Made<(String, Vec<String>)> {
+        let v = Tree.page(parts)?;
+        self.0.page(&v)?;
+        Ok(v)
+    }
+
+    /// Makes the editor's section as [`Tree`] does, and shows it to the
+    /// observer.
+    fn editor(&mut self, parts: EditorParts<Self>) -> Made<SimTcsCfge> {
+        let v = Tree.editor(parts.retyped())?;
+        self.0.editor(&v)?;
+        Ok(v)
+    }
+
+    /// Makes the whole file as [`Tree`] does, and shows it to the observer.
+    fn file(&mut self, parts: FileParts<Self>) -> Made<SimConfigFile> {
+        let v = Tree.file(parts.retyped())?;
+        self.0.file(&v)?;
+        Ok(v)
+    }
+}
+
+// ---- The reader -------------------------------------------------------------
+
+/// The top-level mapping.
+struct FileSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for FileSeed<'_, H> {
+    type Value = H::File;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<H::File, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+/// A file with no sections.
+///
+/// # Returns
+///
+/// Its parts.
+fn no_sections<H: Handler>() -> FileParts<H> {
+    FileParts {
+        description: None,
+        tcspecial: None,
+        tcs_sim: None,
+        gateway: None,
+        world: None,
+        groups: Vec::new(),
+        payloads: Vec::new(),
+        editor: None,
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for FileSeed<'_, H> {
+    type Value = H::File;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a simulator file: a mapping of its sections")
+    }
+
+    /// A file with nothing in it, which says nothing.
+    fn visit_none<E: de::Error>(self) -> Result<H::File, E> {
+        self.visit_unit()
+    }
+
+    /// The same, where the parser offers it as a unit.
+    fn visit_unit<E: de::Error>(self) -> Result<H::File, E> {
+        self.0.file(no_sections()).map_err(refuse)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<H::File, A::Error> {
+        let h = self.0;
+        let mut parts = no_sections::<H>();
+        let mut seen = BTreeSet::new();
+        while let Some(key) = checked_key(&mut map, |key| {
+            if !SECTIONS.contains(&key) {
+                return Err(unknown_section(key, false));
+            }
+            if !seen.insert(key.to_string()) {
+                return Err(section_twice(key));
+            }
+            Ok(())
+        })? {
+            if let Some(section) = Settings::of(&key) {
+                let made = map.next_value_seed(SettingsSeed {
+                    h: &mut *h,
+                    section,
+                })?;
+                match section {
+                    Settings::Tcspecial => parts.tcspecial = made,
+                    Settings::TcsSim => parts.tcs_sim = made,
+                    Settings::Gateway => parts.gateway = made,
+                }
+                continue;
+            }
+            match key.as_str() {
+                "description" => {
+                    parts.description = map
+                        .next_value_seed(Value {
+                            what: "the description",
+                        })?
+                        .map(|text| text.trim().to_string());
+                }
+                "world" => {
+                    parts.world = map.next_value_seed(WorldSeed(&mut *h))?;
+                }
+                "simulated_payload_groups" => {
+                    parts.groups = map.next_value_seed(GroupsSeed(&mut *h))?;
+                }
+                "simulated_payloads" => {
+                    parts.payloads =
+                        map.next_value_seed(PayloadsSeed(&mut *h))?;
+                }
+                _ => {
+                    parts.editor = map.next_value_seed(EditorSeed(&mut *h))?;
+                }
+            }
+        }
+        h.file(parts).map_err(refuse)
+    }
+}
+
+/// Reads a mapping of scalars, each key once.
+///
+/// # Arguments
+///
+/// * `map` - The mapping.
+/// * `who` - What it is, for the messages: "the tcs-sim section".
+///
+/// # Returns
+///
+/// Each key and its scalar, in the order written; a key with nothing after
+/// it is an empty scalar, which a setting's reader takes as unstated.
+///
+/// # Errors
+///
+/// A key said twice, and a value that is a mapping or a sequence.
+fn scalars<'de, A: MapAccess<'de>>(
+    map: &mut A,
+    who: &str,
+) -> Result<Vec<(String, Scalar)>, A::Error> {
+    let mut seen = BTreeSet::new();
+    let mut all = Vec::new();
+    while let Some(key) = map.next_key::<String>()? {
+        if !seen.insert(key.clone()) {
+            return Err(refuse(setting_twice(who, &key)));
+        }
+        let what = format!("the {key} of {who}");
+        let value = map.next_value_seed(Value { what: &what })?;
+        all.push((key, Scalar::of(value.unwrap_or_default())));
+    }
+    Ok(all)
+}
+
+/// A section of settings.
+struct SettingsSeed<'h, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// Which section.
+    section: Settings,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for SettingsSeed<'_, H> {
+    type Value = Option<H::Settings>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for SettingsSeed<'_, H> {
+    type Value = Option<H::Settings>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "the {} section: a mapping of settings",
+            self.section.name()
+        )
+    }
+
+    /// The section's key with nothing after it, which is no section.
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let who = format!("the {} section", self.section.name());
+        let settings = scalars(&mut map, &who)?;
+        self.h
+            .settings(SettingsParts {
+                section: self.section,
+                settings,
+            })
+            .map(Some)
+            .map_err(refuse)
+    }
+}
+
+/// Reads an entry of the payloads or the groups: its name and its settings.
+///
+/// # Arguments
+///
+/// * `map`   - The entry's mapping.
+/// * `entry` - Which kind of entry.
+/// * `kind`  - A payload's type; `None` for a group.
+///
+/// # Returns
+///
+/// Its name and its settings.
+///
+/// # Errors
+///
+/// No name, a word that may not be a setting, a key said twice, and a
+/// value that is not a scalar.
+fn entry_of<'de, A: MapAccess<'de>>(
+    map: &mut A,
+    entry: Entry,
+    kind: Option<&str>,
+) -> Result<(String, Said), A::Error> {
+    let mut name: Option<String> = None;
+    let mut seen = BTreeSet::new();
+    let mut settings = Vec::new();
+    while let Some(key) = map.next_key::<String>()? {
+        if key == entry.word() {
+            once(&mut seen, &key, &format!("a {}", entry.what()))?;
+            let what = format!("the {key} of a {}", entry.what());
+            name = map.next_value_seed(Value { what: &what })?;
+            continue;
+        }
+        if let Some(why) = not_a_setting(entry, &key, false) {
+            return Err(refuse(why));
+        }
+        let who = name
+            .clone()
+            .unwrap_or_else(|| format!("a {}", entry.what()));
+        once(&mut seen, &key, &who)?;
+        let what = format!("the {key} of {who}");
+        let value = map.next_value_seed(Value { what: &what })?;
+        settings.push((key, Scalar::of(value.unwrap_or_default())));
+    }
+    let name = name
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty())
+        .ok_or_else(|| refuse::<A::Error>(unnamed(entry, kind, false)))?;
+    Ok((name, settings))
+}
+
+/// `simulated_payload_groups`: a sequence of groups.
+struct GroupsSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for GroupsSeed<'_, H> {
+    type Value = Vec<H::Group>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for GroupsSeed<'_, H> {
+    type Value = Vec<H::Group>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "the groups of settings, each named by group")
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
+        if v.trim().is_empty() {
+            return Ok(Vec::new());
+        }
+        Err(refuse(format!(
+            "simulated_payload_groups holds groups, not \"{v}\""
+        )))
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut groups = Vec::new();
+        while let Some(group) =
+            seq.next_element_seed(GroupSeed(&mut *self.0))?
+        {
+            groups.push(group);
+        }
+        Ok(groups)
+    }
+}
+
+/// One group.
+struct GroupSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for GroupSeed<'_, H> {
+    type Value = H::Group;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for GroupSeed<'_, H> {
+    type Value = H::Group;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "a group, written {}", Entry::Group.spelled(false))
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let (name, settings) = entry_of(&mut map, Entry::Group, None)?;
+        self.0.group(GroupParts { name, settings }).map_err(refuse)
+    }
+}
+
+/// `simulated_payloads`: a sequence of type entries.
+struct PayloadsSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PayloadsSeed<'_, H> {
+    type Value = Vec<H::PayloadType>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PayloadsSeed<'_, H> {
+    type Value = Vec<H::PayloadType>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "the simulated payloads, grouped by type")
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
+        if v.trim().is_empty() {
+            return Ok(Vec::new());
+        }
+        Err(refuse(format!(
+            "simulated_payloads holds types and their payloads, not \"{v}\""
+        )))
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut types: Vec<String> = Vec::new();
+        let mut all = Vec::new();
+        while let Some(made) = seq.next_element_seed(PayloadTypeSeed {
+            h: &mut *self.0,
+            types: &mut types,
+        })? {
+            all.push(made);
+        }
+        Ok(all)
+    }
+}
+
+/// An entry of `simulated_payloads`: `type network:` and its payloads.
+struct PayloadTypeSeed<'h, 't, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// The types read so far, to refuse one written twice.
+    types: &'t mut Vec<String>,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PayloadTypeSeed<'_, '_, H> {
+    type Value = H::PayloadType;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PayloadTypeSeed<'_, '_, H> {
+    type Value = H::PayloadType;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "an entry of simulated_payloads naming a type, as `type \
+             network:`, with its payloads under it"
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let Some(key) = map.next_key::<String>()? else {
+            return Err(refuse(
+                "an entry of simulated_payloads is empty: it names a type, as \
+                 `- type network:`, with its payloads under it",
+            ));
+        };
+        let Some(named) = key.strip_prefix("type ") else {
+            return Err(refuse(format!(
+                "\"{key}\" is not a type: each entry of simulated_payloads is \
+                 the word type, a space and the kind of the payloads under \
+                 it, as `- type network:`"
+            )));
+        };
+        kind_of(named).map_err(refuse)?;
+        let named = named.to_string();
+        if self.types.contains(&named) {
+            return Err(refuse(payload_type_twice(&named, false)));
+        }
+        self.types.push(named.clone());
+        let payloads = map.next_value_seed(PayloadList {
+            h: &mut *self.h,
+            kind: &named,
+        })?;
+        if let Some(more) = map.next_key::<String>()? {
+            return Err(refuse(format!(
+                "the entry for type {named} says {more} as well: an entry of \
+                 simulated_payloads names one type, and its payloads are the \
+                 list under it"
+            )));
+        }
+        if payloads.is_empty() {
+            return Err(refuse(no_payloads(&named, false)));
+        }
+        self.h
+            .payload_type(PayloadTypeParts {
+                key,
+                payload_type: named,
+                payloads,
+            })
+            .map_err(refuse)
+    }
+}
+
+/// The payloads of one type.
+struct PayloadList<'h, 'k, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// Their type.
+    kind: &'k str,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PayloadList<'_, '_, H> {
+    type Value = Vec<H::Payload>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PayloadList<'_, '_, H> {
+    type Value = Vec<H::Payload>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "the list of {} payloads, each `- payload: <name>`",
+            self.kind
+        )
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut payloads = Vec::new();
+        while let Some(payload) = seq.next_element_seed(PayloadSeed {
+            h: &mut *self.h,
+            kind: self.kind,
+        })? {
+            payloads.push(payload);
+        }
+        Ok(payloads)
+    }
+}
+
+/// One simulated payload.
+struct PayloadSeed<'h, 'k, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// Its type.
+    kind: &'k str,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PayloadSeed<'_, '_, H> {
+    type Value = H::Payload;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PayloadSeed<'_, '_, H> {
+    type Value = H::Payload;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "a {} payload, written {}",
+            self.kind,
+            Entry::Payload.spelled(false)
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let (name, settings) =
+            entry_of(&mut map, Entry::Payload, Some(self.kind))?;
+        self.h
+            .payload(PayloadParts {
+                payload_type: self.kind.to_string(),
+                name,
+                settings,
+            })
+            .map_err(refuse)
+    }
+}
+
+/// The `world` section.
+struct WorldSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for WorldSeed<'_, H> {
+    type Value = Option<H::World>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for WorldSeed<'_, H> {
+    type Value = Option<H::World>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("the world: its ambient_temp and its physical")
+    }
+
+    /// The section's key with nothing after it, which is no world.
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut ambient_temp = None;
+        let mut physical = None;
+        let mut seen = BTreeSet::new();
+        while let Some(key) = map.next_key::<String>()? {
+            once(&mut seen, &key, "the world")?;
+            match key.as_str() {
+                "ambient_temp" => {
+                    ambient_temp = map
+                        .next_value_seed(Value {
+                            what: "the world's ambient_temp",
+                        })?
+                        .map(|t| t.trim().to_string());
+                }
+                "physical" => {
+                    physical =
+                        Some(map.next_value_seed(PhysicalSeed(&mut *self.0))?);
+                }
+                _ => {
+                    return Err(refuse(format!(
+                        "the world holds ambient_temp and physical, and not \
+                         {key}"
+                    )))
+                }
+            }
+        }
+        let (components, connections) = physical.unwrap_or_default();
+        self.0
+            .world(WorldParts {
+                ambient_temp,
+                components,
+                connections,
+            })
+            .map(Some)
+            .map_err(refuse)
+    }
+}
+
+/// The world's `physical`: its components and its connections.
+struct PhysicalSeed<'h, H>(&'h mut H);
+
+/// What [`PhysicalSeed`] reads: what was made of each type of components,
+/// and of each connection.
+type Physical<H> = (
+    Vec<<H as Handler>::ComponentType>,
+    Vec<<H as Handler>::Connection>,
+);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PhysicalSeed<'_, H> {
+    type Value = Physical<H>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PhysicalSeed<'_, H> {
+    type Value = Physical<H>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("the physical model: its components and connections")
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok((Vec::new(), Vec::new()))
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut components = Vec::new();
+        let mut connections = Vec::new();
+        let mut seen = BTreeSet::new();
+        while let Some(key) = map.next_key::<String>()? {
+            once(&mut seen, &key, "the physical model")?;
+            match key.as_str() {
+                "components" => {
+                    components =
+                        map.next_value_seed(ComponentsSeed(&mut *self.0))?;
+                }
+                "connections" => {
+                    connections =
+                        map.next_value_seed(ConnectionsSeed(&mut *self.0))?;
+                }
+                _ => {
+                    return Err(refuse(format!(
+                        "the physical model holds components and \
+                         connections, and not {key}"
+                    )))
+                }
+            }
+        }
+        Ok((components, connections))
+    }
+}
+
+/// The physical model's `components`: a sequence of type entries.
+struct ComponentsSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for ComponentsSeed<'_, H> {
+    type Value = Vec<H::ComponentType>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for ComponentsSeed<'_, H> {
+    type Value = Vec<H::ComponentType>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "a list of types, each `- type heater:` with its components"
+        )
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut types: Vec<String> = Vec::new();
+        let mut all = Vec::new();
+        while let Some(made) = seq.next_element_seed(ComponentTypeSeed {
+            h: &mut *self.0,
+            types: &mut types,
+        })? {
+            all.push(made);
+        }
+        Ok(all)
+    }
+}
+
+/// An entry of the components: `type heater:` and its components.
+struct ComponentTypeSeed<'h, 't, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// The types read so far, to refuse one written twice.
+    types: &'t mut Vec<String>,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for ComponentTypeSeed<'_, '_, H> {
+    type Value = H::ComponentType;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for ComponentTypeSeed<'_, '_, H> {
+    type Value = H::ComponentType;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "an entry of physical components naming a type, as `type \
+             heater:`, with its components under it"
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let Some(key) = map.next_key::<String>()? else {
+            return Err(refuse(
+                "an entry of physical components is empty: it names a type, \
+                 as `- type heater:`, with its components under it",
+            ));
+        };
+        let named = physical::type_in_key(&key).map_err(refuse)?;
+        if self.types.contains(&named) {
+            return Err(refuse(format!(
+                "type {named} is written twice in physical components: put \
+                 its components under one"
+            )));
+        }
+        self.types.push(named.clone());
+        let components = map.next_value_seed(ComponentList {
+            h: &mut *self.h,
+            kind: &named,
+        })?;
+        if let Some(more) = map.next_key::<String>()? {
+            return Err(refuse(format!(
+                "the entry for type {named} says {more} as well: an entry of \
+                 physical components names one type, and its components are \
+                 the list under it"
+            )));
+        }
+        if components.is_empty() {
+            return Err(refuse(format!(
+                "type {named} in physical components has no components under \
+                 it: write its components, or leave the type out"
+            )));
+        }
+        self.h
+            .component_type(ComponentTypeParts {
+                key,
+                component_type: named,
+                components,
+            })
+            .map_err(refuse)
+    }
+}
+
+/// The components of one type.
+struct ComponentList<'h, 'k, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// Their type.
+    kind: &'k str,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for ComponentList<'_, '_, H> {
+    type Value = Vec<H::Component>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for ComponentList<'_, '_, H> {
+    type Value = Vec<H::Component>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "the list of {} components, each `- component: <name>`",
+            self.kind
+        )
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut components = Vec::new();
+        while let Some(component) = seq.next_element_seed(ComponentSeed {
+            h: &mut *self.h,
+            kind: self.kind,
+        })? {
+            components.push(component);
+        }
+        Ok(components)
+    }
+}
+
+/// One component.
+struct ComponentSeed<'h, 'k, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// Its type.
+    kind: &'k str,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for ComponentSeed<'_, '_, H> {
+    type Value = H::Component;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for ComponentSeed<'_, '_, H> {
+    type Value = H::Component;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "a {} component, written `- component: <name>`",
+            self.kind
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut name: Option<String> = None;
+        let mut seen = BTreeSet::new();
+        let mut settings = Vec::new();
+        while let Some(key) = map.next_key::<String>()? {
+            let who = name
+                .clone()
+                .unwrap_or_else(|| format!("a {} component", self.kind));
+            once(&mut seen, &key, &who)?;
+            let what = format!("the {key} of {who}");
+            let value = map.next_value_seed(Value { what: &what })?;
+            if key == "component" {
+                name = value;
+            } else {
+                settings.push((key, Scalar::of(value.unwrap_or_default())));
+            }
+        }
+        let name = name
+            .map(|n| n.trim().to_string())
+            .filter(|n| !n.is_empty())
+            .ok_or_else(|| {
+                refuse::<A::Error>(format!(
+                    "a {} component has no name: write it as `- component: \
+                     <name>`",
+                    self.kind
+                ))
+            })?;
+        self.h
+            .component(ComponentParts {
+                component_type: self.kind.to_string(),
+                name,
+                settings,
+            })
+            .map_err(refuse)
+    }
+}
+
+/// The physical model's `connections`: a sequence of `from` and `to`.
+struct ConnectionsSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for ConnectionsSeed<'_, H> {
+    type Value = Vec<H::Connection>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for ConnectionsSeed<'_, H> {
+    type Value = Vec<H::Connection>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a list of connections, each `- { from: ..., to: ... }`")
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut all = Vec::new();
+        while let Some(made) =
+            seq.next_element_seed(ConnectionSeed(&mut *self.0))?
+        {
+            all.push(made);
+        }
+        Ok(all)
+    }
+}
+
+/// One connection.
+struct ConnectionSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for ConnectionSeed<'_, H> {
+    type Value = H::Connection;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for ConnectionSeed<'_, H> {
+    type Value = H::Connection;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a connection, written `- { from: ..., to: ... }`")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let said = scalars(&mut map, "a connection")?;
+        let mut from = None;
+        let mut to = None;
+        for (key, value) in said {
+            match key.as_str() {
+                "from" => from = Some(value.as_str().to_string()),
+                "to" => to = Some(value.as_str().to_string()),
+                _ => {
+                    return Err(refuse(format!(
+                        "a connection is written `- {{ from: ..., to: ... }}`, \
+                         and this one says {key}"
+                    )))
+                }
+            }
+        }
+        let (Some(from), Some(to)) = (from, to) else {
+            return Err(refuse(
+                "a connection is an output and an input: write it as `- { \
+                 from: ..., to: ... }`",
+            ));
+        };
+        self.0
+            .connection(ConnectionParts { from, to })
+            .map_err(refuse)
+    }
+}
+
+/// The `tcs-cfge` section.
+struct EditorSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for EditorSeed<'_, H> {
+    type Value = Option<H::Editor>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for EditorSeed<'_, H> {
+    type Value = Option<H::Editor>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("the tcs-cfge section: nodes and pages")
+    }
+
+    /// The section's key with nothing after it, which is no section.
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut nodes = Vec::new();
+        let mut pages = Vec::new();
+        let mut seen = BTreeSet::new();
+        while let Some(key) = map.next_key::<String>()? {
+            once(&mut seen, &key, "the tcs-cfge section")?;
+            match key.as_str() {
+                "nodes" => {
+                    let entries = map.next_value_seed(Entries {
+                        what: "nodes",
+                        names: &["x", "y"],
+                    })?;
+                    for (node, mut said) in entries {
+                        let mut at = |axis: &str| {
+                            coordinate(
+                                &node,
+                                axis,
+                                &said.remove(axis).unwrap_or_default(),
+                            )
+                            .map_err(refuse::<A::Error>)
+                        };
+                        let x = at("x")?;
+                        let y = at("y")?;
+                        nodes.push(
+                            self.0
+                                .placed(PlacedParts { node, x, y })
+                                .map_err(refuse)?,
+                        );
+                    }
+                }
+                "pages" => {
+                    pages = map.next_value_seed(PagesSeed(&mut *self.0))?;
+                }
+                _ => {
+                    return Err(refuse(format!(
+                        "the tcs-cfge section of a simulator file holds nodes \
+                         and pages, and not {key}"
+                    )))
+                }
+            }
+        }
+        self.0
+            .editor(EditorParts { nodes, pages })
+            .map(Some)
+            .map_err(refuse)
+    }
+}
+
+/// The editor's `pages`: a mapping of each subdiagram to the components
+/// drawn on its page.
+struct PagesSeed<'h, H>(&'h mut H);
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PagesSeed<'_, H> {
+    type Value = Vec<H::Page>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PagesSeed<'_, H> {
+    type Value = Vec<H::Page>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("the pages: each subdiagram and its components")
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut map: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut all = Vec::new();
+        let mut seen = BTreeSet::new();
+        while let Some(subdiagram) = map.next_key::<String>()? {
+            once(&mut seen, &subdiagram, "the editor's pages")?;
+            let what = format!("the page of {subdiagram}");
+            let components = map
+                .next_value_seed(Values { what: &what })?
+                .into_iter()
+                .map(|name| name.trim().to_string())
+                .collect();
+            all.push(
+                self.0
+                    .page(PageParts {
+                        subdiagram,
+                        components,
+                    })
+                    .map_err(refuse)?,
+            );
+        }
+        Ok(all)
+    }
+}

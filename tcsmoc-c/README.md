@@ -32,6 +32,22 @@ peer (see "A vehicle on a cFS software bus" in
   into the caller's buffer as `snprintf` does; `tcs_digest_of_file` writes its
   digest. Neither opens the configuration as a station, so one with warnings
   still has them. The Python stations read both through these.
+- **Reading a configuration through callbacks.** `tcs_yaml_parse` and
+  `tcs_xml_parse` read a configuration's text with tcsprotocol's own
+  reader and call a handler of the station's own for each thing it holds,
+  inner things first: an include, the exports, an entry of `tcspecial`, a
+  payload group, a node, a type's nodes, a command binding, the editor's
+  places and concerns, and the file. Each language has its own callbacks,
+  shaped to it -- YAML's say keys and scalars, XML's elements, attributes
+  and text, and where each element starts -- and each callback makes a
+  handle the next is handed. A callback refuses the file with
+  `tcs_handler_refuse`, and the reading stops there, reported at that
+  place; a handle never handed on is given to the handler's `drop`.
+  `examples/configuration-nodes.c` reads a configuration's nodes this way,
+  and refuses one, built as C and as C++ by the tests. A simulator file is
+  read the same way, with its own callbacks, by `tcs_sim_yaml_parse` and
+  `tcs_sim_xml_parse`: `examples/simulator-payloads.c` reads its simulated
+  payloads and physical components.
 - **Beacons.** `tcs_beacons_listen` listens where the configuration says
   beacons arrive, and each `tcs_beacons_pass` says how long since the last
   one: the stage (Unheard, Heard, Aging or Waiting), whether an indicator

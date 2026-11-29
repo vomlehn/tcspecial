@@ -554,8 +554,8 @@ mod tests {
     ///
     /// If the file does not parse or does not fit the payload.
     fn settled(text: &str, dh: &DHConfig) -> ResolvedSim {
-        let file: SimConfigFile =
-            ConfigFormat::Yaml.parse(text).expect("parses");
+        let file =
+            SimConfigFile::parse(text, ConfigFormat::Yaml).expect("parses");
         file.resolve(std::slice::from_ref(dh))
             .expect("fits the payload")
             .remove(0)

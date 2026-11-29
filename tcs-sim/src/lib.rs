@@ -2301,12 +2301,14 @@ mod tests {
             tcsprotocol::graph::Graph::load(&path).expect("it reads")
         };
         let sim = |simulate: bool| -> SimConfigFile {
-            tcsprotocol::format::ConfigFormat::Yaml
-                .parse(&format!(
+            SimConfigFile::parse(
+                &format!(
                     "simulated_payloads:\n  - type rpmsg:\n      \
                      - payload: channel\n        simulate: {simulate}\n"
-                ))
-                .unwrap()
+                ),
+                tcsprotocol::format::ConfigFormat::Yaml,
+            )
+            .unwrap()
         };
 
         assert!(simulation_refused(

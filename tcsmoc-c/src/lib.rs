@@ -76,6 +76,10 @@ pub const TEXT_BYTES: usize = 256;
 /// `TCS_MAX_REMARKS`.
 pub const MAX_REMARKS: usize = 8;
 
+/// Reading a configuration through callbacks: the header's `tcs_yaml_parse`
+/// and `tcs_xml_parse`.
+pub mod reading;
+
 // ---- Fixed buffers ----------------------------------------------------------
 
 /// Text held for C in `N` bytes, NUL-terminated, allocating nothing.

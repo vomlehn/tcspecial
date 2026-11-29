@@ -196,6 +196,21 @@ fn xml_position(
         quick_xml::DeError::InvalidXml(_) => reader.error_position(),
         _ => reader.buffer_position(),
     };
+    line_and_column(text, offset)
+}
+
+/// Finds the line and column, counted from one, of a byte offset in a text.
+///
+/// # Arguments
+///
+/// * `text`   - The text.
+/// * `offset` - The offset, which is taken as the end of the text where it
+///              is past it.
+///
+/// # Returns
+///
+/// The line and the column, counted in characters.
+pub(crate) fn line_and_column(text: &str, offset: u64) -> (usize, usize) {
     let bytes = text.as_bytes();
     let before = &bytes[..usize::try_from(offset)
         .map_or(bytes.len(), |at| at.min(bytes.len()))];

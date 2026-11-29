@@ -50,6 +50,7 @@ pub mod conflict;
 pub mod exports;
 pub mod fprime;
 pub mod grouped;
+pub mod handler;
 pub mod interface;
 pub mod largest;
 pub mod link_table;
@@ -71,8 +72,6 @@ pub mod units;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use tcsos::time::Duration;
-
-use serde::Deserialize;
 
 use crate::endpoint_config::Scalar;
 use crate::error::{TcsError, TcsResult};
@@ -111,8 +110,7 @@ pub const VERSION: &str = "3.0";
 /// Any file may include others, the top file or an included one: a
 /// subdiagram may hold subdiagrams of its own. [`Include::within`] says which
 /// file wrote the include.
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
-#[serde(try_from = "IncludeWritten")]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Include {
     /// The subdiagram's name.
     pub name: String,
@@ -125,85 +123,18 @@ pub struct Include {
     pub within: Option<String>,
 }
 
-/// An include as a file may write it: as it is written now, or as a bare
-/// path, which is read only to be refused by name.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum IncludeWritten {
-    Named(IncludeNamed),
-    Bare(String),
-}
-
-/// An include as it is written now: see [`Include`].
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct IncludeNamed {
-    #[serde(default, rename = "subdiagram", alias = "@name")]
-    name: Option<String>,
-    #[serde(default, alias = "@path")]
-    path: Option<String>,
-}
-
-impl TryFrom<IncludeWritten> for Include {
-    type Error = String;
-
-    /// Takes an include as written, refusing one written as a bare path.
-    ///
-    /// # Arguments
-    ///
-    /// * `written` - The include as the file wrote it.
-    ///
-    /// # Returns
-    ///
-    /// The include.
-    ///
-    /// # Errors
-    ///
-    /// What to write instead, for a bare path.
-    fn try_from(written: IncludeWritten) -> Result<Include, String> {
-        match written {
-            IncludeWritten::Named(IncludeNamed {
-                name: Some(name),
-                path: Some(path),
-            }) => Ok(Include {
-                name,
-                path,
-                within: None,
-            }),
-            IncludeWritten::Named(IncludeNamed { name, path }) => {
-                let what = match (name, path) {
-                    (Some(name), None) => {
-                        format!("the subdiagram \"{name}\" has no path")
-                    }
-                    (None, Some(path)) => {
-                        format!("the include of \"{path}\" has no name")
-                    }
-                    _ => "an include has neither name nor path".to_string(),
-                };
-                Err(format!(
-                    "{what}: an include names its subdiagram and gives its \
-                     path"
-                ))
-            }
-            IncludeWritten::Bare(path) => Err(format!(
-                "the include \"{path}\" is a bare path: an include names its \
-                 subdiagram and gives its path, `- subdiagram: <name>` with \
-                 `path: {path}` under it, or in XML \
-                 <include name=\"<name>\" path=\"{path}\"/>"
-            )),
-        }
-    }
-}
-
 /// One file of a configuration, as it is written.
 ///
 /// Every list defaults to empty, so a file that says only what it has is
 /// legal: a subdiagram holding nodes and links need not mention groups, and a
 /// top file that is nothing but an include list need not mention nodes.
-#[derive(Debug, Clone, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
+///
+/// What [`handler::parse`] makes of a file: either language's tree reader
+/// makes one of these, and the two spellings of a configuration make the
+/// same one.
+#[derive(Debug, Clone, PartialEq)]
 pub struct GraphFile {
-    #[serde(default)]
+    /// What the file says it is, for a person reading it.
     pub description: Option<String>,
     /// Which schema describes this file, where the XML spelling says.
     ///
@@ -213,22 +144,15 @@ pub struct GraphFile {
     /// configuration: nothing aboard reads them, and the file means the same
     /// without them.
     ///
-    /// Named here because `deny_unknown_fields` is worth keeping: a misspelled
-    /// section is a section the software silently does nothing about, so every
-    /// word a configuration may contain is a word named in this struct. These
-    /// two are words it may contain.
-    /// The namespace declaration, which keeps its prefix.
-    #[serde(default, rename = "@xmlns:xsi")]
+    /// Kept because the XML reader refuses any attribute of
+    /// `<configuration>` but these: a misspelled word is a word the software
+    /// silently does nothing about, so every word a configuration may contain
+    /// is one a reader names. These two are words it may contain.
+    ///
+    /// The namespace declaration, `xmlns:xsi`.
     pub xml_schema_namespace: Option<String>,
-    /// And the schema itself, which does not: the reader resolves a declared
-    /// prefix away, so the attribute arrives under its bare name whatever
-    /// prefix the file bound the namespace to. The prefixed spelling is
-    /// accepted as well, for a file that declares no namespace at all.
-    #[serde(
-        default,
-        rename = "@noNamespaceSchemaLocation",
-        alias = "@xsi:noNamespaceSchemaLocation"
-    )]
+    /// And the schema itself, `xsi:noNamespaceSchemaLocation`, or the same
+    /// without its prefix.
     pub xml_schema_location: Option<String>,
     /// Other files this one is made of, each a subdiagram with a name of its
     /// own and the file's path from this file's directory without an
@@ -237,12 +161,10 @@ pub struct GraphFile {
     /// Named rather than discovered. Each is read in the same format as the
     /// file that named it: a set of files half in YAML and half in XML is
     /// something nobody meant and everybody would have to remember.
-    #[serde(default)]
     pub include: Vec<Include>,
     /// What of this file may be joined from outside it, where it is an
     /// included file: see [`exports`]. Refused in a top file, which has
     /// nothing outside it.
-    #[serde(default)]
     pub exports: Option<exports::Exports>,
     /// What tcspecial itself is configured with: where commands are taken,
     /// where beacons go, where the telemetry log is written.
@@ -254,31 +176,26 @@ pub struct GraphFile {
     /// Optional here and required by [`Graph::check`], which is the difference
     /// between a file that cannot be read and a configuration that is
     /// incomplete: the second is worth a complaint naming the file and saying
-    /// what to add, and the first is a serde error nobody can act on.
+    /// what to add, and the first is a parser's error nobody can act on.
     ///
     /// Held as the words the file holds, and turned into the struct by
     /// [`parameters::ci_config_of`]. The editor has to be able to write a
     /// section somebody is halfway through filling in, and a file it cannot
     /// read back is a file it has destroyed -- see `parameters.rs`, which has
     /// the argument.
-    #[serde(default)]
     pub tcspecial: Option<BTreeMap<String, parameters::Parameter>>,
     /// Sets of payloads read on one interval.
-    #[serde(default)]
     pub payload_groups: Vec<Group>,
     /// The ground links: what the editor's gateway working pane holds, by
     /// type. See [`grouped`] for how a section is written.
-    #[serde(default, deserialize_with = "grouped::gateways")]
     pub gateways: Vec<grouped::Typed>,
     /// What the vehicle itself runs: computations, logs, pass-throughs,
     /// pages.
-    #[serde(default, deserialize_with = "grouped::vehicle")]
     pub vehicle: Vec<grouped::Typed>,
     /// What the vehicle carries: a device on a bus, a line it drives, a link
     /// to something aboard.
-    #[serde(default, deserialize_with = "grouped::payloads")]
     pub payloads: Vec<grouped::Typed>,
-    #[serde(default)]
+    /// Which commands from the ground may set which attribute of which node.
     pub commands: Vec<CommandBinding>,
     /// What the editor arranged: where each node was drawn.
     ///
@@ -293,34 +210,7 @@ pub struct GraphFile {
     /// person who arranges a diagram expects the arrangement to survive being
     /// closed, two people reading one configuration should see one drawing,
     /// and a second file to keep in step is a second file to lose.
-    #[serde(default, rename = "tcs-cfge")]
     pub tcs_cfge: Option<TcsCfge>,
-    /// The sections a configuration file used to have, kept to be refused.
-    ///
-    /// Declared so that a file written against the earlier shape is refused by
-    /// name, saying where its contents have moved. Without them the complaint
-    /// is serde's -- "unknown field `nodes`" -- which says what is wrong and
-    /// not what to do about it, and a reader with a file full of them would
-    /// have to be told three times.
-    #[serde(default)]
-    pub nodes: Option<Gone>,
-    #[serde(default)]
-    pub links: Option<Gone>,
-    #[serde(default)]
-    pub groups: Option<Gone>,
-}
-
-/// A section a file used to have, read only so that it can be refused by
-/// name: whatever it holds is passed over.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Gone;
-
-impl<'de> Deserialize<'de> for Gone {
-    fn deserialize<D: serde::Deserializer<'de>>(
-        d: D,
-    ) -> Result<Self, D::Error> {
-        serde::de::IgnoredAny::deserialize(d).map(|_| Gone)
-    }
 }
 
 /// What the editor keeps about a configuration that a vehicle does not need.
@@ -333,11 +223,9 @@ impl<'de> Deserialize<'de> for Gone {
 /// Written as the nodes are, each entry naming the node it is about: `- {
 /// node: temp_1, x: 34, y: 34 }` in YAML, `<node name="temp_1" x="34"
 /// y="34"/>` in XML. See [`grouped::layout`].
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq, Default)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TcsCfge {
     /// Where each node was drawn, by name.
-    #[serde(default, deserialize_with = "grouped::layout")]
     pub nodes: Vec<Placed>,
     /// What the editor was told not to go on raising: a node, and the kind of
     /// concern somebody looked at and left.
@@ -354,11 +242,6 @@ pub struct TcsCfge {
     ///
     /// Written as the positions are: `- { node: sensor, concern: ... }` in
     /// YAML, `<node name="sensor" concern="..."/>` in XML.
-    #[serde(
-        default,
-        rename = "set-aside",
-        deserialize_with = "grouped::set_aside"
-    )]
     pub set_aside: Vec<Aside>,
 }
 
@@ -660,8 +543,7 @@ impl NodeFile {
 }
 
 /// A set of nodes read on one interval.
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Group {
     pub name: String,
     /// How often the group is read: a whole number with a unit, `500 ms` or
@@ -678,15 +560,13 @@ impl Group {
 }
 
 /// One node: a device, a gateway link, a compute element or a sink.
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Node {
     pub name: String,
     /// What it is. `type` in the file, which is the word the configuration has
     /// always used and the word the protocol uses -- see `DHType`.
-    #[serde(rename = "type")]
     pub node_type: String,
     /// The group it is read with, where it is in one.
-    #[serde(default)]
     pub group: Option<String>,
     /// Everything else the type requires, as written.
     ///
@@ -706,7 +586,6 @@ pub struct Node {
     /// either format actually writes. Scalar is the answer to exactly that,
     /// and a value as a file spelled it is a question about formats: it should
     /// move to `format`.
-    #[serde(flatten)]
     pub attributes: BTreeMap<String, Scalar>,
 }
 
@@ -742,8 +621,7 @@ impl Node {
 }
 
 /// A connection from one node to one or more destinations.
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Link {
     /// Where the data leaves, as `node` or `node.terminal`: see
     /// [`Link::origin`].
@@ -751,7 +629,6 @@ pub struct Link {
     /// Where it goes. One destination or several: several is how one reading
     /// reaches the ground and an on-board computation at once.
     pub to: Destinations,
-    #[serde(default)]
     pub comment: Option<String>,
 }
 
@@ -783,11 +660,7 @@ impl Link {
 /// `<world-out>` with the destination as its text. One destination needs no
 /// list: `world-out: gateway.readings`.
 ///
-/// Read by hand rather than as an untagged enum, for the reason [`Scalar`]
-/// exists: a value written as an XML child element does not arrive as a
-/// string. quick-xml hands it over as a map of one entry whose value is the
-/// text, so a `String` variant never matches and the whole enum fails -- which
-/// is what it did, on the shipped example, until this was written.
+/// Each language's reader reads them: see [`handler`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Destinations(Vec<String>);
 
@@ -801,299 +674,6 @@ impl Destinations {
     /// rather than reading one.
     pub fn of(destinations: Vec<String>) -> Destinations {
         Destinations(destinations)
-    }
-}
-
-impl<'de> Deserialize<'de> for Destinations {
-    fn deserialize<D: serde::Deserializer<'de>>(
-        d: D,
-    ) -> Result<Self, D::Error> {
-        use serde::de::{self, MapAccess, SeqAccess, Visitor};
-        use std::fmt;
-
-        struct V;
-
-        impl<'de> Visitor<'de> for V {
-            type Value = Destinations;
-
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a destination, or a list of them")
-            }
-
-            fn visit_str<E: de::Error>(
-                self,
-                v: &str,
-            ) -> Result<Destinations, E> {
-                Ok(Destinations(vec![v.to_string()]))
-            }
-
-            fn visit_seq<A: SeqAccess<'de>>(
-                self,
-                mut seq: A,
-            ) -> Result<Destinations, A::Error> {
-                let mut all = Vec::new();
-                // Each element is an entry, a string, or an XML element with
-                // text in it: see Bound.
-                while let Some(one) = seq.next_element::<Bound>()? {
-                    all.push(one.0);
-                }
-                Ok(Destinations(all))
-            }
-
-            /// One entry -- `{ target: gateway }` -- or one XML element with
-            /// text in it: `<world-out>gateway</world-out>`.
-            fn visit_map<A: MapAccess<'de>>(
-                self,
-                map: A,
-            ) -> Result<Destinations, A::Error> {
-                Ok(Destinations(vec![written_as(map)?]))
-            }
-        }
-
-        d.deserialize_any(V)
-    }
-}
-
-/// One destination, read from whichever spelling the file used.
-///
-/// The entry form's own type, so that a list can be a list of entries and a
-/// list of names at once: each element is read as one of these and comes out
-/// as a destination -- `node`, or `node.input` where the entry named an input.
-/// See [`Destinations`] for why there is more than one spelling.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Bound(String);
-
-impl<'de> Deserialize<'de> for Bound {
-    fn deserialize<D: serde::Deserializer<'de>>(
-        d: D,
-    ) -> Result<Self, D::Error> {
-        use serde::de::{MapAccess, Visitor};
-        use std::fmt;
-
-        struct V;
-
-        impl<'de> Visitor<'de> for V {
-            type Value = Bound;
-
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a destination, or an entry naming its target")
-            }
-
-            fn visit_str<E: serde::de::Error>(
-                self,
-                v: &str,
-            ) -> Result<Bound, E> {
-                Ok(Bound(v.to_string()))
-            }
-
-            fn visit_map<A: MapAccess<'de>>(
-                self,
-                map: A,
-            ) -> Result<Bound, A::Error> {
-                Ok(Bound(written_as(map)?))
-            }
-        }
-
-        d.deserialize_any(V)
-    }
-}
-
-/// Values written as a list: a YAML sequence, or one value, which is one
-/// element of a list an XML file writes by repeating the element.
-///
-/// Each element is read as a [`Scalar`], for the reason that type exists.
-struct Listed(Vec<Scalar>);
-
-impl<'de> Deserialize<'de> for Listed {
-    fn deserialize<D: serde::Deserializer<'de>>(
-        d: D,
-    ) -> Result<Self, D::Error> {
-        use serde::de::value::MapAccessDeserializer;
-        use serde::de::{MapAccess, SeqAccess, Visitor};
-        use std::fmt;
-
-        struct V;
-
-        impl<'de> Visitor<'de> for V {
-            type Value = Listed;
-
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a value, or a list of them")
-            }
-
-            fn visit_str<E: serde::de::Error>(
-                self,
-                v: &str,
-            ) -> Result<Listed, E> {
-                Ok(Listed(vec![Scalar::of(v)]))
-            }
-
-            fn visit_u64<E: serde::de::Error>(
-                self,
-                v: u64,
-            ) -> Result<Listed, E> {
-                Ok(Listed(vec![Scalar::of(v.to_string())]))
-            }
-
-            fn visit_i64<E: serde::de::Error>(
-                self,
-                v: i64,
-            ) -> Result<Listed, E> {
-                Ok(Listed(vec![Scalar::of(v.to_string())]))
-            }
-
-            /// A YAML boolean, kept as its word so that whoever asked for
-            /// the list can say why it is not one.
-            fn visit_bool<E: serde::de::Error>(
-                self,
-                v: bool,
-            ) -> Result<Listed, E> {
-                Ok(Listed(vec![Scalar::of(v.to_string())]))
-            }
-
-            /// Nothing after the key, which says an empty list.
-            fn visit_unit<E: serde::de::Error>(self) -> Result<Listed, E> {
-                Ok(Listed(Vec::new()))
-            }
-
-            fn visit_none<E: serde::de::Error>(self) -> Result<Listed, E> {
-                Ok(Listed(Vec::new()))
-            }
-
-            fn visit_seq<A: SeqAccess<'de>>(
-                self,
-                mut seq: A,
-            ) -> Result<Listed, A::Error> {
-                let mut all = Vec::new();
-                while let Some(one) = seq.next_element::<Scalar>()? {
-                    all.push(one);
-                }
-                Ok(Listed(all))
-            }
-
-            /// An XML element with text in it, read as [`Scalar`] reads one.
-            fn visit_map<A: MapAccess<'de>>(
-                self,
-                map: A,
-            ) -> Result<Listed, A::Error> {
-                Ok(Listed(vec![Scalar::deserialize(
-                    MapAccessDeserializer::new(map),
-                )?]))
-            }
-        }
-
-        d.deserialize_any(V)
-    }
-}
-
-/// Reads the names a node's entry lists under one of its sinks.
-///
-/// `world-in: [in0, in1]` in YAML, and a repeated `<world-in>` in XML, each
-/// name an entry of its own; one name needs no list. A name is a word: no dot,
-/// which is what parts it from its node in a destination, and no comma or
-/// space, which would make one name read as several.
-///
-/// `true` and `false` are refused, saying what the field holds now. A sink
-/// said whether a line arrived there once, and a file written then would
-/// otherwise list a name nobody meant.
-///
-/// # Arguments
-///
-/// * `sink` - The sink's name, for the message.
-/// * `map`  - The entry being read, its next value the sink's.
-///
-/// # Returns
-///
-/// The names, in the order written.
-///
-/// # Errors
-///
-/// What the map's next value fails with, and a custom error for a flag, an
-/// empty name, and a name with a dot, a comma or a space in it.
-fn names_of<'de, A: serde::de::MapAccess<'de>>(
-    sink: &str,
-    map: &mut A,
-) -> Result<Vec<String>, A::Error> {
-    use serde::de::Error;
-
-    let listed = map.next_value::<Listed>()?;
-    let mut names = Vec::new();
-    for one in &listed.0 {
-        let name = one.as_str().trim();
-        if name == "true" || name == "false" {
-            return Err(A::Error::custom(format!(
-                "{sink}: \"{name}\" is a name for where a line may arrive \
-                 here, not whether one does: list the names, as \
-                 `{sink}: [readings]`, and write each link to one of them, \
-                 as `<node>.readings`"
-            )));
-        }
-        if name.is_empty() || name.contains(['.', ',', ' ']) {
-            return Err(A::Error::custom(format!(
-                "{sink}: \"{name}\" is not a name. A name is one word, with \
-                 no dot, comma or space in it: a link is written to it as \
-                 `<node>.<name>`, and the dot is what parts the two"
-            )));
-        }
-        names.push(name.to_string());
-    }
-    Ok(names)
-}
-
-/// Reads the destination a mapping names, however the mapping got there.
-///
-/// An XML element with text in it, `<world-out>gateway.readings</world-out>`,
-/// which quick-xml hands over as a map of one entry whose value is the text:
-/// the destination, in the language where it does not arrive as a string.
-///
-/// Anything else is refused, saying how a destination is written. An entry
-/// naming a `target`, and an `input` beside it, is how a destination was once
-/// written, and is told the new shape rather than read: a file that says
-/// `target: gateway` names no name to arrive by.
-///
-/// # Arguments
-///
-/// * `map` - The mapping.
-///
-/// # Returns
-///
-/// The destination as written, `node.name`.
-///
-/// # Errors
-///
-/// What the map fails with, and a custom error for a mapping with anything
-/// but text in it.
-fn written_as<'de, A: serde::de::MapAccess<'de>>(
-    mut map: A,
-) -> Result<String, A::Error> {
-    use serde::de::Error;
-
-    let mut text: Option<String> = None;
-    let mut said: Option<String> = None;
-
-    while let Some(key) = map.next_key::<String>()? {
-        match key.as_str() {
-            "$text" => {
-                text = Some(map.next_value::<Scalar>()?.as_str().to_string())
-            }
-            other => {
-                said.get_or_insert_with(|| other.to_string());
-                map.next_value::<serde::de::IgnoredAny>()?;
-            }
-        }
-    }
-
-    match (text, said) {
-        (Some(text), None) => Ok(text),
-        (_, Some(said)) => Err(A::Error::custom(format!(
-            "a link is written as the node it reaches and the name it arrives \
-             there by, separated by a dot -- `zone_temp.in0` -- and not as an \
-             entry saying `{said}`: write the entry as that one line"
-        ))),
-        (None, None) => Err(A::Error::custom(
-            "a destination is the node a line reaches and the name it \
-             arrives by, `node.name`",
-        )),
     }
 }
 
@@ -1145,8 +725,7 @@ impl Destination {
 }
 
 /// A command from the ground that sets an attribute of a node.
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommandBinding {
     /// The gateway node the command arrives on.
     pub from: String,
@@ -1640,61 +1219,38 @@ pub fn read_one(path: &Path) -> TcsResult<GraphFile> {
     let text = tcsos::fs::read_to_string(path)
         .map_err(|e| TcsError::Config(format!("{}: {e}", path.display())))?;
 
-    if let Some(TcsError::Config(gone)) =
-        crate::config::names_what_is_gone(&text, format)
-    {
-        return Err(TcsError::Config(format!("{}: {gone}", path.display())));
-    }
-
-    // A file whose nodes are written in the shape they had before they were
-    // grouped by type, refused by its line and shown the shape now.
-    if let Some(why) = reshaped::refused(&text, format) {
+    if let Some(why) = superseded(&text, format) {
         return Err(TcsError::Config(format!("{}: {why}", path.display())));
     }
 
-    // A word that was renamed, refused by its line and told the word it is
-    // now, before serde can call it a field nobody has heard of.
-    if let Some(why) = renamed::refused(&text, format) {
-        return Err(TcsError::Config(format!("{}: {why}", path.display())));
-    }
-
-    let file: GraphFile = format
-        .parse(&text)
+    let file = handler::parse(format, &text)
         .map_err(|e| TcsError::Config(format!("{}: {e}", path.display())))?;
 
-    // The sections a configuration file used to have, refused by name and told
-    // where their contents have gone. A file full of them would otherwise be
-    // read as far as the first one and complained about in serde's words --
-    // "unknown field `nodes`" -- which says what is wrong and not what to do.
-    let moved: &[(&str, bool, &str)] = &[
-        (
-            "nodes",
-            file.nodes.is_some(),
-            "a node is written under gateway, vehicle or payloads, according \
-             to what it is",
-        ),
-        (
-            "links",
-            file.links.is_some(),
-            "a link is an attribute of the node it leaves, named after the \
-             data source it leaves by: `world_out: k_1`",
-        ),
-        (
-            "groups",
-            file.groups.is_some(),
-            "groups are now payload_groups",
-        ),
-    ];
-    for (section, there, where_) in moved {
-        if *there {
-            return Err(TcsError::Config(format!(
-                "{}: there is no {section} section any more -- {where_}",
-                path.display()
-            )));
-        }
-    }
-
     Ok(file)
+}
+
+/// What is wrong with a configuration's text written as configurations
+/// once were, if anything: a section that is gone, nodes in the shape they
+/// had before they were grouped by type, or a word that was renamed. Each
+/// is refused by its line and told what to write now, before the reader can
+/// call it something nobody has heard of; whatever reads a configuration
+/// asks this first, [`read_one`] and libtcsmoc-c's readers alike.
+///
+/// # Arguments
+///
+/// * `text`   - The file's text.
+/// * `format` - Its language.
+///
+/// # Returns
+///
+/// The refusal, or `None` for a file written as files are now.
+pub fn superseded(text: &str, format: ConfigFormat) -> Option<String> {
+    if let Some(TcsError::Config(gone)) =
+        crate::config::names_what_is_gone(text, format)
+    {
+        return Some(gone);
+    }
+    reshaped::refused(text, format).or_else(|| renamed::refused(text, format))
 }
 
 /// Holds a subdiagram's name to what a name may be: something, with no dot
@@ -2119,8 +1675,8 @@ mod tests {
             "{}:\n  - type {node_type}:\n      - {indented}\n",
             section.name()
         );
-        let file: GraphFile =
-            ConfigFormat::Yaml.parse(&text).map_err(|e| e.to_string())?;
+        let file = handler::parse(ConfigFormat::Yaml, &text)
+            .map_err(|e| e.to_string())?;
         first_node(file)
     }
 
@@ -2145,8 +1701,8 @@ mod tests {
             "<configuration><{section}><type name=\"{node_type}\">\
              {element}</type></{section}></configuration>"
         );
-        let file: GraphFile =
-            ConfigFormat::Xml.parse(&text).map_err(|e| e.to_string())?;
+        let file = handler::parse(ConfigFormat::Xml, &text)
+            .map_err(|e| e.to_string())?;
         first_node(file)
     }
 
@@ -2600,7 +2156,7 @@ gateways:
                 "{}",
                 Graph::load(&path).expect_err("a version is refused")
             );
-            assert!(said.contains("unknown field `version`"), "{said}");
+            assert!(said.contains("version is not a section"), "{said}");
         }
 
         // And the same file without the line reads.
@@ -3142,13 +2698,14 @@ gateways:
     /// One destination or several, however the file wrote it.
     #[test]
     fn a_link_may_go_to_one_place_or_many() {
-        let one: Link = serde_norway::from_str("from: a\nto: b\n")
+        let one = yaml_node("compute", "compute: a\nworld-out: b.x\n")
             .expect("one destination");
-        assert_eq!(one.to.each(), vec!["b"]);
+        assert_eq!(one.links()[0].to.each(), vec!["b.x"]);
 
-        let many: Link = serde_norway::from_str("from: a\nto: [b, c.in0]\n")
-            .expect("several destinations");
-        assert_eq!(many.to.each(), vec!["b", "c.in0"]);
+        let many =
+            yaml_node("compute", "compute: a\nworld-out: [b.x, c.in0]\n")
+                .expect("several destinations");
+        assert_eq!(many.links()[0].to.each(), vec!["b.x", "c.in0"]);
     }
 
     /// A link is written as the node it reaches and the name it arrives

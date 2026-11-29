@@ -5115,8 +5115,8 @@ software runs the same graph whether a file exports or not; the check is
 a configuration that breaks it is refused before it flies.
 
 ``tcsprotocol::graph::Graph::load`` is the reader, and the Python ground
-reader, ``python/tcsprotocol/configuration.py``, follows includes by the
-same rules, so that the two count a node's device id among the same names. How
+reader, ``python/tcsprotocol/configuration.py``, which reads each file
+through the Rust's reader, follows includes by the same rules, so that the two count a node's device id among the same names. How
 tcs-cfge opens and writes an included file is in the `tcs-cfge design
 <tcs-cfge-design.html#subdiagrams>`__.
 
@@ -8027,6 +8027,98 @@ configuration exists in both formats, so each parser is exercised by a file
 someone runs rather than only by a fixture, and a test loads both of every set
 and compares the payloads they produce.
 
+**How a file is read**
+
+A configuration file is read in two layers, as tcs-xtce reads an XTCE
+document.
+
+Requirement
+    The lower layer is a set of callbacks for each language,
+    ``tcsprotocol::graph::handler::yaml::Handler`` and
+    ``tcsprotocol::graph::handler::xml::Handler``. A reader -- ``yaml::parse``
+    or ``xml::parse`` -- reads a file, checks its shape, and calls the handler
+    once for each thing the file holds, bottom-up: an include, the exports,
+    an entry of the ``tcspecial`` section, a payload group, a node, a type and
+    its nodes, a command binding, an entry of the editor's two lists, the
+    editor's section, and the file. Each callback is given the thing's parts
+    and what the handler made of each thing inside it, and returns what the
+    handler makes of the thing; an error a callback returns stops the reading
+    and is reported where the thing is.
+
+Requirement
+    The upper layer is the tree. ``yaml::Tree`` and ``xml::Tree`` are the
+    library's own handlers, which make a ``GraphFile``, and
+    ``handler::parse`` reads a file of either language through the right
+    one. Every program reads a configuration through them, by
+    ``graph::read_one`` and ``Graph::load``: there is no second reader.
+
+Requirement
+    A handler is given only parts that are well formed. What a file must say
+    to be read at all -- that a node is named, that a type is one its section
+    holds, that a sink's names are words, that nothing is said twice that
+    is said once -- is checked by the reader before the callback, by rules
+    both readers call, so the two languages refuse the same things in the same
+    words.
+
+Two sets of callbacks, and not one shared, because the two languages are not
+spelled alike and each reader has something to say that the other does not.
+A YAML section is a sequence of mappings keyed ``type i2c``, and an XML
+section an element of ``<type name="i2c">`` elements; a YAML list is a
+sequence and an XML list an element repeated. The YAML reader is built on
+serde, which is YAML's own model of mappings, sequences and scalars, and its
+errors carry the path of keys and the line; the XML reader is built on the
+parser's events, which are XML's own model of elements, attributes and text,
+and each of its parts carries the line and column of its element. What the
+two have in common is what they mean, which is the ``GraphFile`` both trees
+make, and which `make comparespellings` and the readers' own tests hold every
+shipped pair to.
+
+A program that wants something other than the tree from a file -- an index of
+names, a count, a structure of its own -- writes a handler, and a type it has
+no use for is ``()``.
+
+Requirement
+    Each language also has an ``Observer`` and an ``Observing`` handler, which
+    makes the tree as ``Tree`` does and shows each thing to the observer as it
+    is made, inner things first; an observer's error stops the reading as a
+    callback's does. A program that wants the tree and something besides --
+    a line for each node, a check of its own -- observes it, and does not
+    read the file twice.
+
+Requirement
+    A simulator file is read the same way, by ``tcsprotocol::sim_handler``:
+    a ``yaml`` and an ``xml`` set of callbacks -- a section of settings, a
+    group, a simulated payload and its type, and in YAML a physical
+    component and its type, a connection, the world, and the editor's places
+    and pages -- each with a ``Tree`` that makes the ``SimConfigFile``, and an
+    ``Observing``. A callback is given each setting as the words the file
+    wrote, and the tree reads them with each setting's own reader, so that a
+    handler that keeps the words as they are -- tcs-cfge's, which keeps half a
+    number as it is typed -- reads the shape every program reads.
+
+Requirement
+    The callbacks are C and C++ too, and Python, through libtcsmoc-c: a
+    table of function pointers for each set -- ``tcs_yaml_handler``,
+    ``tcs_xml_handler``, ``tcs_sim_yaml_handler``, ``tcs_sim_xml_handler`` --
+    and ``tcs_yaml_parse`` and the rest, which read a file's text with the
+    Rust reader and call the table. What a callback makes is a handle of the
+    caller's own, handed to the callback of the thing that holds it, and a
+    handle never handed on, because the reading stopped first, is given to the
+    table's ``drop``; ``tcs_handler_refuse`` gives a callback's reason for
+    refusing. ``tcsprotocol.handler`` and ``tcsprotocol.sim_handler`` are the
+    Python spelling: a ``Handler`` class for each set, whose methods are called
+    through those tables, a ``Tree`` that makes a tree of what the file says,
+    and an ``Observing``. There is one reader, the Rust's, and every language
+    is given what it reads. A file written as files once were -- a section
+    that is gone, nodes not grouped by type, a word that was renamed -- is
+    refused by ``tcs_yaml_parse`` and the rest as ``Graph::load`` refuses it,
+    told what to write now (``graph::superseded``,
+    ``SimConfigFile::superseded``), so that a reader in C or Python is not
+    left to call it a word nobody has heard of. The Python ground stations'
+    ``tcsprotocol.configuration`` reads every configuration through
+    ``tcsprotocol.handler``, and so refuses what tcs-verify refuses, at the
+    same line and in the same words.
+
 **How the two correspond**
 
 A section is a key in YAML and an element in XML; a value is a key in YAML and
@@ -8045,11 +8137,10 @@ Requirement
     temp_1`` are, and it is what the element is found and sorted by.
 
 Requirement
-    A sequence in XML is repeated sibling elements named for the field, and
-    the repeats are contiguous. There is no wrapper element around a list:
-    two payload groups are two ``<payload_groups>`` elements, and two nodes
-    of a type two ``<payload>`` elements in its ``<type>``, which is how a
-    sequence reaches serde from quick-xml. A node section is the exception,
+    A sequence in XML is repeated sibling elements named for the field.
+    There is no wrapper element around a list: two payload groups are two
+    ``<payload_groups>`` elements, and two nodes of a type two ``<payload>``
+    elements in its ``<type>``. A node section is the exception,
     one element -- ``<gateways>``, ``<vehicle>`` or ``<payloads>`` -- holding
     its types, as the YAML's section is one key holding a list.
 

@@ -39,24 +39,19 @@
 //! `<node name="temp_1" x="34" y="34"/>` in XML, and so is a concern set
 //! aside.
 //!
-//! Read by hand, because the two languages give the one shape differently.
-//! A YAML section is a list of entries, each a mapping of one key -- `type`,
-//! a space, and the type -- whose value is the list of nodes; an XML section
-//! is an element of `<type>` elements, each named by an attribute. Which
-//! language it is shows in the shape: a list is YAML, and an element is a
-//! map. Every refusal here is a serde error, so the parser puts the line
-//! beside it.
+//! The two languages give the one shape differently -- a YAML section is a
+//! list of entries, each a mapping of one key, `type`, a space and the type,
+//! whose value is the list of nodes; an XML section is an element of
+//! `<type>` elements, each named by an attribute -- so each is read by its
+//! own reader: see [`super::handler`]. What is here is what the two share.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt;
 
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde::Deserializer;
 
-use super::{
-    entries, names_of, section_of, types_in, Aside, Destinations, Listed, Node,
-    NodeFile, Placed, Section, LISTED,
-};
+use super::{section_of, types_in, NodeFile, Placed, Section};
 use crate::endpoint_config::Scalar;
 
 /// One type's nodes, as a section groups them.
@@ -66,70 +61,6 @@ pub struct Typed {
     pub node_type: String,
     /// Its nodes, each with this type.
     pub nodes: Vec<NodeFile>,
-}
-
-/// Which language a section is written in, as its shape shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Language {
-    Yaml,
-    Xml,
-}
-
-/// Reads the gateways section.
-///
-/// # Arguments
-///
-/// * `d` - The deserializer, at the section's value.
-///
-/// # Returns
-///
-/// Its groups of nodes.
-///
-/// # Errors
-///
-/// Whatever the shape of a section does not allow: see the module.
-pub fn gateways<'de, D: Deserializer<'de>>(
-    d: D,
-) -> Result<Vec<Typed>, D::Error> {
-    d.deserialize_any(SectionVisitor(Section::Gateway))
-}
-
-/// Reads the vehicle section.
-///
-/// # Arguments
-///
-/// * `d` - The deserializer, at the section's value.
-///
-/// # Returns
-///
-/// Its groups of nodes.
-///
-/// # Errors
-///
-/// Whatever the shape of a section does not allow: see the module.
-pub fn vehicle<'de, D: Deserializer<'de>>(
-    d: D,
-) -> Result<Vec<Typed>, D::Error> {
-    d.deserialize_any(SectionVisitor(Section::Vehicle))
-}
-
-/// Reads the payloads section.
-///
-/// # Arguments
-///
-/// * `d` - The deserializer, at the section's value.
-///
-/// # Returns
-///
-/// Its groups of nodes.
-///
-/// # Errors
-///
-/// Whatever the shape of a section does not allow: see the module.
-pub fn payloads<'de, D: Deserializer<'de>>(
-    d: D,
-) -> Result<Vec<Typed>, D::Error> {
-    d.deserialize_any(SectionVisitor(Section::Payloads))
 }
 
 /// Says what is wrong with a type a section names, if anything.
@@ -191,131 +122,11 @@ pub fn type_of_section(section: Section, named: &str) -> Result<(), String> {
     ))
 }
 
-/// Reads the type a YAML entry's key names: `type`, one space, and the type.
-///
-/// # Arguments
-///
-/// * `section` - The section the entry is in.
-/// * `key`     - The key.
-///
-/// # Returns
-///
-/// The type.
-///
-/// # Errors
-///
-/// A message for a key that is not the word `type`, one space and a type of
-/// the section's.
-fn type_in_key(section: Section, key: &str) -> Result<String, String> {
-    let Some(named) = key.strip_prefix("type ") else {
-        return Err(format!(
-            "\"{key}\" is not a type: each entry of {} is the word type, a \
-             space and the type its nodes are, as `- type {}:`",
-            section.name(),
-            types_in(section).first().copied().unwrap_or("i2c")
-        ));
-    };
-    if named.starts_with(char::is_whitespace) {
-        return Err(format!(
-            "\"{key}\" has more than one space after type: write one, as \
-             `type {}`",
-            named.trim()
-        ));
-    }
-    type_of_section(section, named)?;
-    Ok(named.to_string())
-}
-
-/// Reads one section's groups, in whichever language it is written.
-struct SectionVisitor(Section);
-
-impl SectionVisitor {
-    /// Adds a group to those read, refusing a type grouped twice.
-    ///
-    /// # Arguments
-    ///
-    /// * `groups` - The groups read so far.
-    /// * `typed`  - The next.
-    ///
-    /// # Errors
-    ///
-    /// A message for a type already grouped in this section.
-    fn add<E: de::Error>(
-        &self,
-        groups: &mut Vec<Typed>,
-        typed: Typed,
-    ) -> Result<(), E> {
-        if groups.iter().any(|g| g.node_type == typed.node_type) {
-            return Err(E::custom(format!(
-                "type {} is written twice in {}: put its nodes under one",
-                typed.node_type,
-                self.0.name()
-            )));
-        }
-        groups.push(typed);
-        Ok(())
-    }
-}
-
-impl<'de> Visitor<'de> for SectionVisitor {
-    type Value = Vec<Typed>;
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "the {} section's types and their nodes", self.0.name())
-    }
-
-    /// A section written with nothing in it.
-    fn visit_unit<E: de::Error>(self) -> Result<Vec<Typed>, E> {
-        Ok(Vec::new())
-    }
-
-    fn visit_none<E: de::Error>(self) -> Result<Vec<Typed>, E> {
-        Ok(Vec::new())
-    }
-
-    /// An empty XML element, which arrives as no text.
-    fn visit_str<E: de::Error>(self, v: &str) -> Result<Vec<Typed>, E> {
-        if v.trim().is_empty() {
-            return Ok(Vec::new());
-        }
-        Err(E::custom(format!(
-            "{} holds types and their nodes, not \"{v}\"",
-            self.0.name()
-        )))
-    }
-
-    /// YAML: a list of entries, each a type and its nodes.
-    fn visit_seq<A: SeqAccess<'de>>(
-        self,
-        mut seq: A,
-    ) -> Result<Vec<Typed>, A::Error> {
-        let mut groups = Vec::new();
-        while let Some(typed) = seq.next_element_seed(YamlType(self.0))? {
-            self.add(&mut groups, typed)?;
-        }
-        Ok(groups)
-    }
-
-    /// XML: an element of `<type>` elements.
-    fn visit_map<A: MapAccess<'de>>(
-        self,
-        mut map: A,
-    ) -> Result<Vec<Typed>, A::Error> {
-        let mut groups = Vec::new();
-        while let Some(key) = map.next_key::<String>()? {
-            if key != "type" {
-                return Err(de::Error::custom(format!(
-                    "<{}> holds <type name=\"...\"> elements and nothing \
-                     else, and this one holds {}",
-                    self.0.name(),
-                    shown(&key)
-                )));
-            }
-            let typed = map.next_value_seed(XmlType(self.0))?;
-            self.add(&mut groups, typed)?;
-        }
-        Ok(groups)
-    }
+/// Which language a section is written in, as its shape shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Language {
+    Yaml,
+    Xml,
 }
 
 /// Says how a key read from an XML element was written, for a message.
@@ -337,482 +148,13 @@ fn shown(key: &str) -> String {
     }
 }
 
-/// One YAML entry of a section: `type X:` and its list of nodes.
-struct YamlType(Section);
-
-impl<'de> DeserializeSeed<'de> for YamlType {
-    type Value = Typed;
-
-    fn deserialize<D: Deserializer<'de>>(
-        self,
-        d: D,
-    ) -> Result<Typed, D::Error> {
-        d.deserialize_map(self)
-    }
-}
-
-impl<'de> Visitor<'de> for YamlType {
-    type Value = Typed;
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "an entry of {} naming a type, as `type i2c:`, with its nodes \
-             under it",
-            self.0.name()
-        )
-    }
-
-    fn visit_map<A: MapAccess<'de>>(
-        self,
-        mut map: A,
-    ) -> Result<Typed, A::Error> {
-        let Some(key) = map.next_key::<String>()? else {
-            return Err(de::Error::custom(format!(
-                "an entry of {} is empty: it names a type, as `- type \
-                 {}:`, with its nodes under it",
-                self.0.name(),
-                types_in(self.0).first().copied().unwrap_or("i2c")
-            )));
-        };
-        let node_type = type_in_key(self.0, &key).map_err(de::Error::custom)?;
-        let nodes = map.next_value_seed(YamlNodes {
-            section: self.0,
-            node_type: node_type.clone(),
-        })?;
-        if let Some(more) = map.next_key::<String>()? {
-            return Err(de::Error::custom(format!(
-                "the entry for type {node_type} says {more} as well: an \
-                 entry of {} names one type, and its nodes are the list \
-                 under it",
-                self.0.name()
-            )));
-        }
-        if nodes.is_empty() {
-            return Err(de::Error::custom(format!(
-                "type {node_type} in {} has no nodes under it: write its \
-                 nodes, or leave the type out",
-                self.0.name()
-            )));
-        }
-        Ok(Typed { node_type, nodes })
-    }
-}
-
-/// The list of nodes under a YAML type.
-struct YamlNodes {
-    section: Section,
-    node_type: String,
-}
-
-impl<'de> DeserializeSeed<'de> for YamlNodes {
-    type Value = Vec<NodeFile>;
-
-    fn deserialize<D: Deserializer<'de>>(
-        self,
-        d: D,
-    ) -> Result<Vec<NodeFile>, D::Error> {
-        d.deserialize_any(self)
-    }
-}
-
-impl<'de> Visitor<'de> for YamlNodes {
-    type Value = Vec<NodeFile>;
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "the list of {} nodes, each `- {}: <name>`",
-            self.node_type,
-            self.section.node_word()
-        )
-    }
-
-    /// No nodes, which the type refuses with a message of its own.
-    fn visit_unit<E: de::Error>(self) -> Result<Vec<NodeFile>, E> {
-        Ok(Vec::new())
-    }
-
-    fn visit_none<E: de::Error>(self) -> Result<Vec<NodeFile>, E> {
-        Ok(Vec::new())
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(
-        self,
-        mut seq: A,
-    ) -> Result<Vec<NodeFile>, A::Error> {
-        let mut nodes = Vec::new();
-        while let Some(node) = seq.next_element_seed(NodeSeed {
-            section: self.section,
-            node_type: self.node_type.clone(),
-            language: Language::Yaml,
-        })? {
-            nodes.push(node);
-        }
-        Ok(nodes)
-    }
-}
-
-/// One XML `<type name="...">` element and the nodes in it.
-struct XmlType(Section);
-
-impl<'de> DeserializeSeed<'de> for XmlType {
-    type Value = Typed;
-
-    fn deserialize<D: Deserializer<'de>>(
-        self,
-        d: D,
-    ) -> Result<Typed, D::Error> {
-        d.deserialize_map(self)
-    }
-}
-
-impl<'de> Visitor<'de> for XmlType {
-    type Value = Typed;
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "a <type name=\"...\"> element holding <{}> elements",
-            self.0.node_word()
-        )
-    }
-
-    fn visit_map<A: MapAccess<'de>>(
-        self,
-        mut map: A,
-    ) -> Result<Typed, A::Error> {
-        let word = self.0.node_word();
-        let mut node_type: Option<String> = None;
-        let mut nodes = Vec::new();
-        while let Some(key) = map.next_key::<String>()? {
-            if key == "@name" {
-                if node_type.is_some() {
-                    return Err(de::Error::custom(
-                        "a <type> names its type twice",
-                    ));
-                }
-                // As written, and not trimmed as a value is: a type is one
-                // word, and a space beside it is refused as it is in YAML.
-                let named = map.next_value::<String>()?;
-                type_of_section(self.0, &named).map_err(de::Error::custom)?;
-                node_type = Some(named);
-            } else if key == word {
-                // quick-xml gives an element's attributes before what is in
-                // it, so the name is known by the time a node is reached.
-                let Some(named) = node_type.clone() else {
-                    return Err(de::Error::custom(format!(
-                        "a <type> holding <{word}> elements has no name: \
-                         write it as <type name=\"...\">"
-                    )));
-                };
-                nodes.push(map.next_value_seed(NodeSeed {
-                    section: self.0,
-                    node_type: named,
-                    language: Language::Xml,
-                })?);
-            } else {
-                return Err(de::Error::custom(format!(
-                    "a <type> in <{}> holds <{word} name=\"...\"> elements \
-                     and has a name attribute, and nothing else: this one \
-                     has {}",
-                    self.0.name(),
-                    shown(&key)
-                )));
-            }
-        }
-        let Some(node_type) = node_type else {
-            return Err(de::Error::custom(format!(
-                "a <type> in <{}> has no name: write it as <type \
-                 name=\"...\">",
-                self.0.name()
-            )));
-        };
-        if nodes.is_empty() {
-            return Err(de::Error::custom(format!(
-                "type {node_type} in <{}> has no nodes in it: write its \
-                 nodes, or leave the type out",
-                self.0.name()
-            )));
-        }
-        Ok(Typed { node_type, nodes })
-    }
-}
-
-/// One node, of a type its group has said.
-struct NodeSeed {
-    section: Section,
-    node_type: String,
-    language: Language,
-}
-
-impl<'de> DeserializeSeed<'de> for NodeSeed {
-    type Value = NodeFile;
-
-    fn deserialize<D: Deserializer<'de>>(
-        self,
-        d: D,
-    ) -> Result<NodeFile, D::Error> {
-        d.deserialize_map(self)
-    }
-}
-
-impl NodeSeed {
-    /// Says how a node of this section is written, for a message.
-    ///
-    /// # Returns
-    ///
-    /// `- payload: <name>` or `<payload name="...">`.
-    fn spelled(&self) -> String {
-        let word = self.section.node_word();
-        match self.language {
-            Language::Yaml => format!("`- {word}: <name>`"),
-            Language::Xml => format!("<{word} name=\"...\">"),
-        }
-    }
-
-    /// Whether a key may be written more than once in a node.
-    ///
-    /// In XML a link with several destinations and a listed attribute are
-    /// written as one element for each, so those repeat; in YAML they are
-    /// lists, and no key repeats.
-    ///
-    /// # Arguments
-    ///
-    /// * `key` - The key.
-    ///
-    /// # Returns
-    ///
-    /// Whether it may repeat.
-    fn repeats(&self, key: &str) -> bool {
-        self.language == Language::Xml
-            && (key == "world-out"
-                || key == "moc-out"
-                || key == "world-in"
-                || key == "moc-in"
-                || LISTED.contains(&key))
-    }
-}
-
-impl<'de> Visitor<'de> for NodeSeed {
-    type Value = NodeFile;
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "a {} node, written {}", self.node_type, self.spelled())
-    }
-
-    fn visit_map<A: MapAccess<'de>>(
-        self,
-        mut map: A,
-    ) -> Result<NodeFile, A::Error> {
-        let word = self.section.node_word();
-        let name_key = match self.language {
-            Language::Yaml => word,
-            Language::Xml => "@name",
-        };
-        let mut name: Option<String> = None;
-        let mut group: Option<String> = None;
-        let mut seen: BTreeSet<String> = BTreeSet::new();
-
-        let mut attributes: BTreeMap<String, Scalar> = BTreeMap::new();
-        let mut world_out: Vec<String> = Vec::new();
-        let mut moc_out: Vec<String> = Vec::new();
-        let mut world_in: Vec<String> = Vec::new();
-        let mut moc_in: Vec<String> = Vec::new();
-        let mut lists: BTreeMap<String, Vec<String>> = BTreeMap::new();
-
-        let who = |name: &Option<String>| match name {
-            Some(name) => format!("\"{name}\""),
-            None => format!("a {} node", self.node_type),
-        };
-
-        while let Some(key) = map.next_key::<String>()? {
-            if !seen.insert(key.clone()) && !self.repeats(&key) {
-                let said = match self.language {
-                    Language::Xml => shown(&key),
-                    Language::Yaml => key.clone(),
-                };
-                return Err(de::Error::custom(format!(
-                    "{} states {said} twice",
-                    who(&name)
-                )));
-            }
-            match key.as_str() {
-                named if named == name_key => {
-                    let said = map.next_value::<Scalar>()?.as_str().to_string();
-                    if said.trim().is_empty() {
-                        return Err(de::Error::custom(format!(
-                            "a {} node has an empty name: every node is named, \
-                             {}",
-                            self.node_type,
-                            self.spelled()
-                        )));
-                    }
-                    name = Some(said);
-                }
-                // The words that name a node in the other sections: a node
-                // written under the wrong word is told the right one.
-                "gateway" | "compute" | "payload"
-                    if self.language == Language::Yaml =>
-                {
-                    return Err(de::Error::custom(format!(
-                        "a node of the {} section is written {}, and this \
-                         one is written `{key}:`",
-                        self.section.name(),
-                        self.spelled()
-                    )));
-                }
-                "name" | "@name" => {
-                    let said = match self.language {
-                        Language::Xml => shown(&key),
-                        Language::Yaml => format!("`{key}:`"),
-                    };
-                    return Err(de::Error::custom(format!(
-                        "a node is named as {}, and not by {said}",
-                        self.spelled(),
-                    )));
-                }
-                "type" | "@type" => {
-                    return Err(de::Error::custom(format!(
-                        "{} says a type of its own: a node's type is the type \
-                         it is written under, and it says none itself",
-                        who(&name)
-                    )));
-                }
-                attribute if attribute.starts_with('@') => {
-                    return Err(de::Error::custom(format!(
-                        "<{word}> has a name attribute and no other, and \
-                         {} has {}: write it as an element inside the node",
-                        who(&name),
-                        shown(attribute)
-                    )));
-                }
-                "group" => {
-                    group =
-                        Some(map.next_value::<Scalar>()?.as_str().to_string())
-                }
-                // Where this used to be, and said so rather than read as an
-                // attribute nothing knows: a position is the editor's own
-                // and lives in the `tcs-cfge` section at the end of the file.
-                "editor" => {
-                    return Err(de::Error::custom(
-                        "a node's position is not written on the node any \
-                         more: it is in the tcs-cfge section at the end of the \
-                         file, as `- { node: <node>, x: <x>, y: <y> }`",
-                    ))
-                }
-                // A data source, and the one place a file says what is
-                // linked to what. Repeats add to it rather than replacing
-                // it: that is what several XML elements of one name mean.
-                "world-out" => world_out.extend(
-                    map.next_value::<Destinations>()?
-                        .each()
-                        .into_iter()
-                        .map(str::to_string),
-                ),
-                "moc-out" => moc_out.extend(
-                    map.next_value::<Destinations>()?
-                        .each()
-                        .into_iter()
-                        .map(str::to_string),
-                ),
-                // A data sink, and the names a line may arrive at it by,
-                // which each link to this node names: see `mirror`. Repeats
-                // add to it, as world-out's do.
-                "world-in" => world_in.extend(names_of("world-in", &mut map)?),
-                "moc-in" => moc_in.extend(names_of("moc-in", &mut map)?),
-                // A vote's inputs were an attribute of their own, and are the
-                // names under its world-in now: one list of them, where the
-                // links to them are written to.
-                "inputs" => {
-                    return Err(de::Error::custom(format!(
-                        "{} says inputs, which are the names under its \
-                         world-in now: write `world-in: [in0, in1, in2]` and \
-                         take inputs out",
-                        who(&name)
-                    )))
-                }
-                // A list of alternatives, each a run of bytes: a YAML list,
-                // or a repeated XML element, whose repeats add to it as
-                // world-out's do. See `Listed`.
-                listed if LISTED.contains(&listed) => {
-                    let attribute = listed.to_string();
-                    let listed = map.next_value::<Listed>()?;
-                    for one in &listed.0 {
-                        if entries(one.as_str()).len() > 1 {
-                            return Err(de::Error::custom(format!(
-                                "{} writes the {attribute} {:?} as one value \
-                                 with commas between them: write each as an \
-                                 entry of its own -- a YAML list, or one \
-                                 <{attribute}> element for each",
-                                who(&name),
-                                one.as_str()
-                            )));
-                        }
-                    }
-                    lists.entry(attribute).or_default().extend(
-                        listed
-                            .0
-                            .iter()
-                            .map(|one| one.as_str().trim().to_string()),
-                    );
-                }
-                // Everything else is an attribute of the node, which is
-                // where a word nothing reads ends up -- and is refused by
-                // name against what the type takes. See `reach::reach_of`.
-                _ => {
-                    let value = map.next_value::<Scalar>()?;
-                    attributes.insert(key.clone(), value);
-                }
-            }
-        }
-
-        // Held as one value, the alternatives joined by commas, which is
-        // what a node's attribute is and what the editor shows: the commas
-        // are between parts, where none can be otherwise, so
-        // `crate::trigger::sequences_of` splits them back apart exactly. The
-        // file has the one shape; this is the model's.
-        for (attribute, each) in lists {
-            attributes.insert(attribute, Scalar::of(each.join(", ")));
-        }
-
-        // A vote is over the inputs its world-in names, and a consolidator
-        // puts them together, which is what each computation reads them
-        // from: one list, in the file, and the model's `inputs` made from it
-        // here and nowhere else. See
-        // `crate::node::vehicle::compute::params_of`.
-        let votes = attributes.get("function").is_some_and(|function| {
-            crate::node::vehicle::compute::names_its_inputs(function.as_str())
-        });
-        if self.node_type == "compute" && votes && !world_in.is_empty() {
-            attributes
-                .insert("inputs".to_string(), Scalar::of(world_in.join(",")));
-        }
-
-        let Some(name) = name else {
-            return Err(de::Error::custom(format!(
-                "a {} node has no name: write it as {}",
-                self.node_type,
-                self.spelled()
-            )));
-        };
-        Ok(NodeFile {
-            node: Node {
-                name,
-                node_type: self.node_type,
-                group,
-                attributes,
-            },
-            world_out,
-            moc_out,
-            world_in,
-            moc_in,
-        })
-    }
-}
-
-/// Reads where the editor drew each node: the `nodes` of the `tcs-cfge`
-/// section.
+/// Reads where the editor drew each component: the `nodes` of a simulator
+/// file's `tcs-cfge` section.
+///
+/// A simulator file is read with serde, in either language, and its
+/// positions are written as a configuration's are; a configuration's own are
+/// read by its readers, in [`super::handler`]. The rules the two hold an
+/// entry to are stated once, there.
 ///
 /// # Arguments
 ///
@@ -837,48 +179,14 @@ pub fn layout<'de, D: Deserializer<'de>>(
     for (name, mut said) in entries {
         let mut at = |axis: &str| -> Result<i32, D::Error> {
             let text = said.remove(axis).unwrap_or_default();
-            text.trim().parse().map_err(|_| {
-                de::Error::custom(format!(
-                    "\"{name}\" is placed at {axis} \"{text}\", which is not \
-                     a whole number"
-                ))
-            })
+            super::handler::coordinate(&name, axis, &text)
+                .map_err(de::Error::custom)
         };
         let x = at("x")?;
         let y = at("y")?;
         placed.push(Placed { name, x, y });
     }
     Ok(placed)
-}
-
-/// Reads the concerns the editor was told to set aside: the `set-aside` of
-/// the `tcs-cfge` section.
-///
-/// # Arguments
-///
-/// * `d` - The deserializer, at the list's value.
-///
-/// # Returns
-///
-/// Each node and the concern set aside about it.
-///
-/// # Errors
-///
-/// An entry that does not name a node and a concern.
-pub fn set_aside<'de, D: Deserializer<'de>>(
-    d: D,
-) -> Result<Vec<Aside>, D::Error> {
-    let entries = d.deserialize_any(Entries {
-        what: "set-aside",
-        names: &["concern"],
-    })?;
-    Ok(entries
-        .into_iter()
-        .map(|(node, mut said)| Aside {
-            node,
-            concern: said.remove("concern").unwrap_or_default(),
-        })
-        .collect())
 }
 
 /// The entries of a list in the editor's section, each naming a node and
@@ -984,10 +292,7 @@ fn once<E: de::Error>(
         name == &one.0 && (what == "nodes" || said == &one.1)
     });
     if again {
-        return Err(E::custom(format!(
-            "{what} names \"{}\" twice with nothing to choose between them",
-            one.0
-        )));
+        return Err(E::custom(super::handler::entry_twice(what, &one.0)));
     }
     Ok(())
 }
@@ -1162,7 +467,7 @@ mod tests {
     ///
     /// The file as read, or the refusal as text.
     fn read(format: ConfigFormat, text: &str) -> Result<GraphFile, String> {
-        format.parse::<GraphFile>(text).map_err(|e| e.to_string())
+        crate::graph::handler::parse(format, text).map_err(|e| e.to_string())
     }
 
     /// Says that a text is refused, and that the refusal says each of some

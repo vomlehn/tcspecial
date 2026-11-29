@@ -177,6 +177,611 @@ int tcs_configuration_matched(const tcs_configuration *configuration,
 int tcs_configuration_counts(const tcs_configuration *configuration,
 			     tcs_counts *counts);
 
+/* ---- Reading a configuration through callbacks -------------------------- */
+
+/*
+ * A configuration file read a piece at a time, as tcsprotocol reads it for
+ * every program: the same reader, so a station's own handling of a file is
+ * given exactly what the vehicle would be, and a file the vehicle refuses
+ * for its shape is refused here, at the same line. A file written as files
+ * once were -- nodes not grouped by type, a word since renamed -- is refused
+ * before a callback is called, told what to write now.
+ *
+ * Each language has its own set of callbacks, shaped to it: YAML's say
+ * mappings, sequences and scalars, and XML's say elements, attributes and
+ * text, each with the line and column its element starts at. A handler is a
+ * table of them, one for each thing a file holds, called inner things first:
+ * a node's callback before its type's, every type's before the file's.
+ *
+ * What a callback makes is a handle, a void * the handler chooses -- a
+ * struct of its own, an index, NULL -- written to *made. The handle is then
+ * handed to the callback of the thing that holds it, in its parts, and
+ * belongs to that callback from the moment it is called, whatever it
+ * returns. The file's handle is the parse's answer. A handle made and never
+ * handed on, because the reading stopped first, is given to the handler's
+ * drop, so that nothing a handler made is lost.
+ *
+ * A callback returns 0 to go on, and anything else to refuse the file: the
+ * reading stops, and the parse returns -1 with tcs_last_error() giving the
+ * callback's words -- from tcs_handler_refuse(), or "refused" where it gave
+ * none -- at the place in the file the reader had got to. A callback left
+ * NULL makes NULL, and its handles go to drop, so a handler sets only the
+ * callbacks it needs.
+ *
+ * Everything in a callback's parts other than the handles is the reader's,
+ * and good only during the call: copy what is to be kept. Strings are UTF-8
+ * and NUL-terminated; a string a file leaves out is NULL. A callback must
+ * not throw a C++ exception, nor longjmp out of the parse.
+ *
+ * Reading a file allocates, as reading one always has: it is for a station
+ * starting, never for its loop.
+ */
+
+/* Which section a node or a type is in. */
+#define TCS_SECTION_GATEWAYS 0 /* gateways */
+#define TCS_SECTION_VEHICLE 1  /* vehicle */
+#define TCS_SECTION_PAYLOADS 2 /* payloads */
+
+/* Strings, in the order the file writes them. */
+typedef struct tcs_texts {
+	const char *const *items; /* each string */
+	size_t count;             /* how many */
+} tcs_texts;
+
+/* A name and the value written beside it: an attribute and its value. */
+typedef struct tcs_pair {
+	const char *key;   /* the name */
+	const char *value; /* the value, as written */
+} tcs_pair;
+
+/* Names and values, in the order the file writes them. */
+typedef struct tcs_pairs {
+	const tcs_pair *items; /* each pair */
+	size_t count;          /* how many */
+} tcs_pairs;
+
+/* An attribute written as a list: terminators, send, defaults. */
+typedef struct tcs_listed {
+	const char *key;  /* the attribute */
+	tcs_texts values; /* each value, in the order written */
+} tcs_listed;
+
+/* Listed attributes, in the order the file writes them. */
+typedef struct tcs_listeds {
+	const tcs_listed *items; /* each listed attribute */
+	size_t count;            /* how many */
+} tcs_listeds;
+
+/* Handles a handler made, handed on: each now the callback's. */
+typedef struct tcs_handles {
+	void *const *items; /* each handle */
+	size_t count;       /* how many */
+} tcs_handles;
+
+/** Gives the reason the callback being run refuses the file, which the
+ * parse then reports at the place it had got to. Called only from a
+ * callback, which then returns nonzero.
+ *
+ * @param why  The reason, in words for the person who wrote the file. */
+void tcs_handler_refuse(const char *why);
+
+/* -- YAML -- */
+
+/* An entry of include: `- { subdiagram: zone, path: ../zone }`. */
+typedef struct tcs_yaml_include {
+	const char *subdiagram; /* the subdiagram's name */
+	const char *path;       /* the file, from this file's directory,
+	                           without its extension */
+} tcs_yaml_include;
+
+/* The exports section: each terminal's sequence of names. */
+typedef struct tcs_yaml_exports {
+	tcs_texts world_in;  /* the world-in sequence */
+	tcs_texts world_out; /* the world-out sequence */
+	tcs_texts moc_in;    /* the moc-in sequence */
+	tcs_texts moc_out;   /* the moc-out sequence */
+} tcs_yaml_exports;
+
+/* What an entry of the tcspecial section holds. */
+#define TCS_YAML_SCALAR 0  /* a scalar: `gateway: radio` */
+#define TCS_YAML_MAPPING 1 /* a mapping of scalars: `beacon:` with `send:`
+                              and the rest under it */
+
+/* An entry of the tcspecial section. */
+typedef struct tcs_yaml_setting {
+	const char *key;   /* the key */
+	int kind;          /* TCS_YAML_SCALAR or TCS_YAML_MAPPING */
+	const char *value; /* the scalar, for TCS_YAML_SCALAR; else NULL */
+	tcs_pairs mapping; /* the mapping, each key once, for
+	                      TCS_YAML_MAPPING; else none */
+} tcs_yaml_setting;
+
+/* An entry of payload_groups: `- { name: zone_temps, interval: 1 s }`. */
+typedef struct tcs_yaml_group {
+	const char *name;     /* the name scalar */
+	const char *interval; /* the interval scalar, as written */
+} tcs_yaml_group;
+
+/* A node: a mapping under its type's entry, `- payload: temp_1` and the
+ * rest of its keys. */
+typedef struct tcs_yaml_node {
+	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
+	const char *node_type; /* its type, from its entry's key */
+	const char *name;      /* the scalar under its section's word */
+	const char *group;     /* the group scalar, or NULL */
+	tcs_pairs attributes;  /* every other scalar: its attributes */
+	tcs_listeds listed;    /* each attribute written as a list */
+	tcs_texts world_out;   /* the world-out sequence: node.name each */
+	tcs_texts moc_out;     /* the moc-out sequence */
+	tcs_texts world_in;    /* the world-in sequence: names arrived by */
+	tcs_texts moc_in;      /* the moc-in sequence */
+} tcs_yaml_node;
+
+/* An entry of a node section: `type i2c` and the sequence of its nodes. */
+typedef struct tcs_yaml_typed {
+	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
+	const char *key;       /* the key, as written: "type i2c" */
+	const char *node_type; /* the type it names: "i2c" */
+	tcs_handles nodes;     /* what was made of each node, in order */
+} tcs_yaml_typed;
+
+/* An entry of commands: `- { from: gateway, sets: heater.setpoint }`. */
+typedef struct tcs_yaml_command {
+	const char *from; /* the gateway node the command arrives on */
+	const char *sets; /* node.attribute */
+} tcs_yaml_command;
+
+/* An entry of the editor's nodes: `- { node: temp_1, x: 34, y: 34 }`. */
+typedef struct tcs_yaml_placed {
+	const char *node; /* the node */
+	int32_t x;        /* across */
+	int32_t y;        /* down */
+} tcs_yaml_placed;
+
+/* An entry of the editor's set-aside: `- { node: s, concern: unread }`. */
+typedef struct tcs_yaml_aside {
+	const char *node;    /* the node */
+	const char *concern; /* what the editor no longer says of it */
+} tcs_yaml_aside;
+
+/* The tcs-cfge section. */
+typedef struct tcs_yaml_editor {
+	tcs_handles nodes;     /* what was made of each entry of nodes */
+	tcs_handles set_aside; /* what was made of each entry of set-aside */
+} tcs_yaml_editor;
+
+/* The file: a mapping of sections. */
+typedef struct tcs_yaml_file {
+	const char *description;    /* the description scalar, or NULL */
+	tcs_handles include;        /* what was made of each include entry */
+	void *exports;              /* what was made of exports, or NULL */
+	int has_tcspecial;          /* whether it has a tcspecial section */
+	tcs_handles tcspecial;      /* what was made of each of its entries */
+	tcs_handles payload_groups; /* what was made of each group */
+	tcs_handles gateways;       /* what was made of each gateways entry */
+	tcs_handles vehicle;        /* what was made of each vehicle entry */
+	tcs_handles payloads;       /* what was made of each payloads entry */
+	tcs_handles commands;       /* what was made of each command */
+	void *editor;               /* what was made of tcs-cfge, or NULL */
+} tcs_yaml_file;
+
+/* A YAML handler: a callback for each thing a file holds, each given the
+ * handler's context, the thing's parts and where to put what it makes. */
+typedef struct tcs_yaml_handler {
+	int (*include)(void *context, const tcs_yaml_include *parts,
+	               void **made);
+	int (*exports)(void *context, const tcs_yaml_exports *parts,
+	               void **made);
+	int (*setting)(void *context, const tcs_yaml_setting *parts,
+	               void **made);
+	int (*group)(void *context, const tcs_yaml_group *parts, void **made);
+	int (*node)(void *context, const tcs_yaml_node *parts, void **made);
+	int (*typed)(void *context, const tcs_yaml_typed *parts,
+	             void **made);
+	int (*command)(void *context, const tcs_yaml_command *parts,
+	               void **made);
+	int (*placed)(void *context, const tcs_yaml_placed *parts,
+	              void **made);
+	int (*aside)(void *context, const tcs_yaml_aside *parts, void **made);
+	int (*editor)(void *context, const tcs_yaml_editor *parts,
+	              void **made);
+	int (*file)(void *context, const tcs_yaml_file *parts, void **made);
+	/* Frees a handle never handed on; NULL where there is nothing to
+	 * free. */
+	void (*drop)(void *context, void *made);
+} tcs_yaml_handler;
+
+/** Reads a YAML configuration's text through a handler.
+ *
+ * @param text     The file's text, NUL-terminated.
+ * @param handler  The callbacks.
+ * @param context  What each callback is given first.
+ * @param file     Where the file callback's handle is written.
+ * @return         0, or -1 where the text is not YAML, is not in a
+ *                 configuration's shape, or a callback refused it;
+ *                 tcs_last_error() then says why, with the path of keys
+ *                 and the line. */
+int tcs_yaml_parse(const char *text, const tcs_yaml_handler *handler,
+                   void *context, void **file);
+
+/* -- XML -- */
+
+/* Where an element starts in the file. */
+typedef struct tcs_position {
+	size_t line;   /* the line, counted from one */
+	size_t column; /* the column of its <, in characters from one */
+} tcs_position;
+
+/* An <include name="zone" path="../zone"/>. */
+typedef struct tcs_xml_include {
+	const char *name;    /* the name attribute: the subdiagram's name */
+	const char *path;    /* the path attribute */
+	tcs_position at;     /* where it starts */
+} tcs_xml_include;
+
+/* <exports>: the text of each element it holds, by terminal. */
+typedef struct tcs_xml_exports {
+	tcs_texts world_in;  /* each <world-in>'s text */
+	tcs_texts world_out; /* each <world-out>'s text */
+	tcs_texts moc_in;    /* each <moc-in>'s text */
+	tcs_texts moc_out;   /* each <moc-out>'s text */
+	tcs_position at;     /* where it starts */
+} tcs_xml_exports;
+
+/* What an element of <tcspecial> holds. */
+#define TCS_XML_TEXT 0     /* text: <gateway>radio</gateway> */
+#define TCS_XML_ELEMENTS 1 /* elements, each with text: <beacon> holding
+                              <send> and the rest */
+
+/* An element of <tcspecial>. */
+typedef struct tcs_xml_setting {
+	const char *element; /* the element's name */
+	int kind;            /* TCS_XML_TEXT or TCS_XML_ELEMENTS */
+	const char *value;   /* the text, for TCS_XML_TEXT; else NULL */
+	tcs_pairs elements;  /* each element and its text, each name once,
+	                        for TCS_XML_ELEMENTS; else none */
+	tcs_position at;     /* where it starts */
+} tcs_xml_setting;
+
+/* A <payload_groups>, which is one group. */
+typedef struct tcs_xml_group {
+	const char *name;     /* the <name>'s text */
+	const char *interval; /* the <interval>'s text, as written */
+	tcs_position at;      /* where it starts */
+} tcs_xml_group;
+
+/* A node: an element named for its section, <payload name="temp_1">, and
+ * the elements it holds. */
+typedef struct tcs_xml_node {
+	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
+	const char *node_type; /* its type, from the <type> it is in */
+	const char *name;      /* the name attribute */
+	const char *group;     /* the <group>'s text, or NULL */
+	tcs_pairs attributes;  /* every other element with text */
+	tcs_listeds listed;    /* each attribute written as a list */
+	tcs_texts world_out;   /* each <world-out>'s text */
+	tcs_texts moc_out;     /* each <moc-out>'s text */
+	tcs_texts world_in;    /* each <world-in>'s text */
+	tcs_texts moc_in;      /* each <moc-in>'s text */
+	tcs_position at;       /* where it starts */
+} tcs_xml_node;
+
+/* A <type name="i2c"> of a node section, and its nodes. */
+typedef struct tcs_xml_typed {
+	int section;       /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
+	const char *name;  /* the name attribute: the type */
+	tcs_handles nodes; /* what was made of each node, in order */
+	tcs_position at;   /* where it starts */
+} tcs_xml_typed;
+
+/* A <commands>, which is one binding. */
+typedef struct tcs_xml_command {
+	const char *from; /* the <from>'s text */
+	const char *sets; /* the <sets>'s text: node.attribute */
+	tcs_position at;  /* where it starts */
+} tcs_xml_command;
+
+/* A <node name="temp_1" x="34" y="34"/> of the editor's <nodes>. */
+typedef struct tcs_xml_placed {
+	const char *name; /* the name attribute */
+	int32_t x;        /* the x attribute */
+	int32_t y;        /* the y attribute */
+	tcs_position at;  /* where it starts */
+} tcs_xml_placed;
+
+/* A <node name="s" concern="unread"/> of the editor's <set-aside>. */
+typedef struct tcs_xml_aside {
+	const char *name;    /* the name attribute */
+	const char *concern; /* the concern attribute */
+	tcs_position at;     /* where it starts */
+} tcs_xml_aside;
+
+/* <tcs-cfge>. */
+typedef struct tcs_xml_editor {
+	tcs_handles nodes;     /* what was made of each <node> of <nodes> */
+	tcs_handles set_aside; /* what was made of each of <set-aside> */
+	tcs_position at;       /* where it starts */
+} tcs_xml_editor;
+
+/* The <configuration> element: its attributes and its sections. */
+typedef struct tcs_xml_file {
+	const char *xml_schema_namespace; /* xmlns:xsi, or NULL */
+	const char *xml_schema_location;  /* xsi:noNamespaceSchemaLocation, or
+	                                     NULL */
+	const char *description;    /* the <description>'s text, or NULL */
+	tcs_handles include;        /* what was made of each <include> */
+	void *exports;              /* what was made of <exports>, or NULL */
+	int has_tcspecial;          /* whether the file has <tcspecial> */
+	tcs_handles tcspecial;      /* what was made of each of its elements */
+	tcs_handles payload_groups; /* what was made of each group */
+	tcs_handles gateways;       /* what was made of each <type> of them */
+	tcs_handles vehicle;        /* what was made of each <type> of them */
+	tcs_handles payloads;       /* what was made of each <type> of them */
+	tcs_handles commands;       /* what was made of each <commands> */
+	void *editor;               /* what was made of <tcs-cfge>, or NULL */
+	tcs_position at;            /* where <configuration> starts */
+} tcs_xml_file;
+
+/* An XML handler: as a YAML handler, with XML's parts. */
+typedef struct tcs_xml_handler {
+	int (*include)(void *context, const tcs_xml_include *parts,
+	               void **made);
+	int (*exports)(void *context, const tcs_xml_exports *parts,
+	               void **made);
+	int (*setting)(void *context, const tcs_xml_setting *parts,
+	               void **made);
+	int (*group)(void *context, const tcs_xml_group *parts, void **made);
+	int (*node)(void *context, const tcs_xml_node *parts, void **made);
+	int (*typed)(void *context, const tcs_xml_typed *parts,
+	             void **made);
+	int (*command)(void *context, const tcs_xml_command *parts,
+	               void **made);
+	int (*placed)(void *context, const tcs_xml_placed *parts,
+	              void **made);
+	int (*aside)(void *context, const tcs_xml_aside *parts, void **made);
+	int (*editor)(void *context, const tcs_xml_editor *parts,
+	              void **made);
+	int (*file)(void *context, const tcs_xml_file *parts, void **made);
+	/* Frees a handle never handed on; NULL where there is nothing to
+	 * free. */
+	void (*drop)(void *context, void *made);
+} tcs_xml_handler;
+
+/** Reads an XML configuration's text through a handler.
+ *
+ * @param text     The file's text, NUL-terminated.
+ * @param handler  The callbacks.
+ * @param context  What each callback is given first.
+ * @param file     Where the file callback's handle is written.
+ * @return         0, or -1 where the text is not XML, is not in a
+ *                 configuration's shape, or a callback refused it;
+ *                 tcs_last_error() then says why, with the line and
+ *                 column. */
+int tcs_xml_parse(const char *text, const tcs_xml_handler *handler,
+                  void *context, void **file);
+
+/* -- A simulator file, in YAML -- */
+
+/*
+ * A simulator file is read the same way, through its own callbacks: the
+ * sections of settings, the groups, the simulated payloads by type, and,
+ * in YAML, the world -- its physical components by type and their
+ * connections -- and the editor's places and pages. Each setting is given
+ * as the words the file wrote: what they may be is the simulator's to say.
+ */
+
+/* Which section of settings: tcspecial, tcs-sim or gateway. */
+#define TCS_SETTINGS_TCSPECIAL 0 /* tcspecial */
+#define TCS_SETTINGS_TCS_SIM 1   /* tcs-sim */
+#define TCS_SETTINGS_GATEWAY 2   /* gateway */
+
+/* A section of settings: tcspecial, tcs-sim or gateway. */
+typedef struct tcs_sim_yaml_settings {
+	int section;        /* TCS_SETTINGS_TCSPECIAL, _TCS_SIM or _GATEWAY */
+	tcs_pairs settings; /* each setting and its scalar, each once */
+} tcs_sim_yaml_settings;
+
+/* An entry of simulated_payload_groups: `- group: zone_temps` and the
+ * rest of its keys. */
+typedef struct tcs_sim_yaml_group {
+	const char *name;   /* the scalar under group */
+	tcs_pairs settings; /* every other key and its scalar */
+} tcs_sim_yaml_group;
+
+/* A simulated payload: `- payload: temp_1` and the rest of its keys. */
+typedef struct tcs_sim_yaml_payload {
+	const char *payload_type; /* its type, from its entry's key */
+	const char *name;         /* the scalar under payload */
+	tcs_pairs settings;       /* every other key and its scalar */
+} tcs_sim_yaml_payload;
+
+/* An entry of simulated_payloads: `type network` and its payloads. */
+typedef struct tcs_sim_yaml_payload_type {
+	const char *key;          /* the key, as written: "type network" */
+	const char *payload_type; /* the type it names: "network" */
+	tcs_handles payloads;     /* what was made of each payload */
+} tcs_sim_yaml_payload_type;
+
+/* A physical component: `- component: zone` and the rest of its keys. */
+typedef struct tcs_sim_yaml_component {
+	const char *component_type; /* its type, from its entry's key */
+	const char *name;           /* the scalar under component */
+	tcs_pairs settings;         /* every other key and its scalar */
+} tcs_sim_yaml_component;
+
+/* An entry of the physical model's components: `type heater` and its
+ * components. */
+typedef struct tcs_sim_yaml_component_type {
+	const char *key;            /* the key, as written: "type heater" */
+	const char *component_type; /* the type it names: "heater" */
+	tcs_handles components;     /* what was made of each component */
+} tcs_sim_yaml_component_type;
+
+/* An entry of the physical model's connections. */
+typedef struct tcs_sim_yaml_connection {
+	const char *from; /* an output: heater_1.heat */
+	const char *to;   /* an input: zone.heat */
+} tcs_sim_yaml_connection;
+
+/* The world section. */
+typedef struct tcs_sim_yaml_world {
+	const char *ambient_temp; /* the ambient_temp scalar, or NULL */
+	tcs_handles components;   /* what was made of each type's entry */
+	tcs_handles connections;  /* what was made of each connection */
+} tcs_sim_yaml_world;
+
+/* An entry of the editor's nodes: `- { node: zone, x: -94, y: 185 }`. */
+typedef struct tcs_sim_yaml_placed {
+	const char *node; /* the component */
+	int32_t x;        /* across */
+	int32_t y;        /* down */
+} tcs_sim_yaml_placed;
+
+/* An entry of the editor's pages: `thermostat-common: [zone]`. */
+typedef struct tcs_sim_yaml_page {
+	const char *subdiagram; /* the subdiagram whose page it is */
+	tcs_texts components;   /* the components drawn on it */
+} tcs_sim_yaml_page;
+
+/* The tcs-cfge section. */
+typedef struct tcs_sim_yaml_editor {
+	tcs_handles nodes; /* what was made of each entry of nodes */
+	tcs_handles pages; /* what was made of each entry of pages */
+} tcs_sim_yaml_editor;
+
+/* The file: a mapping of sections. Each void * is NULL where the file has
+ * no such section, or the handler made NULL of it. */
+typedef struct tcs_sim_yaml_file {
+	const char *description; /* the description scalar, or NULL */
+	void *tcspecial;         /* what was made of tcspecial */
+	void *tcs_sim;           /* what was made of tcs-sim */
+	void *gateway;           /* what was made of gateway */
+	void *world;             /* what was made of world */
+	tcs_handles groups;      /* what was made of each group */
+	tcs_handles payloads;    /* what was made of each type's entry */
+	void *editor;            /* what was made of tcs-cfge */
+} tcs_sim_yaml_file;
+
+/* A YAML simulator file's handler: as a configuration's. */
+typedef struct tcs_sim_yaml_handler {
+	int (*settings)(void *context, const tcs_sim_yaml_settings *parts,
+	                void **made);
+	int (*group)(void *context, const tcs_sim_yaml_group *parts,
+	             void **made);
+	int (*payload)(void *context, const tcs_sim_yaml_payload *parts,
+	               void **made);
+	int (*payload_type)(void *context,
+	                    const tcs_sim_yaml_payload_type *parts,
+	                    void **made);
+	int (*component)(void *context, const tcs_sim_yaml_component *parts,
+	                 void **made);
+	int (*component_type)(void *context,
+	                      const tcs_sim_yaml_component_type *parts,
+	                      void **made);
+	int (*connection)(void *context, const tcs_sim_yaml_connection *parts,
+	                  void **made);
+	int (*world)(void *context, const tcs_sim_yaml_world *parts,
+	             void **made);
+	int (*placed)(void *context, const tcs_sim_yaml_placed *parts,
+	              void **made);
+	int (*page)(void *context, const tcs_sim_yaml_page *parts, void **made);
+	int (*editor)(void *context, const tcs_sim_yaml_editor *parts,
+	              void **made);
+	int (*file)(void *context, const tcs_sim_yaml_file *parts, void **made);
+	/* Frees a handle never handed on; NULL where there is nothing to
+	 * free. */
+	void (*drop)(void *context, void *made);
+} tcs_sim_yaml_handler;
+
+/** Reads a YAML simulator file's text through a handler.
+ *
+ * @param text     The file's text, NUL-terminated.
+ * @param handler  The callbacks.
+ * @param context  What each callback is given first.
+ * @param file     Where the file callback's handle is written.
+ * @return         0, or -1 where the text is not YAML, is not in a
+ *                 simulator file's shape, or a callback refused it;
+ *                 tcs_last_error() then says why, with the path of keys
+ *                 and the line. */
+int tcs_sim_yaml_parse(const char *text, const tcs_sim_yaml_handler *handler,
+                       void *context, void **file);
+
+/* -- A simulator file, in XML -- */
+
+/* A section of settings: <tcspecial>, <tcs-sim> or <gateway>. */
+typedef struct tcs_sim_xml_settings {
+	int section;        /* TCS_SETTINGS_TCSPECIAL, _TCS_SIM or _GATEWAY */
+	tcs_pairs settings; /* each element's name and its text, each once */
+	tcs_position at;    /* where it starts */
+} tcs_sim_xml_settings;
+
+/* A <group name="zone_temps"> and its settings. */
+typedef struct tcs_sim_xml_group {
+	const char *name;   /* the name attribute */
+	tcs_pairs settings; /* each element's name and its value */
+	tcs_position at;    /* where it starts */
+} tcs_sim_xml_group;
+
+/* A <payload name="temp_1"> and its settings, in a <type>. */
+typedef struct tcs_sim_xml_payload {
+	const char *payload_type; /* its type, from the <type> it is in */
+	const char *name;         /* the name attribute */
+	tcs_pairs settings;       /* each element's name and its value */
+	tcs_position at;          /* where it starts */
+} tcs_sim_xml_payload;
+
+/* A <type name="network"> of <simulated_payloads>. */
+typedef struct tcs_sim_xml_payload_type {
+	const char *name;     /* the name attribute: the type */
+	tcs_handles payloads; /* what was made of each payload */
+	tcs_position at;      /* where it starts */
+} tcs_sim_xml_payload_type;
+
+/* The <simulator> element. Each void * is NULL where the file has no such
+ * section, or the handler made NULL of it. */
+typedef struct tcs_sim_xml_file {
+	const char *xml_schema_namespace; /* xmlns:xsi, or NULL */
+	const char *xml_schema_location;  /* xsi:noNamespaceSchemaLocation, or
+	                                     NULL */
+	const char *description; /* the <description>'s text, or NULL */
+	void *tcspecial;         /* what was made of <tcspecial> */
+	void *tcs_sim;           /* what was made of <tcs-sim> */
+	void *gateway;           /* what was made of <gateway> */
+	tcs_handles groups;      /* what was made of each <group> */
+	tcs_handles payloads;    /* what was made of each <type> */
+	tcs_position at;         /* where <simulator> starts */
+} tcs_sim_xml_file;
+
+/* An XML simulator file's handler. */
+typedef struct tcs_sim_xml_handler {
+	int (*settings)(void *context, const tcs_sim_xml_settings *parts,
+	                void **made);
+	int (*group)(void *context, const tcs_sim_xml_group *parts,
+	             void **made);
+	int (*payload)(void *context, const tcs_sim_xml_payload *parts,
+	               void **made);
+	int (*payload_type)(void *context,
+	                    const tcs_sim_xml_payload_type *parts,
+	                    void **made);
+	int (*file)(void *context, const tcs_sim_xml_file *parts, void **made);
+	/* Frees a handle never handed on; NULL where there is nothing to
+	 * free. */
+	void (*drop)(void *context, void *made);
+} tcs_sim_xml_handler;
+
+/** Reads an XML simulator file's text through a handler.
+ *
+ * @param text     The file's text, NUL-terminated.
+ * @param handler  The callbacks.
+ * @param context  What each callback is given first.
+ * @param file     Where the file callback's handle is written.
+ * @return         0, or -1 where the text is not XML, is not in a
+ *                 simulator file's shape, or a callback refused it;
+ *                 tcs_last_error() then says why, with the line and
+ *                 column. */
+int tcs_sim_xml_parse(const char *text, const tcs_sim_xml_handler *handler,
+                      void *context, void **file);
+
 /* ---- Beacons ------------------------------------------------------------ */
 
 /* How long it has been since the vehicle's last beacon arrived, counted in

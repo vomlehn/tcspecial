@@ -5379,8 +5379,8 @@ software runs the same graph whether a file exports or not; the check is
 <tt class="docutils literal"><span class="pre">tcsprotocol::graph::Graph::check</span></tt>'s, which tcspecial runs as it loads, so
 a configuration that breaks it is refused before it flies.</p>
 <p><tt class="docutils literal"><span class="pre">tcsprotocol::graph::Graph::load</span></tt> is the reader, and the Python ground
-reader, <tt class="docutils literal">python/tcsprotocol/configuration.py</tt>, follows includes by the
-same rules, so that the two count a node's device id among the same names. How
+reader, <tt class="docutils literal">python/tcsprotocol/configuration.py</tt>, which reads each file
+through the Rust's reader, follows includes by the same rules, so that the two count a node's device id among the same names. How
 tcs-cfge opens and writes an included file is in the <a class="reference external" href="tcs-cfge-design.html#subdiagrams">tcs-cfge design</a>.</p>
 <p>A small vehicle needs no split and should not have one. Where a split earns its
 place, the useful seam is who owns a file and how often it changes, not what
@@ -8253,6 +8253,92 @@ variant of <tt class="docutils literal">ConfigFormat</tt> and no second set of s
 configuration exists in both formats, so each parser is exercised by a file
 someone runs rather than only by a fixture, and a test loads both of every set
 and compares the payloads they produce.</p>
+<p><strong>How a file is read</strong></p>
+<p>A configuration file is read in two layers, as tcs-xtce reads an XTCE
+document.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>The lower layer is a set of callbacks for each language,
+<tt class="docutils literal"><span class="pre">tcsprotocol::graph::handler::yaml::Handler</span></tt> and
+<tt class="docutils literal"><span class="pre">tcsprotocol::graph::handler::xml::Handler</span></tt>. A reader -- <tt class="docutils literal"><span class="pre">yaml::parse</span></tt>
+or <tt class="docutils literal"><span class="pre">xml::parse</span></tt> -- reads a file, checks its shape, and calls the handler
+once for each thing the file holds, bottom-up: an include, the exports,
+an entry of the <tt class="docutils literal">tcspecial</tt> section, a payload group, a node, a type and
+its nodes, a command binding, an entry of the editor's two lists, the
+editor's section, and the file. Each callback is given the thing's parts
+and what the handler made of each thing inside it, and returns what the
+handler makes of the thing; an error a callback returns stops the reading
+and is reported where the thing is.</dd>
+<dt>Requirement</dt>
+<dd>The upper layer is the tree. <tt class="docutils literal"><span class="pre">yaml::Tree</span></tt> and <tt class="docutils literal"><span class="pre">xml::Tree</span></tt> are the
+library's own handlers, which make a <tt class="docutils literal">GraphFile</tt>, and
+<tt class="docutils literal"><span class="pre">handler::parse</span></tt> reads a file of either language through the right
+one. Every program reads a configuration through them, by
+<tt class="docutils literal"><span class="pre">graph::read_one</span></tt> and <tt class="docutils literal"><span class="pre">Graph::load</span></tt>: there is no second reader.</dd>
+<dt>Requirement</dt>
+<dd>A handler is given only parts that are well formed. What a file must say
+to be read at all -- that a node is named, that a type is one its section
+holds, that a sink's names are words, that nothing is said twice that
+is said once -- is checked by the reader before the callback, by rules
+both readers call, so the two languages refuse the same things in the same
+words.</dd>
+</dl>
+<p>Two sets of callbacks, and not one shared, because the two languages are not
+spelled alike and each reader has something to say that the other does not.
+A YAML section is a sequence of mappings keyed <tt class="docutils literal">type i2c</tt>, and an XML
+section an element of <tt class="docutils literal">&lt;type <span class="pre">name=&quot;i2c&quot;&gt;</span></tt> elements; a YAML list is a
+sequence and an XML list an element repeated. The YAML reader is built on
+serde, which is YAML's own model of mappings, sequences and scalars, and its
+errors carry the path of keys and the line; the XML reader is built on the
+parser's events, which are XML's own model of elements, attributes and text,
+and each of its parts carries the line and column of its element. What the
+two have in common is what they mean, which is the <tt class="docutils literal">GraphFile</tt> both trees
+make, and which <cite>make comparespellings</cite> and the readers' own tests hold every
+shipped pair to.</p>
+<p>A program that wants something other than the tree from a file -- an index of
+names, a count, a structure of its own -- writes a handler, and a type it has
+no use for is <tt class="docutils literal">()</tt>.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Each language also has an <tt class="docutils literal">Observer</tt> and an <tt class="docutils literal">Observing</tt> handler, which
+makes the tree as <tt class="docutils literal">Tree</tt> does and shows each thing to the observer as it
+is made, inner things first; an observer's error stops the reading as a
+callback's does. A program that wants the tree and something besides --
+a line for each node, a check of its own -- observes it, and does not
+read the file twice.</dd>
+<dt>Requirement</dt>
+<dd>A simulator file is read the same way, by <tt class="docutils literal"><span class="pre">tcsprotocol::sim_handler</span></tt>:
+a <tt class="docutils literal">yaml</tt> and an <tt class="docutils literal">xml</tt> set of callbacks -- a section of settings, a
+group, a simulated payload and its type, and in YAML a physical
+component and its type, a connection, the world, and the editor's places
+and pages -- each with a <tt class="docutils literal">Tree</tt> that makes the <tt class="docutils literal">SimConfigFile</tt>, and an
+<tt class="docutils literal">Observing</tt>. A callback is given each setting as the words the file
+wrote, and the tree reads them with each setting's own reader, so that a
+handler that keeps the words as they are -- tcs-cfge's, which keeps half a
+number as it is typed -- reads the shape every program reads.</dd>
+<dt>Requirement</dt>
+<dd>The callbacks are C and C++ too, and Python, through libtcsmoc-c: a
+table of function pointers for each set -- <tt class="docutils literal">tcs_yaml_handler</tt>,
+<tt class="docutils literal">tcs_xml_handler</tt>, <tt class="docutils literal">tcs_sim_yaml_handler</tt>, <tt class="docutils literal">tcs_sim_xml_handler</tt> --
+and <tt class="docutils literal">tcs_yaml_parse</tt> and the rest, which read a file's text with the
+Rust reader and call the table. What a callback makes is a handle of the
+caller's own, handed to the callback of the thing that holds it, and a
+handle never handed on, because the reading stopped first, is given to the
+table's <tt class="docutils literal">drop</tt>; <tt class="docutils literal">tcs_handler_refuse</tt> gives a callback's reason for
+refusing. <tt class="docutils literal">tcsprotocol.handler</tt> and <tt class="docutils literal">tcsprotocol.sim_handler</tt> are the
+Python spelling: a <tt class="docutils literal">Handler</tt> class for each set, whose methods are called
+through those tables, a <tt class="docutils literal">Tree</tt> that makes a tree of what the file says,
+and an <tt class="docutils literal">Observing</tt>. There is one reader, the Rust's, and every language
+is given what it reads. A file written as files once were -- a section
+that is gone, nodes not grouped by type, a word that was renamed -- is
+refused by <tt class="docutils literal">tcs_yaml_parse</tt> and the rest as <tt class="docutils literal"><span class="pre">Graph::load</span></tt> refuses it,
+told what to write now (<tt class="docutils literal"><span class="pre">graph::superseded</span></tt>,
+<tt class="docutils literal"><span class="pre">SimConfigFile::superseded</span></tt>), so that a reader in C or Python is not
+left to call it a word nobody has heard of. The Python ground stations'
+<tt class="docutils literal">tcsprotocol.configuration</tt> reads every configuration through
+<tt class="docutils literal">tcsprotocol.handler</tt>, and so refuses what tcs-verify refuses, at the
+same line and in the same words.</dd>
+</dl>
 <p><strong>How the two correspond</strong></p>
 <p>A section is a key in YAML and an element in XML; a value is a key in YAML and
 a child element in XML.</p>
@@ -8268,11 +8354,10 @@ node's, <tt class="docutils literal">&lt;payload <span class="pre">name=&quot;te
 than something it says, as the YAML's <tt class="docutils literal">- type i2c:</tt> and <tt class="docutils literal">payload:
 temp_1</tt> are, and it is what the element is found and sorted by.</dd>
 <dt>Requirement</dt>
-<dd>A sequence in XML is repeated sibling elements named for the field, and
-the repeats are contiguous. There is no wrapper element around a list:
-two payload groups are two <tt class="docutils literal">&lt;payload_groups&gt;</tt> elements, and two nodes
-of a type two <tt class="docutils literal">&lt;payload&gt;</tt> elements in its <tt class="docutils literal">&lt;type&gt;</tt>, which is how a
-sequence reaches serde from quick-xml. A node section is the exception,
+<dd>A sequence in XML is repeated sibling elements named for the field.
+There is no wrapper element around a list: two payload groups are two
+<tt class="docutils literal">&lt;payload_groups&gt;</tt> elements, and two nodes of a type two <tt class="docutils literal">&lt;payload&gt;</tt>
+elements in its <tt class="docutils literal">&lt;type&gt;</tt>. A node section is the exception,
 one element -- <tt class="docutils literal">&lt;gateways&gt;</tt>, <tt class="docutils literal">&lt;vehicle&gt;</tt> or <tt class="docutils literal">&lt;payloads&gt;</tt> -- holding
 its types, as the YAML's section is one key holding a list.</dd>
 <dt>Requirement</dt>

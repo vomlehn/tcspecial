@@ -14,10 +14,12 @@ headers, it reads the APIDs, as ``graph::telemetry::apids`` counts them --
 see :meth:`Configuration.framed`.
 
 It reads either spelling, chosen by the file's extension as the Rust's
-``format::ConfigFormat`` chooses it: the XML with the standard library, the
-YAML with PyYAML. What is worked out of a configuration -- device ids, the
-port, APID or message ID of every link, each consolidation's layout -- is not
-worked out here but read from the link table libtcsmoc-c gives
+``format::ConfigFormat`` chooses it, through the reader every program reads
+a configuration with, libtcsmoc-c's (:mod:`tcsprotocol.handler`): a file is
+refused here as it is everywhere, at the same line and in the same words,
+and is read with no PyYAML. What is worked out of a configuration -- device
+ids, the port, APID or message ID of every link, each consolidation's layout
+-- is not worked out here but read from the link table libtcsmoc-c gives
 (:meth:`Configuration.links`), so the rules are stated once. Both are
 read into the same :class:`Configuration`, and the two spellings say the same
 thing, which ``make comparespellings`` and tcs-verify hold them to;
@@ -29,7 +31,7 @@ same names: see :func:`load`.
 The digest is not worked out here. It is taken over what a configuration says
 rather than over its bytes -- see ``tcsprotocol::config_digest`` -- and a
 second statement of that in Python would be a second digest on the day the first
-changes. :func:`digest` asks ``tcs-verify --digest``, which is the Rust one.
+changes. :func:`digest` asks libtcsmoc-c, which is the Rust one.
 
 This reads only what it needs, and checks nothing: tcs-verify is what says
 whether a configuration is sound, and a ground station should run on one it
@@ -41,29 +43,12 @@ import os
 import re
 import shutil
 import subprocess
-import xml.parsers.expat
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import handler as _handler
 from . import interface as _interface
 from . import sbn as _sbn
-
-#: The sections whose entries are nodes, and the word a node of each is
-#: written as: the key that names it in YAML, its element in XML. See
-#: ``tcsprotocol::graph::grouped``.
-NODE_SECTIONS = {"gateways": "gateway", "vehicle": "compute",
-                 "payloads": "payload"}
-
-#: A node's links, each by the data source it leaves, and each written as the
-#: node it reaches and the name it arrives by: ``gateway.readings``.
-LINKS = ("world-out", "moc-out")
-
-#: A node's data sinks, each listing the names a line may arrive by.
-SINKS = ("world-in", "moc-in")
-
-#: The attributes a node writes as a list: ``tcsprotocol::graph::LISTED``,
-#: a line's ``terminators`` and a consolidator's ``send`` and ``defaults``.
-LISTED = ("terminators", "send", "defaults")
 
 #: Where the schemas are: a link to tcs-cfge's ``share/schema``, the one copy,
 #: beside this module so that an installed package has them too, as the
@@ -1167,10 +1152,10 @@ def load(path):
     Raises:
         ValueError: The extension is neither of those -- ``.yaml``, ``.yml``
                     and ``.xml``, as configurations were once named,
-                    included, with the name to give the file -- an
-                    include is refused, a file is not a map of sections, or
-                    it is YAML and PyYAML is not installed.
-        OSError: A file cannot be read.
+                    included, with the name to give the file -- or a
+                    file or an include is refused.
+        OSError: A file cannot be read, or libtcsmoc-c is not built or
+                 installed.
     """
     path = Path(path)
     suffix = path.suffix.lower()
@@ -1249,21 +1234,6 @@ def include_path(top, name):
             "this file's directory, naming a file by its path from there "
             "without an extension, such as zone or ../common/zone")
     return top.parent / f"{name}{top.suffix}"
-
-
-def _load_one(path):
-    """Read one file of a configuration, in the spelling its extension says.
-
-    Args:
-        path: The file.
-
-    Returns:
-        A pair: the :class:`Configuration` it says alone, and whether it has
-        a ``tcspecial`` section.
-    """
-    if path.suffix.lower() == ".xtcs":
-        return _load_xml(path)
-    return _load_yaml(path)
 
 
 def _with_includes(path):
@@ -1400,887 +1370,164 @@ def node_types(section):
             for key in schema["$defs"][f"{section}Type"]["enum"]]
 
 
-def _section_of(node_type):
-    """The section a node type belongs in, if any.
+class _Reading:
+    """What reading one file through the handlers' tree needs beyond the
+    tree: the one refusal :func:`load` makes of a file alone that its
+    reader does not, a node named twice in it. Made in a handler's ``node``,
+    the refusal is put where the reader had got to, the second node's line,
+    as ``Graph::load`` puts it."""
 
-    Args:
-        node_type: The type.
+    def __init__(self):
+        """Begin reading a file."""
+        self.names = set()
 
-    Returns:
-        The section's name, or ``None`` for a type of none.
-    """
-    for section in NODE_SECTIONS:
-        if node_type in node_types(section):
-            return section
-    return None
-
-
-def _type_refused(section, named):
-    """What is wrong with a type a section groups its nodes by, if anything:
-    ``graph::grouped::type_of_section``.
-
-    Args:
-        section: The section.
-        named:   The type, as the file wrote it.
-
-    Returns:
-        The complaint, or ``None`` for one of the section's types.
-    """
-    if not named:
-        return f"a type in {section} names no type: write the type after " \
-               "the word"
-    if any(c.isspace() for c in named):
-        return f'"{named}" is not a type: a type is one word, with no space ' \
-               "in it"
-    if named in node_types(section):
-        return None
-    belongs = _section_of(named)
-    if belongs is not None:
-        return f"{named} is a type of the {belongs} section, and is written " \
-               f"under {belongs} rather than {section}"
-    return f"{named} is not a type of node the {section} section holds, " \
-           f"which are {', '.join(node_types(section))}"
-
-
-#: How a configuration in the old shape is rewritten in the new.
-CONVERTER = "tools/convert-format.py rewrites a file in the old shape into " \
-            "this one"
-
-
-class _Reader:
-    """What one file is read into, with the complaints it may raise."""
-
-    def __init__(self, path):
-        """Begin reading.
+    def named(self, node):
+        """Take a node's name in, refusing one taken already.
 
         Args:
-            path: The file, for the complaints.
-        """
-        self.path = path
-        self.nodes = []
-        self.commands = []
-        self.included = []
-        self.has_exports = False
-
-    def refuse(self, line, why):
-        """The error for something refused.
-
-        Args:
-            line: The line it is on.
-            why:  What is wrong.
+            node: The node, as the tree made it.
 
         Returns:
-            The ``ValueError`` to raise.
-        """
-        return ValueError(f"{self.path}: at line {line}, {why}")
-
-    def add(self, node, line):
-        """Take a node in, refusing a name already taken.
-
-        Args:
-            node: The node.
-            line: The line it is on.
+            The node.
 
         Raises:
-            ValueError: A node of that name has been read already.
+            Refused: A node of that name has been read already.
         """
-        if any(other.name == node.name for other in self.nodes):
-            raise self.refuse(line,
-                              f'there is a node called "{node.name}" '
-                              "twice in this file: a node's name is the one "
-                              "thing every other part of a configuration knows "
-                              "it by, so no two nodes share one")
-        self.nodes.append(node)
+        if node.name in self.names:
+            raise _handler.Refused(
+                f'there is a node called "{node.name}" twice in this file: '
+                "a node's name is the one thing every other part of a "
+                "configuration knows it by, so no two nodes share one")
+        self.names.add(node.name)
+        return node
 
-    def done(self, tcspecial, has_section):
-        """The file read.
+
+class _YamlTree(_handler.yaml.Tree):
+    """The YAML tree, refusing a node named twice: see :class:`_Reading`."""
+
+    def __init__(self):
+        """Begin reading a file."""
+        self.reading = _Reading()
+
+    def node(self, parts):
+        """Make a node, refusing a name taken already.
 
         Args:
-            tcspecial:   The ``tcspecial`` section, flat.
-            has_section: Whether the file has a ``tcspecial`` section.
+            parts: The node's parts.
 
         Returns:
-            A pair: the :class:`Configuration` the file says alone, its nodes
-            by name, and ``has_section``.
+            The node.
         """
-        return (Configuration(path=self.path, tcspecial=tcspecial,
-                              nodes=sorted(self.nodes, key=lambda n: n.name),
-                              commands=list(self.commands),
-                              included=list(self.included),
-                              has_exports=self.has_exports),
-                has_section)
+        return self.reading.named(super().node(parts))
 
 
-class _Element:
-    """One XML element, and the line it begins on."""
+class _XmlTree(_handler.xml.Tree):
+    """The XML tree, refusing a node named twice: see :class:`_Reading`."""
 
-    def __init__(self, tag, attributes, line):
-        """Begin one.
+    def __init__(self):
+        """Begin reading a file."""
+        self.reading = _Reading()
+
+    def node(self, parts):
+        """Make a node, refusing a name taken already.
 
         Args:
-            tag:        Its name.
-            attributes: Its attributes.
-            line:       The line its start tag is on.
-        """
-        self.tag = tag
-        self.attributes = attributes
-        self.line = line
-        self.children = []
-        self.text = ""
-
-    def find(self, tag):
-        """Its first child of a name.
-
-        Args:
-            tag: The name.
+            parts: The node's parts.
 
         Returns:
-            The child, or ``None``.
+            The node.
         """
-        return next((c for c in self.children if c.tag == tag), None)
+        return self.reading.named(super().node(parts))
 
 
-def _xml_tree(path):
-    """Read an XML file into elements that know their lines.
+def _node_of(said):
+    """A node as a ground station reads it, from the tree's.
+
+    A listed attribute's values, and a data sink's names, are joined as
+    ``a, b``, as an attribute written once says them; a link is kept as the
+    node it reaches, the name it arrives by being that node's business.
+
+    Args:
+        said: The node, as the tree made it.
+
+    Returns:
+        The :class:`Node`.
+    """
+    attributes = dict(said.attributes)
+    if said.group is not None:
+        attributes["group"] = said.group
+    for key, values in said.listed.items():
+        attributes[key] = ", ".join(values)
+    for sink, names in (("world-in", said.world_in),
+                        ("moc-in", said.moc_in)):
+        if names:
+            attributes[sink] = ", ".join(names)
+    links = {}
+    for source, lines in (("world-out", said.world_out),
+                          ("moc-out", said.moc_out)):
+        if lines:
+            links[source] = [line.partition(".")[0] for line in lines]
+    return Node(name=said.name, node_type=said.node_type,
+                section=said.section, attributes=attributes, links=links)
+
+
+def _tcspecial_of(section):
+    """The ``tcspecial`` section, flat: ``beacon.recv`` and the rest.
+
+    Args:
+        section: The section, as the tree made it.
+
+    Returns:
+        Each value, by its key and, under a key with names of its own, the
+        name after a dot.
+    """
+    flat = {}
+    for key, said in section.items():
+        if isinstance(said, dict):
+            for leaf, value in said.items():
+                flat[f"{key}.{leaf}"] = value
+        else:
+            flat[key] = said
+    return flat
+
+
+def _load_one(path):
+    """Read one file of a configuration, in the spelling its extension says,
+    through libtcsmoc-c's reader: the one reader every program reads a
+    configuration with, so that this refuses what they refuse, at the same
+    line and in the same words (see :mod:`tcsprotocol.handler`).
 
     Args:
         path: The file.
 
     Returns:
-        The root element.
-
-    Raises:
-        xml.parsers.expat.ExpatError: The file is not well-formed XML.
-    """
-    parser = xml.parsers.expat.ParserCreate()
-    stack = []
-    root = []
-
-    def start(tag, attributes):
-        """Open an element.
-
-        Args:
-            tag:        Its name.
-            attributes: Its attributes.
-        """
-        element = _Element(tag, attributes, parser.CurrentLineNumber)
-        if stack:
-            stack[-1].children.append(element)
-        else:
-            root.append(element)
-        stack.append(element)
-
-    def end(tag):
-        """Close an element.
-
-        Args:
-            tag: Its name, which is not needed.
-        """
-        stack.pop()
-
-    def text(said):
-        """Add text to the element it is in.
-
-        Args:
-            said: The text.
-        """
-        if stack:
-            stack[-1].text += said
-
-    parser.StartElementHandler = start
-    parser.EndElementHandler = end
-    parser.CharacterDataHandler = text
-    with open(path, "rb") as data:
-        parser.ParseFile(data)
-    return root[0]
-
-
-def _xml_old(reader, root):
-    """Refuse an XML file in the old shape, at the line of its first node:
-    ``graph::reshaped``.
-
-    Args:
-        reader: The reader, for the complaint.
-        root:   The root element.
-
-    Raises:
-        ValueError: The file is in the old shape.
-    """
-    old = {"gateway": ("gateways", "gateway"),
-           "vehicle": ("vehicle", "compute"),
-           "payloads": ("payloads", "payload")}
-    for element in root.children:
-        if element.tag == "tcs-cfge":
-            for child in element.children:
-                if child.tag == "nodes":
-                    stale = child.find("name") is not None
-                elif child.tag == "set-aside":
-                    stale = (child.find("concern") is not None
-                             or any("name" not in n.attributes
-                                    for n in child.children))
-                else:
-                    stale = False
-                if stale:
-                    raise reader.refuse(child.line,
-                                        f"<{child.tag}> in the tcs-cfge "
-                                        "section is written as it was before the "
-                                        "editor's section named nodes as the "
-                                        "sections do; " + CONVERTER)
-            continue
-        if element.tag not in old:
-            continue
-        stale = (element.tag == "gateway"
-                 or any(c.tag == "name" or c.tag == "type"
-                        and "name" not in c.attributes
-                        for c in element.children))
-        if not stale:
-            continue
-        section, word = old[element.tag]
-        name = element.find("name")
-        name = name.text.strip() if name is not None else "..."
-        kind = element.find("type")
-        kind = kind.text.strip() if kind is not None else "..."
-        raise reader.refuse(
-            element.line,
-            f'the node "{name}" is written as a node was before nodes were '
-            f'grouped by type, as a <{element.tag}> element with <name> and '
-            f'<type> in it. Write it under its type now: <{section}><type '
-            f'name="{kind}"><{word} name="{name}">...</{word}></type>'
-            f'</{section}>; ' + CONVERTER)
-
-
-def _xml_node(reader, section, node_type, element):
-    """Read one XML node element.
-
-    Args:
-        reader:    The reader, for the complaints.
-        section:   The section it is in.
-        node_type: The type it is written under.
-        element:   The element.
-
-    Returns:
-        The :class:`Node`.
-
-    Raises:
-        ValueError: The node is refused: see :func:`_load_xml`.
-    """
-    word = NODE_SECTIONS[section]
-    for attribute in element.attributes:
-        if attribute == "type":
-            raise reader.refuse(element.line,
-                                "a node says a type of its own: a node's type "
-                                "is the type it is written under")
-        if attribute != "name":
-            raise reader.refuse(element.line,
-                                f"<{word}> has a name attribute and no other, "
-                                f"and this one has {attribute}")
-    if "name" not in element.attributes:
-        raise reader.refuse(element.line,
-                            f'a {node_type} node has no name: write it as '
-                            f'<{word} name="...">')
-    name = element.attributes["name"].strip()
-    if not name:
-        raise reader.refuse(element.line,
-                            f"a {node_type} node has an empty name")
-    node = Node(name=name, node_type=node_type, section=section)
-    seen = set()
-    for child in element.children:
-        if child.tag in ("name", "type", "editor"):
-            raise reader.refuse(child.line,
-                                f'"{name}" says <{child.tag}>, which a node '
-                                'does not: its name is its name attribute, '
-                                'its type the type it is written under')
-        if child.tag in seen and child.tag not in LINKS + SINKS + LISTED:
-            raise reader.refuse(child.line,
-                                f'"{name}" states <{child.tag}> twice')
-        seen.add(child.tag)
-        if child.tag in LINKS:
-            said = _destination(reader, child.line, child.tag,
-                                child.find("target") is not None,
-                                child.text.strip())
-            node.links.setdefault(child.tag, []).append(said)
-        elif child.tag in SINKS:
-            name = _sink(reader, child.line, child.tag, child.text.strip())
-            had = node.attributes.get(child.tag)
-            node.attributes[child.tag] = (name if had is None
-                                          else f"{had}, {name}")
-        elif child.tag in LISTED:
-            had = node.attributes.get(child.tag)
-            one = child.text.strip()
-            node.attributes[child.tag] = one if had is None else f"{had}, {one}"
-        else:
-            node.attributes[child.tag] = child.text.strip()
-    return node
-
-
-def _layout_entry(reader, line, what, said, seen):
-    """Refuse an entry of the editor's section that does not name a node and
-    say the words its list takes: ``graph::grouped::layout`` and
-    ``set_aside``.
-
-    Args:
-        reader: The reader, for the complaint.
-        line:   The line it is on.
-        what:   The list: ``nodes`` or ``set-aside``.
-        said:   What the entry says, by word, its node as ``node``.
-        seen:   The entries read so far, which this one is added to.
-
-    Raises:
-        ValueError: It names no node, leaves out or adds a word, gives a
-                    position that is not a whole number, or says again what
-                    one before it said.
-    """
-    words = ("x", "y") if what == "nodes" else ("concern",)
-    if not str(said.get("node", "")).strip():
-        raise reader.refuse(line, f"an entry of {what} names no node")
-    for word in said:
-        if word != "node" and word not in words:
-            raise reader.refuse(
-                line, f"an entry of {what} says {word}, which it does not")
-    for word in words:
-        if word not in said:
-            raise reader.refuse(line,
-                                f"the entry of {what} for \"{said['node']}\" "
-                                f"says no {word}")
-    if what == "nodes":
-        for axis in words:
-            try:
-                int(str(said[axis]).strip())
-            except ValueError:
-                raise reader.refuse(line,
-                                    f"\"{said['node']}\" is placed at {axis} "
-                                    f"\"{said[axis]}\", which is not a whole "
-                                    "number") from None
-    key = said["node"] if what == "nodes" else tuple(sorted(said.items()))
-    if key in seen:
-        raise reader.refuse(line, f"{what} names \"{said['node']}\" twice")
-    seen.add(key)
-
-
-def _sink(reader, line, sink, said):
-    """Read one name a data sink lists, as ``tcsprotocol::graph`` reads it.
-
-    Args:
-        reader: The reader, for the complaint.
-        line:   The line it is on.
-        sink:   The sink.
-        said:   The name.
-
-    Returns:
-        The name.
-
-    Raises:
-        ValueError: It is the flag a sink once was, or not one word.
-    """
-    if said in ("true", "false"):
-        raise reader.refuse(line,
-                            f'{sink}: "{said}" is a name for where a line may '
-                            'arrive here, not whether one does: list the '
-                            f'names, as `{sink}: [readings]`')
-    if not said or any(c in said for c in ".,  "):
-        raise reader.refuse(line, f'{sink}: "{said}" is not a name')
-    return said
-
-
-def _destination(reader, line, source, entry, said):
-    """Read where one line goes, as ``tcsprotocol::graph`` reads it, and
-    keep
-    the node it reaches.
-
-    The name after the dot is the node's own business: what a ground
-    station reads here is which node each line reaches.
-
-    Args:
-        reader: The reader, for the complaint.
-        line:   The line it is on.
-        source: The data source it leaves by.
-        entry:  Whether it was written as an entry with a ``target``.
-        said:   The destination, ``node.name``.
-
-    Returns:
-        The node.
-
-    Raises:
-        ValueError: It is an entry, or names no name.
-    """
-    if entry:
-        raise reader.refuse(line,
-                            f"{source}: a link is written as the node it "
-                            "reaches and the name it arrives by, "
-                            "`zone_temp.in0`, and not as an entry with "
-                            "`target`")
-    node, dot, name = said.partition(".")
-    if not dot or not node or not name:
-        raise reader.refuse(line,
-                            f'{source}: "{said}" names no name to arrive by: '
-                            f"write it as `{said}.<name>`")
-    return node
-
-
-def _load_xml(path):
-    """Read a configuration written in XML.
-
-    Refused, as ``tcsprotocol::graph::grouped`` refuses them: a file in the
-    old shape, a type that is not one of its section's, a type written twice
-    in a section or with no nodes in it, a node with a type of its own, with
-    no name or an empty one, or that says a word twice, and two nodes of one
-    name.
-
-    Args:
-        path: The configuration file.
-
-    Returns:
         A pair: the :class:`Configuration` the file says alone, its includes
         named but not read, and whether it has a ``tcspecial`` section.
 
     Raises:
-        ValueError: The file is refused.
-        xml.parsers.expat.ExpatError: The file is not well-formed XML.
+        ValueError: The file is refused, saying why and where.
+        OSError: The file cannot be read, or libtcsmoc-c is not built or
+                 installed.
     """
-    root = _xml_tree(path)
-    reader = _Reader(path)
-    for element in root.children:
-        if element.tag == "include":
-            name = element.attributes.get("name")
-            said = element.attributes.get("path")
-            if element.text.strip() and said is None:
-                raise _include_refused(
-                    path, element.line,
-                    f'the include "{element.text.strip()}" is a bare path')
-            if name is None or said is None:
-                raise _include_refused(
-                    path, element.line,
-                    "an include has no " + ("name" if name is None
-                                            else "path"))
-            unknown = set(element.attributes) - {"name", "path"}
-            if unknown or element.children:
-                raise _include_refused(
-                    path, element.line,
-                    "an include has nothing but its name and its path")
-            reader.included.append(Include(name, said))
-        if element.tag == "exports":
-            reader.has_exports = True
-    _xml_old(reader, root)
-
-    tcspecial = {}
-    section = root.find("tcspecial")
-    if section is not None:
-        for part in section.children:
-            if part.children:
-                for leaf in part.children:
-                    tcspecial[f"{part.tag}.{leaf.tag}"] = leaf.text.strip()
-            else:
-                tcspecial[part.tag] = part.text.strip()
-
-    seen = set()
-    for element in root.children:
-        if element.tag not in NODE_SECTIONS:
-            continue
-        section = element.tag
-        if section in seen:
-            raise reader.refuse(element.line, f"<{section}> is written twice")
-        seen.add(section)
-        word = NODE_SECTIONS[section]
-        typed = set()
-        if element.attributes or element.text.strip():
-            raise reader.refuse(element.line,
-                                f'<{section}> holds <type name="..."> elements '
-                                'and nothing else')
-        for group in element.children:
-            if group.tag != "type" or set(group.attributes) - {"name"}:
-                raise reader.refuse(group.line,
-                                    f'<{section}> holds <type name="..."> '
-                                    'elements, each with a name and no other '
-                                    'attribute')
-            if "name" not in group.attributes:
-                raise reader.refuse(group.line,
-                                    f"a <type> in <{section}> has no name")
-            node_type = group.attributes["name"]
-            why = _type_refused(section, node_type)
-            if why is not None:
-                raise reader.refuse(group.line, why)
-            if node_type in typed:
-                raise reader.refuse(group.line,
-                                    f"type {node_type} is written twice in "
-                                    f"{section}: put its nodes under one")
-            typed.add(node_type)
-            if not group.children:
-                raise reader.refuse(group.line,
-                                    f"type {node_type} in <{section}> has no "
-                                    "nodes in it")
-            for child in group.children:
-                if child.tag != word:
-                    raise reader.refuse(child.line,
-                                        f"a <type> in <{section}> holds "
-                                        f"<{word}> elements, and this one has "
-                                        f"<{child.tag}>")
-                reader.add(_xml_node(reader, section, node_type, child),
-                           child.line)
-
-    for element in root.children:
-        if element.tag != "commands":
-            continue
-        came = element.find("from")
-        sets = element.find("sets")
-        if came is None or sets is None:
-            raise reader.refuse(element.line,
-                                "a command binding says the gateway node it "
-                                "arrives on, <from>, and what it sets, <sets>")
-        reader.commands.append((came.text.strip(), sets.text.strip()))
-
-    layout = root.find("tcs-cfge")
-    for part in layout.children if layout is not None else []:
-        if part.tag not in ("nodes", "set-aside"):
-            raise reader.refuse(part.line,
-                                f"the tcs-cfge section has no <{part.tag}>")
-        seen = set()
-        for entry in part.children:
-            if entry.tag != "node":
-                raise reader.refuse(entry.line,
-                                    f'<{part.tag}> holds <node name="..."> '
-                                    'elements')
-            said = dict(entry.attributes)
-            if "name" in said:
-                said["node"] = said.pop("name")
-            _layout_entry(reader, entry.line, part.tag, said, seen)
-
-    return reader.done(tcspecial, root.find("tcspecial") is not None)
-
-
-def _scalar(value):
-    """A YAML scalar as the XML spelling writes it: the text of an element.
-    YAML's own true and false are the words, as the XML has them."""
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    return str(value).strip()
-
-
-def _yaml_mapping(reader, node, what):
-    """The entries of a YAML mapping, refusing a key said twice.
-
-    Args:
-        reader: The reader, for the complaints.
-        node:   The mapping, as composed.
-        what:   What it is, for the complaint.
-
-    Returns:
-        Each key, as text, with its value node and the line of the key.
-
-    Raises:
-        ValueError: It is not a mapping, or says a key twice.
-    """
-    import yaml
-
-    if not isinstance(node, yaml.MappingNode):
-        raise reader.refuse(node.start_mark.line + 1,
-                            f"{what} is not a mapping")
-    entries = []
-    seen = set()
-    for key, value in node.value:
-        said = str(key.value)
-        line = key.start_mark.line + 1
-        if said in seen:
-            raise reader.refuse(line, f"{what} states {said} twice")
-        seen.add(said)
-        entries.append((said, value, line))
-    return entries
-
-
-def _yaml_list(reader, node, what):
-    """The items of a YAML list; none for a value left empty.
-
-    Args:
-        reader: The reader, for the complaints.
-        node:   The list, as composed.
-        what:   What it is, for the complaint.
-
-    Returns:
-        The items, as composed.
-
-    Raises:
-        ValueError: It is neither a list nor empty.
-    """
-    import yaml
-
-    if isinstance(node, yaml.ScalarNode) and node.tag.endswith(":null"):
-        return []
-    if not isinstance(node, yaml.SequenceNode):
-        raise reader.refuse(node.start_mark.line + 1, f"{what} is not a list")
-    return node.value
-
-
-def _yaml_old(reader, root):
-    """Refuse a YAML file in the old shape, at the line of its first node:
-    ``graph::reshaped``.
-
-    Args:
-        reader: The reader, for the complaint.
-        root:   The file's mapping, as composed.
-
-    Raises:
-        ValueError: The file is in the old shape.
-    """
-    import yaml
-
-    old = {"gateway": ("gateways", "gateway"),
-           "vehicle": ("vehicle", "compute"),
-           "payloads": ("payloads", "payload")}
-    for key_node, value in root.value:
-        key = str(key_node.value)
-        items = value.value if isinstance(value, yaml.SequenceNode) else []
-        if key == "tcs-cfge" and isinstance(value, yaml.MappingNode):
-            for part, placed in value.value:
-                if (part.value != "nodes"
-                        or not isinstance(placed, yaml.SequenceNode)):
-                    continue
-                for entry in placed.value:
-                    if (isinstance(entry, yaml.MappingNode)
-                            and any(k.value == "name" for k, _ in entry.value)):
-                        raise reader.refuse(entry.start_mark.line + 1,
-                                            "a position is written as it was "
-                                            "before the editor's section named "
-                                            "nodes as the sections do: write "
-                                            "it `- { node: <name>, x: ..., y: "
-                                            "... }`; " + CONVERTER)
-            continue
-        if key not in old:
-            continue
-        for entry in items:
-            if not isinstance(entry, yaml.MappingNode):
-                continue
-            said = {str(k.value): v for k, v in entry.value}
-            if "name" in said or "type" in said:
-                section, word = old[key]
-                name = getattr(said.get("name"), "value", "...")
-                kind = getattr(said.get("type"), "value", "...")
-                raise reader.refuse(entry.start_mark.line + 1,
-                                    f'the node "{name}" is written as a node '
-                                    'was before nodes were grouped by type, '
-                                    'with name: and type: of its own. Write '
-                                    f'it under its type now: {section}: - type '
-                                    f'{kind}: - {word}: {name}; ' + CONVERTER)
-        if key == "gateway":
-            raise reader.refuse(key_node.start_mark.line + 1,
-                                "the gateway section is gateways now, its "
-                                "nodes grouped by type; " + CONVERTER)
-
-
-def _yaml_node(reader, section, node_type, item, construct):
-    """Read one YAML node.
-
-    Args:
-        reader:    The reader, for the complaints.
-        section:   The section it is in.
-        node_type: The type it is written under.
-        item:      The node's mapping, as composed.
-        construct: Turns a composed value into a Python one.
-
-    Returns:
-        The :class:`Node`.
-
-    Raises:
-        ValueError: The node is refused: see :func:`_load_yaml`.
-    """
-    word = NODE_SECTIONS[section]
-    line = item.start_mark.line + 1
-    name = None
-    attributes = {}
-    links = {}
-    for key, value, at in _yaml_mapping(reader, item, f"a {node_type} node"):
-        if key == word:
-            name = _scalar(construct(value))
-            if not name:
-                raise reader.refuse(at, f"a {node_type} node has an empty name")
-        elif key in NODE_SECTIONS.values():
-            raise reader.refuse(at,
-                                f"a node of the {section} section is written "
-                                f"`- {word}: <name>`, and this one is written "
-                                f"`{key}:`")
-        elif key in ("name", "type", "editor"):
-            raise reader.refuse(at,
-                                f"a node says {key}:, which a node does not: "
-                                f"it is named as `- {word}: <name>`, and its "
-                                "type is the type it is written under")
-        elif key in LINKS:
-            said = construct(value)
-            for one in said if isinstance(said, list) else [said]:
-                entry = isinstance(one, dict)
-                links.setdefault(key, []).append(_destination(
-                    reader, at, key, entry, "" if entry else _scalar(one)))
-        elif key in SINKS:
-            said = construct(value)
-            names = [_sink(reader, at, key, _scalar(one))
-                     for one in (said if isinstance(said, list) else [said])]
-            attributes[key] = ", ".join(names)
-        elif key in LISTED:
-            said = construct(value)
-            said = said if isinstance(said, list) else [said]
-            attributes[key] = ", ".join(_scalar(one) for one in said)
-        else:
-            attributes[key] = _scalar(construct(value))
-    if name is None:
-        raise reader.refuse(line,
-                            f"a {node_type} node has no name: write it as `- "
-                            f"{word}: <name>`")
-    return Node(name=name, node_type=node_type, section=section,
-                attributes=attributes, links=links)
-
-
-def _load_yaml(path):
-    """Read a configuration written in YAML, with PyYAML.
-
-    Refused, as ``tcsprotocol::graph::grouped`` refuses them: a file in the
-    old shape, a type key that is not the word ``type``, one space and one of
-    its section's types, a type written twice in a section or with no nodes,
-    a node with a type of its own, with no name or an empty one, or that
-    says a key twice, and two nodes of one name.
-
-    Args:
-        path: The configuration file.
-
-    Returns:
-        A pair: the :class:`Configuration` the file says alone, its includes
-        named but not read, and whether it has a ``tcspecial`` section.
-
-    Raises:
-        ValueError: PyYAML is not installed, the file is not a map of
-                    sections, or it is refused.
-        yaml.YAMLError: The file is not well-formed YAML.
-    """
+    text = path.read_text(encoding="utf-8")
     try:
-        import yaml
-    except ImportError as why:
-        raise ValueError(
-            f"{path} is YAML, which is read with PyYAML, and this Python has "
-            f"none ({why}): install it (python3-yaml on Debian and Ubuntu, or "
-            "pip install pyyaml), or read the XML spelling"
-        ) from why
-
-    with open(path, encoding="utf-8") as text:
-        root = yaml.compose(text)
-    reader = _Reader(path)
-    if root is None:
-        return reader.done({}, False)
-    if not isinstance(root, yaml.MappingNode):
-        raise ValueError(f"{path} is not a configuration: it is not a map of "
-                         "sections")
-    constructor = yaml.constructor.SafeConstructor()
-
-    def construct(value):
-        """A composed value, as a Python one.
-
-        Args:
-            value: The value.
-
-        Returns:
-            What it says.
-        """
-        return constructor.construct_object(value, deep=True)
-
-    sections = _yaml_mapping(reader, root, "the file")
-    reader.has_exports = any(key == "exports" for key, _, _ in sections)
-    for key, value, at in sections:
-        if key != "include":
-            continue
-        for item in _yaml_list(reader, value, "include"):
-            line = item.start_mark.line + 1
-            said = construct(item)
-            if isinstance(said, str):
-                raise _include_refused(
-                    path, line, f'the include "{said}" is a bare path')
-            if not isinstance(said, dict):
-                raise _include_refused(path, line,
-                                       "an include is a subdiagram")
-            if set(said) - {"subdiagram", "path"}:
-                raise _include_refused(
-                    path, line,
-                    "an include has nothing but its name and its path")
-            if "subdiagram" not in said or "path" not in said:
-                raise _include_refused(
-                    path, line,
-                    "an include has no " + ("name" if "subdiagram" not in said
-                                            else "path"))
-            reader.included.append(
-                Include(str(said["subdiagram"]), str(said["path"])))
-    _yaml_old(reader, root)
-
-    tcspecial = {}
-    for key, value, _ in sections:
-        if key != "tcspecial":
-            continue
-        for part, said in (construct(value) or {}).items():
-            if isinstance(said, dict):
-                for leaf, scalar in said.items():
-                    tcspecial[f"{part}.{leaf}"] = _scalar(scalar)
-            else:
-                tcspecial[part] = _scalar(said)
-
-    for section, value, _ in sections:
-        if section not in NODE_SECTIONS:
-            continue
-        typed = set()
-        for entry in _yaml_list(reader, value, section):
-            groups = _yaml_mapping(reader, entry, f"an entry of {section}")
-            if len(groups) != 1:
-                raise reader.refuse(entry.start_mark.line + 1,
-                                    f"an entry of {section} names one type, "
-                                    "and its nodes are the list under it")
-            key, nodes, at = groups[0]
-            if not key.startswith("type "):
-                raise reader.refuse(at,
-                                    f'"{key}" is not a type: each entry of '
-                                    f'{section} is the word type, a space and '
-                                    'the type its nodes are')
-            node_type = key[len("type "):]
-            if node_type[:1].isspace():
-                raise reader.refuse(
-                    at, f'"{key}" has more than one space after type')
-            why = _type_refused(section, node_type)
-            if why is not None:
-                raise reader.refuse(at, why)
-            if node_type in typed:
-                raise reader.refuse(at,
-                                    f"type {node_type} is written twice in "
-                                    f"{section}: put its nodes under one")
-            typed.add(node_type)
-            items = _yaml_list(reader, nodes, f"type {node_type}")
-            if not items:
-                raise reader.refuse(
-                    at, f"type {node_type} in {section} has no nodes under it")
-            for item in items:
-                reader.add(_yaml_node(reader, section, node_type, item,
-                                      construct), item.start_mark.line + 1)
-
-    for key, value, at in sections:
-        if key != "commands":
-            continue
-        for binding in construct(value) or []:
-            if (not isinstance(binding, dict) or "from" not in binding
-                    or "sets" not in binding):
-                raise reader.refuse(at,
-                                    "a command binding says the gateway node "
-                                    "it arrives on, from, and what it sets, "
-                                    "sets")
-            reader.commands.append((_scalar(binding["from"]).strip(),
-                                    _scalar(binding["sets"]).strip()))
-
-    for key, value, at in sections:
-        if key != "tcs-cfge":
-            continue
-        for part, entries, line in _yaml_mapping(reader, value, "tcs-cfge"):
-            if part not in ("nodes", "set-aside"):
-                raise reader.refuse(line, f"the tcs-cfge section has no {part}")
-            seen = set()
-            for entry in _yaml_list(reader, entries, part):
-                said = {
-                    key: construct(value)
-                    for key, value, _ in _yaml_mapping(reader, entry,
-                                                       f"an entry of {part}")}
-                _layout_entry(reader, entry.start_mark.line + 1, part, said,
-                              seen)
-
-    has_section = any(key == "tcspecial" for key, _, _ in sections)
-    return reader.done(tcspecial, has_section)
+        if path.suffix.lower() == ".xtcs":
+            said = _handler.xml.parse(text, _XmlTree())
+        else:
+            said = _handler.yaml.parse(text, _YamlTree())
+    except _handler.Refused as why:
+        raise ValueError(f"{path}: {why}") from None
+    nodes = [_node_of(node)
+             for typed in said.gateways + said.vehicle + said.payloads
+             for node in typed.nodes]
+    config = Configuration(
+        path=path,
+        tcspecial=_tcspecial_of(said.tcspecial or {}),
+        nodes=sorted(nodes, key=lambda n: n.name),
+        commands=[(c.from_, c.sets) for c in said.commands],
+        included=[Include(i.subdiagram, i.path) for i in said.include],
+        has_exports=said.exports is not None)
+    return config, said.tcspecial is not None
 
 
 def one_host(address):

@@ -26,7 +26,7 @@
 //! ```
 //!
 //! The simulated payloads are grouped by type, as a configuration's nodes
-//! are, and a group is named by the word `group`: see [`crate::sim_grouped`].
+//! are, and a group is named by the word `group`: see [`crate::sim_handler`].
 //! The kind and the transport are the payload configuration's, not this
 //! file's: they are stated here only so that a simulator file paired with the
 //! wrong tcspecial configuration is an error rather than a run that produces
@@ -1073,7 +1073,7 @@ pub struct SimSettings {
     /// for it: network, device-file, serial, i2c, spi and so on.
     ///
     /// Not a setting a file writes beside the others: it is the type the
-    /// payload is written under, set by [`crate::sim_grouped`] as the file is
+    /// payload is written under, set by [`crate::sim_handler`] as the file is
     /// read, and a group has none.
     #[serde(skip)]
     pub dh_type: Option<String>,
@@ -1453,7 +1453,7 @@ impl SimSettings {
 /// A named group of settings that several simulated payloads share.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SimGroup {
-    /// Its name, written `group: <name>`: see [`crate::sim_grouped`], which
+    /// Its name, written `group: <name>`: see [`crate::sim_handler`], which
     /// refuses one that is not there.
     #[serde(default)]
     pub name: String,
@@ -1475,7 +1475,7 @@ pub struct SimGroup {
 #[derive(Debug, Clone, Deserialize)]
 pub struct SimPayload {
     /// Name of the data handler this payload simulates, written `payload:
-    /// <name>`: see [`crate::sim_grouped`], which refuses one that is not
+    /// <name>`: see [`crate::sim_handler`], which refuses one that is not
     /// there.
     #[serde(default)]
     pub name: String,
@@ -1515,32 +1515,28 @@ pub fn configuration_name(path: &std::path::Path) -> String {
         .unwrap_or_default()
 }
 
-/// A simulator configuration file, as it parses.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// A simulator configuration file, as it reads: see [`crate::sim_handler`],
+/// whose tree this is.
+#[derive(Debug, Clone)]
 pub struct SimConfigFile {
-    #[serde(default)]
+    /// What the file says it is for.
     pub description: Option<String>,
     /// What the run's programs -- tcspecial, tcs-sim, tcs-moc and the
     /// ground's -- are told of the run: its simulation mode. Unstated is
     /// the flight setting, `none`. See [`SimTcspecial`].
-    #[serde(default)]
     pub tcspecial: Option<SimTcspecial>,
     /// What tcs-sim itself is configured with: where it answers whether it is
     /// ready. Optional as the file parses, so that the editor and tcs-verify
     /// read a file without one, and required by everything that uses it --
     /// tcs-sim to start, and a harness to wait: see [`SimConfigFile::ready`].
-    #[serde(default, rename = "tcs-sim")]
     pub tcs_sim: Option<SimTcsSim>,
     /// Bit errors on the link to the ground, for a test of a ground station
     /// or a vehicle against a link that loses packets: simulated by the
     /// ground -- tcs-moc, lander-station, `tcs-relay` -- and refused there
     /// in a flight run; tcspecial never reads it. Unstated is a link that
     /// loses nothing. See [`SimGateway`].
-    #[serde(default)]
     pub gateway: Option<SimGateway>,
     /// The groups of settings, in name order.
-    #[serde(default, deserialize_with = "crate::sim_grouped::groups")]
     pub simulated_payload_groups: Vec<SimGroup>,
     /// The world the payloads are joined to: the vehicle's physical model, its
     /// components and the connections between them, which the simulated
@@ -1552,15 +1548,8 @@ pub struct SimConfigFile {
     /// the sensors report a zone's temperature and the heaters warm it, so
     /// what the vehicle reads is a consequence of what it drove. See
     /// [`crate::node::physical`].
-    #[serde(default)]
     pub world: Option<WorldSection>,
-    /// A `thermal_mass` section, which a simulator file held before the
-    /// physical model was made of parts. Read only to be refused, saying
-    /// what it is now: see [`MOVED_THERMAL_MASS`].
-    #[serde(default, rename = "thermal_mass")]
-    pub moved_thermal_mass: Option<IgnoredAny>,
     /// The simulated payloads, of every type, in name order.
-    #[serde(default, deserialize_with = "crate::sim_grouped::payloads")]
     pub simulated_payloads: Vec<SimPayload>,
     /// What the editor arranged: where each physical component was drawn.
     ///
@@ -1569,7 +1558,6 @@ pub struct SimConfigFile {
     /// file share its world, and should be shown one drawing of it. Last in
     /// the file for the reason a configuration's is, being about a screen
     /// and not the vehicle. See [`SimTcsCfge`].
-    #[serde(default, rename = "tcs-cfge")]
     pub tcs_cfge: Option<SimTcsCfge>,
 }
 
@@ -1640,12 +1628,10 @@ where
 /// editor writes the section again from the components it has. A component
 /// named nowhere here is laid out by the editor, down the Physical pane by
 /// name.
-#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SimTcsCfge {
     /// Where each component was drawn, by name, written as a
     /// configuration's nodes are: `- { node: zone, x: -160, y: 34 }`.
-    #[serde(default, deserialize_with = "crate::graph::grouped::layout")]
     pub nodes: Vec<crate::graph::Placed>,
     /// Which subdiagram's page each component is drawn on, by the
     /// subdiagram's name: `thermostat-common: [zone]`. A component named
@@ -1654,7 +1640,6 @@ pub struct SimTcsCfge {
     /// A list beside `nodes` rather than a key in each of its entries, whose
     /// shape is a configuration's own `tcs-cfge` section's and read by the one
     /// reader of both: a page is something only a component has.
-    #[serde(default)]
     pub pages: std::collections::BTreeMap<String, Vec<String>>,
 }
 
@@ -2073,8 +2058,8 @@ impl SimConfigFile {
     ///
     /// # Errors
     ///
-    /// `TcsError::Config` where the file cannot be read or parsed, or still
-    /// declares thermal masses itself: see [`MOVED_THERMAL_MASS`].
+    /// `TcsError::Config` where the file cannot be named for its language
+    /// or read, and what [`SimConfigFile::parse`] refuses.
     pub fn load<P: AsRef<Path>>(path: P) -> TcsResult<Self> {
         let path = path.as_ref();
         let format = ConfigFormat::from_data_path(path).ok_or_else(|| {
@@ -2085,14 +2070,7 @@ impl SimConfigFile {
             ))
         })?;
         let text = tcsos::fs::read_to_string(path)?;
-        let file = SimConfigFile::parse(&text, format)?;
-        if file.moved_thermal_mass.is_some() {
-            return Err(TcsError::Config(format!(
-                "{}: {MOVED_THERMAL_MASS}",
-                path.display()
-            )));
-        }
-        Ok(file)
+        SimConfigFile::parse(&text, format)
     }
 
     /// Reads a simulator file from its text.
@@ -2110,17 +2088,34 @@ impl SimConfigFile {
     ///
     /// A file in a shape it had before -- its payloads not grouped by type,
     /// or its physical model in a file of its own -- or with a section by its
-    /// old name, at its line, and whatever the parser refuses.
+    /// old name, at its line, and whatever the reader refuses: see
+    /// [`crate::sim_handler`], which refuses a `thermal_mass` section with
+    /// [`MOVED_THERMAL_MASS`].
     pub fn parse(text: &str, format: ConfigFormat) -> TcsResult<Self> {
-        if let Some(why) = crate::sim_reshaped::sim_refused(text, format) {
+        if let Some(why) = Self::superseded(text, format) {
             return Err(TcsError::Config(why));
         }
-        if let Some(why) =
+        crate::sim_handler::parse(format, text)
+    }
+
+    /// What is wrong with a simulator file's text written as simulator
+    /// files once were, if anything: in a shape it had before, or with a
+    /// section by its old name. Each is refused by its line and told what
+    /// to write now; whatever reads a simulator file asks this first,
+    /// [`SimConfigFile::parse`] and libtcsmoc-c's readers alike.
+    ///
+    /// # Arguments
+    ///
+    /// * `text`   - The file's text.
+    /// * `format` - What it is written in.
+    ///
+    /// # Returns
+    ///
+    /// The refusal, or `None` for a file written as files are now.
+    pub fn superseded(text: &str, format: ConfigFormat) -> Option<String> {
+        crate::sim_reshaped::sim_refused(text, format).or_else(|| {
             crate::graph::renamed::refused_in_simulator(text, format)
-        {
-            return Err(TcsError::Config(why));
-        }
-        format.parse(text)
+        })
     }
 
     /// Where tcs-sim answers whether it is ready: the `tcs-sim` section's
@@ -3158,10 +3153,28 @@ mod tests {
         }
     }
 
+    /// Reads a simulator file's text in a language with the reader alone,
+    /// and not the refusals of older shapes that come before it.
+    ///
+    /// # Arguments
+    ///
+    /// * `format` - The language.
+    /// * `text`   - The text.
+    ///
+    /// # Returns
+    ///
+    /// What [`crate::sim_handler::parse`] gives.
+    fn read_as(
+        format: crate::ConfigFormat,
+        text: &str,
+    ) -> TcsResult<SimConfigFile> {
+        crate::sim_handler::parse(format, text)
+    }
+
     /// Parse YAML the way a loaded file is parsed, so these tests exercise
     /// the same deserialization a real file goes through.
     fn parse(text: &str) -> SimConfigFile {
-        crate::ConfigFormat::Yaml.parse(text).expect("parses")
+        SimConfigFile::parse(text, crate::ConfigFormat::Yaml).expect("parses")
     }
 
     /// Every setting the list names is a setting the file reader knows.
@@ -3346,9 +3359,9 @@ simulated_payloads:
         };
         assert_eq!(enabled(&yaml), [true, false, false]);
 
-        let xml: SimConfigFile = crate::ConfigFormat::Xml
-            .parse(
-                "<simulator>\
+        let xml = read_as(
+            crate::ConfigFormat::Xml,
+            "<simulator>\
                  <simulated_payload_groups><group name=\"g\">\
                  <enable value=\"true\"/>\
                  <simulate>true</simulate>\
@@ -3363,17 +3376,17 @@ simulated_payloads:
                  <packet_interval>1 s</packet_interval>\
                  <simulate>true</simulate></payload>\
                  </type></simulated_payloads></simulator>",
-            )
-            .expect("parses");
+        )
+        .expect("parses");
         assert_eq!(enabled(&xml), enabled(&yaml));
 
-        let refused = crate::ConfigFormat::Yaml
-            .parse::<SimConfigFile>(
-                "simulated_payloads:\n  - type network:\n      \
+        let refused = read_as(
+            crate::ConfigFormat::Yaml,
+            "simulated_payloads:\n  - type network:\n      \
                  - payload: DH0\n        enable: yes please\n",
-            )
-            .expect_err("neither true nor false")
-            .to_string();
+        )
+        .expect_err("neither true nor false")
+        .to_string();
         assert!(
             refused.contains("neither true nor false")
                 && refused.contains("enable: true"),
@@ -4078,11 +4091,9 @@ simulated_payloads:
         let text =
             "simulated_payload:\n  - name: DH0\n    simulate: true\n    \
              packet_interval: 100 ms\n";
-        let e = crate::ConfigFormat::Yaml
-            .parse::<SimConfigFile>(text)
-            .expect_err(
-                "a file whose one section is misspelled describes nothing",
-            );
+        let e = read_as(crate::ConfigFormat::Yaml, text).expect_err(
+            "a file whose one section is misspelled describes nothing",
+        );
         let said = format!("{e}");
         assert!(
             said.contains("simulated_payload"),
@@ -4160,12 +4171,12 @@ simulated_payloads:
     /// is refused as the file is read, shown how one is written.
     #[test]
     fn a_simulated_payload_says_what_it_stands_in_for() {
-        let e = crate::ConfigFormat::Yaml
-            .parse::<SimConfigFile>(
-                "simulated_payloads:\n  - payload: DH0\n    \
+        let e = read_as(
+            crate::ConfigFormat::Yaml,
+            "simulated_payloads:\n  - payload: DH0\n    \
                  simulate: true\n    packet_interval: 1 s\n",
-            )
-            .expect_err("a payload under no type");
+        )
+        .expect_err("a payload under no type");
         assert!(
             e.to_string().contains("`- type network:`"),
             "the error should say what to write: {e}"
@@ -4222,16 +4233,16 @@ simulated_payloads:
     /// that would have worked.
     #[test]
     fn a_kind_or_a_transport_that_is_neither_is_refused() {
-        let said = crate::ConfigFormat::Yaml
-            .parse::<SimConfigFile>(
-                "simulated_payloads:\n  \
+        let said = read_as(
+            crate::ConfigFormat::Yaml,
+            "simulated_payloads:\n  \
                  - type netwrok:\n      \
                  - payload: DH0\n        \
                  packet_interval: 1 s\n        \
                  simulate: true\n",
-            )
-            .expect_err("no kind of payload")
-            .to_string();
+        )
+        .expect_err("no kind of payload")
+        .to_string();
         assert!(
             said.contains("netwrok")
                 && said.contains("network")
@@ -4311,8 +4322,7 @@ simulated_payloads:
                 "no name",
             ),
         ] {
-            let e = crate::ConfigFormat::Yaml
-                .parse::<SimConfigFile>(text)
+            let e = read_as(crate::ConfigFormat::Yaml, text)
                 .expect_err(text)
                 .to_string();
             assert!(e.contains(says), "{text}: {e}");
@@ -4325,9 +4335,9 @@ simulated_payloads:
     /// held in name order, whatever order it is written in.
     #[test]
     fn the_xml_spelling_is_grouped_as_the_yaml_is() {
-        let xml: SimConfigFile = crate::ConfigFormat::Xml
-            .parse(
-                "<simulator>\
+        let xml = read_as(
+            crate::ConfigFormat::Xml,
+            "<simulator>\
                  <simulated_payload_groups><group name=\"g\">\
                  <simulate>true</simulate>\
                  <packet_interval>1 s</packet_interval></group>\
@@ -4338,8 +4348,8 @@ simulated_payloads:
                  <payload name=\"DH0\"><protocol>udp</protocol>\
                  <group>g</group></payload>\
                  </type></simulated_payloads></simulator>",
-            )
-            .expect("parses");
+        )
+        .expect("parses");
         let yaml = parse(
             "simulated_payloads:\n  - type network:\n      \
              - payload: DH0\n        protocol: udp\n        group: g\n      \
@@ -4359,14 +4369,14 @@ simulated_payloads:
         assert_eq!(xml.resolve(&handlers), yaml.resolve(&handlers));
         assert!(xml.resolve(&handlers).is_ok());
 
-        let e = crate::ConfigFormat::Xml
-            .parse::<SimConfigFile>(
-                "<simulator><simulated_payloads><type name=\"network\">\
+        let e = read_as(
+            crate::ConfigFormat::Xml,
+            "<simulator><simulated_payloads><type name=\"network\">\
                  <payload name=\"a\" type=\"network\"/>\
                  </type></simulated_payloads></simulator>",
-            )
-            .expect_err("a type of its own")
-            .to_string();
+        )
+        .expect_err("a type of its own")
+        .to_string();
         assert!(e.contains("no type of its own"), "{e}");
     }
 
@@ -5447,8 +5457,7 @@ physical:
                 "tcs-sim:\n  ready: \"127.0.0.1:7999\"\n  thermostat: \
                  \"{names}\"\n"
             );
-            let err = crate::ConfigFormat::Yaml
-                .parse::<SimConfigFile>(&text)
+            let err = read_as(crate::ConfigFormat::Yaml, &text)
                 .expect_err("refused")
                 .to_string();
             assert!(err.contains(why), "{err}");

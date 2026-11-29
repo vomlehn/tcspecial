@@ -23,42 +23,18 @@
 //! the components are held in name order whatever order they are written in,
 //! which is the order the world is made and run in. See [`super::Model`].
 //!
-//! A model written before its components were grouped is refused before it
-//! reaches here, by its line and with the shape it has now: see
-//! [`crate::sim_reshaped`]. What is refused here is a shape that is neither.
-
-use std::fmt;
-
-use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
-use serde::{Deserialize, Deserializer};
+//! The reading of that shape is the simulator file's reader's -- see
+//! [`crate::sim_handler::yaml`] -- and what is here is what it asks of the
+//! model: whether a type is one, and a component of a type read from what
+//! it says. A model written before its components were grouped is refused
+//! before it is read, by its line and with the shape it has now: see
+//! [`crate::sim_reshaped`].
 
 use super::{
     battery, body, bus, engine, heater, joystick_3_4, lander, load,
     solar_array, sun, thermal_mass, Component, Moved, TYPES,
 };
-
-/// Reads the `components` of the world's `physical`.
-///
-/// # Arguments
-///
-/// * `d` - The deserializer, at the section's value.
-///
-/// # Returns
-///
-/// Every component, of every type, in name order.
-///
-/// # Errors
-///
-/// An entry that is not a type and its components, a type there is none of
-/// or written twice, a type with no components under it, and whatever a
-/// component's own reader refuses.
-pub fn components<'de, D: Deserializer<'de>>(
-    d: D,
-) -> Result<Vec<Component>, D::Error> {
-    let mut components = d.deserialize_any(SectionVisitor)?;
-    components.sort_by(|a, b| a.name().cmp(b.name()));
-    Ok(components)
-}
+use crate::Scalar;
 
 /// Says what is wrong with a type an entry names, if anything.
 ///
@@ -75,7 +51,7 @@ pub fn components<'de, D: Deserializer<'de>>(
 /// A message for a key that is not the word `type`, one space and one of the
 /// [`TYPES`] -- or `thermal_zone`, which is read to be refused, saying what
 /// it is called now.
-fn type_in_key(key: &str) -> Result<String, String> {
+pub(crate) fn type_in_key(key: &str) -> Result<String, String> {
     let Some(named) = key.strip_prefix("type ") else {
         return Err(format!(
             "\"{key}\" is not a type: each entry of physical components is the word type, \
@@ -98,184 +74,47 @@ fn type_in_key(key: &str) -> Result<String, String> {
     Ok(named.to_string())
 }
 
-/// Reads the section's entries.
-struct SectionVisitor;
-
-impl<'de> Visitor<'de> for SectionVisitor {
-    type Value = Vec<Component>;
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "a list of types, each `- type heater:` with its components"
-        )
-    }
-
-    /// A section written with nothing in it.
-    fn visit_unit<E: de::Error>(self) -> Result<Vec<Component>, E> {
-        Ok(Vec::new())
-    }
-
-    fn visit_none<E: de::Error>(self) -> Result<Vec<Component>, E> {
-        Ok(Vec::new())
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(
-        self,
-        mut seq: A,
-    ) -> Result<Vec<Component>, A::Error> {
-        let mut types: Vec<String> = Vec::new();
-        let mut components = Vec::new();
-        while let Some((named, theirs)) = seq.next_element_seed(TypeEntry)? {
-            if types.contains(&named) {
-                return Err(de::Error::custom(format!(
-                    "type {named} is written twice in physical components: put its \
-                     components under one"
-                )));
-            }
-            types.push(named);
-            components.extend(theirs);
+/// Reads a component of a type from what its entry says, by its type's own
+/// reader, which refuses a word the type does not take.
+///
+/// # Arguments
+///
+/// * `kind`     - The type, as [`type_in_key`] gave it.
+/// * `settings` - What the entry says, its name under `component`.
+///
+/// # Returns
+///
+/// The component.
+///
+/// # Errors
+///
+/// What the type's reader refuses, and a type there is none of.
+pub(crate) fn component_of(
+    kind: &str,
+    settings: Vec<(String, Scalar)>,
+) -> Result<Component, String> {
+    use crate::sim_handler::settings_into as read;
+    Ok(match kind {
+        "heater" => Component::Heater(read::<heater::Heater>(settings)?),
+        "thermal_mass" => {
+            Component::ThermalMass(read::<thermal_mass::ThermalMass>(settings)?)
         }
-        Ok(components)
-    }
-}
-
-/// One entry of the section: `type X:` and its list of components.
-struct TypeEntry;
-
-impl<'de> DeserializeSeed<'de> for TypeEntry {
-    type Value = (String, Vec<Component>);
-
-    fn deserialize<D: Deserializer<'de>>(
-        self,
-        d: D,
-    ) -> Result<Self::Value, D::Error> {
-        d.deserialize_map(self)
-    }
-}
-
-impl<'de> Visitor<'de> for TypeEntry {
-    type Value = (String, Vec<Component>);
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "an entry of physical components naming a type, as `type heater:`, with its \
-             components under it"
-        )
-    }
-
-    fn visit_map<A: MapAccess<'de>>(
-        self,
-        mut map: A,
-    ) -> Result<Self::Value, A::Error> {
-        let Some(key) = map.next_key::<String>()? else {
-            return Err(de::Error::custom(
-                "an entry of physical components is empty: it names a type, as `- type \
-                 heater:`, with its components under it",
-            ));
-        };
-        let named = type_in_key(&key).map_err(de::Error::custom)?;
-        let components = map.next_value_seed(ComponentList(named.clone()))?;
-        if let Some(more) = map.next_key::<String>()? {
-            return Err(de::Error::custom(format!(
-                "the entry for type {named} says {more} as well: an entry of \
-                 physical components names one type, and its components are the list \
-                 under it"
-            )));
+        "sun" => Component::Sun(read::<sun::Sun>(settings)?),
+        "solar_array" => {
+            Component::SolarArray(read::<solar_array::SolarArray>(settings)?)
         }
-        if components.is_empty() {
-            return Err(de::Error::custom(format!(
-                "type {named} in physical components has no components under it: write \
-                 its components, or leave the type out"
-            )));
+        "load" => Component::Load(read::<load::Load>(settings)?),
+        "bus" => Component::Bus(read::<bus::Bus>(settings)?),
+        "battery" => Component::Battery(read::<battery::Battery>(settings)?),
+        "engine" => Component::Engine(read::<engine::Engine>(settings)?),
+        "body" => Component::Body(read::<body::Body>(settings)?),
+        "lander" => Component::Lander(read::<lander::Lander>(settings)?),
+        "joystick_3_4" => {
+            Component::Joystick34(read::<joystick_3_4::Joystick34>(settings)?)
         }
-        Ok((named, components))
-    }
-}
-
-/// The list of components under a type.
-struct ComponentList(String);
-
-impl<'de> DeserializeSeed<'de> for ComponentList {
-    type Value = Vec<Component>;
-
-    fn deserialize<D: Deserializer<'de>>(
-        self,
-        d: D,
-    ) -> Result<Vec<Component>, D::Error> {
-        d.deserialize_any(self)
-    }
-}
-
-impl<'de> Visitor<'de> for ComponentList {
-    type Value = Vec<Component>;
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "the list of {} components, each `- component: <name>`",
-            self.0
-        )
-    }
-
-    /// No components, which the type refuses with a message of its own.
-    fn visit_unit<E: de::Error>(self) -> Result<Vec<Component>, E> {
-        Ok(Vec::new())
-    }
-
-    fn visit_none<E: de::Error>(self) -> Result<Vec<Component>, E> {
-        Ok(Vec::new())
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(
-        self,
-        mut seq: A,
-    ) -> Result<Vec<Component>, A::Error> {
-        let mut components = Vec::new();
-        while let Some(one) = seq.next_element_seed(OneComponent(&self.0))? {
-            components.push(one);
+        "thermal_zone" => Component::ThermalZone(read::<Moved>(settings)?),
+        other => {
+            return Err(format!("{other} is not a type of physical component"))
         }
-        Ok(components)
-    }
-}
-
-/// One component, of the type its entry has said.
-struct OneComponent<'a>(&'a str);
-
-impl<'de> DeserializeSeed<'de> for OneComponent<'_> {
-    type Value = Component;
-
-    /// Reads it with its type's own reader, which refuses a word the type
-    /// does not take, at its line.
-    fn deserialize<D: Deserializer<'de>>(
-        self,
-        d: D,
-    ) -> Result<Component, D::Error> {
-        Ok(match self.0 {
-            "heater" => Component::Heater(heater::Heater::deserialize(d)?),
-            "thermal_mass" => Component::ThermalMass(
-                thermal_mass::ThermalMass::deserialize(d)?,
-            ),
-            "sun" => Component::Sun(sun::Sun::deserialize(d)?),
-            "solar_array" => {
-                Component::SolarArray(solar_array::SolarArray::deserialize(d)?)
-            }
-            "load" => Component::Load(load::Load::deserialize(d)?),
-            "bus" => Component::Bus(bus::Bus::deserialize(d)?),
-            "battery" => Component::Battery(battery::Battery::deserialize(d)?),
-            "engine" => Component::Engine(engine::Engine::deserialize(d)?),
-            "body" => Component::Body(body::Body::deserialize(d)?),
-            "lander" => Component::Lander(lander::Lander::deserialize(d)?),
-            "joystick_3_4" => {
-                Component::Joystick34(joystick_3_4::Joystick34::deserialize(d)?)
-            }
-            "thermal_zone" => Component::ThermalZone(Moved::deserialize(d)?),
-            other => {
-                return Err(de::Error::custom(format!(
-                    "{other} is not a type of physical component"
-                )))
-            }
-        })
-    }
+    })
 }

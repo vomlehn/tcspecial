@@ -690,3 +690,223 @@ fn the_header_stands_alone_in_c_and_in_cpp() {
         }
     }
 }
+
+/// Runs `examples/configuration-nodes.c`, built, on a file.
+///
+/// # Arguments
+///
+/// * `program` - The program.
+/// * `file`    - The configuration.
+/// * `refused` - The node it is to refuse, if any.
+///
+/// # Returns
+///
+/// What it printed.
+///
+/// # Panics
+///
+/// If it does not run, or fails.
+fn nodes_read(program: &Path, file: &Path, refused: Option<&str>) -> String {
+    let ran = Command::new(program)
+        .arg(file)
+        .args(refused)
+        .output()
+        .expect("it runs");
+    assert!(
+        ran.status.success(),
+        "{}: {}",
+        program.display(),
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    String::from_utf8_lossy(&ran.stdout).to_string()
+}
+
+/// A configuration read through callbacks written in C, and in C++, is
+/// given every node the Rust tree holds, in the same order, with each XML
+/// node's line; what the C made of one callback is handed to the next; and
+/// a node the C refuses stops the reading there, with the place said and
+/// everything made freed, by the program or by its drop.
+#[test]
+fn a_configuration_is_read_through_callbacks_from_c_and_cpp() {
+    let library = fresh_library();
+    let dir = tempfile::tempdir().expect("a directory");
+    let base = here().join("../examples/thermostat-common/thermostat");
+    let (ytcs, xtcs) =
+        (base.with_extension("ytcs"), base.with_extension("xtcs"));
+    let graph = tcsprotocol::graph::handler::parse(
+        tcsprotocol::format::ConfigFormat::Yaml,
+        &tcsos::fs::read_to_string(&ytcs).expect("the example"),
+    )
+    .expect("the tree");
+    let mut expected = String::new();
+    for (section, types) in [
+        ("gateways", &graph.gateways),
+        ("vehicle", &graph.vehicle),
+        ("payloads", &graph.payloads),
+    ] {
+        for typed in types {
+            for node in &typed.nodes {
+                expected += &format!(
+                    "node {section} {} {}\n",
+                    typed.node_type, node.node.name
+                );
+            }
+        }
+    }
+    let counted = |said: &str| {
+        let last = said.lines().last().expect("a count");
+        let words: Vec<&str> = last.split(' ').collect();
+        assert_eq!(words.len(), 4, "{last}");
+        assert_eq!(words[1], words[3], "everything made is freed: {last}");
+        words[1].parse::<usize>().expect("a count")
+    };
+    let refused = graph.payloads[0].nodes[0].node.name.clone();
+    let mut said = Vec::new();
+    for (compiler, standard) in [("gcc", "-std=c11"), ("g++", "-std=c++17")] {
+        let Some(program) = compiled(
+            compiler,
+            standard,
+            "configuration-nodes.c",
+            &library,
+            &dir.path().join(format!("nodes_{compiler}")),
+        ) else {
+            continue;
+        };
+        let from_yaml = nodes_read(&program, &ytcs, None);
+        let from_xml = nodes_read(&program, &xtcs, None);
+        assert!(counted(&from_yaml) > 0, "{compiler}: {from_yaml}");
+        counted(&from_xml);
+        let yaml_nodes: String = from_yaml
+            .lines()
+            .filter(|l| l.starts_with("node "))
+            .map(|l| l.to_string() + "\n")
+            .collect();
+        assert_eq!(yaml_nodes, expected, "{compiler}");
+        // The XML says the same, and the line each node's element is on.
+        let text = tcsos::fs::read_to_string(&xtcs).expect("the example");
+        let lines: Vec<&str> = text.lines().collect();
+        let mut xml_nodes = String::new();
+        for line in from_xml.lines().filter(|l| l.starts_with("node ")) {
+            let (node, at) = line.split_once(" line ").expect("a line");
+            let at: usize = at.parse().expect("a number");
+            let name = node.rsplit(' ').next().expect("a name");
+            assert!(
+                lines[at - 1].contains(&format!("name=\"{name}\"")),
+                "{compiler}: {line}: {}",
+                lines[at - 1]
+            );
+            xml_nodes += &format!("{node}\n");
+        }
+        assert_eq!(xml_nodes, expected, "{compiler}");
+
+        for file in [&ytcs, &xtcs] {
+            let stopped = nodes_read(&program, file, Some(&refused));
+            assert!(
+                stopped.contains("refused: ")
+                    && stopped.contains("this node is the one refused"),
+                "{compiler}: {stopped}"
+            );
+            assert!(
+                !stopped.lines().any(|l| l.starts_with("node ")),
+                "{compiler}: {stopped}"
+            );
+            counted(&stopped);
+            said.push(stopped);
+        }
+        said.push(from_yaml + &from_xml);
+    }
+    if let [a, b, c, d, e, f] = said.as_slice() {
+        assert_eq!((a, b, c), (d, e, f), "C and C++ should say the same");
+    }
+}
+
+/// A simulator file read through callbacks written in C, and in C++, is
+/// given every simulated payload and physical component the Rust tree
+/// holds, in YAML, and each XML payload with its line; and a payload the C
+/// refuses stops the reading there, with everything made freed.
+#[test]
+fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
+    let library = fresh_library();
+    let dir = tempfile::tempdir().expect("a directory");
+    let yaml = here().join("../examples/thermostat-common/thermostat-sim.yaml");
+    let xml = dir.path().join("two-sim.xml");
+    std::fs::write(
+        &xml,
+        "<simulator>\n<simulated_payloads>\n<type name=\"network\">\n\
+         <payload name=\"a\"><protocol>udp</protocol></payload>\n\
+         <payload name=\"b\"><protocol>udp</protocol></payload>\n\
+         </type>\n</simulated_payloads>\n</simulator>\n",
+    )
+    .expect("written");
+    let tree = tcsprotocol::sim_config::SimConfigFile::load(&yaml)
+        .expect("the example");
+    let mut expected: Vec<String> = tree
+        .simulated_payloads
+        .iter()
+        .map(|p| {
+            format!(
+                "payload {} {}",
+                p.settings.dh_type.as_deref().unwrap_or(""),
+                p.name
+            )
+        })
+        .chain(
+            tree.world
+                .iter()
+                .flat_map(|w| w.physical.components.iter())
+                .map(|c| format!("component {} {}", c.type_name(), c.name())),
+        )
+        .collect();
+    expected.sort();
+    let counted = |said: &str| {
+        let last = said.lines().last().expect("a count");
+        let words: Vec<&str> = last.split(' ').collect();
+        assert_eq!(words.len(), 4, "{last}");
+        assert_eq!(words[1], words[3], "everything made is freed: {last}");
+    };
+    let refused = tree.simulated_payloads[0].name.clone();
+    let mut said = Vec::new();
+    for (compiler, standard) in [("gcc", "-std=c11"), ("g++", "-std=c++17")] {
+        let Some(program) = compiled(
+            compiler,
+            standard,
+            "simulator-payloads.c",
+            &library,
+            &dir.path().join(format!("sim_{compiler}")),
+        ) else {
+            continue;
+        };
+        let from_yaml = nodes_read(&program, &yaml, None);
+        counted(&from_yaml);
+        let mut lines: Vec<String> = from_yaml
+            .lines()
+            .filter(|l| {
+                l.starts_with("payload ") || l.starts_with("component ")
+            })
+            .map(str::to_string)
+            .collect();
+        lines.sort();
+        assert_eq!(lines, expected, "{compiler}");
+
+        let from_xml = nodes_read(&program, &xml, None);
+        counted(&from_xml);
+        assert!(
+            from_xml.starts_with(
+                "payload network a line 4\npayload network b line 5\n"
+            ),
+            "{compiler}: {from_xml}"
+        );
+        let stopped = nodes_read(&program, &yaml, Some(&refused));
+        assert!(
+            stopped.contains("refused: ")
+                && stopped.contains("this is the one refused")
+                && stopped.contains("line "),
+            "{compiler}: {stopped}"
+        );
+        counted(&stopped);
+        said.push(from_yaml + &from_xml + &stopped);
+    }
+    if let [c, cpp] = said.as_slice() {
+        assert_eq!(c, cpp, "the C and the C++ should say the same");
+    }
+}

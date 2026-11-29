@@ -1047,14 +1047,6 @@ fn check_graph_simulator(
         }
     };
     let found = Where::of(&text, format);
-    if sim.moved_thermal_mass.is_some() {
-        report.add(
-            path,
-            found.line_of(&tcsprotocol::About::Section("thermal_mass")),
-            tcsprotocol::sim_config::MOVED_THERMAL_MASS,
-        );
-        return;
-    }
 
     let Some(graph) = graph else { return };
     // A file shared by several configurations is read with this one's
@@ -2360,7 +2352,10 @@ payloads:
                 report.said()
             );
             let said = &report.findings[0].message;
-            assert!(said.contains("unknown field `version`"), "{file}: {said}");
+            assert!(
+                said.contains("version is not a section"),
+                "{file}: {said}"
+            );
             assert_ne!(report.status(), 0, "{file}");
         }
     }

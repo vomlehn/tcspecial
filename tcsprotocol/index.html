@@ -271,6 +271,22 @@ simulated device.</li>
 <code>endpoint_config</code>, <code>whole</code>, <code>trigger</code>:
 reading the files. One parser per format, one set of types for both, one
 grammar for whole numbers, one for trigger bytes.</li>
+<li><code>graph::handler</code>: how a configuration file is read, in
+two layers. Each language has its own set of callbacks
+(<code>yaml::Handler</code>, <code>xml::Handler</code>), called for each
+thing a file holds as it is read, so a program can make what it wants of
+a file; <code>yaml::Tree</code> and <code>xml::Tree</code> are the
+library’s own handlers, which make the <code>GraphFile</code> every
+program reads, and <code>yaml::Observing</code> and
+<code>xml::Observing</code> make it and show each thing to an
+<code>Observer</code> as it is made.</li>
+<li><code>sim_handler</code>: how a simulator file is read, in the same
+two layers: its own <code>yaml</code> and <code>xml</code> callbacks,
+and the trees that make a <code>SimConfigFile</code>. Both sets are C
+and C++ through <code>tcsmoc-c</code> (<code>tcs_yaml_parse</code>,
+<code>tcs_sim_yaml_parse</code> and the rest), and Python through
+<code>tcsprotocol.handler</code> and
+<code>tcsprotocol.sim_handler</code>.</li>
 <li><code>sim_config</code>: the simulator’s own configuration
 file.</li>
 <li><code>verify</code>: what a problem in a configuration is about, so

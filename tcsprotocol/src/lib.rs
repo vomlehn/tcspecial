@@ -77,9 +77,9 @@ pub mod sbn;
 /// configuration language read by two programs cannot live inside one of
 /// them.
 pub mod sim_config;
-/// How a simulator file groups its simulated payloads by type and names its
-/// groups.
-pub mod sim_grouped;
+/// Reading a simulator file through callbacks, and the tree every program
+/// reads.
+pub mod sim_handler;
 /// The shapes simulator files and physical models were written in before
 /// that, refused by line.
 pub mod sim_reshaped;

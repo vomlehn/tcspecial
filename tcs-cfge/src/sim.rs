@@ -33,7 +33,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use serde::Deserialize;
+use tcsprotocol::sim_handler::{self, yaml};
 
 use tcsprotocol::endpoint_config::Scalar;
 use tcsprotocol::format::ConfigFormat;
@@ -418,91 +418,214 @@ impl Simulator {
 ///
 /// Its name, the type a simulated payload is written under, and everything
 /// else: the settings are taken as the words they are, so that one nothing
-/// recognises is kept rather than thrown away. Read by
-/// `tcsprotocol::sim_grouped`, as the simulator reads its own, so that the
-/// two read the one shape.
-#[derive(Debug, Deserialize)]
+/// recognises is kept rather than thrown away. Made by [`Reading`], from
+/// what `tcsprotocol::sim_handler` reads, as the simulator reads its own, so
+/// that the two read the one shape.
+#[derive(Debug)]
 struct Entry {
-    #[serde(default)]
+    /// Its name.
     name: String,
-    #[serde(skip)]
+    /// A payload's type; `None` for a group.
     kind: Option<String>,
-    #[serde(flatten)]
+    /// Each setting it states, as written.
     said: BTreeMap<String, Scalar>,
 }
 
-impl tcsprotocol::sim_grouped::SimEntry for Entry {
-    fn name(&self) -> &str {
-        &self.name
-    }
-
-    fn written_under(&mut self, kind: &str) {
-        self.kind = Some(kind.to_string());
-    }
-}
-
-/// A simulator configuration file, as it parses.
+/// A simulator configuration file, as it reads.
 ///
 /// Permissive on purpose, and not
 /// [`tcsprotocol::sim_config::SimConfigFile`]: that one reads the settings
 /// into the types the simulator wants, which is right for running and wrong for
 /// editing. Half a number is not a number yet.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default)]
 struct File {
-    #[serde(default)]
+    /// What the file says it is for.
     description: Option<String>,
     /// The run's simulation mode, kept as written.
-    #[serde(default)]
     tcspecial: BTreeMap<String, Scalar>,
-    #[serde(default, rename = "tcs-sim")]
+    /// What tcs-sim itself is configured with, kept as written.
     tcs_sim: BTreeMap<String, Scalar>,
     /// Bit errors on the link to the ground, kept as written.
-    #[serde(default)]
     gateway: BTreeMap<String, Scalar>,
-    #[serde(default)]
+    /// The world, where the file has one.
     world: Option<WorldFile>,
-    /// A section a simulator file held before the physical model was made of
-    /// parts: read only to be refused, as every program refuses it.
-    #[serde(default)]
-    thermal_mass: Option<serde::de::IgnoredAny>,
-    #[serde(default, deserialize_with = "tcsprotocol::sim_grouped::groups")]
+    /// The groups.
     simulated_payload_groups: Vec<Entry>,
-    #[serde(default, deserialize_with = "tcsprotocol::sim_grouped::payloads")]
+    /// The simulated payloads, of every type.
     simulated_payloads: Vec<Entry>,
     /// Where the editor drew each physical component, read as every program
     /// reads it.
-    #[serde(default, rename = "tcs-cfge")]
     tcs_cfge: Option<tcsprotocol::sim_config::SimTcsCfge>,
 }
 
-/// The `world` section, as it parses: permissive, as [`File`] is.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// The `world` section, as it reads: permissive, as [`File`] is.
+#[derive(Debug)]
 struct WorldFile {
-    #[serde(default)]
+    /// The ambient temperature, as written.
     ambient_temp: Option<Scalar>,
-    #[serde(default)]
+    /// The physical model.
     physical: Option<PhysicalFile>,
 }
 
-/// The world's `physical`, as it parses.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// The world's `physical`, as it reads.
+#[derive(Debug)]
 struct PhysicalFile {
     /// Each entry `type <kind>:` and the list of that type's components,
     /// each a map whose `component` names it.
-    #[serde(default)]
     components: Vec<BTreeMap<String, Vec<BTreeMap<String, Scalar>>>>,
-    #[serde(default)]
+    /// Each connection.
     connections: Vec<ConnectionFile>,
 }
 
-/// One connection, as it parses.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// One connection, as it reads.
+#[derive(Debug)]
 struct ConnectionFile {
+    /// The output.
     from: String,
+    /// The input.
     to: String,
+}
+
+/// The editor's handler of a simulator file: what the simulator's own
+/// reader is given of each thing, kept as the words a file wrote.
+struct Reading;
+
+/// What [`Reading`] makes of a section of settings: which, and what it says.
+type SectionRead = (sim_handler::Settings, BTreeMap<String, Scalar>);
+
+impl yaml::Handler for Reading {
+    type Settings = SectionRead;
+    type Group = Entry;
+    type Payload = Entry;
+    type PayloadType = Vec<Entry>;
+    type Component = BTreeMap<String, Scalar>;
+    type ComponentType = BTreeMap<String, Vec<BTreeMap<String, Scalar>>>;
+    type Connection = ConnectionFile;
+    type World = WorldFile;
+    type Placed = tcsprotocol::graph::Placed;
+    type Page = (String, Vec<String>);
+    type Editor = tcsprotocol::sim_config::SimTcsCfge;
+    type File = File;
+
+    fn settings(
+        &mut self,
+        parts: yaml::SettingsParts,
+    ) -> yaml::Made<SectionRead> {
+        Ok((parts.section, parts.settings.into_iter().collect()))
+    }
+
+    fn group(&mut self, parts: yaml::GroupParts) -> yaml::Made<Entry> {
+        Ok(Entry {
+            name: parts.name,
+            kind: None,
+            said: parts.settings.into_iter().collect(),
+        })
+    }
+
+    fn payload(&mut self, parts: yaml::PayloadParts) -> yaml::Made<Entry> {
+        Ok(Entry {
+            name: parts.name,
+            kind: Some(parts.payload_type),
+            said: parts.settings.into_iter().collect(),
+        })
+    }
+
+    fn payload_type(
+        &mut self,
+        parts: yaml::PayloadTypeParts<Self>,
+    ) -> yaml::Made<Vec<Entry>> {
+        Ok(parts.payloads)
+    }
+
+    fn component(
+        &mut self,
+        parts: yaml::ComponentParts,
+    ) -> yaml::Made<BTreeMap<String, Scalar>> {
+        let mut said: BTreeMap<String, Scalar> =
+            parts.settings.into_iter().collect();
+        said.insert("component".to_string(), Scalar::of(parts.name));
+        Ok(said)
+    }
+
+    fn component_type(
+        &mut self,
+        parts: yaml::ComponentTypeParts<Self>,
+    ) -> yaml::Made<BTreeMap<String, Vec<BTreeMap<String, Scalar>>>> {
+        Ok([(parts.key, parts.components)].into_iter().collect())
+    }
+
+    fn connection(
+        &mut self,
+        parts: yaml::ConnectionParts,
+    ) -> yaml::Made<ConnectionFile> {
+        Ok(ConnectionFile {
+            from: parts.from,
+            to: parts.to,
+        })
+    }
+
+    fn world(
+        &mut self,
+        parts: yaml::WorldParts<Self>,
+    ) -> yaml::Made<WorldFile> {
+        Ok(WorldFile {
+            ambient_temp: parts.ambient_temp.map(Scalar::of),
+            physical: Some(PhysicalFile {
+                components: parts.components,
+                connections: parts.connections,
+            }),
+        })
+    }
+
+    fn placed(
+        &mut self,
+        parts: yaml::PlacedParts,
+    ) -> yaml::Made<tcsprotocol::graph::Placed> {
+        Ok(tcsprotocol::graph::Placed {
+            name: parts.node,
+            x: parts.x,
+            y: parts.y,
+        })
+    }
+
+    fn page(
+        &mut self,
+        parts: yaml::PageParts,
+    ) -> yaml::Made<(String, Vec<String>)> {
+        Ok((parts.subdiagram, parts.components))
+    }
+
+    fn editor(
+        &mut self,
+        parts: yaml::EditorParts<Self>,
+    ) -> yaml::Made<tcsprotocol::sim_config::SimTcsCfge> {
+        Ok(tcsprotocol::sim_config::SimTcsCfge {
+            nodes: parts.nodes,
+            pages: parts.pages.into_iter().collect(),
+        })
+    }
+
+    fn file(&mut self, parts: yaml::FileParts<Self>) -> yaml::Made<File> {
+        let mut file = File {
+            description: parts.description,
+            world: parts.world,
+            simulated_payload_groups: parts.groups,
+            simulated_payloads: parts.payloads.into_iter().flatten().collect(),
+            tcs_cfge: parts.editor,
+            ..File::default()
+        };
+        for (section, said) in [parts.tcspecial, parts.tcs_sim, parts.gateway]
+            .into_iter()
+            .flatten()
+        {
+            match section {
+                sim_handler::Settings::Tcspecial => file.tcspecial = said,
+                sim_handler::Settings::TcsSim => file.tcs_sim = said,
+                sim_handler::Settings::Gateway => file.gateway = said,
+            }
+        }
+        Ok(file)
+    }
 }
 
 /// Takes in the `world` section as the editor holds it.
@@ -689,13 +812,9 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
     if let Some(why) = tcsprotocol::sim_reshaped::sim_refused(&text, format) {
         return Err(Trouble::Unusable(why));
     }
-    let file: File = format.parse(&text).map_err(|e| unreadable(&e))?;
-
-    if file.thermal_mass.is_some() {
-        return Err(Trouble::Unusable(
-            tcsprotocol::sim_config::MOVED_THERMAL_MASS.to_string(),
-        ));
-    }
+    // Read as the simulator reads it, by its own reader, and kept as the
+    // words a file wrote. The editor writes only YAML: see must_be_yaml.
+    let file = yaml::parse(&text, &mut Reading).map_err(|e| unreadable(&e))?;
     simulator.description = file.description;
     if let Some(world) = file.world {
         simulator.world = world_of(world).map_err(Trouble::Unusable)?;
@@ -1580,7 +1699,9 @@ mod tests {
             "thermal_mass:\n  - name: zone\n    environment: \"1\"\n",
         )
         .expect("written");
-        let Err(Trouble::Unusable(why)) = read(&path) else {
+        // The simulator's own reader refuses it, as it refuses every file
+        // it cannot read.
+        let Err(Trouble::Unreadable(why)) = read(&path) else {
             panic!("a file declaring masses was read");
         };
         assert!(why.contains("world section"), "{why}");

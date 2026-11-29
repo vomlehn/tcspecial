@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>tcspecial Python</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Python</h1>
+</header>
+<p>Python 3 spellings of the Rust libraries a ground station is built
+on, for a ground station written in Python. Each package is named after
+the crate it is written after, and each module after the Rust it says
+again: <code>tcsmoc</code> is the TCSpecial MOC Correspondent, and
+<code>tcsprotocol</code> TCS Link Support, both operational code.
+<code>tcs_ui</code>, the window pieces, is a software tool, a
+distribution of its own in <code>../tcs-ui/python</code>, and its
+modules are listed here too.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Python</th>
+<th>Written after</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tcsmoc/beacon.py</code></td>
+<td><code>tcsmoc/src/beacon.rs</code></td>
+<td>Listening for beacons: the socket loop, how stale the last one is,
+the beacons that did not arrive, and whether the configuration it
+announces is the one this station read. No window.</td>
+</tr>
+<tr>
+<td><code>../tcs-ui/python/tcs_ui/beacon_panel.py</code></td>
+<td><code>tcs-ui/src/lib.rs</code>,
+<code>tcs-ui/ui/beacon.slint</code></td>
+<td>The beacon panel – the indicator, when the last beacon arrived, and
+what it said – in tkinter, with the same colours, labels and
+placeholders.</td>
+</tr>
+<tr>
+<td><code>../tcs-ui/python/tcs_ui/theme.py</code></td>
+<td><code>tcs-ui/ui/titled.slint</code>, the Slint windows’ style</td>
+<td>The ttk theme every Tk window is drawn in, and the kinds of text a
+panel holds: a heading, a value, the figure it is read for, a note.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/beacon.py</code></td>
+<td><code>tcsprotocol/src/beacon.rs</code></td>
+<td>The beacon as it goes on the link: eight fields of text between
+colons, packed and unpacked by
+<code>tcsprotocol/beacon_packet.py</code>, which tcs-xtce generates from
+<code>tcsprotocol/xtce/beacon.xtce</code>, what each field says checked
+here, and held to the Rust by the same examples in both tests.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/ping.py</code>,
+<code>tcsprotocol/ping_packet.py</code></td>
+<td><code>tcsprotocol/src/node/vehicle/ping/mod.rs</code></td>
+<td>What a ping and its answer say; <code>ping_packet.py</code> is
+generated by tcs-xtce from the ping node’s interface document,
+<code>tcsprotocol/xtce/ping.xtce</code>, which states the same field by
+field, and <code>tests/test_ping.py</code> holds the two together.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/ready.py</code></td>
+<td><code>tcsprotocol/src/ready.rs</code></td>
+<td>What a harness and tcs-sim say on tcs-sim’s readiness socket.</td>
+</tr>
+<tr>
+<td><code>tcsmoc/simulator.py</code></td>
+<td><code>tcsmoc/src/simulator.rs</code></td>
+<td>Waiting for tcs-sim to have made its simulated devices before
+tcspecial is started.</td>
+</tr>
+<tr>
+<td><code>tcsmoc/listening.py</code></td>
+<td><code>tcsmoc/src/listening.rs</code></td>
+<td>The CONNECT a station that only listens sends, again until the
+vehicle answers with its configuration’s checksum: a vehicle sends
+nothing down until it has taken one.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/fixed.py</code>,
+<code>tcsprotocol/fixed_packet.py</code></td>
+<td><code>tcsprotocol/src/link.rs</code>,
+<code>tcsprotocol/src/fixed_packet.rs</code></td>
+<td>The fixed commands – CONNECT, RESTART_ARM, RESTART – as they go on
+the link: <code>fixed_packet.py</code> generated by tcs-xtce from
+<code>tcsprotocol/xtce/fixed.xtce</code>, and <code>fixed.py</code>
+taking an answer only of exactly its layout’s length.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/configuration.py</code></td>
+<td><code>tcsprotocol::graph::parameters</code>,
+<code>graph::order</code>, <code>types::came_from</code>;
+<code>graph::link_table</code> through libtcsmoc-c</td>
+<td>What a ground station reads out of a configuration: where the
+beacons are, where a gateway node is bound, and which port, APID or
+message ID a source’s data arrives on – or, for a configuration that
+answers to cFS, its SBN peer – the last read from the link table
+libtcsmoc-c gives, not counted here.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/sbn.py</code></td>
+<td><code>tcsprotocol/src/sbn.rs</code></td>
+<td>SBN’s wire format, as a ground station speaks it: the header, the
+message types, the ident and subscriptions, the release, the ground
+station’s processor ID and the timing of a peer. Held to the Rust by the
+same examples in <code>tests/test_sbn.py</code>.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/cfs.py</code></td>
+<td><code>tcsprotocol/src/cfs.rs</code></td>
+<td>The cFS packet around a tcspecial packet on the bus: a command
+written, with cFE’s checksum and spare bytes, and a telemetry packet
+read.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/library.py</code></td>
+<td><code>tcsmoc-c</code></td>
+<td>libtcsmoc-c, loaded with ctypes: the link table
+(<code>tcs_links_of_file</code>) and the digest
+(<code>tcs_digest_of_file</code>) of a configuration, which
+<code>configuration.py</code> reads rather than works out.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/handler/</code></td>
+<td><code>tcsprotocol::graph::handler</code> through libtcsmoc-c</td>
+<td>Reading a configuration through handlers: a <code>Handler</code>
+class for YAML and one for XML, whose methods are called for each thing
+a file holds as the Rust reader reads it; a <code>Tree</code> that makes
+a tree of what the file says; and an <code>Observing</code> that shows
+each thing to an observer as it is made.</td>
+</tr>
+<tr>
+<td><code>tcsprotocol/sim_handler/</code></td>
+<td><code>tcsprotocol::sim_handler</code> through libtcsmoc-c</td>
+<td>The same, for a simulator file.</td>
+</tr>
+<tr>
+<td><code>tcsmoc/bus.py</code></td>
+<td><code>tcsmoc/src/bus.rs</code> (<code>Ground</code>)</td>
+<td>A station’s one SBN peer of the cFS end as tcs-sim simulates it, on
+a thread of its own, turning the bus back into loopback UDP links, so
+that <code>beacon.open</code> and <code>listening.command_link_of</code>
+work for a configuration that answers to cFS as for one that answers to
+the radio. Only the fixed commands go over it.</td>
+</tr>
+</tbody>
+</table>
+<p>And beside the ping example, because it is the example’s own part of
+the ground station: <code>examples/ping-common/ping_ground.py</code>,
+written after <code>tcsmoc/src/ping.rs</code> – the ground’s half of a
+ping, which tcs-moc pings with.</p>
+<p>They need PyYAML and libtcsmoc-c beside the standard library:</p>
+<ul>
+<li>A configuration is read in either spelling, by its extension,
+through libtcsmoc-c’s reader (<code>tcsprotocol.handler</code>), the one
+every program reads a configuration with: a file is refused as
+tcs-verify refuses it, at the same line and in the same words. The two
+spellings say the same thing, and the tests hold them to reading
+alike.</li>
+<li>What a station works out of a configuration – each node’s device id,
+the port, APID or message ID each link arrives on, each consolidation’s
+layout – is not worked out here. <code>tcsprotocol/library.py</code>
+asks libtcsmoc-c for the link table, the YAML
+<code>tcs-verify --links</code> prints, and PyYAML reads it: the rules
+are stated once, in tcsprotocol, and a station runs on operational code
+alone, running no software tool.</li>
+<li>The configuration’s digest, which every beacon’s is compared with,
+is asked of libtcsmoc-c too: it is taken over what a configuration says,
+and a second statement of that would be a second digest on the day the
+first changes.</li>
+</ul>
+<p>The interface digest every beacon carries is worked out, and the
+fixed commands, the beacon and the ping are packed, with tcs-xtce’s
+runtime, <code>tcsxtce</code>, which is not the standard library and is
+not published, so it is taken from a checkout of <a
+href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a> beside this
+tree, <code>../tcs-xtce</code>. The modules of it these need are linked
+into <code>tcsprotocol/_xtce</code>, and the XTCE documents it is taken
+over into <code>tcsprotocol/xtce</code>, a link to the crate’s
+<code>tcsprotocol/xtce</code>: so there is one copy of each, and
+installing the package installs them, and an installed station needs
+nothing from the source tree. In a git worktree of the tree, where
+<code>../tcs-xtce</code> beside the worktree is not there, the modules
+are taken from the tcs-xtce beside the main checkout instead, as the
+Makefiles take it (<code>beside.mk</code>). A beacon itself is plain
+text and needs nothing to read.</p>
+<p><code>pyproject.toml</code> makes the three packages one
+distribution, <code>tcspecial-moc</code>, at the workspace’s version,
+which <code>tests/test_version.py</code> holds it to:</p>
+<pre><code>pip install ./python</code></pre>
+<p>The <code>tcsmoc</code> system package installs them, and
+<code>tcs-tools</code> installs <code>tcs_ui</code>, in
+<code>/opt/tcs/lib/python3/site-packages</code>, a path that names no
+Python version; <code>tcsmoc</code> puts that on python3’s path with a
+<code>.pth</code> file: see “Installing” in docs/manual.rst.</p>
+<p>Written twice, a rule can drift, so each one here is held to its
+Rust:</p>
+<ul>
+<li><code>tests/</code> are the Rust tests said again, with the same
+figures.</li>
+<li><code>examples/ping/tests/agrees.rs</code> checks that what
+<code>configuration.py</code> reads out of <code>ping.xtcs</code> is
+what the Rust reads out of <code>ping.ytcs</code>.</li>
+<li><code>examples/ping/tests/pings.rs</code> plays the vehicle with the
+Rust – each ping answered by the function the <code>ping</code> node
+answers with, each beacon serialized as tcspecial serializes it –
+against a ground station built on these.</li>
+</ul>
+<p><code>cargo test</code> runs all three, through
+<code>examples/ping/tests/python.rs</code>, so a change to the Rust the
+Python has not followed fails where the Rust change is tested. To run
+the Python’s own tests alone:</p>
+<pre><code>python3 -m unittest discover -s python/tests -t python</code></pre>
+<p>The ping example, <code>examples/ping</code>, is the ground station
+built on them.</p>
+</body>
+</html>

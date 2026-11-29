@@ -197,9 +197,9 @@ is built on: the vehicle’s beacons, the vehicle’s data from a gateway
 node, and commands to the vehicle, behind one header,
 <code>include/tcsmoc-c.h</code>.</p>
 <p>It is not a second implementation of anything. Each function is a
-call into <a href="../tcsmoc/README.md">tcsmoc</a>, so a C or C++ ground
-station reads the configuration, counts ports and ages beacons exactly
-as tcs-moc does, and the two cannot come to disagree.</p>
+call into <a href="../tcsmoc/index.html">tcsmoc</a>, so a C or C++
+ground station reads the configuration, counts ports and ages beacons
+exactly as tcs-moc does, and the two cannot come to disagree.</p>
 <p>C and C++ alike: the header is C, includable from C++ as it stands,
 with C linkage throughout, and nothing in it that C++ will not
 compile.</p>
@@ -207,7 +207,7 @@ compile.</p>
 tcsmoc joins the cFS end as tcs-sim simulates it as an SBN peer, on a
 thread of its own, and the beacons, the data and the commands go over
 that peer (see “A vehicle on a cFS software bus” in <a
-href="../tcsmoc/README.md">tcsmoc’s README</a>). Nothing in the header
+href="../tcsmoc/index.html">tcsmoc’s README</a>). Nothing in the header
 changes.</p>
 <h1 id="what-is-in-it">What is in it</h1>
 <ul>

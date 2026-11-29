@@ -39,7 +39,7 @@ with, and docs/manual.rst links to their documents.
 
 # Quick start
 
-[Getting started](docs/getting-started.rst) takes you from nothing to a
+[Getting started](docs/getting-started.html) takes you from nothing to a
 vehicle, a simulator of its hardware and a ground station running on your
 desk, in about fifteen minutes, from the released packages: no build. On
 Ubuntu 22.04 or later, or Debian 12 or later:
@@ -97,7 +97,7 @@ Then build, and run:
 `make help` lists the rest. A tcspecial for a vehicle is built with only
 the payload types it flies: see "Building tcspecial for a vehicle" in
 docs/tcspecial.rst. The examples build and run from examples/, as
-[its README](examples/README.md) says, and the Python, the C library and
+[its README](examples/index.html) says, and the Python, the C library and
 the packages as *Installing*, below, says.
 
 The cFS and F´ sides are built from their own projects' trees, which this
@@ -112,7 +112,7 @@ The F´ side needs an F´ checkout, v4.4.1 or later, and a Python environment
 holding F´'s tools; the cFS side a cFS checkout and a git checkout of SBN
 v7.0.1. Left out, each is looked for beside this checkout: see "The fprime
 example" and "The cfs example" in docs/tcspecial.rst.
-[container/](container/README.md) builds and tries a checkout, and the
+[container/](container/index.html) builds and tries a checkout, and the
 packages, in a Podman container of its own.
 
 ## The other TCS projects
@@ -219,12 +219,12 @@ See "Installing" in docs/tcspecial.rst for where everything goes and why.
 
 Each top-level directory, by the category of TCS code it holds, as
 `categories.toml` lists them: see "Operational code and its names" in
-[the design](docs/tcspecial-design.rst), and "Code categories" in
+[the design](docs/tcspecial-design.html), and "Code categories" in
 [tcs-helpers' README](https://github.com/vomlehn/tcs-helpers#code-categories).
 
 Operational code, which a mission depends on while it operates:
 
-* [`tcspecial/`](tcspecial/): the flight software, the TCSpecial Flight
+* [`tcspecial/`](docs/tcspecial.html): the flight software, the TCSpecial Flight
   Executive.
 * [`tcsprotocol/`](tcsprotocol/): TCS Link Support, what the vehicle and
   the ground share: the protocol, and how every configuration is read and
@@ -232,10 +232,10 @@ Operational code, which a mission depends on while it operates:
 * [`tcsmoc/`](tcsmoc/) and [`tcsmoc-c/`](tcsmoc-c/): the TCSpecial MOC
   Correspondent, what a ground station is built on, in Rust and for C and
   C++.
-* [`tcsverify/`](tcsverify/): the configuration checker as a library, which
+* [`tcsverify/`](docs/tcs-verify-design.html): the configuration checker as a library, which
   tcspecial and every program that reads a configuration asks.
-* [`tcsapp/`](tcsapp/): the file interfaces an app node's program runs with.
-* [`tcsos/`](tcsos/): what tcspecial and the rest ask of the operating
+* `tcsapp/`: the file interfaces an app node's program runs with.
+* `tcsos/`: what tcspecial and the rest ask of the operating
   system -- files, sockets, processes, time -- on Linux, and in a web page
   the browser's substitutes for them, which tcswebasm runs on.
 * [`python/`](python/): the Python spellings of tcsprotocol and tcsmoc,
@@ -244,41 +244,41 @@ Operational code, which a mission depends on while it operates:
 Software tools, which make or check what operational code is built from or
 loads:
 
-* [`tcs-cfge/`](tcs-cfge/): the graphical configuration editor.
-* [`tcs-verify/`](tcs-verify/): the configuration checker as a program.
-* [`tcs-conflict/`](tcs-conflict/): whether two configurations can be run
+* [`tcs-cfge/`](docs/tcs-cfge.html): the graphical configuration editor.
+* [`tcs-verify/`](docs/tcs-verify.html): the configuration checker as a program.
+* [`tcs-conflict/`](docs/tcs-conflict.html): whether two configurations can be run
   at once.
-* [`tcs-diagram/`](tcs-diagram/): how a configuration is drawn, for tcs-cfge
+* `tcs-diagram/`: how a configuration is drawn, for tcs-cfge
   and tcspecial's visual window, which never flies.
-* [`tcs-ui/`](tcs-ui/): the window pieces tcs-moc and the desk tools
+* `tcs-ui/`: the window pieces tcs-moc and the desk tools
   share: the beacon and ping panels, fonts and colours, in Rust and Slint,
   and in Python, `tcs-ui/python`, a distribution of its own.
-* [`tools/`](tools/): `tools/convert-format.py`, which rewrites a
+* `tools/`: `tools/convert-format.py`, which rewrites a
   configuration from the old shape into the new.
 
 Verification tools, used only to test:
 
-* [`tcs-moc/`](tcs-moc/): the test ground station.
-* [`tcs-sim/`](tcs-sim/): the payload simulator.
-* [`app_pl/`](app_pl/), [`app_all_pl/`](app_all_pl/),
-  [`app_payload_veh/`](app_payload_veh/),
-  [`app_gateway_veh/`](app_gateway_veh/) and
-  [`app_all_veh/`](app_all_veh/): the five test apps, one for each app node
+* [`tcs-moc/`](docs/tcs-moc.html): the test ground station.
+* [`tcs-sim/`](docs/tcs-sim.html): the payload simulator.
+* `app_pl/`, `app_all_pl/`,
+  `app_payload_veh/`,
+  `app_gateway_veh/` and
+  `app_all_veh/`: the five test apps, one for each app node
   type.
-* [`tests/`](tests/): the configurations the tests read -- the ids, the
+* `tests/`: the configurations the tests read -- the ids, the
   refused ones, the simulated devices -- and `tests/manual/`, the editor's
   example.
-* [`cfs/`](cfs/) and [`fprime/`](fprime/): NASA's cFS and JPL's F´
+* `cfs/` and `fprime/`: NASA's cFS and JPL's F´
   software, generated or written for them, that tcspecial is tested
-  beside; see [docs/third-party.rst](docs/third-party.rst). It is not TCS
+  beside; see [docs/third-party.html](docs/third-party.html). It is not TCS
   software, and `make ntss` does not count it.
-* [`bin/`](bin/): scripts for a desk, such as those that make and remove the
+* `bin/`: scripts for a desk, such as those that make and remove the
   kernel's dummy devices (`bin/mk-kernel-dummies`).
 
 Infrastructure, which builds, packages, documents and checks the rest:
 
 * [`docs/`](docs/): every manual and design document.
-* [`packaging/`](packaging/): what the `.deb` and `.rpm` packages are made
+* `packaging/`: what the `.deb` and `.rpm` packages are made
   from: their control files, specs and install hooks.
 * [`container/`](container/): the test container, in which the packages
   are installed and a checkout built without touching the machine.
@@ -293,8 +293,8 @@ Infrastructure, which builds, packages, documents and checks the rest:
 Examples:
 
 * [`examples/`](examples/): working configurations and the programs they
-  run; see [its README](examples/README.md).
-* [`docs/building-a-vehicle/`](docs/building-a-vehicle/): the guide's
+  run; see [its README](examples/index.html).
+* [`docs/building-a-vehicle/`](docs/building-a-vehicle.html): the guide's
   lander, built a stage at a time.
 
 # Stuff

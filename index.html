@@ -220,10 +220,11 @@ through SBN (<code>make cfs-test</code> flies the cfs example against a
 real cFS).</p>
 </blockquote>
 <p>Quick start</p>
-<p><a href="docs/getting-started.rst">Getting started</a> takes you from
-nothing to a vehicle, a simulator of its hardware and a ground station
-running on your desk, in about fifteen minutes, from the released
-packages: no build. On Ubuntu 22.04 or later, or Debian 12 or later:</p>
+<p><a href="docs/getting-started.html">Getting started</a> takes you
+from nothing to a vehicle, a simulator of its hardware and a ground
+station running on your desk, in about fifteen minutes, from the
+released packages: no build. On Ubuntu 22.04 or later, or Debian 12 or
+later:</p>
 <pre><code> release=https://github.com/vomlehn/tcspecial/releases/download/v0.3.1
  for p in tcspecial tcsmoc tcs-tools tcspecial-test tcspecial-examples
  do curl -fLO &quot;$release/${p}_0.3.1-1_amd64.deb&quot;; done
@@ -272,7 +273,7 @@ crates.io, so it needs no checkout.</p>
 <p><code>make help</code> lists the rest. A tcspecial for a vehicle is
 built with only the payload types it flies: see “Building tcspecial for
 a vehicle” in docs/tcspecial.rst. The examples build and run from
-examples/, as <a href="examples/README.md">its README</a> says, and the
+examples/, as <a href="examples/index.html">its README</a> says, and the
 Python, the C library and the packages as <em>Installing</em>, below,
 says.</p>
 <p>The cFS and F´ sides are built from their own projects’ trees, which
@@ -285,7 +286,7 @@ this one does not hold:</p>
 environment holding F´’s tools; the cFS side a cFS checkout and a git
 checkout of SBN v7.0.1. Left out, each is looked for beside this
 checkout: see “The fprime example” and “The cfs example” in
-docs/tcspecial.rst. <a href="container/README.md">container/</a> builds
+docs/tcspecial.rst. <a href="container/index.html">container/</a> builds
 and tries a checkout, and the packages, in a Podman container of its
 own.</p>
 <h1 id="the-other-tcs-projects">The other TCS projects</h1>
@@ -398,14 +399,14 @@ why.</p>
 <p>Where things are</p>
 <p>Each top-level directory, by the category of TCS code it holds, as
 <code>categories.toml</code> lists them: see “Operational code and its
-names” in <a href="docs/tcspecial-design.rst">the design</a>, and “Code
+names” in <a href="docs/tcspecial-design.html">the design</a>, and “Code
 categories” in <a
 href="https://github.com/vomlehn/tcs-helpers#code-categories">tcs-helpers’
 README</a>.</p>
 <p>Operational code, which a mission depends on while it operates:</p>
 <ul>
-<li><a href="tcspecial/"><code>tcspecial/</code></a>: the flight
-software, the TCSpecial Flight Executive.</li>
+<li><a href="docs/tcspecial.html"><code>tcspecial/</code></a>: the
+flight software, the TCSpecial Flight Executive.</li>
 <li><a href="tcsprotocol/"><code>tcsprotocol/</code></a>: TCS Link
 Support, what the vehicle and the ground share: the protocol, and how
 every configuration is read and checked.</li>
@@ -413,60 +414,56 @@ every configuration is read and checked.</li>
 href="tcsmoc-c/"><code>tcsmoc-c/</code></a>: the TCSpecial MOC
 Correspondent, what a ground station is built on, in Rust and for C and
 C++.</li>
-<li><a href="tcsverify/"><code>tcsverify/</code></a>: the configuration
-checker as a library, which tcspecial and every program that reads a
-configuration asks.</li>
-<li><a href="tcsapp/"><code>tcsapp/</code></a>: the file interfaces an
-app node’s program runs with.</li>
-<li><a href="tcsos/"><code>tcsos/</code></a>: what tcspecial and the
-rest ask of the operating system – files, sockets, processes, time – on
-Linux, and in a web page the browser’s substitutes for them, which
-tcswebasm runs on.</li>
+<li><a href="docs/tcs-verify-design.html"><code>tcsverify/</code></a>:
+the configuration checker as a library, which tcspecial and every
+program that reads a configuration asks.</li>
+<li><code>tcsapp/</code>: the file interfaces an app node’s program runs
+with.</li>
+<li><code>tcsos/</code>: what tcspecial and the rest ask of the
+operating system – files, sockets, processes, time – on Linux, and in a
+web page the browser’s substitutes for them, which tcswebasm runs
+on.</li>
 <li><a href="python/"><code>python/</code></a>: the Python spellings of
 tcsprotocol and tcsmoc, for ground stations written in Python.</li>
 </ul>
 <p>Software tools, which make or check what operational code is built
 from or loads:</p>
 <ul>
-<li><a href="tcs-cfge/"><code>tcs-cfge/</code></a>: the graphical
-configuration editor.</li>
-<li><a href="tcs-verify/"><code>tcs-verify/</code></a>: the
+<li><a href="docs/tcs-cfge.html"><code>tcs-cfge/</code></a>: the
+graphical configuration editor.</li>
+<li><a href="docs/tcs-verify.html"><code>tcs-verify/</code></a>: the
 configuration checker as a program.</li>
-<li><a href="tcs-conflict/"><code>tcs-conflict/</code></a>: whether two
-configurations can be run at once.</li>
-<li><a href="tcs-diagram/"><code>tcs-diagram/</code></a>: how a
-configuration is drawn, for tcs-cfge and tcspecial’s visual window,
-which never flies.</li>
-<li><a href="tcs-ui/"><code>tcs-ui/</code></a>: the window pieces
-tcs-moc and the desk tools share: the beacon and ping panels, fonts and
-colours, in Rust and Slint, and in Python, <code>tcs-ui/python</code>, a
-distribution of its own.</li>
-<li><a href="tools/"><code>tools/</code></a>:
-<code>tools/convert-format.py</code>, which rewrites a configuration
-from the old shape into the new.</li>
+<li><a href="docs/tcs-conflict.html"><code>tcs-conflict/</code></a>:
+whether two configurations can be run at once.</li>
+<li><code>tcs-diagram/</code>: how a configuration is drawn, for
+tcs-cfge and tcspecial’s visual window, which never flies.</li>
+<li><code>tcs-ui/</code>: the window pieces tcs-moc and the desk tools
+share: the beacon and ping panels, fonts and colours, in Rust and Slint,
+and in Python, <code>tcs-ui/python</code>, a distribution of its
+own.</li>
+<li><code>tools/</code>: <code>tools/convert-format.py</code>, which
+rewrites a configuration from the old shape into the new.</li>
 </ul>
 <p>Verification tools, used only to test:</p>
 <ul>
-<li><a href="tcs-moc/"><code>tcs-moc/</code></a>: the test ground
-station.</li>
-<li><a href="tcs-sim/"><code>tcs-sim/</code></a>: the payload
+<li><a href="docs/tcs-moc.html"><code>tcs-moc/</code></a>: the test
+ground station.</li>
+<li><a href="docs/tcs-sim.html"><code>tcs-sim/</code></a>: the payload
 simulator.</li>
-<li><a href="app_pl/"><code>app_pl/</code></a>, <a
-href="app_all_pl/"><code>app_all_pl/</code></a>, <a
-href="app_payload_veh/"><code>app_payload_veh/</code></a>, <a
-href="app_gateway_veh/"><code>app_gateway_veh/</code></a> and <a
-href="app_all_veh/"><code>app_all_veh/</code></a>: the five test apps,
-one for each app node type.</li>
-<li><a href="tests/"><code>tests/</code></a>: the configurations the
-tests read – the ids, the refused ones, the simulated devices – and
+<li><code>app_pl/</code>, <code>app_all_pl/</code>,
+<code>app_payload_veh/</code>, <code>app_gateway_veh/</code> and
+<code>app_all_veh/</code>: the five test apps, one for each app node
+type.</li>
+<li><code>tests/</code>: the configurations the tests read – the ids,
+the refused ones, the simulated devices – and
 <code>tests/manual/</code>, the editor’s example.</li>
-<li><a href="cfs/"><code>cfs/</code></a> and <a
-href="fprime/"><code>fprime/</code></a>: NASA’s cFS and JPL’s F´
+<li><code>cfs/</code> and <code>fprime/</code>: NASA’s cFS and JPL’s F´
 software, generated or written for them, that tcspecial is tested
-beside; see <a href="docs/third-party.rst">docs/third-party.rst</a>. It
-is not TCS software, and <code>make ntss</code> does not count it.</li>
-<li><a href="bin/"><code>bin/</code></a>: scripts for a desk, such as
-those that make and remove the kernel’s dummy devices
+beside; see <a href="docs/third-party.html">docs/third-party.html</a>.
+It is not TCS software, and <code>make ntss</code> does not count
+it.</li>
+<li><code>bin/</code>: scripts for a desk, such as those that make and
+remove the kernel’s dummy devices
 (<code>bin/mk-kernel-dummies</code>).</li>
 </ul>
 <p>Infrastructure, which builds, packages, documents and checks the
@@ -474,9 +471,9 @@ rest:</p>
 <ul>
 <li><a href="docs/"><code>docs/</code></a>: every manual and design
 document.</li>
-<li><a href="packaging/"><code>packaging/</code></a>: what the
-<code>.deb</code> and <code>.rpm</code> packages are made from: their
-control files, specs and install hooks.</li>
+<li><code>packaging/</code>: what the <code>.deb</code> and
+<code>.rpm</code> packages are made from: their control files, specs and
+install hooks.</li>
 <li><a href="container/"><code>container/</code></a>: the test
 container, in which the packages are installed and a checkout built
 without touching the machine.</li>
@@ -494,9 +491,9 @@ workflows.</li>
 <ul>
 <li><a href="examples/"><code>examples/</code></a>: working
 configurations and the programs they run; see <a
-href="examples/README.md">its README</a>.</li>
+href="examples/index.html">its README</a>.</li>
 <li><a
-href="docs/building-a-vehicle/"><code>docs/building-a-vehicle/</code></a>:
+href="docs/building-a-vehicle.html"><code>docs/building-a-vehicle/</code></a>:
 the guide’s lander, built a stage at a time.</li>
 </ul>
 <p>Stuff</p>

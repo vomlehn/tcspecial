@@ -7,7 +7,7 @@ from a gateway node, and commands to the vehicle, behind one header,
 `include/tcsmoc-c.h`.
 
 It is not a second implementation of anything. Each function is a call into
-[tcsmoc](../tcsmoc/README.md), so a C or C++ ground station reads the
+[tcsmoc](../tcsmoc/index.html), so a C or C++ ground station reads the
 configuration, counts ports and ages beacons exactly as tcs-moc does, and the
 two cannot come to disagree.
 
@@ -18,7 +18,7 @@ A configuration that answers to cFS is used through the same calls: tcsmoc
 joins the cFS end as tcs-sim simulates it as an SBN peer, on a
 thread of its own, and the beacons, the data and the commands go over that
 peer (see "A vehicle on a cFS software bus" in
-[tcsmoc's README](../tcsmoc/README.md)). Nothing in the header changes.
+[tcsmoc's README](../tcsmoc/index.html)). Nothing in the header changes.
 
 ## What is in it
 

@@ -58,6 +58,12 @@ class PayloadParts:
     settings: List[Tuple[str, str]]
     #: Where it starts.
     at: Position
+    #: The maker it is written under, ``ti`` or ``unknown``, for a
+    #: device; None for any other type.
+    manufacturer: Optional[str] = None
+    #: The part number it is written under, ``ina226`` or ``unk-1``, for
+    #: a device; None for any other type.
+    part: Optional[str] = None
 
 
 @dataclass
@@ -193,7 +199,8 @@ class Tree(Handler):
             The payload.
         """
         return _tree.Payload(parts.payload_type, parts.name,
-                             dict(parts.settings))
+                             dict(parts.settings),
+                             manufacturer=parts.manufacturer, part=parts.part)
 
     def payload_type(self, parts):
         """Gives a type's payloads.
@@ -300,8 +307,8 @@ _Settings = _structure("tcs_sim_xml_settings", [
 _Group = _structure("tcs_sim_xml_group", [
     ("name", _text), ("settings", _c.Pairs), ("at", _Position)])
 _Payload = _structure("tcs_sim_xml_payload", [
-    ("payload_type", _text), ("name", _text), ("settings", _c.Pairs),
-    ("at", _Position)])
+    ("payload_type", _text), ("manufacturer", _text), ("part", _text),
+    ("name", _text), ("settings", _c.Pairs), ("at", _Position)])
 _PayloadType = _structure("tcs_sim_xml_payload_type", [
     ("name", _text), ("payloads", _c.Handles), ("at", _Position)])
 _File = _structure("tcs_sim_xml_file", [
@@ -320,7 +327,9 @@ _SLOTS = (
      lambda r, s: GroupParts(_c.text(s.name), _c.pairs(s.settings), _at(s))),
     ("payload", _Payload,
      lambda r, s: PayloadParts(_c.text(s.payload_type), _c.text(s.name),
-                               _c.pairs(s.settings), _at(s))),
+                               _c.pairs(s.settings), _at(s),
+                               manufacturer=_c.text(s.manufacturer),
+                               part=_c.text(s.part))),
     ("payload_type", _PayloadType,
      lambda r, s: PayloadTypeParts(_c.text(s.name), r.handles(s.payloads),
                                    _at(s))),

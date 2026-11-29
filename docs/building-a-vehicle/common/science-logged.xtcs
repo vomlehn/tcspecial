@@ -89,21 +89,26 @@
     </vehicle>
     <payloads>
         <type name="gpio_inout">
-            <!-- The probe's heater switch, line 4 of /dev/gpiochip1: 1 for
-                 on and 0 for off, as probe_thermostat decides. A
-                 gpio_inout reports as well as drives: every second it
-                 tells the ground what it was last told, so a report lost
-                 on the way is made good by the next. On a desk tcs-sim
-                 answers for it over UDP at its sim_address, so that no
-                 dummy chip is needed; flown, the chip is opened. -->
-            <payload name="probe_heater">
-                <lines>4</lines>
-                <path>/dev/gpiochip1</path>
-                <sim_address>127.0.0.36:5402</sim_address>
-                <state_interval>1 s</state_interval>
-                <moc-in>probe_thermostat</moc-in>
-                <world-out>gateway.probe_heater</world-out>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-1">
+                    <!-- The probe's heater switch, line 4 of
+                         /dev/gpiochip1: 1 for on and 0 for off, as
+                         probe_thermostat decides. A gpio_inout reports as
+                         well as drives: every second it tells the ground
+                         what it was last told, so a report lost on the way
+                         is made good by the next. On a desk tcs-sim answers
+                         for it over UDP at its sim_address, so that no
+                         dummy chip is needed; flown, the chip is opened. -->
+                    <payload name="probe_heater">
+                        <lines>4</lines>
+                        <path>/dev/gpiochip1</path>
+                        <sim_address>127.0.0.36:5402</sim_address>
+                        <state_interval>1 s</state_interval>
+                        <moc-in>probe_thermostat</moc-in>
+                        <world-out>gateway.probe_heater</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
         <type name="network">
             <!-- The seismometer: software on the deck's science computer
@@ -123,27 +128,32 @@
             </payload>
         </type>
         <type name="serial">
-            <!-- The regolith thermometer: a probe pushed into the ground
-                 beside the lander, on a serial line. Asked for its
-                 temperature with T?, it answers two bytes, signed, most
-                 significant first, in sixteenths of a degree Celsius. It
-                 is asked each time the science_readings group is read,
-                 rather than by a trigger_interval of its own: a payload
-                 has one clock or the other, never both. Its readings go to
-                 regolith_kelvin and not to the ground, which is sent the
-                 temperature instead of the bytes. -->
-            <payload name="regolith_thermometer">
-                <byte_length>8</byte_length>
-                <datarate>9600</datarate>
-                <group>science_readings</group>
-                <max_length>2</max_length>
-                <path>/tmp/tcs-deck-regolith</path>
-                <read_timeout>none</read_timeout>
-                <stop_bits>1</stop_bits>
-                <trigger>"T?\r"</trigger>
-                <world-out-type>i16</world-out-type>
-                <world-out>regolith_kelvin.regolith_thermometer</world-out>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-2">
+                    <!-- The regolith thermometer: a probe pushed into the
+                         ground beside the lander, on a serial line. Asked
+                         for its temperature with T?, it answers two bytes,
+                         signed, most significant first, in sixteenths of a
+                         degree Celsius. It is asked each time the
+                         science_readings group is read, rather than by a
+                         trigger_interval of its own: a payload has one
+                         clock or the other, never both. Its readings go to
+                         regolith_kelvin and not to the ground, which is
+                         sent the temperature instead of the bytes. -->
+                    <payload name="regolith_thermometer">
+                        <byte_length>8</byte_length>
+                        <datarate>9600</datarate>
+                        <group>science_readings</group>
+                        <max_length>2</max_length>
+                        <path>/tmp/tcs-deck-regolith</path>
+                        <read_timeout>none</read_timeout>
+                        <stop_bits>1</stop_bits>
+                        <trigger>"T?\r"</trigger>
+                        <world-out-type>i16</world-out-type>
+                        <world-out>regolith_kelvin.regolith_thermometer</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
     </payloads>
     <!-- The temperature, in kelvin, the probe is held at, which the ground

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- Refused: a device's node written straight inside its type, not inside
+     its maker and part. -->
+<configuration>
+    <payloads><type name="i2c"><payload name="a">
+        <address>0x48</address>
+    </payload></type></payloads>
+</configuration>

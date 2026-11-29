@@ -72,7 +72,7 @@
         <state_file>/tmp/tcspecial-deck-stage-10-yamcs.state</state_file>
         <!-- Yamcs sends its commands, of APID 0x111, from a port the
              system chooses, and takes the answers on the same socket, so
-             the commands are taken from any port of this host -- port 0 --
+             the commands are taken from any port of this host, port 0,
              and each answer goes back to the port its command came
              from. -->
         <tcs_cmd>

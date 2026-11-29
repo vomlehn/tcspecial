@@ -60,6 +60,12 @@ pub struct Node {
     /// file, which it does after every edit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
+    /// The maker and part a device's node is written under, as the file
+    /// said: see `tcsprotocol::graph::PartOf`. `None` for a node that is no
+    /// device, and for a device's node not yet given one, which is written
+    /// under `unknown` and the next `unk-` number: see `Document::part_of`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub part: Option<tcsprotocol::graph::PartOf>,
 }
 
 /// A statement that the ground may set an attribute of a node.
@@ -85,6 +91,103 @@ pub struct Command {
     /// moved into the top file by a save.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home: Home,
+}
+
+/// Whether a type's nodes are devices, written under a maker and a part:
+/// `tcsprotocol::types::DHType::is_device`'s answer, for a type's word.
+///
+/// # Arguments
+///
+/// * `node_type` - The type.
+///
+/// # Returns
+///
+/// `true` for a device's type.
+pub fn is_device(node_type: &str) -> bool {
+    tcsprotocol::DHType::from_spelling(node_type)
+        .is_some_and(|kind| kind.is_device())
+}
+
+/// Each line of a piece of a file indented further, blank lines left blank.
+///
+/// # Arguments
+///
+/// * `text` - The lines.
+/// * `by`   - How many spaces.
+///
+/// # Returns
+///
+/// The lines, indented.
+fn deeper(text: &str, by: usize) -> String {
+    let margin = " ".repeat(by);
+    text.lines()
+        .map(|line| {
+            if line.trim().is_empty() {
+                "\n".to_string()
+            } else {
+                format!("{margin}{line}\n")
+            }
+        })
+        .collect()
+}
+
+/// Writes one node's XML inside its maker and part, closing the last ones
+/// and opening its own where they differ.
+///
+/// # Arguments
+///
+/// * `out`     - The file so far.
+/// * `current` - The maker and part the last node was inside.
+/// * `part`    - This node's, or `None` for a node that is no device's.
+/// * `written` - Its XML, written at a node's depth inside a type.
+fn xml_layered(
+    out: &mut String,
+    current: &mut Option<tcsprotocol::graph::PartOf>,
+    part: Option<tcsprotocol::graph::PartOf>,
+    written: &str,
+) {
+    let Some(part) = part else {
+        out.push_str(written);
+        return;
+    };
+    let maker_changed = current
+        .as_ref()
+        .is_none_or(|was| was.manufacturer != part.manufacturer);
+    let part_changed = maker_changed || current.as_ref() != Some(&part);
+    if current.is_some() {
+        if part_changed {
+            out.push_str("                </part>\n");
+        }
+        if maker_changed {
+            out.push_str("            </manufacturer>\n");
+        }
+    }
+    if maker_changed {
+        out.push_str(&format!(
+            "            <manufacturer name=\"{}\">\n",
+            escape(&part.manufacturer)
+        ));
+    }
+    if part_changed {
+        out.push_str(&format!(
+            "                <part name=\"{}\">\n",
+            escape(&part.part)
+        ));
+    }
+    out.push_str(&deeper(written, 8));
+    *current = Some(part);
+}
+
+/// Closes the part and the maker the last node of a type was inside.
+///
+/// # Arguments
+///
+/// * `out`     - The file so far.
+/// * `current` - The maker and part the last node was inside, if any.
+fn xml_closed(out: &mut String, current: &Option<tcsprotocol::graph::PartOf>) {
+    if current.is_some() {
+        out.push_str("                </part>\n            </manufacturer>\n");
+    }
 }
 
 /// Which line of a file's structure a comment is written above.
@@ -1011,6 +1114,105 @@ impl Document {
             .collect()
     }
 
+    /// The maker and part a node is written under.
+    ///
+    /// Its own, as the file said, for a device's node that has one; for a
+    /// device's node not yet given one -- one placed in the editor, or whose
+    /// type was changed to a device's -- `unknown` and the next `unk-`
+    /// number, after the highest any node of the configuration has, the
+    /// nodes without one counted in the order they are written. Asked by
+    /// both writers and the simulator file's, so the three agree.
+    ///
+    /// # Arguments
+    ///
+    /// * `node` - The node.
+    ///
+    /// # Returns
+    ///
+    /// The maker and part, or `None` for a node that is no device's.
+    pub fn part_of(&self, node: &Node) -> Option<tcsprotocol::graph::PartOf> {
+        use tcsprotocol::node::chip;
+        if !is_device(&node.node_type) {
+            return None;
+        }
+        if let Some(part) = &node.part {
+            return Some(part.clone());
+        }
+        let highest = self
+            .nodes
+            .iter()
+            .filter_map(|n| n.part.as_ref())
+            .filter_map(|p| chip::unk_number(&p.part)?.ok())
+            .max()
+            .unwrap_or(0);
+        let mut unnumbered: Vec<&Node> = self
+            .nodes
+            .iter()
+            .filter(|n| n.part.is_none() && is_device(&n.node_type))
+            .collect();
+        unnumbered.sort_by(|a, b| (&a.home, &a.name).cmp(&(&b.home, &b.name)));
+        let at = unnumbered
+            .iter()
+            .position(|n| n.name == node.name && n.home == node.home)
+            .unwrap_or(0) as u32;
+        Some(tcsprotocol::graph::PartOf {
+            manufacturer: chip::UNKNOWN.to_string(),
+            part: format!("{}{}", chip::UNK_PREFIX, highest + 1 + at),
+        })
+    }
+
+    /// A type's nodes in the order they are written: by maker, then part,
+    /// then name, for a device's, and by name for any other.
+    ///
+    /// # Arguments
+    ///
+    /// * `nodes` - The nodes, in name order.
+    ///
+    /// # Returns
+    ///
+    /// The same nodes, in order.
+    fn in_part_order<'n>(&self, nodes: Vec<&'n Node>) -> Vec<&'n Node> {
+        let mut nodes = nodes;
+        nodes.sort_by_key(|node| (self.part_of(node), node.name.clone()));
+        nodes
+    }
+
+    /// Writes one node's YAML under its maker and part, opening either
+    /// where it is not the one the last node was under.
+    ///
+    /// # Arguments
+    ///
+    /// * `out`     - The file so far.
+    /// * `current` - The maker and part the last node was under.
+    /// * `node`    - The node.
+    /// * `written` - Its YAML, written at a node's depth under a type.
+    fn yaml_layered(
+        &self,
+        out: &mut String,
+        current: &mut Option<tcsprotocol::graph::PartOf>,
+        node: &Node,
+        written: &str,
+    ) {
+        let Some(part) = self.part_of(node) else {
+            out.push_str(written);
+            return;
+        };
+        let maker_changed = current
+            .as_ref()
+            .is_none_or(|was| was.manufacturer != part.manufacturer);
+        if maker_changed {
+            out.push_str(&format!(
+                "      - manufacturer {}:\n",
+                plain(&part.manufacturer)
+            ));
+        }
+        if maker_changed || current.as_ref() != Some(&part) {
+            out.push_str(&format!("          - part {}:\n", plain(&part.part)));
+        }
+        out.push_str(&deeper(written, 8));
+        *current = Some(part);
+    }
+
     /// What one file says above one line of its structure, if anything.
     ///
     /// # Arguments
@@ -1781,6 +1983,7 @@ impl Document {
     pub fn removal_of(&self, name: &str) -> Option<Edit> {
         let node = self.node(name)?;
         Some(Edit::RemoveNode {
+            part: node.part.clone(),
             name: node.name.clone(),
             node_type: node.node_type.clone(),
             attributes: node
@@ -2288,6 +2491,7 @@ impl Document {
                 home,
             } => {
                 self.nodes.push(Node {
+                    part: None,
                     name: name.clone(),
                     node_type: node_type.clone(),
                     attributes: BTreeMap::new(),
@@ -2311,8 +2515,10 @@ impl Document {
                 attributes,
                 links,
                 home,
+                part,
             } => {
                 self.nodes.push(Node {
+                    part: part.clone(),
                     name: name.clone(),
                     node_type: node_type.clone(),
                     attributes: attributes.iter().cloned().collect(),
@@ -3193,6 +3399,13 @@ impl Document {
         let mut simulator = self.simulator.clone()?;
         simulator.path = at.to_path_buf();
         let payloads = self.simulated_payloads();
+        // Each device's payload under the part its node is under, which is
+        // the configuration's to say.
+        for node in &self.nodes {
+            if let Some(part) = self.part_of(node) {
+                simulator.parts.insert(node.name.clone(), part);
+            }
+        }
         Some((
             simulator.path.clone(),
             crate::sim::to_yaml(&simulator, &payloads),
@@ -3435,7 +3648,9 @@ impl Document {
                     "        <type name=\"{}\">\n",
                     escape(node_type)
                 ));
-                for node in nodes {
+                let mut current = None;
+                for node in self.in_part_order(nodes) {
+                    let outer = std::mem::take(&mut out);
                     if let Some(comment) = &node.comment {
                         xml_comment(&mut out, Some(comment), 12);
                     }
@@ -3503,7 +3718,15 @@ impl Document {
                         out.push_str(&inside);
                         out.push_str(&format!("            </{word}>\n"));
                     }
+                    let written = std::mem::replace(&mut out, outer);
+                    xml_layered(
+                        &mut out,
+                        &mut current,
+                        self.part_of(node),
+                        &written,
+                    );
                 }
+                xml_closed(&mut out, &current);
                 out.push_str("        </type>\n");
             }
             out.push_str(&format!("    </{}>\n", section.name()));
@@ -3771,7 +3994,11 @@ impl Document {
                 let heading = Heading::Type(node_type.to_string());
                 yaml_comment(&mut out, self.remark(home, &heading), 2);
                 out.push_str(&format!("  - type {node_type}:\n"));
-                for node in nodes {
+                // A device's nodes under their makers and parts: each node is
+                // written as any other is, then put under its part.
+                let mut current = None;
+                for node in self.in_part_order(nodes) {
+                    let outer = std::mem::take(&mut out);
                     // Above the entry it belongs to, as a comment and not as a
                     // field: this is what a person hand-editing the file
                     // expects to find, and it is what they would have written
@@ -3852,6 +4079,8 @@ impl Document {
                                 .join(", ")
                         ));
                     }
+                    let written = std::mem::replace(&mut out, outer);
+                    self.yaml_layered(&mut out, &mut current, node, &written);
                 }
             }
         }
@@ -5584,6 +5813,7 @@ mod tests {
         // removed, which is what makes the inverse complete.
         let node = document.node("a").unwrap().clone();
         let removal = Edit::RemoveNode {
+            part: None,
             name: node.name.clone(),
             node_type: node.node_type.clone(),
             attributes: node
@@ -5897,6 +6127,7 @@ mod tests {
         let every_variant = vec![
             add("c", "spi"),
             Edit::RemoveNode {
+                part: None,
                 name: "b".into(),
                 node_type: "compute".into(),
                 attributes: Vec::new(),
@@ -5904,6 +6135,7 @@ mod tests {
                 home: None,
             },
             Edit::RestoreNode {
+                part: None,
                 name: "d".into(),
                 node_type: "log".into(),
                 attributes: vec![("format".into(), "variable_ts_rc".into())],
@@ -6212,7 +6444,7 @@ mod tests {
                     own address <see ECR-114> now that the first one shares \
                     the bus -- for now";
         let mut document = Document::new();
-        document.apply(&add("a", "i2c"));
+        document.apply(&add("a", "device-file"));
         document.apply(&Edit::SetNodeComment {
             node: "a".into(),
             was: None,
@@ -6386,7 +6618,7 @@ mod tests {
     #[test]
     fn terminators_are_written_as_a_list_and_read_back() {
         let mut document = Document::new();
-        document.apply(&add("console", "serial"));
+        document.apply(&add("console", "device-file"));
         document.apply(&Edit::SetAttribute {
             node: "console".into(),
             attribute: "terminators".into(),
@@ -6437,7 +6669,7 @@ mod tests {
         use crate::journal::Link;
 
         let mut document = Document::new();
-        document.apply(&add("temp_1", "i2c"));
+        document.apply(&add("temp_1", "device-file"));
         document.apply(&add("gateway", "gateway_radio"));
         document.apply(&Edit::AddLink {
             link: Link::joining("temp_1", Some("world-out"), "gateway", None),
@@ -7524,7 +7756,7 @@ mod tests {
         });
         document.apply(&Edit::AddNode {
             name: "temp_1".into(),
-            node_type: "i2c".into(),
+            node_type: "device-file".into(),
             home: Some("zone".into()),
         });
         document.apply(&Edit::AddLink {
@@ -7633,7 +7865,8 @@ mod tests {
         // Grouped by type, and each node named by the word for its section.
         assert!(
             yaml.contains(
-                "\npayloads:\n  - type i2c:\n      - payload: temp_1\n"
+                "\npayloads:\n  - type i2c:\n      - manufacturer unknown:\n          \
+                 - part unk-1:\n              - payload: temp_1\n"
             ),
             "{yaml}"
         );
@@ -7652,7 +7885,9 @@ mod tests {
         assert!(yaml.contains("\npayloads:\n"), "{yaml}");
         assert!(yaml.contains("\nvehicle:\n"), "{yaml}");
         assert!(
-            yaml.contains("        world-out:\n          - zone_temp.in0\n"),
+            yaml.contains(
+                "                world-out:\n                  - zone_temp.in0\n"
+            ),
             "a link into a named input is written as its node and the \
              input: {yaml}"
         );

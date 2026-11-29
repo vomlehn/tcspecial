@@ -1660,11 +1660,13 @@ mod tests {
             &path,
             "payloads:
   - type i2c:
-      - payload: inside
-        address: \"0x48\"
-        path: /dev/i2c-1
-        poll_interval: \"1 s\"
-        world-out: [average.inside]
+      - manufacturer unknown:
+          - part unk-2:
+              - payload: inside
+                address: \"0x48\"
+                path: /dev/i2c-1
+                poll_interval: \"1 s\"
+                world-out: [average.inside]
 vehicle:
   - type compute:
       - compute: average

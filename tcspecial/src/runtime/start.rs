@@ -942,10 +942,12 @@ mod tests {
             &path,
             "payloads:
   - type i2c:
-      - payload: a
-        address: \"0x48\"
-        path: /dev/i2c-1
-        world-out: [nobody.a]
+      - manufacturer unknown:
+          - part unk-3:
+              - payload: a
+                address: \"0x48\"
+                path: /dev/i2c-1
+                world-out: [nobody.a]
 vehicle:
   - type compute:
       - compute: b

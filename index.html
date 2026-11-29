@@ -323,7 +323,7 @@ systemd unit, <code>tcspecial.service</code>, installed but not
 enabled.</li>
 <li><code>tcsmoc</code>, operational code, what a ground station is
 built on: <code>libtcsmoc-c</code> for C and C++
-(<code>lib/libtcsmoc-c.so.4</code>, <code>lib/libtcsmoc-c.a</code>,
+(<code>lib/libtcsmoc-c.so.5</code>, <code>lib/libtcsmoc-c.a</code>,
 <code>include/tcsmoc-c.h</code>,
 <code>lib/pkgconfig/tcsmoc-c.pc</code>), the Python packages
 <code>tcsprotocol</code> and <code>tcsmoc</code>, and the configuration
@@ -389,7 +389,7 @@ name something else already has, and takes <code>--dir DIR</code> for a
 directory other than <code>/usr/local/bin</code>. Removing a package
 takes its links away.</p>
 <p>Everything installed is stripped (<code>--strip-unneeded</code> for
-programs and <code>libtcsmoc-c.so.4</code>, <code>--strip-debug</code>
+programs and <code>libtcsmoc-c.so.5</code>, <code>--strip-debug</code>
 for <code>libtcsmoc-c.a</code>), which takes a fifth to a quarter off
 what each package installs. <code>STRIP=0</code> keeps everything as
 cargo built it: <code>make packages STRIP=0</code>.</p>

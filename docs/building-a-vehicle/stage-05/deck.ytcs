@@ -118,20 +118,22 @@ vehicle:
 
 payloads:
   - type gpio_inout:
-      # The probe's heater switch, line 4 of /dev/gpiochip1: 1 for on and 0 for
-      # off, as probe_thermostat decides. A gpio_inout reports as well as
-      # drives: every second it tells the ground what it was last told, so a
-      # report lost on the way is made good by the next. On a desk tcs-sim
-      # answers for it over UDP at its sim_address, so that no dummy chip is
-      # needed; flown, the chip is opened.
-      - payload: probe_heater
-        lines: "4"
-        path: "/dev/gpiochip1"
-        sim_address: "127.0.0.36:5402"
-        state_interval: "1 s"
-        moc-in: [probe_thermostat]
-        world-out:
-          - gateway.probe_heater
+      - manufacturer unknown:
+          - part unk-1:
+              # The probe's heater switch, line 4 of /dev/gpiochip1: 1 for on
+              # and 0 for off, as probe_thermostat decides. A gpio_inout reports
+              # as well as drives: every second it tells the ground what it was
+              # last told, so a report lost on the way is made good by the next.
+              # On a desk tcs-sim answers for it over UDP at its sim_address, so
+              # that no dummy chip is needed; flown, the chip is opened.
+              - payload: probe_heater
+                lines: "4"
+                path: "/dev/gpiochip1"
+                sim_address: "127.0.0.36:5402"
+                state_interval: "1 s"
+                moc-in: [probe_thermostat]
+                world-out:
+                  - gateway.probe_heater
   - type network:
       # The seismometer: software on the deck's science computer that sends
       # each reading over UDP of its own accord. In the science_readings group,
@@ -147,25 +149,28 @@ payloads:
         world-out:
           - gateway.seismometer
   - type serial:
-      # The regolith thermometer: a probe pushed into the ground beside the
-      # lander, on a serial line. Asked for its temperature with T?, it answers
-      # two bytes, signed, most significant first, in sixteenths of a degree
-      # Celsius. It is asked each time the science_readings group is read,
-      # rather than by a trigger_interval of its own: a payload has one clock
-      # or the other, never both. Its readings go to regolith_kelvin and not to
-      # the ground, which is sent the temperature instead of the bytes.
-      - payload: regolith_thermometer
-        byte_length: "8"
-        datarate: "9600"
-        group: "science_readings"
-        max_length: "2"
-        path: "/tmp/tcs-deck-regolith"
-        read_timeout: "none"
-        stop_bits: "1"
-        trigger: '"T?\r"'
-        world-out-type: "i16"
-        world-out:
-          - regolith_kelvin.regolith_thermometer
+      - manufacturer unknown:
+          - part unk-2:
+              # The regolith thermometer: a probe pushed into the ground beside
+              # the lander, on a serial line. Asked for its temperature with T?,
+              # it answers two bytes, signed, most significant first, in
+              # sixteenths of a degree Celsius. It is asked each time the
+              # science_readings group is read, rather than by a
+              # trigger_interval of its own: a payload has one clock or the
+              # other, never both. Its readings go to regolith_kelvin and not to
+              # the ground, which is sent the temperature instead of the bytes.
+              - payload: regolith_thermometer
+                byte_length: "8"
+                datarate: "9600"
+                group: "science_readings"
+                max_length: "2"
+                path: "/tmp/tcs-deck-regolith"
+                read_timeout: "none"
+                stop_bits: "1"
+                trigger: '"T?\r"'
+                world-out-type: "i16"
+                world-out:
+                  - regolith_kelvin.regolith_thermometer
 
 commands:
   # The temperature, in kelvin, the probe is held at, which the ground may set

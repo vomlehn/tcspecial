@@ -2,7 +2,7 @@
 <!-- Refused: one type grouped twice in a section. -->
 <configuration>
     <payloads>
-        <type name="i2c"><payload name="a"/></type>
-        <type name="i2c"><payload name="b"/></type>
+        <type name="i2c"><manufacturer name="unknown"><part name="unk-1"><payload name="a"/></part></manufacturer></type>
+        <type name="i2c"><manufacturer name="unknown"><part name="unk-2"><payload name="b"/></part></manufacturer></type>
     </payloads>
 </configuration>

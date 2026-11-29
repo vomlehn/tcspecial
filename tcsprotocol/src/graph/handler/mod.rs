@@ -44,7 +44,7 @@ pub mod yaml;
 use std::collections::BTreeMap;
 
 use super::parameters::Parameter;
-use super::{GraphFile, Node, NodeFile, Placed};
+use super::{GraphFile, Node, NodeFile, PartOf, Placed};
 use crate::endpoint_config::Scalar;
 use crate::format::ConfigFormat;
 use crate::TcsResult;
@@ -443,6 +443,35 @@ pub(crate) fn type_twice(node_type: &str, section: &str) -> String {
     )
 }
 
+/// The kind of a type whose nodes are devices, which are written under
+/// their makers and parts; `None` for any other type.
+///
+/// # Arguments
+///
+/// * `node_type` - The type.
+///
+/// # Returns
+///
+/// The kind, where it is a device's.
+pub(crate) fn device_kind(node_type: &str) -> Option<crate::types::DHType> {
+    crate::types::DHType::from_spelling(node_type)
+        .filter(|kind| kind.is_device())
+}
+
+/// "a" or "an" for a type, for a sentence naming it: "an i2c node".
+///
+/// # Arguments
+///
+/// * `node_type` - The type.
+///
+/// # Returns
+///
+/// The article a kind of payload takes, and "a" for any other type.
+pub(crate) fn article(node_type: &str) -> &'static str {
+    crate::types::DHType::from_spelling(node_type)
+        .map_or("a", |kind| kind.article())
+}
+
 /// One node as a file states it, in neither language's terms: what each
 /// tree makes a [`NodeFile`] of.
 pub(crate) struct NodeSaid {
@@ -450,6 +479,8 @@ pub(crate) struct NodeSaid {
     pub name: String,
     /// Its type, as the group it is written under says.
     pub node_type: String,
+    /// The maker and part it is written under, for a device's node.
+    pub part: Option<PartOf>,
     /// The payload group it is read with, if any.
     pub group: Option<String>,
     /// Its attributes, other than the listed ones, each said once.
@@ -504,6 +535,7 @@ pub(crate) fn node_file(said: NodeSaid) -> NodeFile {
             group: said.group,
             attributes,
         },
+        part: said.part,
         world_out: said.world_out,
         moc_out: said.moc_out,
         world_in: said.world_in,

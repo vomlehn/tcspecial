@@ -154,13 +154,15 @@ fn pseudo_terminal() -> (File, String) {
 fn on_a_terminal(slave: &str) -> String {
     format!(
         "  - type serial:
-      - payload: sensor
-        path: \"{slave}\"
-        byte_length: \"8\"
-        datarate: \"9600\"
-        max_length: \"64\"
-        read_timeout: \"none\"
-        stop_bits: \"1\"
+      - manufacturer unknown:
+          - part unk-1:
+              - payload: sensor
+                path: \"{slave}\"
+                byte_length: \"8\"
+                datarate: \"9600\"
+                max_length: \"64\"
+                read_timeout: \"none\"
+                stop_bits: \"1\"
 "
     )
 }
@@ -304,10 +306,12 @@ fn a_sim_address_is_where_a_simulated_channel_is_reached() {
   tcs_cmd: {{ recv: \"127.0.0.1:7\", send: \"127.0.0.1:8\" }}
 payloads:
   - type rpmsg:
-      - payload: channel
-        path: \"/nonexistent/rpmsg0\"
-        service: \"payload-telemetry\"
-        sim_address: \"127.0.0.1:9\"
+      - manufacturer unknown:
+          - part unk-3:
+              - payload: channel
+                path: \"/nonexistent/rpmsg0\"
+                service: \"payload-telemetry\"
+                sim_address: \"127.0.0.1:9\"
 "
         ),
     )

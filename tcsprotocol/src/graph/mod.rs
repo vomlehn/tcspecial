@@ -485,6 +485,9 @@ pub fn starts_and_stops(node_type: &str) -> bool {
 #[derive(Debug, Clone, PartialEq)]
 pub struct NodeFile {
     pub node: Node,
+    /// The maker and part it is written under, for a device's node; `None`
+    /// for any other. See [`PartOf`].
+    pub part: Option<PartOf>,
     /// Where this node's groundward data goes: each line its `world-out`
     /// sends, as the node it reaches and the name it arrives by,
     /// `k_1.reading`.
@@ -557,6 +560,32 @@ impl Group {
     pub fn interval(&self) -> Result<Duration, String> {
         parse_interval(&self.interval)
     }
+}
+
+/// Which part a device's node is: the maker and the part number it is
+/// written under, `- manufacturer ti:` and `- part ina226:`.
+///
+/// Said by where the node is written rather than by an attribute of it, so
+/// that what a part is, is said once for every node of it. Kept beside the
+/// nodes, in [`Graph::parts`], rather than on [`Node`]: most of what reads a
+/// node -- its routes, its ports, its schedule -- has no use for its maker,
+/// and what does asks the graph. See [`crate::node::chip`] for what the names
+/// are checked against.
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    serde::Serialize,
+    serde::Deserialize,
+)]
+pub struct PartOf {
+    /// The maker's name, as written: `ti`, or `unknown`.
+    pub manufacturer: String,
+    /// The part number, as written: `ina226`, or `unk-1`.
+    pub part: String,
 }
 
 /// One node: a device, a gateway link, a compute element or a sink.
@@ -797,6 +826,9 @@ pub struct Graph {
     /// own, before the next. The files after the first in [`Graph::files`],
     /// one for one.
     pub includes: Vec<Include>,
+    /// The maker and part of each device's node, by node name: see
+    /// [`PartOf`]. A node of any other kind has no entry.
+    pub parts: BTreeMap<String, PartOf>,
 }
 
 /// The names the files give the arriving ends of their links.
@@ -858,6 +890,7 @@ impl Graph {
             named: Named::default(),
             exports: BTreeMap::new(),
             includes: Vec::new(),
+            parts: Default::default(),
         };
 
         // What the files record at the arriving ends of their links, gathered
@@ -1155,6 +1188,9 @@ impl Graph {
                     )));
                 }
                 self.homes.insert(name.clone(), from.to_path_buf());
+                if let Some(part) = &said.part {
+                    self.parts.insert(name.clone(), part.clone());
+                }
                 self.nodes.push(said.node.clone());
                 self.links.extend(said.links());
                 mirror.record(from, said);
@@ -1670,9 +1706,21 @@ mod tests {
     /// What the reader says is wrong with it.
     fn yaml_node(node_type: &str, body: &str) -> Result<NodeFile, String> {
         let section = section_of(node_type);
-        let indented = body.trim_end().replace('\n', "\n        ");
+        // A device's node is written under a maker and a part, two layers
+        // deeper than any other.
+        let device = crate::types::DHType::from_spelling(node_type)
+            .is_some_and(|kind| kind.is_device());
+        let (layers, margin) = if device {
+            (
+                "      - manufacturer unknown:\n          - part unk-1:\n",
+                "              ",
+            )
+        } else {
+            ("", "      ")
+        };
+        let indented = body.trim_end().replace('\n', &format!("\n{margin}  "));
         let text = format!(
-            "{}:\n  - type {node_type}:\n      - {indented}\n",
+            "{}:\n  - type {node_type}:\n{layers}{margin}- {indented}\n",
             section.name()
         );
         let file = handler::parse(ConfigFormat::Yaml, &text)
@@ -1697,6 +1745,16 @@ mod tests {
     /// What the reader says is wrong with it.
     fn xml_node(node_type: &str, element: &str) -> Result<NodeFile, String> {
         let section = section_of(node_type).name();
+        let device = crate::types::DHType::from_spelling(node_type)
+            .is_some_and(|kind| kind.is_device());
+        let element = if device {
+            format!(
+                "<manufacturer name=\"unknown\"><part name=\"unk-1\">\
+                 {element}</part></manufacturer>"
+            )
+        } else {
+            element.to_string()
+        };
         let text = format!(
             "<configuration><{section}><type name=\"{node_type}\">\
              {element}</type></{section}></configuration>"
@@ -2109,7 +2167,8 @@ gateways:
             where_.path().join("zone.ytcs"),
             "exports:\n  world-out: [zone_sensor]\n\
              payloads:\n  \
-             - type i2c:\n      \
+             - type i2c:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              \
              - { payload: zone_sensor, path: \"/dev/i2c-1\", \
              address: \"0x48\", read_size: \"2\", \
              world-out: gateway.zone }\n",
@@ -2180,7 +2239,7 @@ gateways:
         .unwrap();
         tcsos::fs::write(
             dir.join("room.ytcs"),
-            "payloads:\n  - type i2c:\n      - payload: probe\n",
+            "payloads:\n  - type device-file:\n      - payload: probe\n",
         )
         .unwrap();
 
@@ -2357,7 +2416,7 @@ gateways:
         let heater = dir.join("parts/heater.ytcs");
         tcsos::fs::write(
             &heater,
-            "payloads:\n  - type i2c:\n      - payload: probe\n",
+            "payloads:\n  - type device-file:\n      - payload: probe\n",
         )
         .unwrap();
 
@@ -2440,7 +2499,7 @@ gateways:
             "include:\n  - subdiagram: zone\n    path: zone\n\
              gateways:\n  - type gateway_radio:\n      \
              - gateway: ground\n        world-in: [temp]\n\
-             payloads:\n  - type i2c:\n      - payload: sensor\n        \
+             payloads:\n  - type device-file:\n      - payload: sensor\n        \
              world-out:\n          - temp.sensor\n",
         )
         .unwrap();
@@ -2545,7 +2604,7 @@ gateways:
             "include:\n  - subdiagram: zone\n    path: zone\n\
              gateways:\n  - type gateway_radio:\n      \
              - gateway: ground\n        world-in: [temp]\n\
-             payloads:\n  - type i2c:\n      - payload: sensor\n        \
+             payloads:\n  - type device-file:\n      - payload: sensor\n        \
              world-out:\n          - temp.sensor\n",
         )
         .unwrap();
@@ -2635,7 +2694,7 @@ gateways:
             "include:\n  - subdiagram: zone\n    path: zone\n\
              gateways:\n  - type gateway_radio:\n      \
              - gateway: ground\n        world-in: [vote]\n\
-             payloads:\n  - type i2c:\n      - payload: sensor\n        \
+             payloads:\n  - type device-file:\n      - payload: sensor\n        \
              world-out:\n          - vote.in0\n",
         )
         .unwrap();

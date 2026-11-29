@@ -29,7 +29,10 @@ use super::{
 };
 pub use crate::graph::handler::xml::Position;
 use crate::graph::handler::xml::{failed, Content, Element, Reader, Step};
+use crate::graph::PartOf;
+use crate::node::chip;
 use crate::sim_config::{SimConfigFile, SimGroup, SimPayload};
+use crate::types::DHType;
 use crate::{Scalar, TcsResult};
 
 /// What a callback returns: what the handler made of a thing, or why it
@@ -165,6 +168,8 @@ pub struct GroupParts {
 pub struct PayloadParts {
     /// Its type, from the `<type>` it is in.
     pub payload_type: String,
+    /// The maker and part it is in, for a device's payload.
+    pub part: Option<PartOf>,
     /// The `name` attribute.
     pub name: String,
     /// Each element's name and its value, in the order written, each once:
@@ -204,6 +209,162 @@ pub struct FileParts<H: Handler + ?Sized> {
     pub payloads: Vec<H::PayloadType>,
     /// Where `<simulator>` starts.
     pub at: Position,
+}
+
+/// Reads one simulated payload.
+///
+/// # Arguments
+///
+/// * `r`       - The reader.
+/// * `h`       - The handler.
+/// * `payload` - The `<payload>` element.
+/// * `named`   - Its type.
+/// * `part`    - Its maker and part, for a device's payload.
+///
+/// # Returns
+///
+/// What the handler made of it.
+///
+/// # Errors
+///
+/// What [`entry_of`] refuses, and the handler's refusal.
+fn sim_payload<H: Handler>(
+    r: &mut Reader,
+    h: &mut H,
+    payload: &Element,
+    named: &str,
+    part: Option<&PartOf>,
+) -> Step<H::Payload> {
+    let (name, settings) = entry_of(r, payload, Entry::Payload, Some(named))?;
+    let at = r.at(payload.offset);
+    h.payload(PayloadParts {
+        payload_type: named.to_string(),
+        part: part.cloned(),
+        name,
+        settings,
+        at,
+    })
+    .map_err(|why| payload.fail(why))
+}
+
+/// Reads one maker of a device type's simulated payloads, `<manufacturer
+/// name="ti">`, and its parts' payloads.
+///
+/// # Arguments
+///
+/// * `r`        - The reader.
+/// * `h`        - The handler.
+/// * `element`  - The element.
+/// * `named`    - The type.
+/// * `kind`     - Its kind.
+/// * `makers`   - The type's makers so far, to refuse one said twice.
+/// * `payloads` - The type's payloads so far, which this maker's join.
+///
+/// # Returns
+///
+/// `Ok(())` once its payloads are read.
+///
+/// # Errors
+///
+/// Anything but a maker, a maker or part with no name or said twice or
+/// empty, a refused part, and a payload's refusal.
+fn sim_maker<H: Handler>(
+    r: &mut Reader,
+    h: &mut H,
+    element: &Element,
+    named: &str,
+    kind: DHType,
+    makers: &mut BTreeSet<String>,
+    payloads: &mut Vec<H::Payload>,
+) -> Step<()> {
+    if element.name != "manufacturer" {
+        let why = if element.name == Entry::Payload.word() {
+            format!(
+                "{} {named} payload is a device's, and is written inside the \
+                 maker and part its node is inside in the configuration: \
+                 <manufacturer name=\"ti\">, then <part name=\"ina226\">, \
+                 then the payload",
+                kind.article()
+            )
+        } else {
+            format!(
+                "a <type name=\"{named}\"> holds <manufacturer \
+                 name=\"...\"> elements, and this one has <{}>",
+                element.name
+            )
+        };
+        return Err(element.fail(why));
+    }
+    element.only(&["name"])?;
+    let maker = element.attribute("name").ok_or_else(|| {
+        element.fail(
+            "a <manufacturer> has no name: write it as <manufacturer \
+             name=\"...\">",
+        )
+    })?;
+    if let Some(why) = chip::maker_refused(&maker) {
+        return Err(element.fail(why));
+    }
+    if !makers.insert(maker.clone()) {
+        return Err(element.fail(format!(
+            "manufacturer {maker} is written twice in type {named}: put its \
+             parts in one"
+        )));
+    }
+    let before = payloads.len();
+    let mut parts = BTreeSet::new();
+    r.children(element, |r, child| {
+        if child.name != "part" {
+            return Err(child.fail(format!(
+                "a <manufacturer> holds <part name=\"...\"> elements, and \
+                 this one has <{}>",
+                child.name
+            )));
+        }
+        child.only(&["name"])?;
+        let number = child.attribute("name").ok_or_else(|| {
+            child.fail("a <part> has no name: write it as <part name=\"...\">")
+        })?;
+        if let Some(why) = chip::part_refused(kind, &maker, &number) {
+            return Err(child.fail(why));
+        }
+        if !parts.insert(number.clone()) {
+            return Err(child.fail(format!(
+                "part {number} is written twice in manufacturer {maker}: put \
+                 its payloads in one"
+            )));
+        }
+        let part = PartOf {
+            manufacturer: maker.clone(),
+            part: number.clone(),
+        };
+        let had = payloads.len();
+        r.children(&child, |r, payload| {
+            if payload.name != Entry::Payload.word() {
+                return Err(payload.fail(format!(
+                    "a <part> holds <payload name=\"...\"> elements, and \
+                     this one has <{}>",
+                    payload.name
+                )));
+            }
+            payloads.push(sim_payload(r, h, &payload, named, Some(&part))?);
+            Ok(())
+        })?;
+        if payloads.len() == had {
+            return Err(child.fail(format!(
+                "part {number} in manufacturer {maker} has no payloads in it: \
+                 write its payloads, or leave it out"
+            )));
+        }
+        Ok(())
+    })?;
+    if payloads.len() == before {
+        return Err(element.fail(format!(
+            "manufacturer {maker} in type {named} has no parts in it: write \
+             its parts, or leave it out"
+        )));
+    }
+    Ok(())
 }
 
 /// Reads an XML simulator file through a handler.
@@ -250,7 +411,7 @@ impl Handler for Tree {
 
     /// Reads the payload with a payload's reader.
     fn payload(&mut self, parts: PayloadParts) -> Made<SimPayload> {
-        payload_made(parts.payload_type, parts.name, parts.settings)
+        payload_made(parts.payload_type, parts.part, parts.name, parts.settings)
     }
 
     /// Gives the type's payloads.
@@ -805,29 +966,36 @@ fn payload_types<H: Handler>(
         }
         types.push(named.clone());
         let mut payloads = Vec::new();
-        r.children(&typed, |r, payload| {
-            if payload.name != Entry::Payload.word() {
-                return Err(payload.fail(format!(
-                    "a <type> in <simulated_payloads> holds <payload \
-                     name=\"...\"> elements and has a name attribute, and \
-                     nothing else: this one has <{}>",
-                    payload.name
-                )));
-            }
-            let (name, settings) =
-                entry_of(r, &payload, Entry::Payload, Some(&named))?;
-            let at = r.at(payload.offset);
-            payloads.push(
-                h.payload(PayloadParts {
-                    payload_type: named.clone(),
-                    name,
-                    settings,
-                    at,
-                })
-                .map_err(|why| payload.fail(why))?,
-            );
-            Ok(())
-        })?;
+        let device = DHType::from_spelling(&named).filter(|k| k.is_device());
+        if let Some(kind) = device {
+            // A device's payloads are inside its makers and parts, as its
+            // nodes are in the configuration.
+            let mut makers = BTreeSet::new();
+            r.children(&typed, |r, maker| {
+                sim_maker(
+                    r,
+                    h,
+                    &maker,
+                    &named,
+                    kind,
+                    &mut makers,
+                    &mut payloads,
+                )
+            })?;
+        } else {
+            r.children(&typed, |r, payload| {
+                if payload.name != Entry::Payload.word() {
+                    return Err(payload.fail(format!(
+                        "a <type> in <simulated_payloads> holds <payload \
+                         name=\"...\"> elements and has a name attribute, \
+                         and nothing else: this one has <{}>",
+                        payload.name
+                    )));
+                }
+                payloads.push(sim_payload(r, h, &payload, &named, None)?);
+                Ok(())
+            })?;
+        }
         if payloads.is_empty() {
             return Err(typed.fail(no_payloads(&named, true)));
         }

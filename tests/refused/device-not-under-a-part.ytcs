@@ -1,0 +1,6 @@
+# Refused: a device's node written straight under its type, not under its
+# maker and part.
+payloads:
+  - type i2c:
+      - payload: a
+        address: "0x48"

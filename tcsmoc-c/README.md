@@ -162,7 +162,7 @@ c++ my_station.cpp $(pkg-config --cflags --libs tcsmoc-c)
 ### The ABI version
 
 `<ABI>` is the library's ABI version, the one whole number in `abi-version`, now
-4. It is the shared library's soname, `libtcsmoc-c.so.<ABI>`, which a
+5. It is the shared library's soname, `libtcsmoc-c.so.<ABI>`, which a
 station linked with the library asks for at run time; `build.rs` sets the soname
 from the file, and the Makefile installs the library under the same name, so the
 number is stated once. It is not the crate's version, and changes for another
@@ -193,6 +193,11 @@ It went from 3 to 4 when a setting became typed: the value
 `tcs_client_set_node` carries is a datum of the attribute's type in its own
 encoding -- a setpoint as four bytes of micro-kelvin -- where it was the text
 an operator typed, and `tcs_configuration_setting` writes it from that text.
+
+It went from 4 to 5 when devices came to be written under their maker and
+part: `tcs_yaml_node`, `tcs_xml_node`, `tcs_sim_yaml_payload` and
+`tcs_sim_xml_payload` gained `manufacturer` and `part` after the type,
+which are NULL for a type that is not a device.
 
 `examples/ground.c` is a ground station in C, and `examples/ground.cpp` the
 same one in C++: each reads the configuration, waits for the first beacon,

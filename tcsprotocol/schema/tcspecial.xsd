@@ -340,11 +340,41 @@
     <xs:attribute name="name" type="vehicleType" use="required"/>
   </xs:complexType>
 
+  <!-- A payload type holds its nodes, or, for a device's type (every
+       type but network, device-file and the programs) its makers, each
+       holding its parts, each holding its nodes. Which of the two a type
+       holds depends on its name, which XSD 1.0 cannot say: the readers
+       hold each type to the one it takes. -->
   <xs:complexType name="payloadGroup">
+    <xs:choice>
+      <xs:element name="payload" type="node" maxOccurs="unbounded"/>
+      <xs:element name="manufacturer" type="maker" maxOccurs="unbounded"/>
+    </xs:choice>
+    <xs:attribute name="name" type="payloadType" use="required"/>
+  </xs:complexType>
+
+  <!-- A maker or a part number, as tcsprotocol::node::chip writes them: in
+       lower case, unknown and unk-1 where they are not known. -->
+  <xs:simpleType name="partName">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z0-9._/+\-]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- One maker of a device type, and its parts. -->
+  <xs:complexType name="maker">
+    <xs:sequence>
+      <xs:element name="part" type="part" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="name" type="partName" use="required"/>
+  </xs:complexType>
+
+  <!-- One part of a maker, and its nodes. -->
+  <xs:complexType name="part">
     <xs:sequence>
       <xs:element name="payload" type="node" maxOccurs="unbounded"/>
     </xs:sequence>
-    <xs:attribute name="name" type="payloadType" use="required"/>
+    <xs:attribute name="name" type="partName" use="required"/>
   </xs:complexType>
 
   <!-- And each section, its types. -->

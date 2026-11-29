@@ -11052,7 +11052,8 @@ mod tests {
         std::fs::write(
             &path,
             "payload_groups:\n  - name: idle\n    interval: 3 s\n\
-             payloads:\n  - type i2c:\n      - payload: a\n        \
+             payloads:\n  - type i2c:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - payload: a\n                \
              world-out: gateway.a\n\
              gateways:\n  - type gateway_radio:\n      - gateway: gateway\n        \
              world-in: [a]\n",
@@ -12240,6 +12241,7 @@ mod tests {
         assert_eq!(panel_of(&editor, &None, Some("a")).0, "a");
 
         editor.edit(Edit::RemoveNode {
+            part: None,
             name: "a".into(),
             node_type: "i2c".into(),
             attributes: Vec::new(),
@@ -12479,6 +12481,7 @@ mod tests {
             home: None,
         });
         document.apply(&Edit::RemoveNode {
+            part: None,
             name: "i2c-1".into(),
             node_type: "i2c".into(),
             home: None,
@@ -15717,14 +15720,16 @@ mod tests {
         let sim = where_.path().join("vehicle-sim.yaml");
         std::fs::write(
             &path,
-            "payloads:\n  - type i2c_tmass:\n      - payload: temp_1\n        \
-             address: \"0x48\"\n        path: /dev/i2c-1\n",
+            "payloads:\n  - type i2c_tmass:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - payload: temp_1\n                \
+             address: \"0x48\"\n                path: /dev/i2c-1\n",
         )
         .expect("a sensor");
         std::fs::write(
             &sim,
             "simulated_payloads:\n  - type i2c_tmass:\n      \
-             - payload: temp_1\n        simulate: true\n",
+             - manufacturer unknown:\n          - part unk-1:\n              \
+             - payload: temp_1\n                simulate: true\n",
         )
         .expect("its simulated payload");
         let mut opened = Editor::open(&path, dividers()).expect("it opens");

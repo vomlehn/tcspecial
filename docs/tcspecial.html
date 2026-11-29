@@ -1204,6 +1204,44 @@ type is the <tt class="docutils literal">type</tt> it is written under -- <tt cl
 <span class="pre">name=&quot;i2c&quot;&gt;</span></tt> in XML -- and the payload is then held to that type's attributes
 and no others: a device file stating a <tt class="docutils literal">protocol</tt>, or a network payload
 stating a <tt class="docutils literal">path</tt>, is refused.</p>
+<p>A device -- a payload of any type but <tt class="docutils literal">network</tt>, <tt class="docutils literal"><span class="pre">device-file</span></tt> and the
+programs, <tt class="docutils literal">app_pl</tt> and <tt class="docutils literal">app_all_pl</tt> -- is a particular part, so its
+node is written under its maker and then its part number, between the type
+and the node:</p>
+<pre class="code yaml literal-block">
+<span class="name tag">payloads</span><span class="punctuation">:</span><span class="whitespace">
+  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer ti</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part tmp101</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
+                </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x48&quot;</span><span class="whitespace">
+                </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-1</span>
+</pre>
+<p>and in XML <tt class="docutils literal">&lt;manufacturer <span class="pre">name=&quot;ti&quot;&gt;</span></tt> holding <tt class="docutils literal">&lt;part <span class="pre">name=&quot;tmp101&quot;&gt;</span></tt>
+holding the node. To write one:</p>
+<ol class="arabic simple">
+<li>Find the maker's short name and the part number on the part's datasheet,
+and write both in lower case, as <tt class="docutils literal">ti</tt> and <tt class="docutils literal">tmp101</tt>. The ones TCS knows
+are listed in <tt class="docutils literal">tcsprotocol/src/node/chip/mod.rs</tt>.</li>
+<li>Where the maker is not known, write <tt class="docutils literal">- manufacturer unknown:</tt>. Where the
+part number is not known, write <tt class="docutils literal">- part unk-</tt> and a number: one more
+than the highest <tt class="docutils literal">unk-</tt> number the configuration and its included files
+already have, starting at <tt class="docutils literal"><span class="pre">unk-1</span></tt>. Each such number stands for one part.</li>
+<li>Write the payloads that are the same part under one <tt class="docutils literal">- part</tt> entry.</li>
+<li>In the simulator file, write each simulated payload under the same maker
+and part as its node: the two files must agree.</li>
+<li>Check the pair with <tt class="docutils literal"><span class="pre">tcs-verify</span></tt>. It prints nothing when they agree.</li>
+</ol>
+<p>A part TCS knows is checked: a part under another maker, a part of a type it
+cannot be -- an INA226 under <tt class="docutils literal">spi</tt> -- and an I2C device at an address its
+part cannot answer at are each refused, saying what to write. A part TCS
+does not know, an <tt class="docutils literal">unknown</tt> maker and an <tt class="docutils literal">unk-</tt> part are taken as
+written and checked against nothing; <tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--summary</span></tt> lists every
+device's part, and says which are not checked. A device written straight
+under its type, as configurations were before 2026-11, is refused, and
+<tt class="docutils literal"><span class="pre">tools/convert-format.py</span></tt> rewrites such a file, putting each device under
+<tt class="docutils literal">unknown</tt> and a part number of its own: name a configuration's files and
+its simulator file in one run, so that the two are given the same numbers.</p>
 <div class="section" id="supported-and-experimental-interfaces">
 <h2><a class="toc-backref" href="#toc-entry-16">Supported and experimental interfaces</a></h2>
 <p>Nine types of payload are supported: <tt class="docutils literal">network</tt>, <tt class="docutils literal"><span class="pre">device-file</span></tt>,
@@ -1366,20 +1404,24 @@ instead, written as the node is opened -- as the vehicle starts, and again
 whenever the ground starts the node after stopping it:</p>
 <pre class="code yaml literal-block">
 <span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type gpio_out</span><span class="punctuation">:</span><span class="whitespace">
-    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">heaters_1</span><span class="whitespace">
-      </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/gpiochip0</span><span class="whitespace">
-      </span><span class="name tag">lines</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;4&quot;</span><span class="whitespace">
-      </span><span class="name tag">init</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">'&quot;0&quot;'</span>
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-1</span><span class="punctuation">:</span><span class="whitespace">
+            </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">heaters_1</span><span class="whitespace">
+              </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/gpiochip0</span><span class="whitespace">
+              </span><span class="name tag">lines</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;4&quot;</span><span class="whitespace">
+              </span><span class="name tag">init</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">'&quot;0&quot;'</span>
 </pre>
 <p>It is not only for what is driven. A sensor whose register has to be set
 before it reads sensibly states that register's write here, and is then read
 as any other:</p>
 <pre class="code yaml literal-block">
 <span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
-    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
-      </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-1</span><span class="whitespace">
-      </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x48&quot;</span><span class="whitespace">
-      </span><span class="name tag">init</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">'&quot;\x01\x60&quot;'</span>
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-2</span><span class="punctuation">:</span><span class="whitespace">
+            </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
+              </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/i2c-1</span><span class="whitespace">
+              </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x48&quot;</span><span class="whitespace">
+              </span><span class="name tag">init</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">'&quot;\x01\x60&quot;'</span>
 </pre>
 <p>A write that fails is a node that did not open: the vehicle does not start,
 or a <tt class="docutils literal">START_NODE</tt> is answered with the failure, saying which node and that
@@ -2322,14 +2364,16 @@ terminator keeps its terminator. So with <tt class="docutils literal">length_pre
 <tt class="docutils literal">03 41 42 43</tt> are one read of four bytes.</p>
 <pre class="code yaml literal-block">
 <span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type serial</span><span class="punctuation">:</span><span class="whitespace">
-    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">imu</span><span class="whitespace">
-      </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/ttyS2</span><span class="whitespace">
-      </span><span class="name tag">datarate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">115200</span><span class="whitespace">
-      </span><span class="name tag">byte_length</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">8</span><span class="whitespace">
-      </span><span class="name tag">stop_bits</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">1</span><span class="whitespace">
-      </span><span class="name tag">max_length</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">260</span><span class="whitespace">
-      </span><span class="name tag">length_prefix</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">u16be</span><span class="whitespace">
-      </span><span class="name tag">read_timeout</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">50 ms</span>
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-3</span><span class="punctuation">:</span><span class="whitespace">
+            </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">imu</span><span class="whitespace">
+              </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/dev/ttyS2</span><span class="whitespace">
+              </span><span class="name tag">datarate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">115200</span><span class="whitespace">
+              </span><span class="name tag">byte_length</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">8</span><span class="whitespace">
+              </span><span class="name tag">stop_bits</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">1</span><span class="whitespace">
+              </span><span class="name tag">max_length</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">260</span><span class="whitespace">
+              </span><span class="name tag">length_prefix</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">u16be</span><span class="whitespace">
+              </span><span class="name tag">read_timeout</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">50 ms</span>
 </pre>
 <p>A prefixed line says <tt class="docutils literal">read_timeout</tt> too, if only as <tt class="docutils literal">none</tt>. A byte lost on
 the line puts every later prefix in the wrong place, and nothing in the bytes
@@ -2440,11 +2484,13 @@ thermal mass's <tt class="docutils literal">temperature</tt> by <tt class="docut
 <pre class="code yaml literal-block">
 <span class="name tag">payloads</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c_tmass</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
-        </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x48&quot;</span><span class="whitespace">
-        </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/i2c-1&quot;</span><span class="whitespace">
-        </span><span class="name tag">read_size</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2&quot;</span><span class="whitespace">
-        </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.1:5201&quot;</span>
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-2</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
+                </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x48&quot;</span><span class="whitespace">
+                </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/i2c-1&quot;</span><span class="whitespace">
+                </span><span class="name tag">read_size</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2&quot;</span><span class="whitespace">
+                </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.1:5201&quot;</span>
 </pre>
 <p>A build has each as a Cargo feature of its own, which brings in its bus's:
 <tt class="docutils literal"><span class="pre">--features</span> i2c_tmass</tt> builds the I2C bus with it.</p>
@@ -2593,46 +2639,54 @@ which is what a panel in the MOC shows.</p>
 
 </span><span class="name tag">payloads</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type gpio_out</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">heaters_1</span><span class="whitespace">
-        </span><span class="name tag">lines</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;3,4,5&quot;</span><span class="whitespace">
-        </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/gpiochip0&quot;</span><span class="whitespace">
-        </span><span class="name tag">moc-in</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">thermostat</span><span class="punctuation indicator">]</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-1</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">heaters_1</span><span class="whitespace">
+                </span><span class="name tag">lines</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;3,4,5&quot;</span><span class="whitespace">
+                </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/gpiochip0&quot;</span><span class="whitespace">
+                </span><span class="name tag">moc-in</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">thermostat</span><span class="punctuation indicator">]</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-4</span><span class="punctuation">:</span><span class="whitespace">
 
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">heaters_2</span><span class="whitespace">
-        </span><span class="name tag">lines</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;6,7,8&quot;</span><span class="whitespace">
-        </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/gpiochip0&quot;</span><span class="whitespace">
-        </span><span class="name tag">moc-in</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">thermostat</span><span class="punctuation indicator">]</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">heaters_2</span><span class="whitespace">
+                </span><span class="name tag">lines</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;6,7,8&quot;</span><span class="whitespace">
+                </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/gpiochip0&quot;</span><span class="whitespace">
+                </span><span class="name tag">moc-in</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">thermostat</span><span class="punctuation indicator">]</span><span class="whitespace">
 
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
-        </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x48&quot;</span><span class="whitespace">
-        </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;zone_temps&quot;</span><span class="whitespace">
-        </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/i2c-1&quot;</span><span class="whitespace">
-        </span><span class="name tag">read_size</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2&quot;</span><span class="whitespace">
-        </span><span class="name tag">world-out-type</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;i16&quot;</span><span class="whitespace">
-        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">temp1.temp_1</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-2</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
+                </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x48&quot;</span><span class="whitespace">
+                </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;zone_temps&quot;</span><span class="whitespace">
+                </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/i2c-1&quot;</span><span class="whitespace">
+                </span><span class="name tag">read_size</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2&quot;</span><span class="whitespace">
+                </span><span class="name tag">world-out-type</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;i16&quot;</span><span class="whitespace">
+                </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">temp1.temp_1</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-5</span><span class="punctuation">:</span><span class="whitespace">
 
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_2</span><span class="whitespace">
-        </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x49&quot;</span><span class="whitespace">
-        </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;zone_temps&quot;</span><span class="whitespace">
-        </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/i2c-1&quot;</span><span class="whitespace">
-        </span><span class="name tag">read_size</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2&quot;</span><span class="whitespace">
-        </span><span class="name tag">world-out-type</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;i16&quot;</span><span class="whitespace">
-        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">temp2.temp_2</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_2</span><span class="whitespace">
+                </span><span class="name tag">address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0x49&quot;</span><span class="whitespace">
+                </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;zone_temps&quot;</span><span class="whitespace">
+                </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/i2c-1&quot;</span><span class="whitespace">
+                </span><span class="name tag">read_size</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2&quot;</span><span class="whitespace">
+                </span><span class="name tag">world-out-type</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;i16&quot;</span><span class="whitespace">
+                </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">temp2.temp_2</span><span class="whitespace">
 
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type spi</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_3</span><span class="whitespace">
-        </span><span class="name tag">format</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;u24_be&quot;</span><span class="whitespace">
-        </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;zone_temps&quot;</span><span class="whitespace">
-        </span><span class="name tag">max_speed</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;1000000&quot;</span><span class="whitespace">
-        </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/spidev0.0&quot;</span><span class="whitespace">
-        </span><span class="name tag">read_size</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;3&quot;</span><span class="whitespace">
-        </span><span class="name tag">spi_mode</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0&quot;</span><span class="whitespace">
-        </span><span class="name tag">world-out-type</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;u32&quot;</span><span class="whitespace">
-        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">temp3.temp_3</span>
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-6</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_3</span><span class="whitespace">
+                </span><span class="name tag">format</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;u24_be&quot;</span><span class="whitespace">
+                </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;zone_temps&quot;</span><span class="whitespace">
+                </span><span class="name tag">max_speed</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;1000000&quot;</span><span class="whitespace">
+                </span><span class="name tag">path</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;/dev/spidev0.0&quot;</span><span class="whitespace">
+                </span><span class="name tag">read_size</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;3&quot;</span><span class="whitespace">
+                </span><span class="name tag">spi_mode</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;0&quot;</span><span class="whitespace">
+                </span><span class="name tag">world-out-type</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;u32&quot;</span><span class="whitespace">
+                </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace">
+                  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">temp3.temp_3</span>
 </pre>
 <p>The same configuration in the other spelling is
 <tt class="docutils literal">tests/manual/thermostat.xtcs</tt>, which a test holds to saying the same
@@ -4336,7 +4390,7 @@ in <tt class="docutils literal">/opt/tcs/bin</tt>, beside tcspecial (see <a clas
 go</a>).</dd>
 <dt><tt class="docutils literal">tcsmoc</tt></dt>
 <dd>Operational code: what a ground station is built on.
-<tt class="docutils literal"><span class="pre">lib/libtcsmoc-c.so.4</span></tt> and <tt class="docutils literal"><span class="pre">lib/libtcsmoc-c.a</span></tt> with
+<tt class="docutils literal"><span class="pre">lib/libtcsmoc-c.so.5</span></tt> and <tt class="docutils literal"><span class="pre">lib/libtcsmoc-c.a</span></tt> with
 <tt class="docutils literal"><span class="pre">include/tcsmoc-c.h</span></tt> and <tt class="docutils literal"><span class="pre">lib/pkgconfig/tcsmoc-c.pc</span></tt>; the Python
 packages <tt class="docutils literal">tcsprotocol</tt> and <tt class="docutils literal">tcsmoc</tt> in <tt class="docutils literal"><span class="pre">lib/python3/site-packages</span></tt>;
 and the XTCS, YTCS and simulator schemas in <tt class="docutils literal">share/tcspecial/schema</tt>.
@@ -4403,9 +4457,9 @@ under a supervisor</a>).</p>
 Debian's machine-readable format, and <tt class="docutils literal">changelog.Debian.gz</tt>, both made as the
 package is built, from <tt class="docutils literal"><span class="pre">LICENSE-MIT</span></tt> and the version; and lintian's overrides,
 in <tt class="docutils literal"><span class="pre">/usr/share/lintian/overrides/&lt;package&gt;</span></tt>. <tt class="docutils literal">tcsmoc</tt> also has a
-trigger that has dpkg run <tt class="docutils literal">ldconfig</tt> once <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.4</span></tt> is
+trigger that has dpkg run <tt class="docutils literal">ldconfig</tt> once <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.5</span></tt> is
 installed or removed. The RPMs say the same in their own <tt class="docutils literal">License</tt>,
-<tt class="docutils literal">%changelog</tt>, <tt class="docutils literal">%post</tt> and <tt class="docutils literal">%postun</tt>. <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.4</span></tt> is not
+<tt class="docutils literal">%changelog</tt>, <tt class="docutils literal">%post</tt> and <tt class="docutils literal">%postun</tt>. <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.5</span></tt> is not
 executable in the .deb, as Debian wants a shared library to be, and is in the
 RPM, where rpm reads what a library provides only from an executable file;
 otherwise the two hold the same files under <tt class="docutils literal">/opt/tcs</tt>.</p>
@@ -4522,7 +4576,7 @@ was copied.</p>
 </span><span class="generic prompt">$ </span>make<span class="whitespace"> </span>install-files<span class="whitespace"> </span><span class="name variable">PREFIX</span><span class="operator">=</span><span class="name variable">$HOME</span>/tcs
 </pre>
 <p>Everything <tt class="docutils literal">make <span class="pre">install-files</span></tt> installs, and so everything in the packages,
-is stripped: the programs and <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.4</span></tt> with <tt class="docutils literal">strip
+is stripped: the programs and <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.5</span></tt> with <tt class="docutils literal">strip
 <span class="pre">--strip-unneeded</span></tt>, which leaves what they need to be run and linked with, and
 <tt class="docutils literal"><span class="pre">libtcsmoc-c.a</span></tt> with <tt class="docutils literal">strip <span class="pre">--strip-debug</span></tt>, which keeps the symbols a
 program linked with it needs. That takes a fifth to a quarter off what each
@@ -4607,7 +4661,7 @@ package's profile script puts it there -- a station includes
 <span class="generic prompt">$ </span>cc<span class="whitespace">  </span>station.c<span class="whitespace">   </span><span class="keyword">$(</span>pkg-config<span class="whitespace"> </span>--cflags<span class="whitespace"> </span>--libs<span class="whitespace"> </span>tcsmoc-c<span class="keyword">)</span><span class="whitespace">
 </span><span class="generic prompt">$ </span>c++<span class="whitespace"> </span>station.cpp<span class="whitespace"> </span><span class="keyword">$(</span>pkg-config<span class="whitespace"> </span>--cflags<span class="whitespace"> </span>--libs<span class="whitespace"> </span>tcsmoc-c<span class="keyword">)</span>
 </pre>
-<p>That links with <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.4</span></tt>, which the loader finds through the
+<p>That links with <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.5</span></tt>, which the loader finds through the
 ground package's <tt class="docutils literal">ld.so.conf.d</tt> file. The <tt class="docutils literal">4</tt> is libtcsmoc-c's ABI
 version, which is not the package's: it goes up only when a station built
 against the old <tt class="docutils literal"><span class="pre">tcsmoc-c.h</span></tt> would not work with the new library, so an
@@ -5711,11 +5765,13 @@ attribute was once called <tt class="docutils literal">stand_in</tt>, which is r
 <pre class="code yaml literal-block">
 <span class="name tag">payloads</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type hdlc</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">link</span><span class="whitespace">
-        </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">hdlc0</span><span class="whitespace">
-        </span><span class="name tag">standard</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">v35</span><span class="whitespace">
-        </span><span class="name tag">clock_type</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">external</span><span class="whitespace">
-        </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.1:7950&quot;</span>
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-7</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">link</span><span class="whitespace">
+                </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">hdlc0</span><span class="whitespace">
+                </span><span class="name tag">standard</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">v35</span><span class="whitespace">
+                </span><span class="name tag">clock_type</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">external</span><span class="whitespace">
+                </span><span class="name tag">sim_address</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;127.0.0.1:7950&quot;</span>
 </pre>
 <p>The Makefiles' run targets give no mode: each program reads it from the
 simulator file, so a run in another mode is a simulator file that states it,
@@ -5796,7 +5852,8 @@ configuration you test is the one that flies, byte for byte. Each payload
 of a type with a choice says <tt class="docutils literal">reach</tt>, and may keep the settings of both
 ways, so switching is changing one word:</p>
 <pre class="code yaml literal-block">
-<span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
+<span class="comment single"># Not built yet: the design, for review.</span><span class="whitespace">
+</span><span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer ti</span><span class="punctuation">:</span><span class="whitespace">             </span><span class="comment single"># under its maker and part, as in</span><span class="whitespace">
           </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part ina226</span><span class="punctuation">:</span><span class="whitespace">             </span><span class="comment single"># the configuration</span><span class="whitespace">

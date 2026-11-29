@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- Refused: a part TCS knows, written inside a maker that does not make
+     it. -->
+<configuration>
+    <payloads><type name="i2c"><manufacturer name="te"><part name="ina226"><payload name="a">
+        <address>0x40</address>
+    </payload></part></manufacturer></type></payloads>
+</configuration>

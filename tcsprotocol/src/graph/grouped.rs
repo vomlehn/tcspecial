@@ -512,8 +512,10 @@ mod tests {
             ConfigFormat::Yaml,
             "gateways:\n  - type gateway_radio:\n      - gateway: g\n        \
              address: \"127.0.0.1\"\n\
-             payloads:\n  - type i2c:\n      - payload: t1\n        \
-             address: \"0x48\"\n      - payload: t2\n  \
+             payloads:\n  - type i2c:\n      - manufacturer ti:\n          \
+             - part tmp101:\n              - payload: t1\n                \
+             address: \"0x48\"\n          - part unk-1:\n              \
+             - payload: t2\n  \
              - type network:\n      - { payload: n, address: \"h:1\" }\n\
              tcs-cfge:\n  nodes:\n    - { node: t1, x: 1, y: 2 }\n  \
              set-aside:\n    - { node: t1, concern: c }\n",
@@ -524,8 +526,10 @@ mod tests {
             "<configuration><gateways><type name=\"gateway_radio\">\
              <gateway name=\"g\"><address>127.0.0.1</address></gateway>\
              </type></gateways><payloads><type name=\"i2c\">\
+             <manufacturer name=\"ti\"><part name=\"tmp101\">\
              <payload name=\"t1\"><address>0x48</address></payload>\
-             <payload name=\"t2\"/></type><type name=\"network\">\
+             </part><part name=\"unk-1\"><payload name=\"t2\"/></part>\
+             </manufacturer></type><type name=\"network\">\
              <payload name=\"n\"><address>h:1</address></payload></type></payloads>\
              <tcs-cfge><nodes><node name=\"t1\" x=\"1\" y=\"2\"/></nodes>\
              <set-aside><node name=\"t1\" concern=\"c\"/></set-aside>\
@@ -539,6 +543,127 @@ mod tests {
         assert_eq!(yaml.payloads[0].node_type, "i2c");
         assert_eq!(yaml.payloads[0].nodes[1].node.name, "t2");
         assert_eq!(yaml.payloads[0].nodes[1].node.node_type, "i2c");
+        // Each device's node knows the maker and part it is under; a node
+        // that is not a device has none.
+        let part = |maker: &str, number: &str| {
+            Some(crate::graph::PartOf {
+                manufacturer: maker.to_string(),
+                part: number.to_string(),
+            })
+        };
+        assert_eq!(yaml.payloads[0].nodes[0].part, part("ti", "tmp101"));
+        assert_eq!(yaml.payloads[0].nodes[1].part, part("ti", "unk-1"));
+        assert_eq!(yaml.payloads[1].nodes[0].part, None);
+    }
+
+    /// A device's node is written under its maker and part, in either
+    /// language, and everything the layers may get wrong is refused, saying
+    /// what to write.
+    #[test]
+    fn a_device_is_written_under_its_maker_and_part() {
+        let yaml = |layers: &str| format!("payloads:\n  - type i2c:\n{layers}");
+        let node = "              - payload: a\n";
+        for (layers, words) in [
+            // Straight under its type.
+            ("      - payload: a\n".to_string(), "under its maker and part"),
+            // A maker that is not a maker's key.
+            ("      - maker ti:\n".to_string(), "is not a maker"),
+            // A maker written twice, and one with nothing in it.
+            (
+                format!(
+                    "      - manufacturer ti:\n          - part unk-1:\n{node}\
+                     \x20     - manufacturer ti:\n          - part unk-2:\n{node}"
+                ),
+                "manufacturer ti is written twice",
+            ),
+            ("      - manufacturer ti:\n".to_string(), "has no parts"),
+            // In capitals.
+            (
+                format!("      - manufacturer TI:\n          - part unk-1:\n{node}"),
+                "write it in lower case",
+            ),
+            // A part written twice, and one with no nodes.
+            (
+                format!(
+                    "      - manufacturer ti:\n          - part unk-1:\n{node}\
+                     \x20         - part unk-1:\n{node}"
+                ),
+                "part unk-1 is written twice",
+            ),
+            (
+                "      - manufacturer ti:\n          - part unk-1:\n".to_string(),
+                "has no nodes",
+            ),
+            // A part TCS knows under another maker, or of a kind it is not.
+            (
+                format!("      - manufacturer te:\n          - part tmp101:\n{node}"),
+                "written under manufacturer ti,",
+            ),
+            (
+                format!("      - manufacturer ti:\n          - part lm71:\n{node}"),
+                "cannot be an i2c node",
+            ),
+            // An unknown part's number badly written.
+            (
+                format!("      - manufacturer unknown:\n          - part unk-01:\n{node}"),
+                "no leading zeros",
+            ),
+        ] {
+            refused(ConfigFormat::Yaml, &yaml(&layers), &[words]);
+        }
+        // A maker on a node that is not a device's, or on a device's node.
+        refused(
+            ConfigFormat::Yaml,
+            "payloads:\n  - type network:\n      - payload: a\n        \
+             manufacturer ti: x\n",
+            &["only a device has a maker"],
+        );
+        // A maker TCS does not know, and a part number it does not, are
+        // read: they are not checked against anything.
+        let file = read(
+            ConfigFormat::Yaml,
+            &yaml(&format!(
+                "      - manufacturer keller:\n          - part 9ld:\n{node}"
+            )),
+        )
+        .expect("a part TCS does not know");
+        assert_eq!(
+            file.payloads[0].nodes[0].part.as_ref().map(|p| &p.part[..]),
+            Some("9ld")
+        );
+
+        let xml_of =
+            |inside: &str| xml(&format!("<type name=\"i2c\">{inside}</type>"));
+        for (inside, words) in [
+            ("<payload name=\"a\"/>", "inside its maker and part"),
+            ("<manufacturer name=\"ti\"/>", "has no parts"),
+            (
+                "<manufacturer name=\"ti\"><part name=\"unk-1\"/></manufacturer>",
+                "has no nodes",
+            ),
+            (
+                "<manufacturer name=\"ti\"><payload name=\"a\"/></manufacturer>",
+                "holds <part",
+            ),
+            (
+                "<manufacturer name=\"ti\"><part name=\"lm71\">\
+                 <payload name=\"a\"/></part></manufacturer>",
+                "cannot be an i2c node",
+            ),
+            (
+                "<manufacturer><part name=\"unk-1\"><payload name=\"a\"/>\
+                 </part></manufacturer>",
+                "has no name",
+            ),
+        ] {
+            refused(ConfigFormat::Xml, &xml_of(inside), &[words]);
+        }
+        refused(
+            ConfigFormat::Xml,
+            &xml("<type name=\"network\"><payload name=\"a\">\
+                  <manufacturer>ti</manufacturer></payload></type>"),
+            &["only a device has a maker"],
+        );
     }
 
     /// A type that is not one of its section's is refused, told where it
@@ -590,19 +715,19 @@ mod tests {
     fn a_node_with_a_type_of_its_own_is_refused() {
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n      - payload: a\n        type: i2c\n",
+            "payloads:\n  - type device-file:\n      - payload: a\n        type: device-file\n",
             &["says a type of its own"],
         );
         refused(
             ConfigFormat::Xml,
             &xml(
-                "<type name=\"i2c\"><payload name=\"a\" type=\"i2c\"/></type>",
+                "<type name=\"device-file\"><payload name=\"a\" type=\"i2c\"/></type>",
             ),
             &["says a type of its own"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><payload name=\"a\"><type>i2c</type>\
+            &xml("<type name=\"device-file\"><payload name=\"a\"><type>device-file</type>\
                  </payload></type>"),
             &["says a type of its own"],
         );
@@ -613,45 +738,47 @@ mod tests {
     fn a_node_without_a_name_is_refused() {
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n      - address: \"0x48\"\n",
+            "payloads:\n  - type device-file:\n      - address: \"0x48\"\n",
             &["has no name", "- payload: <name>"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><payload><address>1</address></payload>\
+            &xml("<type name=\"device-file\"><payload><address>1</address></payload>\
                   </type>"),
             &["has no name"],
         );
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n      - payload: \"\"\n",
+            "payloads:\n  - type device-file:\n      - payload: \"\"\n",
             &["empty name"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><payload name=\" \"/></type>"),
+            &xml("<type name=\"device-file\"><payload name=\" \"/></type>"),
             &["empty name"],
         );
         // And named by the word for its section and nothing else.
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n      - name: a\n",
+            "payloads:\n  - type device-file:\n      - name: a\n",
             &["not by `name:`"],
         );
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n      - compute: a\n",
+            "payloads:\n  - type device-file:\n      - compute: a\n",
             &["written `- payload: <name>`"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><payload name=\"a\"><name>a</name>\
-                  </payload></type>"),
+            &xml(
+                "<type name=\"device-file\"><payload name=\"a\"><name>a</name>\
+                  </payload></type>",
+            ),
             &["not by <name>"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><compute name=\"a\"/></type>"),
+            &xml("<type name=\"device-file\"><compute name=\"a\"/></type>"),
             &["<compute>"],
         );
     }
@@ -662,33 +789,33 @@ mod tests {
     fn a_word_said_twice_is_refused() {
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n      - payload: a\n        \
+            "payloads:\n  - type device-file:\n      - payload: a\n        \
              address: \"1\"\n        address: \"2\"\n",
             &["address"],
         );
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n      - payload: a\n        \
+            "payloads:\n  - type device-file:\n      - payload: a\n        \
              payload: b\n",
             &["payload"],
         );
         refused(
             ConfigFormat::Xml,
             &xml(
-                "<type name=\"i2c\"><payload name=\"a\"><address>1</address>\
+                "<type name=\"device-file\"><payload name=\"a\"><address>1</address>\
                   <address>2</address></payload></type>",
             ),
             &["states <address> twice"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><payload name=\"a\"><group>g</group>\
+            &xml("<type name=\"device-file\"><payload name=\"a\"><group>g</group>\
                   <group>h</group></payload></type>"),
             &["states <group> twice"],
         );
         let file = read(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><payload name=\"a\">\
+            &xml("<type name=\"device-file\"><payload name=\"a\">\
                  <world-out>b.a</world-out>\
                  <world-out>c.a</world-out>\
                  </payload></type>"),
@@ -703,25 +830,25 @@ mod tests {
     fn a_type_grouped_twice_is_refused() {
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n      - payload: a\n  \
-             - type i2c:\n      - payload: b\n",
-            &["type i2c is written twice in payloads"],
+            "payloads:\n  - type device-file:\n      - payload: a\n  \
+             - type device-file:\n      - payload: b\n",
+            &["type device-file is written twice in payloads"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><payload name=\"a\"/></type>\
-                  <type name=\"i2c\"><payload name=\"b\"/></type>"),
-            &["type i2c is written twice in payloads"],
+            &xml("<type name=\"device-file\"><payload name=\"a\"/></type>\
+                  <type name=\"device-file\"><payload name=\"b\"/></type>"),
+            &["type device-file is written twice in payloads"],
         );
         // And a type with nothing in it says nothing.
         refused(
             ConfigFormat::Yaml,
-            "payloads:\n  - type i2c:\n",
+            "payloads:\n  - type device-file:\n",
             &["has no nodes"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"/>"),
+            &xml("<type name=\"device-file\"/>"),
             &["has no nodes"],
         );
     }
@@ -731,13 +858,13 @@ mod tests {
     fn an_xml_node_has_a_name_attribute_and_no_other() {
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\"><payload name=\"a\" address=\"1\"/>\
+            &xml("<type name=\"device-file\"><payload name=\"a\" address=\"1\"/>\
                   </type>"),
             &["the attribute address"],
         );
         refused(
             ConfigFormat::Xml,
-            &xml("<type name=\"i2c\" x=\"1\"><payload name=\"a\"/></type>"),
+            &xml("<type name=\"device-file\" x=\"1\"><payload name=\"a\"/></type>"),
             &["the attribute x"],
         );
     }
@@ -799,6 +926,58 @@ mod tests {
         }
     }
 
+    /// An `unk-` part number names one part across the whole configuration,
+    /// its included files with it, so one under two makers is a problem;
+    /// and a device at an address its part cannot answer at is one too.
+    #[test]
+    fn a_part_is_held_to_what_the_configuration_says_of_it() {
+        use crate::graph::check::Problem;
+        let dir = tempfile::tempdir().expect("a directory");
+        let top = dir.path().join("top.ytcs");
+        tcsos::fs::write(
+            &top,
+            "include:\n  - subdiagram: other\n    path: other\n\
+             payloads:\n  - type i2c:\n      - manufacturer ti:\n          \
+             - part unk-3:\n              - payload: a\n          \
+             - part ina226:\n              - payload: monitor\n                \
+             address: \"0x50\"\n",
+        )
+        .expect("written");
+        tcsos::fs::write(
+            dir.path().join("other.ytcs"),
+            "payloads:\n  - type spi:\n      - manufacturer unknown:\n          \
+             - part unk-3:\n              - payload: b\n",
+        )
+        .expect("written");
+        let graph = Graph::load(&top).expect("it reads");
+        assert_eq!(
+            graph.parts["a"],
+            crate::graph::PartOf {
+                manufacturer: "ti".to_string(),
+                part: "unk-3".to_string(),
+            }
+        );
+        let problems = graph.check();
+        let twice = problems
+            .iter()
+            .find(|p| matches!(p, Problem::UnknownPartTwice { .. }))
+            .expect("unk-3 under two makers");
+        assert!(twice.describe().contains("manufacturer ti"), "{problems:?}");
+        assert!(
+            twice.describe().contains("manufacturer unknown"),
+            "{problems:?}"
+        );
+        let address = problems
+            .iter()
+            .find(|p| matches!(p, Problem::NotAtPartAddress { .. }))
+            .expect("an INA226 at 0x50");
+        assert!(
+            address.describe().contains("0x40 to 0x4f"),
+            "{}",
+            address.describe()
+        );
+    }
+
     /// A node's name is one across the whole configuration: two nodes of
     /// one name are refused, in one file or across an include.
     #[test]
@@ -807,8 +986,8 @@ mod tests {
         let top = dir.path().join("top.ytcs");
         tcsos::fs::write(
             &top,
-            "payloads:\n  - type i2c:\n      - payload: a\n  \
-             - type spi:\n      - payload: a\n",
+            "payloads:\n  - type device-file:\n      - payload: a\n  \
+             - type network:\n      - payload: a\n",
         )
         .expect("written");
         let why = Graph::load(&top).expect_err("twice").to_string();
@@ -816,7 +995,7 @@ mod tests {
 
         tcsos::fs::write(
             &top,
-            "include:\n  - subdiagram: other\n    path: other\npayloads:\n  - type i2c:\n      \
+            "include:\n  - subdiagram: other\n    path: other\npayloads:\n  - type device-file:\n      \
              - payload: a\n",
         )
         .expect("written");

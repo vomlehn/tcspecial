@@ -518,6 +518,7 @@ mod tests {
     /// The payload.
     fn udp(name: &str) -> DHConfig {
         DHConfig {
+            part: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Udp,

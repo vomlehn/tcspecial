@@ -46,18 +46,21 @@ gateways:
 
 payloads:
   - type iio:
-      # A sensor's buffer, which hands over whole sample sets as they are taken.
-      # Which channels are in a set and how often one is taken are the sensor's
-      # settings, made in sysfs by whoever brings it up, and nothing here. The
-      # device is /dev/iio:device1, which is what the kernel's iio_dummy sensor
-      # is numbered on a host with one sensor of its own;
-      # bin/mk-kernel-dummies makes that sensor, enables its buffer and prints
-      # the number it was given, which is the path to write here.
-      - payload: sensor
-        read_size: "16"
-        path: "/dev/iio:device1"
-        world-out:
-          - moc.sensor
+      - manufacturer unknown:
+          - part unk-12:
+              # A sensor's buffer, which hands over whole sample sets as they
+              # are taken. Which channels are in a set and how often one is
+              # taken are the sensor's settings, made in sysfs by whoever brings
+              # it up, and nothing here. The device is /dev/iio:device1, which
+              # is what the kernel's iio_dummy sensor is numbered on a host with
+              # one sensor of its own; bin/mk-kernel-dummies makes that sensor,
+              # enables its buffer and prints the number it was given, which is
+              # the path to write here.
+              - payload: sensor
+                read_size: "16"
+                path: "/dev/iio:device1"
+                world-out:
+                  - moc.sensor
 
 tcs-cfge:
   nodes:

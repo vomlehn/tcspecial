@@ -33,6 +33,7 @@ use crate::graph::handler::yaml::{
     checked_key, once, refuse, Entries, Value, Values,
 };
 use crate::graph::Placed;
+use crate::node::chip;
 use crate::node::physical::{
     grouped as physical, Component, Connection, PhysicalSection, WorldSection,
 };
@@ -40,6 +41,7 @@ use crate::sim_config::{
     SimConfigFile, SimGateway, SimGroup, SimPayload, SimTcsCfge, SimTcsSim,
     SimTcspecial,
 };
+use crate::types::DHType;
 use crate::{Scalar, TcsError, TcsResult};
 
 /// What a callback returns: what the handler made of a thing, or why it
@@ -294,6 +296,8 @@ pub struct GroupParts {
 pub struct PayloadParts {
     /// Its type, from the key of the entry it is written under.
     pub payload_type: String,
+    /// The maker and part it is written under, for a device's payload.
+    pub part: Option<crate::graph::PartOf>,
     /// The scalar under `payload`.
     pub name: String,
     /// Every other key and its scalar, in the order written, each once:
@@ -520,24 +524,27 @@ pub(crate) fn group_made(
 /// # Arguments
 ///
 /// * `payload_type` - Its type.
+/// * `part`         - The maker and part it is under, for a device's.
 /// * `name`         - Its name.
 /// * `settings`     - Its settings.
 ///
 /// # Returns
 ///
-/// The payload, its type set.
+/// The payload, its type and part set.
 ///
 /// # Errors
 ///
 /// What a payload's reader refuses.
 pub(crate) fn payload_made(
     payload_type: String,
+    part: Option<crate::graph::PartOf>,
     name: String,
     mut settings: Vec<(String, Scalar)>,
 ) -> Made<SimPayload> {
     settings.push(("name".to_string(), Scalar::of(name)));
     let mut payload: SimPayload = settings_into(settings)?;
     payload.settings.dh_type = Some(payload_type);
+    payload.settings.part = part;
     Ok(payload)
 }
 
@@ -613,7 +620,7 @@ impl Handler for Tree {
 
     /// Reads the payload with a payload's reader.
     fn payload(&mut self, parts: PayloadParts) -> Made<SimPayload> {
-        payload_made(parts.payload_type, parts.name, parts.settings)
+        payload_made(parts.payload_type, parts.part, parts.name, parts.settings)
     }
 
     /// Gives the type's payloads.
@@ -1632,9 +1639,343 @@ impl<'de, H: Handler> Visitor<'de> for PayloadList<'_, '_, H> {
         mut seq: A,
     ) -> Result<Self::Value, A::Error> {
         let mut payloads = Vec::new();
+        // A device's payloads are under its makers and parts, as its nodes
+        // are in the configuration.
+        if let Some(kind) =
+            DHType::from_spelling(self.kind).filter(|kind| kind.is_device())
+        {
+            let mut makers = BTreeSet::new();
+            while let Some(()) = seq.next_element_seed(SimMakerSeed {
+                h: &mut *self.h,
+                kind_word: self.kind,
+                kind,
+                makers: &mut makers,
+                all: &mut payloads,
+            })? {}
+            return Ok(payloads);
+        }
         while let Some(payload) = seq.next_element_seed(PayloadSeed {
             h: &mut *self.h,
             kind: self.kind,
+            part: None,
+        })? {
+            payloads.push(payload);
+        }
+        Ok(payloads)
+    }
+}
+
+/// Reads the name a maker's or a part's key gives, as `manufacturer ti`.
+///
+/// # Arguments
+///
+/// * `word` - `manufacturer` or `part`.
+/// * `key`  - The key.
+///
+/// # Returns
+///
+/// The name, or `None` where the key is not the word and a space.
+///
+/// # Errors
+///
+/// A message for more than one space after the word.
+fn layer_in_key<'k>(
+    word: &str,
+    key: &'k str,
+) -> Option<Result<&'k str, String>> {
+    let named = key.strip_prefix(word)?.strip_prefix(' ')?;
+    if named.starts_with(char::is_whitespace) {
+        return Some(Err(format!(
+            "\"{key}\" has more than one space after {word}: write one, as \
+             `{word} {}`",
+            named.trim()
+        )));
+    }
+    Some(Ok(named))
+}
+
+/// One maker of a device type's simulated payloads: `- manufacturer ti:`.
+struct SimMakerSeed<'h, 'm, H: Handler> {
+    /// The handler.
+    h: &'h mut H,
+    /// The type, as written.
+    kind_word: &'m str,
+    /// Its kind.
+    kind: DHType,
+    /// The type's makers so far, to refuse one written twice.
+    makers: &'m mut BTreeSet<String>,
+    /// The type's payloads so far, which this maker's join.
+    all: &'m mut Vec<H::Payload>,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for SimMakerSeed<'_, '_, H> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for SimMakerSeed<'_, '_, H> {
+    type Value = ();
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "a maker of {} parts, as `- manufacturer ti:`, with its parts \
+             under it",
+            self.kind_word
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        let kind_word = self.kind_word;
+        let Some(key) = map.next_key::<String>()? else {
+            return Err(refuse(format!(
+                "an entry of type {kind_word} is empty: a device's payload is \
+                 written under its maker and part, as in the configuration"
+            )));
+        };
+        let maker = match layer_in_key("manufacturer", &key) {
+            Some(named) => named.map_err(refuse)?.to_string(),
+            None if key == "payload" => {
+                return Err(refuse(format!(
+                    "{} {kind_word} payload is a device's, and is written \
+                     under the maker and part its node is under in the \
+                     configuration: `- manufacturer ti:`, then `- part \
+                     ina226:`, then the payload",
+                    self.kind.article()
+                )))
+            }
+            None => {
+                return Err(refuse(format!(
+                    "\"{key}\" is not a maker: each entry of a device type \
+                     is the word manufacturer, a space and the maker's name, \
+                     as `- manufacturer ti:`"
+                )))
+            }
+        };
+        if let Some(why) = chip::maker_refused(&maker) {
+            return Err(refuse(why));
+        }
+        if !self.makers.insert(maker.clone()) {
+            return Err(refuse(format!(
+                "manufacturer {maker} is written twice under type \
+                 {kind_word}: put its parts under one"
+            )));
+        }
+        let before = self.all.len();
+        map.next_value_seed(SimPartsSeed {
+            h: &mut *self.h,
+            kind_word,
+            kind: self.kind,
+            maker: &maker,
+            all: &mut *self.all,
+        })?;
+        if let Some(more) = map.next_key::<String>()? {
+            return Err(refuse(format!(
+                "the entry for manufacturer {maker} says {more} as well: it \
+                 names one maker, and its parts are the list under it"
+            )));
+        }
+        if self.all.len() == before {
+            return Err(refuse(format!(
+                "manufacturer {maker} under type {kind_word} has no parts \
+                 under it: write its parts, or leave it out"
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// A maker's parts, in a simulator file.
+struct SimPartsSeed<'h, 'm, H: Handler> {
+    /// The handler.
+    h: &'h mut H,
+    /// The type, as written.
+    kind_word: &'m str,
+    /// Its kind.
+    kind: DHType,
+    /// The maker.
+    maker: &'m str,
+    /// The type's payloads so far.
+    all: &'m mut Vec<H::Payload>,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for SimPartsSeed<'_, '_, H> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for SimPartsSeed<'_, '_, H> {
+    type Value = ();
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "the list of manufacturer {}'s parts, each `- part <number>:`",
+            self.maker
+        )
+    }
+
+    /// No parts, which the maker refuses with a message of its own.
+    fn visit_unit<E: de::Error>(self) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+        let mut parts = BTreeSet::new();
+        while let Some(()) = seq.next_element_seed(SimPartSeed {
+            h: &mut *self.h,
+            kind_word: self.kind_word,
+            kind: self.kind,
+            maker: self.maker,
+            parts: &mut parts,
+            all: &mut *self.all,
+        })? {}
+        Ok(())
+    }
+}
+
+/// One part of a maker, in a simulator file: `- part ina226:` and its
+/// payloads.
+struct SimPartSeed<'h, 'm, H: Handler> {
+    /// The handler.
+    h: &'h mut H,
+    /// The type, as written.
+    kind_word: &'m str,
+    /// Its kind.
+    kind: DHType,
+    /// The maker.
+    maker: &'m str,
+    /// The maker's parts so far, to refuse one written twice.
+    parts: &'m mut BTreeSet<String>,
+    /// The type's payloads so far.
+    all: &'m mut Vec<H::Payload>,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for SimPartSeed<'_, '_, H> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for SimPartSeed<'_, '_, H> {
+    type Value = ();
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "a part of manufacturer {}, as `- part <number>:`, with its \
+             payloads under it",
+            self.maker
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        let maker = self.maker;
+        let Some(key) = map.next_key::<String>()? else {
+            return Err(refuse(format!(
+                "an entry of manufacturer {maker} is empty: it names a part, \
+                 as `- part <number>:`, with its payloads under it"
+            )));
+        };
+        let number = match layer_in_key("part", &key) {
+            Some(named) => named.map_err(refuse)?.to_string(),
+            None => {
+                return Err(refuse(format!(
+                    "\"{key}\" is not a part: each entry of a maker is the \
+                     word part, a space and the part number, as `- part \
+                     ina226:`"
+                )))
+            }
+        };
+        if let Some(why) = chip::part_refused(self.kind, maker, &number) {
+            return Err(refuse(why));
+        }
+        if !self.parts.insert(number.clone()) {
+            return Err(refuse(format!(
+                "part {number} is written twice under manufacturer {maker}: \
+                 put its payloads under one"
+            )));
+        }
+        let part = crate::graph::PartOf {
+            manufacturer: maker.to_string(),
+            part: number.clone(),
+        };
+        let payloads = map.next_value_seed(SimPartPayloads {
+            h: &mut *self.h,
+            kind: self.kind_word,
+            part: &part,
+        })?;
+        if let Some(more) = map.next_key::<String>()? {
+            return Err(refuse(format!(
+                "the entry for part {number} says {more} as well: it names \
+                 one part, and its payloads are the list under it"
+            )));
+        }
+        if payloads.is_empty() {
+            return Err(refuse(format!(
+                "part {number} under manufacturer {maker} has no payloads \
+                 under it: write its payloads, or leave it out"
+            )));
+        }
+        self.all.extend(payloads);
+        Ok(())
+    }
+}
+
+/// The payloads of one part, in a simulator file.
+struct SimPartPayloads<'h, 'k, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// Their type.
+    kind: &'k str,
+    /// Their maker and part.
+    part: &'k crate::graph::PartOf,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for SimPartPayloads<'_, '_, H> {
+    type Value = Vec<H::Payload>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for SimPartPayloads<'_, '_, H> {
+    type Value = Vec<H::Payload>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "the list of part {}'s payloads, each `- payload: <name>`",
+            self.part.part
+        )
+    }
+
+    /// No payloads, which the part refuses with a message of its own.
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Self::Value, A::Error> {
+        let mut payloads = Vec::new();
+        while let Some(payload) = seq.next_element_seed(PayloadSeed {
+            h: &mut *self.h,
+            kind: self.kind,
+            part: Some(self.part),
         })? {
             payloads.push(payload);
         }
@@ -1648,6 +1989,8 @@ struct PayloadSeed<'h, 'k, H> {
     h: &'h mut H,
     /// Its type.
     kind: &'k str,
+    /// Its maker and part, for a device's payload.
+    part: Option<&'k crate::graph::PartOf>,
 }
 
 impl<'de, H: Handler> DeserializeSeed<'de> for PayloadSeed<'_, '_, H> {
@@ -1682,6 +2025,7 @@ impl<'de, H: Handler> Visitor<'de> for PayloadSeed<'_, '_, H> {
         self.h
             .payload(PayloadParts {
                 payload_type: self.kind.to_string(),
+                part: self.part.cloned(),
                 name,
                 settings,
             })

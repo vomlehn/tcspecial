@@ -1024,26 +1024,34 @@ no dummy device is needed. Shortened:
 
    simulated_payloads:
      - type gpio_inout:
-         - payload: gpio-out-tmass1
-           connects: zone.heater_1
-           simulate: true
+         - manufacturer unknown:
+             - part unk-1:
+                 - payload: gpio-out-tmass1
+                   connects: zone.heater_1
+                   simulate: true
+             - part unk-2:
 
-         - payload: gpio-out-tmass2
-           connects: zone.heater_2
-           simulate: true
+                 - payload: gpio-out-tmass2
+                   connects: zone.heater_2
+                   simulate: true
 
      - type i2c_tmass:
-         - payload: temp_1
-           group: zone_temps
+         - manufacturer unknown:
+             - part unk-3:
+                 - payload: temp_1
+                   group: zone_temps
+             - part unk-4:
 
-         - payload: temp_2
-           group: zone_temps
-           offset: +0.2 K
+                 - payload: temp_2
+                   group: zone_temps
+                   offset: +0.2 K
 
      - type spi_tmass:
-         - payload: temp_3
-           group: zone_temps
-           offset: -0.3 K
+         - manufacturer unknown:
+             - part unk-5:
+                 - payload: temp_3
+                   group: zone_temps
+                   offset: -0.3 K
 
 The tcs-sim program
 ===================
@@ -1905,6 +1913,7 @@ and keeps both ways, reaching it through the stub:
 
 .. code-block:: yaml
 
+   # Not built yet: the design, for review.
    simulated_payloads:
      - type i2c:
          - manufacturer ti:

@@ -509,6 +509,23 @@ impl DHType {
         }
     }
 
+    /// Whether this kind is a device: a piece of hardware, a particular part
+    /// by a particular maker, which a configuration writes under its maker
+    /// and part number (see [`crate::node::chip`]).
+    ///
+    /// Every kind but two. A `network` payload is a socket at an address,
+    /// the same to tcspecial whatever answers it, and a `device-file` one is
+    /// a file; neither is a part. The one statement of which kinds are
+    /// devices, so that the readers, the writers and the checks cannot
+    /// disagree about where a maker may be written.
+    ///
+    /// # Returns
+    ///
+    /// `true` for every kind but `network` and `device-file`.
+    pub fn is_device(self) -> bool {
+        !matches!(self, DHType::Network | DHType::Device)
+    }
+
     /// "a" or "an", for a sentence naming this kind.
     ///
     /// `i2c` is the reason this exists: "a i2c payload" is not a thing anyone
@@ -1525,6 +1542,12 @@ pub struct DHConfig {
     /// send.
     #[serde(default)]
     pub driven: bool,
+    /// The maker and part this payload's node is written under, for a
+    /// device's: see [`crate::graph::PartOf`]. Not part of what is sent or
+    /// stored, but what the simulator file's entry for the payload is held
+    /// to: the two files say what one payload is, and must agree.
+    #[serde(skip)]
+    pub part: Option<crate::graph::PartOf>,
 }
 
 /// What the rules for `kind` make of these terms.

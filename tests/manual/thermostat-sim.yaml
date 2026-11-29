@@ -112,24 +112,32 @@ simulated_payload_groups:
 
 simulated_payloads:
   - type gpio_out:
-      # Driven and never read: tcs-sim sends nothing for them, counts each time
-      # the vehicle moves their lines, and switch the heater of the
-      # zone each is joined to.
-      - payload: heaters_1
-        connects: zone.heater_1
-        simulate: true
+      - manufacturer unknown:
+          - part unk-1:
+              # Driven and never read: tcs-sim sends nothing for them, counts
+              # each time the vehicle moves their lines, and switch the heater
+              # of the zone each is joined to.
+              - payload: heaters_1
+                connects: zone.heater_1
+                simulate: true
+          - part unk-2:
 
-      - payload: heaters_2
-        connects: zone.heater_2
-        simulate: true
+              - payload: heaters_2
+                connects: zone.heater_2
+                simulate: true
 
   - type i2c:
-      - payload: temp_1
-        group: zone_temps
+      - manufacturer unknown:
+          - part unk-3:
+              - payload: temp_1
+                group: zone_temps
+          - part unk-4:
 
-      - payload: temp_2
-        group: zone_temps
+              - payload: temp_2
+                group: zone_temps
 
   - type spi:
-      - payload: temp_3
-        group: zone_temps
+      - manufacturer unknown:
+          - part unk-5:
+              - payload: temp_3
+                group: zone_temps

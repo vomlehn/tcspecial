@@ -124,20 +124,24 @@
             </payload>
         </type>
         <type name="serial">
-            <!-- The power monitor, on a serial line: asked for the bus voltage
-                 twice a second, it answers two bytes. -->
-            <payload name="monitor">
-                <byte_length>8</byte_length>
-                <datarate>9600</datarate>
-                <max_length>2</max_length>
-                <path>/tmp/tcs-battery-monitor</path>
-                <read_timeout>none</read_timeout>
-                <stop_bits>1</stop_bits>
-                <trigger>"V?\r"</trigger>
-                <trigger_interval>500 ms</trigger_interval>
-                <world-out-type>u16</world-out-type>
-                <world-out>bus_volts.monitor</world-out>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-7">
+                    <!-- The power monitor, on a serial line: asked for the
+                         bus voltage twice a second, it answers two bytes. -->
+                    <payload name="monitor">
+                        <byte_length>8</byte_length>
+                        <datarate>9600</datarate>
+                        <max_length>2</max_length>
+                        <path>/tmp/tcs-battery-monitor</path>
+                        <read_timeout>none</read_timeout>
+                        <stop_bits>1</stop_bits>
+                        <trigger>"V?\r"</trigger>
+                        <trigger_interval>500 ms</trigger_interval>
+                        <world-out-type>u16</world-out-type>
+                        <world-out>bus_volts.monitor</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
     </payloads>
     <commands>

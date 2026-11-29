@@ -108,10 +108,13 @@ simulated_payloads:
         simulate: true
 
   - type serial:
-      # Asked, and answering: a triggered payload has no rate of its own here.
-      # Accurate to twenty millivolts, with five of noise on each reading.
-      - payload: monitor
-        accuracy: "0.02 V"
-        connects: battery.voltage
-        noise: "0.005 V"
-        simulate: true
+      - manufacturer unknown:
+          - part unk-7:
+              # Asked, and answering: a triggered payload has no rate of its own
+              # here. Accurate to twenty millivolts, with five of noise on each
+              # reading.
+              - payload: monitor
+                accuracy: "0.02 V"
+                connects: battery.voltage
+                noise: "0.005 V"
+                simulate: true

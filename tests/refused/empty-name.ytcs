@@ -1,4 +1,6 @@
 # Refused: a node whose name is empty.
 payloads:
   - type i2c:
-      - payload: ""
+      - manufacturer unknown:
+          - part unk-2:
+              - payload: ""

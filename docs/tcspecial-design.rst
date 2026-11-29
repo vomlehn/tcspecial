@@ -493,12 +493,15 @@ its section -- ``gateway``, ``compute`` for any vehicle node, or ``payload``
 
    payloads:
      - type i2c:
-         - payload: temp_1
-           address: "0x48"
-           path: /dev/i2c-1
-         - payload: temp_2
-           address: "0x49"
-           path: /dev/i2c-1
+         - manufacturer unknown:
+             - part unk-1:
+                 - payload: temp_1
+                   address: "0x48"
+                   path: /dev/i2c-1
+             - part unk-2:
+                 - payload: temp_2
+                   address: "0x49"
+                   path: /dev/i2c-1
 
 and in XML a ``<type name="...">`` element holding ``<gateway>``,
 ``<compute>`` or ``<payload>`` elements named by their ``name`` attribute:
@@ -507,14 +510,20 @@ and in XML a ``<type name="...">`` element holding ``<gateway>``,
 
    <payloads>
        <type name="i2c">
-           <payload name="temp_1">
-               <address>0x48</address>
-               <path>/dev/i2c-1</path>
-           </payload>
-           <payload name="temp_2">
-               <address>0x49</address>
-               <path>/dev/i2c-1</path>
-           </payload>
+           <manufacturer name="unknown">
+               <part name="unk-1">
+                   <payload name="temp_1">
+                       <address>0x48</address>
+                       <path>/dev/i2c-1</path>
+                   </payload>
+               </part>
+               <part name="unk-2">
+                   <payload name="temp_2">
+                       <address>0x49</address>
+                       <path>/dev/i2c-1</path>
+                   </payload>
+               </part>
+           </manufacturer>
        </type>
    </payloads>
 
@@ -555,8 +564,14 @@ languages, so a reader who has learned one has learned the other.
 
 Devices by Maker and Part
 -------------------------
-Not implemented: this is the design, for review. Today a device's nodes sit
-directly under their type.
+Implemented: the layers are read by both spellings' readers of the
+configuration and of the simulator file, the makers and parts are
+``tcsprotocol::node::chip``, the checks across files are
+``Graph::check``'s, and tcs-cfge writes them. The C library's handlers give
+each node and simulated payload its ``manufacturer`` and ``part``, NULL for
+a type that is not a device (ABI version 5), and the Python package's give
+them as ``manufacturer`` and ``part``, None likewise. Not yet: tcs-cfge's
+node window does not offer them, so a part is changed in the file.
 
 A device is a particular part, by its maker and part number: an INA226 from
 Texas Instruments, an MS5837-30BA from TE Connectivity. Every device's node
@@ -2923,7 +2938,9 @@ in the file showed.
              ground_base: "127.0.0.1:5100", moc-out: echo }
    payloads:
      - type gpio_out:
-         - { payload: heater, lines: "4", path: /dev/gpiochip0 }
+         - manufacturer unknown:
+             - part unk-3:
+                 - { payload: heater, lines: "4", path: /dev/gpiochip0 }
    vehicle:
      - type tee-gateway:
          # What the ground sends the heater, and back to the ground to be
@@ -5439,22 +5456,30 @@ addresses are its own. What is here is checked as it stands, with a
 
    payloads:
      - type gpio_out:
-         - { payload: heaters_1, path: "/dev/gpiochip0",
-             lines: "3,4,5", moc-in: [thermostat] }
-         - { payload: heaters_2, path: "/dev/gpiochip0",
-             lines: "6,7,8", moc-in: [thermostat] }
+         - manufacturer unknown:
+             - part unk-4:
+                 - { payload: heaters_1, path: "/dev/gpiochip0",
+                     lines: "3,4,5", moc-in: [thermostat] }
+             - part unk-5:
+                 - { payload: heaters_2, path: "/dev/gpiochip0",
+                     lines: "6,7,8", moc-in: [thermostat] }
      - type i2c:
-         - { payload: temp_1, group: zone_temps, path: "/dev/i2c-1",
-             address: "0x48", read_size: "2", world-out-type: i16,
-             world-out: [temp1.temp_1] }
-         - { payload: temp_2, group: zone_temps, path: "/dev/i2c-1",
-             address: "0x49", read_size: "2", world-out-type: i16,
-             world-out: [temp2.temp_2] }
+         - manufacturer unknown:
+             - part unk-1:
+                 - { payload: temp_1, group: zone_temps, path: "/dev/i2c-1",
+                     address: "0x48", read_size: "2", world-out-type: i16,
+                     world-out: [temp1.temp_1] }
+             - part unk-2:
+                 - { payload: temp_2, group: zone_temps, path: "/dev/i2c-1",
+                     address: "0x49", read_size: "2", world-out-type: i16,
+                     world-out: [temp2.temp_2] }
      - type spi:
-         - { payload: temp_3, group: zone_temps, path: "/dev/spidev0.0",
-             max_speed: "1000000", spi_mode: "0", read_size: "3",
-             format: u24_be, world-out-type: u32,
-             world-out: [temp3.temp_3] }
+         - manufacturer unknown:
+             - part unk-6:
+                 - { payload: temp_3, group: zone_temps, path: "/dev/spidev0.0",
+                     max_speed: "1000000", spi_mode: "0", read_size: "3",
+                     format: u24_be, world-out-type: u32,
+                     world-out: [temp3.temp_3] }
 
    commands:
      - { from: gateway, sets: thermostat.setpoint }
@@ -10476,6 +10501,7 @@ datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:
 
 .. code-block:: yaml
 
+   # Not built yet: the design, for review.
    - type i2c:
        - manufacturer ti:
            - part ina226:
@@ -10634,6 +10660,7 @@ command ``0x48`` to its ``moc-in`` starts, read as three bytes:
 
 .. code-block:: yaml
 
+   # Not built yet: the design, for review.
    - type i2c:
        - manufacturer te:
            - part ms5837-30ba:
@@ -10796,6 +10823,7 @@ driver states.
 
 .. code-block:: yaml
 
+   # Not built yet: the design, for review.
    - type input:
        - payload: joystick_3_4_x
          path: /dev/input/by-id/usb-Example_Stick-event-joystick
@@ -11882,6 +11910,7 @@ An INA226 kept both ways, and reached through the stub:
 
 .. code-block:: yaml
 
+   # Not built yet: the design, for review.
    simulated_payloads:
      - type i2c:
          - manufacturer ti:

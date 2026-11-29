@@ -406,6 +406,7 @@ pub fn handlers_in(
         };
 
         handlers.push(DHConfig {
+            part: graph.parts.get(&node.name).cloned(),
             name: DHName::new(node.name.clone()),
             endpoint: reach.endpoint,
             packet_size: reach

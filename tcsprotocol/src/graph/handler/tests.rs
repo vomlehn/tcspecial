@@ -322,8 +322,8 @@ fn a_handler_of_its_own_is_given_every_node() {
 #[test]
 fn a_handlers_refusal_stops_the_reading_where_it_is() {
     let yaml_text =
-        "payloads:\n  - type i2c:\n      - payload: a\n      - payload: b\n";
-    let xml_text = "<configuration>\n<payloads>\n<type name=\"i2c\">\n\
+        "payloads:\n  - type device-file:\n      - payload: a\n      - payload: b\n";
+    let xml_text = "<configuration>\n<payloads>\n<type name=\"device-file\">\n\
                     <payload name=\"a\"/>\n<payload name=\"b\"/>\n\
                     </type>\n</payloads>\n</configuration>\n";
     let mut names = Names {
@@ -337,7 +337,7 @@ fn a_handlers_refusal_stops_the_reading_where_it_is() {
     };
     assert!(said.to_string().contains("b is not wanted here"), "{said}");
     assert!(
-        said.to_string().contains("payloads[0].type i2c[1]"),
+        said.to_string().contains("payloads[0].type device-file[1]"),
         "{said}"
     );
     assert_eq!(error.location().map(|at| at.line()), Some(4), "{said}");
@@ -360,7 +360,7 @@ fn a_handler_is_given_only_what_is_well_formed() {
         lines: Vec::new(),
     };
     let said = xml::parse(
-        "<configuration><payloads><type name=\"i2c\">\
+        "<configuration><payloads><type name=\"device-file\">\
          <payload><address>1</address></payload>\
          </type></payloads></configuration>",
         &mut names,
@@ -397,14 +397,14 @@ fn xml_text_is_unescaped() {
 fn a_value_with_more_inside_it_is_refused() {
     let said = parse(
         ConfigFormat::Yaml,
-        "payloads:\n  - type i2c:\n      - payload: a\n        \
+        "payloads:\n  - type device-file:\n      - payload: a\n        \
          address: {x: 1}\n",
     )
     .expect_err("a mapping");
     assert!(said.to_string().contains("address is one value"), "{said}");
     let said = parse(
         ConfigFormat::Xml,
-        "<configuration><payloads><type name=\"i2c\"><payload name=\"a\">\
+        "<configuration><payloads><type name=\"device-file\"><payload name=\"a\">\
          <address><x>1</x></address></payload></type></payloads>\
          </configuration>",
     )
@@ -537,7 +537,7 @@ fn an_observer_sees_the_tree_being_made() {
 #[test]
 fn an_observers_refusal_stops_the_reading() {
     let yaml_text =
-        "payloads:\n  - type i2c:\n      - payload: a\n      - payload: b\n";
+        "payloads:\n  - type device-file:\n      - payload: a\n      - payload: b\n";
     let mut h = yaml::Observing(Seen {
         refuse: Some("b"),
         ..Seen::default()

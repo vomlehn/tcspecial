@@ -21,7 +21,9 @@ tcs-sim:
 
 simulated_payloads:
   - type spi:
-      # One packet a second.
-      - payload: spi-1
-        packet_interval: 1 s
-        simulate: true
+      - manufacturer unknown:
+          - part unk-6:
+              # One packet a second.
+              - payload: spi-1
+                packet_interval: 1 s
+                simulate: true

@@ -41,6 +41,9 @@
 /// of the five kinds are the vehicle's own and two are payloads: see
 /// `app::Kind::is_payload`, which `crate::graph::section_of` reads.
 pub mod app;
+/// The makers and parts TCS knows, which a device's node is written under.
+/// Not a family either: a part is what a payload node is, not a kind of node.
+pub mod chip;
 /// What the vehicle carries: a device on a bus, a line it drives, a link to
 /// something aboard.
 pub mod payload;

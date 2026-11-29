@@ -32,7 +32,7 @@ enum kind {
 struct node {
 	enum kind kind;   /* NODE */
 	char name[64];    /* its name */
-	char type[64];    /* its type */
+	char type[128];   /* its type, and its maker and part if a device */
 	int section;      /* its section, a TCS_SECTION_ number */
 	size_t line;      /* its element's line, in XML; 0 in YAML */
 };
@@ -60,6 +60,24 @@ static void copy(char *to, size_t size, const char *from)
 {
 	strncpy(to, from, size - 1);
 	to[size - 1] = '\0';
+}
+
+/** Writes a type, and the maker and part a device is under, into a fixed
+ * buffer: "i2c ti/ina226", or "compute" for a type that is not a device.
+ * Cut short where it is too long.
+ *
+ * @param to     The buffer.
+ * @param size   Its size.
+ * @param type   The type.
+ * @param maker  The maker, or NULL for a type that is not a device.
+ * @param part   The part number, or NULL likewise. */
+static void typed(char *to, size_t size, const char *type,
+                  const char *maker, const char *part)
+{
+	if (maker != NULL && part != NULL)
+		snprintf(to, size, "%s %s/%s", type, maker, part);
+	else
+		snprintf(to, size, "%s", type);
 }
 
 /** Frees a handle of either kind, and counts it.
@@ -97,12 +115,15 @@ static void drop(void *context, void *made)
  * @param c          The context.
  * @param section    Its section.
  * @param node_type  Its type.
+ * @param maker      Its maker, or NULL for a type that is not a device.
+ * @param part       Its part number, or NULL likewise.
  * @param name       Its name.
  * @param line       Its line, or 0.
  * @param made       Where the record goes.
  * @return           0, or -1 where it is the node to refuse. */
 static int node(struct context *c, int section, const char *node_type,
-                const char *name, size_t line, void **made)
+                const char *maker, const char *part, const char *name,
+                size_t line, void **made)
 {
 	struct node *n;
 
@@ -117,7 +138,7 @@ static int node(struct context *c, int section, const char *node_type,
 	}
 	n->kind = NODE;
 	copy(n->name, sizeof n->name, name);
-	copy(n->type, sizeof n->type, node_type);
+	typed(n->type, sizeof n->type, node_type, maker, part);
 	n->section = section;
 	n->line = line;
 	c->made++;
@@ -190,7 +211,8 @@ static void print(struct context *c, const tcs_handles *types)
 static int yaml_node(void *context, const tcs_yaml_node *parts, void **made)
 {
 	return node((struct context *)context, parts->section,
-	            parts->node_type, parts->name, 0, made);
+	            parts->node_type, parts->manufacturer, parts->part,
+	            parts->name, 0, made);
 }
 
 /** The YAML handler's callback for a type: gathers its nodes' records.
@@ -233,7 +255,8 @@ static int yaml_file(void *context, const tcs_yaml_file *parts, void **made)
 static int xml_node(void *context, const tcs_xml_node *parts, void **made)
 {
 	return node((struct context *)context, parts->section,
-	            parts->node_type, parts->name, parts->at.line, made);
+	            parts->node_type, parts->manufacturer, parts->part,
+	            parts->name, parts->at.line, made);
 }
 
 /** The XML handler's callback for a type: gathers its nodes' records.

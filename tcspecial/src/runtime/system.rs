@@ -1652,12 +1652,14 @@ mod tests {
         world-in: [exchanged, asked, floored, always]
 payloads:
   - type i2c:
-      - payload: exchanged
-        address: \"0x48\"
-        path: \"/dev/i2c-1\"
-        trigger: \"55\"
-        trigger_interval: \"100 ms\"
-        world-out: [ground.exchanged]
+      - manufacturer unknown:
+          - part unk-2:
+              - payload: exchanged
+                address: \"0x48\"
+                path: \"/dev/i2c-1\"
+                trigger: \"55\"
+                trigger_interval: \"100 ms\"
+                world-out: [ground.exchanged]
   - type network:
       - payload: asked
         address: \"127.0.0.1:7002\"
@@ -2017,12 +2019,14 @@ vehicle:
         world-in: [exchanged, floored]
 payloads:
   - type i2c:
-      - payload: exchanged
-        address: \"0x48\"
-        path: \"/dev/i2c-1\"
-        trigger: \"55\"
-        trigger_interval: \"100 ms\"
-        world-out: [ground.exchanged]
+      - manufacturer unknown:
+          - part unk-2:
+              - payload: exchanged
+                address: \"0x48\"
+                path: \"/dev/i2c-1\"
+                trigger: \"55\"
+                trigger_interval: \"100 ms\"
+                world-out: [ground.exchanged]
   - type network:
       - payload: floored
         address: \"127.0.0.1:7001\"

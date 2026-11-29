@@ -957,35 +957,43 @@ example shares with thermostat-yamcs, its world shortened here:
 
    simulated_payloads:
      - type gpio_inout:
-         - payload: gpio-out-tmass1
-           connects: zone.heater_1
-           simulate: true
+         - manufacturer unknown:
+             - part unk-1:
+                 - payload: gpio-out-tmass1
+                   connects: zone.heater_1
+                   simulate: true
+             - part unk-2:
 
-         - payload: gpio-out-tmass2
-           connects: zone.heater_2
-           simulate: true
+                 - payload: gpio-out-tmass2
+                   connects: zone.heater_2
+                   simulate: true
 
      - type i2c_tmass:
-         - payload: temp_1
-           accuracy: 0.5 K
-           group: zone_temps
-           lag: 4 s
-           noise: 0.03 K
+         - manufacturer unknown:
+             - part unk-3:
+                 - payload: temp_1
+                   accuracy: 0.5 K
+                   group: zone_temps
+                   lag: 4 s
+                   noise: 0.03 K
+             - part unk-4:
 
-         - payload: temp_2
-           accuracy: 0.5 K
-           group: zone_temps
-           lag: 4 s
-           noise: 0.03 K
-           offset: +0.2 K
+                 - payload: temp_2
+                   accuracy: 0.5 K
+                   group: zone_temps
+                   lag: 4 s
+                   noise: 0.03 K
+                   offset: +0.2 K
 
      - type spi_tmass:
-         - payload: temp_3
-           accuracy: 0.25 K
-           group: zone_temps
-           lag: 6 s
-           noise: 0.02 K
-           offset: -0.3 K
+         - manufacturer unknown:
+             - part unk-5:
+                 - payload: temp_3
+                   accuracy: 0.25 K
+                   group: zone_temps
+                   lag: 6 s
+                   noise: 0.02 K
+                   offset: -0.3 K
 
 The tcs-sim window
 ==================
@@ -1269,13 +1277,15 @@ added to ``temp_3``'s entry:
 
    simulated_payloads:
      - type spi_tmass:
-         - payload: temp_3
-           silent_after: 3
-           accuracy: 0.25 K
-           group: zone_temps
-           lag: 6 s
-           noise: 0.02 K
-           offset: -0.3 K
+         - manufacturer unknown:
+             - part unk-5:
+                 - payload: temp_3
+                   silent_after: 3
+                   accuracy: 0.25 K
+                   group: zone_temps
+                   lag: 6 s
+                   noise: 0.02 K
+                   offset: -0.3 K
 
 ``temp_2``, which has no fault, and ``temp_3`` are enabled together:
 

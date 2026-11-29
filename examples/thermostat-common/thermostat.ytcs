@@ -91,70 +91,80 @@ payloads:
   # sim_address, so that no dummy chip is needed; flown, the chip is
   # opened.
   - type gpio_inout:
-      # Each a line the thermostat drives -- 1 for on, 0 for off -- and tells
-      # the heater it switches, and every second the ground what it was last
-      # told, so the ground follows the heaters on a beat and a lost report is
-      # made good by the next. One payload each, so that one can be stopped
-      # from the ground while the other goes on warming the mass.
-      - payload: gpio-out-tmass1
-        lines: "4"
-        path: "/dev/gpiochip1"
-        sim_address: "127.0.0.4:5204"
-        state_interval: "1 s"
-        moc-in: [thermostat]
-        world-out:
-          - gateway.gpio-out-tmass1
-      - payload: gpio-out-tmass2
-        lines: "5"
-        path: "/dev/gpiochip1"
-        sim_address: "127.0.0.4:5205"
-        state_interval: "1 s"
-        moc-in: [thermostat]
-        world-out:
-          - gateway.gpio-out-tmass2
+      - manufacturer unknown:
+          - part unk-13:
+              # Each a line the thermostat drives -- 1 for on, 0 for off -- and
+              # tells the heater it switches, and every second the ground what
+              # it was last told, so the ground follows the heaters on a beat
+              # and a lost report is made good by the next. One payload each, so
+              # that one can be stopped from the ground while the other goes on
+              # warming the mass.
+              - payload: gpio-out-tmass1
+                lines: "4"
+                path: "/dev/gpiochip1"
+                sim_address: "127.0.0.4:5204"
+                state_interval: "1 s"
+                moc-in: [thermostat]
+                world-out:
+                  - gateway.gpio-out-tmass1
+          - part unk-14:
+              - payload: gpio-out-tmass2
+                lines: "5"
+                path: "/dev/gpiochip1"
+                sim_address: "127.0.0.4:5205"
+                state_interval: "1 s"
+                moc-in: [thermostat]
+                world-out:
+                  - gateway.gpio-out-tmass2
   # The three sensors of the zone, two on an I2C bus and one on a SPI bus,
   # as a vehicle would carry them, each converted to kelvin for the
   # vote. On a desk each is reached over UDP at its sim_address, where
   # tcs-sim answers with the zone's temperature, so that no bus and no dummy
   # device is needed; flown, the buses are opened.
   - type i2c_tmass:
-      # One of three sensors of the same place, a trio, so that the
-      # temperature survives one of them going wrong. Two bytes, signed,
-      # big endian.
-      - payload: temp_1
-        address: "0x48"
-        group: "zone_temps"
-        path: "/dev/i2c-1"
-        read_size: "2"
-        sim_address: "127.0.0.4:5201"
-        world-out-type: "i16"
-        world-out:
-          - to_k1.temp_1
-      # The second of the trio; the same part as temp_1, on the same bus.
-      - payload: temp_2
-        address: "0x49"
-        group: "zone_temps"
-        path: "/dev/i2c-1"
-        read_size: "2"
-        sim_address: "127.0.0.4:5202"
-        world-out-type: "i16"
-        world-out:
-          - to_k2.temp_2
+      - manufacturer unknown:
+          - part unk-15:
+              # One of three sensors of the same place, a trio, so that the
+              # temperature survives one of them going wrong. Two bytes, signed,
+              # big endian.
+              - payload: temp_1
+                address: "0x48"
+                group: "zone_temps"
+                path: "/dev/i2c-1"
+                read_size: "2"
+                sim_address: "127.0.0.4:5201"
+                world-out-type: "i16"
+                world-out:
+                  - to_k1.temp_1
+          - part unk-16:
+              # The second of the trio; the same part as temp_1, on the same
+              # bus.
+              - payload: temp_2
+                address: "0x49"
+                group: "zone_temps"
+                path: "/dev/i2c-1"
+                read_size: "2"
+                sim_address: "127.0.0.4:5202"
+                world-out-type: "i16"
+                world-out:
+                  - to_k2.temp_2
   - type spi_tmass:
-      # The third. A different part on a different bus: three bytes,
-      # unsigned, its own scale and so its own conversion, so that no one
-      # bus and no one part number can take the whole trio out.
-      - payload: temp_3
-        format: "u24_be"
-        group: "zone_temps"
-        max_speed: "1000000"
-        path: "/dev/spidev0.0"
-        read_size: "3"
-        spi_mode: "0"
-        sim_address: "127.0.0.4:5203"
-        world-out-type: "u32"
-        world-out:
-          - to_k3.temp_3
+      - manufacturer unknown:
+          - part unk-17:
+              # The third. A different part on a different bus: three bytes,
+              # unsigned, its own scale and so its own conversion, so that no
+              # one bus and no one part number can take the whole trio out.
+              - payload: temp_3
+                format: "u24_be"
+                group: "zone_temps"
+                max_speed: "1000000"
+                path: "/dev/spidev0.0"
+                read_size: "3"
+                spi_mode: "0"
+                sim_address: "127.0.0.4:5203"
+                world-out-type: "u32"
+                world-out:
+                  - to_k3.temp_3
 
 commands:
   # the zone temperature the heaters are held at, in kelvin

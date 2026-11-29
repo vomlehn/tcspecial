@@ -96,6 +96,26 @@ simulator file's ``payload_address`` and ``payload_port`` become
 ``payload_address: "<host>:<port>"`` -- ``0.0.0.0:<port>`` where it gave a
 port alone. A unix socket's ``port`` said nothing, and is taken out.
 
+A device's node -- one of any payload type but ``network`` and
+``device-file`` -- is written under its maker and part number, and one
+written straight under its type is put under ``unknown`` and a part number
+of its own, ``unk-1``, ``unk-2``::
+
+    payloads:
+      - type i2c:
+          - manufacturer unknown:
+              - part unk-1:
+                  - payload: temp_1
+                    address: "0x48"
+
+In XML, ``<manufacturer name="unknown">`` holding ``<part name="unk-1">``
+holding the node. The numbers go on from the highest any file of the run
+already has, and the files named in one run give each node one number, by
+its name: name a configuration's two spellings and its simulator file
+together, and its simulated payloads are given the numbers its nodes were.
+Change ``unknown`` and the number to the node's real maker and part where
+they are known.
+
 A file already in the new shape is left as it is, so running this twice
 changes nothing the second time. Every section, and everything else in the
 file, is left where it was.
@@ -1927,6 +1947,343 @@ def xml_root(text):
     return ElementTree.fromstring(text.encode("utf-8")).tag
 
 
+# ------------------------------------------------- makers and parts
+
+
+#: The kinds of node that are devices, which are written under their maker
+#: and part: every payload kind but network and device-file, as
+#: ``tcsprotocol::types::DHType::is_device`` says.
+DEVICE_TYPES = ("serial", "i2c", "spi", "i2c_tmass", "spi_tmass", "can",
+                "iio", "rpmsg", "gpio_in", "gpio_out", "gpio_inout", "hdlc")
+
+#: The maker a device whose maker is not known is written under.
+UNKNOWN_MAKER = "unknown"
+
+#: What a part number not known begins with.
+UNK_PREFIX = "unk-"
+
+#: A type's line in YAML: its margin and its type.
+YAML_TYPE_LINE = re.compile(r"^(\s*)- type (\S+):\s*(#.*)?$")
+
+#: A node's or a payload's first line in YAML, block or flow style.
+YAML_NODE_LINE = re.compile(r"^(\s*)- (?:\{\s*)?payload:")
+
+#: A maker's line in YAML.
+YAML_MAKER_LINE = re.compile(r"^\s*- manufacturer ")
+
+#: A type's element in XML, and its closing tag.
+XML_TYPE_LINE = re.compile(r'^(\s*)<type name="([^"]+)">\s*$')
+
+#: A node's or a payload's element in XML.
+XML_NODE_LINE = re.compile(r'^(\s*)<payload name="[^"]*"\s*(/?)>')
+
+
+class Parts:
+    """The part number each device's node is given, by node name.
+
+    One for a whole run, so that a configuration's two spellings and its
+    simulator file give each node the same number, and the numbers go on
+    from one file to the next.
+    """
+
+    def __init__(self):
+        """Begin with no numbers given."""
+        self.of = {}
+        self.next = 1
+
+    def seen(self, text):
+        """Start the numbers after every ``unk-`` number a file has.
+
+        Args:
+            text: The file's text.
+        """
+        for number in re.findall(r"\bunk-([1-9][0-9]*)\b", text):
+            self.next = max(self.next, int(number) + 1)
+
+    def number(self, name, report):
+        """The part number for a node, given now where it has none.
+
+        Args:
+            name:   The node's name.
+            report: Where to say that a simulated payload was given a
+                    number its configuration did not give it.
+
+        Returns:
+            The part number.
+        """
+        if name not in self.of:
+            self.of[name] = f"{UNK_PREFIX}{self.next}"
+            self.next += 1
+        return self.of[name]
+
+
+def name_in_yaml(line):
+    """The name a YAML node's first line gives it.
+
+    Args:
+        line: The line.
+
+    Returns:
+        The name, unquoted.
+    """
+    found = re.search(r"payload:\s*\"?([^\",}#\s]+)", line)
+    return found.group(1) if found else ""
+
+
+def chunks(body, starts):
+    """Divides a type's lines into one chunk for each node.
+
+    A node's chunk is its own lines and the comments and blank lines
+    directly above it; anything above the first node goes with it.
+
+    Args:
+        body:   The type's lines, after its own.
+        starts: Whether a line begins a node.
+
+    Returns:
+        The chunks, each a list of lines.
+    """
+    heads = [i for i, line in enumerate(body) if starts(line)]
+    if not heads:
+        return []
+    cuts = [0]
+    for head in heads[1:]:
+        cut = head
+        while cut > cuts[-1]:
+            above = body[cut - 1].strip()
+            if not above or above.startswith("#"):
+                cut -= 1
+            elif above.endswith("-->"):
+                # An XML comment, which may run over several lines: all of
+                # it, back to where it opens.
+                opens = cut - 1
+                while opens > cuts[-1] and "<!--" not in body[opens]:
+                    opens -= 1
+                cut = opens
+            else:
+                break
+        cuts.append(cut)
+    cuts.append(len(body))
+    return [body[a:b] for a, b in zip(cuts, cuts[1:])]
+
+
+def deeper(lines, by, mark=None):
+    """Indents lines further, leaving blank ones blank, and wraps again a
+    comment the indenting pushes past 80 columns.
+
+    Args:
+        lines: The lines.
+        by:    How many spaces.
+        mark:  What begins a comment line, ``#`` in YAML, to wrap comments
+               by; ``None`` for XML, whose comments are indented and not
+               wrapped, a comment there being one element over its lines.
+
+    Returns:
+        The lines, indented.
+    """
+    moved = [(" " * by + line) if line.strip() else line for line in lines]
+    if mark is None:
+        return wrapped_xml_comments(moved)
+    out = []
+    i = 0
+    while i < len(moved):
+        line = moved[i]
+        margin = line[:len(line) - len(line.lstrip())]
+        if not line.lstrip().startswith(mark + " "):
+            out.append(line)
+            i += 1
+            continue
+        # One paragraph of comment: lines at one margin, up to a line that
+        # is only the mark.
+        end = i
+        while (end < len(moved) and moved[end].startswith(margin + mark + " ")
+               and moved[end][len(margin):].strip() != mark):
+            end += 1
+        paragraph = moved[i:end]
+        if all(len(each) <= 80 for each in paragraph):
+            out.extend(paragraph)
+        else:
+            words = " ".join(each.strip()[len(mark) + 1:]
+                             for each in paragraph)
+            out.extend(textwrap.wrap(words, width=80, break_on_hyphens=False,
+                                     break_long_words=False,
+                                     initial_indent=margin + mark + " ",
+                                     subsequent_indent=margin + mark + " "))
+        i = end
+    return out
+
+
+def wrapped_xml_comments(lines):
+    """Wraps again each XML comment that a line of runs past 80 columns.
+
+    A comment is from the line ``<!--`` opens it on to the one ``-->``
+    closes it on, and is wrapped as the files write one: its first line
+    after ``<!-- ``, the rest under that, and `` -->`` after its last word.
+
+    Args:
+        lines: The lines.
+
+    Returns:
+        The lines, each comment within 80 columns where its words allow.
+    """
+    out = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.lstrip().startswith("<!--"):
+            out.append(line)
+            i += 1
+            continue
+        end = i
+        while "-->" not in lines[end]:
+            end += 1
+        comment = lines[i:end + 1]
+        if all(len(each) <= 80 for each in comment):
+            out.extend(comment)
+        else:
+            margin = line[:len(line) - len(line.lstrip())]
+            words = " ".join(each.strip() for each in comment)
+            words = words[len("<!--"):words.rindex("-->")].strip()
+            wrapped = textwrap.wrap(words, width=80 - len(" -->"),
+                                    break_on_hyphens=False,
+                                    break_long_words=False,
+                                    initial_indent=margin + "<!-- ",
+                                    subsequent_indent=margin + "     ")
+            wrapped[-1] += " -->"
+            out.extend(wrapped)
+        i = end + 1
+    return out
+
+
+def layer_yaml(text, sections, parts, report):
+    """Puts each device's node under a maker and a part, in YAML.
+
+    A node already under one is left as it is. Each other node of a device
+    type goes under ``unknown`` and a part number of its own.
+
+    Args:
+        text:     The file's text.
+        sections: The top-level keys whose types hold nodes.
+        parts:    The numbers given so far.
+        report:   What to say.
+
+    Returns:
+        The text.
+    """
+    lines = text.split("\n")
+    out = []
+    i = 0
+    within = False
+    while i < len(lines):
+        line = lines[i]
+        if line and not line[0].isspace() and not line.startswith("#"):
+            within = line.split(":")[0].strip() in sections
+        typed = YAML_TYPE_LINE.match(line) if within else None
+        if not typed or typed.group(2) not in DEVICE_TYPES:
+            out.append(line)
+            i += 1
+            continue
+        margin = len(typed.group(1))
+        end = i + 1
+        while end < len(lines):
+            later = lines[end]
+            if later.strip() and not later.strip().startswith("#") and (
+                    len(later) - len(later.lstrip()) <= margin):
+                break
+            end += 1
+        # Comments and blank lines at the end belong to what follows.
+        while end > i + 1 and (not lines[end - 1].strip()
+                               or lines[end - 1].strip().startswith("#")):
+            if (lines[end - 1].strip() and len(lines[end - 1])
+                    - len(lines[end - 1].lstrip()) > margin):
+                break
+            end -= 1
+        body = lines[i + 1:end]
+        out.append(line)
+        if any(YAML_MAKER_LINE.match(b) for b in body):
+            out.extend(body)
+            i = end
+            continue
+        starts = lambda b: YAML_NODE_LINE.match(b) is not None
+        pieces = chunks(body, starts)
+        if not pieces:
+            out.extend(body)
+            i = end
+            continue
+        node = YAML_NODE_LINE.match(next(
+            b for b in body if YAML_NODE_LINE.match(b))).group(1)
+        step = len(node) - margin
+        out.append(" " * len(node) + f"- manufacturer {UNKNOWN_MAKER}:")
+        for piece in pieces:
+            first = next(b for b in piece if YAML_NODE_LINE.match(b))
+            number = parts.number(name_in_yaml(first), report)
+            out.append(" " * (len(node) + step) + f"- part {number}:")
+            out.extend(deeper(piece, 2 * step, mark="#"))
+        i = end
+    return "\n".join(out)
+
+
+def layer_xml(text, sections, parts, report):
+    """Puts each device's node inside a maker and a part, in XML.
+
+    Args:
+        text:     The file's text.
+        sections: The elements whose types hold nodes.
+        parts:    The numbers given so far.
+        report:   What to say.
+
+    Returns:
+        The text.
+    """
+    lines = text.split("\n")
+    out = []
+    i = 0
+    within = False
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        for section in sections:
+            if stripped.startswith(f"<{section}>"):
+                within = True
+            if stripped.startswith(f"</{section}>"):
+                within = False
+        typed = XML_TYPE_LINE.match(line) if within else None
+        if not typed or typed.group(2) not in DEVICE_TYPES:
+            out.append(line)
+            i += 1
+            continue
+        margin = typed.group(1)
+        end = i + 1
+        while end < len(lines) and lines[end] != f"{margin}</type>":
+            end += 1
+        body = lines[i + 1:end]
+        out.append(line)
+        if any("<manufacturer" in b for b in body):
+            out.extend(body)
+            i = end
+            continue
+        starts = lambda b: XML_NODE_LINE.match(b) is not None
+        pieces = chunks(body, starts)
+        if not pieces:
+            out.extend(body)
+            i = end
+            continue
+        node = XML_NODE_LINE.match(next(
+            b for b in body if XML_NODE_LINE.match(b))).group(1)
+        step = len(node) - len(margin)
+        out.append(f'{node}<manufacturer name="{UNKNOWN_MAKER}">')
+        for piece in pieces:
+            first = next(b for b in piece if XML_NODE_LINE.match(b))
+            name = re.search(r'name="([^"]*)"', first).group(1)
+            number = parts.number(name, report)
+            out.append(" " * (len(node) + step) + f'<part name="{number}">')
+            out.extend(deeper(piece, 2 * step))
+            out.append(" " * (len(node) + step) + "</part>")
+        out.append(f"{node}</manufacturer>")
+        i = end
+    return "\n".join(out)
+
+
 # ---------------------------------------------------------------- main
 
 
@@ -2097,29 +2454,41 @@ def join_in_flow(line):
     return line
 
 
-def convert(text, language, name):
+def convert(text, language, name, parts=None):
     """Rewrite a configuration in the new shape.
 
     Args:
         text:     The file's text.
         language: ``yaml`` or ``xml``.
         name:     The file's name, for the report.
+        parts:    The part numbers given so far in this run, so that the
+                  files of one configuration give each node one; a run of
+                  its own where none is given.
 
     Returns:
         The new text, and the report.
     """
     report = Report(name)
+    parts = parts if parts is not None else Parts()
+    parts.seen(text)
     if language == "yaml":
         document = yaml.safe_load(text)
         if kind_of_file(document) != "configuration":
             new = convert_sim_yaml(text, document, report)
+            sections = ("simulated_payloads",)
         else:
             new = convert_yaml(text, report)
-    elif xml_root(text) == "simulator":
+            sections = ("payloads",)
+        new = join_host_and_port(new, language)
+        return layer_yaml(new, sections, parts, report), report
+    if xml_root(text) == "simulator":
         new = convert_sim_xml(text, report)
+        sections = ("simulated_payloads",)
     else:
         new = convert_xml(text, report)
-    return join_host_and_port(new, language), report
+        sections = ("payloads",)
+    new = join_host_and_port(new, language)
+    return layer_xml(new, sections, parts, report), report
 
 
 def main(argv):
@@ -2146,13 +2515,17 @@ def main(argv):
               file=sys.stderr)
         return 2
     status = 0
+    parts = Parts()
+    # A configuration's files before simulator files, so that a simulated
+    # payload is given the part number its node was.
+    files.sort(key=lambda path: not path.endswith((".ytcs", ".xtcs")))
     for path in files:
         if path == "-":
             if language is None:
                 print("convert-format.py: - needs --yaml or --xml",
                       file=sys.stderr)
                 return 2
-            new, report = convert(sys.stdin.read(), language, "-")
+            new, report = convert(sys.stdin.read(), language, "-", parts)
             sys.stdout.write(new)
         else:
             if path.endswith((".ytcs", ".yaml", ".yml")):
@@ -2168,8 +2541,8 @@ def main(argv):
             with open(path, encoding="utf-8") as text:
                 old = text.read()
             try:
-                new, report = convert(old, said, path)
-            except (ValueError, yaml.YAMLError,
+                new, report = convert(old, said, path, parts)
+            except (ValueError, yaml.YAMLError, ElementTree.ParseError,
                     xml.parsers.expat.ExpatError) as why:
                 print(f"{path}: {why}", file=sys.stderr)
                 status = 1

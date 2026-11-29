@@ -1751,12 +1751,14 @@ payload_groups:
     interval: \"3 s\"
 payloads:
   - type i2c:
-      - payload: sensor
-        address: \"0x48\"
-        group: temps
-        path: \"/dev/i2c-1\"
-        read_size: \"2\"
-        world-out: [gateway.sensor]
+      - manufacturer unknown:
+          - part unk-5:
+              - payload: sensor
+                address: \"0x48\"
+                group: temps
+                path: \"/dev/i2c-1\"
+                read_size: \"2\"
+                world-out: [gateway.sensor]
 gateways:
   - type gateway_radio:
       - gateway: gateway
@@ -1793,8 +1795,10 @@ gateways:
         );
         let sim = "simulated_payloads:\n  \
                    - type i2c:\n      \
-                   - payload: sensor\n        \
-                   packet_interval: 1 s\n        \
+                   - manufacturer unknown:\n          \
+                   - part unk-5:\n              \
+                   - payload: sensor\n                \
+                   packet_interval: 1 s\n                \
                    simulate: true\n  \
                    - type network:\n      \
                    - payload: heater\n        \
@@ -1814,7 +1818,7 @@ gateways:
             "{}",
             said[0].message
         );
-        assert_eq!(said[0].line, 7, "the heater's entry");
+        assert_eq!(said[0].line, 9, "the heater's entry");
 
         // And without the interval, nothing: a driven payload is simulated,
         // tcs-sim counting what the vehicle sends it.
@@ -1871,10 +1875,12 @@ gateways:
     interval: soon
 payloads:
   - type i2c:
-      - payload: a
-        group: temps
-        path: \"/dev/i2c-1\"
-        world-out: [nowhere.a]
+      - manufacturer unknown:
+          - part unk-6:
+              - payload: a
+                group: temps
+                path: \"/dev/i2c-1\"
+                world-out: [nowhere.a]
 vehicle:
   - type compute:
       - compute: b
@@ -1952,7 +1958,9 @@ gateways:
             dir.path().join("zone.ytcs"),
             "payloads:
   - type i2c:
-      - payload: lonely
+      - manufacturer unknown:
+          - part unk-7:
+              - payload: lonely
 ",
         )
         .unwrap();
@@ -1968,7 +1976,7 @@ gateways:
             "it should be reported in the file it is in, not {}",
             lonely.file.display()
         );
-        assert_eq!(lonely.line, 3, "{lonely}");
+        assert_eq!(lonely.line, 5, "{lonely}");
     }
 
     /// A configuration's simulator file is joined to it by name.
@@ -1985,8 +1993,10 @@ gateways:
             &sim,
             "simulated_payloads:\n  \
              - type i2c:\n      \
-             - payload: sensor\n        \
-             packet_interval: 1 s\n        \
+             - manufacturer unknown:\n          \
+             - part unk-5:\n              \
+             - payload: sensor\n                \
+             packet_interval: 1 s\n                \
              simulate: true\n",
         )
         .unwrap();
@@ -1997,8 +2007,9 @@ gateways:
         tcsos::fs::write(
             &sim,
             "simulated_payloads:\n  - type i2c:\n      \
-             - payload: sensor\n        simulate: true\n      \
-             - payload: sensr\n        group: none\n",
+             - manufacturer unknown:\n          - part unk-5:\n              \
+             - payload: sensor\n                simulate: true\n              \
+             - payload: sensr\n                group: none\n",
         )
         .unwrap();
         let report = verify(&path, Some(&sim), Limits::EVERYTHING);
@@ -2009,7 +2020,7 @@ gateways:
         assert!(all.contains("names group \"none\""), "{all}");
         for finding in &report.findings {
             assert_eq!(finding.file, sim, "{finding}");
-            assert_eq!(finding.line, 5, "{finding}");
+            assert_eq!(finding.line, 7, "{finding}");
         }
     }
 
@@ -2042,10 +2053,14 @@ gateways:
 <configuration>
     <payloads>
         <type name=\"i2c\">
-            <payload name=\"a\">
-                <path>/dev/i2c-1</path>
-                <world-out>nowhere.a</world-out>
-            </payload>
+            <manufacturer name=\"unknown\">
+                <part name=\"unk-1\">
+                    <payload name=\"a\">
+                        <path>/dev/i2c-1</path>
+                        <world-out>nowhere.a</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
     </payloads>
 </configuration>
@@ -2501,13 +2516,17 @@ payloads:
             // Placed and not yet filled in or linked, as the editor writes a
             // node the moment it is dropped: see
             // an_unfinished_graph_warns_and_passes.
-            extra.push_str(&format!("      - {{ payload: spare{id} }}\n"));
+            extra.push_str(&format!(
+                "              - {{ payload: spare{id} }}\n"
+            ));
         }
-        // Under the sound graph's own i2c payloads.
+        // Beside the sound graph's own i2c payload, as more of its part.
         graph_written(
             ".ytcs",
-            &SOUND_GRAPH
-                .replace("  - type i2c:\n", &format!("  - type i2c:\n{extra}")),
+            &SOUND_GRAPH.replace(
+                "          - part unk-5:\n",
+                &format!("          - part unk-5:\n{extra}"),
+            ),
         )
     }
 
@@ -2763,11 +2782,14 @@ payloads:
         .expect("the worked example");
         tcsos::fs::write(
             &path,
-            said.replace(
-                "  - type i2c:\n",
+            said.replacen(
+                "  - type i2c:\n      - manufacturer unknown:\n",
                 "  - type i2c:
-      - payload: temp_new
+      - manufacturer unknown:
+          - part unk-999:
+              - payload: temp_new
 ",
+                1,
             ),
         )
         .unwrap();

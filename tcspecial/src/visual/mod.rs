@@ -949,7 +949,7 @@ mod tests {
             "include:\n  - subdiagram: zone\n    path: zone\n\
              gateways:\n  - type gateway_radio:\n      \
              - gateway: ground\n        world-in: [temp]\n\
-             payloads:\n  - type i2c:\n      - payload: sensor\n        \
+             payloads:\n  - type device-file:\n      - payload: sensor\n        \
              world-out:\n          - temp.sensor\n",
         )
         .unwrap();

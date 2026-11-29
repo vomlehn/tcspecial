@@ -6,6 +6,7 @@ handler's or an observer's -- stops the reading where it is.
 The Rust's own tests are in ``tcsprotocol/src/sim_handler/tests.rs``.
 """
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -109,6 +110,20 @@ class SimHandlerTest(unittest.TestCase):
         self.assertEqual(file.tcspecial, {"simulate": "all"})
         self.assertTrue(file.world.components)
         self.assertEqual(file.editor.pages, {"thermostat-common": ["zone"]})
+
+    def test_each_device_carries_the_maker_and_part_it_is_under(self):
+        text = THERMOSTAT.read_text()
+        file = sim_handler.parse(text, "yaml")
+        self.assertEqual(
+            sorted({p.part for p in file.payloads if p.part}),
+            sorted(set(re.findall(r"- part ([a-z0-9-]+):", text))))
+        self.assertEqual(
+            {p.manufacturer for p in file.payloads if p.part}, {"unknown"})
+        # A network payload is under no part.
+        self.assertEqual(
+            [(p.manufacturer, p.part)
+             for p in sim_handler.parse(TWO_XML, "xml").payloads],
+            [(None, None), (None, None)])
 
     def test_the_two_languages_make_one_tree(self):
         self.assertEqual(sim_handler.parse(TWO_YAML, "yaml"),

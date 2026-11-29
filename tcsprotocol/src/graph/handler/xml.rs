@@ -24,16 +24,18 @@ use super::super::grouped::{type_of_section, Typed};
 use super::super::parameters::Parameter;
 use super::super::{
     exports::Exports, Aside, CommandBinding, GraphFile, Group, Include,
-    NodeFile, Placed, Section, TcsCfge, LISTED,
+    NodeFile, PartOf, Placed, Section, TcsCfge, LISTED,
 };
 use super::{
-    bare_include, coordinate, destination_entry, entry_twice, include_of,
-    inputs_said, listed_entry, node_file, not_a_terminal, own_type,
-    section_twice, sink_name, tcspecial_of, type_twice, unknown_section, who,
-    NodeSaid, NO_DESTINATION, POSITION_ON_NODE,
+    article, bare_include, coordinate, destination_entry, device_kind,
+    entry_twice, include_of, inputs_said, listed_entry, node_file,
+    not_a_terminal, own_type, section_twice, sink_name, tcspecial_of,
+    type_twice, unknown_section, who, NodeSaid, NO_DESTINATION,
+    POSITION_ON_NODE,
 };
 use crate::endpoint_config::Scalar;
 use crate::format::line_and_column;
+use crate::node::chip;
 use crate::{TcsError, TcsResult};
 
 /// What a callback returns: what the handler made of a thing, or why it
@@ -313,6 +315,9 @@ pub struct GroupParts {
 pub struct NodeParts {
     /// The section it is written in.
     pub section: Section,
+    /// The maker and part it is written under, for a device's node: the
+    /// layers between its type and it. `None` for any other node.
+    pub part: Option<PartOf>,
     /// Its type, from the `<type>` it is in.
     pub node_type: String,
     /// The `name` attribute, trimmed.
@@ -603,6 +608,7 @@ impl Handler for Tree {
         Ok(node_file(NodeSaid {
             name: parts.name,
             node_type: parts.node_type,
+            part: parts.part,
             group: parts.group,
             attributes: parts.attributes,
             listed: parts.listed,
@@ -1810,19 +1816,37 @@ impl<'t> Reader<'t> {
             return Err(element.fail(type_twice(&name, section.name())));
         }
         let mut nodes = Vec::new();
-        self.children(element, |r, child| {
-            if child.name != word {
-                return Err(child.fail(format!(
-                    "a <type> in <{}> holds <{word} name=\"...\"> elements \
-                     and has a name attribute, and nothing else: this one \
-                     has <{}>",
-                    section.name(),
-                    child.name
-                )));
-            }
-            nodes.push(r.node(h, &child, section, &name)?);
-            Ok(())
-        })?;
+        if let Some(kind) = device_kind(&name) {
+            // A device's nodes are under its makers, each maker's under its
+            // parts: the layers are read here and the nodes come out of
+            // them in one list, each knowing its part.
+            let mut makers = BTreeSet::new();
+            self.children(element, |r, child| {
+                r.maker(
+                    h,
+                    &child,
+                    section,
+                    &name,
+                    kind,
+                    &mut makers,
+                    &mut nodes,
+                )
+            })?;
+        } else {
+            self.children(element, |r, child| {
+                if child.name != word {
+                    return Err(child.fail(format!(
+                        "a <type> in <{}> holds <{word} name=\"...\"> \
+                         elements and has a name attribute, and nothing \
+                         else: this one has <{}>",
+                        section.name(),
+                        child.name
+                    )));
+                }
+                nodes.push(r.node(h, &child, section, &name, None)?);
+                Ok(())
+            })?;
+        }
         if nodes.is_empty() {
             return Err(element.fail(format!(
                 "type {name} in <{}> has no nodes in it: write its nodes, or \
@@ -1840,6 +1864,160 @@ impl<'t> Reader<'t> {
         .map_err(|why| element.fail(why))
     }
 
+    /// Reads one maker of a device type, `<manufacturer name="ti">`, and
+    /// the nodes of its parts.
+    ///
+    /// # Arguments
+    ///
+    /// * `h`         - The handler.
+    /// * `element`   - The element, at its start.
+    /// * `section`   - The section it is in.
+    /// * `node_type` - The type it is under.
+    /// * `kind`      - That type's kind.
+    /// * `makers`    - The type's makers so far, to refuse one said twice.
+    /// * `nodes`     - The type's nodes so far, which this maker's join.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` once its nodes are read.
+    ///
+    /// # Errors
+    ///
+    /// Anything but a maker, a maker with no name, one said twice, one with
+    /// no parts, a refused part, and a node's refusal.
+    #[allow(clippy::too_many_arguments)]
+    fn maker<H: Handler>(
+        &mut self,
+        h: &mut H,
+        element: &Element,
+        section: Section,
+        node_type: &str,
+        kind: crate::types::DHType,
+        makers: &mut BTreeSet<String>,
+        nodes: &mut Vec<H::Node>,
+    ) -> Step<()> {
+        let word = section.node_word();
+        if element.name != "manufacturer" {
+            let why = if element.name == word {
+                format!(
+                    "{} {node_type} node is a device, and is written inside \
+                     its maker and part: <manufacturer name=\"ti\">, then \
+                     <part name=\"ina226\">, then the node. Where they are \
+                     not known, write <manufacturer name=\"{}\"> and a part \
+                     number of its own, <part name=\"{}1\">",
+                    article(node_type),
+                    chip::UNKNOWN,
+                    chip::UNK_PREFIX
+                )
+            } else {
+                format!(
+                    "a <type name=\"{node_type}\"> holds <manufacturer \
+                     name=\"...\"> elements, each a maker of its parts, \
+                     and this one has <{}>",
+                    element.name
+                )
+            };
+            return Err(element.fail(why));
+        }
+        let maker = self.layer_name(element, "manufacturer")?;
+        if let Some(why) = chip::maker_refused(&maker) {
+            return Err(element.fail(why));
+        }
+        if !makers.insert(maker.clone()) {
+            return Err(element.fail(format!(
+                "manufacturer {maker} is written twice in type {node_type}: \
+                 put its parts in one"
+            )));
+        }
+        let before = nodes.len();
+        let mut parts = BTreeSet::new();
+        self.children(element, |r, child| {
+            if child.name != "part" {
+                return Err(child.fail(format!(
+                    "a <manufacturer> holds <part name=\"...\"> elements, \
+                     each a part with its nodes in it, and this one has <{}>",
+                    child.name
+                )));
+            }
+            let number = r.layer_name(&child, "part")?;
+            if let Some(why) = chip::part_refused(kind, &maker, &number) {
+                return Err(child.fail(why));
+            }
+            if !parts.insert(number.clone()) {
+                return Err(child.fail(format!(
+                    "part {number} is written twice in manufacturer \
+                     {maker}: put its nodes in one"
+                )));
+            }
+            let part = PartOf {
+                manufacturer: maker.clone(),
+                part: number.clone(),
+            };
+            let had = nodes.len();
+            r.children(&child, |r, node| {
+                if node.name != word {
+                    return Err(node.fail(format!(
+                        "a <part> holds <{word} name=\"...\"> elements, the \
+                         nodes of that part, and this one has <{}>",
+                        node.name
+                    )));
+                }
+                nodes.push(r.node(
+                    h,
+                    &node,
+                    section,
+                    node_type,
+                    Some(&part),
+                )?);
+                Ok(())
+            })?;
+            if nodes.len() == had {
+                return Err(child.fail(format!(
+                    "part {number} in manufacturer {maker} has no nodes in \
+                     it: write its nodes, or leave it out"
+                )));
+            }
+            Ok(())
+        })?;
+        if nodes.len() == before {
+            return Err(element.fail(format!(
+                "manufacturer {maker} in type {node_type} has no parts in \
+                 it: write its parts, or leave it out"
+            )));
+        }
+        Ok(())
+    }
+
+    /// The name a maker's or a part's element gives, its one attribute.
+    ///
+    /// # Arguments
+    ///
+    /// * `element` - The element.
+    /// * `what`    - `manufacturer` or `part`.
+    ///
+    /// # Returns
+    ///
+    /// The name, as written.
+    ///
+    /// # Errors
+    ///
+    /// An element with another attribute, or with no name.
+    fn layer_name(&self, element: &Element, what: &str) -> Step<String> {
+        if let Some((odd, _)) =
+            element.attributes.iter().find(|(name, _)| name != "name")
+        {
+            return Err(element.fail(format!(
+                "a <{what}> has a name attribute and nothing else: this one \
+                 has the attribute {odd}"
+            )));
+        }
+        element.attribute("name").ok_or_else(|| {
+            element.fail(format!(
+                "a <{what}> has no name: write it as <{what} name=\"...\">"
+            ))
+        })
+    }
+
     /// Reads a node.
     ///
     /// # Arguments
@@ -1848,6 +2026,7 @@ impl<'t> Reader<'t> {
     /// * `element`   - The element, at its start.
     /// * `section`   - The section it is in.
     /// * `node_type` - Its type.
+    /// * `part`      - Its maker and part, for a device's node.
     ///
     /// # Returns
     ///
@@ -1864,6 +2043,7 @@ impl<'t> Reader<'t> {
         element: &Element,
         section: Section,
         node_type: &str,
+        part: Option<&PartOf>,
     ) -> Step<H::Node> {
         let word = section.node_word();
         let spelled = format!("<{word} name=\"...\">");
@@ -1890,6 +2070,7 @@ impl<'t> Reader<'t> {
         }
         let mut parts = NodeParts {
             section,
+            part: part.cloned(),
             node_type: node_type.to_string(),
             name: name.clone().unwrap_or_default(),
             group: None,
@@ -1904,6 +2085,25 @@ impl<'t> Reader<'t> {
         let mut seen = BTreeSet::new();
         self.children(element, |r, child| {
             let key = child.name.as_str();
+            // A maker or a part is a layer a device is written inside,
+            // never a word of a node: here it is either a node that is not
+            // a device, or one written a level too deep.
+            if matches!(key, "manufacturer" | "part") {
+                let why = if device_kind(node_type).is_some() {
+                    format!(
+                        "{whom} has <{key}> inside it: a maker and a part \
+                         are what a device's node is written inside, \
+                         <manufacturer name=\"ti\"> and then <part \
+                         name=\"ina226\">"
+                    )
+                } else {
+                    format!(
+                        "{whom} has <{key}> inside it, and a {node_type} \
+                         node is not a device: only a device has a maker"
+                    )
+                };
+                return Err(child.fail(why));
+            }
             if let Some((attribute, _)) = child.attributes.first() {
                 return Err(child.fail(format!(
                     "<{key}> in {whom} has the attribute {attribute}: a \

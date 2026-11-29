@@ -2282,7 +2282,7 @@ mod tests {
         let configuration = |simulated: bool| {
             let path = dir.path().join("set.ytcs");
             let at = if simulated {
-                "        sim_address: \"127.0.0.1:9\"\n"
+                "                sim_address: \"127.0.0.1:9\"\n"
             } else {
                 ""
             };
@@ -2291,9 +2291,11 @@ mod tests {
                 format!(
                     "payloads:
   - type rpmsg:
-      - payload: channel
-        path: \"/dev/null\"
-        service: \"payload-telemetry\"
+      - manufacturer unknown:
+          - part unk-1:
+              - payload: channel
+                path: \"/dev/null\"
+                service: \"payload-telemetry\"
 {at}"
                 ),
             )
@@ -2304,7 +2306,8 @@ mod tests {
             SimConfigFile::parse(
                 &format!(
                     "simulated_payloads:\n  - type rpmsg:\n      \
-                     - payload: channel\n        simulate: {simulate}\n"
+                     - manufacturer unknown:\n          - part unk-1:\n              \
+                     - payload: channel\n                simulate: {simulate}\n"
                 ),
                 tcsprotocol::format::ConfigFormat::Yaml,
             )
@@ -3131,6 +3134,7 @@ mod tests {
     /// A UDP handler to localhost:5000 with twelve-byte packets.
     fn handler(name: &str) -> DHConfig {
         DHConfig {
+            part: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Udp,
@@ -4082,6 +4086,7 @@ mod tests {
     #[test]
     fn a_panel_shows_both_files_values() {
         let dh = DHConfig {
+            part: None,
             name: DHName::new("DH3"),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Udp,

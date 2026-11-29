@@ -2173,6 +2173,40 @@
         "type app_pl",
         "type app_all_pl"
       ]
+    },
+    "makerEntry": {
+      "description": "One maker of a device type's parts: one key, the word manufacturer, one space and the maker's name in lower case -- `manufacturer ti`, or `manufacturer unknown` where it is not known -- whose value is the list of that maker's parts. See tcsprotocol::node::chip.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^manufacturer [a-z0-9._/+-]+$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/partEntry"
+        }
+      }
+    },
+    "partEntry": {
+      "description": "One part of a maker: one key, the word part, one space and the part number in lower case -- `part ina226`, or `part unk-1` where it is not known -- whose value is the list of that part's nodes.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^part [a-z0-9._/+-]+$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/payloadNode"
+        }
+      }
     }
   },
   "type": "object",
@@ -2186,7 +2220,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["subdiagram", "path"],
+        "required": [
+          "subdiagram",
+          "path"
+        ],
         "properties": {
           "subdiagram": {
             "description": "The subdiagram's name: no node's and no other subdiagram's, with no dot or slash in it.",
@@ -2631,7 +2668,7 @@
       }
     },
     "payloads": {
-      "description": "What the vehicle carries this flight. Grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's nodes, each named by its first key, `payload: <name>`.",
+      "description": "What the vehicle carries this flight. Grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's nodes, each named by its first key, `payload: <name>`. A device's nodes -- every type but network, device-file and the programs -- are under its maker and then its part number, `- manufacturer ti:` and `- part ina226:`.",
       "type": "array",
       "items": {
         "type": "object",
@@ -2645,6 +2682,92 @@
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/payloadNode"
+          }
+        },
+        "properties": {
+          "type serial": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type i2c": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type spi": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type i2c_tmass": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type spi_tmass": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type can": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type iio": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type rpmsg": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type gpio_in": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type gpio_out": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type gpio_inout": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type hdlc": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
           }
         }
       }

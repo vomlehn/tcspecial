@@ -39,35 +39,43 @@ simulated_payload_groups:
 
 simulated_payloads:
   - type gpio_inout:
-      - payload: gpio-out-tmass1
-        connects: zone.heater_1
-        simulate: true
+      - manufacturer unknown:
+          - part unk-13:
+              - payload: gpio-out-tmass1
+                connects: zone.heater_1
+                simulate: true
+          - part unk-14:
 
-      - payload: gpio-out-tmass2
-        connects: zone.heater_2
-        simulate: true
+              - payload: gpio-out-tmass2
+                connects: zone.heater_2
+                simulate: true
 
   - type i2c_tmass:
-      - payload: temp_1
-        accuracy: 0.5 K
-        group: zone_temps
-        lag: 4 s
-        noise: 0.03 K
+      - manufacturer unknown:
+          - part unk-15:
+              - payload: temp_1
+                accuracy: 0.5 K
+                group: zone_temps
+                lag: 4 s
+                noise: 0.03 K
+          - part unk-16:
 
-      - payload: temp_2
-        accuracy: 0.5 K
-        group: zone_temps
-        lag: 4 s
-        noise: 0.03 K
-        offset: +0.2 K
+              - payload: temp_2
+                accuracy: 0.5 K
+                group: zone_temps
+                lag: 4 s
+                noise: 0.03 K
+                offset: +0.2 K
 
   - type spi_tmass:
-      - payload: temp_3
-        accuracy: 0.25 K
-        group: zone_temps
-        lag: 6 s
-        noise: 0.02 K
-        offset: -0.3 K
+      - manufacturer unknown:
+          - part unk-17:
+              - payload: temp_3
+                accuracy: 0.25 K
+                group: zone_temps
+                lag: 6 s
+                noise: 0.02 K
+                offset: -0.3 K
 
 tcs-cfge:
   nodes:

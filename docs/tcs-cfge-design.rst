@@ -2274,8 +2274,13 @@ Requirement
     the way a desk run reaches a payload is not something the flight file
     says.
 
-Not implemented: a device's maker and part, from `Devices by Maker and Part
-<tcspecial-design.html#devices-by-maker-and-part>`__.
+Partly implemented: a device's maker and part, from `Devices by Maker and
+Part <tcspecial-design.html#devices-by-maker-and-part>`__. The editor reads
+them, keeps them through undo, writes each device's node under them in both
+spellings and its simulated payload under the same in the simulator file,
+and writes a device's node that has none -- one just placed -- under
+``unknown`` and the next ``unk-`` number. Not yet: the window's lists below,
+so a part is changed in the file.
 
 Requirement
     A device node's window offers its maker and part, as two lists of the

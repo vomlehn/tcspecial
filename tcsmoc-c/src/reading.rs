@@ -20,7 +20,7 @@ use std::ptr;
 
 use tcsprotocol::format::ConfigFormat;
 use tcsprotocol::graph::handler::{xml, yaml};
-use tcsprotocol::graph::{superseded, Section};
+use tcsprotocol::graph::{superseded, PartOf, Section};
 use tcsprotocol::sim_config::SimConfigFile;
 use tcsprotocol::sim_handler::{self, xml as sim_xml, yaml as sim_yaml};
 use tcsprotocol::{Scalar, TcsError};
@@ -244,6 +244,42 @@ impl Said {
     /// As [`Said::text`].
     fn maybe(&mut self, text: Option<&str>) -> yaml::Made<*const c_char> {
         text.map_or(Ok(ptr::null()), |text| self.text(text))
+    }
+
+    /// Holds a device's maker for C.
+    ///
+    /// # Arguments
+    ///
+    /// * `part` - The maker and part it is written under, or `None` for a
+    ///            type that is not a device.
+    ///
+    /// # Returns
+    ///
+    /// The maker, or NULL.
+    ///
+    /// # Errors
+    ///
+    /// As [`Said::text`].
+    fn maker(&mut self, part: Option<&PartOf>) -> yaml::Made<*const c_char> {
+        self.maybe(part.map(|part| part.manufacturer.as_str()))
+    }
+
+    /// Holds a device's part number for C.
+    ///
+    /// # Arguments
+    ///
+    /// * `part` - The maker and part it is written under, or `None` for a
+    ///            type that is not a device.
+    ///
+    /// # Returns
+    ///
+    /// The part number, or NULL.
+    ///
+    /// # Errors
+    ///
+    /// As [`Said::text`].
+    fn part(&mut self, part: Option<&PartOf>) -> yaml::Made<*const c_char> {
+        self.maybe(part.map(|part| part.part.as_str()))
     }
 
     /// Holds strings for C.
@@ -524,6 +560,10 @@ pub struct tcs_yaml_node {
     section: c_int,
     /// Its type.
     node_type: *const c_char,
+    /// Its maker, `ti` or `unknown`, for a device; NULL otherwise.
+    manufacturer: *const c_char,
+    /// Its part number, `ina226` or `unk-1`, for a device; NULL otherwise.
+    part: *const c_char,
     /// Its name.
     name: *const c_char,
     /// Its group, or NULL.
@@ -716,6 +756,8 @@ impl yaml::Handler for Calling<'_, tcs_yaml_handler> {
             Ok(tcs_yaml_node {
                 section: section_number(parts.section),
                 node_type: said.text(&parts.node_type)?,
+                manufacturer: said.maker(parts.part.as_ref())?,
+                part: said.part(parts.part.as_ref())?,
                 name: said.text(&parts.name)?,
                 group: said.maybe(parts.group.as_deref())?,
                 attributes: said.pairs(&parts.attributes)?,
@@ -932,6 +974,10 @@ pub struct tcs_xml_node {
     section: c_int,
     /// Its type.
     node_type: *const c_char,
+    /// Its maker, `ti` or `unknown`, for a device; NULL otherwise.
+    manufacturer: *const c_char,
+    /// Its part number, `ina226` or `unk-1`, for a device; NULL otherwise.
+    part: *const c_char,
     /// Its name.
     name: *const c_char,
     /// Its group, or NULL.
@@ -1145,6 +1191,8 @@ impl xml::Handler for Calling<'_, tcs_xml_handler> {
             Ok(tcs_xml_node {
                 section: section_number(parts.section),
                 node_type: said.text(&parts.node_type)?,
+                manufacturer: said.maker(parts.part.as_ref())?,
+                part: said.part(parts.part.as_ref())?,
                 name: said.text(&parts.name)?,
                 group: said.maybe(parts.group.as_deref())?,
                 attributes: said.pairs(&parts.attributes)?,
@@ -1321,6 +1369,10 @@ pub struct tcs_sim_yaml_group {
 pub struct tcs_sim_yaml_payload {
     /// Its type.
     payload_type: *const c_char,
+    /// Its maker, `ti` or `unknown`, for a device; NULL otherwise.
+    manufacturer: *const c_char,
+    /// Its part number, `ina226` or `unk-1`, for a device; NULL otherwise.
+    part: *const c_char,
     /// Its name.
     name: *const c_char,
     /// Its settings.
@@ -1506,6 +1558,8 @@ impl sim_yaml::Handler for Calling<'_, tcs_sim_yaml_handler> {
         self.maybe(self.table.payload, |said| {
             Ok(tcs_sim_yaml_payload {
                 payload_type: said.text(&parts.payload_type)?,
+                manufacturer: said.maker(parts.part.as_ref())?,
+                part: said.part(parts.part.as_ref())?,
                 name: said.text(&parts.name)?,
                 settings: said.pairs(&parts.settings)?,
             })
@@ -1695,6 +1749,10 @@ pub struct tcs_sim_xml_group {
 pub struct tcs_sim_xml_payload {
     /// Its type.
     payload_type: *const c_char,
+    /// Its maker, `ti` or `unknown`, for a device; NULL otherwise.
+    manufacturer: *const c_char,
+    /// Its part number, `ina226` or `unk-1`, for a device; NULL otherwise.
+    part: *const c_char,
     /// Its name.
     name: *const c_char,
     /// Its settings.
@@ -1788,6 +1846,8 @@ impl sim_xml::Handler for Calling<'_, tcs_sim_xml_handler> {
         self.maybe(self.table.payload, |said| {
             Ok(tcs_sim_xml_payload {
                 payload_type: said.text(&parts.payload_type)?,
+                manufacturer: said.maker(parts.part.as_ref())?,
+                part: said.part(parts.part.as_ref())?,
                 name: said.text(&parts.name)?,
                 settings: said.pairs(&parts.settings)?,
                 at: parts.at.into(),

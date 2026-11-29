@@ -38,14 +38,18 @@
     </gateways>
     <payloads>
         <type name="spi">
-            <payload name="spi-1">
-                <max_speed>1000000</max_speed>
-                <path>/dev/spidev0.0</path>
-                <read_size>16</read_size>
-                <sim_address>127.0.0.38:7951</sim_address>
-                <spi_mode>0</spi_mode>
-                <world-out>gateway-1.spi-1</world-out>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-6">
+                    <payload name="spi-1">
+                        <max_speed>1000000</max_speed>
+                        <path>/dev/spidev0.0</path>
+                        <read_size>16</read_size>
+                        <sim_address>127.0.0.38:7951</sim_address>
+                        <spi_mode>0</spi_mode>
+                        <world-out>gateway-1.spi-1</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
     </payloads>
     <tcs-cfge>

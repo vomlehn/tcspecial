@@ -33,7 +33,7 @@ struct record {
 	enum kind kind;    /* RECORD */
 	const char *what;  /* "payload" or "component"; static */
 	char name[64];     /* its name */
-	char type[64];     /* its type */
+	char type[128];    /* its type, and its maker and part if a device */
 	size_t line;       /* its element's line, in XML; 0 in YAML */
 };
 
@@ -60,6 +60,24 @@ static void copy(char *to, size_t size, const char *from)
 {
 	strncpy(to, from, size - 1);
 	to[size - 1] = '\0';
+}
+
+/** Writes a type, and the maker and part a device is under, into a fixed
+ * buffer: "i2c ti/ina226", or "compute" for a type that is not a device.
+ * Cut short where it is too long.
+ *
+ * @param to     The buffer.
+ * @param size   Its size.
+ * @param type   The type.
+ * @param maker  The maker, or NULL for a type that is not a device.
+ * @param part   The part number, or NULL likewise. */
+static void typed(char *to, size_t size, const char *type,
+                  const char *maker, const char *part)
+{
+	if (maker != NULL && part != NULL)
+		snprintf(to, size, "%s %s/%s", type, maker, part);
+	else
+		snprintf(to, size, "%s", type);
 }
 
 /** Frees a handle of either kind, and counts it.
@@ -94,15 +112,18 @@ static void drop(void *context, void *made)
 
 /** Makes a record, or refuses the thing.
  *
- * @param c     The context.
- * @param what  "payload" or "component".
- * @param type  Its type.
- * @param name  Its name.
- * @param line  Its line, or 0.
- * @param made  Where the record goes.
- * @return      0, or -1 where it is the one to refuse. */
+ * @param c      The context.
+ * @param what   "payload" or "component".
+ * @param type   Its type.
+ * @param maker  Its maker, or NULL for a type that is not a device.
+ * @param part   Its part number, or NULL likewise.
+ * @param name   Its name.
+ * @param line   Its line, or 0.
+ * @param made   Where the record goes.
+ * @return       0, or -1 where it is the one to refuse. */
 static int record(struct context *c, const char *what, const char *type,
-                  const char *name, size_t line, void **made)
+                  const char *maker, const char *part, const char *name,
+                  size_t line, void **made)
 {
 	struct record *r;
 
@@ -118,7 +139,7 @@ static int record(struct context *c, const char *what, const char *type,
 	r->kind = RECORD;
 	r->what = what;
 	copy(r->name, sizeof r->name, name);
-	copy(r->type, sizeof r->type, type);
+	typed(r->type, sizeof r->type, type, maker, part);
 	r->line = line;
 	c->made++;
 	*made = r;
@@ -188,7 +209,8 @@ static int yaml_payload(void *context, const tcs_sim_yaml_payload *parts,
                         void **made)
 {
 	return record((struct context *)context, "payload",
-	              parts->payload_type, parts->name, 0, made);
+	              parts->payload_type, parts->manufacturer, parts->part,
+	              parts->name, 0, made);
 }
 
 /** The YAML handler's callback for a payload type: gathers its records.
@@ -215,7 +237,7 @@ static int yaml_component(void *context, const tcs_sim_yaml_component *parts,
                           void **made)
 {
 	return record((struct context *)context, "component",
-	              parts->component_type, parts->name, 0, made);
+	              parts->component_type, NULL, NULL, parts->name, 0, made);
 }
 
 /** The YAML handler's callback for a component type: gathers its records.
@@ -273,7 +295,8 @@ static int xml_payload(void *context, const tcs_sim_xml_payload *parts,
                        void **made)
 {
 	return record((struct context *)context, "payload",
-	              parts->payload_type, parts->name, parts->at.line, made);
+	              parts->payload_type, parts->manufacturer, parts->part,
+	              parts->name, parts->at.line, made);
 }
 
 /** The XML handler's callback for a <type>: gathers its records.

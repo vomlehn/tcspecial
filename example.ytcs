@@ -31,14 +31,16 @@ gateways:
 
 payloads:
   - type spi:
-      - payload: spi-1
-        read_size: "16"
-        max_speed: "1000000"
-        path: "/dev/spidev0.0"
-        spi_mode: "0"
-        sim_address: "127.0.0.38:7951"
-        world-out:
-          - gateway-1.spi-1
+      - manufacturer unknown:
+          - part unk-6:
+              - payload: spi-1
+                read_size: "16"
+                max_speed: "1000000"
+                path: "/dev/spidev0.0"
+                spi_mode: "0"
+                sim_address: "127.0.0.38:7951"
+                world-out:
+                  - gateway-1.spi-1
 
 tcs-cfge:
   nodes:

@@ -769,6 +769,47 @@ name="i2c">`` in XML -- and the payload is then held to that type's attributes
 and no others: a device file stating a ``protocol``, or a network payload
 stating a ``path``, is refused.
 
+A device -- a payload of any type but ``network``, ``device-file`` and the
+programs, ``app_pl`` and ``app_all_pl`` -- is a particular part, so its
+node is written under its maker and then its part number, between the type
+and the node:
+
+.. code-block:: yaml
+
+   payloads:
+     - type i2c:
+         - manufacturer ti:
+             - part tmp101:
+                 - payload: temp_1
+                   address: "0x48"
+                   path: /dev/i2c-1
+
+and in XML ``<manufacturer name="ti">`` holding ``<part name="tmp101">``
+holding the node. To write one:
+
+1. Find the maker's short name and the part number on the part's datasheet,
+   and write both in lower case, as ``ti`` and ``tmp101``. The ones TCS knows
+   are listed in ``tcsprotocol/src/node/chip/mod.rs``.
+2. Where the maker is not known, write ``- manufacturer unknown:``. Where the
+   part number is not known, write ``- part unk-`` and a number: one more
+   than the highest ``unk-`` number the configuration and its included files
+   already have, starting at ``unk-1``. Each such number stands for one part.
+3. Write the payloads that are the same part under one ``- part`` entry.
+4. In the simulator file, write each simulated payload under the same maker
+   and part as its node: the two files must agree.
+5. Check the pair with ``tcs-verify``. It prints nothing when they agree.
+
+A part TCS knows is checked: a part under another maker, a part of a type it
+cannot be -- an INA226 under ``spi`` -- and an I2C device at an address its
+part cannot answer at are each refused, saying what to write. A part TCS
+does not know, an ``unknown`` maker and an ``unk-`` part are taken as
+written and checked against nothing; ``tcs-verify --summary`` lists every
+device's part, and says which are not checked. A device written straight
+under its type, as configurations were before 2026-11, is refused, and
+``tools/convert-format.py`` rewrites such a file, putting each device under
+``unknown`` and a part number of its own: name a configuration's files and
+its simulator file in one run, so that the two are given the same numbers.
+
 Supported and experimental interfaces
 -------------------------------------
 Nine types of payload are supported: ``network``, ``device-file``,
@@ -953,10 +994,12 @@ whenever the ground starts the node after stopping it:
 .. code-block:: yaml
 
    - type gpio_out:
-       - payload: heaters_1
-         path: /dev/gpiochip0
-         lines: "4"
-         init: '"0"'
+       - manufacturer unknown:
+           - part unk-1:
+               - payload: heaters_1
+                 path: /dev/gpiochip0
+                 lines: "4"
+                 init: '"0"'
 
 It is not only for what is driven. A sensor whose register has to be set
 before it reads sensibly states that register's write here, and is then read
@@ -965,10 +1008,12 @@ as any other:
 .. code-block:: yaml
 
    - type i2c:
-       - payload: temp_1
-         path: /dev/i2c-1
-         address: "0x48"
-         init: '"\x01\x60"'
+       - manufacturer unknown:
+           - part unk-2:
+               - payload: temp_1
+                 path: /dev/i2c-1
+                 address: "0x48"
+                 init: '"\x01\x60"'
 
 A write that fails is a node that did not open: the vehicle does not start,
 or a ``START_NODE`` is answered with the failure, saying which node and that
@@ -1939,14 +1984,16 @@ terminator keeps its terminator. So with ``length_prefix: u8`` the bytes
 .. code-block:: yaml
 
    - type serial:
-       - payload: imu
-         path: /dev/ttyS2
-         datarate: 115200
-         byte_length: 8
-         stop_bits: 1
-         max_length: 260
-         length_prefix: u16be
-         read_timeout: 50 ms
+       - manufacturer unknown:
+           - part unk-3:
+               - payload: imu
+                 path: /dev/ttyS2
+                 datarate: 115200
+                 byte_length: 8
+                 stop_bits: 1
+                 max_length: 260
+                 length_prefix: u16be
+                 read_timeout: 50 ms
 
 A prefixed line says ``read_timeout`` too, if only as ``none``. A byte lost on
 the line puts every later prefix in the wrong place, and nothing in the bytes
@@ -2075,11 +2122,13 @@ thermal mass's ``temperature`` by ``connects``:
 
    payloads:
      - type i2c_tmass:
-         - payload: temp_1
-           address: "0x48"
-           path: "/dev/i2c-1"
-           read_size: "2"
-           sim_address: "127.0.0.1:5201"
+         - manufacturer unknown:
+             - part unk-2:
+                 - payload: temp_1
+                   address: "0x48"
+                   path: "/dev/i2c-1"
+                   read_size: "2"
+                   sim_address: "127.0.0.1:5201"
 
 A build has each as a Cargo feature of its own, which brings in its bus's:
 ``--features i2c_tmass`` builds the I2C bus with it.
@@ -2234,46 +2283,54 @@ which is what a panel in the MOC shows.
 
    payloads:
      - type gpio_out:
-         - payload: heaters_1
-           lines: "3,4,5"
-           path: "/dev/gpiochip0"
-           moc-in: [thermostat]
+         - manufacturer unknown:
+             - part unk-1:
+                 - payload: heaters_1
+                   lines: "3,4,5"
+                   path: "/dev/gpiochip0"
+                   moc-in: [thermostat]
+             - part unk-4:
 
-         - payload: heaters_2
-           lines: "6,7,8"
-           path: "/dev/gpiochip0"
-           moc-in: [thermostat]
+                 - payload: heaters_2
+                   lines: "6,7,8"
+                   path: "/dev/gpiochip0"
+                   moc-in: [thermostat]
 
      - type i2c:
-         - payload: temp_1
-           address: "0x48"
-           group: "zone_temps"
-           path: "/dev/i2c-1"
-           read_size: "2"
-           world-out-type: "i16"
-           world-out:
-             - temp1.temp_1
+         - manufacturer unknown:
+             - part unk-2:
+                 - payload: temp_1
+                   address: "0x48"
+                   group: "zone_temps"
+                   path: "/dev/i2c-1"
+                   read_size: "2"
+                   world-out-type: "i16"
+                   world-out:
+                     - temp1.temp_1
+             - part unk-5:
 
-         - payload: temp_2
-           address: "0x49"
-           group: "zone_temps"
-           path: "/dev/i2c-1"
-           read_size: "2"
-           world-out-type: "i16"
-           world-out:
-             - temp2.temp_2
+                 - payload: temp_2
+                   address: "0x49"
+                   group: "zone_temps"
+                   path: "/dev/i2c-1"
+                   read_size: "2"
+                   world-out-type: "i16"
+                   world-out:
+                     - temp2.temp_2
 
      - type spi:
-         - payload: temp_3
-           format: "u24_be"
-           group: "zone_temps"
-           max_speed: "1000000"
-           path: "/dev/spidev0.0"
-           read_size: "3"
-           spi_mode: "0"
-           world-out-type: "u32"
-           world-out:
-             - temp3.temp_3
+         - manufacturer unknown:
+             - part unk-6:
+                 - payload: temp_3
+                   format: "u24_be"
+                   group: "zone_temps"
+                   max_speed: "1000000"
+                   path: "/dev/spidev0.0"
+                   read_size: "3"
+                   spi_mode: "0"
+                   world-out-type: "u32"
+                   world-out:
+                     - temp3.temp_3
 
 The same configuration in the other spelling is
 ``tests/manual/thermostat.xtcs``, which a test holds to saying the same
@@ -4129,7 +4186,7 @@ software <manual.html#the-categories-of-tcs-software>`__):
    go`_).
 ``tcsmoc``
    Operational code: what a ground station is built on.
-   ``lib/libtcsmoc-c.so.4`` and ``lib/libtcsmoc-c.a`` with
+   ``lib/libtcsmoc-c.so.5`` and ``lib/libtcsmoc-c.a`` with
    ``include/tcsmoc-c.h`` and ``lib/pkgconfig/tcsmoc-c.pc``; the Python
    packages ``tcsprotocol`` and ``tcsmoc`` in ``lib/python3/site-packages``;
    and the XTCS, YTCS and simulator schemas in ``share/tcspecial/schema``.
@@ -4200,9 +4257,9 @@ Each .deb also carries what Debian expects of every package, outside
 Debian's machine-readable format, and ``changelog.Debian.gz``, both made as the
 package is built, from ``LICENSE-MIT`` and the version; and lintian's overrides,
 in ``/usr/share/lintian/overrides/<package>``. ``tcsmoc`` also has a
-trigger that has dpkg run ``ldconfig`` once ``libtcsmoc-c.so.4`` is
+trigger that has dpkg run ``ldconfig`` once ``libtcsmoc-c.so.5`` is
 installed or removed. The RPMs say the same in their own ``License``,
-``%changelog``, ``%post`` and ``%postun``. ``libtcsmoc-c.so.4`` is not
+``%changelog``, ``%post`` and ``%postun``. ``libtcsmoc-c.so.5`` is not
 executable in the .deb, as Debian wants a shared library to be, and is in the
 RPM, where rpm reads what a library provides only from an executable file;
 otherwise the two hold the same files under ``/opt/tcs``.
@@ -4334,7 +4391,7 @@ was copied.
    $ make install-files PREFIX=$HOME/tcs
 
 Everything ``make install-files`` installs, and so everything in the packages,
-is stripped: the programs and ``libtcsmoc-c.so.4`` with ``strip
+is stripped: the programs and ``libtcsmoc-c.so.5`` with ``strip
 --strip-unneeded``, which leaves what they need to be run and linked with, and
 ``libtcsmoc-c.a`` with ``strip --strip-debug``, which keeps the symbols a
 program linked with it needs. That takes a fifth to a quarter off what each
@@ -4434,7 +4491,7 @@ package's profile script puts it there -- a station includes
    $ cc  station.c   $(pkg-config --cflags --libs tcsmoc-c)
    $ c++ station.cpp $(pkg-config --cflags --libs tcsmoc-c)
 
-That links with ``libtcsmoc-c.so.4``, which the loader finds through the
+That links with ``libtcsmoc-c.so.5``, which the loader finds through the
 ground package's ``ld.so.conf.d`` file. The ``4`` is libtcsmoc-c's ABI
 version, which is not the package's: it goes up only when a station built
 against the old ``tcsmoc-c.h`` would not work with the new library, so an
@@ -5695,11 +5752,13 @@ attribute was once called ``stand_in``, which is refused, naming
 
    payloads:
      - type hdlc:
-         - payload: link
-           interface: hdlc0
-           standard: v35
-           clock_type: external
-           sim_address: "127.0.0.1:7950"
+         - manufacturer unknown:
+             - part unk-7:
+                 - payload: link
+                   interface: hdlc0
+                   standard: v35
+                   clock_type: external
+                   sim_address: "127.0.0.1:7950"
 
 The Makefiles' run targets give no mode: each program reads it from the
 simulator file, so a run in another mode is a simulator file that states it,
@@ -5764,6 +5823,7 @@ ways, so switching is changing one word:
 
 .. code-block:: yaml
 
+   # Not built yet: the design, for review.
    simulated_payloads:
      - type i2c:
          - manufacturer ti:             # under its maker and part, as in

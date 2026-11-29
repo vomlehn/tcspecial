@@ -59,6 +59,10 @@ pub enum Edit {
         links: Vec<Link>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         home: Home,
+        /// The maker and part it was under, so that undo puts it back under
+        /// the same one rather than a new unknown part.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        part: Option<tcsprotocol::graph::PartOf>,
     },
     /// An attribute was set. Both values, so the inverse is a lookup.
     ///
@@ -114,6 +118,9 @@ pub enum Edit {
         links: Vec<Link>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         home: Home,
+        /// The maker and part it is put back under.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        part: Option<tcsprotocol::graph::PartOf>,
     },
     /// A group was declared, with the interval it reads on.
     ///
@@ -487,6 +494,7 @@ impl Edit {
                 attributes: Vec::new(),
                 links: Vec::new(),
                 home: home.clone(),
+                part: None,
             },
             Edit::RemoveNode {
                 name,
@@ -494,6 +502,7 @@ impl Edit {
                 attributes,
                 links,
                 home,
+                part,
             } => {
                 // Undoing a removal is more than an addition: the attributes
                 // and the links come back as well. The caller applies this as
@@ -504,6 +513,7 @@ impl Edit {
                     attributes: attributes.clone(),
                     links: links.clone(),
                     home: home.clone(),
+                    part: part.clone(),
                 }
             }
             Edit::SetAttribute {
@@ -739,12 +749,14 @@ impl Edit {
                 attributes,
                 links,
                 home,
+                part,
             } => Edit::RemoveNode {
                 name: name.clone(),
                 node_type: node_type.clone(),
                 attributes: attributes.clone(),
                 links: links.clone(),
                 home: home.clone(),
+                part: part.clone(),
             },
         }
     }
@@ -1171,6 +1183,7 @@ mod tests {
     #[test]
     fn undoing_a_removal_restores_the_links_as_well() {
         let removal = Edit::RemoveNode {
+            part: None,
             name: "k_1".into(),
             node_type: "compute".into(),
             attributes: vec![("function".into(), "to_kelvin".into())],

@@ -8,6 +8,7 @@ The Rust's own tests of the reader are in
 Python spelling, through libtcsmoc-c.
 """
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -21,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 THERMOSTAT = ROOT / "examples" / "thermostat-common" / "thermostat"
 
 #: A file of two nodes, in each language, for the refusals.
-TWO_YAML = "payloads:\n  - type i2c:\n      - payload: a\n      - payload: b\n"
-TWO_XML = ("<configuration>\n<payloads>\n<type name=\"i2c\">\n"
+TWO_YAML = "payloads:\n  - type device-file:\n      - payload: a\n      - payload: b\n"
+TWO_XML = ("<configuration>\n<payloads>\n<type name=\"device-file\">\n"
            "<payload name=\"a\"/>\n<payload name=\"b\"/>\n"
            "</type>\n</payloads>\n</configuration>\n")
 
@@ -179,6 +180,30 @@ class TreeTest(unittest.TestCase):
         self.assertTrue(all(node.node_type == typed.node_type
                             for node in typed.nodes))
 
+    def test_each_device_carries_the_maker_and_part_it_is_under(self):
+        for suffix, language, said in (
+                (".ytcs", "yaml", r"- part ([a-z0-9-]+):"),
+                (".xtcs", "xml", r'<part name="([a-z0-9-]+)">')):
+            with self.subTest(suffix=suffix):
+                text = THERMOSTAT.with_suffix(suffix).read_text()
+                file = handler.parse(text, language)
+                nodes = [node
+                         for section in (file.gateways, file.vehicle,
+                                         file.payloads)
+                         for typed in section for node in typed.nodes]
+                # The thermostat's computations are under no part, and
+                # every device under the one the file writes it under.
+                self.assertTrue(any(node.part is None for node in nodes))
+                for node in nodes:
+                    self.assertEqual(node.manufacturer is None,
+                                     node.part is None, node.name)
+                self.assertEqual(
+                    sorted({node.part for node in nodes if node.part}),
+                    sorted(set(re.findall(said, text))))
+                self.assertEqual(
+                    {node.manufacturer for node in nodes if node.part},
+                    {"unknown"})
+
 
 class HandlerTest(unittest.TestCase):
     def test_a_handler_of_its_own_is_given_every_node(self):
@@ -199,7 +224,7 @@ class HandlerTest(unittest.TestCase):
         with self.assertRaises(Refused) as said:
             yaml.parse(TWO_YAML, Names("b"))
         self.assertIn("b is not wanted here", str(said.exception))
-        self.assertIn("payloads[0].type i2c[1]", str(said.exception))
+        self.assertIn("payloads[0].type device-file[1]", str(said.exception))
         self.assertIn("line 4", str(said.exception))
         with self.assertRaises(Refused) as said:
             xml.parse(TWO_XML, Names("b"))

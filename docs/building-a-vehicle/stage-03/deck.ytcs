@@ -97,24 +97,27 @@ payloads:
         world-out:
           - gateway.seismometer
   - type serial:
-      # The regolith thermometer: a probe pushed into the ground beside the
-      # lander, on a serial line. Asked for its temperature with T?, it answers
-      # two bytes, signed, most significant first, in sixteenths of a degree
-      # Celsius. It is asked once a second, by its own trigger_interval. Its
-      # readings go to regolith_kelvin and not to the ground, which is sent the
-      # temperature instead of the bytes.
-      - payload: regolith_thermometer
-        byte_length: "8"
-        datarate: "9600"
-        max_length: "2"
-        path: "/tmp/tcs-deck-regolith"
-        read_timeout: "none"
-        stop_bits: "1"
-        trigger: '"T?\r"'
-        trigger_interval: "1 s"
-        world-out-type: "i16"
-        world-out:
-          - regolith_kelvin.regolith_thermometer
+      - manufacturer unknown:
+          - part unk-2:
+              # The regolith thermometer: a probe pushed into the ground beside
+              # the lander, on a serial line. Asked for its temperature with T?,
+              # it answers two bytes, signed, most significant first, in
+              # sixteenths of a degree Celsius. It is asked once a second, by
+              # its own trigger_interval. Its readings go to regolith_kelvin and
+              # not to the ground, which is sent the temperature instead of the
+              # bytes.
+              - payload: regolith_thermometer
+                byte_length: "8"
+                datarate: "9600"
+                max_length: "2"
+                path: "/tmp/tcs-deck-regolith"
+                read_timeout: "none"
+                stop_bits: "1"
+                trigger: '"T?\r"'
+                trigger_interval: "1 s"
+                world-out-type: "i16"
+                world-out:
+                  - regolith_kelvin.regolith_thermometer
 
 tcs-cfge:
   nodes:

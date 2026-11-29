@@ -20,14 +20,18 @@ tcs-sim:
 # user who ran that.
 simulated_payloads:
   - type gpio_in:
-      # The switch is pulled the other way every second, so that what the
-      # ground is told of it changes every other report.
-      - payload: switch
-        packet_interval: 1 s
-        simulate: true
+      - manufacturer unknown:
+          - part unk-10:
+              # The switch is pulled the other way every second, so that what
+              # the ground is told of it changes every other report.
+              - payload: switch
+                packet_interval: 1 s
+                simulate: true
   - type gpio_out:
-      # Driven and never read: tcs-sim watches the dummy chip's line and
-      # counts each change the vehicle drives it to, so that its panel shows
-      # each command reaching it.
-      - payload: lamp
-        simulate: true
+      - manufacturer unknown:
+          - part unk-11:
+              # Driven and never read: tcs-sim watches the dummy chip's line and
+              # counts each change the vehicle drives it to, so that its panel
+              # shows each command reaching it.
+              - payload: lamp
+                simulate: true

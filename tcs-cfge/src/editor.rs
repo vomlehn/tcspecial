@@ -1233,7 +1233,9 @@ mod tests {
     fn a_read_only_session_changes_nothing() {
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("vehicle.ytcs");
-        let by_hand = "\npayloads:\n  - type i2c:\n      - payload: temp_1\n";
+        let by_hand = "\npayloads:\n  - type i2c:\n      - manufacturer \
+                       unknown:\n          - part unk-1:\n              \
+                       - payload: temp_1\n";
         std::fs::write(&path, by_hand).expect("a file");
         let journal = crate::history::journal_for(&path);
         let journal_before = journal.as_ref().map(|j| std::fs::read(j).ok());
@@ -1309,12 +1311,14 @@ gateways:
 
 payloads:
   - type i2c:
-      - payload: temp_1
-        path: \"/dev/i2c-1\"
-        address: \"0x48\"
-        trigger: \"01\"
-        world-out: gateway.temp_1
-        moc-in: [gateway]
+      - manufacturer unknown:
+          - part unk-1:
+              - payload: temp_1
+                path: \"/dev/i2c-1\"
+                address: \"0x48\"
+                trigger: \"01\"
+                world-out: gateway.temp_1
+                moc-in: [gateway]
 
 tcs-cfge:
   nodes:
@@ -1370,8 +1374,8 @@ tcs-cfge:
         assert_eq!(
             written,
             by_hand.replace(
-                "      - payload: temp_1\n",
-                "      # the fore sensor\n      - payload: temp_1\n"
+                "              - payload: temp_1\n",
+                "              # the fore sensor\n              - payload: temp_1\n"
             )
         );
 
@@ -2127,7 +2131,7 @@ tcs-cfge:
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payloads:\n  - type i2c:\n      - payload: i2c\n      \
+            "payloads:\n  - type device-file:\n      - payload: i2c\n      \
              - payload: i2c\n",
         )
         .expect("a configuration naming a node twice");
@@ -2195,7 +2199,8 @@ tcs-cfge:
         // nothing simulating it, so it has no entry.
         std::fs::write(
             &path,
-            "payloads:\n  - type i2c:\n      - payload: sensor\n  \
+            "payloads:\n  - type i2c:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - payload: sensor\n  \
              - type network:\n      - payload: payload\nvehicle:\n  \
              - type compute:\n      - compute: mean\n",
         )
@@ -2218,8 +2223,9 @@ tcs-cfge:
         let body = written.split_once('\n').expect("a schema line").1;
         assert_eq!(
             body,
-            "\nsimulated_payloads:\n  - type i2c:\n      - payload: sensor\n\
-             \n  - type network:\n      - payload: payload\n",
+            "\nsimulated_payloads:\n  - type i2c:\n      - manufacturer \
+             unknown:\n          - part unk-1:\n              - payload: \
+             sensor\n\n  - type network:\n      - payload: payload\n",
             "{written}"
         );
 
@@ -2645,7 +2651,9 @@ tcs-cfge:
         // once, and with the far end plain, gateway having no subdiagram to
         // qualify it with.
         assert!(
-            inner.contains("world-out:\n          - gateway.temp_1\n"),
+            inner.contains(
+                "world-out:\n                  - gateway.temp_1\n"
+            ),
             "the crossing link should be written on the node it leaves: {inner}"
         );
         assert!(
@@ -3071,10 +3079,10 @@ tcs-cfge:
             root,
             &[(
                 common,
-                "temp_1\n        accuracy: 0.5 K\n        \
-                 group: zone_temps\n        lag: 4 s\n",
-                "temp_1\n        accuracy: 0.5 K\n        \
-                 group: zone_temps\n        lag: 5 s\n",
+                "temp_1\n                accuracy: 0.5 K\n                \
+                 group: zone_temps\n                lag: 4 s\n",
+                "temp_1\n                accuracy: 0.5 K\n                \
+                 group: zone_temps\n                lag: 5 s\n",
             )],
         );
 
@@ -3086,9 +3094,9 @@ tcs-cfge:
             root,
             &[(
                 common,
-                "        group: zone_temps\n        lag: 5 s\n",
-                "        group: zone_temps\n        jitter: 10 ms\n        \
-                 lag: 5 s\n",
+                "        group: zone_temps\n                lag: 5 s\n",
+                "        group: zone_temps\n                jitter: 10 ms\n\
+                 \x20               lag: 5 s\n",
             )],
         );
 
@@ -3100,15 +3108,19 @@ tcs-cfge:
             root,
             &[(
                 common,
-                "- payload: temp_1\n        accuracy: 0.5 K\n",
-                "- payload: temp_1\n        accuracy: 0.4 K\n",
+                "- payload: temp_1\n                accuracy: 0.5 K\n",
+                "- payload: temp_1\n                accuracy: 0.4 K\n",
             )],
         );
 
         // And one emptied, which takes its line with it.
         let before = every_file(root);
         set(&mut editor, "jitter", Some("10 ms"), None);
-        only_changed(&before, root, &[(common, "        jitter: 10 ms\n", "")]);
+        only_changed(
+            &before,
+            root,
+            &[(common, "                jitter: 10 ms\n", "")],
+        );
 
         // A physical figure its author quoted, which keeps its quotes.
         let before = every_file(root);

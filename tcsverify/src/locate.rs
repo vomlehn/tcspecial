@@ -324,8 +324,11 @@ fn xml(text: &str) -> Where {
             found.note_section(&section, opened_on);
         }
 
-        if let Some(value) =
-            attribute(body, "name").filter(|_| element != "type")
+        // A type, a maker and a part are named too, and are none of the
+        // entries a problem is about: their names are layers a node is
+        // written under, which a node could share.
+        if let Some(value) = attribute(body, "name")
+            .filter(|_| !matches!(element, "type" | "manufacturer" | "part"))
         {
             found.note(&section, value, opened_on);
         }

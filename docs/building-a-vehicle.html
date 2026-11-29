@@ -527,22 +527,24 @@ answers two bytes, a signed temperature in sixteenths of a degree Celsius.
 It is asked once a second, by its own <tt class="docutils literal">trigger_interval</tt>.</p>
 <pre class="literal-block">
 
-      # The regolith thermometer: a probe pushed into the ground beside the
-      # lander, on a serial line. Asked for its temperature with T?, it answers
-      # two bytes, signed, most significant first, in sixteenths of a degree
-      # Celsius. It is asked once a second, by its own trigger_interval. It is
-      # device 0, the first name sorted, so the ground hears it on
-      # 127.0.0.35:6100.
-      - payload: regolith_thermometer
-        byte_length: &quot;8&quot;
-        datarate: &quot;9600&quot;
-        max_length: &quot;2&quot;
-        path: &quot;/tmp/tcs-deck-regolith&quot;
-        read_timeout: &quot;none&quot;
-        stop_bits: &quot;1&quot;
-        trigger: '&quot;T?\r&quot;'
-        trigger_interval: &quot;1 s&quot;
-        world-out-type: &quot;i16&quot;
+      - manufacturer unknown:
+          - part unk-2:
+              # The regolith thermometer: a probe pushed into the ground beside
+              # the lander, on a serial line. Asked for its temperature with T?,
+              # it answers two bytes, signed, most significant first, in
+              # sixteenths of a degree Celsius. It is asked once a second, by
+              # its own trigger_interval. It is device 0, the first name sorted,
+              # so the ground hears it on 127.0.0.35:6100.
+              - payload: regolith_thermometer
+                byte_length: &quot;8&quot;
+                datarate: &quot;9600&quot;
+                max_length: &quot;2&quot;
+                path: &quot;/tmp/tcs-deck-regolith&quot;
+                read_timeout: &quot;none&quot;
+                stop_bits: &quot;1&quot;
+                trigger: '&quot;T?\r&quot;'
+                trigger_interval: &quot;1 s&quot;
+                world-out-type: &quot;i16&quot;
 
 
 </pre>
@@ -664,20 +666,22 @@ thermostat's decision leaves at its <tt class="docutils literal"><span class="pr
 <tt class="docutils literal"><span class="pre">moc-in</span></tt> -- the bottom of the terminals figure above.</p>
 <pre class="literal-block">
 
-      # The probe's heater switch, line 4 of /dev/gpiochip1: 1 for on and 0 for
-      # off, as probe_thermostat decides. A gpio_inout reports as well as
-      # drives: every second it tells the ground what it was last told, so a
-      # report lost on the way is made good by the next. On a desk tcs-sim
-      # answers for it over UDP at its sim_address, so that no dummy chip is
-      # needed; flown, the chip is opened.
-      - payload: probe_heater
-        lines: &quot;4&quot;
-        path: &quot;/dev/gpiochip1&quot;
-        sim_address: &quot;127.0.0.36:5402&quot;
-        state_interval: &quot;1 s&quot;
-        moc-in: [probe_thermostat]
-        world-out:
-          - gateway.probe_heater
+      - manufacturer unknown:
+          - part unk-1:
+              # The probe's heater switch, line 4 of /dev/gpiochip1: 1 for on
+              # and 0 for off, as probe_thermostat decides. A gpio_inout reports
+              # as well as drives: every second it tells the ground what it was
+              # last told, so a report lost on the way is made good by the next.
+              # On a desk tcs-sim answers for it over UDP at its sim_address, so
+              # that no dummy chip is needed; flown, the chip is opened.
+              - payload: probe_heater
+                lines: &quot;4&quot;
+                path: &quot;/dev/gpiochip1&quot;
+                sim_address: &quot;127.0.0.36:5402&quot;
+                state_interval: &quot;1 s&quot;
+                moc-in: [probe_thermostat]
+                world-out:
+                  - gateway.probe_heater
   
 </pre>
 <p>The heater reports to the gateway every second what it was last told, so the

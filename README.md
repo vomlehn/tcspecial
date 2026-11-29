@@ -145,7 +145,7 @@ Everything installs under `/opt/tcs`, as six packages, each built as a
   README, licences and notices, and a systemd unit, `tcspecial.service`,
   installed but not enabled.
 * `tcsmoc`, operational code, what a ground station is built on:
-  `libtcsmoc-c` for C and C++ (`lib/libtcsmoc-c.so.4`, `lib/libtcsmoc-c.a`,
+  `libtcsmoc-c` for C and C++ (`lib/libtcsmoc-c.so.5`, `lib/libtcsmoc-c.a`,
   `include/tcsmoc-c.h`, `lib/pkgconfig/tcsmoc-c.pc`), the Python packages
   `tcsprotocol` and `tcsmoc`, and the configuration schemas. It was
   `tcspecial-moc`, which it replaces.
@@ -209,7 +209,7 @@ something else already has, and takes `--dir DIR` for a directory other
 than `/usr/local/bin`. Removing a package takes its links away.
 
 Everything installed is stripped (`--strip-unneeded` for programs and
-`libtcsmoc-c.so.4`, `--strip-debug` for `libtcsmoc-c.a`), which takes a
+`libtcsmoc-c.so.5`, `--strip-debug` for `libtcsmoc-c.a`), which takes a
 fifth to a quarter off what each package installs. `STRIP=0` keeps everything as
 cargo built it: `make packages STRIP=0`.
 

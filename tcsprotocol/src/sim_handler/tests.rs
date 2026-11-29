@@ -72,6 +72,9 @@ fn the_documents_simulator_files_and_models_read() {
                 .map(|l| l.get(indent..).unwrap_or(""))
                 .collect();
             let block = block.join("\n");
+            if block.trim_start().starts_with(crate::NOT_BUILT) {
+                continue;
+            }
             let keys = |key: &str| {
                 block.lines().any(|l| l.trim_end() == format!("{key}:"))
             };

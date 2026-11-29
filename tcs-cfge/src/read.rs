@@ -187,6 +187,7 @@ pub fn read(path: &Path) -> Result<Document, String> {
         }
 
         document.nodes.push(Node {
+            part: graph.parts.get(&node.name).cloned(),
             // Its own name: the home says which page it is on, and the two
             // together are the name the editor holds it by elsewhere.
             name: node.name.clone(),
@@ -210,6 +211,7 @@ pub fn read(path: &Path) -> Result<Document, String> {
     for include in graph.included() {
         let name = include.name;
         document.nodes.push(Node {
+            part: None,
             at: graph.placed.get(&name).map_or((0, 0), |at| (at.x, at.y)),
             name,
             node_type: "subdiagram".to_string(),
@@ -909,6 +911,9 @@ mod tests {
                                 .join("\n")
                         });
                 }
+                // Read back under the part the writer gave it, where it had
+                // none of its own.
+                written.part = document.part_of(&written);
                 assert_eq!(found, &written, "{name}: {}", written.name);
             }
             assert_eq!(read.links.len(), document.links.len(), "{name}: links");
@@ -1590,6 +1595,7 @@ mod tests {
         use crate::journal::Edit;
 
         let remove = |name: &str, node_type: &str| Edit::RemoveNode {
+            part: None,
             name: name.into(),
             node_type: node_type.into(),
             attributes: Vec::new(),

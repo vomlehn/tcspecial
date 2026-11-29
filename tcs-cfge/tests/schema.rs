@@ -397,18 +397,26 @@ fn the_simulator_schemas_take_the_kinds_and_words_the_simulator_reads() {
   </simulated_payload_groups>
   <simulated_payloads>
     <type name=\"i2c\">
-      <payload name=\"temp\">
-        <group>fast</group>
-        <connects>zone.temperature</connects>
-        <offset>+0.2 K</offset>
-        <noise>0.03 K</noise>
-        <drop_percent>1</drop_percent>
-      </payload>
+      <manufacturer name=\"ti\">
+        <part name=\"tmp101\">
+          <payload name=\"temp\">
+            <group>fast</group>
+            <connects>zone.temperature</connects>
+            <offset>+0.2 K</offset>
+            <noise>0.03 K</noise>
+            <drop_percent>1</drop_percent>
+          </payload>
+        </part>
+      </manufacturer>
     </type>
     <type name=\"gpio_in\">
-      <payload name=\"heater\">
-        <connects>heater.on</connects>
-      </payload>
+      <manufacturer name=\"unknown\">
+        <part name=\"unk-1\">
+          <payload name=\"heater\">
+            <connects>heater.on</connects>
+          </payload>
+        </part>
+      </manufacturer>
     </type>
   </simulated_payloads>
 </simulator>
@@ -670,9 +678,13 @@ fn a_section_written_twice_is_refused_by_the_xsd_and_the_reader() {
   </simulated_payload_groups>
   <simulated_payloads>
     <type name=\"spi\">
-      <payload name=\"spi-1\">
-        <group>fast</group>
-      </payload>
+      <manufacturer name=\"unknown\">
+        <part name=\"unk-1\">
+          <payload name=\"spi-1\">
+            <group>fast</group>
+          </payload>
+        </part>
+      </manufacturer>
     </type>
   </simulated_payloads>
 </simulator>
@@ -885,7 +897,7 @@ fn every_key_of_a_shipped_configuration_is_in_the_schema() {
             for entry in value.as_sequence().expect("a list of types") {
                 let entry = entry.as_mapping().expect("an entry is a mapping");
                 for (_, typed) in entry {
-                    for node in typed.as_sequence().expect("a list of nodes") {
+                    for node in under_parts(typed) {
                         let node =
                             node.as_mapping().expect("a node is a mapping");
                         assert!(
@@ -907,6 +919,46 @@ fn every_key_of_a_shipped_configuration_is_in_the_schema() {
             }
         }
     }
+}
+
+/// The entries a type's list holds, through its makers and parts where it
+/// is a device's: `- manufacturer ti:`, then `- part ina226:`, then the
+/// nodes. Asserts the layers are in the shape the schemas give them, each
+/// an entry of one key holding a list.
+///
+/// # Arguments
+///
+/// * `list` - The list under a `type` key.
+///
+/// # Returns
+///
+/// Its nodes, or its payloads.
+fn under_parts(list: &serde_norway::Value) -> Vec<&serde_norway::Value> {
+    let entries = list.as_sequence().expect("a list");
+    let layer = |entry: &serde_norway::Value, word: &str| -> bool {
+        entry.as_mapping().is_some_and(|map| {
+            map.len() == 1
+                && map.keys().all(|key| {
+                    key.as_str().is_some_and(|k| k.starts_with(word))
+                })
+        })
+    };
+    if !entries.iter().any(|entry| layer(entry, "manufacturer ")) {
+        return entries.iter().collect();
+    }
+    let mut nodes = Vec::new();
+    for maker in entries {
+        assert!(layer(maker, "manufacturer "), "a maker's entry: {maker:?}");
+        for parts in maker.as_mapping().expect("a maker").values() {
+            for part in parts.as_sequence().expect("a list of parts") {
+                assert!(layer(part, "part "), "a part's entry: {part:?}");
+                for list in part.as_mapping().expect("a part").values() {
+                    nodes.extend(list.as_sequence().expect("its nodes"));
+                }
+            }
+        }
+    }
+    nodes
 }
 
 /// Every key of every shipped simulator file is one its schema allows, in
@@ -977,7 +1029,7 @@ fn every_key_of_a_shipped_simulator_file_is_in_its_schema() {
                     kind.strip_prefix("type ").expect("type and the type");
                 let allowed = allowed(named)
                     .unwrap_or_else(|| panic!("{file}: {kind} is not allowed"));
-                for one in entries.as_sequence().expect("a list") {
+                for one in under_parts(entries) {
                     check(file, one, word, &allowed);
                 }
             }

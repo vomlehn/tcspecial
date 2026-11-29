@@ -2496,7 +2496,13 @@ simulator file. The configuration's own fields are not touched, since
 the way a desk run reaches a payload is not something the flight file
 says.</dd>
 </dl>
-<p>Not implemented: a device's maker and part, from <a class="reference external" href="tcspecial-design.html#devices-by-maker-and-part">Devices by Maker and Part</a>.</p>
+<p>Partly implemented: a device's maker and part, from <a class="reference external" href="tcspecial-design.html#devices-by-maker-and-part">Devices by Maker and
+Part</a>. The editor reads
+them, keeps them through undo, writes each device's node under them in both
+spellings and its simulated payload under the same in the simulator file,
+and writes a device's node that has none -- one just placed -- under
+<tt class="docutils literal">unknown</tt> and the next <tt class="docutils literal">unk-</tt> number. Not yet: the window's lists below,
+so a part is changed in the file.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A device node's window offers its maker and part, as two lists of the

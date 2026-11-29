@@ -105,7 +105,7 @@ class ConfigurationTest(unittest.TestCase):
         # Whatever section each is in, and whatever order the file writes
         # them in: the id is the place among every node's name.
         directory, path = written(
-            '<payloads><type name="i2c"><payload name="b"/><payload name="a"/>'
+            '<payloads><type name="device-file"><payload name="b"/><payload name="a"/>'
             '</type></payloads><gateways><type name="gateway_radio"><gateway '
             'name="m"><ground_base>127.0.0.1:9000</ground_base>'
             '<world-in>p</world-in></gateway></type></gateways>'
@@ -145,10 +145,10 @@ class ConfigurationTest(unittest.TestCase):
             top = here / "vehicle" / "top.xtcs"
             top.write_text(
                 '<configuration><include name="s" path="../common/zone"/>'
-                '<payloads><type name="i2c"><payload name="b"/></type>'
+                '<payloads><type name="device-file"><payload name="b"/></type>'
                 "</payloads></configuration>")
             (here / "common" / "zone.xtcs").write_text(
-                '<configuration><payloads><type name="i2c"><payload name="a"/>'
+                '<configuration><payloads><type name="device-file"><payload name="a"/>'
                 '<payload name="c"/></type></payloads></configuration>')
             config = configuration.load(top)
             self.assertEqual(config.included,
@@ -188,7 +188,7 @@ class ConfigurationTest(unittest.TestCase):
             "<exports><world-in>a</world-in></exports>":
                 "only an included file may have an exports section",
             include("zone")
-            + '<payloads><type name="i2c"><payload name="a"/></type>'
+            + '<payloads><type name="device-file"><payload name="a"/></type>'
             "</payloads>": 'node called "a" here and in',
             # Written as includes once were: a bare path.
             "<include>zone</include>": "is a bare path",
@@ -197,7 +197,7 @@ class ConfigurationTest(unittest.TestCase):
             include("zone", "a.b"): "a dot or a slash",
             include("zone") + include("section", "s"): "named twice",
             include("zone", "b")
-            + '<payloads><type name="i2c"><payload name="b"/></type>'
+            + '<payloads><type name="device-file"><payload name="b"/></type>'
             "</payloads>": "has the name of a node",
         }
         for text, why in refused.items():
@@ -206,7 +206,7 @@ class ConfigurationTest(unittest.TestCase):
                 with directory:
                     here = path.parent
                     (here / "zone.xtcs").write_text(
-                        '<configuration><payloads><type name="i2c">'
+                        '<configuration><payloads><type name="device-file">'
                         '<payload name="a"/></type></payloads>'
                         "</configuration>")
                     (here / "section.xtcs").write_text(
@@ -242,7 +242,7 @@ class ConfigurationTest(unittest.TestCase):
             (here / "parts" / "zone.ytcs").write_text(
                 "include:\n  - subdiagram: heater\n    path: heater\n")
             (here / "parts" / "heater.ytcs").write_text(
-                "payloads:\n  - type i2c:\n      - payload: probe\n")
+                "payloads:\n  - type device-file:\n      - payload: probe\n")
             top = here / "top.ytcs"
             top.write_text("include:\n  - subdiagram: zone\n"
                            "    path: parts/zone\n")

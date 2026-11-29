@@ -94,6 +94,12 @@ pub struct Simulator {
     /// is here whether or not it states anything.
     #[serde(default)]
     pub kinds: BTreeMap<String, String>,
+    /// The maker and part each device's simulated payload is written under,
+    /// by its name: as the file said it, and set from the configuration's
+    /// node before the file is written, so that the two files say one part
+    /// for one payload. See `crate::document::Document::part_of`.
+    #[serde(default)]
+    pub parts: BTreeMap<String, tcsprotocol::graph::PartOf>,
 }
 
 /// The world, as the editor holds it: every setting as the words a file
@@ -387,6 +393,9 @@ impl Simulator {
         if let Some(kind) = self.kinds.remove(was) {
             self.kinds.insert(now.to_string(), kind);
         }
+        if let Some(part) = self.parts.remove(was) {
+            self.parts.insert(now.to_string(), part);
+        }
     }
 
     /// What a payload or a group may be asked, for a window to show.
@@ -427,6 +436,8 @@ struct Entry {
     name: String,
     /// A payload's type; `None` for a group.
     kind: Option<String>,
+    /// The maker and part a device's payload is written under.
+    part: Option<tcsprotocol::graph::PartOf>,
     /// Each setting it states, as written.
     said: BTreeMap<String, Scalar>,
 }
@@ -518,6 +529,7 @@ impl yaml::Handler for Reading {
         Ok(Entry {
             name: parts.name,
             kind: None,
+            part: None,
             said: parts.settings.into_iter().collect(),
         })
     }
@@ -526,6 +538,7 @@ impl yaml::Handler for Reading {
         Ok(Entry {
             name: parts.name,
             kind: Some(parts.payload_type),
+            part: parts.part,
             said: parts.settings.into_iter().collect(),
         })
     }
@@ -895,6 +908,11 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
         .iter()
         .filter_map(|entry| Some((entry.name.clone(), entry.kind.clone()?)))
         .collect();
+    simulator.parts = file
+        .simulated_payloads
+        .iter()
+        .filter_map(|entry| Some((entry.name.clone(), entry.part.clone()?)))
+        .collect();
     simulator.groups = settled(file.simulated_payload_groups);
     simulator.payloads = settled(file.simulated_payloads);
     Ok(simulator)
@@ -1033,6 +1051,36 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
             typed.entry(kind.as_str()).or_default().insert(name, said);
         }
     }
+    // A device's payload with no part yet -- one the configuration has not
+    // given one, where the file is written without it -- is written under
+    // `unknown` and the next `unk-` number, as the configuration's writer
+    // gives its nodes: see `crate::document::Document::part_of`.
+    let mut parts = simulator.parts.clone();
+    {
+        use tcsprotocol::node::chip;
+        let mut next = parts
+            .values()
+            .filter_map(|p| chip::unk_number(&p.part)?.ok())
+            .max()
+            .unwrap_or(0);
+        for (kind, entries) in &typed {
+            if !crate::document::is_device(kind) {
+                continue;
+            }
+            for name in entries.keys() {
+                if !parts.contains_key(*name) {
+                    next += 1;
+                    parts.insert(
+                        name.to_string(),
+                        tcsprotocol::graph::PartOf {
+                            manufacturer: chip::UNKNOWN.to_string(),
+                            part: format!("{}{next}", chip::UNK_PREFIX),
+                        },
+                    );
+                }
+            }
+        }
+    }
     if !typed.is_empty() {
         out.push_str("\nsimulated_payloads:\n");
         for (at, (kind, entries)) in typed.into_iter().enumerate() {
@@ -1040,15 +1088,47 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
                 out.push('\n');
             }
             out.push_str(&format!("  - type {kind}:\n"));
+            // A device's payloads under the maker and part each is under in
+            // the configuration, in that order, then by name.
+            let mut entries: Vec<(&str, &Settings)> =
+                entries.into_iter().collect();
+            entries.sort_by_key(|(name, _)| {
+                (parts.get(*name).cloned(), name.to_string())
+            });
+            let mut current: Option<&tcsprotocol::graph::PartOf> = None;
             for (at, (name, said)) in entries.into_iter().enumerate() {
-                if at > 0 {
+                let part = parts
+                    .get(name)
+                    .filter(|_| crate::document::is_device(kind));
+                let margin = if part.is_some() { 8 } else { 0 };
+                if let Some(part) = part {
+                    let maker_changed = current.is_none_or(|was| {
+                        was.manufacturer != part.manufacturer
+                    });
+                    if maker_changed {
+                        out.push_str(&format!(
+                            "      - manufacturer {}:\n",
+                            name_scalar(&part.manufacturer)
+                        ));
+                    }
+                    if maker_changed || current != Some(part) {
+                        out.push_str(&format!(
+                            "          - part {}:\n",
+                            name_scalar(&part.part)
+                        ));
+                    } else if at > 0 {
+                        out.push('\n');
+                    }
+                    current = Some(part);
+                } else if at > 0 {
                     out.push('\n');
                 }
+                let pad = " ".repeat(margin);
                 out.push_str(&format!(
-                    "      - payload: {}\n",
+                    "{pad}      - payload: {}\n",
                     name_scalar(name)
                 ));
-                entry_settings(&mut out, said, "        ");
+                entry_settings(&mut out, said, &format!("{pad}        "));
             }
         }
     }
@@ -1581,11 +1661,13 @@ mod tests {
             "\n",
             "simulated_payloads:\n",
             "  - type i2c:\n",
-            "      - payload: temp_1\n        simulate: true\n",
-            "        connects: zone.temperature\n",
+            "      - manufacturer unknown:\n          - part unk-1:\n\
+             \x20             - payload: temp_1\n                simulate: true\n",
+            "                connects: zone.temperature\n",
             "  - type gpio_out:\n",
-            "      - payload: heat_1\n        simulate: true\n",
-            "        connects: heater_1.on\n",
+            "      - manufacturer unknown:\n          - part unk-2:\n\
+             \x20             - payload: heat_1\n                simulate: true\n",
+            "                connects: heater_1.on\n",
         );
         std::fs::write(&path, given).expect("written");
 
@@ -1779,8 +1861,9 @@ mod tests {
         std::fs::write(
             &path,
             "simulated_payloads:\n  - type spi:\n      \
-             - payload: payload\n        \
-             simulate: true\n        future_thing: 7\n",
+             - manufacturer unknown:\n          - part unk-1:\n              \
+             - payload: payload\n                \
+             simulate: true\n                future_thing: 7\n",
         )
         .expect("a file");
 
@@ -1798,7 +1881,10 @@ mod tests {
         // under the type it came with.
         let written = to_yaml(&simulator, &[]);
         assert!(
-            written.contains("  - type spi:\n      - payload: payload\n"),
+            written.contains(
+                "  - type spi:\n      - manufacturer unknown:\n          \
+                 - part unk-1:\n              - payload: payload\n"
+            ),
             "{written}"
         );
     }

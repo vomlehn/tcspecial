@@ -139,6 +139,13 @@ pub enum SimConfigError {
         in_payload_file: DHType,
         in_sim_file: DHType,
     },
+    /// A device's payload under another maker or part than its node is
+    /// under in the configuration, or under none where it is under one.
+    PartMismatch {
+        payload: String,
+        in_payload_file: Option<crate::graph::PartOf>,
+        in_sim_file: Option<crate::graph::PartOf>,
+    },
     /// A network payload that does not say which transport.
     NoProtocol {
         payload: String,
@@ -335,6 +342,29 @@ impl fmt::Display for SimConfigError {
                 in_sim_file.spelling(),
                 in_payload_file.spelling()
             ),
+            SimConfigError::PartMismatch {
+                payload,
+                in_payload_file,
+                in_sim_file,
+            } => {
+                let said = |part: &Option<crate::graph::PartOf>| match part {
+                    Some(part) => format!(
+                        "under manufacturer {} and part {}",
+                        part.manufacturer, part.part
+                    ),
+                    None => "under no maker".to_string(),
+                };
+                write!(
+                    f,
+                    "simulated payload \"{payload}\" is written {} here and \
+                     {} in the payload configuration. Both files describe \
+                     the one payload, so they cannot disagree about what \
+                     part it is: write it under the same maker and part in \
+                     both",
+                    said(in_sim_file),
+                    said(in_payload_file)
+                )
+            }
             SimConfigError::NoProtocol { payload, actually } => write!(
                 f,
                 "simulated payload \"{}\" is a network payload and does not \
@@ -494,6 +524,7 @@ impl SimConfigError {
             | SimConfigError::NoKind { payload, .. }
             | SimConfigError::NoSuchKind { payload, .. }
             | SimConfigError::KindMismatch { payload, .. }
+            | SimConfigError::PartMismatch { payload, .. }
             | SimConfigError::NoProtocol { payload, .. }
             | SimConfigError::NoSuchProtocol { payload, .. }
             | SimConfigError::ProtocolMismatch { payload, .. }
@@ -1077,6 +1108,12 @@ pub struct SimSettings {
     /// read, and a group has none.
     #[serde(skip)]
     pub dh_type: Option<String>,
+    /// The maker and part a device's payload is written under, as the
+    /// configuration writes its node: see [`crate::graph::PartOf`]. Set by
+    /// [`crate::sim_handler`] as the file is read, as `dh_type` is, and
+    /// never a group's.
+    #[serde(skip)]
+    pub part: Option<crate::graph::PartOf>,
     /// Which transport, for a network payload, and refused for every other
     /// kind.
     #[serde(default, deserialize_with = "blank_is_unstated")]
@@ -1410,6 +1447,7 @@ impl SimSettings {
             simulate: self.simulate.or(base.simulate),
             enable: self.enable.or(base.enable),
             dh_type: self.dh_type.clone().or_else(|| base.dh_type.clone()),
+            part: self.part.clone(),
             protocol: self.protocol.clone().or_else(|| base.protocol.clone()),
             payload_address: self
                 .payload_address
@@ -2688,6 +2726,15 @@ impl SimConfigFile {
                 dh.mode.polling().is_some(),
                 dh.sends_from.as_ref(),
             )?;
+            // And which part it is, which a device's payload says by where
+            // it is written, as its node does.
+            if payload.settings.part != dh.part {
+                return Err(SimConfigError::PartMismatch {
+                    payload: payload.name.clone(),
+                    in_payload_file: dh.part.clone(),
+                    in_sim_file: payload.settings.part.clone(),
+                });
+            }
 
             // And whether there is anything to be it at all.
             simulable(dh).map_err(|why| SimConfigError::CannotSimulate {
@@ -3136,6 +3183,7 @@ mod tests {
     /// The handler.
     fn handler(name: &str, packet_size: usize) -> DHConfig {
         DHConfig {
+            part: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Udp,
@@ -3151,6 +3199,96 @@ mod tests {
             sim_address: None,
             driven: false,
         }
+    }
+
+    /// A device's simulated payload is under the maker and part its node is
+    /// under in the configuration, and one under another is refused, naming
+    /// both; and the layers are read as the configuration's are, in either
+    /// language.
+    #[test]
+    fn a_payload_is_under_the_part_its_node_is_under() {
+        let dir = tempfile::tempdir().expect("a directory");
+        let configuration = dir.path().join("v.ytcs");
+        tcsos::fs::write(
+            &configuration,
+            "payloads:\n  - type serial:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - payload: line\n                \
+             path: /tmp/tcs-test-line\n                byte_length: \"8\"\n                \
+             datarate: \"9600\"\n                max_length: \"64\"\n                \
+             read_timeout: \"none\"\n                stop_bits: \"1\"\n",
+        )
+        .expect("written");
+        let graph = crate::graph::Graph::load(&configuration).expect("reads");
+        let sim = |part: &str| {
+            parse(&format!(
+                "simulated_payloads:\n  - type serial:\n      - manufacturer \
+                 unknown:\n          - part {part}:\n              - payload: \
+                 line\n                simulate: true\n                \
+                 packet_interval: 1 s\n"
+            ))
+        };
+        let agrees = sim("unk-1");
+        let handlers = crate::graph::simulated::handlers_in(&graph, &agrees)
+            .expect("handlers");
+        assert_eq!(handlers[0].part, graph.parts.get("line").cloned());
+        assert!(
+            !agrees
+                .problems(&handlers)
+                .iter()
+                .any(|p| matches!(p, SimConfigError::PartMismatch { .. })),
+            "{:?}",
+            agrees.problems(&handlers)
+        );
+        let other = sim("unk-2");
+        let said = other.problems(&handlers);
+        let mismatch = said
+            .iter()
+            .find(|p| matches!(p, SimConfigError::PartMismatch { .. }))
+            .expect("another part");
+        assert!(mismatch.to_string().contains("unk-2"), "{mismatch}");
+        assert!(mismatch.to_string().contains("unk-1"), "{mismatch}");
+
+        // The layers' own refusals, in both languages.
+        for (text, says) in [
+            (
+                "simulated_payloads:\n  - type serial:\n      - payload: line\n",
+                "under the maker and part",
+            ),
+            (
+                "simulated_payloads:\n  - type serial:\n      \
+                 - manufacturer ti:\n",
+                "has no parts",
+            ),
+            (
+                "simulated_payloads:\n  - type spi:\n      \
+                 - manufacturer te:\n          - part tmp101:\n              \
+                 - payload: a\n",
+                "manufacturer ti",
+            ),
+        ] {
+            let e = read_as(crate::ConfigFormat::Yaml, text)
+                .expect_err(text)
+                .to_string();
+            assert!(e.contains(says), "{text}: {e}");
+        }
+        let xml = "<simulator><simulated_payloads><type name=\"serial\">\
+                   <manufacturer name=\"unknown\"><part name=\"unk-1\">\
+                   <payload name=\"line\"><simulate>true</simulate>\
+                   </payload></part></manufacturer></type>\
+                   </simulated_payloads></simulator>";
+        let read = read_as(crate::ConfigFormat::Xml, xml).expect("XML reads");
+        assert_eq!(
+            read.simulated_payloads[0].settings.part,
+            graph.parts.get("line").cloned()
+        );
+        let e = read_as(
+            crate::ConfigFormat::Xml,
+            "<simulator><simulated_payloads><type name=\"serial\">\
+             <payload name=\"line\"/></type></simulated_payloads></simulator>",
+        )
+        .expect_err("not under a part")
+        .to_string();
+        assert!(e.contains("inside the maker and part"), "{e}");
     }
 
     /// Reads a simulator file's text in a language with the reader alone,
@@ -4318,7 +4456,7 @@ simulated_payloads:
             ),
             ("simulated_payloads:\n  - type spi:\n", "no payloads"),
             (
-                "simulated_payloads:\n  - type spi:\n      - simulate: true\n",
+                "simulated_payloads:\n  - type device-file:\n      - simulate: true\n",
                 "no name",
             ),
         ] {
@@ -4446,6 +4584,7 @@ simulated_payloads:
     #[test]
     fn the_faults_reach_the_payload_through_its_group() {
         let stream = |name: &str| DHConfig {
+            part: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Tcp,
@@ -4519,6 +4658,7 @@ simulated_payloads:
     #[test]
     fn a_triggered_payload_has_no_timing_here_at_all() {
         let triggered = |name: &str| DHConfig {
+            part: None,
             name: DHName::new(name),
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Tcp,
@@ -4613,6 +4753,7 @@ simulated_payloads:
     #[test]
     fn a_triggered_payload_takes_no_interval_here() {
         let triggered = |name: &str| DHConfig {
+            part: None,
             name: DHName::new(name),
             // A stream, which is a kind the simulator can simulate a triggered
             // payload on: see `simulable`.
@@ -4679,6 +4820,7 @@ simulated_payloads:
     #[test]
     fn a_payload_nothing_can_simulate_is_refused() {
         let device = DHConfig {
+            part: None,
             name: DHName::new("DH0"),
             endpoint: EndpointConfig::Device(DeviceConfig {
                 path: "/dev/urandom".to_string(),

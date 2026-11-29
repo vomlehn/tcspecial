@@ -307,6 +307,10 @@ typedef struct tcs_yaml_group {
 typedef struct tcs_yaml_node {
 	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
 	const char *node_type; /* its type, from its entry's key */
+	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
+	                           * for a type that is not a device */
+	const char *part;         /* its part number, "ina226" or "unk-1";
+	                           * NULL for a type that is not a device */
 	const char *name;      /* the scalar under its section's word */
 	const char *group;     /* the group scalar, or NULL */
 	tcs_pairs attributes;  /* every other scalar: its attributes */
@@ -455,6 +459,10 @@ typedef struct tcs_xml_group {
 typedef struct tcs_xml_node {
 	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
 	const char *node_type; /* its type, from the <type> it is in */
+	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
+	                           * for a type that is not a device */
+	const char *part;         /* its part number, "ina226" or "unk-1";
+	                           * NULL for a type that is not a device */
 	const char *name;      /* the name attribute */
 	const char *group;     /* the <group>'s text, or NULL */
 	tcs_pairs attributes;  /* every other element with text */
@@ -591,6 +599,10 @@ typedef struct tcs_sim_yaml_group {
 /* A simulated payload: `- payload: temp_1` and the rest of its keys. */
 typedef struct tcs_sim_yaml_payload {
 	const char *payload_type; /* its type, from its entry's key */
+	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
+	                           * for a type that is not a device */
+	const char *part;         /* its part number, "ina226" or "unk-1";
+	                           * NULL for a type that is not a device */
 	const char *name;         /* the scalar under payload */
 	tcs_pairs settings;       /* every other key and its scalar */
 } tcs_sim_yaml_payload;
@@ -725,6 +737,10 @@ typedef struct tcs_sim_xml_group {
 /* A <payload name="temp_1"> and its settings, in a <type>. */
 typedef struct tcs_sim_xml_payload {
 	const char *payload_type; /* its type, from the <type> it is in */
+	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
+	                           * for a type that is not a device */
+	const char *part;         /* its part number, "ina226" or "unk-1";
+	                           * NULL for a type that is not a device */
 	const char *name;         /* the name attribute */
 	tcs_pairs settings;       /* each element's name and its value */
 	tcs_position at;          /* where it starts */

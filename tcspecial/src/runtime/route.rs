@@ -661,6 +661,7 @@ mod tests {
             named: Default::default(),
             exports: Default::default(),
             includes: Vec::new(),
+            parts: Default::default(),
         };
 
         let plain = Routes::of(&one_link("a", "c"));

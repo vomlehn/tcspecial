@@ -352,6 +352,100 @@ pub enum Problem {
         node: String,
         why: String,
     },
+    /// One `unk-` part number under two makers. A number names one part in
+    /// the whole configuration, its included files with it, so the same
+    /// number under two makers is two parts with one name.
+    UnknownPartTwice {
+        /// The part number, `unk-3`.
+        part: String,
+        /// A node of it under one maker, and that maker.
+        first: (String, String),
+        /// A node of it under another maker, and that maker.
+        second: (String, String),
+    },
+    /// A device at an I2C address its part cannot answer at.
+    NotAtPartAddress {
+        /// The node.
+        node: String,
+        /// Its maker and part.
+        part: crate::graph::PartOf,
+        /// The address it gives.
+        address: u32,
+        /// The addresses the part can answer at, in words.
+        allowed: String,
+    },
+}
+
+impl Graph {
+    /// What is wrong with the makers and parts the device nodes are written
+    /// under, across every file of the configuration: an `unk-` number under
+    /// two makers, and an I2C device at an address its part cannot answer
+    /// at. What each one file may say is its readers' to check, as it is
+    /// read; these need the whole configuration.
+    ///
+    /// # Returns
+    ///
+    /// Each problem, in node-name order.
+    fn parts_problems(&self) -> Vec<Problem> {
+        use crate::node::chip;
+        use crate::types::DHType;
+        let mut problems = Vec::new();
+        let mut unknown: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
+        for (node, part) in &self.parts {
+            if chip::unk_number(&part.part).is_some() {
+                let here = (node.as_str(), part.manufacturer.as_str());
+                let first = *unknown.entry(part.part.as_str()).or_insert(here);
+                if first.1 != here.1 {
+                    problems.push(Problem::UnknownPartTwice {
+                        part: part.part.clone(),
+                        first: (first.0.to_string(), first.1.to_string()),
+                        second: (node.clone(), part.manufacturer.clone()),
+                    });
+                }
+                continue;
+            }
+            let Some(known) = chip::known(&part.manufacturer, &part.part)
+            else {
+                continue;
+            };
+            let Some(found) = self.nodes.iter().find(|n| &n.name == node)
+            else {
+                continue;
+            };
+            let on_i2c = DHType::from_spelling(&found.node_type)
+                .is_some_and(|kind| kind.reached_as() == DHType::I2c);
+            // An address that does not read is the type's own check to
+            // refuse, with its own message; only one that reads is held to
+            // the part.
+            let Some(address) = found
+                .attributes
+                .get("address")
+                .and_then(|text| crate::whole::whole_u32(text.as_str()).ok())
+            else {
+                continue;
+            };
+            if on_i2c && !chip::answers_at(known, address as u16) {
+                let allowed: Vec<String> = known
+                    .i2c_addresses
+                    .iter()
+                    .map(|&(low, high)| {
+                        if low == high {
+                            format!("{low:#04x}")
+                        } else {
+                            format!("{low:#04x} to {high:#04x}")
+                        }
+                    })
+                    .collect();
+                problems.push(Problem::NotAtPartAddress {
+                    node: node.clone(),
+                    part: part.clone(),
+                    address,
+                    allowed: allowed.join(" or "),
+                });
+            }
+        }
+        problems
+    }
 }
 
 impl Problem {
@@ -370,6 +464,10 @@ impl Problem {
     pub fn about(&self) -> About {
         match self {
             Problem::DuplicateNode { name } => About::Node(name.clone()),
+            Problem::UnknownPartTwice { second, .. } => {
+                About::Node(second.0.clone())
+            }
+            Problem::NotAtPartAddress { node, .. } => About::Node(node.clone()),
             Problem::NamelessNode => About::Section("nodes"),
             Problem::UnknownType { node, .. } => About::Node(node.clone()),
             Problem::NotBuilt { node, .. } => About::Node(node.clone()),
@@ -499,6 +597,29 @@ impl Problem {
             Problem::DuplicateGroup { name } => {
                 format!("two groups are called \"{name}\"")
             }
+            Problem::UnknownPartTwice {
+                part,
+                first,
+                second,
+            } => format!(
+                "part {part} is under manufacturer {} for node \"{}\" and \
+                 under manufacturer {} for node \"{}\": an unknown part's \
+                 number names one part in the whole configuration, so give \
+                 one of them a number of its own, one more than the highest \
+                 in use",
+                first.1, first.0, second.1, second.0
+            ),
+            Problem::NotAtPartAddress {
+                node,
+                part,
+                address,
+                allowed,
+            } => format!(
+                "node \"{node}\" is at address {address:#04x}, and a {} {} \
+                 answers only at {allowed}: give it one of those, or put it \
+                 under the part it is",
+                part.manufacturer, part.part
+            ),
             Problem::EmptyGroup { group } => {
                 format!("group \"{group}\" has no nodes in it")
             }
@@ -1119,6 +1240,7 @@ impl Graph {
                 });
             }
         }
+        problems.extend(self.parts_problems());
 
         let mut groups: BTreeMap<&str, usize> = BTreeMap::new();
         for group in &self.groups {
@@ -2528,6 +2650,7 @@ mod tests {
             named: Default::default(),
             exports: Default::default(),
             includes: Vec::new(),
+            parts: Default::default(),
         }
     }
 

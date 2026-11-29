@@ -27,9 +27,12 @@ simulated_payloads:
         simulate: true
 
   - type serial:
-      # Asked, and answering: a triggered payload has no rate of its own here.
-      # Nothing converts its readings yet, so tcs-sim has no encoding to send
-      # a temperature in, and answers bytes of its own making; stage 3 joins
-      # it to the regolith once regolith_kelvin says how a reading is read.
-      - payload: regolith_thermometer
-        simulate: true
+      - manufacturer unknown:
+          - part unk-2:
+              # Asked, and answering: a triggered payload has no rate of its own
+              # here. Nothing converts its readings yet, so tcs-sim has no
+              # encoding to send a temperature in, and answers bytes of its own
+              # making; stage 3 joins it to the regolith once regolith_kelvin
+              # says how a reading is read.
+              - payload: regolith_thermometer
+                simulate: true

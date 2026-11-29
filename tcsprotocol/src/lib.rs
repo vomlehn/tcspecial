@@ -161,3 +161,11 @@ pub const DESIGNS: [&str; 5] = [
     "tcs-sim-design.rst",
     "tcs-verify-design.rst",
 ];
+
+/// What an example in the documents begins with where it shows a design not
+/// built yet: a YAML comment, which its reader sees and the tests that hold
+/// the documents' examples to the code skip, since the code does not read
+/// it yet. Taken off when the design is built, so the example is held to the
+/// code from then on.
+#[doc(hidden)]
+pub const NOT_BUILT: &str = "# Not built yet";

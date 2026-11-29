@@ -56,28 +56,34 @@
     </gateways>
     <payloads>
         <type name="can">
-            <!-- Each command the ground sends goes to the motor as one
-                 frame, so a command is at most eight bytes, which is all a
-                 classic frame carries. -->
-            <payload name="motor_command">
-                <can_id>0x124</can_id>
-                <interface>vcan0</interface>
-                <moc-in>moc</moc-in>
-            </payload>
-            <!-- A motor controller on the CAN bus vcan0, which sends its
-                 status in frames carrying the identifier 0x123 and takes
-                 commands in frames carrying 0x124: two identifiers, so two
-                 payloads, each of whose sockets hears its own identifier
-                 and nothing else on the bus. vcan0 is the kernel's virtual
-                 bus, which bin/mk-kernel-dummies makes; on a vehicle it
-                 is the controller's interface, such as can0.
-
-                 Each status frame goes to the ground as it arrives. -->
-            <payload name="motor_status">
-                <can_id>0x123</can_id>
-                <interface>vcan0</interface>
-                <world-out>moc.motor_status</world-out>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-8">
+                    <!-- Each command the ground sends goes to the motor as
+                         one frame, so a command is at most eight bytes,
+                         which is all a classic frame carries. -->
+                    <payload name="motor_command">
+                        <can_id>0x124</can_id>
+                        <interface>vcan0</interface>
+                        <moc-in>moc</moc-in>
+                    </payload>
+                </part>
+                <part name="unk-9">
+                    <!-- A motor controller on the CAN bus vcan0, which
+                         sends its status in frames carrying the identifier
+                         0x123 and takes commands in frames carrying 0x124:
+                         two identifiers, so two payloads, each of whose
+                         sockets hears its own identifier and nothing else
+                         on the bus. vcan0 is the kernel's virtual bus,
+                         which bin/mk-kernel-dummies makes; on a vehicle it
+                         is the controller's interface, such as can0.  Each
+                         status frame goes to the ground as it arrives. -->
+                    <payload name="motor_status">
+                        <can_id>0x123</can_id>
+                        <interface>vcan0</interface>
+                        <world-out>moc.motor_status</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
     </payloads>
     <tcs-cfge>

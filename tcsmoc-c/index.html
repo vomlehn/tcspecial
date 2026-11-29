@@ -363,7 +363,7 @@ header as <code>/opt/tcs/include/tcsmoc-c.h</code>, and
 c++ my_station.cpp $(pkg-config --cflags --libs tcsmoc-c)</code></pre>
 <h2 id="the-abi-version">The ABI version</h2>
 <p><code>&lt;ABI&gt;</code> is the library’s ABI version, the one whole
-number in <code>abi-version</code>, now 4. It is the shared library’s
+number in <code>abi-version</code>, now 5. It is the shared library’s
 soname, <code>libtcsmoc-c.so.&lt;ABI&gt;</code>, which a station linked
 with the library asks for at run time; <code>build.rs</code> sets the
 soname from the file, and the Makefile installs the library under the
@@ -398,6 +398,11 @@ thermostat whose <code>type-out</code> is <code>boolean</code>.</p>
 type in its own encoding – a setpoint as four bytes of micro-kelvin –
 where it was the text an operator typed, and
 <code>tcs_configuration_setting</code> writes it from that text.</p>
+<p>It went from 4 to 5 when devices came to be written under their maker
+and part: <code>tcs_yaml_node</code>, <code>tcs_xml_node</code>,
+<code>tcs_sim_yaml_payload</code> and <code>tcs_sim_xml_payload</code>
+gained <code>manufacturer</code> and <code>part</code> after the type,
+which are NULL for a type that is not a device.</p>
 <p><code>examples/ground.c</code> is a ground station in C, and
 <code>examples/ground.cpp</code> the same one in C++: each reads the
 configuration, waits for the first beacon, connects and pings, asks

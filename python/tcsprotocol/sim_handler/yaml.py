@@ -51,6 +51,12 @@ class PayloadParts:
     name: str
     #: Every other key and its scalar, in the order written.
     settings: List[Tuple[str, str]]
+    #: The maker it is written under, ``ti`` or ``unknown``, for a
+    #: device; None for any other type.
+    manufacturer: Optional[str] = None
+    #: The part number it is written under, ``ina226`` or ``unk-1``, for
+    #: a device; None for any other type.
+    part: Optional[str] = None
 
 
 @dataclass
@@ -340,7 +346,8 @@ class Tree(Handler):
             The payload.
         """
         return _tree.Payload(parts.payload_type, parts.name,
-                             dict(parts.settings))
+                             dict(parts.settings),
+                             manufacturer=parts.manufacturer, part=parts.part)
 
     def payload_type(self, parts):
         """Gives a type's payloads.
@@ -515,7 +522,8 @@ _Settings = _structure("tcs_sim_yaml_settings", [
 _Group = _structure("tcs_sim_yaml_group", [
     ("name", _text), ("settings", _c.Pairs)])
 _Payload = _structure("tcs_sim_yaml_payload", [
-    ("payload_type", _text), ("name", _text), ("settings", _c.Pairs)])
+    ("payload_type", _text), ("manufacturer", _text), ("part", _text),
+    ("name", _text), ("settings", _c.Pairs)])
 _PayloadType = _structure("tcs_sim_yaml_payload_type", [
     ("key", _text), ("payload_type", _text), ("payloads", _c.Handles)])
 _Component = _structure("tcs_sim_yaml_component", [
@@ -549,7 +557,9 @@ _SLOTS = (
      lambda r, s: GroupParts(_c.text(s.name), _c.pairs(s.settings))),
     ("payload", _Payload,
      lambda r, s: PayloadParts(_c.text(s.payload_type), _c.text(s.name),
-                               _c.pairs(s.settings))),
+                               _c.pairs(s.settings),
+                               manufacturer=_c.text(s.manufacturer),
+                               part=_c.text(s.part))),
     ("payload_type", _PayloadType,
      lambda r, s: PayloadTypeParts(_c.text(s.key), _c.text(s.payload_type),
                                    r.handles(s.payloads))),

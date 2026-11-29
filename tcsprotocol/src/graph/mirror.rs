@@ -288,6 +288,13 @@ mod tests {
     ///
     /// If the file cannot be written.
     fn pair(gateway_says: &str, payload_says: &str) -> TcsResult<Graph> {
+        // The payload is a device, two layers deeper than the gateway: its
+        // lines are given at a node's depth, and moved to its own.
+        let payload_says = payload_says
+            .lines()
+            .map(|line| format!("        {line}"))
+            .collect::<Vec<_>>()
+            .join("\n");
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("vehicle.ytcs");
         tcsos::fs::write(
@@ -319,10 +326,12 @@ gateways:
 {gateway_says}
 payloads:
   - type i2c:
-      - payload: payload
-        path: \"/dev/i2c-1\"
-        address: \"0x48\"
-        read_size: \"2\"
+      - manufacturer unknown:
+          - part unk-4:
+              - payload: payload
+                path: \"/dev/i2c-1\"
+                address: \"0x48\"
+                read_size: \"2\"
 {payload_says}
 "
             ),
@@ -428,12 +437,15 @@ payloads:
     /// input.
     #[test]
     fn a_vote_is_over_the_names_it_lists() {
+        // The vehicle section after the gateway's lines, which are at the
+        // top level's depth, where the payload's are moved deeper.
         let graph = pair(
-            GATEWAY,
-            "        moc-in: [asked]\n        world-out: [vote.a]\n\
-             vehicle:\n  - type compute:\n      - compute: vote\n        \
-             function: vote\n        algorithm: median\n        \
-             world-in: [a, b, c]",
+            &format!(
+                "{GATEWAY}\nvehicle:\n  - type compute:\n      - compute: \
+                 vote\n        function: vote\n        algorithm: median\n\
+                 \x20       world-in: [a, b, c]"
+            ),
+            "        moc-in: [asked]\n        world-out: [vote.a]",
         )
         .expect("a vote over three");
         let vote = graph.node("vote").expect("the vote");

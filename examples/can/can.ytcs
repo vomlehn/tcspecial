@@ -55,18 +55,22 @@ payloads:
   # bus, which bin/mk-kernel-dummies makes; on a vehicle it is the
   # controller's interface, such as can0.
   - type can:
-      # Each command the ground sends goes to the motor as one frame, so a
-      # command is at most eight bytes, which is all a classic frame carries.
-      - payload: motor_command
-        can_id: "0x124"
-        interface: "vcan0"
-        moc-in: [moc]
-      # Each status frame goes to the ground as it arrives.
-      - payload: motor_status
-        can_id: "0x123"
-        interface: "vcan0"
-        world-out:
-          - moc.motor_status
+      - manufacturer unknown:
+          - part unk-8:
+              # Each command the ground sends goes to the motor as one frame, so
+              # a command is at most eight bytes, which is all a classic frame
+              # carries.
+              - payload: motor_command
+                can_id: "0x124"
+                interface: "vcan0"
+                moc-in: [moc]
+          - part unk-9:
+              # Each status frame goes to the ground as it arrives.
+              - payload: motor_status
+                can_id: "0x123"
+                interface: "vcan0"
+                world-out:
+                  - moc.motor_status
 
 tcs-cfge:
   nodes:

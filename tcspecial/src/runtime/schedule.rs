@@ -369,6 +369,7 @@ mod tests {
             named: Default::default(),
             exports: Default::default(),
             includes: Vec::new(),
+            parts: Default::default(),
         };
         let schedule = Schedule::of(&graph, Instant::now());
 

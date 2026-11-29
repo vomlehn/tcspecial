@@ -746,8 +746,12 @@ fn a_configuration_is_read_through_callbacks_from_c_and_cpp() {
     ] {
         for typed in types {
             for node in &typed.nodes {
+                // A device is printed with the maker and part it is under.
+                let part = node.part.as_ref().map_or(String::new(), |p| {
+                    format!(" {}/{}", p.manufacturer, p.part)
+                });
                 expected += &format!(
-                    "node {section} {} {}\n",
+                    "node {section} {}{part} {}\n",
                     typed.node_type, node.node.name
                 );
             }
@@ -844,8 +848,12 @@ fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
         .simulated_payloads
         .iter()
         .map(|p| {
+            // A device is printed with the maker and part it is under.
+            let part = p.settings.part.as_ref().map_or(String::new(), |p| {
+                format!(" {}/{}", p.manufacturer, p.part)
+            });
             format!(
-                "payload {} {}",
+                "payload {}{part} {}",
                 p.settings.dh_type.as_deref().unwrap_or(""),
                 p.name
             )

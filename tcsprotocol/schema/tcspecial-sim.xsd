@@ -117,11 +117,38 @@
   </xs:complexType>
 
   <!-- One type's simulated payloads, the type named by its attribute. -->
+  <!-- Or, for a device's type, its makers, each holding its parts, each
+       holding its payloads, as the configuration writes its nodes; which a
+       type holds is the reader's to say, as in tcspecial.xsd. -->
   <xs:complexType name="typed">
+    <xs:choice>
+      <xs:element name="payload" type="payload" maxOccurs="unbounded"/>
+      <xs:element name="manufacturer" type="maker" maxOccurs="unbounded"/>
+    </xs:choice>
+    <xs:attribute name="name" type="kind" use="required"/>
+  </xs:complexType>
+
+  <!-- A maker or a part number, in lower case. -->
+  <xs:simpleType name="partName">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z0-9._/+\-]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- One maker of a device type, and its parts. -->
+  <xs:complexType name="maker">
+    <xs:sequence>
+      <xs:element name="part" type="part" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="name" type="partName" use="required"/>
+  </xs:complexType>
+
+  <!-- One part of a maker, and its payloads. -->
+  <xs:complexType name="part">
     <xs:sequence>
       <xs:element name="payload" type="payload" maxOccurs="unbounded"/>
     </xs:sequence>
-    <xs:attribute name="name" type="kind" use="required"/>
+    <xs:attribute name="name" type="partName" use="required"/>
   </xs:complexType>
 
   <!-- The simulated payloads, grouped by type, in any order. -->

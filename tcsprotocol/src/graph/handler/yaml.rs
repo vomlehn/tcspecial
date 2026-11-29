@@ -25,15 +25,18 @@ use super::super::grouped::{type_of_section, Typed};
 use super::super::parameters::Parameter;
 use super::super::{
     exports::Exports, types_in, Aside, CommandBinding, GraphFile, Group,
-    Include, NodeFile, Placed, Section, TcsCfge, LISTED,
+    Include, NodeFile, PartOf, Placed, Section, TcsCfge, LISTED,
 };
 use super::{
-    bare_include, coordinate, destination_entry, entry_twice, include_of,
-    inputs_said, listed_entry, node_file, not_a_terminal, own_type,
-    section_twice, sink_name, tcspecial_of, type_twice, unknown_section, who,
-    NodeSaid, NO_DESTINATION, POSITION_ON_NODE,
+    article, bare_include, coordinate, destination_entry, device_kind,
+    entry_twice, include_of, inputs_said, listed_entry, node_file,
+    not_a_terminal, own_type, section_twice, sink_name, tcspecial_of,
+    type_twice, unknown_section, who, NodeSaid, NO_DESTINATION,
+    POSITION_ON_NODE,
 };
 use crate::endpoint_config::Scalar;
+use crate::node::chip;
+use crate::types::DHType;
 use crate::{TcsError, TcsResult};
 
 /// What a callback returns: what the handler made of a thing, or why it
@@ -297,6 +300,9 @@ pub struct GroupParts {
 pub struct NodeParts {
     /// The section it is written in.
     pub section: Section,
+    /// The maker and part it is written under, for a device's node: the
+    /// layers between its type and it. `None` for any other node.
+    pub part: Option<PartOf>,
     /// Its type, from the key of the entry it is written under.
     pub node_type: String,
     /// The scalar under the key that names it -- the section's word,
@@ -551,6 +557,7 @@ impl Handler for Tree {
         Ok(node_file(NodeSaid {
             name: parts.name,
             node_type: parts.node_type,
+            part: parts.part,
             group: parts.group,
             attributes: parts.attributes,
             listed: parts.listed,
@@ -2091,10 +2098,384 @@ impl<'de, H: Handler> Visitor<'de> for NodesSeed<'_, '_, H> {
         mut seq: A,
     ) -> Result<Vec<H::Node>, A::Error> {
         let mut all = Vec::new();
+        // A device's nodes are under its makers, each maker's under its
+        // parts: the layers are read here and the nodes come out of them
+        // in one list, each knowing its part.
+        if let Some(kind) = device_kind(self.node_type) {
+            let mut makers = BTreeSet::new();
+            while let Some(()) = seq.next_element_seed(MakerSeed {
+                h: &mut *self.h,
+                section: self.section,
+                node_type: self.node_type,
+                kind,
+                makers: &mut makers,
+                all: &mut all,
+            })? {}
+            return Ok(all);
+        }
         while let Some(node) = seq.next_element_seed(NodeSeed {
             h: &mut *self.h,
             section: self.section,
             node_type: self.node_type,
+            part: None,
+        })? {
+            all.push(node);
+        }
+        Ok(all)
+    }
+}
+
+/// Reads the name a maker's or a part's key gives: the word, one space and
+/// the name, as `manufacturer ti` or `part ina226`.
+///
+/// # Arguments
+///
+/// * `word` - `manufacturer` or `part`.
+/// * `key`  - The key.
+///
+/// # Returns
+///
+/// The name, or `None` where the key does not begin with the word and a
+/// space.
+///
+/// # Errors
+///
+/// A message for more than one space after the word.
+fn layer_in_key<'k>(
+    word: &str,
+    key: &'k str,
+) -> Option<Result<&'k str, String>> {
+    let named = key.strip_prefix(word)?.strip_prefix(' ')?;
+    if named.starts_with(char::is_whitespace) {
+        return Some(Err(format!(
+            "\"{key}\" has more than one space after {word}: write one, as \
+             `{word} {}`",
+            named.trim()
+        )));
+    }
+    Some(Ok(named))
+}
+
+/// One maker of a device type: `- manufacturer ti:` and its parts.
+struct MakerSeed<'h, 'm, H: Handler> {
+    /// The handler.
+    h: &'h mut H,
+    /// The section it is in.
+    section: Section,
+    /// The type it is under.
+    node_type: &'m str,
+    /// That type's kind.
+    kind: DHType,
+    /// The makers this type has had so far, to refuse one written twice.
+    makers: &'m mut BTreeSet<String>,
+    /// Every node of the type so far, which this maker's are added to.
+    all: &'m mut Vec<H::Node>,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for MakerSeed<'_, '_, H> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for MakerSeed<'_, '_, H> {
+    type Value = ();
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "a maker of {} parts, as `- manufacturer ti:`, with its parts \
+             under it",
+            self.node_type
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        let node_type = self.node_type;
+        let Some(key) = map.next_key::<String>()? else {
+            return Err(refuse(format!(
+                "an entry of type {node_type} is empty: a device is written \
+                 under its maker and part, as `- manufacturer ti:` and `- \
+                 part ina226:`, with its nodes under them"
+            )));
+        };
+        let maker = match layer_in_key("manufacturer", &key) {
+            Some(named) => named.map_err(refuse)?.to_string(),
+            None => {
+                return Err(refuse(not_under_a_part(
+                    self.section,
+                    node_type,
+                    &key,
+                )))
+            }
+        };
+        if let Some(why) = chip::maker_refused(&maker) {
+            return Err(refuse(why));
+        }
+        if !self.makers.insert(maker.clone()) {
+            return Err(refuse(format!(
+                "manufacturer {maker} is written twice under type \
+                 {node_type}: put its parts under one"
+            )));
+        }
+        let before = self.all.len();
+        map.next_value_seed(PartsSeed {
+            h: &mut *self.h,
+            section: self.section,
+            node_type,
+            kind: self.kind,
+            maker: &maker,
+            all: &mut *self.all,
+        })?;
+        if let Some(more) = map.next_key::<String>()? {
+            return Err(refuse(format!(
+                "the entry for manufacturer {maker} says {more} as well: it \
+                 names one maker, and its parts are the list under it"
+            )));
+        }
+        if self.all.len() == before {
+            return Err(refuse(format!(
+                "manufacturer {maker} under type {node_type} has no parts \
+                 under it: write its parts, or leave it out"
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// What a device type's entry that is not a maker is told: a node written
+/// straight under its type, or some other word.
+///
+/// # Arguments
+///
+/// * `section`   - The section.
+/// * `node_type` - The type.
+/// * `key`       - The entry's key.
+///
+/// # Returns
+///
+/// The message.
+fn not_under_a_part(section: Section, node_type: &str, key: &str) -> String {
+    if key == section.node_word() {
+        format!(
+            "{} {node_type} node is a device, and is written under its maker \
+             and part: `- manufacturer ti:`, then `- part ina226:`, then the \
+             node. Where they are not known, write `- manufacturer {}:` and a \
+             part number of its own, `- part {}1:`",
+            article(node_type),
+            chip::UNKNOWN,
+            chip::UNK_PREFIX
+        )
+    } else {
+        format!(
+            "\"{key}\" is not a maker: each entry of a device type is the \
+             word manufacturer, a space and the maker's name, as `- \
+             manufacturer ti:`"
+        )
+    }
+}
+
+/// A maker's parts: the list under `- manufacturer ti:`.
+struct PartsSeed<'h, 'm, H: Handler> {
+    /// The handler.
+    h: &'h mut H,
+    /// The section.
+    section: Section,
+    /// The type.
+    node_type: &'m str,
+    /// Its kind.
+    kind: DHType,
+    /// The maker.
+    maker: &'m str,
+    /// Every node of the type so far.
+    all: &'m mut Vec<H::Node>,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PartsSeed<'_, '_, H> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PartsSeed<'_, '_, H> {
+    type Value = ();
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "the list of manufacturer {}'s parts, each `- part <number>:`",
+            self.maker
+        )
+    }
+
+    /// No parts, which the maker refuses with a message of its own.
+    fn visit_unit<E: de::Error>(self) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+        let mut parts = BTreeSet::new();
+        while let Some(()) = seq.next_element_seed(PartSeed {
+            h: &mut *self.h,
+            section: self.section,
+            node_type: self.node_type,
+            kind: self.kind,
+            maker: self.maker,
+            parts: &mut parts,
+            all: &mut *self.all,
+        })? {}
+        Ok(())
+    }
+}
+
+/// One part of a maker: `- part ina226:` and its nodes.
+struct PartSeed<'h, 'm, H: Handler> {
+    /// The handler.
+    h: &'h mut H,
+    /// The section.
+    section: Section,
+    /// The type.
+    node_type: &'m str,
+    /// Its kind.
+    kind: DHType,
+    /// The maker.
+    maker: &'m str,
+    /// The maker's parts so far, to refuse one written twice.
+    parts: &'m mut BTreeSet<String>,
+    /// Every node of the type so far.
+    all: &'m mut Vec<H::Node>,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PartSeed<'_, '_, H> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_map(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PartSeed<'_, '_, H> {
+    type Value = ();
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "a part of manufacturer {}, as `- part <number>:`, with its \
+             nodes under it",
+            self.maker
+        )
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        let maker = self.maker;
+        let Some(key) = map.next_key::<String>()? else {
+            return Err(refuse(format!(
+                "an entry of manufacturer {maker} is empty: it names a part, \
+                 as `- part <number>:`, with its nodes under it"
+            )));
+        };
+        let number = match layer_in_key("part", &key) {
+            Some(named) => named.map_err(refuse)?.to_string(),
+            None => {
+                return Err(refuse(format!(
+                    "\"{key}\" is not a part: each entry of a maker is the \
+                     word part, a space and the part number, as `- part \
+                     ina226:`, or `- part {}1:` where the number is not \
+                     known",
+                    chip::UNK_PREFIX
+                )))
+            }
+        };
+        if let Some(why) = chip::part_refused(self.kind, maker, &number) {
+            return Err(refuse(why));
+        }
+        if !self.parts.insert(number.clone()) {
+            return Err(refuse(format!(
+                "part {number} is written twice under manufacturer {maker}: \
+                 put its nodes under one"
+            )));
+        }
+        let part = PartOf {
+            manufacturer: maker.to_string(),
+            part: number.clone(),
+        };
+        let nodes = map.next_value_seed(PartNodesSeed {
+            h: &mut *self.h,
+            section: self.section,
+            node_type: self.node_type,
+            part: &part,
+        })?;
+        if let Some(more) = map.next_key::<String>()? {
+            return Err(refuse(format!(
+                "the entry for part {number} says {more} as well: it names \
+                 one part, and its nodes are the list under it"
+            )));
+        }
+        if nodes.is_empty() {
+            return Err(refuse(format!(
+                "part {number} under manufacturer {maker} has no nodes under \
+                 it: write its nodes, or leave it out"
+            )));
+        }
+        self.all.extend(nodes);
+        Ok(())
+    }
+}
+
+/// The nodes of one part: the list under `- part ina226:`.
+struct PartNodesSeed<'h, 'n, H> {
+    /// The handler.
+    h: &'h mut H,
+    /// The section.
+    section: Section,
+    /// Their type.
+    node_type: &'n str,
+    /// Their maker and part.
+    part: &'n PartOf,
+}
+
+impl<'de, H: Handler> DeserializeSeed<'de> for PartNodesSeed<'_, '_, H> {
+    type Value = Vec<H::Node>;
+
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        d: D,
+    ) -> Result<Vec<H::Node>, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de, H: Handler> Visitor<'de> for PartNodesSeed<'_, '_, H> {
+    type Value = Vec<H::Node>;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "the list of part {}'s nodes, each `- {}: <name>`",
+            self.part.part,
+            self.section.node_word()
+        )
+    }
+
+    /// No nodes, which the part refuses with a message of its own.
+    fn visit_unit<E: de::Error>(self) -> Result<Vec<H::Node>, E> {
+        Ok(Vec::new())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> Result<Vec<H::Node>, A::Error> {
+        let mut all = Vec::new();
+        while let Some(node) = seq.next_element_seed(NodeSeed {
+            h: &mut *self.h,
+            section: self.section,
+            node_type: self.node_type,
+            part: Some(self.part),
         })? {
             all.push(node);
         }
@@ -2110,6 +2491,8 @@ struct NodeSeed<'h, 'n, H> {
     section: Section,
     /// Its type.
     node_type: &'n str,
+    /// Its maker and part, for a device's node.
+    part: Option<&'n PartOf>,
 }
 
 impl<'de, H: Handler> DeserializeSeed<'de> for NodeSeed<'_, '_, H> {
@@ -2193,6 +2576,15 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
                     )));
                 }
                 "type" => return Err(refuse(own_type(&whom))),
+                // A maker or a part is a layer a device is written under,
+                // never a word of a node: here it is either a node that
+                // is not a device, or one written a level too deep.
+                layer
+                    if layer_in_key("manufacturer", layer).is_some()
+                        || layer_in_key("part", layer).is_some() =>
+                {
+                    return Err(refuse(layer_on_node(&whom, node_type)));
+                }
                 "group" => {
                     group = map
                         .next_value_seed(Value {
@@ -2247,6 +2639,7 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
         self.h
             .node(NodeParts {
                 section: self.section,
+                part: self.part.cloned(),
                 node_type: node_type.to_string(),
                 name,
                 group,
@@ -2258,6 +2651,33 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
                 moc_in,
             })
             .map_err(refuse)
+    }
+}
+
+/// What a maker or a part written on a node, rather than above it, is
+/// told.
+///
+/// # Arguments
+///
+/// * `whom`      - The node, for the message.
+/// * `node_type` - Its type.
+///
+/// # Returns
+///
+/// The message.
+fn layer_on_node(whom: &str, node_type: &str) -> String {
+    if device_kind(node_type).is_some() {
+        format!(
+            "{whom} has a maker or a part written among its own words: they \
+             are the layers its type's nodes are written under, `- \
+             manufacturer ti:` and then `- part ina226:`, with the node under \
+             them"
+        )
+    } else {
+        format!(
+            "{whom} names a maker or a part, and a {node_type} node is not a \
+             device: only a device has a maker"
+        )
     }
 }
 

@@ -1,6 +1,8 @@
 # Refused: a node that says one attribute twice.
 payloads:
   - type i2c:
-      - payload: a
-        address: "0x48"
-        address: "0x49"
+      - manufacturer unknown:
+          - part unk-1:
+              - payload: a
+                address: "0x48"
+                address: "0x49"

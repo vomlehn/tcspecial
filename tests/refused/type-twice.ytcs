@@ -1,6 +1,10 @@
 # Refused: one type grouped twice in a section.
 payloads:
   - type i2c:
-      - payload: a
+      - manufacturer unknown:
+          - part unk-1:
+              - payload: a
   - type i2c:
-      - payload: b
+      - manufacturer unknown:
+          - part unk-3:
+              - payload: b

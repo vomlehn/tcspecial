@@ -84,43 +84,52 @@
         <!-- Three temperature sensors on the hull, I2C parts on one bus.
              Three, so that one gone wrong is outvoted by the other two. -->
         <type name="i2c_tmass">
-            <!-- One of three sensors of the same place, the deck's hull,
-                 so that its temperature survives one of them going wrong.
-                 Two bytes, signed, most significant first, in sixteenths
-                 of a degree Celsius. On a desk it is reached over UDP at
-                 its sim_address, where tcs-sim answers with the hull's
-                 temperature, so that no bus and no dummy device is needed;
-                 flown, the bus is opened. -->
-            <payload name="hull_temp_1">
-                <address>0x48</address>
-                <group>hull_readings</group>
-                <path>/dev/i2c-1</path>
-                <read_size>2</read_size>
-                <sim_address>127.0.0.36:5403</sim_address>
-                <world-out-type>i16</world-out-type>
-                <world-out>hull_kelvin_1.hull_temp_1</world-out>
-            </payload>
-            <!-- The second of the three: the same part as hull_temp_1, at
-                 the next address on the bus. -->
-            <payload name="hull_temp_2">
-                <address>0x49</address>
-                <group>hull_readings</group>
-                <path>/dev/i2c-1</path>
-                <read_size>2</read_size>
-                <sim_address>127.0.0.36:5404</sim_address>
-                <world-out-type>i16</world-out-type>
-                <world-out>hull_kelvin_2.hull_temp_2</world-out>
-            </payload>
-            <!-- The third, at the next address again. -->
-            <payload name="hull_temp_3">
-                <address>0x4a</address>
-                <group>hull_readings</group>
-                <path>/dev/i2c-1</path>
-                <read_size>2</read_size>
-                <sim_address>127.0.0.36:5405</sim_address>
-                <world-out-type>i16</world-out-type>
-                <world-out>hull_kelvin_3.hull_temp_3</world-out>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-3">
+                    <!-- One of three sensors of the same place, the deck's
+                         hull, so that its temperature survives one of them
+                         going wrong. Two bytes, signed, most significant
+                         first, in sixteenths of a degree Celsius. On a desk
+                         it is reached over UDP at its sim_address, where
+                         tcs-sim answers with the hull's temperature, so
+                         that no bus and no dummy device is needed; flown,
+                         the bus is opened. -->
+                    <payload name="hull_temp_1">
+                        <address>0x48</address>
+                        <group>hull_readings</group>
+                        <path>/dev/i2c-1</path>
+                        <read_size>2</read_size>
+                        <sim_address>127.0.0.36:5403</sim_address>
+                        <world-out-type>i16</world-out-type>
+                        <world-out>hull_kelvin_1.hull_temp_1</world-out>
+                    </payload>
+                </part>
+                <part name="unk-4">
+                    <!-- The second of the three: the same part as
+                         hull_temp_1, at the next address on the bus. -->
+                    <payload name="hull_temp_2">
+                        <address>0x49</address>
+                        <group>hull_readings</group>
+                        <path>/dev/i2c-1</path>
+                        <read_size>2</read_size>
+                        <sim_address>127.0.0.36:5404</sim_address>
+                        <world-out-type>i16</world-out-type>
+                        <world-out>hull_kelvin_2.hull_temp_2</world-out>
+                    </payload>
+                </part>
+                <part name="unk-5">
+                    <!-- The third, at the next address again. -->
+                    <payload name="hull_temp_3">
+                        <address>0x4a</address>
+                        <group>hull_readings</group>
+                        <path>/dev/i2c-1</path>
+                        <read_size>2</read_size>
+                        <sim_address>127.0.0.36:5405</sim_address>
+                        <world-out-type>i16</world-out-type>
+                        <world-out>hull_kelvin_3.hull_temp_3</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
     </payloads>
     <tcs-cfge>

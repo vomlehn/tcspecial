@@ -605,13 +605,15 @@ mod tests {
                     - drop.asked\n          \
                     - app.asked\n\
                     payloads:\n  \
-                    - type i2c:\n      \
-                    - { payload: sensor, moc-in: [asked] }\n  \
-                    - type gpio_in:\n      \
+                    - type device-file:\n      \
+                    - { payload: sensor, moc-in: [asked] }\n      \
                     - payload: switch\n        \
-                    lines: \"0\"\n        \
                     path: /dev/gpiochip0\n        \
-                    world-out: [down.switch]\n\
+                    world-out: [down.switch]\n  \
+                    - type gpio_in:\n      \
+                    - manufacturer unknown:\n          \
+                    - part unk-1:\n              \
+                    - { payload: lines, lines: \"0\", path: /dev/gpiochip1 }\n\
                     vehicle:\n  \
                     - type tee-gateway:\n      \
                     - { compute: echo, moc-in: [asked] }\n  \
@@ -653,17 +655,20 @@ mod tests {
                     </type>\n\
                     </gateways>\n\
                     <payloads>\n\
-                    <type name=\"i2c\">\n\
+                    <type name=\"device-file\">\n\
                     <payload name=\"sensor\">\n\
                     <moc-in>asked</moc-in>\n\
                     </payload>\n\
-                    </type>\n\
-                    <type name=\"gpio_in\">\n\
                     <payload name=\"switch\">\n\
-                    <lines>0</lines>\n\
                     <path>/dev/gpiochip0</path>\n\
                     <world-out>down.switch</world-out>\n\
                     </payload>\n\
+                    </type>\n\
+                    <type name=\"gpio_in\">\n\
+                    <manufacturer name=\"unknown\"><part name=\"unk-1\">\n\
+                    <payload name=\"lines\"><lines>0</lines>\
+                    <path>/dev/gpiochip1</path></payload>\n\
+                    </part></manufacturer>\n\
                     </type>\n\
                     </payloads>\n\
                     <vehicle>\n\

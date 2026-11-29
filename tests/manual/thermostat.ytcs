@@ -111,55 +111,63 @@ vehicle:
 
 payloads:
   - type gpio_out:
-      # Two heaters, each three circuits driven together, both near
-      # the sensors on the same thermal mass. Separate nodes rather
-      # than six lines on one, so that one can be stopped from the
-      # ground while the other goes on warming the mass.
-      - payload: heaters_1
-        lines: "3,4,5"
-        path: "/dev/gpiochip0"
-        moc-in: [thermostat]
-      - payload: heaters_2
-        lines: "6,7,8"
-        path: "/dev/gpiochip0"
-        moc-in: [thermostat]
+      - manufacturer unknown:
+          - part unk-1:
+              # Two heaters, each three circuits driven together, both near
+              # the sensors on the same thermal mass. Separate nodes rather
+              # than six lines on one, so that one can be stopped from the
+              # ground while the other goes on warming the mass.
+              - payload: heaters_1
+                lines: "3,4,5"
+                path: "/dev/gpiochip0"
+                moc-in: [thermostat]
+          - part unk-2:
+              - payload: heaters_2
+                lines: "6,7,8"
+                path: "/dev/gpiochip0"
+                moc-in: [thermostat]
   - type i2c:
-      # One of three sensors of the same place, a trio, so that the
-      # temperature survives one of them going wrong. Two bytes,
-      # signed, big endian.
-      - payload: temp_1
-        address: "0x48"
-        group: "zone_temps"
-        path: "/dev/i2c-1"
-        read_size: "2"
-        world-out-type: "i16"
-        world-out:
-          - temp1.temp_1
-      # The second of the trio; the same part as temp_1, on the
-      # same bus.
-      - payload: temp_2
-        address: "0x49"
-        group: "zone_temps"
-        path: "/dev/i2c-1"
-        read_size: "2"
-        world-out-type: "i16"
-        world-out:
-          - temp2.temp_2
+      - manufacturer unknown:
+          - part unk-3:
+              # One of three sensors of the same place, a trio, so that the
+              # temperature survives one of them going wrong. Two bytes,
+              # signed, big endian.
+              - payload: temp_1
+                address: "0x48"
+                group: "zone_temps"
+                path: "/dev/i2c-1"
+                read_size: "2"
+                world-out-type: "i16"
+                world-out:
+                  - temp1.temp_1
+          - part unk-4:
+              # The second of the trio; the same part as temp_1, on the
+              # same bus.
+              - payload: temp_2
+                address: "0x49"
+                group: "zone_temps"
+                path: "/dev/i2c-1"
+                read_size: "2"
+                world-out-type: "i16"
+                world-out:
+                  - temp2.temp_2
   - type spi:
-      # The third. A different part on a different bus: three
-      # bytes, unsigned, its own scale and so its own conversion,
-      # so that no one bus and no one part number can take the
-      # whole trio out.
-      - payload: temp_3
-        format: "u24_be"
-        group: "zone_temps"
-        max_speed: "1000000"
-        path: "/dev/spidev0.0"
-        read_size: "3"
-        spi_mode: "0"
-        world-out-type: "u32"
-        world-out:
-          - temp3.temp_3
+      - manufacturer unknown:
+          - part unk-5:
+              # The third. A different part on a different bus: three
+              # bytes, unsigned, its own scale and so its own conversion,
+              # so that no one bus and no one part number can take the
+              # whole trio out.
+              - payload: temp_3
+                format: "u24_be"
+                group: "zone_temps"
+                max_speed: "1000000"
+                path: "/dev/spidev0.0"
+                read_size: "3"
+                spi_mode: "0"
+                world-out-type: "u32"
+                world-out:
+                  - temp3.temp_3
 
 commands:
   # the zone temperature the heaters are held at, in kelvin

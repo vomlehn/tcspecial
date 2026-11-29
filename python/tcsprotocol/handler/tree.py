@@ -71,6 +71,12 @@ class Node:
     world_in: List[str]
     #: The names a line from the ground may arrive at it by.
     moc_in: List[str]
+    #: The maker it is written under, ``ti`` or ``unknown``, for a
+    #: device; None for any other type.
+    manufacturer: Optional[str] = None
+    #: The part number it is written under, ``ina226`` or ``unk-1``, for
+    #: a device; None for any other type.
+    part: Optional[str] = None
 
 
 @dataclass

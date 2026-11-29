@@ -32,6 +32,12 @@ class Payload:
     #: Each setting it states, as written: its ``group`` and its
     #: ``configuration`` among them.
     settings: Dict[str, str]
+    #: The maker it is written under, ``ti`` or ``unknown``, for a
+    #: device; None for any other type.
+    manufacturer: Optional[str] = None
+    #: The part number it is written under, ``ina226`` or ``unk-1``, for
+    #: a device; None for any other type.
+    part: Optional[str] = None
 
 
 @dataclass

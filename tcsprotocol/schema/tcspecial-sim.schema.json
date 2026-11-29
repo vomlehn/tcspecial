@@ -400,7 +400,7 @@
       }
     },
     "simulated_payloads": {
-      "description": "The payloads tcs-sim simulates, grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's simulated payloads, each named by its first key, `payload: <name>`. The type is the kind of payload it is, the type the configuration writes that payload under: one of the interfaces a payload is reached over, a payload that is a program being the program itself and not simulated. Said here as well as in the configuration so that a simulator file paired with the wrong configuration is caught rather than simulating the wrong thing.",
+      "description": "The payloads tcs-sim simulates, grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's simulated payloads, each named by its first key, `payload: <name>`. The type is the kind of payload it is, the type the configuration writes that payload under: one of the interfaces a payload is reached over, a payload that is a program being the program itself and not simulated. Said here as well as in the configuration so that a simulator file paired with the wrong configuration is caught rather than simulating the wrong thing. A device's simulated payloads are under the maker and part its node is under in the configuration, `- manufacturer ti:` and `- part ina226:`.",
       "type": "array",
       "items": {
         "type": "object",
@@ -414,6 +414,92 @@
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/simulatedPayload"
+          }
+        },
+        "properties": {
+          "type serial": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type i2c": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type spi": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type i2c_tmass": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type spi_tmass": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type can": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type iio": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type rpmsg": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type gpio_in": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type gpio_out": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type gpio_inout": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
+          },
+          "type hdlc": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/makerEntry"
+            }
           }
         }
       }
@@ -1160,6 +1246,40 @@
         "component"
       ],
       "additionalProperties": false
+    },
+    "makerEntry": {
+      "description": "One maker of a device type's simulated payloads, as the configuration writes it: `manufacturer ti`, or `manufacturer unknown`.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^manufacturer [a-z0-9._/+-]+$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/partEntry"
+        }
+      }
+    },
+    "partEntry": {
+      "description": "One part of a maker, as the configuration writes it: `part ina226`, or `part unk-1`, whose value is the list of its simulated payloads.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^part [a-z0-9._/+-]+$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/simulatedPayload"
+        }
+      }
     }
   }
 }

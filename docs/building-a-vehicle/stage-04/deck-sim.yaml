@@ -46,19 +46,23 @@ simulated_payloads:
         simulate: true
 
   - type serial:
-      # Asked, and answering: a triggered payload has no rate of its own here.
-      # It reports the regolith's temperature, in the encoding
-      # regolith_kelvin reads back, to a quarter of a kelvin, with a little
-      # noise on each reading.
-      - payload: regolith_thermometer
-        accuracy: 0.25 K
-        connects: regolith.temperature
-        noise: 0.02 K
-        simulate: true
+      - manufacturer unknown:
+          - part unk-2:
+              # Asked, and answering: a triggered payload has no rate of its own
+              # here. It reports the regolith's temperature, in the encoding
+              # regolith_kelvin reads back, to a quarter of a kelvin, with a
+              # little noise on each reading.
+              - payload: regolith_thermometer
+                accuracy: 0.25 K
+                connects: regolith.temperature
+                noise: 0.02 K
+                simulate: true
 
   - type gpio_inout:
-      # Driven: tcs-sim switches the regolith's heater while the vehicle
-      # has the line on.
-      - payload: probe_heater
-        connects: regolith.heater_1
-        simulate: true
+      - manufacturer unknown:
+          - part unk-1:
+              # Driven: tcs-sim switches the regolith's heater while the vehicle
+              # has the line on.
+              - payload: probe_heater
+                connects: regolith.heater_1
+                simulate: true

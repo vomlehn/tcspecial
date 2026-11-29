@@ -117,20 +117,22 @@ payloads:
         world-out:
           - battery_amps.shunt
   - type serial:
-      # The power monitor, on a serial line: asked for the bus voltage twice a
-      # second, it answers two bytes.
-      - payload: monitor
-        byte_length: "8"
-        datarate: "9600"
-        max_length: "2"
-        path: "/tmp/tcs-battery-monitor"
-        read_timeout: "none"
-        stop_bits: "1"
-        trigger: '"V?\r"'
-        trigger_interval: "500 ms"
-        world-out-type: "u16"
-        world-out:
-          - bus_volts.monitor
+      - manufacturer unknown:
+          - part unk-7:
+              # The power monitor, on a serial line: asked for the bus voltage
+              # twice a second, it answers two bytes.
+              - payload: monitor
+                byte_length: "8"
+                datarate: "9600"
+                max_length: "2"
+                path: "/tmp/tcs-battery-monitor"
+                read_timeout: "none"
+                stop_bits: "1"
+                trigger: '"V?\r"'
+                trigger_interval: "500 ms"
+                world-out-type: "u16"
+                world-out:
+                  - bus_volts.monitor
 
 commands:
   # the state of charge the science load is shed around, as a fraction

@@ -128,6 +128,45 @@ fn device_ids(out: &mut String, graph: &Graph) {
     table(out, &[true, false], &rows);
 }
 
+/// Writes each device's maker and part, and whether TCS knows the part, so
+/// that what a configuration flies unchecked is in one place: an `unk-`
+/// part, a part under `unknown`, and a part number
+/// `tcsprotocol::node::chip` has no statement for are each "not checked".
+///
+/// # Arguments
+///
+/// * `out`   - Where it is written.
+/// * `graph` - The configuration.
+fn parts(out: &mut String, graph: &Graph) {
+    out.push_str("Parts\n");
+    if graph.parts.is_empty() {
+        out.push_str("  none\n");
+        return;
+    }
+    let mut rows = vec![vec![
+        "node".to_string(),
+        "manufacturer".to_string(),
+        "part".to_string(),
+        "checked".to_string(),
+    ]];
+    for (node, part) in &graph.parts {
+        let known =
+            tcsprotocol::node::chip::known(&part.manufacturer, &part.part);
+        rows.push(vec![
+            node.clone(),
+            part.manufacturer.clone(),
+            part.part.clone(),
+            if known.is_some() {
+                "yes"
+            } else {
+                "not checked"
+            }
+            .to_string(),
+        ]);
+    }
+    table(out, &[false, false, false, false], &rows);
+}
+
 /// Writes the message IDs, where the configuration is on a software bus.
 ///
 /// # Arguments
@@ -418,14 +457,16 @@ fn consolidators(out: &mut String, graph: &Graph) {
 ///
 /// # Returns
 ///
-/// The summary: addresses and ports, device ids, message IDs, APIDs,
-/// rates and consolidators, each under its heading, a blank line between
-/// them.
+/// The summary: addresses and ports, device ids, parts, message IDs,
+/// APIDs, rates and consolidators, each under its heading, a blank line
+/// between them.
 pub fn written(graph: &Graph) -> String {
     let mut out = String::new();
     addresses(&mut out, &tcsprotocol::graph::sockets::of(graph));
     out.push('\n');
     device_ids(&mut out, graph);
+    out.push('\n');
+    parts(&mut out, graph);
     out.push('\n');
     msgids(&mut out, graph);
     out.push('\n');

@@ -130,59 +130,75 @@
     </vehicle>
     <payloads>
         <type name="gpio_out">
-            <!-- Two heaters, each three circuits driven together, both near
-                 the sensors on the same thermal mass. Separate nodes rather
-                 than six lines on one, so that one can be stopped from the
-                 ground while the other goes on warming the mass. -->
-            <payload name="heaters_1">
-                <lines>3,4,5</lines>
-                <path>/dev/gpiochip0</path>
-                <moc-in>thermostat</moc-in>
-            </payload>
-            <payload name="heaters_2">
-                <lines>6,7,8</lines>
-                <path>/dev/gpiochip0</path>
-                <moc-in>thermostat</moc-in>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-1">
+                    <!-- Two heaters, each three circuits driven together, both near
+                         the sensors on the same thermal mass. Separate nodes rather
+                         than six lines on one, so that one can be stopped from the
+                         ground while the other goes on warming the mass. -->
+                    <payload name="heaters_1">
+                        <lines>3,4,5</lines>
+                        <path>/dev/gpiochip0</path>
+                        <moc-in>thermostat</moc-in>
+                    </payload>
+                </part>
+                <part name="unk-2">
+                    <payload name="heaters_2">
+                        <lines>6,7,8</lines>
+                        <path>/dev/gpiochip0</path>
+                        <moc-in>thermostat</moc-in>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
         <type name="i2c">
-            <!-- One of three sensors of the same place, a trio, so that the
-                 temperature survives one of them going wrong. Two bytes,
-                 signed, big endian. -->
-            <payload name="temp_1">
-                <address>0x48</address>
-                <group>zone_temps</group>
-                <path>/dev/i2c-1</path>
-                <read_size>2</read_size>
-                <world-out-type>i16</world-out-type>
-                <world-out>temp1.temp_1</world-out>
-            </payload>
-            <!-- The second of the trio; the same part as temp_1, on the
-                 same bus. -->
-            <payload name="temp_2">
-                <address>0x49</address>
-                <group>zone_temps</group>
-                <path>/dev/i2c-1</path>
-                <read_size>2</read_size>
-                <world-out-type>i16</world-out-type>
-                <world-out>temp2.temp_2</world-out>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-3">
+                    <!-- One of three sensors of the same place, a trio, so that the
+                         temperature survives one of them going wrong. Two bytes,
+                         signed, big endian. -->
+                    <payload name="temp_1">
+                        <address>0x48</address>
+                        <group>zone_temps</group>
+                        <path>/dev/i2c-1</path>
+                        <read_size>2</read_size>
+                        <world-out-type>i16</world-out-type>
+                        <world-out>temp1.temp_1</world-out>
+                    </payload>
+                </part>
+                <part name="unk-4">
+                    <!-- The second of the trio; the same part as temp_1, on the
+                         same bus. -->
+                    <payload name="temp_2">
+                        <address>0x49</address>
+                        <group>zone_temps</group>
+                        <path>/dev/i2c-1</path>
+                        <read_size>2</read_size>
+                        <world-out-type>i16</world-out-type>
+                        <world-out>temp2.temp_2</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
         <type name="spi">
-            <!-- The third. A different part on a different bus: three
-                 bytes, unsigned, its own scale and so its own conversion,
-                 so that no one bus and no one part number can take the
-                 whole trio out. -->
-            <payload name="temp_3">
-                <format>u24_be</format>
-                <group>zone_temps</group>
-                <max_speed>1000000</max_speed>
-                <path>/dev/spidev0.0</path>
-                <read_size>3</read_size>
-                <spi_mode>0</spi_mode>
-                <world-out-type>u32</world-out-type>
-                <world-out>temp3.temp_3</world-out>
-            </payload>
+            <manufacturer name="unknown">
+                <part name="unk-5">
+                    <!-- The third. A different part on a different bus: three
+                         bytes, unsigned, its own scale and so its own conversion,
+                         so that no one bus and no one part number can take the
+                         whole trio out. -->
+                    <payload name="temp_3">
+                        <format>u24_be</format>
+                        <group>zone_temps</group>
+                        <max_speed>1000000</max_speed>
+                        <path>/dev/spidev0.0</path>
+                        <read_size>3</read_size>
+                        <spi_mode>0</spi_mode>
+                        <world-out-type>u32</world-out-type>
+                        <world-out>temp3.temp_3</world-out>
+                    </payload>
+                </part>
+            </manufacturer>
         </type>
     </payloads>
     <!-- the zone temperature the heaters are held at, in kelvin -->

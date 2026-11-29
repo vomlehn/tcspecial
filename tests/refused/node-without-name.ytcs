@@ -1,4 +1,6 @@
 # Refused: a node with no name.
 payloads:
   - type i2c:
-      - address: "0x48"
+      - manufacturer unknown:
+          - part unk-1:
+              - address: "0x48"

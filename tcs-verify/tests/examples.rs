@@ -506,7 +506,8 @@ fn top_level_section(yaml: &str, key: &str) -> String {
 /// # Returns
 ///
 /// Each block's body, unindented and ending in one newline, with the line
-/// it starts on, from 1.
+/// it starts on, from 1; but for a block of a design not built yet, which
+/// begins with [`tcsprotocol::NOT_BUILT`].
 fn yaml_blocks(text: &str) -> Vec<(usize, String)> {
     let lines: Vec<&str> = text.lines().collect();
     let indent = |l: &str| l.len() - l.trim_start().len();
@@ -531,6 +532,10 @@ fn yaml_blocks(text: &str) -> Vec<(usize, String)> {
         let Some(first) = body.iter().position(|l| !l.trim().is_empty()) else {
             continue;
         };
+        // An example of a design not built yet is not held to the code.
+        if body[first].trim_start().starts_with(tcsprotocol::NOT_BUILT) {
+            continue;
+        }
         let margin = indent(body[first]);
         let block: String = body[first..]
             .iter()

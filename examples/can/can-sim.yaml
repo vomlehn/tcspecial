@@ -21,11 +21,15 @@ tcs-sim:
 # bin/mk-kernel-dummies sees to.
 simulated_payloads:
   - type can:
-      # Driven and never read: tcs-sim sends nothing and counts what the
-      # vehicle sends it, so that its panel shows each command reaching it.
-      - payload: motor_command
-        simulate: true
-      # A status frame a second.
-      - payload: motor_status
-        packet_interval: 1 s
-        simulate: true
+      - manufacturer unknown:
+          - part unk-8:
+              # Driven and never read: tcs-sim sends nothing and counts what the
+              # vehicle sends it, so that its panel shows each command reaching
+              # it.
+              - payload: motor_command
+                simulate: true
+          - part unk-9:
+              # A status frame a second.
+              - payload: motor_status
+                packet_interval: 1 s
+                simulate: true

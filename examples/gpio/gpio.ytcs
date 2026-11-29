@@ -54,21 +54,25 @@ payloads:
   # host with one chip of its own; bin/mk-kernel-dummies makes that chip and
   # prints the number it was given, which is the path to write here.
   - type gpio_in:
-      # A switch on line 0. Twice a second what it is goes to the ground, as
-      # the u8 its one line is bit 0 of.
-      - payload: switch
-        lines: "0"
-        path: "/dev/gpiochip1"
-        state_interval: "500 ms"
-        world-out:
-          - moc.switch
+      - manufacturer unknown:
+          - part unk-10:
+              # A switch on line 0. Twice a second what it is goes to the
+              # ground, as the u8 its one line is bit 0 of.
+              - payload: switch
+                lines: "0"
+                path: "/dev/gpiochip1"
+                state_interval: "500 ms"
+                world-out:
+                  - moc.switch
   - type gpio_out:
-      # A lamp on line 1, driven by what the ground sends: the u8 1 to light
-      # it, 0 to put it out, and anything else refused.
-      - payload: lamp
-        lines: "1"
-        path: "/dev/gpiochip1"
-        moc-in: [moc]
+      - manufacturer unknown:
+          - part unk-11:
+              # A lamp on line 1, driven by what the ground sends: the u8 1 to
+              # light it, 0 to put it out, and anything else refused.
+              - payload: lamp
+                lines: "1"
+                path: "/dev/gpiochip1"
+                moc-in: [moc]
 
 tcs-cfge:
   nodes:

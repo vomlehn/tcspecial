@@ -145,6 +145,19 @@ const END_OF_VALUE: u8 = 0x1f;
 const END_OF_ATTRIBUTE: u8 = 0x1e;
 const END_OF_ENTRY: u8 = 0x1d;
 
+/// A device's maker and part, as a digest takes them.
+///
+/// # Arguments
+///
+/// * `part` - The maker and part.
+///
+/// # Returns
+///
+/// The two, by name.
+fn part_value(part: &crate::graph::PartOf) -> serde_json::Value {
+    serde_json::json!({ "manufacturer": part.manufacturer, "part": part.part })
+}
+
 /// The digest of the configuration file at `path`.
 ///
 /// The file may be written in either format; what is digested is the document
@@ -197,7 +210,8 @@ pub fn digest_of_files<P: AsRef<Path>>(paths: &[P]) -> TcsResult<ConfigDigest> {
 /// Taken over the configuration as loaded rather than over a file's text, so
 /// that its included files are in it and so that the YAML and the XML
 /// spellings of one configuration digest alike. In it: the `tcspecial`
-/// section, the payload groups, the nodes with their attributes, the links,
+/// section, the payload groups, the nodes with their attributes and, for a
+/// device's, the maker and part it is written under, the links,
 /// the names each node lists under its `world-in` and its `moc-in`, the
 /// command bindings, and the names its include list gives its other files. Not in it: the editor's own section, where the nodes are drawn,
 /// and the description, neither of which changes what anything does.
@@ -302,12 +316,16 @@ pub fn interpretation_of_simulator(
     let payloads: Vec<Value> = payloads
         .into_iter()
         .map(|payload| {
-            json!({
+            let mut said = json!({
                 "name": payload.name,
                 "type": payload.settings.dh_type,
                 "group": payload.group,
                 "settings": settings(&payload.settings),
-            })
+            });
+            if let Some(part) = &payload.settings.part {
+                said["part"] = part_value(part);
+            }
+            said
         })
         .collect();
     let world = file.world.as_ref().map(|world| {
@@ -412,12 +430,19 @@ pub fn interpretation_of_graph(
                     (name.clone(), Value::String(said))
                 })
                 .collect();
-            json!({
+            let mut said = json!({
                 "name": node.name,
                 "type": node.node_type,
                 "group": node.group,
                 "attributes": attributes,
-            })
+            });
+            // What part a device is, only where it is one, so that a
+            // configuration with no devices digests as it did before parts
+            // were written.
+            if let Some(part) = graph.parts.get(&node.name) {
+                said["part"] = part_value(part);
+            }
+            said
         })
         .collect();
     // Each link's destinations in the order its source lists them, under its
@@ -782,6 +807,12 @@ mod tests {
         let mut reordered = graph.clone();
         reordered.nodes.swap(1, 2);
         assert_eq!(digest_of_graph(&reordered).expect("it digests"), digest);
+
+        // Which part a device is, is part of what the configuration says.
+        let mut other_part = graph.clone();
+        let part = other_part.parts.get_mut("temp_1").expect("a device");
+        part.part = "unk-999".to_string();
+        assert_ne!(digest_of_graph(&other_part).expect("it digests"), digest);
     }
 
     /// The order of the nodes, the links, the groups and the bindings means
@@ -843,10 +874,13 @@ mod tests {
              world-out:\n          - x.v\n          - y.v\n  \
              - type log:\n      - { compute: x, world-in: [v] }\n      \
              - { compute: y, world-in: [v] }\n\
-             payloads:\n  - type gpio_in:\n      - payload: p\n        \
-             lines: \"0, 1\"\n        chip: c\n  \
-             - type serial:\n      - payload: s\n        \
-             terminators:\n          - '[0A]'\n          - '[0D]'\n\
+             payloads:\n  - type gpio_in:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - payload: p\n                \
+             lines: \"0, 1\"\n                chip: c\n  \
+             - type serial:\n      - manufacturer unknown:\n          \
+             - part unk-2:\n              - payload: s\n                \
+             terminators:\n                  - '[0A]'\n                  \
+             - '[0D]'\n\
              commands:\n  - { from: x, sets: v.a }\n  \
              - { from: y, sets: v.b }\n",
         );
@@ -855,10 +889,13 @@ mod tests {
             "two.ytcs",
             "commands:\n  - { from: y, sets: v.b }\n  \
              - { from: x, sets: v.a }\n\
-             payloads:\n  - type serial:\n      - payload: s\n        \
-             terminators:\n          - '[0D]'\n          - '[0A]'\n  \
-             - type gpio_in:\n      - payload: p\n        chip: c\n        \
-             lines: \"1 0\"\n\
+             payloads:\n  - type serial:\n      - manufacturer unknown:\n          \
+             - part unk-2:\n              - payload: s\n                \
+             terminators:\n                  - '[0D]'\n                  \
+             - '[0A]'\n  \
+             - type gpio_in:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - payload: p\n                \
+             chip: c\n                lines: \"1 0\"\n\
              vehicle:\n  - type log:\n      \
              - { compute: y, world-in: [v] }\n      \
              - { compute: x, world-in: [v] }\n  - type compute:\n      \
@@ -873,12 +910,12 @@ mod tests {
         written(
             dir.path(),
             "a.ytcs",
-            "payloads:\n  - type i2c:\n      - payload: pa\n",
+            "payloads:\n  - type device-file:\n      - payload: pa\n",
         );
         written(
             dir.path(),
             "b.ytcs",
-            "payloads:\n  - type i2c:\n      - payload: pb\n",
+            "payloads:\n  - type device-file:\n      - payload: pb\n",
         );
         let first = digest_of_file(&one).expect("one digests");
         assert_eq!(digest_of_file(&two).expect("two digests"), first);
@@ -990,14 +1027,16 @@ mod tests {
                  simulate: true\n\
                  simulated_payloads:\n  - type network:\n      \
                  - payload: a\n        protocol: udp\n        group: f\n  \
-                 - type spi:\n      - payload: b\n        group: g\n        \
-                 packet_interval: 2 s\n"
+                 - type spi:\n      - manufacturer unknown:\n          \
+                 - part unk-3:\n              - payload: b\n                \
+                 group: g\n                packet_interval: 2 s\n"
             ),
         );
         let text = format!(
             "# The same, written otherwise.\n\
              simulated_payloads:\n  - type spi:\n      \
-             - payload: b\n        packet_interval: 2 s\n        \
+             - manufacturer unknown:\n          - part unk-3:\n              \
+             - payload: b\n                packet_interval: 2 s\n                \
              group: g\n  - type network:\n      - payload: a\n        \
              group: f\n        protocol: udp\n\
              simulated_payload_groups:\n  - group: f\n    simulate: true\n    \

@@ -29,7 +29,7 @@ pub const SETTINGS: &[&str] = &["current"];
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct SolarArray {
-    /// What it is called, which is how a connection or a simulated payload
+    /// What it is called, which is how a connection or a simulated device
     /// names it.
     #[serde(rename = "component")]
     pub name: String,

@@ -7,9 +7,9 @@
 //! `docs/tcspecial-design.rst` -- and every word a file wrote for that side was
 //! renamed with it.
 //!
-//! Then the terminals: `payload-` and `gateway-` became `world-` and `moc-`,
+//! Then the terminals: `device-` and `gateway-` became `world-` and `moc-`,
 //! for the two sides of the graph each stream travels between -- the world a
-//! payload reads, and the MOC that commands it -- and their shape changed
+//! device reads, and the MOC that commands it -- and their shape changed
 //! with them. A sink lists names, a link is written to one, and a file in the
 //! old words is told both.
 //!
@@ -110,7 +110,7 @@ const RENAMED: &[Renamed] = &[
         merged: false,
     },
     // The four terminals, named for the side of the graph each stream
-    // belongs to: the world a payload reads, and the MOC that commands it.
+    // belongs to: the world a device reads, and the MOC that commands it.
     // Their shape changed with them: a sink lists the names a line may
     // arrive by, and a link is written to one of those.
     Renamed {
@@ -212,11 +212,11 @@ const SIMULATOR_RENAMED: &[Renamed] = &[
         merged: false,
     },
     Renamed {
-        old: "payload_port",
+        old: "own_port",
         place: Place::Key,
-        new: "payload_address",
+        new: "own_address",
         then: "write the host and the port together, as \
-               payload_address: \"<host>:<port>\", a host alone for any \
+               own_address: \"<host>:<port>\", a host alone for any \
                port and 0.0.0.0:<port> for any interface; \
                tools/convert-format.py rewrites a file so",
         merged: true,
@@ -604,16 +604,16 @@ mod tests {
                     - echo.asked\n          \
                     - drop.asked\n          \
                     - app.asked\n\
-                    payloads:\n  \
+                    devices:\n  \
                     - type device-file:\n      \
-                    - { payload: sensor, moc-in: [asked] }\n      \
-                    - payload: switch\n        \
+                    - { device: sensor, moc-in: [asked] }\n      \
+                    - device: switch\n        \
                     path: /dev/gpiochip0\n        \
                     world-out: [down.switch]\n  \
                     - type gpio_in:\n      \
                     - manufacturer unknown:\n          \
                     - part unk-1:\n              \
-                    - { payload: lines, lines: \"0\", path: /dev/gpiochip1 }\n\
+                    - { device: lines, lines: \"0\", path: /dev/gpiochip1 }\n\
                     vehicle:\n  \
                     - type tee-gateway:\n      \
                     - { compute: echo, moc-in: [asked] }\n  \
@@ -654,23 +654,23 @@ mod tests {
                     </gateway>\n\
                     </type>\n\
                     </gateways>\n\
-                    <payloads>\n\
+                    <devices>\n\
                     <type name=\"device-file\">\n\
-                    <payload name=\"sensor\">\n\
+                    <device name=\"sensor\">\n\
                     <moc-in>asked</moc-in>\n\
-                    </payload>\n\
-                    <payload name=\"switch\">\n\
+                    </device>\n\
+                    <device name=\"switch\">\n\
                     <path>/dev/gpiochip0</path>\n\
                     <world-out>down.switch</world-out>\n\
-                    </payload>\n\
+                    </device>\n\
                     </type>\n\
                     <type name=\"gpio_in\">\n\
                     <manufacturer name=\"unknown\"><part name=\"unk-1\">\n\
-                    <payload name=\"lines\"><lines>0</lines>\
-                    <path>/dev/gpiochip1</path></payload>\n\
+                    <device name=\"lines\"><lines>0</lines>\
+                    <path>/dev/gpiochip1</path></device>\n\
                     </part></manufacturer>\n\
                     </type>\n\
-                    </payloads>\n\
+                    </devices>\n\
                     <vehicle>\n\
                     <type name=\"tee-gateway\"><compute name=\"echo\">\
                     <moc-in>asked</moc-in></compute></type>\n\
@@ -1047,8 +1047,8 @@ mod tests {
         }
     }
 
-    /// A simulated payload's setting folded into another, `payload_port`
-    /// into `payload_address`, is refused at its line in both spellings and
+    /// A simulated device's setting folded into another, `own_port`
+    /// into `own_address`, is refused at its line in both spellings and
     /// told how it is written now; and a simulator file that is read is read
     /// through the same refusal.
     #[test]
@@ -1064,8 +1064,8 @@ mod tests {
                 )
             };
             let yaml = format!(
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: p\n        protocol: udp\n        \
+                "simulated_devices:\n  - type network:\n      \
+                 - device: p\n        protocol: udp\n        \
                  {}: 7000\n",
                 said.old
             );
@@ -1082,10 +1082,10 @@ mod tests {
             assert!(why.contains(&told(5)), "{why}");
 
             let xml = format!(
-                "<simulator>\n<simulated_payloads>\n\
-                 <type name=\"network\">\n<payload name=\"p\">\n\
-                 <protocol>udp</protocol>\n<{0}>7000</{0}>\n</payload>\n\
-                 </type>\n</simulated_payloads>\n</simulator>\n",
+                "<simulator>\n<simulated_devices>\n\
+                 <type name=\"network\">\n<device name=\"p\">\n\
+                 <protocol>udp</protocol>\n<{0}>7000</{0}>\n</device>\n\
+                 </type>\n</simulated_devices>\n</simulator>\n",
                 said.old
             );
             assert_eq!(
@@ -1093,9 +1093,9 @@ mod tests {
                 Some(told(6))
             );
 
-            // And in a group's settings, which its payloads take.
+            // And in a group's settings, which its devices take.
             let yaml = format!(
-                "simulated_payload_groups:\n  - group: g\n    {}: 7000\n",
+                "simulated_device_groups:\n  - group: g\n    {}: 7000\n",
                 said.old
             );
             assert_eq!(
@@ -1103,9 +1103,9 @@ mod tests {
                 Some(told(3))
             );
             let xml = format!(
-                "<simulator>\n<simulated_payload_groups>\n\
+                "<simulator>\n<simulated_device_groups>\n\
                  <group name=\"g\">\n<{0}>7000</{0}>\n</group>\n\
-                 </simulated_payload_groups>\n</simulator>\n",
+                 </simulated_device_groups>\n</simulator>\n",
                 said.old
             );
             assert_eq!(
@@ -1114,7 +1114,7 @@ mod tests {
             );
             asked += 1;
         }
-        assert!(asked > 0, "payload_port is in the list");
+        assert!(asked > 0, "own_port is in the list");
     }
 
     /// A comment that mentions the word on an earlier line does not move

@@ -1,7 +1,7 @@
 # Refused: a part TCS knows, written under a maker that does not make it.
-payloads:
+devices:
   - type i2c:
       - manufacturer te:
           - part ina226:
-              - payload: a
+              - device: a
                 address: "0x40"

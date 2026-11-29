@@ -180,9 +180,9 @@ id="toc-the-other-tcs-projects">The other TCS projects</a></li>
 </ul>
 </nav>
 <p>TCSpecial: flight software that relays commands and telemetry between
-an operation center and payloads</p>
+an operation center and devices</p>
 <p>This is TCSpecial. Its TCSpecial Flight Executive is flight software
-for devices that relay data between a set of payloads and a remote
+for devices that relay data between a set of devices and a remote
 operations center (OC). It was designed for spacecraft several light
 seconds away, such as at the Moon, which shaped it to work over
 unreliable communication links. However, it works over any distance, and
@@ -192,7 +192,7 @@ fault domain apart from the rest of the vehicle’s software. Because it
 reaches the operations center, an F´ flight computer or cFS’s software
 bus over UDP, it can also run on a processor of its own, isolating
 faults further still. And a vehicle may run several TCSpecials, each
-with its own group of payloads, so that one that fails leaves the rest
+with its own group of devices, so that one that fails leaves the rest
 running.</p>
 <blockquote>
 <p><strong>Warning:</strong> TCSpecial is an alpha release. It is not
@@ -271,8 +271,8 @@ crates.io, so it needs no checkout.</p>
  make run             # run tcspecial alone
  make clean           # and make distclean</code></pre>
 <p><code>make help</code> lists the rest. A tcspecial for a vehicle is
-built with only the payload types it flies: see “Building tcspecial for
-a vehicle” in docs/tcspecial.rst. The examples build and run from
+built with only the device types it flies: see “Building tcspecial for a
+vehicle” in docs/tcspecial.rst. The examples build and run from
 examples/, as <a href="examples/index.html">its README</a> says, and the
 Python, the C library and the packages as <em>Installing</em>, below,
 says.</p>
@@ -324,7 +324,7 @@ systemd unit, <code>tcspecial.service</code>, installed but not
 enabled.</li>
 <li><code>tcsmoc</code>, operational code, what a ground station is
 built on: <code>libtcsmoc-c</code> for C and C++
-(<code>lib/libtcsmoc-c.so.5</code>, <code>lib/libtcsmoc-c.a</code>,
+(<code>lib/libtcsmoc-c.so.6</code>, <code>lib/libtcsmoc-c.a</code>,
 <code>include/tcsmoc-c.h</code>,
 <code>lib/pkgconfig/tcsmoc-c.pc</code>), the Python packages
 <code>tcsprotocol</code> and <code>tcsmoc</code>, and the configuration
@@ -390,7 +390,7 @@ name something else already has, and takes <code>--dir DIR</code> for a
 directory other than <code>/usr/local/bin</code>. Removing a package
 takes its links away.</p>
 <p>Everything installed is stripped (<code>--strip-unneeded</code> for
-programs and <code>libtcsmoc-c.so.5</code>, <code>--strip-debug</code>
+programs and <code>libtcsmoc-c.so.6</code>, <code>--strip-debug</code>
 for <code>libtcsmoc-c.a</code>), which takes a fifth to a quarter off
 what each package installs. <code>STRIP=0</code> keeps everything as
 cargo built it: <code>make packages STRIP=0</code>.</p>
@@ -448,10 +448,10 @@ rewrites a configuration from the old shape into the new.</li>
 <ul>
 <li><a href="docs/tcs-moc.html"><code>tcs-moc/</code></a>: the test
 ground station.</li>
-<li><a href="docs/tcs-sim.html"><code>tcs-sim/</code></a>: the payload
+<li><a href="docs/tcs-sim.html"><code>tcs-sim/</code></a>: the device
 simulator.</li>
-<li><code>app_pl/</code>, <code>app_all_pl/</code>,
-<code>app_payload_veh/</code>, <code>app_gateway_veh/</code> and
+<li><code>app_dev/</code>, <code>app_all_dev/</code>,
+<code>app_device_veh/</code>, <code>app_gateway_veh/</code> and
 <code>app_all_veh/</code>: the five test apps, one for each app node
 type.</li>
 <li><code>tests/</code>: the configurations the tests read – the ids,
@@ -510,7 +510,7 @@ constant overhead.</p>
 <li><p>Centralized control facility (the Command Interface or CI) that
 takes commands from the operations center (OC) and sends back telemetry.
 Telemetry includes an automatic beaconing message</p></li>
-<li><p>Data handlers (DHs) that pass payload command and telemetry data
+<li><p>Data handlers (DHs) that pass device command and telemetry data
 to OC using a wide variety of interfaces and protocols.</p>
 <ul>
 <li><p>Supports standard Linux networking protocols</p></li>
@@ -521,18 +521,18 @@ protocols</p></li>
 <li><p>Extensible in any language. A node can be a program of its own –
 in Python, C, a shell script, Rust, or anything else the vehicle can
 execute – that tcspecial starts from the configuration and connects into
-the graph: on the vehicle’s side (<code>app_payload_veh</code>,
-<code>app_gateway_veh</code>, <code>app_all_veh</code>) or as a payload
-that is a program (<code>app_pl</code>, <code>app_all_pl</code>). The
+the graph: on the vehicle’s side (<code>app_device_veh</code>,
+<code>app_gateway_veh</code>, <code>app_all_veh</code>) or as a device
+that is a program (<code>app_dev</code>, <code>app_all_dev</code>). The
 program talks to tcspecial over file descriptors carrying
 length-prefixed packets, so it links against nothing of tcspecial’s; the
 <code>tcsapp</code> crate speaks that for Rust, and
-<code>examples/simple-app</code> has a payload written in Python 3 with
+<code>examples/simple-app</code> has a device written in Python 3 with
 nothing outside its standard library. A <code>process</code> computation
 likewise hands what arrives to any program, a line at a time, and takes
 back what it writes. A capability added this way needs no change to the
 flight software and no rebuild of it.</p></li>
-<li><p>Per payload and overall TCSpecial statistics include:</p>
+<li><p>Per device and overall TCSpecial statistics include:</p>
 <ul>
 <li>Byte counts in both directions</li>
 <li>I/O counts in both directions</li>
@@ -555,7 +555,7 @@ mission control software such Yamcs.</li>
 </ul></li>
 <li><p>Test Software</p>
 <ul>
-<li>The TCSpecial test interface (tcstest) provides simulated payload
+<li>The TCSpecial test interface (tcstest) provides simulated device
 devices and uses tcsmoc to verify the behavior of TCSpecial.</li>
 </ul></li>
 </ul>

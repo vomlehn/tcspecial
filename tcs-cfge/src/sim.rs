@@ -1,9 +1,9 @@
 //! The simulator's configuration, as the editor holds it.
 //!
 //! A second file, given as a second argument, and a different thing from the
-//! configuration a vehicle flies: it says how fast a *simulated* payload
+//! configuration a vehicle flies: it says how fast a *simulated* device
 //! produces packets, how a packet is divided into segments, and what the
-//! payload does wrong. None of that is a property of the payload -- a flight
+//! device does wrong. None of that is a property of the device -- a flight
 //! configuration describing hardware that drops a tenth of its packets would
 //! be describing hardware nobody would fly -- so it lives in its own file,
 //! joined to the configuration by name.
@@ -11,13 +11,13 @@
 //! # What of it is on the canvas
 //!
 //! Its physical model, and nothing else. The simulator file adds settings to
-//! payloads that are already on the canvas and declares groups of settings
+//! devices that are already on the canvas and declares groups of settings
 //! for them to share, and a drawing of those would be the same drawing with
-//! numbers on it: they are edited from the menu, one window for the payloads
+//! numbers on it: they are edited from the menu, one window for the devices
 //! and one for the groups. The physical model is different: its components
-//! are things joined to one another and to the payloads, so they are drawn,
+//! are things joined to one another and to the devices, so they are drawn,
 //! as nodes in the Physical pane, with their connections and each simulated
-//! payload's `connects` as links. See [`Physical`].
+//! device's `connects` as links. See [`Physical`].
 //!
 //! # Held as text
 //!
@@ -38,7 +38,7 @@ use tcsprotocol::sim_handler::{self, yaml};
 use tcsprotocol::endpoint_config::Scalar;
 use tcsprotocol::format::ConfigFormat;
 
-/// What one group or one simulated payload says, by setting name.
+/// What one group or one simulated device says, by setting name.
 pub type Settings = BTreeMap<String, String>;
 
 /// The simulator configuration being edited.
@@ -79,31 +79,31 @@ pub struct Simulator {
     pub world: World,
     /// The groups of settings, by name.
     pub groups: BTreeMap<String, Settings>,
-    /// The simulated payloads, by the name of the payload each simulates.
+    /// The simulated devices, by the name of the device each simulates.
     ///
-    /// The names are the configuration's: every payload of a configuration
-    /// needs settings here, and a name here that no payload has is an error
+    /// The names are the configuration's: every device of a configuration
+    /// needs settings here, and a name here that no device has is an error
     /// rather than a line with no effect. So the editor offers one entry per
-    /// payload node and never invents a name.
-    pub payloads: BTreeMap<String, Settings>,
-    /// The type each simulated payload was written under in the file, by
+    /// device node and never invents a name.
+    pub devices: BTreeMap<String, Settings>,
+    /// The type each simulated device was written under in the file, by
     /// its name: not a setting, and offered by no window, the configuration
-    /// deciding a payload's type. Kept for an entry the configuration has
-    /// no payload of, which is written back under the type it came with --
+    /// deciding a device's type. Kept for an entry the configuration has
+    /// no device of, which is written back under the type it came with --
     /// and as the list of entries the file has, each written back while it
     /// is here whether or not it states anything.
     #[serde(default)]
     pub kinds: BTreeMap<String, String>,
-    /// The maker and part each device's simulated payload is written under,
+    /// The maker and part each device's simulated device is written under,
     /// by its name: as the file said it, and set from the configuration's
     /// node before the file is written, so that the two files say one part
-    /// for one payload. See `crate::document::Document::part_of`.
+    /// for one device. See `crate::document::Document::part_of`.
     #[serde(default)]
     pub parts: BTreeMap<String, tcsprotocol::graph::PartOf>,
 }
 
 /// The world, as the editor holds it: every setting as the words a file
-/// holds, as the payloads' are, so that a figure somebody is halfway
+/// holds, as the devices' are, so that a figure somebody is halfway
 /// through typing can be written.
 #[derive(
     Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize,
@@ -192,8 +192,8 @@ impl World {
     /// it stands: a figure without its unit or in another, a setting a type
     /// requires and is not given, an ambient temperature missing where there
     /// is a zone, a connection that names nothing or joins two outputs. What
-    /// the simulated payloads are joined to is not here: the configuration
-    /// says which payloads there are, and `tcs-verify` checks the two together.
+    /// the simulated devices are joined to is not here: the configuration
+    /// says which devices there are, and `tcs-verify` checks the two together.
     ///
     /// # Returns
     ///
@@ -240,7 +240,7 @@ impl World {
 }
 
 impl Simulator {
-    /// The simulated payloads joined to a component, each with its whole
+    /// The simulated devices joined to a component, each with its whole
     /// `connects` as it stands: what removing the component takes out of
     /// them, and undoing it puts back.
     ///
@@ -250,16 +250,16 @@ impl Simulator {
     ///
     /// # Returns
     ///
-    /// Each payload, as the file keys it, and its `connects`, in name order.
+    /// Each device, as the file keys it, and its `connects`, in name order.
     pub fn joins_of(&self, name: &str) -> Vec<(String, String)> {
         let mine = format!("{name}.");
-        self.payloads
+        self.devices
             .iter()
-            .filter_map(|(payload, settings)| {
+            .filter_map(|(device, settings)| {
                 let said = settings.get("connects")?;
                 tcsprotocol::sim_config::terminals_of(said)
                     .any(|terminal| terminal.starts_with(&mine))
-                    .then(|| (payload.clone(), said.clone()))
+                    .then(|| (device.clone(), said.clone()))
             })
             .collect()
     }
@@ -280,27 +280,27 @@ impl Simulator {
         }
     }
 
-    /// A simulator configuration for a file the editor begins: each payload
+    /// A simulator configuration for a file the editor begins: each device
     /// named under its type, and nothing else.
     ///
-    /// So that the new file says which payloads there are to simulate,
-    /// without a key for every question a payload could be asked: a key
+    /// So that the new file says which devices there are to simulate,
+    /// without a key for every question a device could be asked: a key
     /// with nothing after it is a line that says nothing, and the windows
     /// are where the questions are.
     ///
     /// # Arguments
     ///
     /// * `path`     - The file the configuration is to be written to.
-    /// * `payloads` - The configuration's payloads that can be simulated,
+    /// * `devices` - The configuration's devices that can be simulated,
     ///                each with its type.
     ///
     /// # Returns
     ///
-    /// The configuration, with an entry and no settings for each payload.
-    pub fn begun(path: &Path, payloads: &[(String, String)]) -> Self {
+    /// The configuration, with an entry and no settings for each device.
+    pub fn begun(path: &Path, devices: &[(String, String)]) -> Self {
         let mut simulator = Simulator::new(path);
-        for (name, kind) in payloads {
-            simulator.payloads.insert(name.clone(), Settings::new());
+        for (name, kind) in devices {
+            simulator.devices.insert(name.clone(), Settings::new());
             simulator.kinds.insert(name.clone(), kind.clone());
         }
         simulator
@@ -310,9 +310,9 @@ impl Simulator {
     /// the editor holds the node under.
     ///
     /// The node's own name, without the subdiagram it is drawn in: the file
-    /// joins a simulated payload to its payload by that name alone, as
+    /// joins a simulated device to its device by that name alone, as
     /// tcs-sim does, and the reader allows no two nodes one name across every
-    /// file of a configuration. So a payload in an included file is
+    /// file of a configuration. So a device in an included file is
     /// `gpio-out-tmass1` here, never `../thermostat-common/thermostat/
     /// gpio-out-tmass1`, and the settings are held exactly as the file keys
     /// them.
@@ -324,14 +324,14 @@ impl Simulator {
     ///
     /// # Returns
     ///
-    /// The key into [`Simulator::payloads`].
+    /// The key into [`Simulator::devices`].
     pub fn key_of(held: &str) -> String {
         crate::Qualified::parse(held).written()
     }
 
     /// Renames a physical component everywhere the file says it: the
     /// component, its place in the Physical pane, each connection to or from
-    /// one of its terminals, and each simulated payload's and group's
+    /// one of its terminals, and each simulated device's and group's
     /// `connects`
     /// naming one.
     ///
@@ -361,7 +361,7 @@ impl Simulator {
             .map(|(from, to)| (moved(from), moved(to)))
             .collect();
         for settings in
-            self.payloads.values_mut().chain(self.groups.values_mut())
+            self.devices.values_mut().chain(self.groups.values_mut())
         {
             // Only where it names the component: one that does not is left
             // as it was written.
@@ -379,7 +379,7 @@ impl Simulator {
         }
     }
 
-    /// Renames a simulated payload, its settings and the type it was
+    /// Renames a simulated device, its settings and the type it was
     /// written under with it.
     ///
     /// # Arguments
@@ -387,8 +387,8 @@ impl Simulator {
     /// * `was` - The name it had.
     /// * `now` - The name it has.
     pub fn rename(&mut self, was: &str, now: &str) {
-        if let Some(settings) = self.payloads.remove(was) {
-            self.payloads.insert(now.to_string(), settings);
+        if let Some(settings) = self.devices.remove(was) {
+            self.devices.insert(now.to_string(), settings);
         }
         if let Some(kind) = self.kinds.remove(was) {
             self.kinds.insert(now.to_string(), kind);
@@ -398,24 +398,24 @@ impl Simulator {
         }
     }
 
-    /// What a payload or a group may be asked, for a window to show.
+    /// What a device or a group may be asked, for a window to show.
     ///
-    /// The settings list, and for a payload the group it takes its settings
-    /// from. None of them is required: a payload that says nothing takes
+    /// The settings list, and for a device the group it takes its settings
+    /// from. None of them is required: a device that says nothing takes
     /// everything from its group, and a group that says nothing is a group
     /// nothing is settled by -- which the simulator's own checking reports.
     ///
     /// # Arguments
     ///
-    /// * `payload` - Whether the fields are a payload's, which adds `group`,
+    /// * `device` - Whether the fields are a device's, which adds `group`,
     ///               rather than a group's.
     ///
     /// # Returns
     ///
     /// The names of the fields, in the order a window shows them.
-    pub fn fields(payload: bool) -> Vec<&'static str> {
+    pub fn fields(device: bool) -> Vec<&'static str> {
         let mut fields = Vec::new();
-        if payload {
+        if device {
             fields.push("group");
         }
         fields.extend(tcsprotocol::sim_config::SETTINGS.iter().copied());
@@ -425,7 +425,7 @@ impl Simulator {
 
 /// One entry of either list, as a file writes it.
 ///
-/// Its name, the type a simulated payload is written under, and everything
+/// Its name, the type a simulated device is written under, and everything
 /// else: the settings are taken as the words they are, so that one nothing
 /// recognises is kept rather than thrown away. Made by [`Reading`], from
 /// what `tcsprotocol::sim_handler` reads, as the simulator reads its own, so
@@ -434,9 +434,9 @@ impl Simulator {
 struct Entry {
     /// Its name.
     name: String,
-    /// A payload's type; `None` for a group.
+    /// A device's type; `None` for a group.
     kind: Option<String>,
-    /// The maker and part a device's payload is written under.
+    /// The maker and part a device's device is written under.
     part: Option<tcsprotocol::graph::PartOf>,
     /// Each setting it states, as written.
     said: BTreeMap<String, Scalar>,
@@ -461,9 +461,9 @@ struct File {
     /// The world, where the file has one.
     world: Option<WorldFile>,
     /// The groups.
-    simulated_payload_groups: Vec<Entry>,
-    /// The simulated payloads, of every type.
-    simulated_payloads: Vec<Entry>,
+    simulated_device_groups: Vec<Entry>,
+    /// The simulated devices, of every type.
+    simulated_devices: Vec<Entry>,
     /// Where the editor drew each physical component, read as every program
     /// reads it.
     tcs_cfge: Option<tcsprotocol::sim_config::SimTcsCfge>,
@@ -507,8 +507,8 @@ type SectionRead = (sim_handler::Settings, BTreeMap<String, Scalar>);
 impl yaml::Handler for Reading {
     type Settings = SectionRead;
     type Group = Entry;
-    type Payload = Entry;
-    type PayloadType = Vec<Entry>;
+    type Device = Entry;
+    type DeviceType = Vec<Entry>;
     type Component = BTreeMap<String, Scalar>;
     type ComponentType = BTreeMap<String, Vec<BTreeMap<String, Scalar>>>;
     type Connection = ConnectionFile;
@@ -534,20 +534,20 @@ impl yaml::Handler for Reading {
         })
     }
 
-    fn payload(&mut self, parts: yaml::PayloadParts) -> yaml::Made<Entry> {
+    fn device(&mut self, parts: yaml::DeviceParts) -> yaml::Made<Entry> {
         Ok(Entry {
             name: parts.name,
-            kind: Some(parts.payload_type),
+            kind: Some(parts.device_type),
             part: parts.part,
             said: parts.settings.into_iter().collect(),
         })
     }
 
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: yaml::PayloadTypeParts<Self>,
+        parts: yaml::DeviceTypeParts<Self>,
     ) -> yaml::Made<Vec<Entry>> {
-        Ok(parts.payloads)
+        Ok(parts.devices)
     }
 
     fn component(
@@ -622,8 +622,8 @@ impl yaml::Handler for Reading {
         let mut file = File {
             description: parts.description,
             world: parts.world,
-            simulated_payload_groups: parts.groups,
-            simulated_payloads: parts.payloads.into_iter().flatten().collect(),
+            simulated_device_groups: parts.groups,
+            simulated_devices: parts.devices.into_iter().flatten().collect(),
             tcs_cfge: parts.editor,
             ..File::default()
         };
@@ -708,7 +708,7 @@ fn world_of(file: WorldFile) -> Result<World, String> {
                 if world.components.insert(name.clone(), component).is_some() {
                     return Err(format!(
                         "two physical components are called \"{name}\"; a \
-                         connection or a simulated payload names one, so a \
+                         connection or a simulated device names one, so a \
                          name has to name one component"
                     ));
                 }
@@ -804,7 +804,7 @@ impl Trouble {
 ///
 /// [`Trouble::Unreadable`] for a name that is not YAML or a file that cannot be
 /// read or parsed; [`Trouble::Unusable`] for a file with two entries of one
-/// name in a list, or written in the shape before its payloads were grouped
+/// name in a list, or written in the shape before its devices were grouped
 /// by type.
 pub fn read(path: &Path) -> Result<Simulator, Trouble> {
     must_be_yaml(path).map_err(Trouble::Unreadable)?;
@@ -819,7 +819,7 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
     let format = ConfigFormat::from_data_path(path)
         .ok_or_else(|| unreadable(&"not named .yaml"))?;
     let text = std::fs::read_to_string(path).map_err(|e| unreadable(&e))?;
-    // A file in the shape it had before its payloads were grouped by type
+    // A file in the shape it had before its devices were grouped by type
     // is refused and left as it is, as every program refuses it: read as
     // nothing, it would be written away at the next edit.
     if let Some(why) = tcsprotocol::sim_reshaped::sim_refused(&text, format) {
@@ -867,14 +867,14 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
 
     // Two entries of one name are refused rather than read. A name is how
     // this file is joined to the configuration, so two of them are two sets
-    // of settings for one payload and the file does not say which applies --
+    // of settings for one device and the file does not say which applies --
     // and reading it as a map would quietly keep the second and throw the
     // first away. Refusing leaves the file on the disk for somebody to fix,
     // which is what it would not do if the editor adopted half of it and
     // wrote it back on the next edit.
     for (what, entries) in [
-        ("simulated payload group", &file.simulated_payload_groups),
-        ("simulated payload", &file.simulated_payloads),
+        ("simulated device group", &file.simulated_device_groups),
+        ("simulated device", &file.simulated_devices),
     ] {
         let mut seen: std::collections::BTreeSet<&str> =
             std::collections::BTreeSet::new();
@@ -904,17 +904,17 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
             .collect()
     };
     simulator.kinds = file
-        .simulated_payloads
+        .simulated_devices
         .iter()
         .filter_map(|entry| Some((entry.name.clone(), entry.kind.clone()?)))
         .collect();
     simulator.parts = file
-        .simulated_payloads
+        .simulated_devices
         .iter()
         .filter_map(|entry| Some((entry.name.clone(), entry.part.clone()?)))
         .collect();
-    simulator.groups = settled(file.simulated_payload_groups);
-    simulator.payloads = settled(file.simulated_payloads);
+    simulator.groups = settled(file.simulated_device_groups);
+    simulator.devices = settled(file.simulated_devices);
     Ok(simulator)
 }
 
@@ -922,8 +922,8 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
 ///
 /// What the file says and nothing else: every key that holds a value, and
 /// no key that does not. A setting somebody empties leaves the file, as one
-/// cleared in the configuration does, and a payload is written with only
-/// what it states. A file the editor begins names each payload of the
+/// cleared in the configuration does, and a device is written with only
+/// what it states. A file the editor begins names each device of the
 /// configuration under its type and nothing more -- see
 /// [`Simulator::begun`] -- and from then on an entry is written while it is
 /// in the file or states something.
@@ -936,16 +936,16 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
 /// and a bare `0.02` would be a number. A description too long for a line
 /// is folded over several, as one written by hand is.
 ///
-/// `payloads` is the configuration's payload nodes and their types, because
-/// it is the configuration that decides what each payload is: an entry is
-/// written under its payload's type. An entry the simulator file holds for a
+/// `devices` is the configuration's device nodes and their types, because
+/// it is the configuration that decides what each device is: an entry is
+/// written under its device's type. An entry the simulator file holds for a
 /// name that is not among them is written out too, under the type the file
 /// gave it: it is somebody's typing, and `tcs-verify` is what says a simulated
-/// payload names no payload.
+/// device names no device.
 ///
 /// In the one order a simulator file has, whatever order anything was made
-/// in: the groups by name, the simulated payloads grouped by type, the types
-/// by name and a type's payloads by name, and each entry's settings by name.
+/// in: the groups by name, the simulated devices grouped by type, the types
+/// by name and a type's devices by name, and each entry's settings by name.
 /// The file a session read is written back as it was, with only the edit
 /// made to it -- see `crate::faithful` -- so this order is the order of
 /// what the editor adds, and of a file it begins.
@@ -953,12 +953,12 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
 /// # Arguments
 ///
 /// * `simulator` - The simulator configuration to write.
-/// * `payloads`  - The configuration's payload nodes, each with its type.
+/// * `devices`  - The configuration's device nodes, each with its type.
 ///
 /// # Returns
 ///
 /// The file's text.
-pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
+pub fn to_yaml(simulator: &Simulator, devices: &[(String, String)]) -> String {
     let mut out = String::new();
 
     // Which schema describes this file, in the spelling a YAML language
@@ -1012,14 +1012,14 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
         }
     }
 
-    // The physical model the payloads attach to, before them, because that
-    // is the order the file reads in: a model exists and then payloads attach
+    // The physical model the devices attach to, before them, because that
+    // is the order the file reads in: a model exists and then devices attach
     // to it.
     world_written(&mut out, &simulator.world, false);
 
     // Each group, in name order, as the map holds them, a blank line apart.
     if !simulator.groups.is_empty() {
-        out.push_str("\nsimulated_payload_groups:\n");
+        out.push_str("\nsimulated_device_groups:\n");
         for (at, (name, said)) in simulator.groups.iter().enumerate() {
             if at > 0 {
                 out.push('\n');
@@ -1029,20 +1029,20 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
         }
     }
 
-    // Each entry under its payload's type, or failing that under the type
+    // Each entry under its device's type, or failing that under the type
     // the file gave it. A name with no type from either -- which reading a
     // file never makes, every entry read being written under one -- has
     // nowhere to be written, and is left out.
     let mut typed: BTreeMap<&str, BTreeMap<&str, &Settings>> = BTreeMap::new();
     let empty = Settings::new();
-    let mut names: Vec<&String> = simulator.payloads.keys().collect();
+    let mut names: Vec<&String> = simulator.devices.keys().collect();
     names.extend(simulator.kinds.keys());
     for name in names {
-        let said = simulator.payloads.get(name).unwrap_or(&empty);
+        let said = simulator.devices.get(name).unwrap_or(&empty);
         if stated(said).is_empty() && !simulator.kinds.contains_key(name) {
             continue;
         }
-        let kind = payloads
+        let kind = devices
             .iter()
             .find(|(theirs, _)| theirs == name)
             .map(|(_, kind)| kind)
@@ -1051,7 +1051,7 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
             typed.entry(kind.as_str()).or_default().insert(name, said);
         }
     }
-    // A device's payload with no part yet -- one the configuration has not
+    // A device's device with no part yet -- one the configuration has not
     // given one, where the file is written without it -- is written under
     // `unknown` and the next `unk-` number, as the configuration's writer
     // gives its nodes: see `crate::document::Document::part_of`.
@@ -1064,7 +1064,7 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
             .max()
             .unwrap_or(0);
         for (kind, entries) in &typed {
-            if !crate::document::is_device(kind) {
+            if !crate::document::is_hardware(kind) {
                 continue;
             }
             for name in entries.keys() {
@@ -1082,13 +1082,13 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
         }
     }
     if !typed.is_empty() {
-        out.push_str("\nsimulated_payloads:\n");
+        out.push_str("\nsimulated_devices:\n");
         for (at, (kind, entries)) in typed.into_iter().enumerate() {
             if at > 0 {
                 out.push('\n');
             }
             out.push_str(&format!("  - type {kind}:\n"));
-            // A device's payloads under the maker and part each is under in
+            // A device's devices under the maker and part each is under in
             // the configuration, in that order, then by name.
             let mut entries: Vec<(&str, &Settings)> =
                 entries.into_iter().collect();
@@ -1099,7 +1099,7 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
             for (at, (name, said)) in entries.into_iter().enumerate() {
                 let part = parts
                     .get(name)
-                    .filter(|_| crate::document::is_device(kind));
+                    .filter(|_| crate::document::is_hardware(kind));
                 let margin = if part.is_some() { 8 } else { 0 };
                 if let Some(part) = part {
                     let maker_changed = current.is_none_or(|was| {
@@ -1125,7 +1125,7 @@ pub fn to_yaml(simulator: &Simulator, payloads: &[(String, String)]) -> String {
                 }
                 let pad = " ".repeat(margin);
                 out.push_str(&format!(
-                    "{pad}      - payload: {}\n",
+                    "{pad}      - device: {}\n",
                     name_scalar(name)
                 ));
                 entry_settings(&mut out, said, &format!("{pad}        "));
@@ -1472,7 +1472,7 @@ mod tests {
     ///
     /// The one thing a file format has to do. A writer and a reader that
     /// disagree leave an editor that loses a setting every time it is opened,
-    /// which is a failure nobody sees until a simulated payload stops doing
+    /// which is a failure nobody sees until a simulated device stops doing
     /// what it was asked.
     ///
     /// YAML alone, that being what a simulator configuration is: see
@@ -1493,8 +1493,8 @@ mod tests {
                     .map(|(name, value)| (name.to_string(), value.to_string()))
                     .collect(),
             );
-            simulator.payloads.insert(
-                "payload".to_string(),
+            simulator.devices.insert(
+                "device".to_string(),
                 [
                     ("protocol", "udp"),
                     ("group", "steady_1hz"),
@@ -1507,11 +1507,11 @@ mod tests {
                 .collect(),
             );
 
-            let payloads = [("payload".to_string(), "network".to_string())];
-            std::fs::write(&path, to_yaml(&simulator, &payloads))
+            let devices = [("device".to_string(), "network".to_string())];
+            std::fs::write(&path, to_yaml(&simulator, &devices))
                 .expect("written");
             let read_back = read(&path).expect("read back");
-            assert_eq!(read_back.kinds["payload"], "network", "{extension}");
+            assert_eq!(read_back.kinds["device"], "network", "{extension}");
 
             assert_eq!(
                 read_back.description, simulator.description,
@@ -1529,8 +1529,8 @@ mod tests {
                     );
                 }
             }
-            let back = read_back.payloads.get("payload").expect("the payload");
-            for (setting, value) in &simulator.payloads["payload"] {
+            let back = read_back.devices.get("device").expect("the device");
+            for (setting, value) in &simulator.devices["device"] {
                 if value.is_empty() {
                     continue;
                 }
@@ -1675,14 +1675,14 @@ mod tests {
             "      - from: heater_1.heat\n",
             "        to: zone.heat\n",
             "\n",
-            "simulated_payloads:\n",
+            "simulated_devices:\n",
             "  - type i2c:\n",
             "      - manufacturer unknown:\n          - part unk-1:\n\
-             \x20             - payload: temp_1\n                simulate: true\n",
+             \x20             - device: temp_1\n                simulate: true\n",
             "                connects: zone.temperature\n",
             "  - type gpio_out:\n",
             "      - manufacturer unknown:\n          - part unk-2:\n\
-             \x20             - payload: heat_1\n                simulate: true\n",
+             \x20             - device: heat_1\n                simulate: true\n",
             "                connects: heater_1.on\n",
         );
         std::fs::write(&path, given).expect("written");
@@ -1697,11 +1697,11 @@ mod tests {
             .contains(&("heater_1.heat".to_string(), "zone.heat".to_string())));
 
         // Saved, as every other edit saves the whole file, and read again.
-        let payloads = [
+        let devices = [
             ("temp_1".to_string(), "i2c".to_string()),
             ("heat_1".to_string(), "gpio_out".to_string()),
         ];
-        let written = to_yaml(&read_in, &payloads);
+        let written = to_yaml(&read_in, &devices);
         let at = |what: &str| written.find(what).expect(what);
         assert!(at("type heater:") < at("type thermal_mass:"), "{written}");
         assert!(at("capacity:") < at("time_constant:"), "{written}");
@@ -1823,15 +1823,15 @@ mod tests {
                 .map(|(name, value)| (name.to_string(), value.to_string()))
                 .collect(),
         );
-        simulator.payloads.insert(
-            "payload".to_string(),
+        simulator.devices.insert(
+            "device".to_string(),
             Simulator::fields(true)
                 .into_iter()
                 .map(|name| {
                     let value = match name {
                         "group" => "steady_1hz",
                         "protocol" => "udp",
-                        "payload_address" => "127.0.0.1:7000",
+                        "own_address" => "127.0.0.1:7000",
                         "simulate" | "enable" => "true",
                         _ => "1",
                     };
@@ -1840,20 +1840,20 @@ mod tests {
                 .collect(),
         );
 
-        let payloads = [("payload".to_string(), "network".to_string())];
-        std::fs::write(&path, to_yaml(&simulator, &payloads)).expect("written");
+        let devices = [("device".to_string(), "network".to_string())];
+        std::fs::write(&path, to_yaml(&simulator, &devices)).expect("written");
         let theirs = tcsprotocol::sim_config::SimConfigFile::load(&path)
             .expect("the simulator should read what the editor wrote");
-        assert_eq!(theirs.simulated_payloads.len(), 1);
+        assert_eq!(theirs.simulated_devices.len(), 1);
         assert!(
-            theirs.simulated_payloads[0].unknown.is_empty(),
+            theirs.simulated_devices[0].unknown.is_empty(),
             "the editor wrote a name the simulator does not know: {:?}",
-            theirs.simulated_payloads[0]
+            theirs.simulated_devices[0]
                 .unknown
                 .keys()
                 .collect::<Vec<_>>()
         );
-        assert!(theirs.simulated_payload_groups[0].unknown.is_empty());
+        assert!(theirs.simulated_device_groups[0].unknown.is_empty());
     }
 
     /// A file that is not there yet opens as nothing.
@@ -1863,7 +1863,7 @@ mod tests {
         let path = where_.path().join("vehiclesim.yaml");
         let simulator = read(&path).expect("a name that does not exist yet");
         assert_eq!(simulator.path, path);
-        assert!(simulator.groups.is_empty() && simulator.payloads.is_empty());
+        assert!(simulator.groups.is_empty() && simulator.devices.is_empty());
     }
 
     /// A setting this build does not know is kept, not dropped.
@@ -1876,46 +1876,46 @@ mod tests {
         let path = where_.path().join("vehiclesim.yaml");
         std::fs::write(
             &path,
-            "simulated_payloads:\n  - type spi:\n      \
+            "simulated_devices:\n  - type spi:\n      \
              - manufacturer unknown:\n          - part unk-1:\n              \
-             - payload: payload\n                \
+             - device: device\n                \
              simulate: true\n                future_thing: 7\n",
         )
         .expect("a file");
 
         let simulator = read(&path).expect("read");
         assert_eq!(
-            simulator.payloads["payload"]
+            simulator.devices["device"]
                 .get("future_thing")
                 .map(String::as_str),
             Some("7")
         );
-        let payloads = [("payload".to_string(), "spi".to_string())];
-        assert!(to_yaml(&simulator, &payloads).contains("future_thing"));
+        let devices = [("device".to_string(), "spi".to_string())];
+        assert!(to_yaml(&simulator, &devices).contains("future_thing"));
 
-        // And an entry the configuration has no payload of goes back out
+        // And an entry the configuration has no device of goes back out
         // under the type it came with.
         let written = to_yaml(&simulator, &[]);
         assert!(
             written.contains(
                 "  - type spi:\n      - manufacturer unknown:\n          \
-                 - part unk-1:\n              - payload: payload\n"
+                 - part unk-1:\n              - device: device\n"
             ),
             "{written}"
         );
     }
 
     /// The editor writes the one order a simulator file has, whatever order
-    /// it came to hold things in: types by name, a type's payloads by name,
+    /// it came to hold things in: types by name, a type's devices by name,
     /// and an entry's settings by name; and a file in the shape before
-    /// payloads were grouped by type is refused and left as it is.
+    /// devices were grouped by type is refused and left as it is.
     #[test]
     fn the_editor_writes_in_name_order_and_refuses_the_old_shape() {
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("vehiclesim.yaml");
         let mut simulator = Simulator::new(&path);
         for name in ["b", "a", "c"] {
-            simulator.payloads.insert(
+            simulator.devices.insert(
                 name.to_string(),
                 [("simulate", "true"), ("packet_interval", "1 s")]
                     .into_iter()
@@ -1923,15 +1923,15 @@ mod tests {
                     .collect(),
             );
         }
-        let payloads = [
+        let devices = [
             ("c".to_string(), "spi".to_string()),
             ("b".to_string(), "network".to_string()),
             ("a".to_string(), "spi".to_string()),
         ];
-        let written = to_yaml(&simulator, &payloads);
+        let written = to_yaml(&simulator, &devices);
         let at = |what: &str| written.find(what).expect(what);
         assert!(at("type network:") < at("type spi:"), "{written}");
-        assert!(at("payload: a\n") < at("payload: c\n"), "{written}");
+        assert!(at("device: a\n") < at("device: c\n"), "{written}");
         // A boolean and a time each bare, as a person writes them.
         assert!(written.contains("        simulate: true\n"), "{written}");
         assert!(
@@ -1943,7 +1943,7 @@ mod tests {
         tcsprotocol::sim_config::SimConfigFile::load(&path)
             .expect("the simulator reads it");
 
-        let old = "simulated_payloads:\n  - name: a\n    type: spi\n";
+        let old = "simulated_devices:\n  - name: a\n    type: spi\n";
         std::fs::write(&path, old).expect("written");
         let Err(Trouble::Unusable(why)) = read(&path) else {
             panic!("a file in the old shape was read");
@@ -1953,21 +1953,21 @@ mod tests {
     }
 
     /// Every field a window offers is a setting, and the group is one of them
-    /// only for a payload.
+    /// only for a device.
     #[test]
     fn a_window_offers_the_settings_and_nothing_else() {
-        let payload = Simulator::fields(true);
+        let device = Simulator::fields(true);
         let group = Simulator::fields(false);
 
-        assert_eq!(payload.first(), Some(&"group"));
+        assert_eq!(device.first(), Some(&"group"));
         assert!(!group.contains(&"group"), "a group has no group");
         for setting in tcsprotocol::sim_config::SETTINGS {
-            assert!(payload.contains(setting), "{setting}");
+            assert!(device.contains(setting), "{setting}");
             assert!(group.contains(setting), "{setting}");
         }
-        assert_eq!(payload.len(), group.len() + 1);
-        // Never `name`: a payload's name is the payload it simulates and
+        assert_eq!(device.len(), group.len() + 1);
+        // Never `name`: a device's name is the device it simulates and
         // comes from the configuration, and a group's is how it is chosen.
-        assert!(!payload.contains(&"name"));
+        assert!(!device.contains(&"name"));
     }
 }

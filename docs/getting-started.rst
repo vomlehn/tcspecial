@@ -12,10 +12,10 @@ simulator of its hardware and a ground station talk to one another. No
 hardware, no build and no root, beyond installing.
 
 TCSpecial is flight software. It runs aboard a vehicle and relays data
-between the vehicle's payloads -- its sensors, switches and instruments --
+between the vehicle's devices -- its sensors, switches and instruments --
 and the ground. What a vehicle carries and does is a configuration file,
 checked when it is loaded. On a desk, ``tcs-sim`` stands in for the
-payloads and ``tcs-moc`` for the ground, so all of it runs on one machine.
+devices and ``tcs-moc`` for the ground, so all of it runs on one machine.
 
 What you need
 =============
@@ -81,7 +81,7 @@ A first run
    $ tcsx --no-memlock simple-app
    Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
 
-In a few seconds that is a vehicle, tcspecial, starting a payload that is
+In a few seconds that is a vehicle, tcspecial, starting a device that is
 a program, which sends a line of text a word at a time, and a ground
 station that prints the words as they reach it.
 
@@ -116,7 +116,7 @@ tcs-moc's window opens reading ``Disconnected``. Press ``Connect``: a
 vehicle sends nothing down until a ground station has connected with the
 configuration it is running. Then the readings come down, panel by panel:
 each sensor in kelvin, the vote, and what each heater switch was told.
-In tcs-sim's window, each payload has a panel of its own, and the
+In tcs-sim's window, each device has a panel of its own, and the
 temperature moves as the heaters go on and off.
 
 Closing tcs-moc's window stops all three.
@@ -182,10 +182,10 @@ Where next
 ==========
 
 * `Building a vehicle <building-a-vehicle.html>`__ builds a small lunar
-  lander's science deck in ten stages, from one payload to a whole
+  lander's science deck in ten stages, from one device to a whole
   vehicle, each stage a configuration that runs on your desk.
 * `The tcspecial manual <tcspecial.html>`__ is the reference: every kind
-  of payload and node, the configuration's every attribute, and each
+  of device and node, the configuration's every attribute, and each
   example, the thermostat and the lander among them.
 * `The TCS documentation <manual.html>`__ lists the manuals of tcs-moc,
   tcs-sim, tcs-cfge -- the configuration editor -- and the rest, and the

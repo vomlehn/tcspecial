@@ -36,17 +36,17 @@ tcspecial:
   # link for every node, each command naming its node by its node id, and its
   # answer going back to source_base.
   #
-  # Simple payloads, such as these, do not use payload commands: what a simple
-  # payload is configured with is in this file, and it is not changed while
-  # tcspecial is running. At present only applications use the payload_command
+  # Simple devices, such as these, do not use device commands: what a simple
+  # device is configured with is in this file, and it is not changed while
+  # tcspecial is running. At present only applications use the device_command
   # values.
-  payload_command:
+  device_command:
     dest_base: "127.0.0.36:4200"
     source_base: "127.0.0.35:4300"
   # tcspecial sends telemetry from the network interface source_base names,
-  # plus the payload's node id, and the MOC receives it on the network
-  # interface dest_base names, plus the payload's node id.
-  payload_telemetry:
+  # plus the device's node id, and the MOC receives it on the network
+  # interface dest_base names, plus the device's node id.
+  device_telemetry:
     dest_base: "127.0.0.35:6100"
     source_base: "127.0.0.36:6000"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -94,19 +94,19 @@ gateways:
           - regolith_kelvin
           - seismometer
 
-payloads:
-  # A payload that is a program rather than a device: tcspecial starts it, and
+devices:
+  # A device that is a program rather than a device: tcspecial starts it, and
   # it writes its readings to tcspecial over the file interfaces an app node is
   # run with (see tcsapp). It is never asked, so nothing here says when it
   # sends.
-  - type app_pl:
+  - type app_dev:
       # The camera. ../camera.py stands in for the camera's own software: it
-      # sends a small made-up frame every app-payload-arg seconds, so that the
+      # sends a small made-up frame every app-device-arg seconds, so that the
       # stage runs on a desk with no camera. The path is from the repository's
       # root, which is where tcspecial is run from.
-      - payload: camera
+      - device: camera
         world-out-type: "bytes(64)"
-        app-payload-arg: "10"
+        app-device-arg: "10"
         executable: "docs/building-a-vehicle/camera.py"
         world-out:
           - gateway.camera

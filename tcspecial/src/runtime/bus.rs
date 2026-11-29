@@ -675,7 +675,7 @@ impl BusReader {
     }
 
     /// Where the answer to a command is published: `tcs_cmd.response_msgid`,
-    /// or the node's `payload_command.response_base` plus its id.
+    /// or the node's `device_command.response_base` plus its id.
     ///
     /// # Arguments
     ///
@@ -840,7 +840,7 @@ impl BusReader {
         let function_code = frame.function_code;
         let (link, node) = match self.routes[at].1 {
             Route::Spacecraft => (CommandLink::Spacecraft, None),
-            Route::Node(id) => (CommandLink::Payload, Some(id)),
+            Route::Node(id) => (CommandLink::Device, Some(id)),
             Route::Gateway(index) => {
                 if !self.inboxes[index].put(&self.room[start..end]) {
                     let count = shared.malformed();
@@ -1441,7 +1441,7 @@ mod tests {
         };
         assert_eq!(
             (arrival.link, arrival.node),
-            (CommandLink::Payload, Some(1))
+            (CommandLink::Device, Some(1))
         );
         assert_eq!(reader.answer_msgid(&arrival), 0x4211);
 

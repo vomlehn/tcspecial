@@ -34,14 +34,14 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.14:4200</dest_base>
             <source_base>127.0.0.13:4300</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <dest_base>127.0.0.13:6100</dest_base>
             <source_base>127.0.0.14:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <state_file>/tmp/tcspecial-consolidator.state</state_file>
         <tcs_cmd>
             <recv>127.0.0.14:4000</recv>
@@ -59,32 +59,32 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
+    <devices>
         <type name="network">
             <!-- A sun sensor's angle, a whole number of two bytes. -->
-            <payload name="sun">
+            <device name="sun">
                 <address>127.0.0.14:5001</address>
                 <protocol>udp</protocol>
                 <world-out-type>u16</world-out-type>
                 <world-out>housekeeping.sun</world-out>
-            </payload>
+            </device>
             <!-- The reaction wheel's speed, signed: it turns either way. -->
-            <payload name="wheel">
+            <device name="wheel">
                 <address>127.0.0.14:5002</address>
                 <protocol>udp</protocol>
                 <world-out-type>i32</world-out-type>
                 <world-out>housekeeping.wheel</world-out>
-            </payload>
+            </device>
             <!-- The battery's charge, a byte. -->
-            <payload name="battery">
+            <device name="battery">
                 <address>127.0.0.14:5003</address>
                 <protocol>udp</protocol>
                 <world-out-type>u8</world-out-type>
                 <world-out>housekeeping.battery</world-out>
                 <world-out>battery_age.battery</world-out>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
     <vehicle>
         <type name="compute">
             <!-- Sends when all four are new, and every two seconds
@@ -123,7 +123,7 @@
                  app_all_veh states, says nothing to it. -->
             <compute name="battery_age">
                 <executable>examples/consolidator/battery_age.py</executable>
-                <app-payload-arg>1</app-payload-arg>
+                <app-device-arg>1</app-device-arg>
                 <app-gateway-arg>none</app-gateway-arg>
                 <world-in-type>u8</world-in-type>
                 <world-out-type>u16</world-out-type>

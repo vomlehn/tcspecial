@@ -23,11 +23,11 @@
 //!   The vehicle's end is whatever port the system gives it: what the ground
 //!   listens on is what is written down.
 //!
-//! * A payload that nothing in the drawing touches -- no link to it or from
+//! * A device that nothing in the drawing touches -- no link to it or from
 //!   it, no command binding naming it -- reports over the `tcspecial` section's
-//!   `payload_telemetry`: from `source_base` plus its id to `dest_base` plus
-//!   its id. That is the only way such a payload's readings can reach the
-//!   ground. A payload the drawing does touch goes where the drawing says and
+//!   `device_telemetry`: from `source_base` plus its id to `dest_base` plus
+//!   its id. That is the only way such a device's readings can reach the
+//!   ground. A device the drawing does touch goes where the drawing says and
 //!   nowhere else.
 //!
 //! Two links landing on one port of one host would be two sources whose data
@@ -37,7 +37,7 @@
 //!
 //! A configuration that answers to cFS has message IDs where these have
 //! ports, counted the same way: a gateway node's `tlm_base`, or the
-//! section's `payload_telemetry.tlm_base`, plus the source's id. [`msgids`]
+//! section's `device_telemetry.tlm_base`, plus the source's id. [`msgids`]
 //! is every message ID such a configuration uses, telemetry and commands
 //! alike, and holds each to the mission's allotment.
 //!
@@ -46,9 +46,9 @@
 //! A configuration that answers to Yamcs has ports as the radio's does, and
 //! every packet on them is a CCSDS Space Packet, its APID counted as its port
 //! is: what goes through a `gateway_yamcs` node carries the node's
-//! `apid_base` plus the source's node id, and the telemetry of a payload
-//! nothing touches the section's `payload_telemetry.apid_base` plus the
-//! payload's node id. [`apids`] is every APID such a configuration uses,
+//! `apid_base` plus the source's node id, and the telemetry of a device
+//! nothing touches the section's `device_telemetry.apid_base` plus the
+//! device's node id. [`apids`] is every APID such a configuration uses,
 //! and holds each to being one, at most 0x7FF, and used once.
 //!
 //! A consolidator's datum is one link's, like any node's: its inputs reach
@@ -73,8 +73,8 @@ use crate::types::{
 pub enum Via {
     /// Drawn into this gateway node, and sent to its `ground_base`.
     Gateway(String),
-    /// A payload nothing touches, over the section's `payload_telemetry`.
-    PayloadTelemetry,
+    /// A device nothing touches, over the section's `device_telemetry`.
+    DeviceTelemetry,
 }
 
 /// How a link to the ground is reached: over UDP, or on a software bus.
@@ -108,7 +108,7 @@ pub struct Telemetered {
     pub reaches: Reaches,
     /// The APID its packets carry as CCSDS telemetry, where they are CCSDS
     /// Space Packets -- a link through a `gateway_yamcs` node, or over
-    /// `payload_telemetry` in a configuration that answers to Yamcs -- or
+    /// `device_telemetry` in a configuration that answers to Yamcs -- or
     /// `None` for a link whose packets carry no header.
     pub apid: Option<u16>,
     /// The type its source sends at its `world-out`: bytes for a source
@@ -278,9 +278,9 @@ pub fn gateway_link_name(source: &str, gateway: &str) -> String {
     format!("{source} to {gateway}")
 }
 
-/// What an untouched payload's link over `payload_telemetry` is called.
-pub fn payload_link_name(payload: &str) -> String {
-    format!("{payload} telemetry")
+/// What an untouched device's link over `device_telemetry` is called.
+pub fn device_link_name(device: &str) -> String {
+    format!("{device} telemetry")
 }
 
 /// Says what a source sends the ground.
@@ -394,7 +394,7 @@ fn through(
 
 /// Names every node whose data reaches the ground, as [`of`] counts them,
 /// without asking where it arrives: each drawn into a gateway node, and,
-/// where the configuration has a `tcspecial` section, each payload nothing
+/// where the configuration has a `tcspecial` section, each device nothing
 /// touches. A consolidator's inputs reach it in the consolidator's datum,
 /// as members of it, and are not among them.
 ///
@@ -420,7 +420,7 @@ pub fn sources(graph: &Graph) -> BTreeSet<String> {
     }
     if graph.tcspecial.is_some() {
         let drawn = touched(graph);
-        for node in graph.nodes.iter().filter(|n| n.is_payload()) {
+        for node in graph.nodes.iter().filter(|n| n.is_device()) {
             if !drawn.contains(node.name.as_str()) {
                 found.insert(node.name.clone());
             }
@@ -442,7 +442,7 @@ pub fn sources(graph: &Graph) -> BTreeSet<String> {
 /// # Returns
 ///
 /// The links: those drawn into a gateway node, by source and then by
-/// gateway, then one for each payload nothing touches.
+/// gateway, then one for each device nothing touches.
 ///
 /// # Errors
 ///
@@ -469,7 +469,7 @@ pub fn of(graph: &Graph) -> Result<Vec<Telemetered>, Refused> {
         }
     }
 
-    // Payloads nothing touches, over the section's payload_telemetry.
+    // Devices nothing touches, over the section's device_telemetry.
     if let Some(section) = graph.tcspecial.as_ref() {
         let refused = |why: String| Refused { node: None, why };
         let ci = ci_config_of(&flatten(section))
@@ -477,22 +477,22 @@ pub fn of(graph: &Graph) -> Result<Vec<Telemetered>, Refused> {
             .to_ci_config()
             .map_err(refused)?;
         let drawn = touched(graph);
-        for node in graph.nodes.iter().filter(|n| n.is_payload()) {
+        for node in graph.nodes.iter().filter(|n| n.is_device()) {
             if drawn.contains(node.name.as_str()) {
                 continue;
             }
             let id = ids[&node.name];
-            // Under Yamcs, payload_telemetry.apid_base counted on by the
-            // payload's id, as its port is.
+            // Under Yamcs, device_telemetry.apid_base counted on by the
+            // device's id, as its port is.
             let apid = match ci.sockets().and_then(|s| s.framing) {
                 None => None,
                 Some(framing) => {
-                    Some(counted_apid(framing.payload_apid_base, id).map_err(
+                    Some(counted_apid(framing.device_apid_base, id).map_err(
                         |why| Refused {
                             node: Some(node.name.clone()),
                             why: format!(
                                 "\"{}\"'s telemetry: \
-                                 payload_telemetry.apid_base {why}",
+                                 device_telemetry.apid_base {why}",
                                 node.name
                             ),
                         },
@@ -502,27 +502,24 @@ pub fn of(graph: &Graph) -> Result<Vec<Telemetered>, Refused> {
             let reaches = match &ci.links {
                 Links::Sockets(sockets) => Reaches::Socket {
                     vehicle: sockets
-                        .payload_source_base
+                        .device_source_base
                         .at(id)
                         .map_err(refused)?,
-                    ground: sockets
-                        .payload_dest_base
-                        .at(id)
-                        .map_err(refused)?,
+                    ground: sockets.device_dest_base.at(id).map_err(refused)?,
                 },
                 Links::Bus(bus) => Reaches::Bus(
                     counted(bus.tlm_base, id)
                         .map_err(|why| {
-                            format!("payload_telemetry.tlm_base {why}")
+                            format!("device_telemetry.tlm_base {why}")
                         })
                         .map_err(refused)?,
                 ),
             };
             links.push(Telemetered {
-                name: payload_link_name(&node.name),
+                name: device_link_name(&node.name),
                 source: node.name.clone(),
                 id,
-                via: Via::PayloadTelemetry,
+                via: Via::DeviceTelemetry,
                 reaches,
                 apid,
                 carries: sent_by(Some(node)),
@@ -606,7 +603,7 @@ pub enum Carries {
 /// The one statement of what tcspecial subscribes to and publishes, which
 /// the vehicle opens its subscriptions from and the ground check judges the
 /// allotment by: the spacecraft's command ID and its answers', each node's
-/// command and answer IDs counted from `payload_command`'s bases, each
+/// command and answer IDs counted from `device_command`'s bases, each
 /// `gateway_cfs` node's `cmd_msgid`, the beacon's, and every link [`of`]
 /// finds.
 ///
@@ -676,10 +673,10 @@ pub fn msgids(graph: &Graph) -> Result<Vec<MsgIdUse>, Refused> {
             })
         };
         used.push(MsgIdUse {
-            msgid: counted_for("payload_command.cmd_base", bus.cmd_base)?,
+            msgid: counted_for("device_command.cmd_base", bus.cmd_base)?,
             command: true,
             what: format!(
-                "the command message ID of \"{}\", payload_command.cmd_base \
+                "the command message ID of \"{}\", device_command.cmd_base \
                  plus its node id {id}",
                 node.name
             ),
@@ -688,13 +685,13 @@ pub fn msgids(graph: &Graph) -> Result<Vec<MsgIdUse>, Refused> {
         });
         used.push(MsgIdUse {
             msgid: counted_for(
-                "payload_command.response_base",
+                "device_command.response_base",
                 bus.response_base,
             )?,
             command: false,
             what: format!(
                 "the answer message ID of \"{}\", \
-                 payload_command.response_base plus its node id {id}",
+                 device_command.response_base plus its node id {id}",
                 node.name
             ),
             node: Some(node.name.clone()),
@@ -729,9 +726,9 @@ pub fn msgids(graph: &Graph) -> Result<Vec<MsgIdUse>, Refused> {
                      its tlm_base plus the node id {}",
                     link.source, link.id
                 ),
-                Via::PayloadTelemetry => format!(
+                Via::DeviceTelemetry => format!(
                     "the message ID of \"{}\"'s telemetry, \
-                     payload_telemetry.tlm_base plus its node id {}",
+                     device_telemetry.tlm_base plus its node id {}",
                     link.source, link.id
                 ),
             };
@@ -788,9 +785,9 @@ pub enum ApidCarries {
         /// The link's name.
         link: String,
     },
-    /// The telemetry of a payload nothing touches, over the section's
-    /// `payload_telemetry`: one of [`of`]'s links, by its name.
-    PayloadTelemetry(String),
+    /// The telemetry of a device nothing touches, over the section's
+    /// `device_telemetry`: one of [`of`]'s links, by its name.
+    DeviceTelemetry(String),
 }
 
 /// One APID a configuration whose packets are CCSDS Space Packets uses.
@@ -839,8 +836,8 @@ impl ApidUse {
 /// each checked: an APID, and used once.
 ///
 /// The beacon's and the command links', each `gateway_yamcs` node's
-/// `apid_base`, every link [`of`] finds through one, and every payload's
-/// link over `payload_telemetry`. A Yamcs ground
+/// `apid_base`, every link [`of`] finds through one, and every device's
+/// link over `device_telemetry`. A Yamcs ground
 /// station sorts what arrives into streams by APID, so two kinds of packet
 /// under one would each be read as the other. The one exception is a
 /// gateway node's own `apid_base` and the first APID counted from it, the
@@ -923,16 +920,16 @@ pub fn apids(graph: &Graph) -> Result<Vec<ApidUse>, Refused> {
                     link: link.name.clone(),
                 },
             },
-            Via::PayloadTelemetry => ApidUse {
+            Via::DeviceTelemetry => ApidUse {
                 apid,
                 what: format!(
                     "the APID of \"{}\"'s telemetry, \
-                     payload_telemetry.apid_base plus its node id {}",
+                     device_telemetry.apid_base plus its node id {}",
                     link.source, link.id
                 ),
-                change: "payload_telemetry.apid_base".to_string(),
+                change: "device_telemetry.apid_base".to_string(),
                 node: Some(link.source.clone()),
-                carries: ApidCarries::PayloadTelemetry(link.name.clone()),
+                carries: ApidCarries::DeviceTelemetry(link.name.clone()),
             },
         });
     }
@@ -997,8 +994,8 @@ mod tests {
             .expect("the example reads")
     }
 
-    /// The fixture of a payload nothing is drawn from, which reports to the
-    /// ground over the section's `payload_telemetry`: what the minimal
+    /// The fixture of a device nothing is drawn from, which reports to the
+    /// ground over the section's `device_telemetry`: what the minimal
     /// example was before it had a gateway.
     fn undrawn() -> Graph {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -1121,12 +1118,12 @@ mod tests {
         );
     }
 
-    /// A payload nothing touches reports over the section's payload_telemetry.
+    /// A device nothing touches reports over the section's device_telemetry.
     #[test]
-    fn an_untouched_payload_reports_over_payload_telemetry() {
+    fn an_untouched_device_reports_over_device_telemetry() {
         let links = of(&undrawn()).expect("it reads");
         assert_eq!(summary(&links), vec![("sensor", 0, "127.0.0.27", 6100)]);
-        assert_eq!(links[0].via, Via::PayloadTelemetry);
+        assert_eq!(links[0].via, Via::DeviceTelemetry);
         let vehicle = links[0].vehicle().expect("a link over UDP");
         assert_eq!(
             (vehicle.address.as_str(), vehicle.port),
@@ -1134,11 +1131,11 @@ mod tests {
         );
     }
 
-    /// A payload the drawing touches goes only where it is drawn.
+    /// A device the drawing touches goes only where it is drawn.
     #[test]
-    fn a_drawn_payload_has_no_link_of_its_own() {
+    fn a_drawn_device_has_no_link_of_its_own() {
         let links = of(&example("thermostat")).expect("it reads");
-        assert!(links.iter().all(|l| l.via != Via::PayloadTelemetry));
+        assert!(links.iter().all(|l| l.via != Via::DeviceTelemetry));
     }
 
     /// Two sources on one ground port are refused, naming both.
@@ -1181,7 +1178,7 @@ mod tests {
         assert!(refused.why.contains("65535"), "{}", refused.why);
     }
 
-    /// No section: the gateway links stand, and no payload reports on its own.
+    /// No section: the gateway links stand, and no device reports on its own.
     #[test]
     fn with_no_section_only_the_gateway_links_remain() {
         let mut graph = undrawn();

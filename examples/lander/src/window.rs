@@ -137,7 +137,7 @@ pub fn show(
         let view = Rc::clone(&view);
         said.on_restart_clicked(move || {
             // Each a count from one to 255 and round again, so that each
-            // differs from the last: the payload passes a value on only when
+            // differs from the last: the device passes a value on only when
             // it changes.
             let count = view.restarts.get() % 255 + 1;
             view.restarts.set(count);

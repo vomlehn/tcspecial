@@ -40,9 +40,9 @@ fn sim(mode: &str) -> String {
 /// If tcspecial cannot be run.
 fn tcspecial(mode: Option<&str>, args: &[&str]) -> (bool, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_tcspecial"));
-    command.env_remove("PAYLOAD_SIM_YAML");
+    command.env_remove("DEVICE_SIM_YAML");
     if let Some(mode) = mode {
-        command.env("PAYLOAD_SIM_YAML", sim(mode));
+        command.env("DEVICE_SIM_YAML", sim(mode));
     }
     let ran = command
         .args(args)
@@ -66,7 +66,7 @@ fn a_window_asked_of_a_build_without_one_is_refused_saying_why() {
     assert!(!ran, "refused");
     assert!(said.contains("--features visual"), "{said}");
     // Before the file is looked at: nothing about it is said.
-    assert!(!said.contains("payload configuration:"), "{said}");
+    assert!(!said.contains("device configuration:"), "{said}");
 }
 
 /// In the flight setting, whether a simulator file states it or it is what
@@ -85,7 +85,7 @@ fn a_window_asked_of_the_flight_setting_is_refused_saying_why() {
             "{said}"
         );
         assert!(said.contains("simulate: some or simulate: all"), "{said}");
-        assert!(!said.contains("payload configuration:"), "{said}");
+        assert!(!said.contains("device configuration:"), "{said}");
     }
 }
 
@@ -100,5 +100,5 @@ fn the_old_flag_is_refused_saying_where_the_mode_is() {
     assert!(!ran, "refused");
     assert!(said.contains("tcspecial section"), "{said}");
     assert!(said.contains("none, some, all"), "{said}");
-    assert!(!said.contains("payload configuration:"), "{said}");
+    assert!(!said.contains("device configuration:"), "{said}");
 }

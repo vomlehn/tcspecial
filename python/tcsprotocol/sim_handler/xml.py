@@ -2,7 +2,7 @@
 
 The Python spelling of ``tcsprotocol::sim_handler::xml``, and a call into
 it through libtcsmoc-c: the sections of settings, the ``<group>``
-elements, and the ``<payload>`` elements of each ``<type>``, each with
+elements, and the ``<device>`` elements of each ``<type>``, each with
 where its element starts. There is no world in XML, nor an editor's
 section. :class:`Tree` makes the
 :class:`~tcsprotocol.sim_handler.tree.File` the YAML spelling makes.
@@ -47,11 +47,11 @@ class GroupParts:
 
 
 @dataclass
-class PayloadParts:
-    """A ``<payload name="temp_1">`` and its settings, in a ``<type>``."""
+class DeviceParts:
+    """A ``<device name="temp_1">`` and its settings, in a ``<type>``."""
 
     #: Its type, from the ``<type>`` it is in.
-    payload_type: str
+    device_type: str
     #: The ``name`` attribute.
     name: str
     #: Each element's name and its value, in the order written.
@@ -67,13 +67,13 @@ class PayloadParts:
 
 
 @dataclass
-class PayloadTypeParts:
-    """A ``<type name="network">`` and its payloads."""
+class DeviceTypeParts:
+    """A ``<type name="network">`` and its devices."""
 
     #: The ``name`` attribute: the type.
     name: str
-    #: What was made of each payload.
-    payloads: List[Any]
+    #: What was made of each device.
+    devices: List[Any]
     #: Where it starts.
     at: Position
 
@@ -97,7 +97,7 @@ class FileParts:
     #: What was made of each ``<group>``.
     groups: List[Any]
     #: What was made of each ``<type>``.
-    payloads: List[Any]
+    devices: List[Any]
     #: Where ``<simulator>`` starts.
     at: Position
 
@@ -129,22 +129,22 @@ class Handler:
         """
         del parts
 
-    def payload(self, parts):
-        """Makes something of a ``<payload>``.
+    def device(self, parts):
+        """Makes something of a ``<device>``.
 
         Args:
-            parts: A :class:`PayloadParts`.
+            parts: A :class:`DeviceParts`.
 
         Returns:
-            What it makes, handed to :meth:`payload_type`.
+            What it makes, handed to :meth:`device_type`.
         """
         del parts
 
-    def payload_type(self, parts):
+    def device_type(self, parts):
         """Makes something of a ``<type>``.
 
         Args:
-            parts: A :class:`PayloadTypeParts`.
+            parts: A :class:`DeviceTypeParts`.
 
         Returns:
             What it makes, handed to :meth:`file`.
@@ -189,29 +189,29 @@ class Tree(Handler):
         """
         return _tree.Group(parts.name, dict(parts.settings))
 
-    def payload(self, parts):
-        """Makes a simulated payload.
+    def device(self, parts):
+        """Makes a simulated device.
 
         Args:
-            parts: A :class:`PayloadParts`.
+            parts: A :class:`DeviceParts`.
 
         Returns:
-            The payload.
+            The device.
         """
-        return _tree.Payload(parts.payload_type, parts.name,
+        return _tree.Device(parts.device_type, parts.name,
                              dict(parts.settings),
                              manufacturer=parts.manufacturer, part=parts.part)
 
-    def payload_type(self, parts):
-        """Gives a type's payloads.
+    def device_type(self, parts):
+        """Gives a type's devices.
 
         Args:
-            parts: A :class:`PayloadTypeParts`.
+            parts: A :class:`DeviceTypeParts`.
 
         Returns:
-            The payloads.
+            The devices.
         """
-        return parts.payloads
+        return parts.devices
 
     def file(self, parts):
         """Makes the file, which has no world and no editor's section.
@@ -225,7 +225,7 @@ class Tree(Handler):
         sections = [s for s in (parts.tcspecial, parts.tcs_sim, parts.gateway)
                     if s is not None]
         return _tree.file_of(parts.description, sections, None, parts.groups,
-                             parts.payloads, None)
+                             parts.devices, None)
 
 
 class Observing(Tree):
@@ -306,16 +306,16 @@ _Settings = _structure("tcs_sim_xml_settings", [
     ("section", ctypes.c_int), ("settings", _c.Pairs), ("at", _Position)])
 _Group = _structure("tcs_sim_xml_group", [
     ("name", _text), ("settings", _c.Pairs), ("at", _Position)])
-_Payload = _structure("tcs_sim_xml_payload", [
-    ("payload_type", _text), ("manufacturer", _text), ("part", _text),
+_Device = _structure("tcs_sim_xml_device", [
+    ("device_type", _text), ("manufacturer", _text), ("part", _text),
     ("name", _text), ("settings", _c.Pairs), ("at", _Position)])
-_PayloadType = _structure("tcs_sim_xml_payload_type", [
-    ("name", _text), ("payloads", _c.Handles), ("at", _Position)])
+_DeviceType = _structure("tcs_sim_xml_device_type", [
+    ("name", _text), ("devices", _c.Handles), ("at", _Position)])
 _File = _structure("tcs_sim_xml_file", [
     ("xml_schema_namespace", _text), ("xml_schema_location", _text),
     ("description", _text), ("tcspecial", ctypes.c_void_p),
     ("tcs_sim", ctypes.c_void_p), ("gateway", ctypes.c_void_p),
-    ("groups", _c.Handles), ("payloads", _c.Handles), ("at", _Position)])
+    ("groups", _c.Handles), ("devices", _c.Handles), ("at", _Position)])
 
 #: Each slot of the handler table: its name, its parts' structure, and what
 #: makes the method's parts from them, in the header's order.
@@ -325,19 +325,19 @@ _SLOTS = (
                                 _c.pairs(s.settings), _at(s))),
     ("group", _Group,
      lambda r, s: GroupParts(_c.text(s.name), _c.pairs(s.settings), _at(s))),
-    ("payload", _Payload,
-     lambda r, s: PayloadParts(_c.text(s.payload_type), _c.text(s.name),
+    ("device", _Device,
+     lambda r, s: DeviceParts(_c.text(s.device_type), _c.text(s.name),
                                _c.pairs(s.settings), _at(s),
                                manufacturer=_c.text(s.manufacturer),
                                part=_c.text(s.part))),
-    ("payload_type", _PayloadType,
-     lambda r, s: PayloadTypeParts(_c.text(s.name), r.handles(s.payloads),
+    ("device_type", _DeviceType,
+     lambda r, s: DeviceTypeParts(_c.text(s.name), r.handles(s.devices),
                                    _at(s))),
     ("file", _File,
      lambda r, s: FileParts(
          _c.text(s.xml_schema_namespace), _c.text(s.xml_schema_location),
          _c.text(s.description), r.take(s.tcspecial), r.take(s.tcs_sim),
-         r.take(s.gateway), r.handles(s.groups), r.handles(s.payloads),
+         r.take(s.gateway), r.handles(s.groups), r.handles(s.devices),
          _at(s))),
 )
 

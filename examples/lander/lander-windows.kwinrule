@@ -21,17 +21,17 @@
 # a lander; leave it out where tcs-sim runs beside tcs-moc and the two are
 # to be placed some other way.
 
-[TCS Payload Simulator]
-Description=TCS Payload Simulator at the top right
+[TCS Device Simulator]
+Description=TCS Device Simulator at the top right
 position=519,0
 positionrule=3
-title=TCS Payload Simulator
+title=TCS Device Simulator
 titlematch=1
 types=1
 wmclassmatch=0
 
 [TCS Lander MOC]
-Description=TCS Lander MOC at the top left, below the TCS Payload Simulator
+Description=TCS Lander MOC at the top left, below the TCS Device Simulator
 position=0,0
 positionrule=3
 below=true

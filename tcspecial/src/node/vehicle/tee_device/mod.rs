@@ -1,0 +1,14 @@
+//! The node that takes a device's data and sends it on both ways: a
+//! `tee-device`.
+//!
+//! The mirror of a `tee-gateway`, in `super::tee_gateway`: each datum a device
+//! sends arrives at its `world-in` and is sent on by its `world-out`, as it
+//! was going, and again by its `moc-out` -- which is how a device's data
+//! reaches a `moc-in`, a link being unable to carry one stream into the
+//! other.
+//!
+//! What it holds is what a `tee-gateway` holds, a datum waiting to be taken, so
+//! it is the same [`Through`]: one queue, and one rule about a datum that will
+//! not fit, for the two of them.
+
+pub use super::tee_gateway::Through;

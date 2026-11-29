@@ -32,7 +32,7 @@ tcs-diagram = { path = "../tcs-diagram", optional = true }
 # Compiles the visual window's markup, and only for a build that has it.
 slint-build = { version = "1.18", optional = true }
 
-# Which payload types this tcspecial contains, each named as a configuration
+# Which device types this tcspecial contains, each named as a configuration
 # writes the type. Every one by default, so that a workspace build and its
 # tests are what they always were; a build for a vehicle names the types it
 # flies, and a configuration with a node of another type is refused as it is

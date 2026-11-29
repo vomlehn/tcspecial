@@ -7,9 +7,9 @@
 //! are in two pairs. How much of the working pane the gateway
 //! working pane takes and how much the vehicle's takes, across; and how much of
 //! the selection column the gateway list takes and how much the vehicle's
-//! takes, down. Each set of panes is always in the same order -- payloads,
+//! takes, down. Each set of panes is always in the same order -- devices,
 //! vehicle, gateway -- so two percentages and that sentence are the whole of
-//! where a pair of dividers is, the payload one taking what is left. The two
+//! where a pair of dividers is, the device one taking what is left. The two
 //! are kept by the pane they are about and not by position, so a file written
 //! when the gateway pane came first means the same widths now that it comes
 //! last.
@@ -76,7 +76,7 @@ pub const DEFAULT_VEHICLE: i32 = 55;
 /// these to -- a list opened with nothing in it is a list somebody has to
 /// discover is there.
 ///
-/// The payload list takes what is left, which is the largest share for the
+/// The device list takes what is left, which is the largest share for the
 /// longest list.
 pub const DEFAULT_LIST_GATEWAY: i32 = 20;
 pub const DEFAULT_LIST_VEHICLE: i32 = 35;
@@ -87,7 +87,7 @@ pub const DEFAULT_PHYSICAL: i32 = 20;
 
 /// And how much of the selection column the physical list takes until
 /// somebody drags it: enough for its heading and its first rows, the
-/// payload list keeping what is left.
+/// device list keeping what is left.
 pub const DEFAULT_LIST_PHYSICAL: i32 = 20;
 
 /// Whether the editor writes the configuration after every edit until
@@ -99,18 +99,18 @@ pub const DEFAULT_AUTOSAVE: bool = true;
 pub struct Settings {
     /// How much of the working pane the gateway working pane takes.
     pub gateway_percent: i32,
-    /// And how much the vehicle working pane takes. The payload working pane
+    /// And how much the vehicle working pane takes. The device working pane
     /// takes what is left.
     pub vehicle_percent: i32,
     /// How much of the selection column the gateway list takes.
     pub list_gateway_percent: i32,
-    /// And how much the vehicle list takes. The payload list takes what is
+    /// And how much the vehicle list takes. The device list takes what is
     /// left.
     pub list_vehicle_percent: i32,
     /// How wide the Physical pane is, as a percentage of the working width.
     pub physical_percent: i32,
     /// And how much of the selection column the physical list takes, at its
-    /// top; the payload list takes what is left after it and the two above.
+    /// top; the device list takes what is left after it and the two above.
     pub list_physical_percent: i32,
     /// Whether every edit is written to the configuration as it is made, or
     /// only when Save is asked for and as the editor exits. Either way the
@@ -137,7 +137,7 @@ impl Default for Settings {
 ///
 /// Each of the three keeps at least [`LEAST`] per cent, and the two stated
 /// here are brought inside that however they were asked for -- by a file
-/// somebody edited by hand, or by a divider dragged to the edge. The payload
+/// somebody edited by hand, or by a divider dragged to the edge. The device
 /// pane's share is what is left, so it is the one that gives way when the
 /// first two ask for too much between them.
 ///
@@ -155,11 +155,11 @@ impl Default for Settings {
 /// # Returns
 ///
 /// The gateway and vehicle shares, in per cent, each at least [`LEAST`] and
-/// leaving the payload pane at least [`LEAST`].
+/// leaving the device pane at least [`LEAST`].
 pub fn shares(gateway_percent: i32, vehicle_percent: i32) -> (i32, i32) {
     let gateway = gateway_percent.clamp(LEAST, MOST);
     let vehicle = vehicle_percent.clamp(LEAST, MOST - gateway + LEAST);
-    // And the payload pane's own floor, which the two above can still have
+    // And the device pane's own floor, which the two above can still have
     // eaten between them.
     let over = (gateway + vehicle) - (100 - LEAST);
     if over > 0 {
@@ -170,7 +170,7 @@ pub fn shares(gateway_percent: i32, vehicle_percent: i32) -> (i32, i32) {
 }
 
 /// The physical list's share of the selection column, kept inside what the
-/// other three leave: at least [`LEAST`], and never so much that the payload
+/// other three leave: at least [`LEAST`], and never so much that the device
 /// list, which takes what is left, has less than [`LEAST`].
 ///
 /// # Arguments
@@ -191,8 +191,8 @@ pub fn physical_list_share(physical: i32, gateway: i32, vehicle: i32) -> i32 {
 /// The column holds four lists where the canvas holds three working panes,
 /// so [`shares`], which keeps a third share open, is not enough here: the
 /// gateway and vehicle lists are kept to what leaves the physical list and the
-/// payload list a [`LEAST`] each, and the physical list to what leaves the
-/// payload list its own. The payload list takes what is left, and is the
+/// device list a [`LEAST`] each, and the physical list to what leaves the
+/// device list its own. The device list takes what is left, and is the
 /// one that gives way first; then the physical list.
 ///
 /// # Arguments
@@ -204,7 +204,7 @@ pub fn physical_list_share(physical: i32, gateway: i32, vehicle: i32) -> i32 {
 /// # Returns
 ///
 /// The gateway, vehicle and physical lists' shares, in per cent, each at
-/// least [`LEAST`] and leaving the payload list at least [`LEAST`].
+/// least [`LEAST`] and leaving the device list at least [`LEAST`].
 pub fn list_shares(
     gateway: i32,
     vehicle: i32,
@@ -310,8 +310,8 @@ pub fn read() -> Read {
 ///
 /// A file that says nothing about the gateway working pane is a file written
 /// before there was one. The default share is then taken out of the vehicle's
-/// rather than out of the payloads': the column somebody arranged was the
-/// payload column, and the vehicle pane is the one with room to give.
+/// rather than out of the devices': the column somebody arranged was the
+/// device column, and the vehicle pane is the one with room to give.
 ///
 /// # Arguments
 ///
@@ -522,10 +522,10 @@ pub fn written(settings: &Settings) -> String {
 <settings>
     <!-- How much of the working pane the gateway and vehicle working panes
          take, as a percentage of the whole. The three are always in this
-         order, left to right: the payload working pane, which holds what the
+         order, left to right: the device working pane, which holds what the
          vehicle carries; the vehicle working pane, which holds the graph
          itself; and the gateway working pane, which holds the ground link. The
-         payload pane takes what is left, so {rest}% here.
+         device pane takes what is left, so {rest}% here.
 
          Each between {LEAST} and {MOST}, and every pane keeps at least
          {LEAST}%: a pane with nothing visible in it is a pane whose nodes
@@ -535,12 +535,12 @@ pub fn written(settings: &Settings) -> String {
 
     <!-- And how much of the selection column down the left the gateway and
          vehicle lists take, under the same rule and in the same order top
-         to bottom: the payload list, the vehicle list and the gateway list, the
-         payload list taking what is left, so {list_rest}% here. -->
+         to bottom: the device list, the vehicle list and the gateway list, the
+         device list taking what is left, so {list_rest}% here. -->
     <gateway_list_percent>{list_gateway}</gateway_list_percent>
     <vehicle_list_percent>{list_vehicle}</vehicle_list_percent>
 
-    <!-- And the Physical pane, left of the payloads, which holds the
+    <!-- And the Physical pane, left of the devices, which holds the
          simulator file's physical components: its width, as a percentage of
          the working width it is drawn beside rather than a share of it; and
          its list, at the top of the selection column. -->
@@ -666,8 +666,8 @@ mod tests {
         });
         assert!(text.contains("15"), "{text}");
         assert!(text.contains("60"), "{text}");
-        assert!(text.contains("25%"), "the payload pane's share: {text}");
-        assert!(text.contains("40%"), "the payload list's share: {text}");
+        assert!(text.contains("25%"), "the device pane's share: {text}");
+        assert!(text.contains("40%"), "the device list's share: {text}");
         let settings = settings_in(&text, "a test");
         assert_eq!(settings.physical_percent, 17);
         assert_eq!(settings.list_physical_percent, 10);
@@ -688,18 +688,18 @@ mod tests {
         let settings = settings_in(&older, "a file from before");
         assert_eq!(settings.physical_percent, DEFAULT_PHYSICAL);
         assert_eq!(settings.list_physical_percent, DEFAULT_LIST_PHYSICAL);
-        // And the physical list never leaves the payload list less than its
+        // And the physical list never leaves the device list less than its
         // share.
         assert_eq!(physical_list_share(90, 20, 30), 100 - 20 - 30 - LEAST);
     }
 
-    /// Four list shares, each allowed alone, that leave the payload list
+    /// Four list shares, each allowed alone, that leave the device list
     /// nothing between them are brought inside the rule together.
     ///
     /// What a preferences file held once a list's floor had been raised: a
     /// vehicle list under the new floor was refused and given its default,
     /// and the default and the other two together took the whole column, so
-    /// the payload list was not drawn at all.
+    /// the device list was not drawn at all.
     #[test]
     fn every_list_keeps_a_tenth() {
         for (gateway, vehicle, physical) in [
@@ -713,12 +713,12 @@ mod tests {
             ),
         ] {
             let (g, v, p) = list_shares(gateway, vehicle, physical);
-            let payload = 100 - g - v - p;
-            for share in [g, v, p, payload] {
+            let device = 100 - g - v - p;
+            for share in [g, v, p, device] {
                 assert!(
                     share >= LEAST,
                     "{gateway}, {vehicle} and {physical} became {g}, {v}, {p} \
-                     and {payload} for the payloads"
+                     and {device} for the devices"
                 );
             }
         }
@@ -732,18 +732,18 @@ mod tests {
                     <physical_list_percent>20</physical_list_percent>\
                     </settings>";
         let settings = settings_in(text, "the test");
-        let payload = 100
+        let device = 100
             - settings.list_gateway_percent
             - settings.list_vehicle_percent
             - settings.list_physical_percent;
-        assert!(payload >= LEAST, "{settings:?}");
+        assert!(device >= LEAST, "{settings:?}");
     }
 
     /// Two shares that leave the third pane nothing are brought inside the
     /// rule.
     ///
     /// However they were asked for: by a file somebody edited by hand, or by
-    /// a divider dragged to the edge. The payload pane is the one that gives
+    /// a divider dragged to the edge. The device pane is the one that gives
     /// way, being the one that is not stated.
     #[test]
     fn every_pane_keeps_a_tenth() {
@@ -756,11 +756,11 @@ mod tests {
         assert_eq!(shares(-3, -3), (LEAST, LEAST));
     }
 
-    /// A file written before there was a gateway working pane keeps the payload
+    /// A file written before there was a gateway working pane keeps the device
     /// column it arranged.
     ///
     /// The new pane's share comes out of the vehicle's, which is the one with
-    /// room to give: taking it out of the payloads' would quietly narrow the
+    /// room to give: taking it out of the devices' would quietly narrow the
     /// column somebody had set.
     #[test]
     fn a_file_with_no_gateway_pane_takes_its_share_from_the_vehicle() {

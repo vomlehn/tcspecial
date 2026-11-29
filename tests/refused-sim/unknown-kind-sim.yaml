@@ -1,4 +1,4 @@
-simulated_payloads:
+simulated_devices:
   - type netwrok:
-      - payload: sensor
+      - device: sensor
         simulate: true

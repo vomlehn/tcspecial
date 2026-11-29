@@ -14,8 +14,8 @@ Parts to Simulate
 Why real parts
 ==============
 tcs-sim's physical world -- heaters, thermal masses, the sun, solar arrays,
-batteries, a power bus, an engine, a lander -- is joined to the payloads
-tcspecial runs. The parts listed here are the next payloads to simulate. Each
+batteries, a power bus, an engine, a lander -- is joined to the devices
+tcspecial runs. The parts listed here are the next devices to simulate. Each
 one is a part a field actually uses, by its maker and part number, rather than
 a part that merely would work:
 
@@ -27,7 +27,7 @@ a part that merely would work:
 2. **The protocol is the part's.** A simulated part answers on the bus the
    real one uses, at its address, with its registers, commands or output
    format, and behaves as its datasheet says: its ranges, its resolution, its
-   conversion times, its usual faults. A payload written against the
+   conversion times, its usual faults. A device written against the
    simulation is then written against the part, and is real driver code.
 3. **The protocol is public.** A simulator can only model what is published,
    so a part whose interface document is given only to customers is listed
@@ -59,7 +59,7 @@ parts are what open cubesat projects use.
     <https://hub.allspice.io/AllSpiceMirrors/oresat-solar-hardware>`__).
 
 TI LM71
-    SPI. Evidence: the LIGHT-1 cubesat measured its payload's temperature with
+    SPI. Evidence: the LIGHT-1 cubesat measured its device's temperature with
     one on each readout board (`arXiv 2305.05434
     <https://arxiv.org/pdf/2305.05434>`__). Datasheet unverified.
 
@@ -159,13 +159,13 @@ Depth
 
 Conductivity, temperature and depth (CTD)
 -----------------------------------------
-Sea-Bird GPCTD, the Glider Payload CTD
+Sea-Bird GPCTD, the Glider Device CTD
     RS-232, 9600 baud by default. Text commands, among them ``PTS`` to take a
     sample and ``OutputFormat=``; with ``OutputFormat=1`` each sample is a
     line of pressure in dbar, temperature in °C (ITS-90) and conductivity in
     S/m, comma-separated. −5 to 42 °C, 0 to 9 S/m (verified, from the GPCTD
     manual). Evidence: Sea-Bird makes a variant for the Slocum glider
-    (`seabird.com <https://www.seabird.com/products/slocum-glider-payload-ctd>`__).
+    (`seabird.com <https://www.seabird.com/products/slocum-glider-device-ctd>`__).
 
 `RBR legato3 <https://rbr-global.com/wp-content/uploads/2025/03/legato3-ctd-datasheet.pdf>`__
     RS-232, with RBR's published command set (`L3 command reference

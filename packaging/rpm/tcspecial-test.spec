@@ -1,6 +1,6 @@
 Name:           tcspecial-test
 %include %{_sourcedir}/common.inc
-Summary:        Test ground station and payload simulator for tcspecial
+Summary:        Test ground station and device simulator for tcspecial
 Group:          Applications/Engineering
 Requires:       tcspecial = %{version}-%{release}
 # The windows open through libraries loaded when tcs-moc and tcs-sim run, which
@@ -21,8 +21,8 @@ Requires:       libwayland-egl.so.1()(64bit)
 Conflicts:      tcspecial < 0.1.1
 
 %description
-tcs-moc, a test mission operations center with a window per payload, and
-tcs-sim, which simulates the payloads a configuration describes. tcs-moc
+tcs-moc, a test mission operations center with a window per device, and
+tcs-sim, which simulates the devices a configuration describes. tcs-moc
 starts the tcspecial installed beside it and tcs-sim. tcs-relay holds and
 loses datagrams between a Yamcs ground and a vehicle, as the Yamcs examples'
 simulated link. Also the test segsend,
@@ -54,10 +54,10 @@ fi
 /opt/tcs/bin/tcs-relay
 /opt/tcs/bin/tcs-sim
 /opt/tcs/bin/segsend
-/opt/tcs/libexec/app_pl
-/opt/tcs/libexec/app_all_pl
+/opt/tcs/libexec/app_dev
+/opt/tcs/libexec/app_all_dev
 /opt/tcs/libexec/app_gateway_veh
-/opt/tcs/libexec/app_payload_veh
+/opt/tcs/libexec/app_device_veh
 /opt/tcs/libexec/app_all_veh
 %doc /opt/tcs/share/doc/tcspecial-test
 %config(noreplace) /etc/profile.d/tcspecial-test.sh

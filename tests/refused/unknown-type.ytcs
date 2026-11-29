@@ -1,4 +1,4 @@
 # Refused: no section has a type called bogus.
-payloads:
+devices:
   - type bogus:
-      - payload: a
+      - device: a

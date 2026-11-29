@@ -17,14 +17,14 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.16:4200</dest_base>
             <source_base>127.0.0.15:4300</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <dest_base>127.0.0.15:6100</dest_base>
             <source_base>127.0.0.16:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -91,37 +91,37 @@
             </compute>
         </type>
     </vehicle>
-    <payloads>
+    <devices>
         <type name="network">
             <!-- The Doppler velocimeter, five a second. -->
-            <payload name="doppler">
+            <device name="doppler">
                 <address>127.0.0.16:5402</address>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>descent_rate.doppler</world-out>
-            </payload>
+            </device>
             <!-- The engine's throttle, driven by what guidance answers. -->
-            <payload name="engine">
+            <device name="engine">
                 <address>127.0.0.16:5404</address>
                 <moc-in-type>ratio</moc-in-type>
                 <protocol>udp</protocol>
                 <moc-in>guidance</moc-in>
-            </payload>
+            </device>
             <!-- The radar altimeter, which sends ten readings a second. -->
-            <payload name="radar">
+            <device name="radar">
                 <address>127.0.0.16:5401</address>
                 <protocol>udp</protocol>
                 <world-out-type>u16</world-out-type>
                 <world-out>altitude.radar</world-out>
-            </payload>
+            </device>
             <!-- The switch on a landing leg, whose 1 is the ground's word
                  that the lander is down: straight to the ground. -->
-            <payload name="touchdown">
+            <device name="touchdown">
                 <read_size>16</read_size>
                 <address>127.0.0.16:5403</address>
                 <protocol>udp</protocol>
                 <world-out>gateway.touchdown</world-out>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
 </configuration>

@@ -23,8 +23,8 @@ use tcsprotocol::{HostPort, TcsResult, Timestamp};
 ///
 /// What a test that does not care passes. Every link a running MOC opens
 /// binds an address the configuration states -- `tcs_cmd.send` for the
-/// spacecraft's, `payload_command.source_base` counted on by a payload's id
-/// for that payload's -- which is what lets tcspecial refuse a command from
+/// spacecraft's, `device_command.source_base` counted on by a device's id
+/// for that device's -- which is what lets tcspecial refuse a command from
 /// anywhere else.
 #[cfg(test)]
 pub const LOCAL_BIND_ANY: &str = "0.0.0.0:0";
@@ -38,7 +38,7 @@ pub const LOCAL_BIND_ANY: &str = "0.0.0.0:0";
 #[derive(Debug, Clone)]
 pub struct Commanded {
     /// Where node commands are sent from, which is
-    /// `payload_command.source_base` and what tcspecial checks against.
+    /// `device_command.source_base` and what tcspecial checks against.
     pub from: HostPort,
     /// And where they go, which tcspecial binds.
     pub to: HostPort,
@@ -208,7 +208,7 @@ mod tests {
         use tcsprotocol::{Command, PingTelemetry, Telemetry};
 
         // A stub spacecraft that answers one PING on the command link. The
-        // payload link is never sent anything by a ping.
+        // device link is never sent anything by a ping.
         let spacecraft = UdpSocket::bind("127.0.0.1:0").expect("a stub socket");
         let at = spacecraft.local_addr().expect("where it is").to_string();
         let answering = tcsos::thread::spawn(move || {

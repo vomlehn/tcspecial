@@ -1,16 +1,16 @@
 <simulator>
     <tcs-sim><ready>127.0.0.1:7999</ready></tcs-sim>
-    <simulated_payload_groups>
+    <simulated_device_groups>
         <name>steady</name>
         <simulate>true</simulate>
         <packet_interval>1 s</packet_interval>
-    </simulated_payload_groups>
-    <simulated_payloads>
+    </simulated_device_groups>
+    <simulated_devices>
         <type name="network">
-            <payload name="sensor">
+            <device name="sensor">
                 <protocol>udp</protocol>
                 <group>steady</group>
-            </payload>
+            </device>
         </type>
-    </simulated_payloads>
+    </simulated_devices>
 </simulator>

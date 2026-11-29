@@ -93,7 +93,7 @@ class VehicleTest(unittest.TestCase):
         vehicle = processes.Vehicle.for_configuration("a.xtcs", "tcspecial",
                                                       sim="a-sim.yaml")
         self.assertEqual(vehicle.args, ["--quiet", "a.xtcs"])
-        self.assertEqual(vehicle.env["PAYLOAD_SIM_YAML"], "a-sim.yaml")
+        self.assertEqual(vehicle.env["DEVICE_SIM_YAML"], "a-sim.yaml")
         loud = processes.Vehicle.for_configuration("a.xtcs", "tcspecial",
                                                    verbose=True)
         self.assertEqual(loud.args, ["a.xtcs"])

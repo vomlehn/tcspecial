@@ -5,17 +5,17 @@
 //! discipline behind it, and a handler opens it, sets it and reads it exactly
 //! as it would a port. And a SPI peripheral, where it is not: a pty carries the
 //! bytes and has no clock, so what the handler sets a real peripheral to has
-//! nowhere to go. See [`crate::node::payload::serial`] and
-//! [`crate::node::payload::spi`] for what each makes of that.
+//! nowhere to go. See [`crate::node::device::serial`] and
+//! [`crate::node::device::spi`] for what each makes of that.
 //!
 //! What they share is here: making the path a handler was told to open lead
-//! to the slave for as long as the payload runs. Opening the pty and taking
+//! to the slave for as long as the device runs. Opening the pty and taking
 //! the line discipline out of the way are `tcsos::linux::pty`'s.
 
 use std::path::PathBuf;
 use tcsos::fs::File;
 
-use crate::payload::make_the_path_lead_to;
+use crate::device::make_the_path_lead_to;
 
 /// A pty whose slave a configured path leads to, for as long as this lives.
 pub(crate) struct SimulatedNode {

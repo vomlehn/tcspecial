@@ -7,7 +7,7 @@
 //! moved to a port nothing holds and its log and state file moved to a
 //! directory of the test's. The test is the cFS end -- a UDP socket speaking
 //! SBN's wire format, as `tcsprotocol::sbn` and `tcsprotocol::cfs`
-//! state it -- and both payloads. A run against cFS's own Linux build, with
+//! state it -- and both devices. A run against cFS's own Linux build, with
 //! SBN, is the test that the format is SBN's and not only ours; this is the
 //! test that the vehicle keeps to it.
 
@@ -296,7 +296,7 @@ fn fly(configuration: &Path) -> Flying {
             .arg(configuration)
             .arg("--quiet")
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"

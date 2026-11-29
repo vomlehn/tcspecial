@@ -16,12 +16,12 @@
 //!
 //! The simulation mode, `none`, `some` or `all`, is not given on the
 //! command line but stated in the run's simulator file, as `simulate` in
-//! its `tcspecial` section: the file `PAYLOAD_SIM_YAML` names, or else the
+//! its `tcspecial` section: the file `DEVICE_SIM_YAML` names, or else the
 //! one beside the configuration. With neither, or none stated, the run is
 //! `none`, the flight setting. `--simulate`, which once gave it, is refused,
-//! saying so. See `tcsprotocol::simulate`. Each payload is judged a real, a
+//! saying so. See `tcsprotocol::simulate`. Each device is judged a real, a
 //! dummy or a simulated device before anything is opened, and a run whose
-//! payloads the mode does not allow is refused: see
+//! devices the mode does not allow is refused: see
 //! `tcspecial::runtime::start`.
 //!
 //! Bit errors and a delay on the link to the ground are the ground's to
@@ -37,7 +37,7 @@
 //! under `simulate: some` or `all`: see
 //! `tcspecial::runtime::memory`.
 //!
-//! `--types` prints the payload types this build contains, separated by
+//! `--types` prints the device types this build contains, separated by
 //! commas, and exits: what `tcs-verify --types=` takes, so that a
 //! configuration can be checked on the ground against the binary that will
 //! fly, with `tcs-verify --types=$(tcspecial --types) <configuration>`.
@@ -50,14 +50,14 @@ use tcsos::process;
 
 use crate::runtime;
 use log::{debug, error, trace, warn};
-use tcsprotocol::config::{payload_path_from_args, PAYLOAD_CONFIG_PATH_VAR};
+use tcsprotocol::config::{device_path_from_args, DEVICE_CONFIG_PATH_VAR};
 
 /// What `--help` prints.
 const USAGE: &str = "\
 usage: tcspecial [options] [configuration]
 
   configuration      the .ytcs or .xtcs file to fly (default: the
-                     PAYLOAD_CONFIG_PATH environment variable, or the
+                     DEVICE_CONFIG_PATH environment variable, or the
                      build's default)
   --no-memlock       run without locking memory into RAM
   -q, --quiet        no startup summary; warnings and worse only
@@ -65,10 +65,10 @@ usage: tcspecial [options] [configuration]
                      feature, in a simulated run)
 
 The simulation mode is stated in the run's simulator file -- the one
-PAYLOAD_SIM_YAML names, or else NAME-sim.yaml beside the configuration --
+DEVICE_SIM_YAML names, or else NAME-sim.yaml beside the configuration --
 as simulate: none, some or all in its tcspecial section. With no file, or
 none stated, the run is none, the flight setting.
-  --types            print the payload types this build contains, and exit
+  --types            print the device types this build contains, and exit
   -h, --help         print this, and exit
 ";
 
@@ -120,7 +120,7 @@ pub fn main() {
     // else is done. Before anything is read, so that it can be asked of a
     // tcspecial with no configuration to hand.
     if env::args().skip(1).any(|arg| arg == "--types") {
-        println!("{}", crate::node::payload::BUILT.join(","));
+        println!("{}", crate::node::device::BUILT.join(","));
         return;
     }
 
@@ -186,15 +186,15 @@ pub fn main() {
     // somebody watching a vehicle start compares against the file they think
     // it is reading. The log is for what happens after.
 
-    // Named on the command line, or by PAYLOAD_CONFIG_PATH, or the default.
+    // Named on the command line, or by DEVICE_CONFIG_PATH, or the default.
     // It is the one thing the command line
     // says: where commands are taken and where beacons go are both the
     // configuration file's, so each address is written in one place.
-    let payload_path = match payload_path_from_args(
+    let device_path = match device_path_from_args(
         args.into_iter(),
-        Some(PAYLOAD_CONFIG_PATH_VAR),
+        Some(DEVICE_CONFIG_PATH_VAR),
     ) {
-        Ok(payload_path) => payload_path,
+        Ok(device_path) => device_path,
         Err(e) => {
             error!("{}", e);
             process::exit(1);
@@ -205,7 +205,7 @@ pub fn main() {
     // setting where there is none. A file that cannot be read stops the
     // run, since what mode it meant cannot be known.
     let run =
-        tcsprotocol::simulate::run_for(&payload_path).unwrap_or_else(|why| {
+        tcsprotocol::simulate::run_for(&device_path).unwrap_or_else(|why| {
             eprintln!("tcspecial: {why}");
             process::exit(1);
         });
@@ -233,11 +233,9 @@ pub fn main() {
     //
     // Which file was named is the summary's first line, said once, by the
     // supervisor, and before the file is read.
-    let built = crate::node::payload::BUILT;
+    let built = crate::node::device::BUILT;
     if !child {
-        runtime::start::summary(format!(
-            "payload configuration: {payload_path}"
-        ));
+        runtime::start::summary(format!("device configuration: {device_path}"));
         runtime::start::summary(match &run.sim {
             Some(sim) => format!("simulator file: {sim}: simulate: {simulate}"),
             None => "simulator file: none, so simulate: none".to_string(),
@@ -246,17 +244,17 @@ pub fn main() {
         // Before the configuration is checked, so that a node refused because
         // this build lacks its type is read beside the list of what it has.
         runtime::start::summary(format!(
-            "payload types built: {}",
+            "device types built: {}",
             if built.is_empty() {
                 "none but the network type".to_string()
             } else {
                 built.join(", ")
             }
         ));
-        if refused(&payload_path, built) {
+        if refused(&device_path, built) {
             process::exit(runtime::supervisor::BAD);
         }
-        process::exit(runtime::supervisor::run(&payload_path, simulate));
+        process::exit(runtime::supervisor::run(&device_path, simulate));
     }
 
     // Locked before the configuration is read, so that everything a load
@@ -282,7 +280,7 @@ pub fn main() {
         }
     }
 
-    if refused(&payload_path, built) {
+    if refused(&device_path, built) {
         process::exit(runtime::supervisor::BAD);
     }
 
@@ -294,16 +292,16 @@ pub fn main() {
     // its own beside it, and each stopping the other. See tcspecial::visual.
     #[cfg(feature = "visual")]
     if visual {
-        process::exit(crate::visual::run(&payload_path, simulate, checked));
+        process::exit(crate::visual::run(&device_path, simulate, checked));
     }
     process::exit(runtime::start::run_or_report(
-        &payload_path,
+        &device_path,
         simulate,
         checked,
     ));
 }
 
-/// Says what tcs-verify says about the configuration at `payload_path`, and
+/// Says what tcs-verify says about the configuration at `device_path`, and
 /// whether that refuses it.
 ///
 /// Asked before anything else is read from it and said in tcs-verify's own
@@ -321,16 +319,16 @@ pub fn main() {
 ///
 /// # Arguments
 ///
-/// * `payload_path` - The configuration on the command line.
-/// * `built`        - The payload types this build contains.
+/// * `device_path` - The configuration on the command line.
+/// * `built`        - The device types this build contains.
 ///
 /// # Returns
 ///
 /// Whether it is refused, each problem having been logged and said on
 /// stderr.
-fn refused(payload_path: &str, built: &[&str]) -> bool {
+fn refused(device_path: &str, built: &[&str]) -> bool {
     let report = tcsverify::verify_built(
-        std::path::Path::new(payload_path),
+        std::path::Path::new(device_path),
         None,
         tcsverify::Limits::EVERYTHING,
         built,
@@ -342,7 +340,7 @@ fn refused(payload_path: &str, built: &[&str]) -> bool {
         eprintln!("{}", line);
     }
     if report.found_anything() {
-        error!("{}: not started", payload_path);
+        error!("{}: not started", device_path);
         return true;
     }
     false

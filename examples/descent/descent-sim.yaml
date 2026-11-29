@@ -1,20 +1,20 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
 
-# How tcs-sim simulates the payloads of descent.ytcs.
+# How tcs-sim simulates the devices of descent.ytcs.
 #
-# The two files are joined by name, and nothing here names a payload that
-# file does not have. Only the payloads named here are simulated.
+# The two files are joined by name, and nothing here names a device that
+# file does not have. Only the devices named here are simulated.
 #
-# Each simulated payload is joined to the physical model: the radar
+# Each simulated device is joined to the physical model: the radar
 # altimeter reports the lander's altitude, the Doppler velocimeter its
 # velocity, and the touchdown switch its contact with the ground; the engine
 # takes the throttle the vehicle's guidance sends it. So the loop closes through
 # tcspecial: the radar's altitude decides the throttle, and the throttle
 # decides the altitude.
-description: Simulator settings for the payloads of descent.ytcs
+description: Simulator settings for the devices of descent.ytcs
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
-# here: all, every payload a simulated or dummy device, as on a desk with no
+# here: all, every device a simulated or dummy device, as on a desk with no
 # hardware. See "Simulation Modes" in docs/tcspecial-design.rst.
 tcspecial:
   simulate: all
@@ -26,7 +26,7 @@ tcs-sim:
   ready: "127.0.0.16:7911"
 
 # The physical of the descent example's vehicle: a lander over the Moon, and
-# the engine that brakes it. The simulated payloads below are joined to its
+# the engine that brakes it. The simulated devices below are joined to its
 # terminals by name, with connects.
 #
 # Two parts, each simulated alone and joined below: the engine is throttled
@@ -64,11 +64,11 @@ world:
       - from: engine.flow
         to: lander.flow
 
-simulated_payloads:
+simulated_devices:
   - type network:
       # Five a second, for the ground: guidance does not take it, a process
       # taking values in one unit and this one's being metres a second.
-      - payload: doppler
+      - device: doppler
         connects: lander.velocity
         noise: "0.01 m/s"
         packet_interval: 200 ms
@@ -76,14 +76,14 @@ simulated_payloads:
         simulate: true
 
       # Driven and never read: the engine's throttle, as guidance sends it.
-      - payload: engine
+      - device: engine
         connects: engine.throttle
         protocol: udp
         simulate: true
 
       # Ten readings a second, each with two centimetres of noise, which is
       # what guidance differences into a rate of descent.
-      - payload: radar
+      - device: radar
         connects: lander.altitude
         noise: "0.02 m"
         packet_interval: 100 ms
@@ -93,7 +93,7 @@ simulated_payloads:
       # A switch on a landing leg: 1 on the ground, 0 off it. Said again every
       # second, and at once when it changes, which is the moment of touchdown:
       # tcs-sim waits on the model for it rather than for its next turn.
-      - payload: touchdown
+      - device: touchdown
         connects: lander.contact
         packet_interval: 1 s
         protocol: udp

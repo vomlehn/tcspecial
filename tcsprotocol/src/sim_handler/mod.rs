@@ -4,14 +4,14 @@
 //! - [`yaml`] and [`xml`] each have a `Handler`, a trait with one callback
 //!   for each thing a simulator file holds, shaped to its language, and a
 //!   `parse` that reads a file's text through one, calling it inner things
-//!   first: a payload before its type, every type before the file. A
+//!   first: a device before its type, every type before the file. A
 //!   callback makes a value of the handler's own choosing, and is handed
 //!   what was made of everything inside its thing.
 //! - Each has a `Tree`, the handler that makes the [`SimConfigFile`] every
 //!   program reads, and an `Observing`, which makes it and shows each thing
 //!   to an `Observer` as it is made. [`parse`] reads a file with the tree.
 //!
-//! The readers check the file's shape -- its sections, how its payloads,
+//! The readers check the file's shape -- its sections, how its devices,
 //! groups and components are grouped and named, and that each says each
 //! setting once -- with the rules here, which both languages state through
 //! these functions, so that a handler is given only what is well formed.
@@ -26,46 +26,46 @@
 //!
 //! # How a simulator file writes its entries
 //!
-//! The simulated payloads are grouped by type, and the groups of settings
+//! The simulated devices are grouped by type, and the groups of settings
 //! are each named by the word `group`:
 //!
 //! ```yaml
-//! simulated_payload_groups:
+//! simulated_device_groups:
 //!   - group: zone_temps
 //!     packet_interval: 100 ms
 //!
-//! simulated_payloads:
+//! simulated_devices:
 //!   - type network:
-//!       - payload: temp_1
+//!       - device: temp_1
 //!         protocol: udp
 //!         group: zone_temps
 //! ```
 //!
 //! ```xml
-//! <simulated_payload_groups>
+//! <simulated_device_groups>
 //!     <group name="zone_temps">
 //!         <packet_interval>100 ms</packet_interval>
 //!     </group>
-//! </simulated_payload_groups>
-//! <simulated_payloads>
+//! </simulated_device_groups>
+//! <simulated_devices>
 //!     <type name="network">
-//!         <payload name="temp_1">
+//!         <device name="temp_1">
 //!             <protocol>udp</protocol>
 //!             <group>zone_temps</group>
-//!         </payload>
+//!         </device>
 //!     </type>
-//! </simulated_payloads>
+//! </simulated_devices>
 //! ```
 //!
-//! A simulated payload's type is the kind of the payload it simulates, in the
-//! configuration's word -- the type that payload is written under there -- and
-//! is said once, by the entry its payloads are grouped under. It is the
+//! A simulated device's type is the kind of the device it simulates, in the
+//! configuration's word -- the type that device is written under there -- and
+//! is said once, by the entry its devices are grouped under. It is the
 //! configuration's and not this file's, and is said here only to be compared
-//! with it: see [`crate::sim_config`], which refuses a payload whose type the
-//! configuration does not give it. A group says no type, a payload's being the
+//! with it: see [`crate::sim_config`], which refuses a device whose type the
+//! configuration does not give it. A group says no type, a device's being the
 //! one it is written under.
 //!
-//! The order of the types, of the payloads of one and of the groups means
+//! The order of the types, of the devices of one and of the groups means
 //! nothing: each list is held in name order, whatever order it is written
 //! in.
 
@@ -113,8 +113,8 @@ pub const SECTIONS: &[&str] = &[
     "tcs-sim",
     "gateway",
     "world",
-    "simulated_payload_groups",
-    "simulated_payloads",
+    "simulated_device_groups",
+    "simulated_devices",
     "tcs-cfge",
 ];
 
@@ -162,12 +162,12 @@ impl Settings {
     }
 }
 
-/// An entry of a simulated payload list or a group list: which.
+/// An entry of a simulated device list or a group list: which.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Entry {
-    /// A simulated payload, of `simulated_payloads`.
-    Payload,
-    /// A group of settings, of `simulated_payload_groups`.
+    /// A simulated device, of `simulated_devices`.
+    Device,
+    /// A group of settings, of `simulated_device_groups`.
     Group,
 }
 
@@ -176,10 +176,10 @@ impl Entry {
     ///
     /// # Returns
     ///
-    /// `payload` or `group`.
+    /// `device` or `group`.
     pub(crate) fn word(self) -> &'static str {
         match self {
-            Entry::Payload => "payload",
+            Entry::Device => "device",
             Entry::Group => "group",
         }
     }
@@ -188,11 +188,11 @@ impl Entry {
     ///
     /// # Returns
     ///
-    /// `simulated payload` or `simulated payload group`.
+    /// `simulated device` or `simulated device group`.
     pub(crate) fn what(self) -> &'static str {
         match self {
-            Entry::Payload => "simulated payload",
-            Entry::Group => "simulated payload group",
+            Entry::Device => "simulated device",
+            Entry::Group => "simulated device group",
         }
     }
 
@@ -204,7 +204,7 @@ impl Entry {
     ///
     /// # Returns
     ///
-    /// `` `- payload: <name>` `` or `<payload name="...">`.
+    /// `` `- device: <name>` `` or `<device name="...">`.
     pub(crate) fn spelled(self, xml: bool) -> String {
         let word = self.word();
         if xml {
@@ -218,11 +218,11 @@ impl Entry {
     ///
     /// # Returns
     ///
-    /// `simulated_payloads` or `simulated_payload_groups`.
+    /// `simulated_devices` or `simulated_device_groups`.
     pub(crate) fn list(self) -> &'static str {
         match self {
-            Entry::Payload => "simulated_payloads",
-            Entry::Group => "simulated_payload_groups",
+            Entry::Device => "simulated_devices",
+            Entry::Group => "simulated_device_groups",
         }
     }
 }
@@ -272,12 +272,12 @@ pub(crate) fn section_twice(key: &str) -> String {
     format!("{key} is written twice: a simulator file has each section once")
 }
 
-/// Says what is wrong with the type a simulated payload type names, if
+/// Says what is wrong with the type a simulated device type names, if
 /// anything.
 ///
 /// # Arguments
 ///
-/// * `named` - The type: the kind of the payloads written under it.
+/// * `named` - The type: the kind of the devices written under it.
 ///
 /// # Returns
 ///
@@ -293,16 +293,16 @@ pub(crate) fn kind_of(named: &str) -> Result<(), String> {
     if named.trim().is_empty() || named.chars().any(char::is_whitespace) {
         return Err(format!(
             "\"{named}\" is not a type: a type is one word, the kind of the \
-             payloads written under it"
+             devices written under it"
         ));
     }
     Err(format!(
-        "{named} is not a kind of payload that can be simulated, which are {}",
+        "{named} is not a kind of device that can be simulated, which are {}",
         DHType::spellings()
     ))
 }
 
-/// Says what to tell a file that writes a simulated payload type twice.
+/// Says what to tell a file that writes a simulated device type twice.
 ///
 /// # Arguments
 ///
@@ -312,18 +312,18 @@ pub(crate) fn kind_of(named: &str) -> Result<(), String> {
 /// # Returns
 ///
 /// The message.
-pub(crate) fn payload_type_twice(named: &str, xml: bool) -> String {
+pub(crate) fn device_type_twice(named: &str, xml: bool) -> String {
     let list = if xml {
-        "<simulated_payloads>"
+        "<simulated_devices>"
     } else {
-        "simulated_payloads"
+        "simulated_devices"
     };
     format!(
-        "type {named} is written twice in {list}: put its payloads under one"
+        "type {named} is written twice in {list}: put its devices under one"
     )
 }
 
-/// Says what to tell a file whose simulated payload type has no payloads.
+/// Says what to tell a file whose simulated device type has no devices.
 ///
 /// # Arguments
 ///
@@ -333,16 +333,16 @@ pub(crate) fn payload_type_twice(named: &str, xml: bool) -> String {
 /// # Returns
 ///
 /// The message.
-pub(crate) fn no_payloads(named: &str, xml: bool) -> String {
+pub(crate) fn no_devices(named: &str, xml: bool) -> String {
     if xml {
         format!(
-            "type {named} in <simulated_payloads> has no payloads in it: \
-             write its payloads, or leave the type out"
+            "type {named} in <simulated_devices> has no devices in it: \
+             write its devices, or leave the type out"
         )
     } else {
         format!(
-            "type {named} in simulated_payloads has no payloads under it: \
-             write its payloads, or leave the type out"
+            "type {named} in simulated_devices has no devices under it: \
+             write its devices, or leave the type out"
         )
     }
 }
@@ -352,7 +352,7 @@ pub(crate) fn no_payloads(named: &str, xml: bool) -> String {
 /// # Arguments
 ///
 /// * `entry` - Which entry.
-/// * `kind`  - A payload's type, which the message names; `None` for a
+/// * `kind`  - A device's type, which the message names; `None` for a
 ///             group.
 /// * `xml`   - Whether the file is XML.
 ///
@@ -361,7 +361,7 @@ pub(crate) fn no_payloads(named: &str, xml: bool) -> String {
 /// The message.
 pub(crate) fn unnamed(entry: Entry, kind: Option<&str>, xml: bool) -> String {
     let what = match kind {
-        Some(kind) => format!("a {kind} payload"),
+        Some(kind) => format!("a {kind} device"),
         None => format!("a {}", entry.what()),
     };
     format!("{what} has no name: write it as {}", entry.spelled(xml))
@@ -399,17 +399,17 @@ pub(crate) fn not_a_setting(
             Some(format!("a {what} is named as {spelled}, and not by {said}"))
         }
         "type" | "@type" => Some(match entry {
-            Entry::Payload => format!(
-                "a simulated payload says no type of its own: its type is \
+            Entry::Device => format!(
+                "a simulated device says no type of its own: its type is \
                  the type it is written under, and here it says {said}"
             ),
             Entry::Group => format!(
-                "a simulated payload group says no type: a payload's type is \
+                "a simulated device group says no type: a device's type is \
                  the type it is written under, and here it says {said}"
             ),
         }),
-        "payload" if !xml => Some(format!(
-            "a {what} is written {spelled}, and this one says `payload:`"
+        "device" if !xml => Some(format!(
+            "a {what} is written {spelled}, and this one says `device:`"
         )),
         attribute if attribute.starts_with('@') => Some(format!(
             "<{}> has a name attribute and no other, and this one has {said}: \

@@ -2,13 +2,13 @@
 
 # The lander example's simulator file, shared by its two configurations,
 # lander-a, which flies the X axis, and lander-b, which flies the Y axis:
-# one tcs-sim simulates the payloads of both, in one world, with
+# one tcs-sim simulates the devices of both, in one world, with
 #
 #   tcs-sim --simulator=examples/lander-common/lander-sim.yaml \
 #       examples/lander-a/lander-a.ytcs examples/lander-b/lander-b.ytcs
 #
-# Each payload says whose it is, by its configuration, so that a tool
-# reading this file with one of them takes that one's payloads alone.
+# Each device says whose it is, by its configuration, so that a tool
+# reading this file with one of them takes that one's devices alone.
 #
 # The world is the lander and the joystick it is flown with, from tcs-sim's
 # lander window. The landscape here is the one shipped; the lander example's
@@ -18,7 +18,7 @@
 description: Simulator settings for the lander example's two configurations
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
-# here: all, every payload a simulated or dummy device, as on a desk with no
+# here: all, every device a simulated or dummy device, as on a desk with no
 # hardware. See "Simulation Modes" in docs/tcspecial-design.rst.
 tcspecial:
   simulate: all
@@ -71,37 +71,37 @@ world:
       - type joystick_3_4:
           - component: joystick_3_4
 
-simulated_payload_groups:
+simulated_device_groups:
   - group: readings
     enable: true
     packet_interval: 100 ms
     protocol: udp
     simulate: true
 
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: x
+      - device: x
         configuration: lander-a
         connects: lander.x
         group: readings
-      - payload: velocity_x
+      - device: velocity_x
         configuration: lander-a
         connects: lander.velocity_x
         group: readings
-      - payload: accel_x
+      - device: accel_x
         configuration: lander-a
         connects: lander.acceleration_x
         group: readings
-      - payload: fuel
+      - device: fuel
         configuration: lander-a
         connects: lander.fuel
         group: readings
-      - payload: joystick_3_4_x
+      - device: joystick_3_4_x
         configuration: lander-a
         connects: joystick_3_4.x
         group: readings
         packet_interval: 50 ms
-      - payload: thruster_x
+      - device: thruster_x
         configuration: lander-a
         connects: lander.throttle_x
         enable: true
@@ -110,53 +110,53 @@ simulated_payloads:
       # The lander's sky, four stars a packet, round and round, until the
       # ground has every star and quenches it through lander-a's
       # gateway_sky, driving sky_quench to the sky's generation.
-      - payload: sky
+      - device: sky
         configuration: lander-a
         connects: lander.sky
         enable: true
         packet_interval: 50 ms
         protocol: udp
         simulate: true
-      - payload: sky_quench
+      - device: sky_quench
         configuration: lander-a
         connects: lander.sky_quench
         enable: true
         protocol: udp
         simulate: true
-      - payload: y
+      - device: y
         configuration: lander-b
         connects: lander.y
         group: readings
-      - payload: velocity_y
+      - device: velocity_y
         configuration: lander-b
         connects: lander.velocity_y
         group: readings
-      - payload: accel_y
+      - device: accel_y
         configuration: lander-b
         connects: lander.acceleration_y
         group: readings
-      - payload: joystick_3_4_y
+      - device: joystick_3_4_y
         configuration: lander-b
         connects: joystick_3_4.y
         group: readings
         packet_interval: 50 ms
-      - payload: thruster_y
+      - device: thruster_y
         configuration: lander-b
         connects: lander.throttle_y
         enable: true
         protocol: udp
         simulate: true
-      - payload: landed
+      - device: landed
         configuration: lander-b
         connects: lander.landed
         group: readings
-      - payload: crashed
+      - device: crashed
         configuration: lander-b
         connects: lander.crashed
         group: readings
       # The lander's latest landing ratings, four a packet, round and
       # round, which lander-b passes down to the ground to list.
-      - payload: ratings
+      - device: ratings
         configuration: lander-b
         connects: lander.ratings
         enable: true
@@ -165,7 +165,7 @@ simulated_payloads:
         simulate: true
       # What the ground's Restart reaches, through lander-b's gateway: a
       # count, each new one starting the lander again.
-      - payload: restart
+      - device: restart
         configuration: lander-b
         connects: lander.restart
         enable: true

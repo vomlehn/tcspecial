@@ -73,8 +73,8 @@ use document::{Concern, Document, Fault, Seen};
 use editor::Editor;
 use journal::{Edit, Link};
 use pane::{
-    confine, dividers_for, edges_of, is_payload, pane_of, percents_for,
-    size_of, Dividers, Pane, WORKING_WIDTH,
+    confine, dividers_for, edges_of, is_device, pane_of, percents_for, size_of,
+    Dividers, Pane, WORKING_WIDTH,
 };
 use style::NodeType;
 use subdiagram::{Home, Qualified};
@@ -107,8 +107,8 @@ slint::include_modules!();
 ///
 /// * `document` - The configuration whose nodes the divider stops against.
 /// * `dividers` - Where both dividers are now, in working-pane units.
-/// * `which`    - The divider being dragged: `Pane::Payloads` for the one
-///                between the payload and vehicle panes, anything else for
+/// * `which`    - The divider being dragged: `Pane::Devices` for the one
+///                between the device and vehicle panes, anything else for
 ///                the one between the vehicle and gateway panes.
 ///
 /// # Returns
@@ -123,15 +123,15 @@ fn divider_range(
     // Which panes this divider is between, and the room its neighbours keep.
     let step = WORKING_WIDTH * settings::LEAST / 100;
     let (left, right, mut low, mut high) = match which {
-        // The payload divider: between the payload pane and the vehicle's.
-        Pane::Payloads => {
-            (Pane::Payloads, Pane::Vehicle, step, dividers.vehicle - step)
+        // The device divider: between the device pane and the vehicle's.
+        Pane::Devices => {
+            (Pane::Devices, Pane::Vehicle, step, dividers.vehicle - step)
         }
         // And the vehicle divider, between the vehicle's and the gateway pane.
         _ => (
             Pane::Vehicle,
             Pane::Gateway,
-            dividers.payloads + step,
+            dividers.devices + step,
             WORKING_WIDTH - step,
         ),
     };
@@ -234,7 +234,7 @@ struct Views {
     /// coordinates the file holds.
     ///
     /// One for every window, because it is one canvas divided one way: a
-    /// subdiagram is a page of the same configuration, and a payload is on
+    /// subdiagram is a page of the same configuration, and a device is on
     /// the same side of every page of it. Shared rather than copied so that
     /// moving it in one window moves it in all of them, which is the same
     /// arrangement the document itself has.
@@ -243,7 +243,7 @@ struct Views {
     /// diagram. See `settings.rs`.
     divider: Rc<std::cell::Cell<Dividers>>,
     /// And how the selection column is divided, as two lists' percentages of
-    /// it: the gateway list's and the vehicle list's, the payload list taking
+    /// it: the gateway list's and the vehicle list's, the device list taking
     /// what is left. By list rather than by position, as the settings keep
     /// them.
     ///
@@ -330,8 +330,8 @@ struct Views {
     /// The simulator's groups window, if it is open, and which group it is
     /// showing.
     ///
-    /// The groups and not the simulated payloads: a payload's settings belong
-    /// to a payload that is already on the canvas, so they are shown in its
+    /// The groups and not the simulated devices: a device's settings belong
+    /// to a device that is already on the canvas, so they are shown in its
     /// panel under a rule. A window of its own would be a second place to look
     /// for what one node says about itself.
     sim_groups: Option<SimWindow>,
@@ -869,7 +869,7 @@ macro_rules! furnish {
         let described = $described;
         window.set_gateway_palette(palette_of(Pane::Gateway, described));
         window.set_vehicle_palette(palette_of(Pane::Vehicle, described));
-        window.set_payload_palette(palette_of(Pane::Payloads, described));
+        window.set_device_palette(palette_of(Pane::Devices, described));
         window.set_working_width(WORKING_WIDTH as f32);
         // How long the sheet is: one length for all three panes, which is what
         // makes them scroll together. See pane::WORKING_HEIGHT.
@@ -879,7 +879,7 @@ macro_rules! furnish {
         // tests on it: see style::ground_of.
         window.set_gateway_ground(colour(&ground_of(style::Ground::Gateway)));
         window.set_vehicle_ground(colour(&ground_of(style::Ground::Vehicle)));
-        window.set_payload_ground(colour(&ground_of(style::Ground::Payloads)));
+        window.set_device_ground(colour(&ground_of(style::Ground::Devices)));
     }};
 }
 
@@ -999,7 +999,7 @@ fn print_help() {
     );
     println!(
         "tcs-cfge: a second file is the simulator's own configuration -- how \
-         fast a simulated payload sends and what it does wrong -- and is \
+         fast a simulated device sends and what it does wrong -- and is \
          edited from the menu. It is written as YAML, so its name has to end \
          in \".yaml\""
     );
@@ -1623,7 +1623,7 @@ fn wire(
                     Some(node) => (node.at, node.node_type.clone()),
                     None => return,
                 };
-                // Brought back inside its own pane: a payload dragged
+                // Brought back inside its own pane: a device dragged
                 // left stops at the divider rather than crossing it.
                 // The drag is clamped rather than refused, so pushing
                 // a node at the edge moves it along the edge instead
@@ -1769,7 +1769,7 @@ fn wire(
     }
     {
         // And the simulator's groups of settings. A simulated
-        // payload's own settings are in its node's panel, under a
+        // device's own settings are in its node's panel, under a
         // rule: see panel_of.
         let editor = editor.clone();
         let views = views.clone();
@@ -1809,8 +1809,8 @@ fn wire(
         {
             let editor = editor.clone();
             let views = views.clone();
-            window.on_payload_divider_moved(move |dx: f32| {
-                drag_divider(&editor, &views, Pane::Payloads, dx);
+            window.on_device_divider_moved(move |dx: f32| {
+                drag_divider(&editor, &views, Pane::Devices, dx);
             });
         }
         {
@@ -1825,8 +1825,8 @@ fn wire(
         {
             let editor = editor.clone();
             let views = views.clone();
-            window.on_payload_list_divider_moved(move |dy: f32, tall: f32| {
-                drag_list_divider(&editor, &views, Pane::Payloads, dy, tall);
+            window.on_device_list_divider_moved(move |dy: f32, tall: f32| {
+                drag_list_divider(&editor, &views, Pane::Devices, dy, tall);
             });
         }
         {
@@ -1978,12 +1978,12 @@ fn wire(
                 stop_joining(&window, &drawing);
                 return;
             };
-            // A line from a payload, clicked on a physical component: what
-            // the payload's simulation can be joined to there, as a line
-            // from the component to the payload would offer.
+            // A line from a device, clicked on a physical component: what
+            // the device's simulation can be joined to there, as a line
+            // from the component to the device would offer.
             let dividers = views.borrow().divider.get();
             let component =
-                payload_joins(&editor.borrow(), dividers, &home, &from, (x, y));
+                device_joins(&editor.borrow(), dividers, &home, &from, (x, y));
             if let Some((component, meant)) = component {
                 if meant.is_empty() {
                     window.set_join_hint(
@@ -2622,7 +2622,7 @@ fn put(
     lists: (i32, i32),
     (held, lit): (Option<&Link>, Option<&Link>),
 ) {
-    ui.set_payload_divider(dividers.payloads as f32);
+    ui.set_device_divider(dividers.devices as f32);
     ui.set_vehicle_divider(dividers.vehicle as f32);
     ui.set_gateway_list_percent(lists.0);
     ui.set_vehicle_list_percent(lists.1);
@@ -2951,14 +2951,14 @@ fn wire_node(
                     .document()
                     .simulator
                     .as_ref()
-                    .and_then(|simulator| simulator.payloads.get(&node))
+                    .and_then(|simulator| simulator.devices.get(&node))
                     .and_then(|said| said.get(&setting).cloned());
                 let now = (!value.trim().is_empty()).then(|| value.to_string());
                 if was == now {
                     return;
                 }
-                editor.edit(Edit::SetSimPayload {
-                    payload: node.clone(),
+                editor.edit(Edit::SetSimDevice {
+                    device: node.clone(),
                     setting,
                     was,
                     now,
@@ -3093,8 +3093,8 @@ fn wire_node(
 
 /// Settles one divider where a gesture left it.
 ///
-/// `which` is the pane on the divider's left -- `Pane::Payloads` for the line
-/// between the payload pane and the vehicle's, `Pane::Vehicle` for the one
+/// `which` is the pane on the divider's left -- `Pane::Devices` for the line
+/// between the device pane and the vehicle's, `Pane::Vehicle` for the one
 /// between the vehicle's and the gateway pane. Both gestures are the same work,
 /// and writing it twice is two places for the clamping to be got wrong in.
 ///
@@ -3120,8 +3120,8 @@ fn drag_divider(
         let editor = editor.borrow();
         let was = dividers.get();
         let (low, high) = divider_range(editor.document(), was, which);
-        let from = if which == Pane::Payloads {
-            was.payloads
+        let from = if which == Pane::Devices {
+            was.devices
         } else {
             was.vehicle
         };
@@ -3138,9 +3138,9 @@ fn drag_divider(
             // nothing.
             return;
         }
-        dividers.set(if which == Pane::Payloads {
+        dividers.set(if which == Pane::Devices {
             Dividers {
-                payloads: now,
+                devices: now,
                 ..was
             }
         } else {
@@ -3199,7 +3199,7 @@ fn drag_list_divider(
         return;
     }
     lists.set(now);
-    // The payload list takes what the other three leave, so the physical list
+    // The device list takes what the other three leave, so the physical list
     // gives way where the two below it have taken its room.
     physical.set(settings::list_shares(now.0, now.1, physical.get()).2);
 
@@ -3228,7 +3228,7 @@ fn remember(views: &Views) {
     });
 }
 
-/// Moves the line between the Physical pane and the payloads where a
+/// Moves the line between the Physical pane and the devices where a
 /// gesture dragged it: the Physical pane grows as the line goes right, it
 /// being the pane to the line's left.
 ///
@@ -3263,7 +3263,7 @@ fn drag_physical_divider(
 }
 
 /// Moves the line under the physical list where a gesture dragged it: the
-/// physical list grows by what the payload list below it gives up.
+/// physical list grows by what the device list below it gives up.
 ///
 /// # Arguments
 ///
@@ -3299,10 +3299,10 @@ fn drag_physical_list_divider(
 /// Works out what the two shares become when a line is dragged this far.
 ///
 /// `was` is the gateway list's share and the vehicle list's, and `physical` the
-/// physical list's at the top, the payload list taking what is left; `which`
+/// physical list's at the top, the device list taking what is left; `which`
 /// is the list above the line that moved -- the
-/// payload list for the upper line, the vehicle list for the lower one, the
-/// lists running payloads, vehicle, gateway down the column; `dy` is how far it
+/// device list for the upper line, the vehicle list for the lower one, the
+/// lists running devices, vehicle, gateway down the column; `dy` is how far it
 /// went and `tall` how tall the column is, both in pixels.
 ///
 /// A share of the column, worked out here rather than in the markup: a
@@ -3316,10 +3316,10 @@ fn drag_physical_list_divider(
 /// * `(gateway, vehicle)` - The gateway list's and the vehicle list's
 ///                          shares of the column now, in per cent.
 /// * `physical`            - The physical list's share, which neither line
-///                          moves but which the payload list's room is
+///                          moves but which the device list's room is
 ///                          what is left after.
 /// * `which`              - The list above the line that moved:
-///                          `Pane::Payloads` for the upper line, anything else
+///                          `Pane::Devices` for the upper line, anything else
 ///                          for the lower.
 /// * `dy`                 - How far the line went, in pixels, downward
 ///                          positive.
@@ -3346,13 +3346,13 @@ fn list_shares_after(
     // Each line moves only the boundary between its own two neighbours, so
     // the step is held to what both of them can give: the third list is not
     // touched however far the line goes.
-    let payload = 100 - gateway - vehicle - physical;
+    let device = 100 - gateway - vehicle - physical;
     let least = settings::LEAST;
     let asked = match which {
-        // The upper line takes from the vehicle list and gives to the payload
+        // The upper line takes from the vehicle list and gives to the device
         // one, which is whatever is left.
-        Pane::Payloads => {
-            let step = step.clamp(least - payload, vehicle - least);
+        Pane::Devices => {
+            let step = step.clamp(least - device, vehicle - least);
             (gateway, vehicle - step)
         }
         // The lower line takes from the gateway list and gives to the
@@ -3858,7 +3858,7 @@ enum Fix {
     Name,
     /// The node has to be looked at or taken out, which is somebody's
     /// decision: an address that is not an address, a group that is not
-    /// declared, a payload with no trigger, a type this build has not got.
+    /// declared, a device with no trigger, a type this build has not got.
     Node,
     /// A group nothing is in, which is shown in the groups window.
     Group(String),
@@ -5449,8 +5449,8 @@ fn hide_replacing(views: &Rc<RefCell<Views>>) {
 
 /// Puts a group's state into its window.
 ///
-/// What a group is: a name, how often it is read, and the payloads that are in
-/// it. The fields below those are the attributes every one of those payloads
+/// What a group is: a name, how often it is read, and the devices that are in
+/// it. The fields below those are the attributes every one of those devices
 /// declares -- see [`Document::group_fields`] -- which are the ones a value
 /// set here can mean anything on.
 ///
@@ -5463,7 +5463,7 @@ fn put_group(window: &GroupWindow, editor: &Editor, group: &str) {
     let document = editor.document();
 
     let members: Vec<slint::SharedString> = document
-        .payloads_of(group)
+        .devices_of(group)
         .iter()
         .map(|node| Qualified::of(&node.name, &node.home).absolute().into())
         .collect();
@@ -5672,12 +5672,12 @@ fn put_sim_groups(window: &SimWindow, editor: &Editor, group: &str) {
         .and_then(|simulator| simulator.groups.get(group))
         .unwrap_or(&empty);
 
-    window.set_editing("Simulator payload groups".into());
+    window.set_editing("Simulator device groups".into());
     window.set_about(
-        "Settings several simulated payloads share. A payload names a group \
+        "Settings several simulated devices share. A device names a group \
          and overrides whatever it wants for itself, so what is here is what \
          they have in common -- a rate, a segmentation, a fault to inject. A \
-         payload's own settings are in its panel on the canvas."
+         device's own settings are in its panel on the canvas."
             .into(),
     );
     window.set_can_add(true);
@@ -5697,7 +5697,7 @@ fn put_sim_groups(window: &SimWindow, editor: &Editor, group: &str) {
 /// Built from the list of settings rather than from what the file happens to
 /// hold, so that an entry nobody has touched shows what it could be asked
 /// rather than nothing at all. Nothing is marked: every one of these is
-/// optional -- a payload that says nothing takes everything from its group --
+/// optional -- a device that says nothing takes everything from its group --
 /// so an empty field is a question not yet answered and not a fault.
 fn settings_shown(
     fields: &[&'static str],
@@ -5910,7 +5910,7 @@ fn wire_sim_groups(
     }
     {
         // A new group, which is this file's to make -- unlike a simulated
-        // payload, whose name is the configuration's.
+        // device, whose name is the configuration's.
         let editor = editor.clone();
         let views = views.clone();
         let showing = showing.clone();
@@ -6071,7 +6071,7 @@ fn show_group(editor: &Rc<RefCell<Editor>>, views: &Rc<RefCell<Views>>) {
 ///
 /// Every one of them is an ordinary edit: recorded in the history, written as
 /// it is made, and taken back by Undo in the main window. The last is the one
-/// worth reading twice -- it sets one value on every payload of the group as a
+/// worth reading twice -- it sets one value on every device of the group as a
 /// single edit, so that undo takes back the gesture rather than the first of a
 /// dozen consequences.
 ///
@@ -6179,13 +6179,13 @@ fn wire_group(
             {
                 let mut editor = editor.borrow_mut();
                 let attribute = attribute.to_string();
-                // What each payload has now, by name, so that undo puts back
+                // What each device has now, by name, so that undo puts back
                 // exactly what was there -- including the ones that had
                 // nothing, which get the attribute taken off again rather
                 // than emptied.
                 let was: Vec<(String, Option<String>)> = editor
                     .document()
-                    .payloads_of(&group)
+                    .devices_of(&group)
                     .iter()
                     .map(|node| {
                         (
@@ -6230,7 +6230,7 @@ fn wire_group(
                     interval,
                 });
             }
-            // The window goes with it. The payloads that named it are left
+            // The window goes with it. The devices that named it are left
             // saying so, which the canvas marks: taking the group off a dozen
             // nodes is a different edit from removing the group, and not one
             // somebody asked for.
@@ -6261,7 +6261,7 @@ fn wire_group(
 /// # Returns
 ///
 /// The node's name, its type, its comment, its fields (followed, for a
-/// payload where there is a simulator file, by a heading row and the
+/// device where there is a simulator file, by a heading row and the
 /// simulator's settings for it), and what its description says of it. All
 /// empty when nothing is chosen or the node is not there.
 fn panel_of(
@@ -6294,7 +6294,7 @@ fn panel_of(
     // attribute any computation has. See nodes::matching.
     //
     // Otherwise the type's own list, which is what every node was asked for
-    // before there was a tree and what a payload is asked for still.
+    // before there was a tree and what a device is asked for still.
     // Each with what it takes, which decides the control it is offered with:
     // see `nodes::KINDS`. A type the tree does not describe falls back to its
     // own list, which says what is asked for and not what kind it is, so
@@ -6360,27 +6360,27 @@ fn panel_of(
         });
     }
 
-    // And, below a rule, what the simulator's file says about this payload.
+    // And, below a rule, what the simulator's file says about this device.
     //
     // Here rather than in a window of its own, which is what it had: a
-    // payload's simulation settings are about a payload that is already on the
+    // device's simulation settings are about a device that is already on the
     // canvas, and a second window would be a second place to look for what one
     // node says about itself. Two files, one panel, and a line to say where
     // one ends and the other begins.
     //
-    // Only for a payload, and only where this session was given the
+    // Only for a device, and only where this session was given the
     // simulator's file. A computation, a log and the ground link are not
     // simulated -- tcs-sim plays none of them -- so there is
     // nothing to show.
     if let Some(simulator) = &editor.document().simulator {
-        if is_payload(&node.node_type) {
+        if is_device(&node.node_type) {
             let empty = BTreeMap::new();
             // By its own name, as the simulator's file keys it: see
             // `sim::Simulator::key_of`.
-            let said = simulator.payloads.get(&node.name).unwrap_or(&empty);
+            let said = simulator.devices.get(&node.name).unwrap_or(&empty);
             fields.push(FieldView {
                 about: Default::default(),
-                name: "simulated payload".into(),
+                name: "simulated device".into(),
                 value: String::new().into(),
                 required: false,
                 is_heading: true,
@@ -6626,7 +6626,7 @@ fn lines_of(
 }
 
 /// The simulator file's physical model, drawn: its components as nodes in the
-/// Physical pane, its connections and each simulated payload's `connects` as
+/// Physical pane, its connections and each simulated device's `connects` as
 /// links, in the coordinates of the whole canvas, whose nought is the
 /// Physical pane's left edge. Nothing for a session with no simulator file.
 ///
@@ -6639,7 +6639,7 @@ fn lines_of(
 ///
 /// * `document` - The configuration drawn, its simulator file with it.
 /// * `dividers` - Where the panes are, the Physical pane's width included.
-/// * `home`     - The page the lines to payloads are drawn on: `None` for
+/// * `home`     - The page the lines to devices are drawn on: `None` for
 ///                the top.
 ///
 /// # Returns
@@ -6679,21 +6679,21 @@ fn physical_views_of(
         .iter()
         .map(|(from, to)| (from.as_str(), to.as_str()))
         .collect();
-    // Each simulated payload's own connects, or else its group's, drawn to
+    // Each simulated device's own connects, or else its group's, drawn to
     // where its node is on this page: the node itself, or on the top page
     // the box of the subdiagram it is in, which is all of a subdiagram the
     // top page shows; and nowhere on a page it is not on. The file names the
-    // payload by its own name wherever it is drawn (see
+    // device by its own name wherever it is drawn (see
     // `sim::Simulator::key_of`), and the page by its name qualified by its
     // page, which is where `on_sheet` draws it.
     let mut said: Vec<(String, String)> = Vec::new();
-    for (payload, settings) in &simulator.payloads {
+    for (device, settings) in &simulator.devices {
         let drawn = document
             .nodes
             .iter()
-            .find(|node| &node.name == payload)
+            .find(|node| &node.name == device)
             .map(|node| Qualified::of(&node.name, &node.home).absolute())
-            .unwrap_or_else(|| payload.clone());
+            .unwrap_or_else(|| device.clone());
         let connects = settings
             .get("connects")
             .filter(|said| !said.trim().is_empty())
@@ -6709,8 +6709,8 @@ fn physical_views_of(
     }
     let joins: Vec<tcs_diagram::physical::Join> = said
         .iter()
-        .map(|(payload, terminal)| tcs_diagram::physical::Join {
-            payload,
+        .map(|(device, terminal)| tcs_diagram::physical::Join {
+            device,
             terminal,
         })
         .collect();
@@ -6838,7 +6838,7 @@ fn take_when_closed(window: &SimWindow) {
 /// Physical pane's line and the physical list's.
 ///
 /// Every page's window has the Physical pane, a subdiagram's too: the world
-/// is one, the simulator file's, and each page joins its own payloads to it.
+/// is one, the simulator file's, and each page joins its own devices to it.
 ///
 /// # Arguments
 ///
@@ -7022,8 +7022,8 @@ fn wire_physical(
     }
     {
         // Clicked down: over another component, a connection between the
-        // two; over a payload, or the box of a subdiagram holding payloads, a
-        // simulated payload's connects; each offered, and asked about where
+        // two; over a device, or the box of a subdiagram holding devices, a
+        // simulated device's connects; each offered, and asked about where
         // the click was. Over bare sheet the line is put down; over a shape
         // that can take nothing of it, it stays in hand and the window says
         // so.
@@ -7119,7 +7119,7 @@ fn physical_in_hand(component: &str, output: bool) -> String {
     let way = if output { "output" } else { "input" };
     format!(
         "A line from {component}'s {way} is in hand: click a component or a \
-         payload to join it. Escape, or a click on bare sheet, puts it down."
+         device to join it. Escape, or a click on bare sheet, puts it down."
     )
 }
 
@@ -7137,9 +7137,9 @@ enum PhysicalJoin {
     /// A connection, from an output to an input, as the file writes them:
     /// `heater_1.heat` and `zone.heat`.
     Connection { from: String, to: String },
-    /// A simulated payload joined to a terminal: the payload, as the
+    /// A simulated device joined to a terminal: the device, as the
     /// simulator file keys it, and the terminal, as `heater_1.on`.
-    Payload { payload: String, terminal: String },
+    Device { device: String, terminal: String },
 }
 
 impl PhysicalJoin {
@@ -7152,8 +7152,8 @@ impl PhysicalJoin {
     fn said(&self) -> String {
         match self {
             PhysicalJoin::Connection { from, to } => format!("{from} to {to}"),
-            PhysicalJoin::Payload { payload, terminal } => {
-                format!("{payload} with {terminal}")
+            PhysicalJoin::Device { device, terminal } => {
+                format!("{device} with {terminal}")
             }
         }
     }
@@ -7204,9 +7204,9 @@ fn physical_places(
 ///
 /// Over another component, each pair of terminals the two can be connected by,
 /// the way the line was drawn: `tcsprotocol::node::physical::connectable`
-/// says which. Over a payload on the top page, or the box of a subdiagram,
-/// which is all of a subdiagram the top page shows, each payload there and each
-/// terminal of the component, the way the line was drawn, its simulated payload
+/// says which. Over a device on the top page, or the box of a subdiagram,
+/// which is all of a subdiagram the top page shows, each device there and each
+/// terminal of the component, the way the line was drawn, its simulated device
 /// may be joined to: `tcsprotocol::sim_config::may_join` says which. A join
 /// already made is offered too, marked as made, so that the menu says why it
 /// cannot be chosen rather than leaving somebody to wonder where it went.
@@ -7278,7 +7278,7 @@ fn physical_joins(
     }
 
     // The page's node under the point, in the configuration's own
-    // coordinates; and the payloads it is, or on the top page holds.
+    // coordinates; and the devices it is, or on the top page holds.
     let left = sheet_left(dividers, home) as f32;
     let under = node_under(document, home, (x - left, y))?;
     let Some(terminals) = tcsprotocol::node::physical::terminals_of(&kind)
@@ -7293,18 +7293,17 @@ fn physical_joins(
     let mut meant = Vec::new();
     for node in &document.nodes {
         let itself = Qualified::of(&node.name, &node.home).absolute() == under;
-        // Or a payload inside a box on this page, at any depth.
+        // Or a device inside a box on this page, at any depth.
         let boxed = document.seen_on(&node.home, home)
             == Seen::InBox(Qualified::parse(&under).node);
-        if !(itself || boxed)
-            || pane::pane_of(&node.node_type) != Pane::Payloads
+        if !(itself || boxed) || pane::pane_of(&node.node_type) != Pane::Devices
         {
             continue;
         }
-        let payload = crate::sim::Simulator::key_of(&node.name);
+        let device = crate::sim::Simulator::key_of(&node.name);
         let said = simulator
-            .payloads
-            .get(&payload)
+            .devices
+            .get(&device)
             .and_then(|settings| settings.get("connects"))
             .map(String::as_str)
             .unwrap_or_default();
@@ -7318,8 +7317,8 @@ fn physical_joins(
             {
                 let made = joined.contains(&named.as_str());
                 meant.push((
-                    PhysicalJoin::Payload {
-                        payload: payload.clone(),
+                    PhysicalJoin::Device {
+                        device: device.clone(),
                         terminal: named,
                     },
                     made,
@@ -7330,16 +7329,16 @@ fn physical_joins(
     Some(meant)
 }
 
-/// What a line drawn from a payload's terminal can mean, clicked down on a
-/// physical component: each terminal of the component the payload's
+/// What a line drawn from a device's terminal can mean, clicked down on a
+/// physical component: each terminal of the component the device's
 /// simulation may be joined to, as a line drawn the other way would offer.
 ///
 /// Which way the terminal faces settles which of the component's terminals:
-/// the `moc` terminals carry what drives a payload, which drives an input
+/// the `moc` terminals carry what drives a device, which drives an input
 /// of the component -- a heater's switch, a zone's own heater -- and the
 /// `world` ones what it reports, which is an output it reports -- a zone's
 /// temperature. `tcsprotocol::sim_config::may_join` says which of those a
-/// payload may join, as it does for a line drawn from the component.
+/// device may join, as it does for a line drawn from the component.
 ///
 /// # Arguments
 ///
@@ -7354,8 +7353,8 @@ fn physical_joins(
 ///
 /// The component clicked on and what the line can mean there, each with
 /// whether it is made already; `None` where no component is there, or the
-/// line is not from a payload with a simulator file to join it in.
-fn payload_joins(
+/// line is not from a device with a simulator file to join it in.
+fn device_joins(
     editor: &Editor,
     dividers: Dividers,
     home: &Home,
@@ -7366,7 +7365,7 @@ fn payload_joins(
     let document = editor.document();
     let simulator = document.simulator.as_ref()?;
     let node = document.node(&from.node)?;
-    if pane::pane_of(&node.node_type) != Pane::Payloads {
+    if pane::pane_of(&node.node_type) != Pane::Devices {
         return None;
     }
     let (component, kind) = physical_places(editor, dividers, home)
@@ -7384,10 +7383,10 @@ fn payload_joins(
     } else {
         tcsprotocol::node::physical::terminal::Direction::Out
     };
-    let payload = crate::sim::Simulator::key_of(&node.name);
+    let device = crate::sim::Simulator::key_of(&node.name);
     let said = simulator
-        .payloads
-        .get(&payload)
+        .devices
+        .get(&device)
         .and_then(|settings| settings.get("connects"))
         .map(String::as_str)
         .unwrap_or_default();
@@ -7405,8 +7404,8 @@ fn payload_joins(
             let named = format!("{component}.{}", terminal.name);
             let made = joined.contains(&named.as_str());
             (
-                PhysicalJoin::Payload {
-                    payload: payload.clone(),
+                PhysicalJoin::Device {
+                    device: device.clone(),
                     terminal: named,
                 },
                 made,
@@ -7446,27 +7445,27 @@ fn physical_offers(
         .collect()
 }
 
-/// Whether a payload is a GPIO node watching lines, rather than only
-/// driving them: whose simulated payload is pulled to a decision for each
+/// Whether a device is a GPIO node watching lines, rather than only
+/// driving them: whose simulated device is pulled to a decision for each
 /// line it watches.
 ///
 /// # Arguments
 ///
-/// * `node_type` - The payload's type, which says: see
-///                 `tcsprotocol::node::payload::gpio::Kind`.
+/// * `node_type` - The device's type, which says: see
+///                 `tcsprotocol::node::device::gpio::Kind`.
 ///
 /// # Returns
 ///
 /// Whether it watches lines.
 fn watches_lines(node_type: &str) -> bool {
-    tcsprotocol::node::payload::gpio::Kind::of(node_type)
+    tcsprotocol::node::device::gpio::Kind::of(node_type)
         .is_some_and(|kind| kind.watches())
 }
 
 /// The edit that makes a join.
 ///
-/// A connection is added. A simulated payload's `connects` is set to the
-/// terminal, or, for a payload watching lines, given the terminal after
+/// A connection is added. A simulated device's `connects` is set to the
+/// terminal, or, for a device watching lines, given the terminal after
 /// those it names already, one decision for each line in the order of its
 /// lines.
 ///
@@ -7486,10 +7485,10 @@ fn physical_edit(editor: &Editor, join: &PhysicalJoin) -> Option<Edit> {
             from: from.clone(),
             to: to.clone(),
         }),
-        PhysicalJoin::Payload { payload, terminal } => {
+        PhysicalJoin::Device { device, terminal } => {
             let was = simulator
-                .payloads
-                .get(payload)
+                .devices
+                .get(device)
                 .and_then(|settings| settings.get("connects"))
                 .filter(|said| !said.trim().is_empty())
                 .cloned();
@@ -7497,15 +7496,15 @@ fn physical_edit(editor: &Editor, join: &PhysicalJoin) -> Option<Edit> {
                 .nodes
                 .iter()
                 .find(|node| {
-                    crate::sim::Simulator::key_of(&node.name) == *payload
+                    crate::sim::Simulator::key_of(&node.name) == *device
                 })
                 .is_some_and(|node| watches_lines(&node.node_type));
             let now = match (&was, watches) {
                 (Some(was), true) => format!("{was}, {terminal}"),
                 _ => terminal.clone(),
             };
-            Some(Edit::SetSimPayload {
-                payload: payload.clone(),
+            Some(Edit::SetSimDevice {
+                device: device.clone(),
                 setting: "connects".to_string(),
                 was,
                 now: Some(now),
@@ -7686,7 +7685,7 @@ fn put_physical(window: &SimWindow, editor: &Editor, component: &str) {
     window.set_editing("Physical components".into());
     window.set_about(
         "The simulator file's world: each component is a part of the \
-         vehicle simulated alone, and a simulated payload is joined to one \
+         vehicle simulated alone, and a simulated device is joined to one \
          of its terminals by its connects. Every figure is written with its \
          unit. A component is placed from the physical list."
             .into(),
@@ -8937,7 +8936,7 @@ fn box_offers(document: &Document, from: &Drawing, node: &str) -> Vec<Offer> {
 /// has to say which -- the `null` node and nothing else today;
 ///
 /// and everything else gets nothing, because there is nothing to say: a
-/// payload has one way in, and the schema reads an unnamed end as that one.
+/// device has one way in, and the schema reads an unnamed end as that one.
 /// Which is also what keeps the editor from writing a terminal into every
 /// link of every file it saves.
 ///
@@ -9182,7 +9181,7 @@ fn fresh_group(document: &Document) -> String {
 /// Counted within the home being edited and within the pane it is going into,
 /// so a subdiagram's first node lands where the top diagram's first one does
 /// rather than wherever the whole document's count happens to have reached --
-/// and a payload placed after three computations lands at the top of its own
+/// and a device placed after three computations lands at the top of its own
 /// pane rather than three steps down a pane it was never in.
 ///
 /// # Arguments
@@ -9841,7 +9840,7 @@ fn drawing_extent(window: &MainWindow) -> Extent {
 /// CIE wheel.
 ///
 /// Declared rather than read off the pane, which is the change the lilac-grey
-/// payload pane forced and an improvement on its own: the rule is that a
+/// device pane forced and an improvement on its own: the rule is that a
 /// node's colour says which pane it belongs in, and a pane with a chroma of
 /// 1.8 has no hue to be said with -- the number its hue comes out as is
 /// arithmetic on a rounding error. The family is the thing that has a hue, and
@@ -9868,7 +9867,7 @@ fn family_hue(pane: Pane) -> f64 {
     match pane {
         Pane::Gateway => 265.0,
         Pane::Vehicle => 118.0,
-        Pane::Payloads => 200.0,
+        Pane::Devices => 200.0,
         // Okabe and Ito's reddish purple.
         Pane::Physical => 326.0,
     }
@@ -9926,8 +9925,8 @@ mod tests {
     use slint::Model;
     use style::ERROR_TINT;
     use tcs_diagram::look::{
-        came_later, ramp_order, tint_of, GATEWAY_LINE, GATEWAY_RUNGS, MARK,
-        PAYLOAD_LINE, PAYLOAD_RUNGS, VEHICLE_RUNGS,
+        came_later, ramp_order, tint_of, DEVICE_LINE, DEVICE_RUNGS,
+        GATEWAY_LINE, GATEWAY_RUNGS, MARK, VEHICLE_RUNGS,
     };
 
     /// Where the dividers sit until somebody moves them.
@@ -10008,12 +10007,12 @@ mod tests {
             (c.red(), c.green(), c.blue())
         };
 
-        let panes = [Pane::Gateway, Pane::Vehicle, Pane::Payloads];
-        let lines = [PAYLOAD_LINE, GATEWAY_LINE];
+        let panes = [Pane::Gateway, Pane::Vehicle, Pane::Devices];
+        let lines = [DEVICE_LINE, GATEWAY_LINE];
         let mark = painted(MARK);
 
         // Every pane is lighter than every line. Every line crosses every
-        // pane -- a payload's data is drawn from the payload pane to the
+        // pane -- a device's data is drawn from the device pane to the
         // ground one -- so this is asked of all six pairs rather than of each
         // line against the pane it belongs to.
         for pane in panes {
@@ -10029,9 +10028,9 @@ mod tests {
         }
 
         // And each line is a shade of the pane its data comes from. A
-        // payload's readings start in the payload pane and generally end at
+        // device's readings start in the device pane and generally end at
         // the ground; what the ground sends starts in the gateway pane and ends
-        // at a payload. So the line's colour says which end of the canvas its
+        // at a device. So the line's colour says which end of the canvas its
         // data started at, without a reader following it back.
         //
         // Twenty degrees, which is "the same colour, darker" rather than "a
@@ -10039,7 +10038,7 @@ mod tests {
         // family, and the hue of a wash is a little unsteady -- at a chroma of
         // 9 a step of one in a channel moves it several degrees.
         for (what, line, pane) in [
-            ("payload", PAYLOAD_LINE, Pane::Payloads),
+            ("device", DEVICE_LINE, Pane::Devices),
             ("gateway", GATEWAY_LINE, Pane::Gateway),
         ] {
             let ground = painted(&ground_of(style::ground_of(pane)));
@@ -10052,7 +10051,7 @@ mod tests {
             );
             // Darker than it, and by more than the tier asks: these two are
             // as light as a line can be and still be seen on a pane, which is
-            // further down than "a bit" -- see PAYLOAD_LINE.
+            // further down than "a bit" -- see DEVICE_LINE.
             let step = lightness(ground) - lightness(painted(line));
             assert!(
                 step >= 8.0,
@@ -10088,7 +10087,7 @@ mod tests {
         // darkness would not read as the bottom of a scale.
         //
         // The span, and not a ladder of one body per rung. A rung per body
-        // was tried: ten payload bodies, each a step darker than the last and
+        // was tried: ten device bodies, each a step darker than the last and
         // each far enough from the rest to be told apart by a reader with a
         // dichromacy, does not exist. Under protanopia and deuteranopia a
         // single hue family is very nearly a lightness scale, so ten bodies
@@ -10113,10 +10112,10 @@ mod tests {
         // colouring them is that a reader can see which stream a line
         // carries without tracing it to its corner.
         use sight::{difference, seen, Sight};
-        let payload = painted(PAYLOAD_LINE);
+        let device = painted(DEVICE_LINE);
         let gateway = painted(GATEWAY_LINE);
         for sight in Sight::ALL {
-            let apart = difference(seen(payload, sight), seen(gateway, sight));
+            let apart = difference(seen(device, sight), seen(gateway, sight));
             assert!(
                 apart >= 14.0,
                 "the two lines are {apart:.1} apart under {sight:?}, which is \
@@ -10181,7 +10180,7 @@ mod tests {
             (Pane::Gateway, settings::DEFAULT_LIST_GATEWAY),
             (Pane::Vehicle, settings::DEFAULT_LIST_VEHICLE),
             (
-                Pane::Payloads,
+                Pane::Devices,
                 100 - settings::DEFAULT_LIST_GATEWAY
                     - settings::DEFAULT_LIST_VEHICLE
                     - settings::DEFAULT_LIST_PHYSICAL,
@@ -10649,18 +10648,18 @@ mod tests {
         // A column 800 pixels tall, and each line dragged a long way past
         // either end of its travel.
         for (which, dy) in [
-            (Pane::Payloads, -4000.0),
-            (Pane::Payloads, 4000.0),
+            (Pane::Devices, -4000.0),
+            (Pane::Devices, 4000.0),
             (Pane::Vehicle, -4000.0),
             (Pane::Vehicle, 4000.0),
         ] {
             let (gateway, vehicle) =
                 list_shares_after(lists(), PHYSICAL, which, dy, 800.0);
-            let payload = 100 - gateway - vehicle - PHYSICAL;
+            let device = 100 - gateway - vehicle - PHYSICAL;
             for (name, share) in [
                 ("gateway", gateway),
                 ("vehicle", vehicle),
-                ("payload", payload),
+                ("device", device),
             ] {
                 assert!(
                     share >= settings::LEAST,
@@ -10672,15 +10671,15 @@ mod tests {
 
         // An ordinary drag moves the two it is between and leaves the third
         // alone: the list above grows by what the list below gives up. The
-        // upper line gives the payload list, which has no share of its own,
+        // upper line gives the device list, which has no share of its own,
         // what it takes from the vehicle list.
         let (was_gateway, was_vehicle) = lists();
         let (gateway, vehicle) =
-            list_shares_after(lists(), PHYSICAL, Pane::Payloads, 80.0, 800.0);
+            list_shares_after(lists(), PHYSICAL, Pane::Devices, 80.0, 800.0);
         assert_eq!((gateway, vehicle), (was_gateway, was_vehicle - 10));
 
         // And the lower line takes from the gateway list and gives to the
-        // vehicle's, leaving the payload list alone.
+        // vehicle's, leaving the device list alone.
         let (gateway, vehicle) =
             list_shares_after(lists(), PHYSICAL, Pane::Vehicle, 80.0, 800.0);
         assert_eq!((gateway, vehicle), (was_gateway - 10, was_vehicle + 10));
@@ -10694,7 +10693,7 @@ mod tests {
         // redrawn and no settings file is written: a line nudged by a pixel on
         // a tall column is not a preference.
         assert_eq!(
-            list_shares_after(lists(), PHYSICAL, Pane::Payloads, 2.0, 800.0),
+            list_shares_after(lists(), PHYSICAL, Pane::Devices, 2.0, 800.0),
             lists()
         );
     }
@@ -10799,8 +10798,8 @@ mod tests {
 
     /// A line from a physical component means what its terminals and the
     /// thing clicked allow: from a heater's output to a zone, its heat into
-    /// the zone's; to a GPIO payload watching lines, only its heating, which
-    /// is added after the decisions the payload names already; to a sensor,
+    /// the zone's; to a GPIO device watching lines, only its heating, which
+    /// is added after the decisions the device names already; to a sensor,
     /// each output, which is asked about; and from the zone's output back to
     /// itself, or to a heater, nothing. A join already made is offered marked
     /// as made, and bare sheet is nothing to ask about at all.
@@ -10835,8 +10834,8 @@ mod tests {
                 now: at,
             });
         }
-        editor.edit(Edit::SetSimPayload {
-            payload: "lines-in".into(),
+        editor.edit(Edit::SetSimDevice {
+            device: "lines-in".into(),
             setting: "connects".into(),
             was: None,
             now: Some("heater_2.heating".into()),
@@ -10863,8 +10862,8 @@ mod tests {
         let joins = |end: PhysicalEnd, at| {
             physical_joins(&editor, dividers, &None, &end, at).expect("a shape")
         };
-        let joined = |payload: &str, terminal: &str| PhysicalJoin::Payload {
-            payload: payload.into(),
+        let joined = |device: &str, terminal: &str| PhysicalJoin::Device {
+            device: device.into(),
             terminal: terminal.into(),
         };
 
@@ -10903,8 +10902,8 @@ mod tests {
         assert_eq!(pulled, [(joined("lines-in", "heater_1.heating"), false)]);
         assert_eq!(
             physical_edit(&editor, &pulled[0].0),
-            Some(Edit::SetSimPayload {
-                payload: "lines-in".into(),
+            Some(Edit::SetSimDevice {
+                device: "lines-in".into(),
                 setting: "connects".into(),
                 was: Some("heater_2.heating".into()),
                 now: Some("heater_2.heating, heater_1.heating".into()),
@@ -10913,7 +10912,7 @@ mod tests {
         assert_eq!(
             joins(from("heater_2", true), over((34, 34))),
             [(joined("lines-in", "heater_2.heating"), true)],
-            "a decision the payload names already is offered as made"
+            "a decision the device names already is offered as made"
         );
         assert_eq!(
             joins(from("heater_1", false), over((34, 166))),
@@ -10936,8 +10935,8 @@ mod tests {
             "bare sheet is nothing to ask about"
         );
 
-        // And the other way about: a line from a payload's terminal,
-        // clicked on a component. What drives the payload drives an input
+        // And the other way about: a line from a device's terminal,
+        // clicked on a component. What drives the device drives an input
         // there -- the zone's own heaters among them -- and what a watched
         // line reports is a decision the component gives.
         let on = |name: &str| {
@@ -10952,7 +10951,7 @@ mod tests {
             terminal: terminal.into(),
             holding: None,
         };
-        let (component, meant) = payload_joins(
+        let (component, meant) = device_joins(
             &editor,
             dividers,
             &None,
@@ -10971,7 +10970,7 @@ mod tests {
                 "lines-out with zone.heater_2"
             ]
         );
-        let (_, meant) = payload_joins(
+        let (_, meant) = device_joins(
             &editor,
             dividers,
             &None,
@@ -10981,7 +10980,7 @@ mod tests {
         .expect("a component there");
         assert_eq!(meant, [(joined("lines-in", "heater_2.heating"), true)]);
         assert_eq!(
-            payload_joins(
+            device_joins(
                 &editor,
                 dividers,
                 &None,
@@ -11051,9 +11050,9 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payload_groups:\n  - name: idle\n    interval: 3 s\n\
-             payloads:\n  - type i2c:\n      - manufacturer unknown:\n          \
-             - part unk-1:\n              - payload: a\n                \
+            "device_groups:\n  - name: idle\n    interval: 3 s\n\
+             devices:\n  - type i2c:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - device: a\n                \
              world-out: gateway.a\n\
              gateways:\n  - type gateway_radio:\n      - gateway: gateway\n        \
              world-in: [a]\n",
@@ -11230,7 +11229,7 @@ mod tests {
     /// whichever heading its first letter landed in.
     #[test]
     fn every_panel_is_in_alphabetical_order_under_each_heading() {
-        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Payloads] {
+        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Devices] {
             let rows = rows_from(pane, descriptions());
             let mut heading = String::new();
             let mut under: Vec<String> = Vec::new();
@@ -11269,7 +11268,7 @@ mod tests {
     #[test]
     fn the_selection_panes_offer_every_node_type_once() {
         let mut offered: Vec<String> = Vec::new();
-        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Payloads] {
+        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Devices] {
             let rows = rows_of(pane);
 
             // Grouped, and every shape sits under a heading rather than above
@@ -11339,7 +11338,7 @@ mod tests {
     /// description and carries what the description answers for it, so placing
     /// one puts down a compute node that is already a mean.
     ///
-    /// Every pane, now that every type is described: a payload kind and the
+    /// Every pane, now that every type is described: a device kind and the
     /// ground link have a description apiece, which is where their terminals
     /// are declared, and each is offered in its own pane under its own name.
     #[test]
@@ -11352,7 +11351,7 @@ mod tests {
 
         // Every description is offered, in whichever pane its type belongs to.
         let everywhere: Vec<String> =
-            [Pane::Gateway, Pane::Vehicle, Pane::Payloads]
+            [Pane::Gateway, Pane::Vehicle, Pane::Devices]
                 .into_iter()
                 .flat_map(|pane| {
                     rows_from(pane, &described)
@@ -11405,7 +11404,7 @@ mod tests {
             .collect();
         assert!(bare.contains(&"compute".to_string()), "{bare:?}");
         assert!(bare.contains(&"null-gateway".to_string()), "{bare:?}");
-        assert!(bare.contains(&"tee-payload".to_string()), "{bare:?}");
+        assert!(bare.contains(&"tee-device".to_string()), "{bare:?}");
         assert!(!bare.contains(&"mean".to_string()), "{bare:?}");
     }
 
@@ -11469,7 +11468,7 @@ mod tests {
     #[test]
     fn the_palette_holds_no_red() {
         let error = colour(ERROR_TINT);
-        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Payloads] {
+        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Devices] {
             for row in rows_of(pane) {
                 if row.is_heading {
                     continue;
@@ -11485,10 +11484,10 @@ mod tests {
         }
     }
 
-    /// The apps take the payload colours again from the top, and the devices
+    /// The apps take the device colours again from the top, and the devices
     /// keep the colours they had before there were apps.
     #[test]
-    fn the_apps_reuse_the_payload_colours_in_order() {
+    fn the_apps_reuse_the_device_colours_in_order() {
         let devices = [
             "can",
             "device-file",
@@ -11502,15 +11501,15 @@ mod tests {
             "spi",
         ];
         for (rung, name) in devices.iter().enumerate() {
-            assert_eq!(tint_of(name), PAYLOAD_RUNGS[rung], "{name}");
+            assert_eq!(tint_of(name), DEVICE_RUNGS[rung], "{name}");
         }
-        assert_eq!(tint_of("app_all_pl"), PAYLOAD_RUNGS[0]);
-        assert_eq!(tint_of("app_pl"), PAYLOAD_RUNGS[1]);
+        assert_eq!(tint_of("app_all_dev"), DEVICE_RUNGS[0]);
+        assert_eq!(tint_of("app_dev"), DEVICE_RUNGS[1]);
         // And the two kinds of discrete lines that came when the one was
         // split, after the sensors on a thermal mass: colours in use, and
         // gpio_in keeping the one gpio had.
-        assert_eq!(tint_of("gpio_inout"), PAYLOAD_RUNGS[4]);
-        assert_eq!(tint_of("gpio_out"), PAYLOAD_RUNGS[5]);
+        assert_eq!(tint_of("gpio_inout"), DEVICE_RUNGS[4]);
+        assert_eq!(tint_of("gpio_out"), DEVICE_RUNGS[5]);
     }
 
     /// Every tint is a colour, and no two types share one closely enough to
@@ -11538,7 +11537,7 @@ mod tests {
     /// A node is drawn with the terminals its type has and no others.
     ///
     /// What the canvas says about what may be linked to what, which is the one
-    /// thing a reader of a diagram cannot work out from the shapes: a payload
+    /// thing a reader of a diagram cannot work out from the shapes: a device
     /// is the left-hand end of both streams, so both of its terminals are on
     /// its right, and the ground is the right-hand end, so both of its are on
     /// its left. Checked at the view, which is what the markup draws from.
@@ -11551,7 +11550,7 @@ mod tests {
             view_of("x", node_type, None, at, None, false, None)
         };
 
-        // A payload: what the ground sends arrives, and its readings leave.
+        // A device: what the ground sends arrives, and its readings leave.
         let sensor = view("i2c");
         assert!(sensor.moc_in.shown && sensor.world_out.shown);
         assert!(!sensor.moc_out.shown && !sensor.world_in.shown);
@@ -11607,7 +11606,7 @@ mod tests {
     /// Red is reserved for faults, and a line is the one thing on the canvas
     /// drawn in a hue family's own colour at full strength across the whole
     /// sheet: a line in the fault's own corner of the colour space reads as a
-    /// warning about the connection it draws. The payload family *is* the
+    /// warning about the connection it draws. The device family *is* the
     /// reddish one, so the line cannot leave the family -- it would stop
     /// saying which stream it carries -- and goes to the far side of it
     /// instead: the mauves, 53 units from the fault red where it used to be
@@ -11633,8 +11632,7 @@ mod tests {
         };
         let fault = painted(ERROR_TINT);
 
-        for (what, line) in
-            [("payload", PAYLOAD_LINE), ("gateway", GATEWAY_LINE)]
+        for (what, line) in [("device", DEVICE_LINE), ("gateway", GATEWAY_LINE)]
         {
             for sight in Sight::ALL {
                 let apart =
@@ -11666,7 +11664,7 @@ mod tests {
     /// so two nodes of one panel may share one -- which is allowed because
     /// colour is the redundant channel here. Nothing wraps today: the longest
     /// panel has ten nodes and ten rungs, and the test says so, so that the
-    /// day an eleventh payload kind is added somebody sees the wrap happen
+    /// day an eleventh device kind is added somebody sees the wrap happen
     /// rather than discovering two identical swatches.
     #[test]
     fn every_panel_is_a_ramp_from_its_own_line() {
@@ -11680,10 +11678,10 @@ mod tests {
 
         for (pane, rungs, from) in [
             (Pane::Gateway, GATEWAY_RUNGS, GATEWAY_LINE),
-            (Pane::Payloads, PAYLOAD_RUNGS, PAYLOAD_LINE),
+            (Pane::Devices, DEVICE_RUNGS, DEVICE_LINE),
             // The vehicle panel has no line of its own, so it starts below
             // the darker of the two that cross it.
-            (Pane::Vehicle, VEHICLE_RUNGS, PAYLOAD_LINE),
+            (Pane::Vehicle, VEHICLE_RUNGS, DEVICE_LINE),
         ] {
             let order = ramp_order(pane);
             assert!(
@@ -11785,8 +11783,8 @@ mod tests {
             // Two of the three panels wrap, and that is said here
             // deliberately, which is what this assertion is for. The vehicle
             // has seven types since the three apps joined the computation, the
-            // pass-through and the log, and four rungs; the payloads have
-            // twelve since the two payloads that are programs joined the ten
+            // pass-through and the log, and four rungs; the devices have
+            // twelve since the two devices that are programs joined the ten
             // devices, and ten rungs. The apps are the ones that wrap, taking
             // the top of the ramp again, so the types that were there first
             // keep the colours they had. Allowed because colour is the fourth
@@ -11800,7 +11798,7 @@ mod tests {
             // And the gateway panel, since the F´ gateway joined the ground
             // station: two types and one rung, the two being told apart by
             // their edge and their label rather than by colour.
-            if !matches!(pane, Pane::Vehicle | Pane::Payloads | Pane::Gateway) {
+            if !matches!(pane, Pane::Vehicle | Pane::Devices | Pane::Gateway) {
                 assert!(
                     order.len() <= rungs.len(),
                     "the {} panel has {} nodes and {} rungs, so it wraps -- \
@@ -11857,7 +11855,7 @@ mod tests {
         // no ramp.
         type Rgb = (u8, u8, u8);
         let mut scheme: Vec<(String, Option<Pane>, Rgb)> = Vec::new();
-        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Payloads] {
+        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Devices] {
             scheme.push((
                 format!("the {} pane", pane.label()),
                 None,
@@ -11865,9 +11863,9 @@ mod tests {
             ));
         }
         scheme.push((
-            "the payload line".to_string(),
+            "the device line".to_string(),
             None,
-            painted(PAYLOAD_LINE),
+            painted(DEVICE_LINE),
         ));
         scheme.push((
             "the gateway line".to_string(),
@@ -11924,7 +11922,7 @@ mod tests {
     /// a question about the pair: three to one is the threshold for something
     /// that is not text, and it is asked of the node against its own pane.
     ///
-    /// And the hue says where the node belongs. A payload is a dark teal on
+    /// And the hue says where the node belongs. A device is a dark teal on
     /// pale teal, a vehicle node a green on pale green, the ground
     /// link an azure on pale blue -- so somebody who has learned one pane's
     /// colour can tell at a glance when a node is drawn in the wrong one.
@@ -11977,8 +11975,8 @@ mod tests {
         // it belongs in -- which is the whole of what the rule above is for.
         for (one, two) in [
             (Pane::Gateway, Pane::Vehicle),
-            (Pane::Gateway, Pane::Payloads),
-            (Pane::Vehicle, Pane::Payloads),
+            (Pane::Gateway, Pane::Devices),
+            (Pane::Vehicle, Pane::Devices),
         ] {
             let apart = hue_apart(family_hue(one), family_hue(two));
             assert!(
@@ -11994,7 +11992,7 @@ mod tests {
         // they are looking at.
         use sight::{difference, seen, Sight};
         let grounds: Vec<(Pane, (u8, u8, u8))> =
-            [Pane::Gateway, Pane::Vehicle, Pane::Payloads]
+            [Pane::Gateway, Pane::Vehicle, Pane::Devices]
                 .into_iter()
                 .map(|pane| (pane, painted(&ground_of(style::ground_of(pane)))))
                 .collect();
@@ -12070,7 +12068,7 @@ mod tests {
 
     /// On a subdiagram's page the left margin, its terminals and the lines
     /// that cross it are left of the Physical pane, which is inside the page
-    /// beside the payloads it joins; the right margin is past the gateway.
+    /// beside the devices it joins; the right margin is past the gateway.
     #[test]
     fn a_pages_edge_is_outside_its_physical_pane() {
         let dividers = dividers();
@@ -12497,7 +12495,7 @@ mod tests {
 
     /// A link's ends are placed on the terminals it is attached to.
     ///
-    /// Which is the drawing the canvas is for: the readings leave a payload by
+    /// Which is the drawing the canvas is for: the readings leave a device by
     /// its `world-out`, in its upper right corner, and arrive at the
     /// computation by its `world-in`, in that node's upper left -- so the
     /// line runs rightward along the top of both, the way the data goes and
@@ -12546,8 +12544,8 @@ mod tests {
                 node_type: "compute".into(),
                 home: None,
             },
-            // The payload to the left of the computation, which is where
-            // the panes put it: payloads are the leftmost working pane and
+            // The device to the left of the computation, which is where
+            // the panes put it: devices are the leftmost working pane and
             // the vehicle's own graph is the middle one.
             Edit::MoveNode {
                 node: "a".into(),
@@ -12570,14 +12568,14 @@ mod tests {
         assert_eq!(links.len(), 1);
         let view = &links[0];
 
-        // It starts on the payload's own `world-out` terminal, which is the
+        // It starts on the device's own `world-out` terminal, which is the
         // right edge of its upper right corner, and finishes on the
         // computation's `world-in`, the left edge of its upper left
         // corner -- so the line touches both boxes it joins and crosses
         // neither shape.
         let ((start_x, start_y), leaves_right) =
             style::attachment("i2c", (24, 24), "world-out")
-                .expect("a payload's source");
+                .expect("a device's source");
         assert!(leaves_right, "the readings leave towards the ground");
         assert!(
             view.route
@@ -12680,7 +12678,7 @@ mod tests {
         let drawn =
             |node: &str, terminal: &str| in_hand_at(node, terminal, None);
 
-        // The readings, from the payload to the ground: a world-out to a
+        // The readings, from the device to the ground: a world-out to a
         // world-in. Neither end names its input, both types having one --
         // which is what keeps a saved file saying `{ from: sensor, to:
         // ground }` -- and the terminal it leaves by is always named, a link
@@ -12766,7 +12764,7 @@ mod tests {
             offered(&document, &drawn("other", "world-out"), "ground")[0]
                 .edit
                 .is_some(),
-            "every payload aboard may report to one ground"
+            "every device aboard may report to one ground"
         );
 
         // And a sink anywhere else takes one: two streams into it could not
@@ -13181,7 +13179,7 @@ mod tests {
         assert!(
             page.get_gateway_palette().row_count() > 0
                 && page.get_vehicle_palette().row_count() > 0
-                && page.get_payload_palette().row_count() > 0,
+                && page.get_device_palette().row_count() > 0,
             "the selection lists are missing"
         );
         // The top page has no edge.
@@ -13418,10 +13416,10 @@ mod tests {
     /// A second line out of a data source is drawn from that source.
     ///
     /// The gesture somebody tries first: a gateway node already feeding one
-    /// payload, its `moc-out` clicked and then a second payload. That
+    /// device, its `moc-out` clicked and then a second device. That
     /// terminal has one line on it, so the click picks the line up -- and a
-    /// payload cannot be a data source, so there is nowhere for that end to
-    /// go. What they meant is plain, and it is what the payload offers: that
+    /// device cannot be a data source, so there is nowhere for that end to
+    /// go. What they meant is plain, and it is what the device offers: that
     /// node, fed from here.
     #[test]
     fn a_source_that_already_feeds_one_node_can_feed_another() {
@@ -13515,7 +13513,7 @@ mod tests {
         );
 
         // The ground's sink takes many, and the same is true of it: every
-        // payload aboard reports to the one ground link.
+        // device aboard reports to the one ground link.
         document.apply(&Edit::AddLink {
             link: Link::joining("other", Some("world-out"), "ground", None),
         });
@@ -13669,7 +13667,7 @@ mod tests {
     fn every_pane_has_room_for_a_node() {
         let width = style::WIDTH as i32;
         let dividers = dividers();
-        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Payloads] {
+        for pane in [Pane::Gateway, Pane::Vehicle, Pane::Devices] {
             let (left, right) = edges_of(pane, dividers);
             assert!(
                 right - left >= width + 16,
@@ -13689,37 +13687,37 @@ mod tests {
         );
 
         // On the grid, so that a node held against a divider is on it too.
-        assert!(pane::is_on_grid(dividers.payloads));
+        assert!(pane::is_on_grid(dividers.devices));
         assert!(pane::is_on_grid(dividers.vehicle));
     }
 
     /// A node is held in the pane its type belongs to.
     ///
     /// Both directions, because a clamp written one-sided is a clamp that
-    /// looks right until somebody drags the other way: a payload must not
+    /// looks right until somebody drags the other way: a device must not
     /// cross the divider rightwards and must not leave the working area
     /// leftwards.
     #[test]
     fn a_node_is_held_in_its_own_pane() {
         let width = style::WIDTH as i32;
         let d = dividers();
-        let (payloads, vehicle) = (d.payloads, d.vehicle);
+        let (devices, vehicle) = (d.devices, d.vehicle);
         // Every answer is a place a node may be as well as in the pane: the
         // edges are the places just inside them.
         let y = pane::on_node_grid(100);
-        let payload_left = pane::node_ceil(0);
-        let payload_right = pane::node_floor(payloads - width);
+        let device_left = pane::node_ceil(0);
+        let device_right = pane::node_floor(devices - width);
 
-        // A payload: the leftmost pane, and nowhere right of its own divider.
-        assert_eq!(confine("i2c", d, (0, 100)), (payload_left, y));
-        assert_eq!(confine("i2c", d, (-40, 100)), (payload_left, y));
+        // A device: the leftmost pane, and nowhere right of its own divider.
+        assert_eq!(confine("i2c", d, (0, 100)), (device_left, y));
+        assert_eq!(confine("i2c", d, (-40, 100)), (device_left, y));
         assert_eq!(confine("i2c", d, (40, 100)), (pane::on_node_grid(40), y));
         assert_eq!(
-            confine("i2c", d, (payload_right + 1, 100)),
-            (payload_right, y)
+            confine("i2c", d, (device_right + 1, 100)),
+            (device_right, y)
         );
-        assert_eq!(confine("i2c", d, (WORKING_WIDTH, 100)), (payload_right, y));
-        assert!(payload_right + width <= payloads);
+        assert_eq!(confine("i2c", d, (WORKING_WIDTH, 100)), (device_right, y));
+        assert!(device_right + width <= devices);
 
         // The ground link: left to the vehicle divider, right to the far edge.
         assert_eq!(
@@ -13738,11 +13736,11 @@ mod tests {
         // And the vehicle's own graph, between the two.
         assert_eq!(
             confine("compute", d, (0, 100)),
-            (pane::node_ceil(payloads), y)
+            (pane::node_ceil(devices), y)
         );
         assert_eq!(
             confine("compute", d, (-40, 100)),
-            (pane::node_ceil(payloads), y)
+            (pane::node_ceil(devices), y)
         );
         assert_eq!(
             confine("compute", d, (WORKING_WIDTH, 100)),
@@ -13761,16 +13759,16 @@ mod tests {
 
         // A type this build does not know goes in the vehicle pane, which is
         // where something that needs looking at should be.
-        assert!(!is_payload("contraption"));
+        assert!(!is_device("contraption"));
         let (left, right) = pane::pane_for("contraption", d);
-        assert_eq!(left, pane::node_ceil(payloads));
+        assert_eq!(left, pane::node_ceil(devices));
         assert!(right < vehicle);
     }
 
     /// Every type is placed in the pane its list is in.
     ///
-    /// The rule that was asked for: a payload can only be created in the
-    /// payload working pane, the ground link only in the gateway working pane,
+    /// The rule that was asked for: a device can only be created in the
+    /// device working pane, the ground link only in the gateway working pane,
     /// and the rest of the graph only in the vehicle's. Checked for every
     /// type rather than for one of each, because the thing that would break
     /// it is a new type whose family says one thing and whose placement says
@@ -13800,14 +13798,14 @@ mod tests {
     ///
     /// A new node goes as high as it fits in its *own* pane, and what is in
     /// another pane cannot be in the way: three computations in the middle
-    /// column leave the top of the payload column empty, and a payload that
+    /// column leave the top of the device column empty, and a device that
     /// appeared three steps down one it had never been in would look like
     /// three nodes gone missing.
     #[test]
     fn placing_in_one_pane_does_not_move_the_other_along() {
         let mut document = Document::new();
         let d = dividers();
-        let first_payload = next_place(&document, &None, "i2c", d, IN_VIEW);
+        let first_device = next_place(&document, &None, "i2c", d, IN_VIEW);
 
         for (name, at) in [("a", (0, 0)), ("b", (0, 60)), ("c", (0, 120))] {
             document.apply(&Edit::AddNode {
@@ -13818,16 +13816,16 @@ mod tests {
             document.apply(&Edit::MoveNode {
                 node: name.into(),
                 was: (0, 0),
-                now: (d.payloads + 24, at.1),
+                now: (d.devices + 24, at.1),
             });
         }
         assert_eq!(
             next_place(&document, &None, "i2c", d, IN_VIEW),
-            first_payload,
-            "three computations moved where the first payload goes"
+            first_device,
+            "three computations moved where the first device goes"
         );
 
-        // And a payload already placed is in the way, so the next one goes
+        // And a device already placed is in the way, so the next one goes
         // beside it or below it rather than on top of it.
         document.apply(&Edit::AddNode {
             name: "temp_1".into(),
@@ -13837,20 +13835,20 @@ mod tests {
         document.apply(&Edit::MoveNode {
             node: "temp_1".into(),
             was: (0, 0),
-            now: first_payload,
+            now: first_device,
         });
         let second = next_place(&document, &None, "i2c", d, IN_VIEW);
-        assert_ne!(second, first_payload);
+        assert_ne!(second, first_device);
         let (width, height) = size_of("i2c");
-        let clear = second.0 >= first_payload.0 + width as i32
-            || second.1 >= first_payload.1 + height as i32;
-        assert!(clear, "{second:?} covers {first_payload:?}");
+        let clear = second.0 >= first_device.0 + width as i32
+            || second.1 >= first_device.1 + height as i32;
+        assert!(clear, "{second:?} covers {first_device:?}");
     }
 
     /// Neither line can squeeze a pane below a tenth of the working area.
     ///
     /// Both lines and all three panes, which is three rules in one place: the
-    /// payload line keeps the payload pane and the vehicle's open, and the
+    /// device line keeps the device pane and the vehicle's open, and the
     /// vehicle line keeps the vehicle's and the gateway pane open. A pane with
     /// nothing visible in it is a pane whose nodes cannot be reached, and the
     /// drag that does it is one press away.
@@ -13860,14 +13858,14 @@ mod tests {
         let least = WORKING_WIDTH * settings::LEAST / 100;
 
         for (which, dividers) in [
-            (Pane::Payloads, dividers()),
+            (Pane::Devices, dividers()),
             (Pane::Vehicle, dividers()),
             // And from the ends of their travel, where an off-by-one would
             // show: a line already against what stops it.
             (
-                Pane::Payloads,
+                Pane::Devices,
                 Dividers {
-                    payloads: least,
+                    devices: least,
                     vehicle: least * 2,
                     ..dividers()
                 },
@@ -13875,7 +13873,7 @@ mod tests {
             (
                 Pane::Vehicle,
                 Dividers {
-                    payloads: least,
+                    devices: least,
                     vehicle: WORKING_WIDTH - least,
                     ..dividers()
                 },
@@ -13883,9 +13881,9 @@ mod tests {
         ] {
             let (low, high) = divider_range(&document, dividers, which);
             for at in [low, high] {
-                let settled = if which == Pane::Payloads {
+                let settled = if which == Pane::Devices {
                     Dividers {
-                        payloads: at,
+                        devices: at,
                         ..dividers
                     }
                 } else {
@@ -13894,7 +13892,7 @@ mod tests {
                         ..dividers
                     }
                 };
-                for pane in [Pane::Payloads, Pane::Vehicle, Pane::Gateway] {
+                for pane in [Pane::Devices, Pane::Vehicle, Pane::Gateway] {
                     let (left, right) = edges_of(pane, settled);
                     assert!(
                         right - left >= least,
@@ -13923,10 +13921,10 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payloads:\n  - type app_pl:\n      - payload: bay\n        \
-             executable: /bin/true\n        app-payload-arg: \"--bay\"\n",
+            "devices:\n  - type app_dev:\n      - device: bay\n        \
+             executable: /bin/true\n        app-device-arg: \"--bay\"\n",
         )
-        .expect("a payload that is a program");
+        .expect("a device that is a program");
         let editor = Editor::open(&path, dividers()).expect("it opens");
 
         let (_, _, _, fields, _) = panel_of(&editor, &None, Some("bay"));
@@ -13939,7 +13937,7 @@ mod tests {
         };
         assert_eq!(kind("restart"), "boolean");
         assert_eq!(kind("executable"), "path");
-        assert_eq!(kind("app-payload-arg"), "text");
+        assert_eq!(kind("app-device-arg"), "text");
 
         // And what a boolean is offered with. The markup is read because the
         // control is in it: a kind that reached the window and chose the same
@@ -13972,10 +13970,10 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payloads:\n  - type app_pl:\n      - payload: bay\n        \
-             executable: /bin/true\n        app-payload-arg: \"--bay\"\n",
+            "devices:\n  - type app_dev:\n      - device: bay\n        \
+             executable: /bin/true\n        app-device-arg: \"--bay\"\n",
         )
-        .expect("a payload that is a program");
+        .expect("a device that is a program");
         let editor = Editor::open(&path, dividers()).expect("it opens");
 
         let (_, _, _, fields, about) = panel_of(&editor, &None, Some("bay"));
@@ -14089,7 +14087,7 @@ mod tests {
     /// Nothing the editor places itself covers a pane's own name.
     ///
     /// Each pane has a band at its top with its name in it -- "Gateway",
-    /// "Vehicle", "Payloads" -- painted in that pane's own tint, and the band
+    /// "Vehicle", "Devices" -- painted in that pane's own tint, and the band
     /// is what a pane has to say when it is empty or when somebody has lost
     /// their bearings. A node somebody *drags* there is their own business;
     /// one the editor put there would be the editor covering a name nobody
@@ -14110,7 +14108,7 @@ mod tests {
             markup.split_whitespace().collect::<Vec<&str>>().join(" ");
 
         // The three names, each at the same height inside its own band.
-        for name in ["\"Gateway\"", "\"Vehicle\"", "\"Payloads\""] {
+        for name in ["\"Gateway\"", "\"Vehicle\"", "\"Devices\""] {
             let at = markup
                 .split(&format!("text: {name};"))
                 .next()
@@ -14127,10 +14125,10 @@ mod tests {
         // depth, and each painted in its own pane's tint. Three of them: a
         // band belongs to the pane whose name is in it.
         for (ground, width) in [
-            ("payload-ground", "root.payload-divider;"),
+            ("device-ground", "root.device-divider;"),
             (
                 "vehicle-ground",
-                "root.vehicle-divider - root.payload-divider;",
+                "root.vehicle-divider - root.device-divider;",
             ),
             (
                 "gateway-ground",
@@ -14155,7 +14153,7 @@ mod tests {
                 "property <length> heading-tall: \
                  max(gateway-heading.preferred-height, \
                  max(vehicle-heading.preferred-height, \
-                 payload-heading.preferred-height)) + 2 * Space.tight;"
+                 device-heading.preferred-height)) + 2 * Space.tight;"
             ),
             "the bands' depth is no longer the tallest label plus Space.tight \
              above and below, so pane::NAMES is out of date"
@@ -14315,7 +14313,7 @@ mod tests {
                 let (gateway, vehicle) = settings::shares(gateway, vehicle);
                 let dividers = dividers_for(gateway, vehicle);
                 assert!(
-                    pane::is_on_grid(dividers.payloads),
+                    pane::is_on_grid(dividers.devices),
                     "{vehicle}% is off the grid"
                 );
                 assert!(
@@ -14334,13 +14332,13 @@ mod tests {
                     dividers.vehicle
                 );
                 assert!(
-                    (dividers.payloads
+                    (dividers.devices
                         - WORKING_WIDTH * (100 - gateway - vehicle) / 100)
                         .abs()
                         <= 2,
                     "a vehicle pane of {vehicle}% left the divider at {} of \
                      {WORKING_WIDTH}",
-                    dividers.payloads
+                    dividers.devices
                 );
                 let (gateway_again, vehicle_again) = percents_for(dividers);
                 assert_eq!(
@@ -14378,12 +14376,12 @@ mod tests {
         let d = dividers();
         let step = WORKING_WIDTH * settings::LEAST / 100;
 
-        let (low, high) = divider_range(&document, d, Pane::Payloads);
-        assert_eq!(low, step, "the payload pane keeps a tenth");
+        let (low, high) = divider_range(&document, d, Pane::Devices);
+        assert_eq!(low, step, "the device pane keeps a tenth");
         assert_eq!(high, d.vehicle - step, "and so does the vehicle's");
 
         let (low, high) = divider_range(&document, d, Pane::Vehicle);
-        assert_eq!(low, d.payloads + step);
+        assert_eq!(low, d.devices + step);
         assert_eq!(
             high,
             WORKING_WIDTH - step,
@@ -14447,7 +14445,7 @@ mod tests {
         document.apply(&Edit::MoveNode {
             node: "stray".into(),
             was: (0, 0),
-            now: (d.payloads + 8, 200),
+            now: (d.devices + 8, 200),
         });
         assert_eq!(
             divider_range(&document, d, Pane::Vehicle),
@@ -14526,7 +14524,7 @@ mod tests {
         // under it would read back as no section at all.
         let written = std::fs::read_to_string(&path).expect("the file");
         assert!(written.contains("interval: \"1 s\""), "{written}");
-        for unanswered in ["tcs_cmd", "payload_telemetry", "log"] {
+        for unanswered in ["tcs_cmd", "device_telemetry", "log"] {
             assert!(
                 !written.contains(unanswered),
                 "{unanswered} is not stated and should not be written: \
@@ -14748,10 +14746,10 @@ mod tests {
         the_group_window_offers_every_group();
         leaving_offers_to_write_what_the_files_do_not_have();
         the_menu_opens_the_tcspecial_parameters();
-        a_payloads_panel_carries_its_simulation_settings();
+        a_devices_panel_carries_its_simulation_settings();
         the_menu_opens_the_simulators_groups();
-        a_group_window_sets_every_payload_in_its_group();
-        a_payload_stays_in_the_payload_working_pane();
+        a_group_window_sets_every_device_in_its_group();
+        a_device_stays_in_the_device_working_pane();
         the_divider_can_be_dragged();
         a_node_follows_the_pointer_and_reports_where_it_went();
         an_existing_configuration_is_on_the_canvas();
@@ -14795,13 +14793,13 @@ mod tests {
         use slint::platform::{PointerEventButton, WindowEvent};
 
         let where_ = tempfile::tempdir().expect("a directory");
-        let payloads = dividers().payloads;
+        let devices = dividers().devices;
         let (editor, ui, views) = drawn(
             where_.path(),
             &[
                 ("ground", "gateway_radio", (16, 120)),
-                ("mean", "compute", (payloads + 40, 120)),
-                ("scale", "compute", (payloads + 40, 400)),
+                ("mean", "compute", (devices + 40, 120)),
+                ("scale", "compute", (devices + 40, 400)),
                 ("sensor", "i2c", (24, 120)),
             ],
             &[("sensor", "mean"), ("mean", "ground"), ("scale", "ground")],
@@ -15206,12 +15204,12 @@ mod tests {
     /// back where it was, dragged as one, and deleted as one after asking.
     fn what_is_selected_is_copied_cut_pasted_moved_and_deleted_together() {
         let where_ = tempfile::tempdir().expect("a directory");
-        let (vehicle, payloads) = (dividers().vehicle, dividers().payloads);
+        let (vehicle, devices) = (dividers().vehicle, dividers().devices);
         let (editor, ui, views) = drawn(
             where_.path(),
             &[
                 ("ground", "gateway_radio", (16, 120)),
-                ("mean", "compute", (payloads + 40, 120)),
+                ("mean", "compute", (devices + 40, 120)),
                 ("sensor", "i2c", (vehicle + 24, 120)),
             ],
             &[("sensor", "mean"), ("mean", "ground")],
@@ -15490,7 +15488,7 @@ mod tests {
             sensor.x + sensor.width / 2.0,
             sensor.y + sensor.height / 2.0,
         ));
-        let bare = on_sheet((dividers().payloads as f32 / 2.0, 900.0));
+        let bare = on_sheet((dividers().devices as f32 / 2.0, 900.0));
         let click = |at: slint::LogicalPosition, button: PointerEventButton| {
             ui.window()
                 .dispatch_event(WindowEvent::PointerMoved { position: at });
@@ -15720,18 +15718,18 @@ mod tests {
         let sim = where_.path().join("vehicle-sim.yaml");
         std::fs::write(
             &path,
-            "payloads:\n  - type i2c_tmass:\n      - manufacturer unknown:\n          \
-             - part unk-1:\n              - payload: temp_1\n                \
+            "devices:\n  - type i2c_tmass:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - device: temp_1\n                \
              address: \"0x48\"\n                path: /dev/i2c-1\n",
         )
         .expect("a sensor");
         std::fs::write(
             &sim,
-            "simulated_payloads:\n  - type i2c_tmass:\n      \
+            "simulated_devices:\n  - type i2c_tmass:\n      \
              - manufacturer unknown:\n          - part unk-1:\n              \
-             - payload: temp_1\n                simulate: true\n",
+             - device: temp_1\n                simulate: true\n",
         )
-        .expect("its simulated payload");
+        .expect("its simulated device");
         let mut opened = Editor::open(&path, dividers()).expect("it opens");
         opened.open_simulator(&sim).expect("it opens");
         let editor = Rc::new(RefCell::new(opened));
@@ -15878,10 +15876,10 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payloads:\n  - type app_pl:\n      - payload: bay\n        \
-             executable: /bin/true\n        app-payload-arg: \"1\"\n",
+            "devices:\n  - type app_dev:\n      - device: bay\n        \
+             executable: /bin/true\n        app-device-arg: \"1\"\n",
         )
-        .expect("a payload that is a program");
+        .expect("a device that is a program");
         let editor = Rc::new(RefCell::new(
             Editor::open(&path, dividers()).expect("it opens"),
         ));
@@ -15902,14 +15900,14 @@ mod tests {
                 .borrow()
                 .document()
                 .node("bay")
-                .and_then(|node| node.attributes.get("app-payload-arg"))
+                .and_then(|node| node.attributes.get("app-device-arg"))
                 .cloned()
         };
         let depth = editor.borrow().undo_depth();
 
         let field = testing::ElementHandle::find_by_accessible_label(
             &window,
-            "app-payload-arg",
+            "app-device-arg",
         )
         .next()
         .expect("a box for the attribute");
@@ -16052,7 +16050,7 @@ mod tests {
         );
 
         // Carried to the middle of the vehicle pane, well down the sheet.
-        let into = (dividers().payloads + 200, 400);
+        let into = (dividers().devices + 200, 400);
         carry(slint::LogicalPosition::new(
             origin.x + into.0 as f32,
             origin.y + into.1 as f32,
@@ -16149,8 +16147,8 @@ mod tests {
     /// the line.
     ///
     /// Absent and empty are not the same thing to a configuration: an
-    /// `app-payload-arg: ""` is a required argument stated as nothing, which
-    /// the program is then run with -- and `lorem_pl.py`, run with an empty
+    /// `app-device-arg: ""` is a required argument stated as nothing, which
+    /// the program is then run with -- and `lorem_dev.py`, run with an empty
     /// one, refuses it. An absent one is the file a person would have written.
     /// So an empty box removes rather than empties, and the writer leaves out
     /// what it is given empty.
@@ -16165,10 +16163,10 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payloads:\n  - type app_pl:\n      - payload: bay\n        \
-             executable: /bin/true\n        app-payload-arg: \"1\"\n",
+            "devices:\n  - type app_dev:\n      - device: bay\n        \
+             executable: /bin/true\n        app-device-arg: \"1\"\n",
         )
-        .expect("a payload that is a program");
+        .expect("a device that is a program");
         let editor = Rc::new(RefCell::new(
             Editor::open(&path, dividers()).expect("it opens"),
         ));
@@ -16193,12 +16191,12 @@ mod tests {
                 .node("bay")
                 .expect("the node")
                 .attributes
-                .get("app-payload-arg")
+                .get("app-device-arg")
                 .map(String::as_str),
             Some("1")
         );
 
-        window.invoke_attribute_set("app-payload-arg".into(), "".into());
+        window.invoke_attribute_set("app-device-arg".into(), "".into());
 
         assert_eq!(
             editor
@@ -16207,13 +16205,13 @@ mod tests {
                 .node("bay")
                 .expect("the node")
                 .attributes
-                .get("app-payload-arg"),
+                .get("app-device-arg"),
             None,
             "a cleared field left the attribute behind as nothing"
         );
         let written = std::fs::read_to_string(&path).expect("the file");
         assert!(
-            !written.contains("app-payload-arg"),
+            !written.contains("app-device-arg"),
             "the file kept a line for an attribute nobody answered: {written}"
         );
 
@@ -16221,10 +16219,10 @@ mod tests {
         // kept as a value: this is the other road to the same file.
         std::fs::write(
             &path,
-            "payloads:\n  - type app_pl:\n      - payload: bay\n        \
-             executable: /bin/true\n        app-payload-arg: \"\"\n",
+            "devices:\n  - type app_dev:\n      - device: bay\n        \
+             executable: /bin/true\n        app-device-arg: \"\"\n",
         )
-        .expect("a payload whose argument is stated as nothing");
+        .expect("a device whose argument is stated as nothing");
         let mut reopened = Editor::open(&path, dividers()).expect("it opens");
         reopened.edit(Edit::MoveNode {
             node: "bay".to_string(),
@@ -16233,7 +16231,7 @@ mod tests {
         });
         let written = std::fs::read_to_string(&path).expect("the file");
         assert!(
-            !written.contains("app-payload-arg"),
+            !written.contains("app-device-arg"),
             "an attribute stated as nothing survived a save: {written}"
         );
     }
@@ -16304,7 +16302,7 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payload_groups:\n  - name: idle\n    interval: 3 s\n",
+            "device_groups:\n  - name: idle\n    interval: 3 s\n",
         )
         .expect("a configuration with a group nothing is in");
         let editor = Rc::new(RefCell::new(
@@ -16426,7 +16424,7 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payload_groups:\n  - name: idle\n    interval: 3 s\n",
+            "device_groups:\n  - name: idle\n    interval: 3 s\n",
         )
         .expect("a configuration with a group nothing is in");
         let editor = Rc::new(RefCell::new(
@@ -16473,7 +16471,7 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payload_groups:\n  - name: idle\n    interval: 3 s\n",
+            "device_groups:\n  - name: idle\n    interval: 3 s\n",
         )
         .expect("a configuration with a group nothing is in");
         let editor = Rc::new(RefCell::new(
@@ -16523,7 +16521,7 @@ mod tests {
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payload_groups:\n  - name: idle\n    interval: 3 s\n",
+            "device_groups:\n  - name: idle\n    interval: 3 s\n",
         )
         .expect("a configuration with a group nothing is in");
         let editor = Rc::new(RefCell::new(
@@ -16874,7 +16872,7 @@ mod tests {
             slint::LogicalPosition::new(origin.x + x, origin.y + y)
         };
 
-        // Pressed on the payload's world-out, which is where its readings
+        // Pressed on the device's world-out, which is where its readings
         // leave.
         let node = editor.borrow().document().node("sensor").expect("it").at;
         let (x, y, width, height) =
@@ -17450,7 +17448,7 @@ mod tests {
             });
         };
 
-        // Picked up at the payload's own source, which has the one line.
+        // Picked up at the device's own source, which has the one line.
         let at = (dividers().vehicle + 24, 120);
         click(middle("sensor", "i2c", at, "world-out"));
 
@@ -17625,7 +17623,7 @@ mod tests {
         // And so for every entry the palette offers, in every pane: whatever
         // a type's entry answers, it is one Undo away from not being there
         // and one Redo from being back where it was put.
-        for pane in [Pane::Payloads, Pane::Vehicle, Pane::Gateway] {
+        for pane in [Pane::Devices, Pane::Vehicle, Pane::Gateway] {
             for row in rows_of(pane) {
                 let before: Vec<String> = editor
                     .borrow()
@@ -17693,9 +17691,9 @@ mod tests {
             Editor::open(&where_.path().join("drawn.ytcs"), dividers())
                 .expect("it opens"),
         ));
-        // A payload in the payload working pane and the ground link in its
+        // A device in the device working pane and the ground link in its
         // own, which is where the two of them belong -- and the arrangement
-        // the terminals are drawn for: the readings leave the payload's lower
+        // the terminals are drawn for: the readings leave the device's lower
         // left corner and arrive at the ground link's lower right.
         for (name, node_type, at) in [
             ("sensor", "i2c", (dividers().vehicle + 24, 120)),
@@ -17877,8 +17875,8 @@ mod tests {
         assert_eq!(ui.get_joining(), "", "Escape should put it down");
 
         // A node with nothing for the line keeps it in hand, and says so: a
-        // payload receives what asks it for a reading, so what arrives at its
-        // moc-in leaves a moc-out -- and a payload has none to offer.
+        // device receives what asks it for a reading, so what arrives at its
+        // moc-in leaves a moc-out -- and a device has none to offer.
         click(middle("other", "moc-in"));
         click(centre("sensor"));
         assert_eq!(ui.get_joining(), "node", "a near miss keeps the line");
@@ -18035,8 +18033,8 @@ mod tests {
             Editor::open(&where_.path().join("graph.ytcs"), dividers())
                 .expect("it opens"),
         ));
-        // A compute rather than a device: a device is a payload and is held
-        // in the payload working pane, so a drag of one measures the pane's
+        // A compute rather than a device: a device is a device and is held
+        // in the device working pane, so a drag of one measures the pane's
         // edge as much as the gesture. That is worth a test of its own, and
         // has one below.
         editor.borrow_mut().edit(Edit::AddNode {
@@ -18051,7 +18049,7 @@ mod tests {
         editor.borrow_mut().edit(Edit::MoveNode {
             node: "to_kelvin".to_string(),
             was: (0, 0),
-            now: (dividers().payloads + 120, 88),
+            now: (dividers().devices + 120, 88),
         });
         let was = editor
             .borrow()
@@ -18185,14 +18183,14 @@ mod tests {
         );
     }
 
-    /// A payload dragged towards the vehicle stops at the divider.
+    /// A device dragged towards the vehicle stops at the divider.
     ///
     /// The confinement, through the window rather than through [`confine`]:
     /// the arithmetic is tested below, and this says the arithmetic is on the
     /// path a drag actually takes. What it would catch is the clamp being
     /// applied to the wrong number -- the offset rather than the position, or
     /// the position before the snap -- which arithmetic on its own cannot.
-    fn a_payload_stays_in_the_payload_working_pane() {
+    fn a_device_stays_in_the_device_working_pane() {
         use i_slint_backend_testing as testing;
         use slint::platform::{PointerEventButton, WindowEvent};
         use std::rc::Rc;
@@ -18298,10 +18296,10 @@ mod tests {
         assert_eq!(
             now,
             (
-                pane::node_floor(dividers().payloads - style::WIDTH as i32),
+                pane::node_floor(dividers().devices - style::WIDTH as i32),
                 pane::on_node_grid(was.1 + by.1 as i32)
             ),
-            "a payload dragged {by:?} from {was:?} left its pane and is at \
+            "a device dragged {by:?} from {was:?} left its pane and is at \
              {now:?}"
         );
     }
@@ -18479,7 +18477,7 @@ mod tests {
     /// menu in the bar, with the menu's own name as its first row so the
     /// control did not read as a setting that said "every_second"; a window
     /// that holds the form can hold the chooser, and the File menu now says
-    /// only "Edit payload groups".
+    /// only "Edit device groups".
     fn the_group_window_offers_every_group() {
         use slint::Model;
         use std::rc::Rc;
@@ -18720,13 +18718,13 @@ mod tests {
             let mut editor = editor.borrow_mut();
             // Inside the vehicle working pane, which is where a computation
             // belongs: a click lands on a node where it is drawn.
-            let left = dividers().payloads;
+            let left = dividers().devices;
             for (name, node_type, at) in [
                 ("to_kelvin", "compute", (left + 120, 88)),
                 ("zone_temp", "compute", (left + 120, 240)),
-                // And a payload, in its own pane. Of a different type on
+                // And a device, in its own pane. Of a different type on
                 // purpose: a click has to open the window for whatever was
-                // clicked, and a payload is the one a person reaches for
+                // clicked, and a device is the one a person reaches for
                 // first.
                 ("sensor", "i2c", (24, 88)),
             ] {
@@ -18816,7 +18814,7 @@ mod tests {
 
         assert!(views.borrow().attributes.is_empty(), "nothing open yet");
 
-        click((dividers().payloads + 120, 88), "compute");
+        click((dividers().devices + 120, 88), "compute");
         assert!(
             views.borrow().attributes.is_empty(),
             "a click opens the menu and nothing else: {:?}",
@@ -18848,7 +18846,7 @@ mod tests {
 
         // A second node opens a second window, and the first stays: which is
         // the whole point of this not being a panel.
-        click((dividers().payloads + 120, 240), "compute");
+        click((dividers().devices + 120, 240), "compute");
         ui.invoke_node_edit("zone_temp".into());
         assert_eq!(
             views.borrow().attributes.len(),
@@ -18860,7 +18858,7 @@ mod tests {
 
         // Clicking the same node again raises its window rather than making a
         // second one saying the same thing.
-        click((dividers().payloads + 120, 88), "compute");
+        click((dividers().devices + 120, 88), "compute");
         ui.invoke_node_edit("to_kelvin".into());
         assert_eq!(views.borrow().attributes.len(), 2);
 
@@ -18906,16 +18904,16 @@ mod tests {
             "nor snapped it"
         );
 
-        // And a payload opens its own, which is the one a person reaches for
+        // And a device opens its own, which is the one a person reaches for
         // first: a sensor is where an address and a bus are typed.
         click((dividers().vehicle + 24, 88), "i2c");
         ui.invoke_node_edit("sensor".into());
         assert!(
             views.borrow().attributes.contains_key("sensor"),
-            "clicking a payload should open what it says: {:?}",
+            "clicking a device should open what it says: {:?}",
             views.borrow().attributes.keys().collect::<Vec<_>>()
         );
-        let payload = views
+        let device = views
             .borrow()
             .attributes
             .get("sensor")
@@ -18923,11 +18921,11 @@ mod tests {
             .unwrap()
             .upgrade()
             .expect("still open");
-        assert_eq!(payload.get_node_type(), "i2c");
+        assert_eq!(device.get_node_type(), "i2c");
         // With the fields an i2c node is asked for, so somebody can type a
         // bus and an address into it.
-        let asked: Vec<String> = (0..payload.get_fields().row_count())
-            .filter_map(|row| payload.get_fields().row_data(row))
+        let asked: Vec<String> = (0..device.get_fields().row_count())
+            .filter_map(|row| device.get_fields().row_data(row))
             .map(|field| field.name.to_string())
             .collect();
         assert!(asked.contains(&"path".to_string()), "{asked:?}");
@@ -18958,14 +18956,14 @@ mod tests {
         );
     }
 
-    /// A payload's panel carries the simulator's settings for it, and typing
+    /// A device's panel carries the simulator's settings for it, and typing
     /// in them reaches the simulator's file.
     ///
     /// The settings were in a window of their own and are in the panel now: a
-    /// payload's simulation settings are about a payload that is already on
+    /// device's simulation settings are about a device that is already on
     /// the canvas, and a second window was a second place to look for what one
     /// node says about itself. Two files, one panel, and a rule between them.
-    fn a_payloads_panel_carries_its_simulation_settings() {
+    fn a_devices_panel_carries_its_simulation_settings() {
         use std::rc::Rc;
 
         let where_ = tempfile::tempdir().expect("a directory");
@@ -18984,7 +18982,7 @@ mod tests {
             }
         }
 
-        // With no simulator file, a payload's panel is its own attributes and
+        // With no simulator file, a device's panel is its own attributes and
         // nothing else: there is no second file for anything to go in.
         let (_, _, _, fields, _) =
             panel_of(&editor.borrow(), &None, Some("temp_1"));
@@ -18998,7 +18996,7 @@ mod tests {
             .open_simulator(&where_.path().join("vehiclesim.yaml"))
             .expect("it opens");
 
-        // Now the payload's panel is its attributes, a rule, and the
+        // Now the device's panel is its attributes, a rule, and the
         // simulator's settings for it.
         let (_, _, _, fields, _) =
             panel_of(&editor.borrow(), &None, Some("temp_1"));
@@ -19025,7 +19023,7 @@ mod tests {
         let (_, _, _, fields, _) = panel_of(&editor.borrow(), &None, Some("k"));
         assert!(
             fields.iter().all(|f| !f.is_heading && !f.simulated),
-            "a computation has no simulated payload"
+            "a computation has no simulated device"
         );
 
         // And typing in one reaches the simulator's file, as its own edit --
@@ -19087,7 +19085,7 @@ mod tests {
                 .simulator
                 .as_ref()
                 .unwrap()
-                .payloads["temp_1"]["drop_percent"],
+                .devices["temp_1"]["drop_percent"],
             "10"
         );
         // One edit, and the node's own attributes are untouched: two files,
@@ -19107,7 +19105,7 @@ mod tests {
             .simulator
             .as_ref()
             .unwrap()
-            .payloads["temp_1"]
+            .devices["temp_1"]
             .contains_key("drop_percent"));
     }
 
@@ -19231,14 +19229,14 @@ mod tests {
         );
     }
 
-    /// Typing in a group's window reaches every payload in the group.
+    /// Typing in a group's window reaches every device in the group.
     ///
     /// Through the window's own callbacks and the handlers wired to them,
     /// which is the whole path bar the pointer: what a person types in the
-    /// field arrives as one edit, every payload of the group has the value,
+    /// field arrives as one edit, every device of the group has the value,
     /// and one Undo takes the lot back. The last part is what was asked for
     /// and is the part a dozen separate edits would quietly fail.
-    fn a_group_window_sets_every_payload_in_its_group() {
+    fn a_group_window_sets_every_device_in_its_group() {
         use std::rc::Rc;
 
         let where_ = tempfile::tempdir().expect("a directory");
@@ -19308,7 +19306,7 @@ mod tests {
         // The only group there is, so the window opens on it.
         show_group(&editor, &views);
 
-        // The window shows what the group is: its interval, and the payloads
+        // The window shows what the group is: its interval, and the devices
         // in it.
         let window = views
             .borrow()
@@ -19407,23 +19405,22 @@ mod tests {
 
         let window = MainWindow::new().expect("a window");
         furnish!(&window, descriptions());
-        window.set_payload_divider(dividers().payloads as f32);
+        window.set_device_divider(dividers().devices as f32);
         window.set_vehicle_divider(dividers().vehicle as f32);
 
         // Both of them, because there are two and each should report its own
         // gesture: a window that wired one callback to both lines would pass
         // this test for the wrong reason.
         let moved: Rc<Cell<Option<f32>>> = Rc::new(Cell::new(None));
-        let payload_moved: Rc<Cell<Option<f32>>> = Rc::new(Cell::new(None));
+        let device_moved: Rc<Cell<Option<f32>>> = Rc::new(Cell::new(None));
         {
             let moved = moved.clone();
             window.on_vehicle_divider_moved(move |dx| moved.set(Some(dx)));
         }
         {
-            let payload_moved = payload_moved.clone();
-            window.on_payload_divider_moved(move |dx| {
-                payload_moved.set(Some(dx))
-            });
+            let device_moved = device_moved.clone();
+            window
+                .on_device_divider_moved(move |dx| device_moved.set(Some(dx)));
         }
         window.show().expect("the window shows");
 
@@ -19468,14 +19465,14 @@ mod tests {
             "the divider dragged by {by} reported {said}"
         );
         assert_eq!(
-            payload_moved.get(),
+            device_moved.get(),
             None,
-            "dragging the vehicle divider moved the payload divider too"
+            "dragging the vehicle divider moved the device divider too"
         );
 
         // And the other line, which is its own control.
         let from = slint::LogicalPosition::new(
-            at.x + dividers().payloads as f32,
+            at.x + dividers().devices as f32,
             at.y + 200.0,
         );
         let by = 40.0;
@@ -19496,7 +19493,7 @@ mod tests {
                 position: to,
                 button: PointerEventButton::Left,
             });
-        let said = payload_moved.get().expect(
+        let said = device_moved.get().expect(
             "dragging the gateway divider should report how far it went",
         );
         assert!(

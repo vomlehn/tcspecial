@@ -143,8 +143,8 @@ pub fn worked_out_of(name: &str) -> String {
         .unwrap_or_else(|| panic!("no {name} is worked out"))
 }
 
-/// A copy of the example's configuration with a payload more drawn into
-/// the gateway node, "pong", and two payloads nothing touches, "sensor" and
+/// A copy of the example's configuration with a device more drawn into
+/// the gateway node, "pong", and two devices nothing touches, "sensor" and
 /// "tank": `test_ping_yamcs.with_more_nodes`, the one place it is written.
 ///
 /// # Arguments

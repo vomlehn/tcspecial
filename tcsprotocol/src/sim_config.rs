@@ -1,39 +1,39 @@
 //! The simulator's own configuration file
 //!
-//! A tcspecial configuration file describes payloads: which data handlers
+//! A tcspecial configuration file describes devices: which data handlers
 //! exist, how tcspecial reaches each one, and how big its packets are. None of
-//! that is enough to simulate one. How fast a payload produces packets, and how
+//! that is enough to simulate one. How fast a device produces packets, and how
 //! the simulator divides a packet into segments, are properties of the
-//! simulation rather than of the payload, so they are carried here instead.
+//! simulation rather than of the device, so they are carried here instead.
 //!
-//! The two files are joined by name. A simulated payload names the data handler
+//! The two files are joined by name. A simulated device names the data handler
 //! it simulates, and may name a group to take its settings from:
 //!
 //! ```yaml
-//! simulated_payload_groups:
+//! simulated_device_groups:
 //!   - group: steady_1hz
 //!     packet_interval: 1 s
 //!     segment_interval: 1 s
 //!
-//! simulated_payloads:
+//! simulated_devices:
 //!   - type network:
-//!       - payload: DH0
+//!       - device: DH0
 //!         protocol: udp
 //!         group: steady_1hz
-//!       - payload: DH3
+//!       - device: DH3
 //!         protocol: tcp
 //!         packet_interval: 500 ms
 //! ```
 //!
-//! The simulated payloads are grouped by type, as a configuration's nodes
+//! The simulated devices are grouped by type, as a configuration's nodes
 //! are, and a group is named by the word `group`: see [`crate::sim_handler`].
-//! The kind and the transport are the payload configuration's, not this
+//! The kind and the transport are the device configuration's, not this
 //! file's: they are stated here only so that a simulator file paired with the
 //! wrong tcspecial configuration is an error rather than a run that produces
 //! nothing. Nothing in the file is in an order that means anything: its
-//! payloads and its groups are held in name order.
+//! devices and its groups are held in name order.
 //!
-//! A group carries what several simulated payloads have in common; a payload
+//! A group carries what several simulated devices have in common; a device
 //! overrides any of it for itself. The format is chosen from the file
 //! extension by [`ConfigFormat::from_data_path`], so the same configuration
 //! can be written in YAML or XML; a simulator file keeps its language's
@@ -61,128 +61,128 @@ use serde::{Deserialize, Serialize};
 /// What can be wrong with a simulator configuration, once it has parsed.
 ///
 /// Every one of these is a file that would otherwise simulate the wrong thing
-/// quietly: a payload nobody drives, a name that matches nothing, or a rate
+/// quietly: a device nobody drives, a name that matches nothing, or a rate
 /// that was never stated.
 #[derive(Debug, PartialEq, Eq)]
 pub enum SimConfigError {
-    /// Two groups, or two simulated payloads, share a name.
+    /// Two groups, or two simulated devices, share a name.
     Duplicate { what: &'static str, name: String },
-    /// A simulated payload names a group the file does not define.
-    UnknownGroup { payload: String, group: String },
-    /// A simulated payload names no data handler of the tcspecial
+    /// A simulated device names a group the file does not define.
+    UnknownGroup { device: String, group: String },
+    /// A simulated device names no data handler of the tcspecial
     /// configuration.
-    UnknownPayload { payload: String },
-    /// A data handler has no simulated payload to drive it.
+    UnknownDevice { device: String },
+    /// A data handler has no simulated device to drive it.
     Unsimulated { handler: String },
-    /// A simulated payload with no `simulate`, from itself or its group.
-    SimulateUnstated { payload: String },
-    /// A simulated payload that states `simulate` and names a group that
+    /// A simulated device with no `simulate`, from itself or its group.
+    SimulateUnstated { device: String },
+    /// A simulated device that states `simulate` and names a group that
     /// states it too.
-    SimulateTwice { payload: String, group: String },
+    SimulateTwice { device: String, group: String },
     /// Something wrong with the physical model, or with how the simulated
-    /// payloads are joined to it: a component whose figures cannot be read,
+    /// devices are joined to it: a component whose figures cannot be read,
     /// that nothing is joined to, or whose input is driven twice.
     BadPhysical(PhysicalProblem),
-    /// A payload whose connection to the physical model is not one.
-    BadAttachment { payload: String, why: String },
-    /// A group is defined that no simulated payload names.
+    /// A device whose connection to the physical model is not one.
+    BadAttachment { device: String, why: String },
+    /// A group is defined that no simulated device names.
     ///
-    /// Reported in the wording the endpoint and payload configuration formats
+    /// Reported in the wording the endpoint and device configuration formats
     /// use for the same rule, so that one rule reads as one rule wherever it
     /// is met.
     UnusedGroup { group: String },
-    /// Neither a simulated payload nor its group states a packet interval.
-    NoPacketInterval { payload: String },
-    /// A triggered payload was given a packet interval, which it has nothing
+    /// Neither a simulated device nor its group states a packet interval.
+    NoPacketInterval { device: String },
+    /// A triggered device was given a packet interval, which it has nothing
     /// to do with: it sends when it is asked.
-    IntervalForATriggeredPayload {
-        payload: String,
+    IntervalForATriggeredDevice {
+        device: String,
         setting: &'static str,
     },
-    /// A payload that is only driven was given a packet interval, which it
+    /// A device that is only driven was given a packet interval, which it
     /// has nothing to do with: it sends nothing.
-    IntervalForADrivenPayload {
-        payload: String,
+    IntervalForADrivenDevice {
+        device: String,
         setting: &'static str,
     },
     /// A segment larger than the packet it is a piece of.
     SegmentLargerThanPacket {
-        payload: String,
+        device: String,
         segment: u32,
         packet: usize,
     },
     /// A setting that is a length of time and does not read as one.
     NotAnInterval {
-        payload: String,
+        device: String,
         setting: &'static str,
         why: String,
     },
     /// A percentage outside nought to a hundred.
     NotAPercentage {
-        payload: String,
+        device: String,
         setting: &'static str,
         given: u32,
     },
-    /// A fault a payload of this kind cannot have.
-    FaultForTheWrongPayload {
-        payload: String,
+    /// A fault a device of this kind cannot have.
+    FaultForTheWrongDevice {
+        device: String,
         fault: &'static str,
         why: &'static str,
     },
-    /// A simulated payload that does not say what kind of payload it is.
-    NoKind { payload: String, actually: DHType },
-    /// A word that names no kind of payload.
-    NoSuchKind { payload: String, given: String },
-    /// The two files disagree about what kind of payload this is.
+    /// A simulated device that does not say what kind of device it is.
+    NoKind { device: String, actually: DHType },
+    /// A word that names no kind of device.
+    NoSuchKind { device: String, given: String },
+    /// The two files disagree about what kind of device this is.
     KindMismatch {
-        payload: String,
-        in_payload_file: DHType,
+        device: String,
+        in_device_file: DHType,
         in_sim_file: DHType,
     },
-    /// A device's payload under another maker or part than its node is
+    /// A device's device under another maker or part than its node is
     /// under in the configuration, or under none where it is under one.
     PartMismatch {
-        payload: String,
-        in_payload_file: Option<crate::graph::PartOf>,
+        device: String,
+        in_device_file: Option<crate::graph::PartOf>,
         in_sim_file: Option<crate::graph::PartOf>,
     },
-    /// A network payload that does not say which transport.
+    /// A network device that does not say which transport.
     NoProtocol {
-        payload: String,
+        device: String,
         actually: NetworkProtocol,
     },
     /// A word that names no transport.
-    NoSuchProtocol { payload: String, given: String },
+    NoSuchProtocol { device: String, given: String },
     /// The two files disagree about the transport.
     ProtocolMismatch {
-        payload: String,
-        in_payload_file: NetworkProtocol,
+        device: String,
+        in_device_file: NetworkProtocol,
         in_sim_file: NetworkProtocol,
     },
-    /// A setting that belongs to a network payload, stated by a payload of
+    /// A setting that belongs to a network device, stated by a device of
     /// some other kind.
     NotForThisKind {
-        payload: String,
+        device: String,
         kind: DHType,
         setting: &'static str,
     },
-    /// An address of its own, stated for a payload that has none to bind.
+    /// An address of its own, stated for a device that has none to bind.
     NoAddressOfItsOwn {
-        payload: String,
+        device: String,
         setting: &'static str,
         why: &'static str,
     },
-    /// A payload asked to bind the very socket its handler binds.
-    OneSocketForBothEnds { payload: String, what: String },
-    /// A `payload_address` that is not `host:port`, a host, or a path.
-    BadOwnAddress { payload: String, why: String },
-    /// Where the payload is, written here, where it is not decided.
+    /// A device asked to bind the very socket its handler binds.
+    OneSocketForBothEnds { device: String, what: String },
+    /// A `own_address` that is not `host:port`, a host, or a path.
+    BadOwnAddress { device: String, why: String },
+    /// Where the device is, written here, where it is not decided.
     TheOtherFilesBusiness {
         what: &'static str,
         name: String,
         given: &'static str,
     },
-    /// A setting there was before a simulated payload was joined to the
+    /// A setting there was before a simulated device was joined to the
     /// physical model by a terminal, told what it is now.
     MovedSetting {
         what: &'static str,
@@ -196,13 +196,13 @@ pub enum SimConfigError {
         name: String,
         given: String,
     },
-    /// A payload the simulator has no way to simulate.
+    /// A device the simulator has no way to simulate.
     ///
     /// A rule about the simulator rather than about either file, and asked
-    /// here all the same: tcs-sim refuses such a payload as it starts, and a
+    /// here all the same: tcs-sim refuses such a device as it starts, and a
     /// pair of files `tcs-verify` passed would otherwise be a pair tcs-sim will
     /// not run. `why` is the whole sentence, from [`simulable`].
-    CannotSimulate { payload: String, why: String },
+    CannotSimulate { device: String, why: String },
 }
 
 impl fmt::Display for SimConfigError {
@@ -211,93 +211,91 @@ impl fmt::Display for SimConfigError {
             SimConfigError::Duplicate { what, name } => {
                 write!(f, "{} \"{}\" is defined more than once", what, name)
             }
-            SimConfigError::UnknownGroup { payload, group } => write!(
+            SimConfigError::UnknownGroup { device, group } => write!(
                 f,
-                "simulated payload \"{}\" names group \"{}\", which is not \
+                "simulated device \"{}\" names group \"{}\", which is not \
                  defined",
-                payload, group
+                device, group
             ),
-            SimConfigError::UnknownPayload { payload } => write!(
+            SimConfigError::UnknownDevice { device } => write!(
                 f,
-                "\"{}\" is simulated, but the payload configuration has no \
+                "\"{}\" is simulated, but the device configuration has no \
                  data handler of that name",
-                payload
+                device
             ),
-            SimConfigError::SimulateUnstated { payload } => write!(
+            SimConfigError::SimulateUnstated { device } => write!(
                 f,
-                "\"{payload}\" says nowhere whether it is simulated: give it \
+                "\"{device}\" says nowhere whether it is simulated: give it \
                  simulate: true for tcs-sim to simulate it, or simulate: \
                  false for the real device, or give it to a group that says"
             ),
-            SimConfigError::SimulateTwice { payload, group } => write!(
+            SimConfigError::SimulateTwice { device, group } => write!(
                 f,
-                "\"{payload}\" states simulate, and so does its group \"\
-                 {group}\": a payload does not override its group's simulate, \
-                 so take it out of one of the two -- out of the payload, or \
-                 out of the group and into each payload in it"
+                "\"{device}\" states simulate, and so does its group \"\
+                 {group}\": a device does not override its group's simulate, \
+                 so take it out of one of the two -- out of the device, or \
+                 out of the group and into each device in it"
             ),
             SimConfigError::Unsimulated { handler } => write!(
                 f,
-                "data handler \"{}\" has no simulated payload: add one naming \
+                "data handler \"{}\" has no simulated device: add one naming \
                  it, or remove the handler",
                 handler
             ),
             SimConfigError::UnusedGroup { group } => write!(
                 f,
-                "simulated payload group \"{}\" is named by no simulated \
-                 payload: name it from one, or remove the group",
+                "simulated device group \"{}\" is named by no simulated \
+                 device: name it from one, or remove the group",
                 group
             ),
             SimConfigError::NotAnInterval {
-                payload,
+                device,
                 setting,
                 why,
-            } => write!(f, "simulated payload \"{payload}\": {setting}: {why}"),
-            SimConfigError::IntervalForADrivenPayload { payload, setting } => {
+            } => write!(f, "simulated device \"{device}\": {setting}: {why}"),
+            SimConfigError::IntervalForADrivenDevice { device, setting } => {
                 write!(
                 f,
-                "simulated payload \"{payload}\" is only driven -- the vehicle \
+                "simulated device \"{device}\" is only driven -- the vehicle \
                  writes to it and reads nothing from it -- so it sends \
                  nothing, and {setting} governs nothing: take it out"
             )
             }
             SimConfigError::SegmentLargerThanPacket {
-                payload,
+                device,
                 segment,
                 packet,
             } => write!(
                 f,
-                "simulated payload \"{payload}\": segment_size is {segment} \
+                "simulated device \"{device}\": segment_size is {segment} \
                  bytes, and a segment is a piece of a packet, which is \
                  {packet}: make segment_size {packet} or less, or leave it \
                  out for one segment a packet"
             ),
-            SimConfigError::NoPacketInterval { payload } => write!(
+            SimConfigError::NoPacketInterval { device } => write!(
                 f,
-                "simulated payload \"{}\" has no packet interval: state one \
+                "simulated device \"{}\" has no packet interval: state one \
                  for it or in the group it names",
-                payload
+                device
             ),
             SimConfigError::NotAPercentage {
-                payload,
+                device,
                 setting,
                 given,
             } => write!(
                 f,
-                "simulated payload \"{}\" gives {} as {}, which is a \
+                "simulated device \"{}\" gives {} as {}, which is a \
                  percentage: nought to a hundred",
-                payload, given, setting
+                device, given, setting
             ),
-            SimConfigError::FaultForTheWrongPayload {
-                payload,
-                fault,
-                why,
-            } => write!(
+            SimConfigError::FaultForTheWrongDevice { device, fault, why } => {
+                write!(
                 f,
-                "simulated payload \"{}\" asks for {}, which it cannot have: \
+                "simulated device \"{}\" asks for {}, which it cannot have: \
                  {}",
-                payload, fault, why
-            ),
+                device, fault, why
+            )
+            }
             SimConfigError::NoSuchSetting { what, name, given } => write!(
                 f,
                 "{} \"{}\" states \"{}\", which is not a setting. A word this \
@@ -307,44 +305,44 @@ impl fmt::Display for SimConfigError {
                  nothing",
                 what, name, given
             ),
-            SimConfigError::NoKind { payload, actually } => write!(
+            SimConfigError::NoKind { device, actually } => write!(
                 f,
-                "simulated payload \"{}\" does not say what kind of payload it \
-                 simulates: write it under type {}, as the payload \
+                "simulated device \"{}\" does not say what kind of device it \
+                 simulates: write it under type {}, as the device \
                  configuration does. It is stated in both files so that the \
                  two can be checked against each other, which is the only \
                  thing that catches a simulator file paired with the wrong \
                  tcspecial configuration",
-                payload,
+                device,
                 actually.spelling()
             ),
-            SimConfigError::NoSuchKind { payload, given } => write!(
+            SimConfigError::NoSuchKind { device, given } => write!(
                 f,
-                "simulated payload \"{}\" is a \"{}\" payload, which is not a \
+                "simulated device \"{}\" is a \"{}\" device, which is not a \
                  kind: expected {}",
-                payload,
+                device,
                 given,
                 DHType::spellings()
             ),
             SimConfigError::KindMismatch {
-                payload,
-                in_payload_file,
+                device,
+                in_device_file,
                 in_sim_file,
             } => write!(
                 f,
-                "simulated payload \"{}\" is written under type {} here and \
-                 under type {} in the payload configuration. Both files \
-                 describe the one payload, so they cannot disagree about its \
+                "simulated device \"{}\" is written under type {} here and \
+                 under type {} in the device configuration. Both files \
+                 describe the one device, so they cannot disagree about its \
                  kind: either this is not the tcspecial configuration these \
                  settings were written for, or one of the two has been changed \
                  and the other has not",
-                payload,
+                device,
                 in_sim_file.spelling(),
-                in_payload_file.spelling()
+                in_device_file.spelling()
             ),
             SimConfigError::PartMismatch {
-                payload,
-                in_payload_file,
+                device,
+                in_device_file,
                 in_sim_file,
             } => {
                 let said = |part: &Option<crate::graph::PartOf>| match part {
@@ -356,88 +354,87 @@ impl fmt::Display for SimConfigError {
                 };
                 write!(
                     f,
-                    "simulated payload \"{payload}\" is written {} here and \
-                     {} in the payload configuration. Both files describe \
-                     the one payload, so they cannot disagree about what \
+                    "simulated device \"{device}\" is written {} here and \
+                     {} in the device configuration. Both files describe \
+                     the one device, so they cannot disagree about what \
                      part it is: write it under the same maker and part in \
                      both",
                     said(in_sim_file),
-                    said(in_payload_file)
+                    said(in_device_file)
                 )
             }
-            SimConfigError::NoProtocol { payload, actually } => write!(
+            SimConfigError::NoProtocol { device, actually } => write!(
                 f,
-                "simulated payload \"{}\" is a network payload and does not \
-                 say which transport: state protocol: {}, as the payload \
+                "simulated device \"{}\" is a network device and does not \
+                 say which transport: state protocol: {}, as the device \
                  configuration does. Which transport it is decides what the \
-                 payload can be made to do -- only a stream can be hung up on, \
-                 and only a stream can be triggered -- so a network payload \
+                 device can be made to do -- only a stream can be hung up on, \
+                 and only a stream can be triggered -- so a network device \
                  states it in both files",
-                payload,
+                device,
                 actually.spelling()
             ),
-            SimConfigError::NoSuchProtocol { payload, given } => write!(
+            SimConfigError::NoSuchProtocol { device, given } => write!(
                 f,
-                "simulated payload \"{}\" speaks \"{}\", which is not a \
+                "simulated device \"{}\" speaks \"{}\", which is not a \
                  protocol: expected {}",
-                payload,
+                device,
                 given,
                 NetworkProtocol::spellings()
             ),
             SimConfigError::ProtocolMismatch {
-                payload,
-                in_payload_file,
+                device,
+                in_device_file,
                 in_sim_file,
             } => write!(
                 f,
-                "simulated payload \"{}\" speaks {} here and {} in the payload \
-                 configuration. The transport decides how the payload is \
+                "simulated device \"{}\" speaks {} here and {} in the device \
+                 configuration. The transport decides how the device is \
                  reached and what it can be asked to do, so the two files \
                  cannot disagree about it",
-                payload,
+                device,
                 in_sim_file.spelling(),
-                in_payload_file.spelling()
+                in_device_file.spelling()
             ),
             SimConfigError::NotForThisKind {
-                payload,
+                device,
                 kind,
                 setting,
             } => write!(
                 f,
-                "simulated payload \"{}\" is a {} payload and states {}, which \
-                 only a network payload has",
-                payload,
+                "simulated device \"{}\" is a {} device and states {}, which \
+                 only a network device has",
+                device,
                 kind.spelling(),
                 setting
             ),
             SimConfigError::NoAddressOfItsOwn {
-                payload,
+                device,
                 setting,
                 why,
             } => write!(
                 f,
-                "simulated payload \"{}\" states {}, which it has no use for: \
+                "simulated device \"{}\" states {}, which it has no use for: \
                  {}",
-                payload, setting, why
+                device, setting, why
             ),
-            SimConfigError::BadOwnAddress { payload, why } => write!(
+            SimConfigError::BadOwnAddress { device, why } => {
+                write!(f, "simulated device \"{device}\": own_address: {why}")
+            }
+            SimConfigError::OneSocketForBothEnds { device, what } => write!(
                 f,
-                "simulated payload \"{payload}\": payload_address: {why}"
-            ),
-            SimConfigError::OneSocketForBothEnds { payload, what } => write!(
-                f,
-                "simulated payload \"{}\" would bind {}, which is the \
+                "simulated device \"{}\" would bind {}, which is the \
                  handler's own end of the link: a socket cannot be bound \
                  twice, and the two ends of a link are two sockets",
-                payload, what
+                device, what
             ),
             SimConfigError::TheOtherFilesBusiness { what, name, given } => {
                 write!(
                     f,
                     "{} \"{}\" states {}, which belongs in the tcspecial \
-                     configuration file: the simulator takes where a payload \
+                     configuration file: the simulator takes where a device \
                      is from there. What this file may say is where the \
-                     payload answers from -- payload_address, the payload's \
+                     device answers from -- own_address, the device's \
                      own end of the link -- which nothing else states",
                     what, name, given
                 )
@@ -449,20 +446,19 @@ impl fmt::Display for SimConfigError {
                 "{what} \"{name}\" states {given}, which is no longer a \
                  setting: {MOVED_ATTACHMENT}"
             ),
-            SimConfigError::BadAttachment { payload, why } => {
-                write!(f, "simulated payload \"{payload}\": {why}")
+            SimConfigError::BadAttachment { device, why } => {
+                write!(f, "simulated device \"{device}\": {why}")
             }
-            SimConfigError::IntervalForATriggeredPayload {
-                payload,
-                setting,
-            } => write!(
-                f,
-                "simulated payload \"{}\" is triggered, so it sends when \
+            SimConfigError::IntervalForATriggeredDevice { device, setting } => {
+                write!(
+                    f,
+                    "simulated device \"{}\" is triggered, so it sends when \
                  tcspecial asks and has no timing of its own: {} belongs to a \
-                 payload that sends on its own, and the rate a triggered one \
-                 is asked at is trigger_interval in the payload configuration",
-                payload, setting
-            ),
+                 device that sends on its own, and the rate a triggered one \
+                 is asked at is trigger_interval in the device configuration",
+                    device, setting
+                )
+            }
         }
     }
 }
@@ -477,16 +473,16 @@ impl SimConfigError {
     ///
     /// # Returns
     ///
-    /// The payload, group or section of the simulator file the problem is
+    /// The device, group or section of the simulator file the problem is
     /// about.
     pub fn about(&self) -> About {
-        // Two of these name a payload or a group according to what they were
+        // Two of these name a device or a group according to what they were
         // asked about, the rule being the same for both.
         let either = |what: &str, name: &str| {
             if what.contains("group") {
                 About::SimGroup(name.to_string())
             } else {
-                About::SimPayload(name.to_string())
+                About::SimDevice(name.to_string())
             }
         };
 
@@ -505,38 +501,36 @@ impl SimConfigError {
             }
 
             SimConfigError::Unsimulated { .. } => {
-                About::Section("simulated_payloads")
+                About::Section("simulated_devices")
             }
 
-            SimConfigError::UnknownGroup { payload, .. }
-            | SimConfigError::UnknownPayload { payload }
-            | SimConfigError::SimulateUnstated { payload }
-            | SimConfigError::SimulateTwice { payload, .. }
-            | SimConfigError::NoPacketInterval { payload }
-            | SimConfigError::NotAnInterval { payload, .. }
-            | SimConfigError::SegmentLargerThanPacket { payload, .. }
-            | SimConfigError::IntervalForATriggeredPayload {
-                payload, ..
+            SimConfigError::UnknownGroup { device, .. }
+            | SimConfigError::UnknownDevice { device }
+            | SimConfigError::SimulateUnstated { device }
+            | SimConfigError::SimulateTwice { device, .. }
+            | SimConfigError::NoPacketInterval { device }
+            | SimConfigError::NotAnInterval { device, .. }
+            | SimConfigError::SegmentLargerThanPacket { device, .. }
+            | SimConfigError::IntervalForATriggeredDevice { device, .. }
+            | SimConfigError::IntervalForADrivenDevice { device, .. }
+            | SimConfigError::NotAPercentage { device, .. }
+            | SimConfigError::FaultForTheWrongDevice { device, .. }
+            | SimConfigError::NoKind { device, .. }
+            | SimConfigError::NoSuchKind { device, .. }
+            | SimConfigError::KindMismatch { device, .. }
+            | SimConfigError::PartMismatch { device, .. }
+            | SimConfigError::NoProtocol { device, .. }
+            | SimConfigError::NoSuchProtocol { device, .. }
+            | SimConfigError::ProtocolMismatch { device, .. }
+            | SimConfigError::NotForThisKind { device, .. }
+            | SimConfigError::NoAddressOfItsOwn { device, .. }
+            | SimConfigError::OneSocketForBothEnds { device, .. }
+            | SimConfigError::BadOwnAddress { device, .. }
+            | SimConfigError::CannotSimulate { device, .. }
+            | SimConfigError::BadAttachment { device, .. } => {
+                About::SimDevice(device.clone())
             }
-            | SimConfigError::IntervalForADrivenPayload { payload, .. }
-            | SimConfigError::NotAPercentage { payload, .. }
-            | SimConfigError::FaultForTheWrongPayload { payload, .. }
-            | SimConfigError::NoKind { payload, .. }
-            | SimConfigError::NoSuchKind { payload, .. }
-            | SimConfigError::KindMismatch { payload, .. }
-            | SimConfigError::PartMismatch { payload, .. }
-            | SimConfigError::NoProtocol { payload, .. }
-            | SimConfigError::NoSuchProtocol { payload, .. }
-            | SimConfigError::ProtocolMismatch { payload, .. }
-            | SimConfigError::NotForThisKind { payload, .. }
-            | SimConfigError::NoAddressOfItsOwn { payload, .. }
-            | SimConfigError::OneSocketForBothEnds { payload, .. }
-            | SimConfigError::BadOwnAddress { payload, .. }
-            | SimConfigError::CannotSimulate { payload, .. }
-            | SimConfigError::BadAttachment { payload, .. } => {
-                About::SimPayload(payload.clone())
-            }
-            // A component is not a payload and not a group: it is in the
+            // A component is not a device and not a group: it is in the
             // physical model, which is where a reader should be sent.
             SimConfigError::BadPhysical(problem) => problem.about(),
         }
@@ -545,7 +539,7 @@ impl SimConfigError {
 
 impl std::error::Error for SimConfigError {}
 
-/// What a simulated payload says for "as fast as it can be driven".
+/// What a simulated device says for "as fast as it can be driven".
 ///
 /// A word rather than a length of time, because the length of time it would be
 /// is nought, and nought is no interval at all: every other reader of a length
@@ -563,7 +557,7 @@ pub const CONTINUOUS: &str = "continuous";
 ///
 /// The grammar's complaint says what is wrong -- nought is no interval -- and
 /// this adds what the file probably meant, which depends on the setting: the
-/// word for a payload driven as fast as it can be, and nothing at all for a
+/// word for a device driven as fast as it can be, and nothing at all for a
 /// fault that is no fault.
 ///
 /// # Arguments
@@ -578,12 +572,12 @@ pub const CONTINUOUS: &str = "continuous";
 fn nought_says(e: SimConfigError, instead: &str) -> SimConfigError {
     match e {
         SimConfigError::NotAnInterval {
-            payload,
+            device,
             setting,
             why,
         } if why.contains("no interval at all") => {
             SimConfigError::NotAnInterval {
-                payload,
+                device,
                 setting,
                 why: format!("{why}: {instead}"),
             }
@@ -596,7 +590,7 @@ fn nought_says(e: SimConfigError, instead: &str) -> SimConfigError {
 ///
 /// # Arguments
 ///
-/// * `payload` - The payload's name, for the complaint.
+/// * `device` - The device's name, for the complaint.
 /// * `setting` - The setting's name, for the complaint.
 /// * `given`   - The percentage, if the file stated one.
 ///
@@ -608,7 +602,7 @@ fn nought_says(e: SimConfigError, instead: &str) -> SimConfigError {
 ///
 /// [`SimConfigError::NotAPercentage`] if it is more than 100.
 fn a_percentage(
-    payload: &str,
+    device: &str,
     setting: &'static str,
     given: Option<u32>,
 ) -> Result<u32, SimConfigError> {
@@ -616,14 +610,14 @@ fn a_percentage(
         None => Ok(0),
         Some(percent) if percent <= 100 => Ok(percent),
         Some(given) => Err(SimConfigError::NotAPercentage {
-            payload: payload.to_string(),
+            device: device.to_string(),
             setting,
             given,
         }),
     }
 }
 
-/// Whether the simulator has a way to simulate this payload, and what to say
+/// Whether the simulator has a way to simulate this device, and what to say
 /// where it has not.
 ///
 /// Here rather than in tcs-sim, which is the program that cannot do it, so
@@ -634,7 +628,7 @@ fn a_percentage(
 ///
 /// # Arguments
 ///
-/// * `dh` - The payload's data handler, as the tcspecial configuration has it.
+/// * `dh` - The device's data handler, as the tcspecial configuration has it.
 ///
 /// # Returns
 ///
@@ -649,7 +643,7 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
     // has a dummy device in the kernel or a simulated one tcs-sim makes: vcan
     // for a CAN bus, i2c-stub for a bus device, gpio-sim for discrete lines, a
     // pty for a line or a buffer. A synchronous line has none -- there is no
-    // virtual HDLC interface -- so what is said is that, rather than a payload
+    // virtual HDLC interface -- so what is said is that, rather than a device
     // that looks simulated and is not.
     //
     // Unless its node gives a sim_address: then tcspecial reaches it over UDP
@@ -657,7 +651,7 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
     if let EndpointConfig::Hdlc(hdlc) = &dh.endpoint {
         if dh.sim_address.is_none() {
             return Err(format!(
-                "simulated payload \"{}\" is on a synchronous line ({}), and \
+                "simulated device \"{}\" is on a synchronous line ({}), and \
                  the kernel has no dummy device for one: give its node a \
                  sim_address, such as 127.0.0.1:7950, for tcspecial to reach \
                  it over UDP when it is simulated, or leave it to a card \
@@ -671,12 +665,12 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
     // Nor a raw socket's. One cannot be opened without CAP_NET_RAW, and on one
     // host every raw socket of a protocol hears every datagram of it -- the
     // vehicle's own included -- so a simulated one beside tcspecial would be
-    // each end reading its own words back. A raw payload is reached on the
+    // each end reading its own words back. A raw device is reached on the
     // network it is really on.
     if let EndpointConfig::Network(net) = &dh.endpoint {
         if let NetworkProtocol::Raw(protocol) = net.protocol {
             return Err(format!(
-                "simulated payload \"{}\" is reached on a raw socket (IP \
+                "simulated device \"{}\" is reached on a raw socket (IP \
                  protocol {protocol} from {}), which nothing here can \
                  simulate: a raw socket needs CAP_NET_RAW, and on one host \
                  every raw socket of a protocol hears every datagram of it, \
@@ -694,11 +688,11 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
         ));
     }
 
-    // A payload that answers requests has to be able to hear one. Two kinds
+    // A device that answers requests has to be able to hear one. Two kinds
     // cannot: tcspecial opens a device and reads it, so there is nothing for
     // the simulator to be written to, and an I2C master's read is the trigger
     // itself, which a second master on the bus cannot see. Refused rather
-    // than simulated as a payload that answers nothing, which would look
+    // than simulated as a device that answers nothing, which would look
     // exactly like a handler whose polling had stopped working.
     if dh.mode.polling().is_some() {
         let cannot = match &dh.endpoint {
@@ -718,7 +712,7 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
         if let Some(cannot) = cannot {
             return Err(format!(
                 "{} is triggered, but the simulator cannot simulate a \
-                 triggered payload on {cannot}",
+                 triggered device on {cannot}",
                 dh.name.0
             ));
         }
@@ -727,15 +721,15 @@ pub fn simulable(dh: &DHConfig) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether a payload of this kind has a connection it could close.
+/// Whether a device of this kind has a connection it could close.
 ///
-/// A stream has one: the handler connects and the payload may hang up. A
+/// A stream has one: the handler connects and the device may hang up. A
 /// datagram socket has none, and the kinds the handler opens rather than
 /// connects to -- a device, a bus, a line -- have nothing to hang up either.
 ///
 /// # Arguments
 ///
-/// * `endpoint` - The payload's endpoint.
+/// * `endpoint` - The device's endpoint.
 ///
 /// # Returns
 ///
@@ -753,14 +747,14 @@ fn has_a_connection(endpoint: &EndpointConfig) -> bool {
 
 /// Refuse a word that is not a setting.
 ///
-/// The settings are flattened into the group and the payload that carry them,
+/// The settings are flattened into the group and the device that carry them,
 /// and serde cannot refuse an unknown field of a flattened structure, so what
 /// is left over is collected and reported here instead.
 ///
 /// # Arguments
 ///
-/// * `what`    - What the entry is, for the complaint: "simulated payload" or
-///               "simulated payload group".
+/// * `what`    - What the entry is, for the complaint: "simulated device" or
+///               "simulated device group".
 /// * `name`    - The entry's name.
 /// * `unknown` - The words the entry states that serde left over.
 ///
@@ -781,11 +775,11 @@ fn nothing_unknown(
         return Ok(());
     };
 
-    // What the payload configuration states. Someone writing a simulator
+    // What the device configuration states. Someone writing a simulator
     // file beside one, or copying from it, writes them the way that file does
     // -- so they are named here and answered with the file they belong in,
     // rather than reported as words nothing knows.
-    if let Some(given) = ["address", "port", "payload_interface"]
+    if let Some(given) = ["address", "port", "device_interface"]
         .iter()
         .find(|plain| *plain == given)
     {
@@ -796,7 +790,7 @@ fn nothing_unknown(
         });
     }
 
-    // What a simulated payload said to be joined to a thermal mass, before the
+    // What a simulated device said to be joined to a thermal mass, before the
     // model was made of parts: told what it says now.
     if let Some(given) = MOVED_SETTINGS.iter().find(|moved| *moved == given) {
         return Err(SimConfigError::MovedSetting {
@@ -813,7 +807,7 @@ fn nothing_unknown(
     })
 }
 
-/// The settings that joined a simulated payload to a thermal mass, which a file
+/// The settings that joined a simulated device to a thermal mass, which a file
 /// still saying is told [`MOVED_ATTACHMENT`].
 const MOVED_SETTINGS: &[&str] = &[
     "reads",
@@ -825,38 +819,38 @@ const MOVED_SETTINGS: &[&str] = &[
     "ripple_time",
 ];
 
-/// What a simulated payload still joined to a thermal mass the old way is told.
-pub const MOVED_ATTACHMENT: &str = "a simulated payload is joined to the \
+/// What a simulated device still joined to a thermal mass the old way is told.
+pub const MOVED_ATTACHMENT: &str = "a simulated device is joined to the \
     physical model by the terminal it is connected to, connects: \
     zone.temperature for a sensor or connects: heater_1.on for a heater, and a \
     heater's power and ripple are the heater component's, in the physical \
     model";
 
-/// Check this entry against the payload it names.
+/// Check this entry against the device it names.
 ///
-/// The kind always, and the transport for a network payload. Everything else
+/// The kind always, and the transport for a network device. Everything else
 /// in a simulator file is a property of the simulation and so is this file's
-/// to decide; these two are the payload's own and are stated here only to be
+/// to decide; these two are the device's own and are stated here only to be
 /// compared, which is why a disagreement is an error rather than an override.
 ///
 /// # Arguments
 ///
-/// * `name`       - The payload's name.
+/// * `name`       - The device's name.
 /// * `settings`   - What this file says of it, laid over its group's.
 /// * `endpoint`   - Its endpoint, from the tcspecial configuration.
-/// * `triggered`  - Whether it is a payload that is asked.
+/// * `triggered`  - Whether it is a device that is asked.
 /// * `sends_from` - Its node's `sends_from`, if it states one.
 ///
 /// # Returns
 ///
-/// `Ok(())` if the entry agrees with the payload.
+/// `Ok(())` if the entry agrees with the device.
 ///
 /// # Errors
 ///
 /// A [`SimConfigError`] if the entry states no kind, a kind that is not one
-/// or not the payload's, a transport or address for a kind that has none, a
-/// transport that is not the payload's, or an address of its own where the
-/// payload is the end that waits or its node states `sends_from`.
+/// or not the device's, a transport or address for a kind that has none, a
+/// transport that is not the device's, or an address of its own where the
+/// device is the end that waits or its node states `sends_from`.
 fn what_it_is(
     name: &str,
     settings: &SimSettings,
@@ -869,13 +863,13 @@ fn what_it_is(
     let stated = match settings.dh_type.as_deref() {
         Some(text) => DHType::from_spelling(text).ok_or_else(|| {
             SimConfigError::NoSuchKind {
-                payload: name.to_string(),
+                device: name.to_string(),
                 given: text.to_string(),
             }
         })?,
         None => {
             return Err(SimConfigError::NoKind {
-                payload: name.to_string(),
+                device: name.to_string(),
                 actually,
             })
         }
@@ -883,23 +877,23 @@ fn what_it_is(
 
     if stated != actually {
         return Err(SimConfigError::KindMismatch {
-            payload: name.to_string(),
-            in_payload_file: actually,
+            device: name.to_string(),
+            in_device_file: actually,
             in_sim_file: stated,
         });
     }
 
-    // A transport and an address belong to a network payload and to no other
+    // A transport and an address belong to a network device and to no other
     // kind, so for every other kind the question is whether any of them was
     // stated at all.
     let EndpointConfig::Network(network) = endpoint else {
         let foreign = [
             ("a protocol", settings.protocol.is_some()),
-            ("payload_address", settings.payload_address.is_some()),
+            ("own_address", settings.own_address.is_some()),
         ];
         return match foreign.iter().find(|(_, stated)| *stated) {
             Some((setting, _)) => Err(SimConfigError::NotForThisKind {
-                payload: name.to_string(),
+                device: name.to_string(),
                 kind: actually,
                 setting,
             }),
@@ -907,7 +901,7 @@ fn what_it_is(
         };
     };
 
-    // Nothing simulates a raw socket's payload -- see `simulable`, which is
+    // Nothing simulates a raw socket's device -- see `simulable`, which is
     // asked next and says so -- so there is nothing here to compare.
     if let NetworkProtocol::Raw(_) = network.protocol {
         return Ok(());
@@ -917,14 +911,14 @@ fn what_it_is(
         Some(text) => {
             NetworkProtocol::from_spelling(text).ok_or_else(|| {
                 SimConfigError::NoSuchProtocol {
-                    payload: name.to_string(),
+                    device: name.to_string(),
                     given: text.to_string(),
                 }
             })?
         }
         None => {
             return Err(SimConfigError::NoProtocol {
-                payload: name.to_string(),
+                device: name.to_string(),
                 actually: network.protocol,
             })
         }
@@ -932,14 +926,14 @@ fn what_it_is(
 
     if stated != network.protocol {
         return Err(SimConfigError::ProtocolMismatch {
-            payload: name.to_string(),
-            in_payload_file: network.protocol,
+            device: name.to_string(),
+            in_device_file: network.protocol,
             in_sim_file: stated,
         });
     }
 
-    // Where the payload is. Stated or not, as the file likes: a kind and a
-    // transport are what tell two payload sets apart whatever else they
+    // Where the device is. Stated or not, as the file likes: a kind and a
+    // transport are what tell two device sets apart whatever else they
     // share, where an address is commonly the same in both and so would be
     // duplication asked for and nothing caught. Stated, it is compared.
     let named_by_a_path = matches!(
@@ -947,47 +941,47 @@ fn what_it_is(
         NetworkProtocol::UnixStream | NetworkProtocol::UnixDgram
     );
 
-    // And the socket this payload binds for itself, which only the kinds
-    // that reach out to a waiting handler have: a stream payload is the end
-    // that waits, so it binds the address the payload configuration gives and
+    // And the socket this device binds for itself, which only the kinds
+    // that reach out to a waiting handler have: a stream device is the end
+    // that waits, so it binds the address the device configuration gives and
     // another stated here would be two answers to where it is.
     let datagram = matches!(
         network.protocol,
         NetworkProtocol::Udp | NetworkProtocol::UnixDgram
     );
-    if !datagram && settings.payload_address.is_some() {
+    if !datagram && settings.own_address.is_some() {
         return Err(SimConfigError::NoAddressOfItsOwn {
-            payload: name.to_string(),
-            setting: "payload_address",
-            why: "a stream payload is the end that waits, so it binds \
-                  the address the payload configuration gives it",
+            device: name.to_string(),
+            setting: "own_address",
+            why: "a stream device is the end that waits, so it binds \
+                  the address the device configuration gives it",
         });
     }
 
-    // A datagram payload that is asked waits too: tcspecial speaks first,
-    // sending its trigger to the address the payload configuration gives, so
-    // the payload binds that and answers whoever asked.
+    // A datagram device that is asked waits too: tcspecial speaks first,
+    // sending its trigger to the address the device configuration gives, so
+    // the device binds that and answers whoever asked.
     if datagram
         && !crate::graph::interface::speaks_first(true, triggered)
-        && settings.payload_address.is_some()
+        && settings.own_address.is_some()
     {
         return Err(SimConfigError::NoAddressOfItsOwn {
-            payload: name.to_string(),
-            setting: "payload_address",
-            why: "a triggered payload is the end that waits: tcspecial \
-                  sends its trigger to the address the payload \
+            device: name.to_string(),
+            setting: "own_address",
+            why: "a triggered device is the end that waits: tcspecial \
+                  sends its trigger to the address the device \
                   configuration gives, so it binds that address",
         });
     }
 
-    // And a payload whose node says where it sends from sends from there: the
-    // vehicle reads nothing else, so a simulated payload told another address
-    // here would be a payload the vehicle turned away. Said once, in the
+    // And a device whose node says where it sends from sends from there: the
+    // vehicle reads nothing else, so a simulated device told another address
+    // here would be a device the vehicle turned away. Said once, in the
     // tcspecial configuration, which is the file both ends read it from.
-    if sends_from.is_some() && settings.payload_address.is_some() {
+    if sends_from.is_some() && settings.own_address.is_some() {
         return Err(SimConfigError::NoAddressOfItsOwn {
-            payload: name.to_string(),
-            setting: "payload_address",
+            device: name.to_string(),
+            setting: "own_address",
             why: "its node in the tcspecial configuration states \
                   sends_from, which is where it sends from and the one \
                   address the vehicle reads it from",
@@ -995,23 +989,22 @@ fn what_it_is(
     }
 
     // And neither end may be the other. Two sockets cannot be one, and a
-    // payload told to bind its handler's address would fail at the bind with
+    // device told to bind its handler's address would fail at the bind with
     // nothing to say about which file was wrong.
     if named_by_a_path {
-        if settings.payload_address.as_deref() == Some(network.address.as_str())
-        {
+        if settings.own_address.as_deref() == Some(network.address.as_str()) {
             return Err(SimConfigError::OneSocketForBothEnds {
-                payload: name.to_string(),
+                device: name.to_string(),
                 what: network.address.clone(),
             });
         }
-    } else if let Some(said) = settings.payload_address.as_deref() {
+    } else if let Some(said) = settings.own_address.as_deref() {
         let (host, port) = own_end(name, said, false)?;
         if port == Some(network.port)
             && one_host(&host) == one_host(&network.address)
         {
             return Err(SimConfigError::OneSocketForBothEnds {
-                payload: name.to_string(),
+                device: name.to_string(),
                 what: format!("{}:{}", network.address, network.port),
             });
         }
@@ -1020,18 +1013,18 @@ fn what_it_is(
     Ok(())
 }
 
-/// Reads where a simulated payload binds its own end, as its
-/// `payload_address` states it.
+/// Reads where a simulated device binds its own end, as its
+/// `own_address` states it.
 ///
-/// For a UDP payload, the host and the port together, `host:port`, as every
+/// For a UDP device, the host and the port together, `host:port`, as every
 /// address is written; the host alone for any port it is given; and
 /// `0.0.0.0:<port>` for that port on any interface. For a Unix datagram
-/// payload, a path, which has no port.
+/// device, a path, which has no port.
 ///
 /// # Arguments
 ///
-/// * `payload` - The payload's name, for the message.
-/// * `said`    - Its `payload_address`.
+/// * `device` - The device's name, for the message.
+/// * `said`    - Its `own_address`.
 /// * `by_path` - Whether its socket is named by a path.
 ///
 /// # Returns
@@ -1042,7 +1035,7 @@ fn what_it_is(
 ///
 /// [`SimConfigError::BadOwnAddress`] for a port that is not a port.
 fn own_end(
-    payload: &str,
+    device: &str,
     said: &str,
     by_path: bool,
 ) -> Result<(String, Option<u16>), SimConfigError> {
@@ -1056,74 +1049,73 @@ fn own_end(
     if bare.parse::<tcsos::net::IpAddr>().is_ok() || !said.contains(':') {
         return Ok((bare.to_string(), None));
     }
-    let at =
-        crate::types::sender_of("payload_address", said).map_err(|why| {
-            SimConfigError::BadOwnAddress {
-                payload: payload.to_string(),
-                why,
-            }
-        })?;
+    let at = crate::types::sender_of("own_address", said).map_err(|why| {
+        SimConfigError::BadOwnAddress {
+            device: device.to_string(),
+            why,
+        }
+    })?;
     let host = at.address.trim_start_matches('[').trim_end_matches(']');
     Ok((host.to_string(), (at.port != 0).then_some(at.port)))
 }
 
-/// Settings a group or a simulated payload may state.
+/// Settings a group or a simulated device may state.
 ///
-/// Every one is optional in the file: a payload states what it does not take
-/// from its group, and a group states what its payloads share.
+/// Every one is optional in the file: a device states what it does not take
+/// from its group, and a group states what its devices share.
 ///
 /// Serialised as well as read, for one test: it is how the names this struct
 /// has are asked for, so that a setting added here and not to [`SETTINGS`] is
 /// found rather than being a field no window offers.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub struct SimSettings {
-    /// Whether the payload is simulated: `true` for tcs-sim to simulate it,
+    /// Whether the device is simulated: `true` for tcs-sim to simulate it,
     /// `false` for the real device.
     ///
-    /// Required of every simulated payload, from itself or from its group
+    /// Required of every simulated device, from itself or from its group
     /// and never from both: see [`SimConfigFile::simulate_of`]. Not taken over
     /// a group's by [`SimSettings::over`], as every other setting is, because
-    /// a payload may not override its group's.
+    /// a device may not override its group's.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub simulate: Option<bool>,
-    /// Whether the simulated payload starts enabled, as though its panel's
+    /// Whether the simulated device starts enabled, as though its panel's
     /// Enable button had been pressed: `enable: true` in YAML,
     /// `<enable value="true"/>` in XML. Left out, or false, it starts
-    /// disabled, as every payload did before this, and is enabled from its
-    /// panel or by tcs-sim's `--sending`. A payload's own overrides its
+    /// disabled, as every device did before this, and is enabled from its
+    /// panel or by tcs-sim's `--sending`. A device's own overrides its
     /// group's.
     #[serde(default, deserialize_with = "enable_of")]
     pub enable: Option<bool>,
-    // What payload this is, said again. Neither of these is a setting of the
-    // simulation: the payload configuration decides both, and a simulator
+    // What device this is, said again. Neither of these is a setting of the
+    // simulation: the device configuration decides both, and a simulator
     // file that disagreed with it would be simulating something else. They
     // are stated here so that the disagreement can be found -- the two files
-    // are joined by name alone, and a name is exactly what a payload set
+    // are joined by name alone, and a name is exactly what a device set
     // copied from another one keeps.
-    /// What kind of payload this is, in the payload configuration's own word
+    /// What kind of device this is, in the device configuration's own word
     /// for it: network, device-file, serial, i2c, spi and so on.
     ///
     /// Not a setting a file writes beside the others: it is the type the
-    /// payload is written under, set by [`crate::sim_handler`] as the file is
+    /// device is written under, set by [`crate::sim_handler`] as the file is
     /// read, and a group has none.
     #[serde(skip)]
     pub dh_type: Option<String>,
-    /// The maker and part a device's payload is written under, as the
+    /// The maker and part a device's device is written under, as the
     /// configuration writes its node: see [`crate::graph::PartOf`]. Set by
     /// [`crate::sim_handler`] as the file is read, as `dh_type` is, and
     /// never a group's.
     #[serde(skip)]
     pub part: Option<crate::graph::PartOf>,
-    /// Which transport, for a network payload, and refused for every other
+    /// Which transport, for a network device, and refused for every other
     /// kind.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub protocol: Option<String>,
-    /// The terminal of the physical model this simulated payload is joined to,
+    /// The terminal of the physical model this simulated device is joined to,
     /// as the component's name and the terminal's: `zone.temperature`.
     ///
-    /// What makes a simulated payload a part of the vehicle rather than a
+    /// What makes a simulated device a part of the vehicle rather than a
     /// source of noise. Joined to an output, it reports it -- a sensor
-    /// sends what the zone's temperature is, in the encoding the payload
+    /// sends what the zone's temperature is, in the encoding the device
     /// configuration says its readings are in -- and joined to an input, it
     /// drives it: what the vehicle writes to a heater switches the heater.
     /// Which it is, is the terminal's direction, which the model's component
@@ -1131,10 +1123,10 @@ pub struct SimSettings {
     ///
     /// Three sensors joined to one zone report one temperature, each in its
     /// own encoding, which is what lets a configuration's voting be
-    /// exercised: nothing else in a simulator makes two payloads agree.
+    /// exercised: nothing else in a simulator makes two devices agree.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub connects: Option<String>,
-    /// How far the place a reporting simulated payload is on sits from what its
+    /// How far the place a reporting simulated device is on sits from what its
     /// terminal says, in the terminal's unit: `"+0.2 K"`. A body warmed in one
     /// place is not one temperature throughout. Unstated is none.
     #[serde(default, deserialize_with = "blank_is_unstated")]
@@ -1168,29 +1160,29 @@ pub struct SimSettings {
     /// The resistance of the shunt a simulated current monitor measures
     /// across, with its unit: `"2 mohm"` or `"0.002 ohm"`. Required of a
     /// chip whose part has it, such as an INA226, and refused of any other
-    /// payload: see `crate::node::chip::Part::settings`.
+    /// device: see `crate::node::chip::Part::settings`.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub shunt: Option<String>,
-    // The socket the simulated payload binds for itself.
+    // The socket the simulated device binds for itself.
     //
-    // Not where the payload is -- the tcspecial configuration file says that,
+    // Not where the device is -- the tcspecial configuration file says that,
     // and the simulator takes it from there -- but the other end of the same
-    // link: where this payload answers from, which nothing else states at
+    // link: where this device answers from, which nothing else states at
     // all.
-    /// The address the simulated payload binds for itself, and the path for a
+    /// The address the simulated device binds for itself, and the path for a
     /// Unix datagram socket.
     ///
-    /// Only the kinds where the payload has an address of its own to bind: a
-    /// datagram payload reaches out to a handler that is waiting, so its own
+    /// Only the kinds where the device has an address of its own to bind: a
+    /// datagram device reaches out to a handler that is waiting, so its own
     /// address is its own business and is otherwise whatever the system gives
-    /// it. A stream payload is the end that waits, so it binds the address
-    /// the payload configuration already gives, and stating another here
+    /// it. A stream device is the end that waits, so it binds the address
+    /// the device configuration already gives, and stating another here
     /// would be two answers to where it is.
     ///
     /// Absent is what every simulator file asked for before this existed: any
     /// interface, and a port the system chooses.
     #[serde(default, deserialize_with = "blank_is_unstated")]
-    pub payload_address: Option<String>,
+    pub own_address: Option<String>,
 
     /// How long between packets, as a length of time: `1 s`, `500 ms`.
     ///
@@ -1199,7 +1191,7 @@ pub struct SimSettings {
     /// bare number of milliseconds. Kept as written and read where it is
     /// resolved, as the graph's attributes are.
     ///
-    /// Or [`CONTINUOUS`], for a payload driven as fast as it can be: the one
+    /// Or [`CONTINUOUS`], for a device driven as fast as it can be: the one
     /// thing a length of time cannot say, nought being no interval at all.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub packet_interval: Option<String>,
@@ -1208,16 +1200,16 @@ pub struct SimSettings {
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub segment_interval: Option<String>,
     /// Bytes in one segment. Defaults to the whole packet, which is the packet
-    /// size the payload configuration gives the data handler.
+    /// size the device configuration gives the data handler.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub segment_size: Option<u32>,
 
-    // What the payload does wrong, which is the whole reason a simulator is
+    // What the device does wrong, which is the whole reason a simulator is
     // better than the hardware for some of what it is used for. None of this
-    // has any business in a payload configuration: a tcspecial configuration
-    // describing a payload that drops packets would be describing hardware
+    // has any business in a device configuration: a tcspecial configuration
+    // describing a device that drops packets would be describing hardware
     // nobody would fly. Every one of them is off when it is absent, so a file
-    // that says nothing about faults describes a payload that works.
+    // that says nothing about faults describes a device that works.
     /// Packets in a hundred that are not sent at all.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub drop_percent: Option<u32>,
@@ -1231,24 +1223,24 @@ pub struct SimSettings {
     ///
     /// Late and never early: a packet sent before the interval the file asked
     /// for would be the simulator disobeying its own configuration. For a
-    /// payload that answers requests this is the delay before an answer
+    /// device that answers requests this is the delay before an answer
     /// rather than an addition to an interval, there being no interval.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub jitter: Option<String>,
-    /// Packets after which the payload stops sending, while staying
+    /// Packets after which the device stops sending, while staying
     /// connected.
     ///
-    /// A payload that has gone quiet without going away, which is what a
+    /// A device that has gone quiet without going away, which is what a
     /// wedged instrument looks like from the handler's end and is harder to
     /// notice than one that has closed.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub silent_after: Option<u64>,
-    /// Packets after which the payload closes the link.
+    /// Packets after which the device closes the link.
     ///
     /// Only for the kinds that have a connection to close.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub close_after: Option<u64>,
-    /// Requests in a hundred that a triggered payload does not answer.
+    /// Requests in a hundred that a triggered device does not answer.
     ///
     /// What exercises a handler's own waiting: a trigger sent and nothing
     /// returned is the case a response timeout exists for.
@@ -1262,7 +1254,7 @@ pub struct SimSettings {
 /// thing here, which is the rule the editor states for every field it offers:
 /// absent and empty are one thing to the checking, and a cleared field is not
 /// an answer. It matters for the files written as forms -- every setting of
-/// every payload, empty until somebody fills it in -- by hand, or by the
+/// every device, empty until somebody fills it in -- by hand, or by the
 /// editor before it wrote only what holds a value: a form that nothing could
 /// load would be a file written to be rejected.
 ///
@@ -1316,7 +1308,7 @@ where
 ///
 /// # Returns
 ///
-/// Whether the payload starts enabled; `None` for a setting left out or
+/// Whether the device starts enabled; `None` for a setting left out or
 /// blank.
 ///
 /// # Errors
@@ -1348,7 +1340,7 @@ where
         "false" => Ok(Some(false)),
         other => Err(serde::de::Error::custom(format!(
             "enable is \"{other}\", which is neither true nor false: write \
-             enable: true, or <enable value=\"true\"/> in XML, for a payload \
+             enable: true, or <enable value=\"true\"/> in XML, for a device \
              that starts enabled, and leave it out for one that does not"
         ))),
     }
@@ -1399,7 +1391,7 @@ where
     Ok(names)
 }
 
-/// Every setting a group or a simulated payload may state, by the name a file
+/// Every setting a group or a simulated device may state, by the name a file
 /// writes.
 ///
 /// The one list of them. The simulator reads a file into [`SimSettings`] and
@@ -1407,15 +1399,15 @@ where
 /// not to this list is one nobody can type -- which the test below is what
 /// stops.
 ///
-/// In the order the manual introduces them: what the payload is, where it
+/// In the order the manual introduces them: what the device is, where it
 /// answers from, how fast it sends, what it does wrong, and what it is
-/// attached to. A payload's type is not among them: it is the type the
-/// payload is written under.
+/// attached to. A device's type is not among them: it is the type the
+/// device is written under.
 pub const SETTINGS: &[&str] = &[
     "simulate",
     "enable",
     "protocol",
-    "payload_address",
+    "own_address",
     "packet_interval",
     "segment_interval",
     "segment_size",
@@ -1438,7 +1430,7 @@ pub const SETTINGS: &[&str] = &[
 
 impl SimSettings {
     /// This settings' values, falling back to `base` for whatever it does not
-    /// state. Used to lay a simulated payload over the group it names.
+    /// state. Used to lay a simulated device over the group it names.
     ///
     /// # Arguments
     ///
@@ -1456,11 +1448,11 @@ impl SimSettings {
             dh_type: self.dh_type.clone().or_else(|| base.dh_type.clone()),
             part: self.part.clone(),
             protocol: self.protocol.clone().or_else(|| base.protocol.clone()),
-            payload_address: self
-                .payload_address
+            own_address: self
+                .own_address
                 .clone()
-                .or_else(|| base.payload_address.clone()),
-            // A group may join every payload in it to one terminal, which
+                .or_else(|| base.own_address.clone()),
+            // A group may join every device in it to one terminal, which
             // is what a trio of sensors read together is: the group says
             // the terminal once and the three entries say nothing.
             connects: self.connects.clone().or_else(|| base.connects.clone()),
@@ -1496,7 +1488,7 @@ impl SimSettings {
     }
 }
 
-/// A named group of settings that several simulated payloads share.
+/// A named group of settings that several simulated devices share.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SimGroup {
     /// Its name, written `group: <name>`: see [`crate::sim_handler`], which
@@ -1510,31 +1502,31 @@ pub struct SimGroup {
     /// Kept by name rather than discarded so that it can be reported. A
     /// misspelled setting is otherwise the worst kind of silence: the file
     /// says what was wanted, nothing complains, and the run does something
-    /// else -- a payload asked to drop a tenth of its packets drops none, and
+    /// else -- a device asked to drop a tenth of its packets drops none, and
     /// looks exactly like one that was never asked.
     #[serde(flatten)]
     pub unknown: BTreeMap<String, IgnoredAny>,
 }
 
-/// One simulated payload: the data handler it simulates, the group it takes its
+/// One simulated device: the data handler it simulates, the group it takes its
 /// settings from, and whatever it states for itself.
 #[derive(Debug, Clone, Deserialize)]
-pub struct SimPayload {
-    /// Name of the data handler this payload simulates, written `payload:
+pub struct SimDevice {
+    /// Name of the data handler this device simulates, written `device:
     /// <name>`: see [`crate::sim_handler`], which refuses one that is not
     /// there.
     #[serde(default)]
     pub name: String,
-    /// Name of the group supplying settings this payload does not state.
+    /// Name of the group supplying settings this device does not state.
     #[serde(default)]
     pub group: Option<String>,
-    /// Which configuration the payload is a payload of, where the file is
+    /// Which configuration the device is a device of, where the file is
     /// shared by several configurations simulated together: the
     /// configuration file's name without its extension, `lander-a`. A
-    /// reader of the file with one configuration takes the payloads of no
+    /// reader of the file with one configuration takes the devices of no
     /// other's: see [`SimConfigFile::for_configuration`]. Unstated, the
-    /// payload is any configuration's that has it, as in a file used by
-    /// one configuration, or by several with the same payloads.
+    /// device is any configuration's that has it, as in a file used by
+    /// one configuration, or by several with the same devices.
     #[serde(default)]
     pub configuration: Option<String>,
     #[serde(flatten)]
@@ -1583,20 +1575,20 @@ pub struct SimConfigFile {
     /// loses nothing. See [`SimGateway`].
     pub gateway: Option<SimGateway>,
     /// The groups of settings, in name order.
-    pub simulated_payload_groups: Vec<SimGroup>,
-    /// The world the payloads are joined to: the vehicle's physical model, its
+    pub simulated_device_groups: Vec<SimGroup>,
+    /// The world the devices are joined to: the vehicle's physical model, its
     /// components and the connections between them, which the simulated
-    /// payloads measure and act on, and the ambient temperature its zones'
-    /// surroundings are about. Unstated is a set whose simulated payloads are
+    /// devices measure and act on, and the ambient temperature its zones'
+    /// surroundings are about. Unstated is a set whose simulated devices are
     /// joined to nothing.
     ///
-    /// The model is not a payload. It is what the payloads are joined by:
+    /// The model is not a device. It is what the devices are joined by:
     /// the sensors report a zone's temperature and the heaters warm it, so
     /// what the vehicle reads is a consequence of what it drove. See
     /// [`crate::node::physical`].
     pub world: Option<WorldSection>,
-    /// The simulated payloads, of every type, in name order.
-    pub simulated_payloads: Vec<SimPayload>,
+    /// The simulated devices, of every type, in name order.
+    pub simulated_devices: Vec<SimDevice>,
     /// What the editor arranged: where each physical component was drawn.
     ///
     /// Here, and not in a configuration's own `tcs-cfge` section, because the
@@ -1836,7 +1828,7 @@ where
     }
 }
 
-/// What a payload is to the physical model.
+/// What a device is to the physical model.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Attached {
     /// It reports this output, a value in this unit, from a place this far
@@ -1853,7 +1845,7 @@ pub enum Attached {
     /// It drives this input to what the vehicle sends it: a decision, or a
     /// value in the input's unit.
     Drives { at: At, kind: Kind },
-    /// It pulls each of a GPIO payload's lines, in the order its node names
+    /// It pulls each of a GPIO device's lines, in the order its node names
     /// them, to one of these decision outputs: a line sensing a heater,
     /// pulled high while the heater is heating.
     Pulls { at: Vec<At> },
@@ -1868,7 +1860,7 @@ pub enum Attached {
     },
 }
 
-/// What a payload simulated as a chip is, beyond what it is joined to.
+/// What a device simulated as a chip is, beyond what it is joined to.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChipSim {
     /// Its maker and part.
@@ -1878,7 +1870,7 @@ pub struct ChipSim {
 }
 
 /// A `connects` written as a mapping, a terminal for each thing a chip
-/// measures, as the payload holds it: `bus_voltage=battery.voltage,
+/// measures, as the device holds it: `bus_voltage=battery.voltage,
 /// current=load.current`, in the order written. The readers make it of
 /// the mapping, and [`measured_of`] takes it apart.
 ///
@@ -1948,8 +1940,8 @@ pub fn measured_of(said: &str) -> Option<Vec<(&str, &str)>> {
     )
 }
 
-/// The terminals a simulated payload's `connects` names: one, or one for each
-/// line of a GPIO payload, separated by commas.
+/// The terminals a simulated device's `connects` names: one, or one for each
+/// line of a GPIO device, separated by commas.
 ///
 /// # Arguments
 ///
@@ -1962,10 +1954,10 @@ pub fn terminals_of(said: &str) -> impl Iterator<Item = &str> {
     said.split(',').map(str::trim)
 }
 
-/// What a simulated payload is to the physical model, now that its node is
+/// What a simulated device is to the physical model, now that its node is
 /// known.
 ///
-/// A GPIO payload that watches lines is the one simulated payload with several
+/// A GPIO device that watches lines is the one simulated device with several
 /// places to be: each of its lines is pulled to a decision, in the order its
 /// node names the lines, so a line sensing a heater reads what the heater is
 /// doing. One terminal and one line is that too, so it is pulled rather than
@@ -1975,7 +1967,7 @@ pub fn terminals_of(said: &str) -> impl Iterator<Item = &str> {
 ///
 /// # Arguments
 ///
-/// * `payload`  - The payload's name, for the complaint.
+/// * `device`  - The device's name, for the complaint.
 /// * `attached` - What [`SimConfig::attachment`] made of its `connects`.
 /// * `endpoint` - Its node's endpoint.
 ///
@@ -1985,15 +1977,15 @@ pub fn terminals_of(said: &str) -> impl Iterator<Item = &str> {
 ///
 /// # Errors
 ///
-/// [`SimConfigError::BadAttachment`] for a list of terminals on a payload
+/// [`SimConfigError::BadAttachment`] for a list of terminals on a device
 /// that is not lines being watched, or one whose count is not the lines'.
 fn lined(
-    payload: &str,
+    device: &str,
     attached: Option<Attached>,
     endpoint: &EndpointConfig,
 ) -> Result<Option<Attached>, SimConfigError> {
     let bad = |why: String| SimConfigError::BadAttachment {
-        payload: payload.to_string(),
+        device: device.to_string(),
         why,
     };
     let watched = match endpoint {
@@ -2004,7 +1996,7 @@ fn lined(
     };
     match (attached, watched) {
         (Some(Attached::Signals { at }), Some(_)) => {
-            lined(payload, Some(Attached::Pulls { at: vec![at] }), endpoint)
+            lined(device, Some(Attached::Pulls { at: vec![at] }), endpoint)
         }
         (Some(Attached::Pulls { at }), Some(lines)) => {
             if at.len() != lines {
@@ -2018,12 +2010,12 @@ fn lined(
             Ok(Some(Attached::Pulls { at }))
         }
         (Some(Attached::Pulls { .. }), None) => Err(bad(
-            "connects names several terminals, which only a GPIO payload \
+            "connects names several terminals, which only a GPIO device \
              watching lines may, one for each line: name one terminal"
                 .to_string(),
         )),
         (Some(Attached::Measures { .. }), Some(_)) => Err(bad(
-            "a GPIO payload's watched lines are pulled to decisions, and \
+            "a GPIO device's watched lines are pulled to decisions, and \
              connects names measurements, which only a chip has: connect \
              each line to a decision output, such as heater_1.heating"
                 .to_string(),
@@ -2036,7 +2028,7 @@ fn lined(
             ),
             Some(_),
         ) => Err(bad(format!(
-            "a GPIO payload's watched lines are pulled to decisions, and \
+            "a GPIO device's watched lines are pulled to decisions, and \
                  {at} is not a decision output: connect each line to one, \
                  such as heater_1.heating"
         ))),
@@ -2044,39 +2036,39 @@ fn lined(
     }
 }
 
-/// What a simulated payload is as a chip, now that its node is known.
+/// What a simulated device is as a chip, now that its node is known.
 ///
-/// A register-mapped I2C payload is simulated as its part, which tcs-sim
+/// A register-mapped I2C device is simulated as its part, which tcs-sim
 /// must have a model of: one under a part it has none of, an `unk-` part
 /// among them, is refused, told which it can simulate, since there is
 /// nothing to answer as. Its `connects` joins each thing the part
 /// measures, and nothing else, to a terminal in the measurement's unit, and
-/// it gives each of the part's settings. A payload that is not one gives
+/// it gives each of the part's settings. A device that is not one gives
 /// neither a measurement nor a chip's setting.
 ///
 /// # Arguments
 ///
-/// * `payload`  - The payload's name, for the complaint.
+/// * `device`  - The device's name, for the complaint.
 /// * `attached` - What it is joined to.
 /// * `settings` - Its settings, laid over its group's.
 /// * `dh`       - Its node.
 ///
 /// # Returns
 ///
-/// What it is as a chip, or `None` for a payload that is not one.
+/// What it is as a chip, or `None` for a device that is not one.
 ///
 /// # Errors
 ///
 /// [`SimConfigError::BadAttachment`] for each of the above.
 fn chipped(
-    payload: &str,
+    device: &str,
     attached: Option<&Attached>,
     settings: &SimSettings,
     dh: &DHConfig,
 ) -> Result<Option<ChipSim>, SimConfigError> {
     use crate::node::chip;
     let bad = |why: String| SimConfigError::BadAttachment {
-        payload: payload.to_string(),
+        device: device.to_string(),
         why,
     };
     let mapped = matches!(
@@ -2094,14 +2086,14 @@ fn chipped(
             });
             return Err(bad(format!(
                 "its node is read register by register, under {under}, and \
-                 tcs-sim simulates such a payload as its part, which it has \
+                 tcs-sim simulates such a device as its part, which it has \
                  no model of: it can simulate {}",
                 chip::simulated_chips()
             )));
         }
         if let Some(Attached::Measures { .. }) = attached {
             return Err(bad(
-                "connects names measurements, which only a payload \
+                "connects names measurements, which only a device \
                  simulated as a chip has: name the one terminal it reports \
                  or drives"
                     .to_string(),
@@ -2109,7 +2101,7 @@ fn chipped(
         }
         if settings.shunt.is_some() {
             return Err(bad(
-                "shunt is a current monitor's, and this payload is not one \
+                "shunt is a current monitor's, and this device is not one \
                  tcs-sim simulates as a chip: take it out"
                     .to_string(),
             ));
@@ -2210,16 +2202,16 @@ fn resistance_of(said: &str) -> Result<f64, String> {
     Ok(ohms)
 }
 
-/// Whether a simulated payload may be joined to this terminal of a component.
+/// Whether a simulated device may be joined to this terminal of a component.
 ///
 /// What [`lined`] holds a file to, put as the editor asks it when a line is
-/// drawn between a payload and a component: a payload watching GPIO lines
+/// drawn between a device and a component: a device watching GPIO lines
 /// is pulled to decisions, so only a decision output; any other may report
 /// a value, signal a decision or drive an input.
 ///
 /// # Arguments
 ///
-/// * `watches_lines` - Whether the payload is a GPIO node watching lines,
+/// * `watches_lines` - Whether the device is a GPIO node watching lines,
 ///                     rather than driving them.
 /// * `terminal`      - The terminal.
 ///
@@ -2251,46 +2243,46 @@ pub struct SensorErrors {
 
 /// What simulating one data handler takes, with every value settled.
 ///
-/// This is what a [`SimConfigFile`] and a payload configuration produce
-/// together: no optional values are left, because a payload that reached this
+/// This is what a [`SimConfigFile`] and a device configuration produce
+/// together: no optional values are left, because a device that reached this
 /// point has a rate and a segmentation whether its own entry stated them, its
 /// group stated them, or they follow from the handler's packet size.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedSim {
-    /// Milliseconds between packets, for a payload that sends on its own.
+    /// Milliseconds between packets, for a device that sends on its own.
     ///
-    /// Zero for a triggered payload, which sends when it is asked and at no
+    /// Zero for a triggered device, which sends when it is asked and at no
     /// rate of its own: there is nothing for an interval to mean, which is
-    /// why stating one in this file for such a payload is an error rather
+    /// why stating one in this file for such a device is an error rather
     /// than a setting that happens not to be used.
     pub packet_interval: Duration,
     pub segment_interval: Duration,
     pub segment_size: u32,
-    /// Whether this payload answers requests rather than sending on its own,
-    /// which the payload configuration decides and this file may not.
+    /// Whether this device answers requests rather than sending on its own,
+    /// which the device configuration decides and this file may not.
     pub triggered: bool,
-    /// What this payload does wrong. All zero for one that works.
+    /// What this device does wrong. All zero for one that works.
     pub faults: Faults,
-    /// The address the simulated payload binds for itself, where the file
-    /// states one: a host for a UDP payload and a path for a Unix datagram
+    /// The address the simulated device binds for itself, where the file
+    /// states one: a host for a UDP device and a path for a Unix datagram
     /// one. `None` is any interface, or a path beside the handler's.
-    pub payload_address: Option<String>,
+    pub own_address: Option<String>,
     /// The port it binds, where the file states one. `None` is whichever the
     /// system gives.
-    pub payload_port: Option<u16>,
-    /// What this payload is to the physical model, where it is joined to
+    pub own_port: Option<u16>,
+    /// What this device is to the physical model, where it is joined to
     /// it.
     pub attached: Option<Attached>,
-    /// What it is as a chip, for a register-mapped payload tcs-sim
+    /// What it is as a chip, for a register-mapped device tcs-sim
     /// simulates as its part: see [`chipped`].
     pub chip: Option<ChipSim>,
     /// Whether it starts enabled: see [`SimSettings::enable`].
     pub enabled: bool,
 }
 
-/// The ways a simulated payload is asked to misbehave.
+/// The ways a simulated device is asked to misbehave.
 ///
-/// Zero is off throughout, so the default is a payload that works: a file
+/// Zero is off throughout, so the default is a device that works: a file
 /// that says nothing about faults gets none, which is what every simulator
 /// configuration written before these existed asked for.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -2306,7 +2298,7 @@ pub struct Faults {
 
 impl Faults {
     /// Whether anything at all is being injected, which is worth one line of
-    /// log when a payload starts: a run whose payload was dropping a tenth of
+    /// log when a device starts: a run whose device was dropping a tenth of
     /// its packets should not have to be guessed at afterwards.
     pub fn any(&self) -> bool {
         *self != Faults::default()
@@ -2325,12 +2317,12 @@ pub const MOVED_THERMAL_MASS: &str = "a simulator file no longer declares \
 
 impl SimConfigFile {
     /// The file as one configuration of those sharing it reads it: every
-    /// payload that names another configuration, by its `configuration`,
+    /// device that names another configuration, by its `configuration`,
     /// left out.
     ///
     /// What a reader with one configuration -- tcs-verify, tcs-moc, tcs-sim
     /// given one -- reads a shared file as, so that the other
-    /// configurations' payloads are not taken for payloads of this one that
+    /// configurations' devices are not taken for devices of this one that
     /// it lacks.
     ///
     /// # Arguments
@@ -2340,12 +2332,12 @@ impl SimConfigFile {
     ///
     /// # Returns
     ///
-    /// The file, with this configuration's payloads and those that name no
+    /// The file, with this configuration's devices and those that name no
     /// configuration.
     pub fn for_configuration(&self, name: &str) -> SimConfigFile {
         let mut file = self.clone();
-        file.simulated_payloads.retain(|payload| {
-            payload
+        file.simulated_devices.retain(|device| {
+            device
                 .configuration
                 .as_deref()
                 .is_none_or(|said| said == name)
@@ -2393,7 +2385,7 @@ impl SimConfigFile {
     ///
     /// # Errors
     ///
-    /// A file in a shape it had before -- its payloads not grouped by type,
+    /// A file in a shape it had before -- its devices not grouped by type,
     /// or its physical model in a file of its own -- or with a section by its
     /// old name, at its line, and whatever the reader refuses: see
     /// [`crate::sim_handler`], which refuses a `thermal_mass` section with
@@ -2458,16 +2450,16 @@ impl SimConfigFile {
     }
 
     /// The physical model this file holds, with its figures read and the
-    /// simulated payloads' joins to it checked.
+    /// simulated devices' joins to it checked.
     ///
     /// The model alone is checked by [`WorldSection::problems`]. What only this
-    /// file can say is how the simulated payloads join it, and these are
+    /// file can say is how the simulated devices join it, and these are
     /// refused here:
     ///
     /// * a component nothing is joined to -- no connection and no simulated
-    ///   payload -- which is arithmetic running for no reason, and likeliest a
+    ///   device -- which is arithmetic running for no reason, and likeliest a
     ///   misspelled `connects`, which is the fault it would hide;
-    /// * an input driven by two simulated payloads, or by one and a connection
+    /// * an input driven by two simulated devices, or by one and a connection
     ///   too: each would switch it over the other, and which was in force would
     ///   depend on which was driven last;
     /// * an input that must be joined -- a heater's `on` -- and is not,
@@ -2489,14 +2481,14 @@ impl SimConfigFile {
             SimConfigError::BadPhysical(PhysicalProblem::of(component, why))
         };
 
-        // What each simulated payload is joined to, where it names a terminal
-        // there is: one that does not is refused with the payload, by
+        // What each simulated device is joined to, where it names a terminal
+        // there is: one that does not is refused with the device, by
         // `attachment`, which is the entry to point at.
         let mut driven: BTreeMap<crate::node::physical::Place, String> =
             BTreeMap::new();
         let mut joined: BTreeSet<usize> = BTreeSet::new();
-        for payload in &self.simulated_payloads {
-            let settings = self.settings_of(payload);
+        for device in &self.simulated_devices {
+            let settings = self.settings_of(device);
             let Some(said) = settings.connects.as_deref() else {
                 continue;
             };
@@ -2511,14 +2503,13 @@ impl SimConfigFile {
                 if terminal.direction != Direction::In {
                     continue;
                 }
-                if let Some(other) = driven.insert(place, payload.name.clone())
-                {
+                if let Some(other) = driven.insert(place, device.name.clone()) {
                     return Err(bad(
                         &at.component,
                         format!(
                             "{other} and {} both drive {at}, and an input is \
                          driven by one",
-                            payload.name
+                            device.name
                         ),
                     ));
                 }
@@ -2534,7 +2525,7 @@ impl SimConfigFile {
                         format!(
                         "{} drives {at}, which a connection joins too, and an \
                          input is driven by one",
-                        payload.name
+                        device.name
                     ),
                     ));
                 }
@@ -2555,7 +2546,7 @@ impl SimConfigFile {
                 return Err(bad(
                     &component.name,
                     "nothing is joined to it: a component no connection and no \
-                     simulated payload names is a model nobody looks at, and \
+                     simulated device names is a model nobody looks at, and \
                      the likeliest cause is a connects that names something \
                      else"
                         .to_string(),
@@ -2573,7 +2564,7 @@ impl SimConfigFile {
                     let how = match terminal.kind {
                         Kind::Decision => format!(
                             "a {} is switched there, so connect a simulated \
-                             payload the vehicle drives to it with connects: \
+                             device the vehicle drives to it with connects: \
                              {at}",
                             component.what.type_name()
                         ),
@@ -2585,7 +2576,7 @@ impl SimConfigFile {
                         ),
                         Kind::Records => format!(
                             "a {}'s records go nowhere without it, so \
-                             connect a simulated payload to it with \
+                             connect a simulated device to it with \
                              connects: {at}",
                             component.what.type_name()
                         ),
@@ -2600,17 +2591,17 @@ impl SimConfigFile {
         Ok(Some(model))
     }
 
-    /// Whether `payload` is simulated, from the one place it says: itself or
+    /// Whether `device` is simulated, from the one place it says: itself or
     /// the group it names.
     ///
     /// Neither is refused, because whether a device is simulated is not left
     /// to a default; both is refused, whether or not they agree, because a
-    /// payload does not override its group's `simulate` -- the group says it
-    /// for every payload in it, and a reader of the group has read the answer.
+    /// device does not override its group's `simulate` -- the group says it
+    /// for every device in it, and a reader of the group has read the answer.
     ///
     /// # Arguments
     ///
-    /// * `payload` - The payload's entry.
+    /// * `device` - The device's entry.
     ///
     /// # Returns
     ///
@@ -2623,69 +2614,68 @@ impl SimConfigFile {
     /// [`SimConfigError::SimulateUnstated`] if neither says.
     pub fn simulate_of(
         &self,
-        payload: &SimPayload,
+        device: &SimDevice,
     ) -> Result<bool, SimConfigError> {
-        let group = payload.group.as_ref().and_then(|name| {
-            self.simulated_payload_groups
+        let group = device.group.as_ref().and_then(|name| {
+            self.simulated_device_groups
                 .iter()
                 .find(|group| &group.name == name)
         });
-        match (payload.settings.simulate, group) {
+        match (device.settings.simulate, group) {
             (Some(_), Some(group)) if group.settings.simulate.is_some() => {
                 Err(SimConfigError::SimulateTwice {
-                    payload: payload.name.clone(),
+                    device: device.name.clone(),
                     group: group.name.clone(),
                 })
             }
             (Some(simulate), _) => Ok(simulate),
             // A group that is not there is that mistake, and not a second
             // one about simulate: one mistake, one problem.
-            (None, None) if payload.group.is_some() => {
+            (None, None) if device.group.is_some() => {
                 Err(SimConfigError::UnknownGroup {
-                    payload: payload.name.clone(),
-                    group: payload.group.clone().unwrap_or_default(),
+                    device: device.name.clone(),
+                    group: device.group.clone().unwrap_or_default(),
                 })
             }
             (None, Some(group)) => group.settings.simulate.ok_or_else(|| {
                 SimConfigError::SimulateUnstated {
-                    payload: payload.name.clone(),
+                    device: device.name.clone(),
                 }
             }),
             (None, None) => Err(SimConfigError::SimulateUnstated {
-                payload: payload.name.clone(),
+                device: device.name.clone(),
             }),
         }
     }
 
-    /// Whether the payload called `name` is one this file has tcs-sim stand
-    /// in for: named, with `simulate` true. A payload whose `simulate` is
+    /// Whether the device called `name` is one this file has tcs-sim stand
+    /// in for: named, with `simulate` true. A device whose `simulate` is
     /// missing or stated twice is not, the problem being reported where the
     /// file is checked.
     pub fn simulates(&self, name: &str) -> bool {
-        self.simulated_payloads.iter().any(|payload| {
-            payload.name == name && self.simulate_of(payload) == Ok(true)
+        self.simulated_devices.iter().any(|device| {
+            device.name == name && self.simulate_of(device) == Ok(true)
         })
     }
 
-    /// The terminal of the physical model the payload called `name` is
+    /// The terminal of the physical model the device called `name` is
     /// joined to, where it is joined to one, so that a ground station
-    /// showing what the payload sent can say it as the simulator does:
+    /// showing what the device sent can say it as the simulator does:
     /// see `crate::node::physical::terminal::Terminal::said`.
     ///
     /// # Arguments
     ///
-    /// * `name` - The payload's name.
+    /// * `name` - The device's name.
     ///
     /// # Returns
     ///
-    /// The terminal; or `None` for a payload this file does not name, one
-    /// joined to nothing or to several terminals (a GPIO payload's lines),
+    /// The terminal; or `None` for a device this file does not name, one
+    /// joined to nothing or to several terminals (a GPIO device's lines),
     /// and a file whose model does not resolve, which is reported where the
     /// file is checked.
     pub fn terminal_joined(&self, name: &str) -> Option<Terminal> {
-        let payload =
-            self.simulated_payloads.iter().find(|p| p.name == name)?;
-        let connects = self.settings_of(payload).connects?;
+        let device = self.simulated_devices.iter().find(|p| p.name == name)?;
+        let connects = self.settings_of(device).connects?;
         let mut terminals = terminals_of(&connects);
         let (Some(only), None) = (terminals.next(), terminals.next()) else {
             return None;
@@ -2695,32 +2685,32 @@ impl SimConfigFile {
         model.find(&at).ok().map(|(_, terminal)| terminal)
     }
 
-    /// One payload's settings laid over its group's, where it names one.
+    /// One device's settings laid over its group's, where it names one.
     ///
     /// # Arguments
     ///
-    /// * `payload` - The payload's entry.
+    /// * `device` - The device's entry.
     ///
     /// # Returns
     ///
     /// Its settings, laid over its group's where it names a declared one.
-    pub fn settings_of(&self, payload: &SimPayload) -> SimSettings {
-        match payload.group.as_ref().and_then(|name| {
-            self.simulated_payload_groups
+    pub fn settings_of(&self, device: &SimDevice) -> SimSettings {
+        match device.group.as_ref().and_then(|name| {
+            self.simulated_device_groups
                 .iter()
                 .find(|g| &g.name == name)
         }) {
-            Some(group) => payload.settings.over(&group.settings),
-            None => payload.settings.clone(),
+            Some(group) => device.settings.over(&group.settings),
+            None => device.settings.clone(),
         }
     }
 
-    /// What this payload is to the physical model, or what is wrong with
+    /// What this device is to the physical model, or what is wrong with
     /// what it says.
     ///
     /// # Arguments
     ///
-    /// * `payload`  - The payload's name, for the complaint.
+    /// * `device`  - The device's name, for the complaint.
     /// * `settings` - Its settings, laid over its group's.
     /// * `model`    - The physical model, if the file has one.
     ///
@@ -2737,12 +2727,12 @@ impl SimConfigFile {
     /// a decision, or connects to nothing.
     fn attachment(
         &self,
-        payload: &str,
+        device: &str,
         settings: &SimSettings,
         model: Option<&Model>,
     ) -> Result<Option<Attached>, SimConfigError> {
         let bad = |why: String| SimConfigError::BadAttachment {
-            payload: payload.to_string(),
+            device: device.to_string(),
             why,
         };
         let errors = [
@@ -2757,7 +2747,7 @@ impl SimConfigFile {
         let Some(said) = settings.connects.as_deref() else {
             if let Some((what, _)) = errors.iter().find(|(_, s)| s.is_some()) {
                 return Err(bad(format!(
-                    "{what} says what a simulated payload gets wrong about \
+                    "{what} says what a simulated device gets wrong about \
                      the terminal it reports, and this one connects to none"
                 )));
             }
@@ -2801,8 +2791,8 @@ impl SimConfigFile {
             }
             return Ok(Some(Attached::Measures { at }));
         }
-        // Several terminals, one for each of a GPIO payload's lines, each a
-        // decision the line is pulled to: whether the payload has that many
+        // Several terminals, one for each of a GPIO device's lines, each a
+        // decision the line is pulled to: whether the device has that many
         // lines is `lined`'s question, which knows its node.
         let listed: Vec<&str> = terminals_of(said).collect();
         if listed.len() > 1 {
@@ -2872,7 +2862,7 @@ impl SimConfigFile {
                     errors.iter().find(|(_, s)| s.is_some())
                 {
                     return Err(bad(format!(
-                        "{what} says what a simulated payload gets wrong \
+                        "{what} says what a simulated device gets wrong \
                          about the terminal it reports, and this one drives \
                          {at}"
                     )));
@@ -2910,7 +2900,7 @@ impl SimConfigFile {
     /// adds to them, so the result has one entry per handler, in the order the
     /// tcspecial configuration gave them. Both directions of the join are
     /// checked: a handler nothing simulates is as much an error as a simulated
-    /// payload naming no handler.
+    /// device naming no handler.
     ///
     /// # Arguments
     ///
@@ -2931,7 +2921,7 @@ impl SimConfigFile {
         if let Some(problem) = problems.into_iter().next() {
             return Err(problem);
         }
-        // And the model, with how the simulated payloads join it, which a
+        // And the model, with how the simulated devices join it, which a
         // reader checking the file is told at the model's own lines: see
         // [`Self::physical`].
         self.physical()?;
@@ -2939,9 +2929,9 @@ impl SimConfigFile {
     }
 
     /// Every handler's settled settings, with the model's own check and how the
-    /// simulated payloads join it left out: what [`Self::resolve`] gives, for a
+    /// simulated devices join it left out: what [`Self::resolve`] gives, for a
     /// reader that reports those at the model's lines and still wants to ask
-    /// more of each payload.
+    /// more of each device.
     ///
     /// # Arguments
     ///
@@ -2950,7 +2940,7 @@ impl SimConfigFile {
     /// # Returns
     ///
     /// Each handler's settings, in their order, or `None` where any
-    /// payload's do not settle.
+    /// device's do not settle.
     pub fn settled(&self, handlers: &[DHConfig]) -> Option<Vec<ResolvedSim>> {
         let (resolved, problems) = self.check(handlers);
         problems.is_empty().then_some(resolved)
@@ -2968,7 +2958,7 @@ impl SimConfigFile {
     /// Every handler's settled simulation settings, and everything wrong.
     ///
     /// The settings are the ones that settled, so a file with a problem still
-    /// yields the payloads that have none.
+    /// yields the devices that have none.
     ///
     /// # Arguments
     ///
@@ -2984,73 +2974,72 @@ impl SimConfigFile {
         let names: Vec<&str> =
             handlers.iter().map(|dh| dh.name.0.as_str()).collect();
         let mut problems: Vec<SimConfigError> = Vec::new();
-        let (groups, payloads) = self.entries(&names, &mut problems);
-        // The model as it stands alone, for the simulated payloads to be joined
+        let (groups, devices) = self.entries(&names, &mut problems);
+        // The model as it stands alone, for the simulated devices to be joined
         // to. One that does not read is reported by `physical`, at its own
         // lines, and the joins to it are not judged: each would be refused as
         // naming a terminal of nothing, which is the wrong fault.
         let model = self.world.as_ref().map(WorldSection::resolve);
 
-        // One handler at a time, because one payload's settings are its own:
+        // One handler at a time, because one device's settings are its own:
         // a reader is told what is wrong with each rather than what is wrong
         // with the first.
         let settle = |dh: &DHConfig| -> Result<ResolvedSim, SimConfigError> {
-            let payload =
-                payloads.get(dh.name.0.as_str()).ok_or_else(|| {
-                    SimConfigError::Unsimulated {
-                        handler: dh.name.0.clone(),
-                    }
-                })?;
+            let device = devices.get(dh.name.0.as_str()).ok_or_else(|| {
+                SimConfigError::Unsimulated {
+                    handler: dh.name.0.clone(),
+                }
+            })?;
 
-            let settings = match &payload.group {
+            let settings = match &device.group {
                 Some(group) => {
                     let base = groups.get(group.as_str()).ok_or_else(|| {
                         SimConfigError::UnknownGroup {
-                            payload: payload.name.clone(),
+                            device: device.name.clone(),
                             group: group.clone(),
                         }
                     })?;
-                    payload.settings.over(base)
+                    device.settings.over(base)
                 }
-                None => payload.settings.clone(),
+                None => device.settings.clone(),
             };
 
-            // What payload this is, before anything this entry says
+            // What device this is, before anything this entry says
             // about it is believed. The files are joined by name, and a
-            // payload set copied from another keeps the names -- so the
+            // device set copied from another keeps the names -- so the
             // kind is what tells a simulator file paired with the wrong
             // tcspecial configuration from one paired with the right one.
             what_it_is(
-                &payload.name,
+                &device.name,
                 &settings,
                 &dh.endpoint,
                 dh.mode.polling().is_some(),
                 dh.sends_from.as_ref(),
             )?;
-            // And which part it is, which a device's payload says by where
+            // And which part it is, which a device's device says by where
             // it is written, as its node does.
-            if payload.settings.part != dh.part {
+            if device.settings.part != dh.part {
                 return Err(SimConfigError::PartMismatch {
-                    payload: payload.name.clone(),
-                    in_payload_file: dh.part.clone(),
-                    in_sim_file: payload.settings.part.clone(),
+                    device: device.name.clone(),
+                    in_device_file: dh.part.clone(),
+                    in_sim_file: device.settings.part.clone(),
                 });
             }
 
             // And whether there is anything to be it at all.
             simulable(dh).map_err(|why| SimConfigError::CannotSimulate {
-                payload: payload.name.clone(),
+                device: device.name.clone(),
                 why,
             })?;
 
-            // Which kind of payload this is was settled by the payload
+            // Which kind of device this is was settled by the device
             // configuration, and decides whether an interval here means
-            // anything. A triggered payload sends when it is asked: an
+            // anything. A triggered device sends when it is asked: an
             // interval for one is a setting with nothing to govern, and
             // the file that gave it has not understood which kind of
-            // payload it is simulating.
+            // device it is simulating.
             let triggered = dh.mode.polling().is_some();
-            // Neither interval belongs to a payload that answers
+            // Neither interval belongs to a device that answers
             // requests: it sends when it is asked, so a rate here would
             // govern nothing, and the segments of one answer go as fast
             // as they can.
@@ -3061,8 +3050,8 @@ impl SimConfigFile {
                 ] {
                     if stated {
                         return Err(
-                            SimConfigError::IntervalForATriggeredPayload {
-                                payload: payload.name.clone(),
+                            SimConfigError::IntervalForATriggeredDevice {
+                                device: device.name.clone(),
                                 setting,
                             },
                         );
@@ -3079,15 +3068,15 @@ impl SimConfigFile {
                  -> Result<Duration, SimConfigError> {
                     crate::graph::parse_interval(said).map_err(|why| {
                         SimConfigError::NotAnInterval {
-                            payload: payload.name.clone(),
+                            device: device.name.clone(),
                             setting,
                             why,
                         }
                     })
                 };
 
-            // How often a simulated payload produces something: a length of
-            // time, or `CONTINUOUS` for as fast as the payload can be driven.
+            // How often a simulated device produces something: a length of
+            // time, or `CONTINUOUS` for as fast as the device can be driven.
             let how_often =
                 |setting: &'static str,
                  said: &Option<String>|
@@ -3101,7 +3090,7 @@ impl SimConfigFile {
                         nought_says(
                             e,
                             &format!(
-                                "a payload driven as fast as it can be is \
+                                "a device driven as fast as it can be is \
                                  {CONTINUOUS}"
                             ),
                         )
@@ -3109,7 +3098,7 @@ impl SimConfigFile {
                 };
 
             // And how late a packet may be, which is a length of time and
-            // nothing else: a payload cannot be late continuously, and a
+            // nothing else: a device cannot be late continuously, and a
             // jitter of nought is no jitter -- which is what leaving the
             // setting out says.
             let how_late =
@@ -3120,10 +3109,10 @@ impl SimConfigFile {
                     let said = said.trim();
                     if said == CONTINUOUS {
                         return Err(SimConfigError::NotAnInterval {
-                            payload: payload.name.clone(),
+                            device: device.name.clone(),
                             setting,
                             why: format!(
-                            "\"{CONTINUOUS}\" is how often a payload sends and \
+                            "\"{CONTINUOUS}\" is how often a device sends and \
                              not how late a packet may be: leave this out for \
                              no jitter"
                         ),
@@ -3134,7 +3123,7 @@ impl SimConfigFile {
                     })
                 };
 
-            // A payload that is only driven sends nothing, so it has no
+            // A device that is only driven sends nothing, so it has no
             // interval either, and one stated for it governs nothing.
             if dh.driven {
                 for (setting, stated) in [
@@ -3142,12 +3131,10 @@ impl SimConfigFile {
                     ("segment_interval", settings.segment_interval.is_some()),
                 ] {
                     if stated {
-                        return Err(
-                            SimConfigError::IntervalForADrivenPayload {
-                                payload: payload.name.clone(),
-                                setting,
-                            },
-                        );
+                        return Err(SimConfigError::IntervalForADrivenDevice {
+                            device: device.name.clone(),
+                            setting,
+                        });
                     }
                 }
             }
@@ -3156,8 +3143,8 @@ impl SimConfigFile {
                 how_often("packet_interval", &settings.packet_interval)?,
             ) {
                 (true, Some(_)) => {
-                    return Err(SimConfigError::IntervalForATriggeredPayload {
-                        payload: payload.name.clone(),
+                    return Err(SimConfigError::IntervalForATriggeredDevice {
+                        device: device.name.clone(),
                         setting: "packet_interval",
                     })
                 }
@@ -3165,7 +3152,7 @@ impl SimConfigFile {
                 (false, Some(interval)) => interval,
                 (false, None) => {
                     return Err(SimConfigError::NoPacketInterval {
-                        payload: payload.name.clone(),
+                        device: device.name.clone(),
                     })
                 }
             };
@@ -3177,29 +3164,29 @@ impl SimConfigFile {
             });
             if segment_size as usize > dh.packet_size {
                 return Err(SimConfigError::SegmentLargerThanPacket {
-                    payload: payload.name.clone(),
+                    device: device.name.clone(),
                     segment: segment_size,
                     packet: dh.packet_size,
                 });
             }
 
-            // What this payload is asked to do wrong, and whether it is
-            // a payload that could do it. A percentage above a hundred is
+            // What this device is asked to do wrong, and whether it is
+            // a device that could do it. A percentage above a hundred is
             // a misunderstanding rather than a severe fault, and a fault
             // a kind cannot have is a setting that would govern nothing.
             let faults = Faults {
                 drop_percent: a_percentage(
-                    &payload.name,
+                    &device.name,
                     "drop_percent",
                     settings.drop_percent,
                 )?,
                 corrupt_percent: a_percentage(
-                    &payload.name,
+                    &device.name,
                     "corrupt_percent",
                     settings.corrupt_percent,
                 )?,
                 truncate_percent: a_percentage(
-                    &payload.name,
+                    &device.name,
                     "truncate_percent",
                     settings.truncate_percent,
                 )?,
@@ -3208,20 +3195,20 @@ impl SimConfigFile {
                 silent_after: settings.silent_after.unwrap_or(0),
                 close_after: settings.close_after.unwrap_or(0),
                 ignore_trigger_percent: a_percentage(
-                    &payload.name,
+                    &device.name,
                     "ignore_trigger_percent",
                     settings.ignore_trigger_percent,
                 )?,
             };
 
-            // A payload that is not asked for anything has no requests to
+            // A device that is not asked for anything has no requests to
             // ignore, and the setting would sit there looking as though
             // it did something.
             if faults.ignore_trigger_percent > 0 && !triggered {
-                return Err(SimConfigError::FaultForTheWrongPayload {
-                    payload: payload.name.clone(),
+                return Err(SimConfigError::FaultForTheWrongDevice {
+                    device: device.name.clone(),
                     fault: "ignore_trigger_percent",
-                    why: "this payload sends on its own, so it is never asked \
+                    why: "this device sends on its own, so it is never asked \
                               for anything to ignore",
                 });
             }
@@ -3231,32 +3218,31 @@ impl SimConfigFile {
             // pseudo-terminal is opened by the handler rather than
             // connected to.
             if faults.close_after > 0 && !has_a_connection(&dh.endpoint) {
-                return Err(SimConfigError::FaultForTheWrongPayload {
-                    payload: payload.name.clone(),
+                return Err(SimConfigError::FaultForTheWrongDevice {
+                    device: device.name.clone(),
                     fault: "close_after",
-                    why: "this payload has no connection to close: only a \
+                    why: "this device has no connection to close: only a \
                           stream has one, where the handler connects and the \
-                          payload may hang up",
+                          device may hang up",
                 });
             }
 
-            // What this payload is to the physical model. Refused here and
+            // What this device is to the physical model. Refused here and
             // not ignored: a sensor joined to a terminal nothing declares
             // would send noise while looking as though it reported a
             // temperature, which is the hardest kind of simulator fault
             // to notice.
             let attached = match &model {
-                None => self.attachment(&payload.name, &settings, None)?,
+                None => self.attachment(&device.name, &settings, None)?,
                 Some(Ok(model)) => {
-                    self.attachment(&payload.name, &settings, Some(model))?
+                    self.attachment(&device.name, &settings, Some(model))?
                 }
                 Some(Err(_)) => None,
             };
-            let attached = lined(&payload.name, attached, &dh.endpoint)?;
-            let chip =
-                chipped(&payload.name, attached.as_ref(), &settings, dh)?;
+            let attached = lined(&device.name, attached, &dh.endpoint)?;
+            let chip = chipped(&device.name, attached.as_ref(), &settings, dh)?;
 
-            // Its own end, as payload_address says it, read once here.
+            // Its own end, as own_address says it, read once here.
             let by_path = matches!(
                 &dh.endpoint,
                 EndpointConfig::Network(network) if matches!(
@@ -3265,9 +3251,9 @@ impl SimConfigFile {
                 )
             );
             let own = settings
-                .payload_address
+                .own_address
                 .as_deref()
-                .map(|said| own_end(&payload.name, said, by_path))
+                .map(|said| own_end(&device.name, said, by_path))
                 .transpose()?;
 
             Ok(ResolvedSim {
@@ -3276,14 +3262,14 @@ impl SimConfigFile {
                 enabled: settings.enable.unwrap_or(false),
                 // Where its node says it sends from, if it says: the file
                 // may not say both, which `what_it_is` has refused.
-                payload_address: match &dh.sends_from {
+                own_address: match &dh.sends_from {
                     Some(crate::SendsFrom::Socket(at)) => {
                         Some(at.ip().to_string())
                     }
                     Some(crate::SendsFrom::Path(path)) => Some(path.clone()),
                     None => own.as_ref().map(|(host, _)| host.clone()),
                 },
-                payload_port: match &dh.sends_from {
+                own_port: match &dh.sends_from {
                     Some(crate::SendsFrom::Socket(at)) => Some(at.port()),
                     _ => own.as_ref().and_then(|(_, port)| *port),
                 },
@@ -3313,35 +3299,35 @@ impl SimConfigFile {
     }
 
     /// Everything wrong with this file that can be said from the names of
-    /// the payloads it is joined to.
+    /// the devices it is joined to.
     ///
-    /// A configuration's payloads are nodes of a graph, and what a node is
+    /// A configuration's devices are nodes of a graph, and what a node is
     /// settled into aboard is not a [`DHConfig`], so the rules that need one
-    /// -- the kind, the transport, the intervals a triggered payload may not
+    /// -- the kind, the transport, the intervals a triggered device may not
     /// have -- have nothing to be asked of. What is left is every rule about
     /// names, which are the whole of how the two files are joined: an entry
-    /// for a payload the configuration does not have, a group nobody declared
+    /// for a device the configuration does not have, a group nobody declared
     /// or nobody uses, two entries of one name, a setting that is not one.
     ///
-    /// A payload with no entry is not one of them. A graph's simulator file
-    /// says which of its payloads are simulated -- the one a bench has for
+    /// A device with no entry is not one of them. A graph's simulator file
+    /// says which of its devices are simulated -- the one a bench has for
     /// real is left out on purpose.
     ///
     /// # Arguments
     ///
-    /// * `payloads` - The names of the configuration's payloads.
+    /// * `devices` - The names of the configuration's devices.
     ///
     /// # Returns
     ///
     /// Every problem found, in the order the file meets them.
-    pub fn problems_by_name(&self, payloads: &[&str]) -> Vec<SimConfigError> {
+    pub fn problems_by_name(&self, devices: &[&str]) -> Vec<SimConfigError> {
         let mut problems: Vec<SimConfigError> = Vec::new();
-        let (groups, entries) = self.entries(payloads, &mut problems);
-        for payload in entries.values() {
-            if let Some(group) = &payload.group {
+        let (groups, entries) = self.entries(devices, &mut problems);
+        for device in entries.values() {
+            if let Some(group) = &device.group {
                 if !groups.contains_key(group.as_str()) {
                     problems.push(SimConfigError::UnknownGroup {
-                        payload: payload.name.clone(),
+                        device: device.name.clone(),
                         group: group.clone(),
                     });
                 }
@@ -3351,33 +3337,33 @@ impl SimConfigFile {
         problems
     }
 
-    /// The groups and the simulated payloads by name, and what is wrong with
+    /// The groups and the simulated devices by name, and what is wrong with
     /// the entries themselves: a setting that is not one, a name
-    /// used twice, and a payload `names` does not hold.
+    /// used twice, and a device `names` does not hold.
     ///
     /// # Arguments
     ///
-    /// * `names`    - The names of the configuration's payloads.
+    /// * `names`    - The names of the configuration's devices.
     /// * `problems` - Where the problems with the entries are added.
     ///
     /// # Returns
     ///
-    /// The groups' settings and the simulated payloads, each by name.
+    /// The groups' settings and the simulated devices, each by name.
     fn entries(
         &self,
         names: &[&str],
         problems: &mut Vec<SimConfigError>,
-    ) -> (BTreeMap<&str, &SimSettings>, BTreeMap<&str, &SimPayload>) {
+    ) -> (BTreeMap<&str, &SimSettings>, BTreeMap<&str, &SimDevice>) {
         let mut groups: BTreeMap<&str, &SimSettings> = BTreeMap::new();
-        for group in &self.simulated_payload_groups {
+        for group in &self.simulated_device_groups {
             if let Err(e) = nothing_unknown(
-                "simulated payload group",
+                "simulated device group",
                 &group.name,
                 &group.unknown,
             ) {
                 problems.push(e);
             }
-            // Kept even when something is wrong with it, so that the payloads
+            // Kept even when something is wrong with it, so that the devices
             // naming it are not also reported as naming a group that is not
             // there. One mistake, one problem.
             if groups
@@ -3385,25 +3371,25 @@ impl SimConfigFile {
                 .is_some()
             {
                 problems.push(SimConfigError::Duplicate {
-                    what: "simulated payload group",
+                    what: "simulated device group",
                     name: group.name.clone(),
                 });
             }
         }
 
-        let mut payloads: BTreeMap<&str, &SimPayload> = BTreeMap::new();
-        for payload in &self.simulated_payloads {
+        let mut devices: BTreeMap<&str, &SimDevice> = BTreeMap::new();
+        for device in &self.simulated_devices {
             if let Err(e) = nothing_unknown(
-                "simulated payload",
-                &payload.name,
-                &payload.unknown,
+                "simulated device",
+                &device.name,
+                &device.unknown,
             ) {
                 problems.push(e);
             }
-            if payloads.insert(payload.name.as_str(), payload).is_some() {
+            if devices.insert(device.name.as_str(), device).is_some() {
                 problems.push(SimConfigError::Duplicate {
-                    what: "simulated payload",
-                    name: payload.name.clone(),
+                    what: "simulated device",
+                    name: device.name.clone(),
                 });
             }
         }
@@ -3411,9 +3397,9 @@ impl SimConfigFile {
         // Whether each is simulated, from the one place it says. Asked of
         // every entry, the real ones too: an entry that says neither is as
         // wrong as one that says both, whatever it would have said.
-        for payload in payloads.values() {
-            match self.simulate_of(payload) {
-                // Said where the payload's settings are settled.
+        for device in devices.values() {
+            match self.simulate_of(device) {
+                // Said where the device's settings are settled.
                 Err(SimConfigError::UnknownGroup { .. }) | Ok(_) => {}
                 Err(e) => problems.push(e),
             }
@@ -3421,28 +3407,28 @@ impl SimConfigFile {
 
         // A name here that no data handler has would otherwise be a line with
         // no effect, which is what a misspelled handler name looks like. Not
-        // asked of a payload that is not simulated: it has no data handler
-        // here, the handlers being the payloads tcs-sim simulates, and whether
-        // its name is a payload's is asked where the configuration is -- see
+        // asked of a device that is not simulated: it has no data handler
+        // here, the handlers being the devices tcs-sim simulates, and whether
+        // its name is a device's is asked where the configuration is -- see
         // `crate::graph::simulated::handlers`.
-        for (name, payload) in &payloads {
-            if self.simulate_of(payload).is_ok_and(|simulated| !simulated) {
+        for (name, device) in &devices {
+            if self.simulate_of(device).is_ok_and(|simulated| !simulated) {
                 continue;
             }
             if !names.contains(name) {
-                problems.push(SimConfigError::UnknownPayload {
-                    payload: (*name).to_string(),
+                problems.push(SimConfigError::UnknownDevice {
+                    device: (*name).to_string(),
                 });
             }
         }
 
-        (groups, payloads)
+        (groups, devices)
     }
 
-    /// A group no payload names has no effect on the simulation, which is
-    /// exactly what a group whose name a payload misspelled looks like.
-    /// Asked after the payloads, so that a reader following the problems in
-    /// order meets the misspelling at the payload's end first, where the name
+    /// A group no device names has no effect on the simulation, which is
+    /// exactly what a group whose name a device misspelled looks like.
+    /// Asked after the devices, so that a reader following the problems in
+    /// order meets the misspelling at the device's end first, where the name
     /// actually is.
     ///
     /// # Arguments
@@ -3451,12 +3437,12 @@ impl SimConfigFile {
     ///                each.
     fn unused_groups(&self, problems: &mut Vec<SimConfigError>) {
         let named: BTreeSet<&str> = self
-            .simulated_payloads
+            .simulated_devices
             .iter()
-            .filter_map(|payload| payload.group.as_deref())
+            .filter_map(|device| device.group.as_deref())
             .collect();
         for unused in self
-            .simulated_payload_groups
+            .simulated_device_groups
             .iter()
             .filter(|group| !named.contains(group.name.as_str()))
         {
@@ -3505,18 +3491,18 @@ mod tests {
         }
     }
 
-    /// A device's simulated payload is under the maker and part its node is
+    /// A device's simulated device is under the maker and part its node is
     /// under in the configuration, and one under another is refused, naming
     /// both; and the layers are read as the configuration's are, in either
     /// language.
     #[test]
-    fn a_payload_is_under_the_part_its_node_is_under() {
+    fn a_device_is_under_the_part_its_node_is_under() {
         let dir = tempfile::tempdir().expect("a directory");
         let configuration = dir.path().join("v.ytcs");
         tcsos::fs::write(
             &configuration,
-            "payloads:\n  - type serial:\n      - manufacturer unknown:\n          \
-             - part unk-1:\n              - payload: line\n                \
+            "devices:\n  - type serial:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - device: line\n                \
              path: /tmp/tcs-test-line\n                byte_length: \"8\"\n                \
              datarate: \"9600\"\n                max_length: \"64\"\n                \
              read_timeout: \"none\"\n                stop_bits: \"1\"\n",
@@ -3525,8 +3511,8 @@ mod tests {
         let graph = crate::graph::Graph::load(&configuration).expect("reads");
         let sim = |part: &str| {
             parse(&format!(
-                "simulated_payloads:\n  - type serial:\n      - manufacturer \
-                 unknown:\n          - part {part}:\n              - payload: \
+                "simulated_devices:\n  - type serial:\n      - manufacturer \
+                 unknown:\n          - part {part}:\n              - device: \
                  line\n                simulate: true\n                \
                  packet_interval: 1 s\n"
             ))
@@ -3555,18 +3541,18 @@ mod tests {
         // The layers' own refusals, in both languages.
         for (text, says) in [
             (
-                "simulated_payloads:\n  - type serial:\n      - payload: line\n",
+                "simulated_devices:\n  - type serial:\n      - device: line\n",
                 "under the maker and part",
             ),
             (
-                "simulated_payloads:\n  - type serial:\n      \
+                "simulated_devices:\n  - type serial:\n      \
                  - manufacturer ti:\n",
                 "has no parts",
             ),
             (
-                "simulated_payloads:\n  - type spi:\n      \
+                "simulated_devices:\n  - type spi:\n      \
                  - manufacturer te:\n          - part tmp101:\n              \
-                 - payload: a\n",
+                 - device: a\n",
                 "manufacturer ti",
             ),
         ] {
@@ -3575,20 +3561,20 @@ mod tests {
                 .to_string();
             assert!(e.contains(says), "{text}: {e}");
         }
-        let xml = "<simulator><simulated_payloads><type name=\"serial\">\
+        let xml = "<simulator><simulated_devices><type name=\"serial\">\
                    <manufacturer name=\"unknown\"><part name=\"unk-1\">\
-                   <payload name=\"line\"><simulate>true</simulate>\
-                   </payload></part></manufacturer></type>\
-                   </simulated_payloads></simulator>";
+                   <device name=\"line\"><simulate>true</simulate>\
+                   </device></part></manufacturer></type>\
+                   </simulated_devices></simulator>";
         let read = read_as(crate::ConfigFormat::Xml, xml).expect("XML reads");
         assert_eq!(
-            read.simulated_payloads[0].settings.part,
+            read.simulated_devices[0].settings.part,
             graph.parts.get("line").cloned()
         );
         let e = read_as(
             crate::ConfigFormat::Xml,
-            "<simulator><simulated_payloads><type name=\"serial\">\
-             <payload name=\"line\"/></type></simulated_payloads></simulator>",
+            "<simulator><simulated_devices><type name=\"serial\">\
+             <device name=\"line\"/></type></simulated_devices></simulator>",
         )
         .expect_err("not under a part")
         .to_string();
@@ -3621,7 +3607,7 @@ mod tests {
 
     /// Every setting the list names is a setting the file reader knows.
     ///
-    /// Two statements of what a simulated payload may say -- the struct the
+    /// Two statements of what a simulated device may say -- the struct the
     /// simulator reads and the list the editor builds a window from -- and two
     /// statements of one fact drift. What that would look like is a field
     /// somebody fills in that the simulator reports as a name belonging to
@@ -3636,7 +3622,7 @@ mod tests {
             .map(|name| {
                 let value = match *name {
                     "protocol" => "udp",
-                    "payload_address" => "127.0.0.1",
+                    "own_address" => "127.0.0.1",
                     "connects" => "zone.temperature",
                     "simulate" | "enable" => "true",
                     _ => "1",
@@ -3645,7 +3631,7 @@ mod tests {
             })
             .collect();
         let text = format!(
-            "simulated_payloads:\n  - type network:\n      - payload: DH0\n\
+            "simulated_devices:\n  - type network:\n      - device: DH0\n\
              {}\n",
             said.iter()
                 .map(|line| format!("        {line}"))
@@ -3654,22 +3640,22 @@ mod tests {
         );
 
         let file = parse(&text);
-        let payload = &file.simulated_payloads[0];
+        let device = &file.simulated_devices[0];
         assert!(
-            payload.unknown.is_empty(),
+            device.unknown.is_empty(),
             "the reader does not know: {:?}",
-            payload.unknown.keys().collect::<Vec<_>>()
+            device.unknown.keys().collect::<Vec<_>>()
         );
 
-        // A group states the same settings as a payload.
+        // A group states the same settings as a device.
         let text = format!(
-            "simulated_payload_groups:\n  - group: g\n{}\n",
+            "simulated_device_groups:\n  - group: g\n{}\n",
             said.iter()
                 .map(|line| format!("    {line}"))
                 .collect::<Vec<_>>()
                 .join("\n")
         );
-        assert!(parse(&text).simulated_payload_groups[0].unknown.is_empty());
+        assert!(parse(&text).simulated_device_groups[0].unknown.is_empty());
 
         // And the other way about: every setting the reader knows is a
         // setting the list names. Asked of serde rather than counted by hand,
@@ -3699,17 +3685,17 @@ mod tests {
     }
 
     #[test]
-    fn a_payload_takes_its_groups_settings() {
+    fn a_device_takes_its_groups_settings() {
         let file = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: steady_1hz
     packet_interval: 1 s
     segment_interval: 250 ms
     simulate: true
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: steady_1hz
         protocol: udp
 ",
@@ -3727,27 +3713,27 @@ simulated_payloads:
                 segment_size: 12,
                 triggered: false,
                 faults: Default::default(),
-                // Nothing stated, so the payload answers from whatever the
+                // Nothing stated, so the device answers from whatever the
                 // system gives it.
-                payload_address: None,
-                payload_port: None,
+                own_address: None,
+                own_port: None,
                 enabled: false,
             }
         );
     }
 
     #[test]
-    fn a_payload_overrides_its_group() {
+    fn a_device_overrides_its_group() {
         let file = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: steady_1hz
     packet_interval: 1 s
     segment_interval: 1 s
     simulate: true
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: steady_1hz
         packet_interval: 500 ms
         protocol: udp
@@ -3762,30 +3748,30 @@ simulated_payloads:
         assert_eq!(resolved[0].segment_interval, Duration::from_millis(1000));
     }
 
-    /// A payload starts enabled where `enable` says true, its own or its
-    /// group's, a payload's own overriding the group's; left out, it starts
+    /// A device starts enabled where `enable` says true, its own or its
+    /// group's, a device's own overriding the group's; left out, it starts
     /// disabled. The XML spells it with the value in an attribute, and says
     /// the same; a value that is neither true nor false is refused, told
     /// what to write.
     #[test]
-    fn a_payload_starts_enabled_where_enable_says_so() {
+    fn a_device_starts_enabled_where_enable_says_so() {
         let yaml = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: g
     enable: true
     packet_interval: 1 s
     simulate: true
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: g
         protocol: udp
-      - payload: DH1
+      - device: DH1
         enable: false
         group: g
         protocol: udp
-      - payload: DH2
+      - device: DH2
         packet_interval: 1 s
         protocol: udp
         simulate: true
@@ -3805,28 +3791,28 @@ simulated_payloads:
         let xml = read_as(
             crate::ConfigFormat::Xml,
             "<simulator>\
-                 <simulated_payload_groups><group name=\"g\">\
+                 <simulated_device_groups><group name=\"g\">\
                  <enable value=\"true\"/>\
                  <simulate>true</simulate>\
                  <packet_interval>1 s</packet_interval></group>\
-                 </simulated_payload_groups>\
-                 <simulated_payloads><type name=\"network\">\
-                 <payload name=\"DH0\"><protocol>udp</protocol>\
-                 <group>g</group></payload>\
-                 <payload name=\"DH1\"><enable value=\"false\"/>\
-                 <protocol>udp</protocol><group>g</group></payload>\
-                 <payload name=\"DH2\"><protocol>udp</protocol>\
+                 </simulated_device_groups>\
+                 <simulated_devices><type name=\"network\">\
+                 <device name=\"DH0\"><protocol>udp</protocol>\
+                 <group>g</group></device>\
+                 <device name=\"DH1\"><enable value=\"false\"/>\
+                 <protocol>udp</protocol><group>g</group></device>\
+                 <device name=\"DH2\"><protocol>udp</protocol>\
                  <packet_interval>1 s</packet_interval>\
-                 <simulate>true</simulate></payload>\
-                 </type></simulated_payloads></simulator>",
+                 <simulate>true</simulate></device>\
+                 </type></simulated_devices></simulator>",
         )
         .expect("parses");
         assert_eq!(enabled(&xml), enabled(&yaml));
 
         let refused = read_as(
             crate::ConfigFormat::Yaml,
-            "simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        enable: yes please\n",
+            "simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        enable: yes please\n",
         )
         .expect_err("neither true nor false")
         .to_string();
@@ -3838,12 +3824,12 @@ simulated_payloads:
     }
 
     #[test]
-    fn a_payload_needs_no_group() {
+    fn a_device_needs_no_group() {
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: 500 ms
         protocol: udp
         simulate: true
@@ -3860,13 +3846,13 @@ simulated_payloads:
     fn settings_are_matched_to_handlers_by_name_not_by_order() {
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: continuous
         protocol: udp
         simulate: true
-      - payload: DH1
+      - device: DH1
         packet_interval: 1 ms
         protocol: udp
         simulate: true
@@ -3885,9 +3871,9 @@ simulated_payloads:
     fn a_handler_nothing_simulates_is_an_error() {
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: continuous
         protocol: udp
         simulate: true
@@ -3906,13 +3892,13 @@ simulated_payloads:
     fn a_name_matching_no_handler_is_an_error() {
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: continuous
         protocol: udp
         simulate: true
-      - payload: DH7
+      - device: DH7
         packet_interval: continuous
         protocol: udp
         simulate: true
@@ -3921,8 +3907,8 @@ simulated_payloads:
 
         assert_eq!(
             file.resolve(&[handler("DH0", 1)]),
-            Err(SimConfigError::UnknownPayload {
-                payload: "DH7".to_string()
+            Err(SimConfigError::UnknownDevice {
+                device: "DH7".to_string()
             })
         );
     }
@@ -3931,9 +3917,9 @@ simulated_payloads:
     fn an_undefined_group_is_an_error() {
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: nonesuch
         protocol: udp
 ",
@@ -3942,21 +3928,21 @@ simulated_payloads:
         assert_eq!(
             file.resolve(&[handler("DH0", 1)]),
             Err(SimConfigError::UnknownGroup {
-                payload: "DH0".to_string(),
+                device: "DH0".to_string(),
                 group: "nonesuch".to_string(),
             })
         );
     }
 
-    /// Whether a payload is simulated is said once: by the payload or by its
+    /// Whether a device is simulated is said once: by the device or by its
     /// group. Neither is refused, and so is both, even where they agree.
     #[test]
-    fn simulate_is_said_once_by_the_payload_or_by_its_group() {
+    fn simulate_is_said_once_by_the_device_or_by_its_group() {
         let neither = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: 1 s
         protocol: udp
 ",
@@ -3964,19 +3950,19 @@ simulated_payloads:
         assert_eq!(
             neither.resolve(&[handler("DH0", 1)]),
             Err(SimConfigError::SimulateUnstated {
-                payload: "DH0".to_string()
+                device: "DH0".to_string()
             })
         );
 
         let both = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: g
     packet_interval: 1 s
     simulate: true
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: g
         protocol: udp
         simulate: true
@@ -3985,40 +3971,40 @@ simulated_payloads:
         assert_eq!(
             both.resolve(&[handler("DH0", 1)]),
             Err(SimConfigError::SimulateTwice {
-                payload: "DH0".to_string(),
+                device: "DH0".to_string(),
                 group: "g".to_string()
             })
         );
 
         let from_the_group = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: g
     simulate: false
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: g
 ",
         );
         assert_eq!(
-            from_the_group.simulate_of(&from_the_group.simulated_payloads[0]),
+            from_the_group.simulate_of(&from_the_group.simulated_devices[0]),
             Ok(false)
         );
         assert!(!from_the_group.simulates("DH0"));
     }
 
-    /// A payload that is only driven sends nothing, so it needs no interval,
+    /// A device that is only driven sends nothing, so it needs no interval,
     /// and one given it governs nothing and is refused.
     #[test]
-    fn a_driven_payload_takes_no_interval() {
+    fn a_driven_device_takes_no_interval() {
         let mut heater = handler("heater", 1);
         heater.driven = true;
         let quiet = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: heater
+      - device: heater
         protocol: udp
         simulate: true
 ",
@@ -4027,9 +4013,9 @@ simulated_payloads:
 
         let timed = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: heater
+      - device: heater
         packet_interval: 1 s
         protocol: udp
         simulate: true
@@ -4037,8 +4023,8 @@ simulated_payloads:
         );
         assert_eq!(
             timed.resolve(&[heater]),
-            Err(SimConfigError::IntervalForADrivenPayload {
-                payload: "heater".to_string(),
+            Err(SimConfigError::IntervalForADrivenDevice {
+                device: "heater".to_string(),
                 setting: "packet_interval",
             })
         );
@@ -4052,9 +4038,9 @@ simulated_payloads:
         let with = |segment: usize| {
             parse(&format!(
                 "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: sensor
+      - device: sensor
         packet_interval: 1 s
         segment_size: {segment}
         protocol: udp
@@ -4070,7 +4056,7 @@ simulated_payloads:
         assert_eq!(
             error,
             SimConfigError::SegmentLargerThanPacket {
-                payload: "sensor".to_string(),
+                device: "sensor".to_string(),
                 segment: u32::try_from(packet + 1).unwrap(),
                 packet,
             }
@@ -4078,20 +4064,20 @@ simulated_payloads:
         assert!(error.to_string().contains("segment_size"), "{error}");
     }
 
-    /// A payload that is not simulated has no data handler here, the handlers
-    /// being the payloads tcs-sim simulates, and is not reported as naming
+    /// A device that is not simulated has no data handler here, the handlers
+    /// being the devices tcs-sim simulates, and is not reported as naming
     /// none.
     #[test]
-    fn a_payload_that_is_not_simulated_needs_no_handler() {
+    fn a_device_that_is_not_simulated_needs_no_handler() {
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: 1 s
         protocol: udp
         simulate: true
-      - payload: heater
+      - device: heater
         simulate: false
 ",
         );
@@ -4120,23 +4106,23 @@ simulated_payloads:
     /// A setting written empty is a setting not stated.
     ///
     /// Which is what lets the editor write a new simulator configuration as a
-    /// form -- every setting of every payload, empty until somebody fills one
+    /// form -- every setting of every device, empty until somebody fills one
     /// in -- and have the file load all the same. Before this an empty
     /// numeric setting was a type error, so a form was a file written to be
     /// rejected.
     #[test]
     fn a_setting_written_empty_is_a_setting_not_stated() {
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              drop_percent: \"\"\n        \
              packet_interval: \"\"\n        \
              protocol: \"\"\n        \
              silent_after: \"\"\n        \
              simulate: true\n",
         );
-        let said = &file.simulated_payloads[0].settings;
+        let said = &file.simulated_devices[0].settings;
         assert_eq!(said.dh_type.as_deref(), Some("network"), "its type's");
         assert_eq!(said.protocol, None);
         assert_eq!(said.packet_interval, None);
@@ -4150,9 +4136,9 @@ simulated_payloads:
         let said = format!(
             "{}",
             parse(
-                "simulated_payloads:\n  \
+                "simulated_devices:\n  \
                  - type network:\n      \
-                 - payload: DH0\n        \
+                 - device: DH0\n        \
                  packet_interval: often\n        \
                  protocol: udp\n        \
                  simulate: true\n"
@@ -4164,27 +4150,27 @@ simulated_payloads:
         assert!(said.contains("packet_interval"), "{said}");
     }
 
-    /// The payload configuration's `address` and `port`, written here, are
+    /// The device configuration's `address` and `port`, written here, are
     /// answered with the file they belong in.
     ///
     /// They are the two attributes someone writing a simulator file beside a
     /// tcspecial configuration is likeliest to copy across, and the simulator
-    /// takes where a payload is from that file -- so such a line is not so much
+    /// takes where a device is from that file -- so such a line is not so much
     /// a mistake as a statement in the wrong file, and is answered as one. The
     /// answer also names what this file may say instead, the two being easy to
     /// confuse.
     #[test]
-    fn where_the_payload_is_belongs_in_the_other_file() {
+    fn where_the_device_is_belongs_in_the_other_file() {
         for plain in [
             "address: localhost",
             "port: 5000",
-            // What the payload configuration spells it now, which is the one
+            // What the device configuration spells it now, which is the one
             // likeliest of all to be copied across.
-            "payload_interface: localhost:5000",
+            "device_interface: localhost:5000",
         ] {
             let file = parse(&format!(
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        simulate: true\n        \
+                "simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        simulate: true\n        \
                  protocol: udp\n        \
                  packet_interval: 100 ms\n        {plain}\n"
             ));
@@ -4196,21 +4182,21 @@ simulated_payloads:
                 "writing {plain} should name the file it belongs in: {said}"
             );
             assert!(
-                said.contains("payload_address"),
+                said.contains("own_address"),
                 "and what this file may say instead: {said}"
             );
         }
 
         // A group is read the same way.
         let file = parse(
-            "simulated_payload_groups:\n  \
+            "simulated_device_groups:\n  \
              - group: g\n    \
              packet_interval: 100 ms\n    \
              port: 5000\n    \
              simulate: true\n\
-             simulated_payloads:\n  \
+             simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              group: g\n        \
              protocol: udp\n",
         );
@@ -4223,18 +4209,18 @@ simulated_payloads:
         );
     }
 
-    /// A datagram payload may be given the socket it answers from.
+    /// A datagram device may be given the socket it answers from.
     ///
     /// The other end of the link from the one the tcspecial configuration
-    /// states: a datagram payload reaches out to a handler that is waiting, so
+    /// states: a datagram device reaches out to a handler that is waiting, so
     /// its own address is otherwise whatever the system gives it, and nothing
     /// else says what it should be.
     #[test]
-    fn a_datagram_payload_may_be_told_what_to_bind() {
+    fn a_datagram_device_may_be_told_what_to_bind() {
         let settled = |extra: &str, dh: &DHConfig| {
             parse(&format!(
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        simulate: true\n        \
+                "simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        simulate: true\n        \
                  protocol: udp\n        \
                  packet_interval: 100 ms\n{extra}"
             ))
@@ -4246,43 +4232,42 @@ simulated_payloads:
         // this existed: any interface, and a port the system chooses.
         let plain = settled("", &udp).expect("resolves");
         assert_eq!(
-            (plain[0].payload_address.as_deref(), plain[0].payload_port),
+            (plain[0].own_address.as_deref(), plain[0].own_port),
             (None, None)
         );
 
-        let told = settled("        payload_address: 127.0.0.1:7000\n", &udp)
+        let told = settled("        own_address: 127.0.0.1:7000\n", &udp)
             .expect("resolves");
-        assert_eq!(told[0].payload_address.as_deref(), Some("127.0.0.1"));
-        assert_eq!(told[0].payload_port, Some(7000));
+        assert_eq!(told[0].own_address.as_deref(), Some("127.0.0.1"));
+        assert_eq!(told[0].own_port, Some(7000));
 
         // A port on any interface is the common case, and a host alone
         // leaves the port to the system.
-        let any = settled("        payload_address: 0.0.0.0:7000\n", &udp)
+        let any = settled("        own_address: 0.0.0.0:7000\n", &udp)
             .expect("resolves");
-        assert_eq!(any[0].payload_address.as_deref(), Some("0.0.0.0"));
-        assert_eq!(any[0].payload_port, Some(7000));
-        let host = settled("        payload_address: 127.0.0.1\n", &udp)
+        assert_eq!(any[0].own_address.as_deref(), Some("0.0.0.0"));
+        assert_eq!(any[0].own_port, Some(7000));
+        let host = settled("        own_address: 127.0.0.1\n", &udp)
             .expect("resolves");
-        assert_eq!(host[0].payload_port, None);
+        assert_eq!(host[0].own_port, None);
 
         // A port that is not one is refused, naming the setting.
         let said = format!(
             "{}",
-            settled("        payload_address: 127.0.0.1:seven\n", &udp)
+            settled("        own_address: 127.0.0.1:seven\n", &udp)
                 .unwrap_err()
         );
         assert!(
-            said.contains("payload_address") && said.contains("seven"),
+            said.contains("own_address") && said.contains("seven"),
             "{said}"
         );
 
         // But not the handler's own socket: two sockets cannot be one, and a
-        // payload told to bind it would fail at the bind with nothing to say
+        // device told to bind it would fail at the bind with nothing to say
         // about which file was wrong.
         let said = format!(
             "{}",
-            settled("        payload_address: localhost:5000\n", &udp)
-                .unwrap_err()
+            settled("        own_address: localhost:5000\n", &udp).unwrap_err()
         );
         assert!(
             said.contains("the handler's own end") && said.contains("5000"),
@@ -4290,19 +4275,19 @@ simulated_payloads:
         );
     }
 
-    /// A payload whose node says where it sends from is simulated from there,
+    /// A device whose node says where it sends from is simulated from there,
     /// and a simulator file that says so again is refused: the vehicle reads
     /// that address and no other, so a second statement could only be the same
-    /// or a simulated payload the vehicle turned away.
+    /// or a simulated device the vehicle turned away.
     #[test]
-    fn a_payload_that_says_where_it_sends_from_is_simulated_from_there() {
+    fn a_device_that_says_where_it_sends_from_is_simulated_from_there() {
         let mut sending = handler("DH0", 4);
         sending.sends_from =
             Some(crate::SendsFrom::Socket("127.0.0.1:7001".parse().unwrap()));
         let file = |extra: &str| {
             parse(&format!(
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        simulate: true\n        \
+                "simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        simulate: true\n        \
                  protocol: udp\n        \
                  packet_interval: 100 ms\n{extra}"
             ))
@@ -4312,17 +4297,12 @@ simulated_payloads:
             .resolve(std::slice::from_ref(&sending))
             .expect("resolves");
         assert_eq!(
-            (
-                resolved[0].payload_address.as_deref(),
-                resolved[0].payload_port
-            ),
+            (resolved[0].own_address.as_deref(), resolved[0].own_port),
             (Some("127.0.0.1"), Some(7001))
         );
 
-        for stated in [
-            "payload_address: 127.0.0.1",
-            "payload_address: 127.0.0.1:7001",
-        ] {
+        for stated in ["own_address: 127.0.0.1", "own_address: 127.0.0.1:7001"]
+        {
             let said = format!(
                 "{}",
                 file(&format!("        {stated}\n"))
@@ -4338,7 +4318,7 @@ simulated_payloads:
     /// word and tcspecial sends it there. An address of its own would be a
     /// setting nothing reads.
     #[test]
-    fn a_triggered_datagram_payload_has_no_address_of_its_own() {
+    fn a_triggered_datagram_device_has_no_address_of_its_own() {
         let mut asked = handler("DH0", 4);
         asked.mode = DHMode::Triggered {
             trigger: b"READ".to_vec(),
@@ -4346,8 +4326,8 @@ simulated_payloads:
         };
         let file = |extra: &str| {
             parse(&format!(
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        simulate: true\n        \
+                "simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        simulate: true\n        \
                  protocol: udp\n{extra}"
             ))
         };
@@ -4355,10 +4335,7 @@ simulated_payloads:
         file("")
             .resolve(std::slice::from_ref(&asked))
             .expect("one that states nothing resolves");
-        for stated in [
-            "payload_address: 127.0.0.1",
-            "payload_address: 0.0.0.0:7000",
-        ] {
+        for stated in ["own_address: 127.0.0.1", "own_address: 0.0.0.0:7000"] {
             let said = format!(
                 "{}",
                 file(&format!("        {stated}\n"))
@@ -4373,12 +4350,12 @@ simulated_payloads:
         }
     }
 
-    /// Only a payload with an address of its own to bind may be told what to
+    /// Only a device with an address of its own to bind may be told what to
     /// bind.
     #[test]
-    fn only_a_datagram_payload_binds_an_address_of_its_own() {
-        // A stream payload is the end that waits, so it binds the address the
-        // payload configuration gives it; another stated here would be two
+    fn only_a_datagram_device_binds_an_address_of_its_own() {
+        // A stream device is the end that waits, so it binds the address the
+        // device configuration gives it; another stated here would be two
         // answers to where it is.
         let mut stream = handler("DH0", 4);
         stream.endpoint = EndpointConfig::Network(NetworkConfig {
@@ -4387,22 +4364,21 @@ simulated_payloads:
             port: 5000,
         });
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: 100 ms\n        \
-             payload_address: 0.0.0.0:7000\n        \
+             own_address: 0.0.0.0:7000\n        \
              protocol: tcp\n        \
              simulate: true\n",
         );
         let said = format!("{}", file.resolve(&[stream]).unwrap_err());
         assert!(
-            said.contains("payload_address")
-                && said.contains("the end that waits"),
+            said.contains("own_address") && said.contains("the end that waits"),
             "{said}"
         );
 
-        // A Unix datagram payload answers from a path, so its address is
+        // A Unix datagram device answers from a path, so its address is
         // one.
         let mut socket = handler("DH0", 4);
         socket.endpoint = EndpointConfig::Network(NetworkConfig {
@@ -4412,30 +4388,30 @@ simulated_payloads:
         });
         let path = |extra: &str| {
             parse(&format!(
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        simulate: true\n        \
+                "simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        simulate: true\n        \
                  protocol: unix_dgram\n        \
                  packet_interval: 100 ms\n{extra}"
             ))
             .resolve(std::slice::from_ref(&socket))
         };
-        let own = "        payload_address: /tmp/dh-payload.sock\n";
+        let own = "        own_address: /tmp/dh-device.sock\n";
         assert!(path(own).is_ok());
 
         // And not the handler's own path.
         let said = format!(
             "{}",
-            path("        payload_address: /tmp/dh.sock\n").unwrap_err()
+            path("        own_address: /tmp/dh.sock\n").unwrap_err()
         );
         assert!(said.contains("/tmp/dh.sock"), "{said}");
 
         // A device has no address at all.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type device-file:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: continuous\n        \
-             payload_address: 0.0.0.0:7000\n        \
+             own_address: 0.0.0.0:7000\n        \
              simulate: true\n",
         );
         let said = format!("{}", file.resolve(&[device("DH0")]).unwrap_err());
@@ -4445,7 +4421,7 @@ simulated_payloads:
         );
     }
 
-    /// A simulator file names the payloads of its own set, and two sets may
+    /// A simulator file names the devices of its own set, and two sets may
     /// name theirs alike.
     ///
     /// The rule that a name is defined once reaches no further than the file.
@@ -4453,14 +4429,14 @@ simulated_payloads:
     /// beside it, so two sets using the same names are two sets, not a clash --
     /// and the shipped sets rely on it.
     #[test]
-    fn two_simulator_files_may_name_their_payloads_alike() {
+    fn two_simulator_files_may_name_their_devices_alike() {
         let a_set = |interval: &str| {
             parse(&format!(
-                "simulated_payload_groups:\n  - group: steady\n    simulate: \
+                "simulated_device_groups:\n  - group: steady\n    simulate: \
                  true\n    \
                  packet_interval: {interval}\n\
-                 simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        protocol: udp\n        \
+                 simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        protocol: udp\n        \
                  group: steady\n"
             ))
         };
@@ -4478,22 +4454,22 @@ simulated_payloads:
         assert_eq!(
             second[0].packet_interval,
             Duration::from_millis(250),
-            "the two sets simulate different payloads under the one name"
+            "the two sets simulate different devices under the one name"
         );
     }
 
     /// A misspelled setting is refused, not ignored.
     ///
     /// The worst silence in either file: it says what was wanted, nothing
-    /// complains, and the run does something else. A payload asked to drop a
+    /// complains, and the run does something else. A device asked to drop a
     /// tenth of its packets through a misspelling drops none, and looks
     /// exactly like one that was never asked.
     #[test]
     fn a_word_that_is_not_a_setting_is_refused() {
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              drop_percnt: 10\n        \
              packet_interval: 100 ms\n        \
              protocol: udp\n        \
@@ -4508,15 +4484,15 @@ simulated_payloads:
 
         // A group's settings are read the same way, and a group is where a
         // misspelling hides best: it is read once and applies to every
-        // payload that names it.
+        // device that names it.
         let file = parse(
-            "simulated_payload_groups:\n  \
+            "simulated_device_groups:\n  \
              - group: slow\n    \
              packet_intervl_ms: 100\n    \
              simulate: true\n\
-             simulated_payloads:\n  \
+             simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              group: slow\n        \
              protocol: udp\n",
         );
@@ -4531,15 +4507,14 @@ simulated_payloads:
     /// And the sections of the file itself, for the same reason.
     #[test]
     fn a_section_that_is_not_a_section_is_refused() {
-        let text =
-            "simulated_payload:\n  - name: DH0\n    simulate: true\n    \
+        let text = "simulated_device:\n  - name: DH0\n    simulate: true\n    \
              packet_interval: 100 ms\n";
         let e = read_as(crate::ConfigFormat::Yaml, text).expect_err(
             "a file whose one section is misspelled describes nothing",
         );
         let said = format!("{e}");
         assert!(
-            said.contains("simulated_payload"),
+            said.contains("simulated_device"),
             "the error should name the section: {said}"
         );
     }
@@ -4548,20 +4523,20 @@ simulated_payloads:
     /// caught.
     ///
     /// This is what the kind and the transport are stated twice for. Two
-    /// payload sets that differ only in how their payload is reached have the
+    /// device sets that differ only in how their device is reached have the
     /// same handler names -- one is commonly a copy of the other -- and the
     /// two files are joined by name alone, so nothing else in either file
     /// would notice the mismatch. The simulator would bind a datagram socket
     /// for a handler that is going to connect to a stream, and the run would
-    /// look like a payload that never sends.
+    /// look like a device that never sends.
     #[test]
-    fn a_simulator_file_paired_with_the_wrong_payload_file_is_caught() {
+    fn a_simulator_file_paired_with_the_wrong_device_file_is_caught() {
         // The simulator file of the datagram set, against the tcspecial
         // configuration of the stream set.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: 1 s\n        \
              protocol: udp\n        \
              simulate: true\n",
@@ -4579,10 +4554,10 @@ simulated_payloads:
             said.contains("udp")
                 && said.contains("tcp")
                 && said.contains("DH0"),
-            "the error should name the payload and both transports: {said}"
+            "the error should name the device and both transports: {said}"
         );
 
-        // And the same file against the payload it was written for.
+        // And the same file against the device it was written for.
         let datagram = handler("DH0", 4);
         file.resolve(&[datagram])
             .expect("the file its tcspecial configuration was written for");
@@ -4593,9 +4568,9 @@ simulated_payloads:
     #[test]
     fn the_two_files_cannot_disagree_about_the_kind() {
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type device-file:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: 1 s\n        \
              simulate: true\n",
         );
@@ -4609,28 +4584,28 @@ simulated_payloads:
 
     /// Saying nothing is not agreement.
     ///
-    /// A payload that stated no kind could not be checked against anything,
-    /// so a simulated payload is written under its type, and one that is not
+    /// A device that stated no kind could not be checked against anything,
+    /// so a simulated device is written under its type, and one that is not
     /// is refused as the file is read, shown how one is written.
     #[test]
-    fn a_simulated_payload_says_what_it_stands_in_for() {
+    fn a_simulated_device_says_what_it_stands_in_for() {
         let e = read_as(
             crate::ConfigFormat::Yaml,
-            "simulated_payloads:\n  - payload: DH0\n    \
+            "simulated_devices:\n  - device: DH0\n    \
                  simulate: true\n    packet_interval: 1 s\n",
         )
-        .expect_err("a payload under no type");
+        .expect_err("a device under no type");
         assert!(
             e.to_string().contains("`- type network:`"),
             "the error should say what to write: {e}"
         );
 
-        // A network payload says which transport, too, for the same reason:
+        // A network device says which transport, too, for the same reason:
         // the kind alone would not have caught the pairing above.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: 1 s\n        \
              simulate: true\n",
         );
@@ -4642,13 +4617,13 @@ simulated_payloads:
         );
     }
 
-    /// A transport belongs to a network payload and to no other kind.
+    /// A transport belongs to a network device and to no other kind.
     #[test]
-    fn only_a_network_payload_has_a_transport() {
+    fn only_a_network_device_has_a_transport() {
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type device-file:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: continuous\n        \
              protocol: udp\n        \
              simulate: true\n",
@@ -4662,9 +4637,9 @@ simulated_payloads:
         // And a device that states none resolves, which is the whole of what
         // a device has to say about how it is reached.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type device-file:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: continuous\n        \
              simulate: true\n",
         );
@@ -4678,13 +4653,13 @@ simulated_payloads:
     fn a_kind_or_a_transport_that_is_neither_is_refused() {
         let said = read_as(
             crate::ConfigFormat::Yaml,
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
                  - type netwrok:\n      \
-                 - payload: DH0\n        \
+                 - device: DH0\n        \
                  packet_interval: 1 s\n        \
                  simulate: true\n",
         )
-        .expect_err("no kind of payload")
+        .expect_err("no kind of device")
         .to_string();
         assert!(
             said.contains("netwrok")
@@ -4694,9 +4669,9 @@ simulated_payloads:
         );
 
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: 1 s\n        \
              protocol: udb\n        \
              simulate: true\n",
@@ -4709,59 +4684,59 @@ simulated_payloads:
         );
     }
 
-    /// How a payload is reached may come from its group, like everything
-    /// else a payload does not state but its type.
+    /// How a device is reached may come from its group, like everything
+    /// else a device does not state but its type.
     #[test]
-    fn a_group_may_carry_what_simulating_its_payloads_takes() {
+    fn a_group_may_carry_what_simulating_its_devices_takes() {
         let file = parse(
-            "simulated_payload_groups:\n  \
+            "simulated_device_groups:\n  \
              - group: datagrams\n    \
              packet_interval: 1 s\n    \
              protocol: udp\n    \
              simulate: true\n\
-             simulated_payloads:\n  \
+             simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              group: datagrams\n      \
-             - payload: DH1\n        \
+             - device: DH1\n        \
              group: datagrams\n",
         );
         file.resolve(&[handler("DH0", 4), handler("DH1", 4)])
-            .expect("a group of payloads reached the same way");
+            .expect("a group of devices reached the same way");
     }
 
-    /// A type is said by the entry a payload is written under and nowhere
-    /// else: a group says none, and a payload none of its own; and an entry
+    /// A type is said by the entry a device is written under and nowhere
+    /// else: a group says none, and a device none of its own; and an entry
     /// is named by its word, and not by `name`.
     #[test]
-    fn a_type_is_the_one_a_payload_is_written_under() {
+    fn a_type_is_the_one_a_device_is_written_under() {
         for (text, says) in [
             (
-                "simulated_payload_groups:\n  - group: g\n    type: network\n",
+                "simulated_device_groups:\n  - group: g\n    type: network\n",
                 "says no type",
             ),
             (
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        type: network\n",
+                "simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        type: network\n",
                 "no type of its own",
             ),
             (
-                "simulated_payloads:\n  - type network:\n      \
+                "simulated_devices:\n  - type network:\n      \
                  - name: DH0\n",
-                "`- payload: <name>`",
+                "`- device: <name>`",
             ),
             (
-                "simulated_payload_groups:\n  - name: g\n",
+                "simulated_device_groups:\n  - name: g\n",
                 "`- group: <name>`",
             ),
             (
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: a\n  - type network:\n      - payload: b\n",
+                "simulated_devices:\n  - type network:\n      \
+                 - device: a\n  - type network:\n      - device: b\n",
                 "written twice",
             ),
-            ("simulated_payloads:\n  - type spi:\n", "no payloads"),
+            ("simulated_devices:\n  - type spi:\n", "no devices"),
             (
-                "simulated_payloads:\n  - type device-file:\n      - simulate: true\n",
+                "simulated_devices:\n  - type device-file:\n      - simulate: true\n",
                 "no name",
             ),
         ] {
@@ -4773,7 +4748,7 @@ simulated_payloads:
         }
     }
 
-    /// The XML spelling is grouped as the YAML is, a payload named by the
+    /// The XML spelling is grouped as the YAML is, a device named by the
     /// name attribute of its element, and reads the same; and either is
     /// held in name order, whatever order it is written in.
     #[test]
@@ -4781,27 +4756,27 @@ simulated_payloads:
         let xml = read_as(
             crate::ConfigFormat::Xml,
             "<simulator>\
-                 <simulated_payload_groups><group name=\"g\">\
+                 <simulated_device_groups><group name=\"g\">\
                  <simulate>true</simulate>\
                  <packet_interval>1 s</packet_interval></group>\
-                 </simulated_payload_groups>\
-                 <simulated_payloads><type name=\"network\">\
-                 <payload name=\"DH1\"><protocol>udp</protocol>\
-                 <group>g</group></payload>\
-                 <payload name=\"DH0\"><protocol>udp</protocol>\
-                 <group>g</group></payload>\
-                 </type></simulated_payloads></simulator>",
+                 </simulated_device_groups>\
+                 <simulated_devices><type name=\"network\">\
+                 <device name=\"DH1\"><protocol>udp</protocol>\
+                 <group>g</group></device>\
+                 <device name=\"DH0\"><protocol>udp</protocol>\
+                 <group>g</group></device>\
+                 </type></simulated_devices></simulator>",
         )
         .expect("parses");
         let yaml = parse(
-            "simulated_payloads:\n  - type network:\n      \
-             - payload: DH0\n        protocol: udp\n        group: g\n      \
-             - payload: DH1\n        protocol: udp\n        group: g\n\
-             simulated_payload_groups:\n  - group: g\n    simulate: true\n    \
+            "simulated_devices:\n  - type network:\n      \
+             - device: DH0\n        protocol: udp\n        group: g\n      \
+             - device: DH1\n        protocol: udp\n        group: g\n\
+             simulated_device_groups:\n  - group: g\n    simulate: true\n    \
              packet_interval: 1 s\n",
         );
         let names = |file: &SimConfigFile| -> Vec<String> {
-            file.simulated_payloads
+            file.simulated_devices
                 .iter()
                 .map(|p| p.name.clone())
                 .collect()
@@ -4814,9 +4789,9 @@ simulated_payloads:
 
         let e = read_as(
             crate::ConfigFormat::Xml,
-            "<simulator><simulated_payloads><type name=\"network\">\
-                 <payload name=\"a\" type=\"network\"/>\
-                 </type></simulated_payloads></simulator>",
+            "<simulator><simulated_devices><type name=\"network\">\
+                 <device name=\"a\" type=\"network\"/>\
+                 </type></simulated_devices></simulator>",
         )
         .expect_err("a type of its own")
         .to_string();
@@ -4830,9 +4805,9 @@ simulated_payloads:
         // A percentage is nought to a hundred. Anything else is a
         // misunderstanding rather than a severe fault.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              drop_percent: 150\n        \
              packet_interval: 100 ms\n        \
              protocol: udp\n        \
@@ -4845,12 +4820,12 @@ simulated_payloads:
             "{said}"
         );
 
-        // A payload that sends on its own is never asked for anything, so it
+        // A device that sends on its own is never asked for anything, so it
         // has no request to ignore.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              ignore_trigger_percent: 50\n        \
              packet_interval: 100 ms\n        \
              protocol: udp\n        \
@@ -4865,11 +4840,11 @@ simulated_payloads:
         );
 
         // And hanging up needs a link to hang up. handler() makes a UDP
-        // payload, which has none.
+        // device, which has none.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              close_after: 10\n        \
              packet_interval: 100 ms\n        \
              protocol: udp\n        \
@@ -4884,10 +4859,10 @@ simulated_payloads:
         );
     }
 
-    /// The faults a file states reach the payload, and a group carries them
-    /// for the payloads that share them.
+    /// The faults a file states reach the device, and a group carries them
+    /// for the devices that share them.
     #[test]
-    fn the_faults_reach_the_payload_through_its_group() {
+    fn the_faults_reach_the_device_through_its_group() {
         let stream = |name: &str| DHConfig {
             part: None,
             name: DHName::new(name),
@@ -4907,15 +4882,15 @@ simulated_payloads:
         };
 
         let file = parse(
-            "simulated_payload_groups:\n  \
+            "simulated_device_groups:\n  \
              - group: flaky\n    \
              drop_percent: 10\n    \
              jitter: 25 ms\n    \
              packet_interval: 100 ms\n    \
              simulate: true\n\
-             simulated_payloads:\n  \
+             simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              close_after: 7\n        \
              group: flaky\n        \
              protocol: tcp\n",
@@ -4930,20 +4905,20 @@ simulated_payloads:
                 close_after: 7,
                 ..Faults::default()
             },
-            "a payload takes its group's faults and states its own beside them"
+            "a device takes its group's faults and states its own beside them"
         );
         assert!(resolved[0].faults.any());
     }
 
-    /// A file that says nothing about faults asks for a payload that works,
+    /// A file that says nothing about faults asks for a device that works,
     /// which is what every simulator configuration written before these
     /// existed asked for.
     #[test]
-    fn a_file_with_no_faults_asks_for_a_payload_that_works() {
+    fn a_file_with_no_faults_asks_for_a_device_that_works() {
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: 100 ms\n        \
              protocol: udp\n        \
              simulate: true\n",
@@ -4953,15 +4928,15 @@ simulated_payloads:
         assert!(!resolved[0].faults.any());
     }
 
-    /// Neither interval belongs to a triggered payload here.
+    /// Neither interval belongs to a triggered device here.
     ///
     /// It sends when it is asked, so a packet interval would govern nothing,
     /// and the segments of one answer go as fast as they can. The rate such a
-    /// payload is asked at is the payload configuration's packet interval,
+    /// device is asked at is the device configuration's packet interval,
     /// which is the whole of the division: one name, in whichever file the
-    /// payload's kind puts it.
+    /// device's kind puts it.
     #[test]
-    fn a_triggered_payload_has_no_timing_here_at_all() {
+    fn a_triggered_device_has_no_timing_here_at_all() {
         let triggered = |name: &str| DHConfig {
             part: None,
             name: DHName::new(name),
@@ -4986,46 +4961,46 @@ simulated_payloads:
         for stated in ["packet_interval: 1 s", "segment_interval: 1 s"] {
             let named = stated.split(':').next().unwrap();
 
-            // Stated by the payload itself.
+            // Stated by the device itself.
             let file = parse(&format!(
-                "simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        simulate: true\n        \
+                "simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        simulate: true\n        \
                  protocol: tcp\n        {stated}\n"
             ));
             let said =
                 format!("{}", file.resolve(&[triggered("DH0")]).unwrap_err());
             assert!(
                 said.contains(named)
-                    && said.contains("trigger_interval in the payload"),
+                    && said.contains("trigger_interval in the device"),
                 "{stated}: {said}"
             );
 
-            // And taken from the group it names, which reaches the payload
-            // exactly as its own would: a payload that inherited a rate it
+            // And taken from the group it names, which reaches the device
+            // exactly as its own would: a device that inherited a rate it
             // may not state would be governed by a group it
             // only joined for the settings it may.
             let file = parse(&format!(
-                "simulated_payload_groups:\n  - group: driven\n    simulate: \
+                "simulated_device_groups:\n  - group: driven\n    simulate: \
                  true\n    {stated}\n\
-                 simulated_payloads:\n  - type network:\n      \
-                 - payload: DH0\n        protocol: tcp\n        \
+                 simulated_devices:\n  - type network:\n      \
+                 - device: DH0\n        protocol: tcp\n        \
                  group: driven\n"
             ));
             let said =
                 format!("{}", file.resolve(&[triggered("DH0")]).unwrap_err());
             assert!(
                 said.contains(named)
-                    && said.contains("trigger_interval in the payload"),
+                    && said.contains("trigger_interval in the device"),
                 "{stated}, inherited: {said}"
             );
         }
 
-        // What such a payload may still say is how it divides an answer:
+        // What such a device may still say is how it divides an answer:
         // that is its own business, however it was prompted.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              protocol: tcp\n        \
              segment_size: 2\n        \
              simulate: true\n",
@@ -5046,22 +5021,22 @@ simulated_payloads:
         );
     }
 
-    /// A triggered payload takes no interval here, and a periodic one must
+    /// A triggered device takes no interval here, and a periodic one must
     /// have one. Which kind it is, this file does not decide.
     ///
-    /// The division is the point: how fast tcspecial polls a payload is
-    /// flight behaviour and is written in the payload configuration, while
-    /// how fast a simulated payload produces data of its own is a choice
+    /// The division is the point: how fast tcspecial polls a device is
+    /// flight behaviour and is written in the device configuration, while
+    /// how fast a simulated device produces data of its own is a choice
     /// about the simulation and is written here. A file that stated an
-    /// interval for a triggered payload would be making a choice it does not
+    /// interval for a triggered device would be making a choice it does not
     /// have, and the setting would govern nothing.
     #[test]
-    fn a_triggered_payload_takes_no_interval_here() {
+    fn a_triggered_device_takes_no_interval_here() {
         let triggered = |name: &str| DHConfig {
             part: None,
             name: DHName::new(name),
             // A stream, which is a kind the simulator can simulate a triggered
-            // payload on: see `simulable`.
+            // device on: see `simulable`.
             endpoint: EndpointConfig::Network(NetworkConfig {
                 protocol: NetworkProtocol::Tcp,
                 address: "localhost".to_string(),
@@ -5082,9 +5057,9 @@ simulated_payloads:
 
         // Stated, and refused in terms of where it belongs.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              packet_interval: 1 s\n        \
              protocol: tcp\n        \
              simulate: true\n",
@@ -5092,25 +5067,24 @@ simulated_payloads:
         let e = file.resolve(&[triggered("DH0")]).unwrap_err();
         let said = format!("{e}");
         assert!(
-            said.contains("payload configuration")
-                && said.contains("triggered"),
+            said.contains("device configuration") && said.contains("triggered"),
             "{said}"
         );
 
-        // Not stated, which is what a triggered payload's settings look like:
-        // the segment settings still apply, since how a payload divides an
+        // Not stated, which is what a triggered device's settings look like:
+        // the segment settings still apply, since how a device divides an
         // answer is its own business.
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              protocol: tcp\n        \
              segment_size: 2\n        \
              simulate: true\n",
         );
         let resolved = file
             .resolve(&[triggered("DH0")])
-            .expect("a triggered payload needs no interval");
+            .expect("a triggered device needs no interval");
         assert!(resolved[0].triggered);
         assert_eq!(
             resolved[0].packet_interval,
@@ -5120,10 +5094,10 @@ simulated_payloads:
         assert_eq!(resolved[0].segment_size, 2);
     }
 
-    /// A payload the simulator has nothing to be is refused by the file's own
+    /// A device the simulator has nothing to be is refused by the file's own
     /// rules, so that `tcs-verify` says what tcs-sim will.
     #[test]
-    fn a_payload_nothing_can_simulate_is_refused() {
+    fn a_device_nothing_can_simulate_is_refused() {
         let device = DHConfig {
             part: None,
             name: DHName::new("DH0"),
@@ -5143,17 +5117,17 @@ simulated_payloads:
             driven: false,
         };
         let file = parse(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type device-file:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              simulate: true\n",
         );
         let problems = file.problems(&[device]);
         assert!(
             matches!(
                 problems.as_slice(),
-                [SimConfigError::CannotSimulate { payload, .. }]
-                    if payload == "DH0"
+                [SimConfigError::CannotSimulate { device, .. }]
+                    if device == "DH0"
             ),
             "{problems:?}"
         );
@@ -5165,16 +5139,16 @@ simulated_payloads:
     }
 
     #[test]
-    fn a_payload_with_no_interval_anywhere_is_an_error() {
+    fn a_device_with_no_interval_anywhere_is_an_error() {
         let file = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: sizes_only
     segment_size: 4
     simulate: true
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: sizes_only
         protocol: udp
 ",
@@ -5183,12 +5157,12 @@ simulated_payloads:
         assert_eq!(
             file.resolve(&[handler("DH0", 8)]),
             Err(SimConfigError::NoPacketInterval {
-                payload: "DH0".to_string()
+                device: "DH0".to_string()
             })
         );
     }
 
-    /// As fast as the payload can be driven is a word, and a nought is told
+    /// As fast as the device can be driven is a word, and a nought is told
     /// that word.
     ///
     /// The one value a length of time cannot be is nought -- every other
@@ -5200,9 +5174,9 @@ simulated_payloads:
     fn as_fast_as_it_can_be_driven_is_a_word() {
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: continuous
         protocol: udp
         simulate: true
@@ -5216,9 +5190,9 @@ simulated_payloads:
         // anything in.
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: 1 s
         protocol: udp
         segment_interval: continuous
@@ -5237,9 +5211,9 @@ simulated_payloads:
         for nought in ["0 s", "0 ms", "0.0 s"] {
             let file = parse(&format!(
                 "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: {nought}
         protocol: udp
         simulate: true
@@ -5257,9 +5231,9 @@ simulated_payloads:
         // cannot be late continuously, and no jitter is the setting left out.
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         jitter: continuous
         packet_interval: 1 s
         protocol: udp
@@ -5274,19 +5248,19 @@ simulated_payloads:
     }
 
     #[test]
-    fn a_group_no_payload_names_is_an_error() {
+    fn a_group_no_device_names_is_an_error() {
         let file = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: continuous
     packet_interval: continuous
     simulate: true
   - group: steady_1hz
     packet_interval: 1 s
     simulate: true
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: steady_1hz
         protocol: udp
 ",
@@ -5301,18 +5275,18 @@ simulated_payloads:
     }
 
     #[test]
-    fn a_misspelled_group_is_reported_from_the_payload_not_the_group() {
+    fn a_misspelled_group_is_reported_from_the_device_not_the_group() {
         // The typo leaves the group unnamed and the name undefined at once;
-        // the payload's end is where the misspelling actually is.
+        // the device's end is where the misspelling actually is.
         let file = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: steady_1hz
     packet_interval: 1 s
     simulate: true
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: steady_1hx
         protocol: udp
 ",
@@ -5321,7 +5295,7 @@ simulated_payloads:
         assert_eq!(
             file.resolve(&[handler("DH0", 12)]),
             Err(SimConfigError::UnknownGroup {
-                payload: "DH0".to_string(),
+                device: "DH0".to_string(),
                 group: "steady_1hx".to_string(),
             })
         );
@@ -5331,16 +5305,16 @@ simulated_payloads:
     fn a_repeated_name_is_an_error() {
         let groups = parse(
             "
-simulated_payload_groups:
+simulated_device_groups:
   - group: g
     packet_interval: 1 ms
     simulate: true
   - group: g
     packet_interval: 2 ms
     simulate: true
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         group: g
         protocol: udp
 ",
@@ -5348,29 +5322,29 @@ simulated_payloads:
         assert_eq!(
             groups.resolve(&[handler("DH0", 1)]),
             Err(SimConfigError::Duplicate {
-                what: "simulated payload group",
+                what: "simulated device group",
                 name: "g".to_string()
             })
         );
 
-        let payloads = parse(
+        let devices = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: DH0
+      - device: DH0
         packet_interval: 1 ms
         protocol: udp
         simulate: true
-      - payload: DH0
+      - device: DH0
         packet_interval: 2 ms
         protocol: udp
         simulate: true
 ",
         );
         assert_eq!(
-            payloads.resolve(&[handler("DH0", 1)]),
+            devices.resolve(&[handler("DH0", 1)]),
             Err(SimConfigError::Duplicate {
-                what: "simulated payload",
+                what: "simulated device",
                 name: "DH0".to_string()
             })
         );
@@ -5380,9 +5354,9 @@ simulated_payloads:
     fn a_device_handlers_packet_size_still_sizes_its_segments() {
         let file = parse(
             "
-simulated_payloads:
+simulated_devices:
   - type device-file:
-      - payload: DEV
+      - device: DEV
         packet_interval: continuous
         simulate: true
 ",
@@ -5397,10 +5371,10 @@ simulated_payloads:
         assert_eq!(resolved[0].segment_size, 1);
     }
 
-    /// A payload on a raw socket is refused by the simulator, saying why,
+    /// A device on a raw socket is refused by the simulator, saying why,
     /// rather than run as one that looks simulated and is not.
     #[test]
-    fn a_raw_payload_is_not_simulated() {
+    fn a_raw_device_is_not_simulated() {
         let dh = DHConfig {
             endpoint: EndpointConfig::Network(crate::NetworkConfig {
                 protocol: NetworkProtocol::Raw(
@@ -5421,11 +5395,11 @@ simulated_payloads:
     /// A register-mapped INA226 is simulated as its part: its connects
     /// joins each thing it measures to a terminal in that measurement's
     /// unit, and it gives its shunt. Each way of getting that wrong is
-    /// refused, saying what to write; a payload under a part tcs-sim has no
-    /// model of is refused, told which it can simulate; and a payload that
+    /// refused, saying what to write; a device under a part tcs-sim has no
+    /// model of is refused, told which it can simulate; and a device that
     /// is not a chip gives no shunt.
     #[test]
-    fn a_register_mapped_payload_is_simulated_as_its_part() {
+    fn a_register_mapped_device_is_simulated_as_its_part() {
         use crate::graph::PartOf;
         let monitor = |part: &str| DHConfig {
             part: Some(PartOf {
@@ -5455,8 +5429,8 @@ simulated_payloads:
                  - type load:\n          - component: camera\n            \
                  current: \"2 A\"\n    connections:\n      - from: \
                  camera.current\n        to: battery.offered\n\
-                 simulated_payloads:\n  - type i2c:\n      - manufacturer ti:\n\
-                 \x20         - part {part}:\n              - payload: eps\n\
+                 simulated_devices:\n  - type i2c:\n      - manufacturer ti:\n\
+                 \x20         - part {part}:\n              - device: eps\n\
                  \x20               simulate: true\n\
                  \x20               packet_interval: 100 ms\n{lines}"
             ))
@@ -5531,7 +5505,7 @@ simulated_payloads:
         assert!(why.contains("it can simulate ti ina226"), "{why}");
 
         let why = parse(
-            "simulated_payloads:\n  - type network:\n      - payload: DH0\n\
+            "simulated_devices:\n  - type network:\n      - device: DH0\n\
              \x20       simulate: true\n        protocol: udp\n\
              \x20       packet_interval: 1 s\n\
              \x20       shunt: \"2 mohm\"\n",
@@ -5587,13 +5561,13 @@ physical:
         };
         let entry = |name: &str, lines: &str| {
             format!(
-                "      - payload: {name}\n        simulate: true\n        \
+                "      - device: {name}\n        simulate: true\n        \
                  protocol: udp\n        packet_interval: 100 ms\n{}",
                 indent(lines)
             )
         };
         let mut file = parse(&format!(
-            "simulated_payloads:\n  - type network:\n{}{}{}",
+            "simulated_devices:\n  - type network:\n{}{}{}",
             entry("DH0", sensor),
             entry("DH1", heater),
             entry("DH2", other)
@@ -5612,12 +5586,12 @@ physical:
         [handler("DH0", 2), handler("DH1", 1), handler("DH2", 1)]
     }
 
-    /// What a well-joined file's simulated payloads are.
+    /// What a well-joined file's simulated devices are.
     const SENSOR: &str = "connects: zone.temperature";
     const HEATER_1: &str = "connects: heater_1.on";
     const HEATER_2: &str = "connects: heater_2.on";
 
-    /// A payload joined straight to one of a zone's own heaters is refused
+    /// A device joined straight to one of a zone's own heaters is refused
     /// while the zone states no power for that heater, told what to write,
     /// and is taken once it does.
     #[test]
@@ -5674,11 +5648,11 @@ physical:
         assert_eq!(world.ambient_temp.as_deref(), Some("283.15 K"));
     }
 
-    /// What the editor offers a payload watching lines is what a file may
-    /// join it to: a decision output and nothing else; any other payload
+    /// What the editor offers a device watching lines is what a file may
+    /// join it to: a decision output and nothing else; any other device
     /// may be joined to any terminal.
     #[test]
-    fn a_payload_watching_lines_joins_only_decisions() {
+    fn a_device_watching_lines_joins_only_decisions() {
         let heater =
             crate::node::physical::terminals_of("heater").expect("a type");
         let joins = |watches: bool| -> Vec<&str> {
@@ -5792,7 +5766,7 @@ physical:
     /// A sensor joined to an output reports it, in its unit, and a heater
     /// joined to an input drives it.
     #[test]
-    fn a_simulated_payload_reports_an_output_or_drives_an_input() {
+    fn a_simulated_device_reports_an_output_or_drives_an_input() {
         let file = joined(SENSOR, HEATER_1, HEATER_2);
         let resolved = file.resolve(&handlers()).unwrap();
         assert_eq!(
@@ -5814,7 +5788,7 @@ physical:
         assert!(file.physical().unwrap().is_some());
     }
 
-    /// A GPIO payload watching lines is pulled to a decision for each line,
+    /// A GPIO device watching lines is pulled to a decision for each line,
     /// one terminal a line; a count that is not the lines', or a list of
     /// terminals on anything else, is refused, and one terminal on one line
     /// is a pull too.
@@ -5823,7 +5797,7 @@ physical:
         let at = |said: &str| At::parse("connects", said).expect("a terminal");
         let gpio = |lines: Vec<u32>| {
             EndpointConfig::Gpio(crate::GpioConfig {
-                kind: crate::node::payload::gpio::Kind::In,
+                kind: crate::node::device::gpio::Kind::In,
                 path: "/dev/gpiochip1".to_string(),
                 inputs: lines,
                 outputs: Vec::new(),
@@ -5852,8 +5826,8 @@ physical:
                 port: 5204,
             }),
         )
-        .expect_err("a list off a GPIO payload");
-        assert!(why.to_string().contains("only a GPIO payload"), "{why}");
+        .expect_err("a list off a GPIO device");
+        assert!(why.to_string().contains("only a GPIO device"), "{why}");
         let one = Attached::Signals {
             at: at("heater_1.heating"),
         };
@@ -5863,7 +5837,7 @@ physical:
         ));
     }
 
-    /// A connection that names nothing, or a terminal no simulated payload can
+    /// A connection that names nothing, or a terminal no simulated device can
     /// be joined to, is refused, saying which.
     #[test]
     fn a_wrong_connects_is_refused() {
@@ -5888,10 +5862,10 @@ physical:
         assert!(err.contains("has no physical model"), "{err}");
     }
 
-    /// A simulated payload drives an engine's throttle, a value, and another
+    /// A simulated device drives an engine's throttle, a value, and another
     /// reports a body's contact, a decision, which takes no sensor's errors.
     #[test]
-    fn a_simulated_payload_drives_a_value_and_signals_a_decision() {
+    fn a_simulated_device_drives_a_value_and_signals_a_decision() {
         let mut file = joined(
             "connects: lander.contact",
             "connects: engine.throttle",
@@ -5934,7 +5908,7 @@ physical:
             })
         );
 
-        file.simulated_payloads[0].settings.noise = Some("0.1 m".to_string());
+        file.simulated_devices[0].settings.noise = Some("0.1 m".to_string());
         let err = file.resolve(&handlers()).unwrap_err().to_string();
         assert!(err.contains("is a decision"), "{err}");
     }

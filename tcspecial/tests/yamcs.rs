@@ -9,8 +9,8 @@
 //! `apid_base` comes back from the ping node under `apid_base` plus that
 //! node's node id. `tcs_cmd.send` is written with port 0, so commands
 //! from any port of the ground's host are taken, as Yamcs sends them. A
-//! payload nothing in the drawing touches reports over `payload_telemetry`,
-//! framed too: as telemetry under `payload_telemetry.apid_base` plus its
+//! device nothing in the drawing touches reports over `device_telemetry`,
+//! framed too: as telemetry under `device_telemetry.apid_base` plus its
 //! node id, at `dest_base` plus the same. The test is the ground station.
 
 use tcsos::net::{SocketAddr, UdpSocket};
@@ -90,8 +90,8 @@ fn a_vehicle_answering_to_yamcs_frames_every_packet() {
   interface: \"{}\"
   beacon: {{ default_interval: \"100 ms\", reset_interval: \"100 ms\", recv: \
             \"127.0.0.1:{}\", send: \"{}\", apid: \"0x100\" }}
-  payload_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
-  payload_telemetry: {{ dest_base: \"{}\", source_base: \"{}\", \
+  device_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_telemetry: {{ dest_base: \"{}\", source_base: \"{}\", \
             apid_base: \"0x300\" }}
   state_file: \"{state}\"
   max_consolidator_inputs: \"32\"
@@ -235,12 +235,12 @@ fn connect_framed(
     panic!("nothing answered a CONNECT at {to}");
 }
 
-/// A payload nothing touches reports over payload_telemetry, and under
+/// A device nothing touches reports over device_telemetry, and under
 /// Yamcs each datagram goes as CCSDS telemetry under
-/// payload_telemetry.apid_base plus the payload's node id, to dest_base
+/// device_telemetry.apid_base plus the device's node id, to dest_base
 /// plus the same.
 #[test]
-fn an_untouched_payload_reports_framed_under_its_counted_apid() {
+fn an_untouched_device_reports_framed_under_its_counted_apid() {
     let dir = tempfile::tempdir().expect("a directory");
     let beacons = bound();
     let commands = bound();
@@ -263,19 +263,19 @@ fn an_untouched_payload_reports_framed_under_its_counted_apid() {
   interface: \"{}\"
   beacon: {{ default_interval: \"100 ms\", reset_interval: \"100 ms\", recv: \
             \"127.0.0.1:{}\", send: \"{}\", apid: \"0x100\" }}
-  payload_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
-  payload_telemetry: {{ dest_base: \"127.0.0.1:{}\", source_base: \"{}\", \
+  device_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_telemetry: {{ dest_base: \"127.0.0.1:{}\", source_base: \"{}\", \
             apid_base: \"0x300\" }}
   state_file: \"{state}\"
   max_consolidator_inputs: \"32\"
   tcs_cmd: {{ recv: \"127.0.0.1:{take_at}\", send: \"127.0.0.1:0\", apid: \
             \"0x101\" }}
-payloads:
+devices:
   - type network:
-      - payload: first
+      - device: first
         address: \"127.0.0.1:{first_at}\"
         protocol: \"udp\"
-      - payload: second
+      - device: second
         address: \"127.0.0.1:{second_at}\"
         protocol: \"udp\"
 ",
@@ -297,21 +297,21 @@ payloads:
     let to: SocketAddr = format!("127.0.0.1:{take_at}").parse().unwrap();
     connect_framed(&commands, to, 0x101, digest);
 
-    // The payload speaks first, from a socket of its own, to the address its
+    // The device speaks first, from a socket of its own, to the address its
     // node states, which the vehicle binds. Sent until something arrives:
     // the vehicle may not have bound it the moment it answered.
-    let payload = bound();
+    let device = bound();
     let second: SocketAddr = format!("127.0.0.1:{second_at}").parse().unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
     let packet = loop {
         assert!(Instant::now() < deadline, "no telemetry from \"second\"");
-        payload.send_to(b"reading 42", second).expect("sent");
+        device.send_to(b"reading 42", second).expect("sent");
         if let Some(packet) = heard(&telemetry, Duration::from_millis(500)) {
             break packet;
         }
     };
     let data = read_header(&packet, PacketType::Telemetry, 0x301)
-        .expect("framed under payload_telemetry.apid_base plus 1");
+        .expect("framed under device_telemetry.apid_base plus 1");
     // Bytes, after the 32-bit count of them, as XTCE encodes it.
     assert_eq!(data, b"\0\0\0\x0areading 42");
 }

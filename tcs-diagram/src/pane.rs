@@ -1,7 +1,7 @@
 //! The three working panes, and where a node may be in them; and the
 //! Physical pane to their left.
 //!
-//! The canvas is divided into three columns, left to right: the payload working
+//! The canvas is divided into three columns, left to right: the device working
 //! pane, which holds everything the vehicle carries; the vehicle working pane,
 //! which holds the vehicle's own graph; and the gateway working pane, which
 //! holds the ground link. `tcs-cfge-design.rst` says why, and the short of it
@@ -11,8 +11,8 @@
 //! puts each in its own column can be compared with last mission's.
 //!
 //! The Physical pane is the simulator file's and not the configuration's: it
-//! holds the components of the world the simulated payloads are joined to.
-//! It is to the left of the payloads, at negative x in the coordinates the
+//! holds the components of the world the simulated devices are joined to.
+//! It is to the left of the devices, at negative x in the coordinates the
 //! file holds, so that adding it moved nothing a configuration had placed:
 //! the three working panes are where they always were, and a window that
 //! draws the Physical pane draws the sheet that much further right. Its
@@ -247,7 +247,7 @@ pub fn is_on_node_grid(v: i32) -> bool {
 /// A fixed width, and that is the point: the two working panes are divided at
 /// a place in the document rather than at a fraction of the window. Which pane
 /// a node is in says what it is allowed to be, so a divider that moved with
-/// the window would make a payload into a vehicle node by being looked at on a
+/// the window would make a device into a vehicle node by being looked at on a
 /// smaller screen -- and two people editing one configuration would disagree
 /// about where things may go.
 pub const WORKING_WIDTH: i32 = 960;
@@ -256,13 +256,13 @@ pub const WORKING_WIDTH: i32 = 960;
 ///
 /// One length for all three, which is what makes them scroll together: they
 /// are three columns of one sheet rather than three panes of their own, so a
-/// node at y 900 in the vehicle pane and one at y 900 in the payload pane are
+/// node at y 900 in the vehicle pane and one at y 900 in the device pane are
 /// level, and one scrollbar moves all three. Three panes that scrolled
 /// separately would put a link's two ends at two heights that have nothing to
 /// do with each other, and a diagram whose lines go off the top of one column
 /// and in at the middle of another cannot be read.
 ///
-/// Longer than a window on purpose. A vehicle with forty payloads needs room
+/// Longer than a window on purpose. A vehicle with forty devices needs room
 /// for forty, and a sheet the size of the window would mean the fortieth could
 /// not be put anywhere -- so the sheet is scrolled and a new node is placed as
 /// high as it fits, which is [`place_in`].
@@ -271,13 +271,13 @@ pub const WORKING_HEIGHT: i32 = 2400;
 /// Where the three working panes meet: two positions in the coordinates the
 /// file holds.
 ///
-/// `payloads` is where the payload working pane ends and the vehicle's
+/// `devices` is where the device working pane ends and the vehicle's
 /// begins, and `vehicle` is where the vehicle's ends and the gateway working
 /// pane's begins. Together they say where all three are, the first starting
 /// at nought and the last ending at [`WORKING_WIDTH`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Dividers {
-    pub payloads: i32,
+    pub devices: i32,
     pub vehicle: i32,
     /// How wide the Physical pane is, which is to the left of x nought: see
     /// the module's comment.
@@ -287,9 +287,9 @@ pub struct Dividers {
 /// Where the dividers fall, for panes of these percentages of the whole.
 ///
 /// `gateway_percent` and `vehicle_percent` are the gateway and vehicle panes'
-/// shares; the payload working pane takes what is left. Kept by pane rather
+/// shares; the device working pane takes what is left. Kept by pane rather
 /// than by position, so the settings say the same thing whichever order the
-/// panes are drawn in: the payloads on the left, then the vehicle, then the
+/// panes are drawn in: the devices on the left, then the vehicle, then the
 /// gateway. The dividers are movable, so this is arithmetic rather than a pair
 /// of constants. What is kept is the percentages -- see `settings.rs`, which
 /// says why those and not pixel counts -- and this is the one place they
@@ -313,7 +313,7 @@ pub fn dividers_for(gateway_percent: i32, vehicle_percent: i32) -> Dividers {
     let (gateway_percent, vehicle_percent) =
         settings::shares(gateway_percent, vehicle_percent);
     Dividers {
-        payloads: at_percent(100 - gateway_percent - vehicle_percent),
+        devices: at_percent(100 - gateway_percent - vehicle_percent),
         vehicle: at_percent(100 - gateway_percent),
         physical: physical_width(settings::DEFAULT_PHYSICAL),
     }
@@ -345,7 +345,7 @@ pub fn physical_width(percent: i32) -> i32 {
 ///
 /// The Physical pane inside rather than outside the edge, though it holds
 /// nothing of the subdiagram's file, because it is drawn against the
-/// payloads it joins: put past the edge, a line from a sensor to the zone
+/// devices it joins: put past the edge, a line from a sensor to the zone
 /// it reads would cross the edge without leaving the page.
 ///
 /// # Arguments
@@ -410,13 +410,13 @@ pub fn percents_for(dividers: Dividers) -> (i32, i32) {
         |x: i32| (x as f32 * 100.0 / WORKING_WIDTH as f32).round() as i32;
     settings::shares(
         100 - whole(dividers.vehicle),
-        whole(dividers.vehicle) - whole(dividers.payloads),
+        whole(dividers.vehicle) - whole(dividers.devices),
     )
 }
 
-/// Whether a node of this type is a payload, and so belongs on the left.
+/// Whether a node of this type is a device, and so belongs on the left.
 ///
-/// A type this build does not know is not a payload: it goes in the vehicle
+/// A type this build does not know is not a device: it goes in the vehicle
 /// working pane, which is the largest of the three and the one a reader looks
 /// at first -- and a node whose type nothing recognises is a node somebody has
 /// to look at.
@@ -428,12 +428,12 @@ pub fn percents_for(dividers: Dividers) -> (i32, i32) {
 ///
 /// # Returns
 ///
-/// Whether the type is a known payload type.
-pub fn is_payload(node_type: &str) -> bool {
+/// Whether the type is a known device type.
+pub fn is_device(node_type: &str) -> bool {
     NodeType::ALL
         .iter()
         .find(|t| t.spelling() == node_type)
-        .is_some_and(|t| t.is_payload())
+        .is_some_and(|t| t.is_device())
 }
 
 /// Whether a node of this type is the ground link, and so belongs on the right.
@@ -472,10 +472,10 @@ pub fn is_gateway(node_type: &str) -> bool {
 /// ground link, the vehicle's own graph, and what it carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
-    /// The simulator file's physical components, left of the payloads. No
+    /// The simulator file's physical components, left of the devices. No
     /// node of a configuration belongs in it: see the module's comment.
     Physical,
-    Payloads,
+    Devices,
     Vehicle,
     Gateway,
 }
@@ -489,13 +489,13 @@ impl Pane {
     ///
     /// # Returns
     ///
-    /// The pane's name: `Gateway`, `Vehicle`, `Payloads` or `Physical`.
+    /// The pane's name: `Gateway`, `Vehicle`, `Devices` or `Physical`.
     pub fn label(self) -> &'static str {
         match self {
             Pane::Physical => "Physical",
             Pane::Gateway => "Gateway",
             Pane::Vehicle => "Vehicle",
-            Pane::Payloads => "Payloads",
+            Pane::Devices => "Devices",
         }
     }
 }
@@ -511,8 +511,8 @@ impl Pane {
 ///
 /// The pane; [`Pane::Vehicle`] for a type this build does not know.
 pub fn pane_of(node_type: &str) -> Pane {
-    if is_payload(node_type) {
-        Pane::Payloads
+    if is_device(node_type) {
+        Pane::Devices
     } else if is_gateway(node_type) {
         Pane::Gateway
     } else {
@@ -561,11 +561,11 @@ pub const NAMES: (i32, i32) = (0, 30);
 ///
 /// # Returns
 ///
-/// Each band's left, top, width and height, in pixels, for the payload,
+/// Each band's left, top, width and height, in pixels, for the device,
 /// vehicle and gateway panes in that order.
 fn names_bands(dividers: Dividers) -> [(i32, i32, u32, u32); 3] {
     let (top, height) = NAMES;
-    [Pane::Payloads, Pane::Vehicle, Pane::Gateway].map(|pane| {
+    [Pane::Devices, Pane::Vehicle, Pane::Gateway].map(|pane| {
         let (left, right) = edges_of(pane, dividers);
         (left, top, (right - left).max(0) as u32, height as u32)
     })
@@ -612,15 +612,15 @@ pub fn pane_for(node_type: &str, dividers: Dividers) -> (i32, i32) {
 pub fn edges_of(pane: Pane, dividers: Dividers) -> (i32, i32) {
     match pane {
         Pane::Physical => (-dividers.physical, 0),
-        Pane::Payloads => (0, dividers.payloads),
-        Pane::Vehicle => (dividers.payloads, dividers.vehicle),
+        Pane::Devices => (0, dividers.devices),
+        Pane::Vehicle => (dividers.devices, dividers.vehicle),
         Pane::Gateway => (dividers.vehicle, WORKING_WIDTH),
     }
 }
 
 /// `at`, brought inside the pane its type belongs to.
 ///
-/// What keeps a payload in the payload working pane and everything else out of
+/// What keeps a device in the device working pane and everything else out of
 /// it. Applied when a node is placed and when a drag ends, which is every way
 /// a position is decided in the editor -- and not when a file is read: a
 /// configuration says where its nodes are, and an editor that silently moved
@@ -803,8 +803,8 @@ pub struct Placing<'a> {
 /// which of the two to believe. A node that has to move keeps its height and
 /// takes the near edge of its own pane, which is the smallest move that obeys
 /// the rule -- see [`confine`]. Where that lands it on top of another node it
-/// steps down the grid until it is clear: a payload column read out of a file
-/// where the payloads were in a row would otherwise become one node with
+/// steps down the grid until it is clear: a device column read out of a file
+/// where the devices were in a row would otherwise become one node with
 /// eleven behind it.
 ///
 /// Every node is checked against every other, whichever pane it is in, because
@@ -904,7 +904,7 @@ mod tests {
             for (band, pane) in
                 bands
                     .iter()
-                    .zip([Pane::Payloads, Pane::Vehicle, Pane::Gateway])
+                    .zip([Pane::Devices, Pane::Vehicle, Pane::Gateway])
             {
                 let (left, right) = edges_of(pane, dividers);
                 assert_eq!(

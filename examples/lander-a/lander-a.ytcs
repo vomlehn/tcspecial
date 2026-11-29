@@ -5,7 +5,7 @@
 # reads its axis of a joystick in tcs-sim's lander window and drives that
 # axis's thrust with it, the pilot in the loop, and sends its axis's
 # position, velocity and acceleration, and the joystick's value, down
-# through Yamcs. Their payloads are simulated by one tcs-sim, from the
+# through Yamcs. Their devices are simulated by one tcs-sim, from the
 # simulator file they share, ../lander-common/lander-sim.yaml, whose world
 # is the lander and its landscape. See docs/lander-design.rst.
 
@@ -26,10 +26,10 @@ tcspecial:
     directory: "/tmp/telemetry/lander-a"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.24:19300"
     source_base: "127.0.0.1:0"
-  payload_telemetry:
+  device_telemetry:
     apid_base: "0x500"
     dest_base: "127.0.0.1:19410"
     source_base: "127.0.0.24:19400"
@@ -104,48 +104,48 @@ vehicle:
           - gateway.to_x
         world-in: [x]
 
-payloads:
+devices:
   - type network:
-      - payload: accel_x
+      - device: accel_x
         address: "127.0.0.24:19803"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_accel_x.accel_x
-      - payload: fuel
+      - device: fuel
         address: "127.0.0.24:19804"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_fuel.fuel
-      - payload: joystick_3_4_x
+      - device: joystick_3_4_x
         address: "127.0.0.24:19805"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_joystick_3_4_x.joystick_3_4_x
-      - payload: sky
+      - device: sky
         read_size: "64"
         address: "127.0.0.24:19808"
         protocol: "udp"
         world-out:
           - gateway.sky
-      - payload: sky_quench
+      - device: sky_quench
         address: "127.0.0.24:19809"
         protocol: "udp"
         moc-in: [gateway_sky]
-      - payload: thruster_x
+      - device: thruster_x
         address: "127.0.0.24:19806"
         moc-in-type: "ratio"
         protocol: "udp"
         moc-in: [to_joystick_3_4_x]
-      - payload: velocity_x
+      - device: velocity_x
         address: "127.0.0.24:19802"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_velocity_x.velocity_x
-      - payload: x
+      - device: x
         address: "127.0.0.24:19801"
         protocol: "udp"
         world-out-type: "i16"

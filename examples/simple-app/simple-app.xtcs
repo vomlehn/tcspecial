@@ -2,7 +2,7 @@
 <configuration
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../tcsprotocol/schema/tcspecial.xsd">
-    <description>A payload that is a program, sending a line of text a word at a time</description>
+    <description>A device that is a program, sending a line of text a word at a time</description>
     <tcspecial>
         <beacon>
             <default_interval>5 s</default_interval>
@@ -17,14 +17,14 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.32:4200</dest_base>
             <source_base>127.0.0.31:4300</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <dest_base>127.0.0.31:6100</dest_base>
             <source_base>127.0.0.32:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -52,23 +52,23 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
-        <!-- A payload that is a program rather than a device: it is never -->
+    <devices>
+        <!-- A device that is a program rather than a device: it is never -->
         <!-- asked, and reports one word of its line at a time, then a -->
-        <!-- packet holding the line terminator. `app-payload-arg` is which -->
+        <!-- packet holding the line terminator. `app-device-arg` is which -->
         <!-- line it sends, counting from one. -->
-        <type name="app_pl">
+        <type name="app_dev">
             <!-- The program is a Python 3 script beside this file, named -->
             <!-- relative to the repository's root because that is -->
             <!-- where tcspecial is run from: see examples/Makefile. -->
-            <payload name="lorem">
+            <device name="lorem">
                 <world-out-type>bytes(64)</world-out-type>
-                <app-payload-arg>1</app-payload-arg>
-                <executable>examples/simple-app/lorem_pl.py</executable>
+                <app-device-arg>1</app-device-arg>
+                <executable>examples/simple-app/lorem_dev.py</executable>
                 <world-out>gateway-1.lorem</world-out>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="gateway-1" x="790" y="129"/>

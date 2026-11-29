@@ -196,7 +196,7 @@ fn flying(configuration: &Path) -> common::Flying {
             .arg(configuration)
             .arg("--quiet")
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"

@@ -393,7 +393,7 @@ impl ConsolidatorCounters {
 ///
 /// Behind a mutex rather than an atomic, a sample being forty-odd bytes. Taken
 /// with `try_lock` where it is recorded: keeping a sample is best effort, and
-/// the path that moves payload data does not wait for a reader of the samples
+/// the path that moves device data does not wait for a reader of the samples
 /// to finish. A lost sample costs one stale line on a display, where a blocked
 /// pass costs data.
 #[derive(Debug, Default)]
@@ -443,7 +443,7 @@ impl NodeState {
     /// system that works as a whole -- telemetry reaches the ground with no
     /// ground station having said anything, which is what a vehicle out of
     /// contact has to do. Nodes that came up idle and were told which to start
-    /// would suit a set of separately useful payloads, and do not suit a graph
+    /// would suit a set of separately useful devices, and do not suit a graph
     /// whose links describe one machine.
     ///
     /// # Arguments
@@ -736,7 +736,7 @@ impl NodeStates {
     ///
     /// A name with no state is enabled. Every node of the graph has one, so
     /// the names that reach this without one are the links to the ground the
-    /// system holds beside the nodes -- a payload's telemetry link is not a
+    /// system holds beside the nodes -- a device's telemetry link is not a
     /// node the ground can stop, and the node that feeds it is.
     pub fn is_enabled(&self, name: &str) -> bool {
         self.by_name
@@ -869,11 +869,11 @@ mod tests {
         let path = where_.path().join("two.ytcs");
         tcsos::fs::write(
             &path,
-            "payloads:
+            "devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-2:
-              - payload: inside
+              - device: inside
                 address: \"0x48\"
                 path: /dev/i2c-1
                 poll_interval: \"1 s\"

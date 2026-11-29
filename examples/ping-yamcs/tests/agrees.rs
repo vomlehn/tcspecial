@@ -83,7 +83,7 @@ fn the_python_reads_the_configuration_as_the_rust_does() {
     }
 }
 
-/// The payloads nothing touches in `path`, each with the APID its telemetry
+/// The devices nothing touches in `path`, each with the APID its telemetry
 /// carries and where it leaves and arrives, as the Python reads them.
 ///
 /// # Arguments
@@ -92,21 +92,21 @@ fn the_python_reads_the_configuration_as_the_rust_does() {
 ///
 /// # Returns
 ///
-/// One line per payload: its name, its APID, and the ground's and the
+/// One line per device: its name, its APID, and the ground's and the
 /// vehicle's address and port.
 ///
 /// # Panics
 ///
 /// python3 cannot be run, or the Python fails.
-fn python_payload_telemetry(path: &Path) -> Vec<String> {
+fn python_device_telemetry(path: &Path) -> Vec<String> {
     let python = here().join("../../python");
     let script = "import sys\n\
         sys.path.insert(0, sys.argv[1])\n\
         from tcsprotocol import configuration\n\
         said = configuration.load(sys.argv[2])\n\
-        for name in said.untouched_payloads():\n\
-        \x20   vehicle, ground = said.payload_telemetry_link(name)\n\
-        \x20   print(name, said.payload_telemetry_apid(name), ground.address,\n\
+        for name in said.untouched_devices():\n\
+        \x20   vehicle, ground = said.device_telemetry_link(name)\n\
+        \x20   print(name, said.device_telemetry_apid(name), ground.address,\n\
         \x20         ground.port, vehicle.address, vehicle.port)\n";
     let ran = Command::new("python3")
         .arg("-c")
@@ -127,30 +127,30 @@ fn python_payload_telemetry(path: &Path) -> Vec<String> {
         .collect()
 }
 
-/// A payload nothing touches, under Yamcs, reports framed under
-/// `payload_telemetry.apid_base` plus its node id, and the Python works
+/// A device nothing touches, under Yamcs, reports framed under
+/// `device_telemetry.apid_base` plus its node id, and the Python works
 /// out the APID, and the ports, as the Rust does. The example has no such
-/// payload, so two are added to a copy of it: "sensor" and "tank", whose
+/// device, so two are added to a copy of it: "sensor" and "tank", whose
 /// names sort after "gateway" and "ping", node ids 2 and 3.
 #[test]
-fn the_python_counts_payload_telemetry_apids_as_the_rust_does() {
+fn the_python_counts_device_telemetry_apids_as_the_rust_does() {
     let text = std::fs::read_to_string(here().join("ping-yamcs.xtcs"))
         .expect("the example");
-    let payloads = "    <payloads>\n\
+    let devices = "    <devices>\n\
         \x20       <type name=\"network\">\n\
-        \x20           <payload name=\"sensor\">\n\
+        \x20           <device name=\"sensor\">\n\
         \x20               <address>127.0.0.1:16801</address>\n\
         \x20               <protocol>udp</protocol>\n\
-        \x20           </payload>\n\
-        \x20           <payload name=\"tank\">\n\
+        \x20           </device>\n\
+        \x20           <device name=\"tank\">\n\
         \x20               <address>127.0.0.1:16802</address>\n\
         \x20               <protocol>udp</protocol>\n\
-        \x20           </payload>\n\
+        \x20           </device>\n\
         \x20       </type>\n\
-        \x20   </payloads>\n\
+        \x20   </devices>\n\
         \x20   <tcs-cfge>";
     assert_eq!(text.matches("    <tcs-cfge>").count(), 1, "one tcs-cfge");
-    let text = text.replace("    <tcs-cfge>", payloads);
+    let text = text.replace("    <tcs-cfge>", devices);
     // In a directory of its own, with the file it includes beside it, as in
     // `examples`.
     let dir = tempfile::tempdir().expect("a directory");
@@ -162,7 +162,7 @@ fn the_python_counts_payload_telemetry_apids_as_the_rust_does() {
         dir.path().join("ping-common/ping.xtcs"),
     )
     .expect("copied");
-    let path = dir.path().join("ping-yamcs/with-payloads.xtcs");
+    let path = dir.path().join("ping-yamcs/with-devices.xtcs");
     std::fs::write(&path, text).expect("written");
 
     let graph = Graph::load(&path).expect("the copy reads");
@@ -170,7 +170,7 @@ fn the_python_counts_payload_telemetry_apids_as_the_rust_does() {
     let rust: Vec<String> = telemetry::of(&graph)
         .expect("its links to the ground work out")
         .into_iter()
-        .filter(|link| link.via == Via::PayloadTelemetry)
+        .filter(|link| link.via == Via::DeviceTelemetry)
         .map(|link| {
             let ground = link.ground().expect("a link over UDP");
             let vehicle = link.vehicle().expect("a link over UDP");
@@ -193,7 +193,7 @@ fn the_python_counts_payload_telemetry_apids_as_the_rust_does() {
         ],
         "0x300 plus 2 and 3"
     );
-    assert_eq!(python_payload_telemetry(&path), rust);
+    assert_eq!(python_device_telemetry(&path), rust);
 }
 
 /// Every APID the generated wrapper restricts a container to or assigns a
@@ -339,7 +339,7 @@ fn rust_apids(path: &Path) -> BTreeSet<(String, u16)> {
                 vec![uplink_command(&graph, gateway)]
             }
             ApidCarries::Downlink { link, .. } => vec![source(link)],
-            ApidCarries::PayloadTelemetry(link) => vec![source(link)],
+            ApidCarries::DeviceTelemetry(link) => vec![source(link)],
         };
         expected.extend(names.into_iter().map(|name| (name, used.apid)));
     }
@@ -348,8 +348,8 @@ fn rust_apids(path: &Path) -> BTreeSet<(String, u16)> {
 
 /// The wrapper `tcsprotocol/yamcs.py` generates holds exactly the APIDs the
 /// Rust counts, each in the container or command named for it: for the
-/// example, and for a copy with a payload more drawn into the gateway node
-/// and two payloads nothing touches, whose containers no hand wrote.
+/// example, and for a copy with a device more drawn into the gateway node
+/// and two devices nothing touches, whose containers no hand wrote.
 #[test]
 fn the_generated_wrapper_has_every_apid_the_rust_counts() {
     let example = here().join("ping-yamcs.xtcs");

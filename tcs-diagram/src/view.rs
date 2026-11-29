@@ -1009,7 +1009,7 @@ mod tests {
         }];
         let looks = link_looks(&nodes, &lines);
         assert_eq!(looks.len(), 1);
-        assert_eq!(looks[0].ink, crate::look::PAYLOAD_LINE);
+        assert_eq!(looks[0].ink, crate::look::DEVICE_LINE);
         assert_eq!(looks[0].label, "in0");
         assert!(looks[0].wide);
         assert!(looks[0].route.starts_with('M'), "{}", looks[0].route);

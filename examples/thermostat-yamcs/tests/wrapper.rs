@@ -7,7 +7,7 @@
 //! float in its unit, read from four bytes of a signed count of the unit's
 //! steps through a calibrator, a decision as a boolean, read from the character
 //! `1` or `0` -- a thermostat's, and what a heater's switch was told -- and a
-//! GPIO payload's lines read for their levels as each line's record, its level
+//! GPIO device's lines read for their levels as each line's record, its level
 //! a boolean. Nothing but a run against Yamcs itself would show the wrapper and
 //! the vehicle disagreeing -- a byte order, a scale off by a thousand, a sign
 //! lost -- so this generates the wrapper, as `thermostat_yamcs.py` does, and

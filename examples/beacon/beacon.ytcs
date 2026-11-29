@@ -21,10 +21,10 @@ tcspecial:
     directory: "/tmp/telemetry/beacon"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.8:4400"
     source_base: "127.0.0.7:4500"
-  payload_telemetry:
+  device_telemetry:
     dest_base: "127.0.0.7:6300"
     source_base: "127.0.0.8:6200"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -36,14 +36,14 @@ tcspecial:
     recv: "127.0.0.8:4600"
     send: "127.0.0.7:4700"
 
-payloads:
+devices:
   - type network:
       # A beacon is sent because tcspecial is running rather than because a
-      # payload has anything to say, so this example needs a payload only
+      # device has anything to say, so this example needs a device only
       # because a configuration describes a vehicle and a vehicle with nothing
-      # aboard is not one. Its readings go to the ground over payload_telemetry,
-      # as any payload's do when nothing aboard touches them.
-      - payload: sensor
+      # aboard is not one. Its readings go to the ground over device_telemetry,
+      # as any device's do when nothing aboard touches them.
+      - device: sensor
         address: "127.0.0.8:5101"
         protocol: "udp"
 

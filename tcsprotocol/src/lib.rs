@@ -73,7 +73,7 @@ pub mod sbn;
 /// The simulator's own configuration language.
 ///
 /// Here with the other three rather than in tcs-sim: both GUIs read it now --
-/// one to simulate payloads and one to show what a payload set says -- and a
+/// one to simulate devices and one to show what a device set says -- and a
 /// configuration language read by two programs cannot live inside one of
 /// them.
 pub mod sim_config;
@@ -118,16 +118,16 @@ pub use interface::InterfaceDigest;
 pub use link::{
     AnswerPacker, CommandPacker, LinkError, ANSWER_BYTES, COMMAND_BYTES,
 };
-pub use node::payload::can::CanParams;
-pub use node::payload::gpio::{Bias, GpioParams};
-pub use node::payload::hdlc::{
+pub use node::device::can::CanParams;
+pub use node::device::gpio::{Bias, GpioParams};
+pub use node::device::hdlc::{
     ClockType, Encoding, FrameCheck, HdlcParams, Standard,
 };
-pub use node::payload::iio::IioParams;
-pub use node::payload::rpmsg::RpmsgParams;
-pub use node::payload::serial::rs485::Rs485Params;
-pub use node::payload::serial::{ByteLength, Parity, StopBits};
-pub use node::payload::spi::{BitOrder, BitsPerWord, CsActive, SpiMode};
+pub use node::device::iio::IioParams;
+pub use node::device::rpmsg::RpmsgParams;
+pub use node::device::serial::rs485::Rs485Params;
+pub use node::device::serial::{ByteLength, Parity, StopBits};
+pub use node::device::spi::{BitOrder, BitsPerWord, CsActive, SpiMode};
 pub use parameters::*;
 pub use protocol::*;
 pub use sim_config::*;

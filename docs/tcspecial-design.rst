@@ -17,7 +17,7 @@ Introduction
 What there is, in the order a reader meets it:
 
 ``tcspecial``
-    The flight software. It serves the payloads its configuration file
+    The flight software. It serves the devices its configuration file
     describes, takes commands from the ground, and sends beacons.
 
 ``tcsprotocol``
@@ -31,10 +31,10 @@ What there is, in the order a reader meets it:
 
 ``tcs-moc``
     A simulated operations center, for testing: a window of panels, one per
-    payload, that commands them and shows what they have moved.
+    device, that commands them and shows what they have moved.
 
 ``tcs-sim``
-    Simulated payloads, for testing: it plays the far end of every link a
+    Simulated devices, for testing: it plays the far end of every link a
     configuration describes.
 
 ``tcs-verify``
@@ -87,7 +87,7 @@ used on a desk or a test bench. It is of five kinds, by what it is for:
   loads: tcs-cfge, the configuration editor; tcs-verify, the configuration
   checker as a program; the tcs-xtce compiler; tcs-xtcee, the XTCE editor;
   and the pieces they are drawn with, tcs-diagram and tcs-ui.
-* **Verification tools** are used only for testing: tcs-sim, the payload
+* **Verification tools** are used only for testing: tcs-sim, the device
   simulator; tcs-moc, the test ground station; the test apps; the test
   fixtures; and the test container.
 * **Infrastructure** builds, packages and checks the rest: tcs-helpers,
@@ -171,8 +171,8 @@ particular had been both a type of endpoint and a protocol beside TCP and UDP.
 
 endpoint
     One end of the path a data handler's data travels. A handler has two: the
-    OC endpoint, where the ground's data arrives and leaves, and the payload
-    endpoint, where the payload's does. An endpoint is of exactly one type, and
+    OC endpoint, where the ground's data arrives and leaves, and the device
+    endpoint, where the device's does. An endpoint is of exactly one type, and
     the type decides what is needed to open it and what terms it is operated
     on.
 
@@ -199,13 +199,13 @@ bus
     it. I2C is the one in use. The bus is named by a device file and the device
     on it by an address, which is why an endpoint on a bus carries both.
 
-payload
-    What is at the far end of a payload endpoint: the instrument, recorder or
+device
+    What is at the far end of a device endpoint: the instrument, recorder or
     radio whose data a handler carries. Also what tcs-sim simulates, and what
-    the payload configuration describes.
+    the device configuration describes.
 
 data handler
-    The pair of conduits between one payload endpoint and one OC endpoint,
+    The pair of conduits between one device endpoint and one OC endpoint,
     named by a ``name``, which is what every command addresses it by.
     "Handler" alone always means this.
 
@@ -247,25 +247,25 @@ link
 
 tcspecial configuration file
     The file tcspecial is configured by: the command interpreter's own
-    settings in its ``tcspecial`` section, and the payload configuration
+    settings in its ``tcspecial`` section, and the device configuration
     section beside them. No name of its own -- any name ending ``.ytcs`` or
     ``.xtcs`` -- the shipped examples being ``examples/minimal/minimal.ytcs``
     and the rest.
 
-payload configuration section
-    The part of that file describing payloads: which data handlers there are,
+device configuration section
+    The part of that file describing devices: which data handlers there are,
     how tcspecial reaches each one, and how large its packets are. A section
     rather than a file, because what tcspecial serves and what tcspecial is
     are one configuration.
 
 simulator configuration file
-    The file describing how a simulated payload behaves: how often it produces
+    The file describing how a simulated device behaves: how often it produces
     a packet and how it divides one into segments. Properties of a simulation
-    rather than of a payload, which is why they are not in the payload
+    rather than of a device, which is why they are not in the device
     configuration.
 
 simulated device
-    What a payload endpoint reaches when tcs-sim plays the payload: a
+    What a device endpoint reaches when tcs-sim plays the device: a
     pseudo-terminal or a socket that tcs-sim makes and answers, or tcs-sim's UDP
     end at a node's ``sim_address``. See `How a Simulated or Dummy Device Is
     Recognised`_.
@@ -273,16 +273,16 @@ simulated device
 dummy device
     A device the kernel makes under a real device's name, with nothing behind
     it: an ``i2c-stub`` bus, a ``gpio-sim`` chip, an ``iio_dummy`` sensor, a
-    ``vcan`` interface. tcs-sim drives a payload on one where the simulator
+    ``vcan`` interface. tcs-sim drives a device on one where the simulator
     file says to. See `How a Simulated or Dummy Device Is Recognised`_.
 
 real device
-    The payload itself: hardware. A ``network`` or ``device-file`` node is
+    The device itself: hardware. A ``network`` or ``device-file`` node is
     always a real device -- a socket or a file -- whatever answers at its far
     end.
 
 simulation mode
-    How many of a run's payloads may be simulated or dummy devices: ``none``,
+    How many of a run's devices may be simulated or dummy devices: ``none``,
     ``some`` or ``all``, stated in the run's simulator file, which each
     program reads. See
     `Simulation Modes`_.
@@ -293,11 +293,11 @@ The Node Architecture
 What this supersedes
 --------------------
 
-TCSpecial began as a set of data handlers, each one a fixed pair: a payload
+TCSpecial began as a set of data handlers, each one a fixed pair: a device
 endpoint at one end, an OC endpoint at the other, and a conduit in each
 direction between them. ``dh.rs`` says so in its own fields -- one
-``ground_to_payload`` and one ``payload_to_ground`` -- and that is the whole of
-the topology the software could express. It served while every payload's data
+``ground_to_device`` and one ``device_to_ground`` -- and that is the whole of
+the topology the software could express. It served while every device's data
 went to the ground and nowhere else.
 
 It cannot express a control loop. Three sensors whose readings are averaged and
@@ -328,7 +328,7 @@ node
     ``gpio_in``, ``gpio_out``, ``gpio_inout``, ``iio``, ``rpmsg``,
     ``network``, ``device-file`` -- which are the interfaces
     real
-    hardware arrives on. Each is what used to be called a payload endpoint, and
+    hardware arrives on. Each is what used to be called a device endpoint, and
     the attributes are unchanged: a bus and an address, a chip and a set of
     lines, a path.
 
@@ -341,8 +341,8 @@ node
     *sinks* -- ``log`` -- somewhere data is kept rather than passed on. See
     `The logging node`_.
 
-    *generic vehicle nodes* -- ``null-gateway``, ``null-payload``,
-    ``tee-gateway``, ``tee-payload`` -- nodes that do nothing to what passes.
+    *generic vehicle nodes* -- ``null-gateway``, ``null-device``,
+    ``tee-gateway``, ``tee-device`` -- nodes that do nothing to what passes.
     Each takes one stream: a null node drops it, and a tee sends each datum on
     both ways, on its own stream and again on the other. See `Null nodes and
     tees`_.
@@ -353,7 +353,7 @@ node
 group
     A set of devices read on one interval, so that readings which will be
     compared with one another are taken as close to together as the hardware
-    allows. A device in no group is read on its own interval, as every payload
+    allows. A device in no group is read on its own interval, as every device
     was.
 
     The interval belongs to the group and not to its members. A member may not
@@ -371,8 +371,8 @@ link
 
     Within one stream, that is. A link carries one stream and may not carry it
     into the other, so a copy that has to cross -- what the ground sent, back
-    to the ground as payload data; a reading, to something that takes the
-    ground's data -- is what the ``tee-gateway`` and ``tee-payload`` nodes are
+    to the ground as device data; a reading, to something that takes the
+    ground's data -- is what the ``tee-gateway`` and ``tee-device`` nodes are
     for. The crossing is a node, drawn and named, rather than a link that
     could be drawn backwards by mistake: see `Terminals: where a link is
     attached`_.
@@ -475,7 +475,7 @@ working panes of the editor:
     what the vehicle itself runs -- computations, logs, pass-throughs, pages of
     their own.
 
-``payloads``
+``devices``
     what it carries this flight: a device on a bus, a line it drives, a link to
     something aboard.
 
@@ -486,46 +486,46 @@ about what a node is.
 
 Within a section the nodes are grouped by type, and a node says no type of its
 own: it is of the type it is written under. Each node is named by the word for
-its section -- ``gateway``, ``compute`` for any vehicle node, or ``payload``
+its section -- ``gateway``, ``compute`` for any vehicle node, or ``device``
 -- with its name as the value:
 
 .. code-block:: yaml
 
-   payloads:
+   devices:
      - type i2c:
          - manufacturer unknown:
              - part unk-1:
-                 - payload: temp_1
+                 - device: temp_1
                    address: "0x48"
                    path: /dev/i2c-1
              - part unk-2:
-                 - payload: temp_2
+                 - device: temp_2
                    address: "0x49"
                    path: /dev/i2c-1
 
 and in XML a ``<type name="...">`` element holding ``<gateway>``,
-``<compute>`` or ``<payload>`` elements named by their ``name`` attribute:
+``<compute>`` or ``<device>`` elements named by their ``name`` attribute:
 
 .. code-block:: xml
 
-   <payloads>
+   <devices>
        <type name="i2c">
            <manufacturer name="unknown">
                <part name="unk-1">
-                   <payload name="temp_1">
+                   <device name="temp_1">
                        <address>0x48</address>
                        <path>/dev/i2c-1</path>
-                   </payload>
+                   </device>
                </part>
                <part name="unk-2">
-                   <payload name="temp_2">
+                   <device name="temp_2">
                        <address>0x49</address>
                        <path>/dev/i2c-1</path>
-                   </payload>
+                   </device>
                </part>
            </manufacturer>
        </type>
-   </payloads>
+   </devices>
 
 A type is written once in a section, so a section reads as a list of what
 kinds of thing the vehicle has and how many of each, and changing a node's
@@ -548,17 +548,17 @@ Requirement
 
 Requirement
     A type written in the wrong section is refused where the file is read,
-    naming the type, the section it is in and the one it belongs in. A payload
+    naming the type, the section it is in and the one it belongs in. A device
     written under ``vehicle`` is a file whose own arrangement contradicts the
     rule the editor enforces everywhere else, and a reader would have to be
     told which of the two to believe.
 
 Requirement
     A section with nothing in it is not written. A configuration with no
-    payloads yet is one somebody is partway through, and ``payloads:`` with
+    devices yet is one somebody is partway through, and ``devices:`` with
     nothing under it reads back as nothing anyway.
 
-The sets of payloads that share a sampling interval are ``payload_groups``,
+The sets of devices that share a sampling interval are ``device_groups``,
 which is what the simulator's file calls them too: one vocabulary for the two
 languages, so a reader who has learned one has learned the other.
 
@@ -568,7 +568,7 @@ Implemented: the layers are read by both spellings' readers of the
 configuration and of the simulator file, the makers and parts are
 ``tcsprotocol::node::chip``, the checks across files are
 ``Graph::check``'s, and tcs-cfge writes them. The C library's handlers give
-each node and simulated payload its ``manufacturer`` and ``part``, NULL for
+each node and simulated device its ``manufacturer`` and ``part``, NULL for
 a type that is not a device (ABI version 5), and the Python package's give
 them as ``manufacturer`` and ``part``, None likewise. Not yet: tcs-cfge's
 node window does not offer them, so a part is changed in the file.
@@ -582,61 +582,61 @@ is, and every node of one part is read together. A maker nobody knows is
 
 .. code-block:: yaml
 
-   payloads:
+   devices:
      - type i2c:
          - manufacturer ti:
              - part ina226:
-                 - payload: eps_monitor
+                 - device: eps_monitor
                    path: /dev/i2c-1
                    address: "0x40"
-                 - payload: radio_monitor
+                 - device: radio_monitor
                    path: /dev/i2c-1
                    address: "0x41"
          - manufacturer te:
              - part ms5837-30ba:
-                 - payload: depth
+                 - device: depth
                    path: /dev/i2c-1
                    address: "0x76"
          - manufacturer unknown:
              - part unk-1:
-                 - payload: test_port
+                 - device: test_port
                    path: /dev/i2c-2
                    address: "0x50"
 
 .. code-block:: xml
 
-   <payloads>
+   <devices>
        <type name="i2c">
            <manufacturer name="ti">
                <part name="ina226">
-                   <payload name="eps_monitor">
+                   <device name="eps_monitor">
                        <path>/dev/i2c-1</path>
                        <address>0x40</address>
-                   </payload>
-                   <payload name="radio_monitor">
+                   </device>
+                   <device name="radio_monitor">
                        <path>/dev/i2c-1</path>
                        <address>0x41</address>
-                   </payload>
+                   </device>
                </part>
            </manufacturer>
            <manufacturer name="te">
                <part name="ms5837-30ba">
-                   <payload name="depth">
+                   <device name="depth">
                        <path>/dev/i2c-1</path>
                        <address>0x76</address>
-                   </payload>
+                   </device>
                </part>
            </manufacturer>
            <manufacturer name="unknown">
                <part name="unk-1">
-                   <payload name="test_port">
+                   <device name="test_port">
                        <path>/dev/i2c-2</path>
                        <address>0x50</address>
-                   </payload>
+                   </device>
                </part>
            </manufacturer>
        </type>
-   </payloads>
+   </devices>
 
 The maker and the part are names, so they are attributes in XML, as a
 type's is, and a list in YAML keyed ``- manufacturer ti:`` and ``- part
@@ -700,17 +700,17 @@ Requirement
     Where a node is under a part, the part's statement is checked against
     what the node says, by tcs-verify with the configuration alone, before
     it flies: for a register-mapped ``i2c`` node, its ``setup``, ``reads``,
-    ``read_once`` and the writes it takes (see `I2C Payloads: a Bus`_), and
+    ``read_once`` and the writes it takes (see `I2C Devices: a Bus`_), and
     for every type, the addresses the part can have. A node's settings that
     are the part's own, such as which of its registers it reads, stay on
     the node, since two nodes of one part may be used differently.
 
 Requirement
-    A simulator file's ``simulated_payloads`` take the same layers, and a
-    simulated payload sits under the same maker and part as its node in the
+    A simulator file's ``simulated_devices`` take the same layers, and a
+    simulated device sits under the same maker and part as its node in the
     configuration. One under another part, or under none where its node is
-    under one, is refused, naming the payload and both places: the two
-    files are joined by name, and a payload whose files disagree about what
+    under one, is refused, naming the device and both places: the two
+    files are joined by name, and a device whose files disagree about what
     it is would be simulated as a part that is not the one flown.
 
 Requirement
@@ -724,8 +724,8 @@ Terminals: where a link is attached
 A link joins one node's **data source** to another's **data sink**. Each end
 has a name, and the name says two things about the data and nothing about what
 is at the other end: whose it is, and whether it arrives here or leaves.
-``payload-`` is a payload's own data, on its way to the ground; ``gateway-`` is
-what the ground sends, on its way to a payload. ``-in`` is where it arrives and
+``device-`` is a device's own data, on its way to the ground; ``gateway-`` is
+what the ground sends, on its way to a device. ``-in`` is where it arrives and
 ``-out`` is where it leaves -- so **every ``-out`` is a data source and every
 ``-in`` a data sink**, which is the whole of the rule a reader has to remember.
 There are four:
@@ -741,7 +741,7 @@ There are four:
    * - groundward
      - ``world-out``
      - ``world-in``
-     - a payload's readings, on their way to the ground
+     - a device's readings, on their way to the ground
    * - vehicleward
      - ``moc-out``
      - ``moc-in``
@@ -750,21 +750,21 @@ There are four:
 So one stream is named twice -- ``world-out`` where it leaves a node and
 ``world-in`` where it arrives at the next -- and the two words are a sentence
 about the same bytes read from either end. The names say nothing about the type
-at the far end: with no vehicle node in the way, a payload's ``world-out``
+at the far end: with no vehicle node in the way, a device's ``world-out``
 connects to a gateway link's ``world-in``, and with one it connects to that
 node's ``world-in`` instead and the node's own ``world-out`` carries it the
 rest of the way.
 
 A link end is written ``node.terminal``, and may be written as ``node`` alone
 wherever the type has one terminal of the kind the end needs: ``{ from:
-temp_fore, to: gateway }`` is unambiguous, because a payload has one data source
+temp_fore, to: gateway }`` is unambiguous, because a device has one data source
 and a gateway link has one data sink. A type with two of either has to be told
 which, which is why the links out of a tee name their terminals.
 
 Which types have which:
 
-payloads
-    ``moc-in`` and ``world-out``. A payload receives what asks it for a
+devices
+    ``moc-in`` and ``world-out``. A device receives what asks it for a
     reading -- a trigger, a command, a byte written to a line -- and sends what
     it read.
 
@@ -774,21 +774,21 @@ gateway links
 ``null-gateway``
     ``moc-in`` alone: what the ground sends arrives, and nothing leaves.
 
-``null-payload``
-    ``world-in`` alone: a payload's data arrives, and nothing leaves.
+``null-device``
+    ``world-in`` alone: a device's data arrives, and nothing leaves.
 
 ``tee-gateway``
     ``moc-in``, and both sources, ``moc-out`` and ``world-out``: what
     the ground sends arrives, and leaves both ways.
 
-``tee-payload``
+``tee-device``
     ``world-in``, and both sources, ``world-out`` and ``moc-out``.
 
 ``app_all_veh``
     all four, a program with both interfaces: see `App nodes`_.
 
 ``ping``
-    ``moc-in`` and ``world-out``, a payload's pair: what the ground sends
+    ``moc-in`` and ``world-out``, a device's pair: what the ground sends
     arrives, and the answer leaves groundward, to arrive at a gateway link.
 
 A computation's and a log's terminals are their own rules' business: a
@@ -809,17 +809,17 @@ Requirement
     A gateway link's data sink takes as many sources as the configuration gives
     it. The exception to the rule above, and not one made to let the examples
     through: the ground is the one place that *can* tell interleaved streams
-    apart, because each payload's telemetry arrives at its own socket --
-    ``payload_telemetry.source_base`` plus the payload's id -- and the id is
-    what says whose a datagram is. Every payload aboard reporting to one
+    apart, because each device's telemetry arrives at its own socket --
+    ``device_telemetry.source_base`` plus the device's id -- and the id is
+    what says whose a datagram is. Every device aboard reporting to one
     gateway node is the ordinary shape of a configuration.
 
 Requirement
-    A payload or a gateway link with no link on it at all is refused. Either a
-    sink or a source will do: a payload that is only read has a source and no
+    A device or a gateway link with no link on it at all is refused. Either a
+    sink or a source will do: a device that is only read has a source and no
     sink, one that is only driven -- a heater, a valve, a latch -- has a sink
     and no source, and both are configurations somebody means. Neither is a
-    payload the configuration describes and nothing reads or drives.
+    device the configuration describes and nothing reads or drives.
 
 Requirement
     Each terminal may be linked to one other terminal, and the pairing is four
@@ -841,7 +841,7 @@ Requirement
 Requirement
     A link whose two ends carry opposite streams is refused. One end of it is
     drawn backwards, and nothing else in the configuration would show it: both
-    nodes exist, both terminals exist, and in flight it is a payload that
+    nodes exist, both terminals exist, and in flight it is a device that
     answers nothing.
 
 Requirement
@@ -953,7 +953,7 @@ Requirement
 
     .. code-block:: yaml
 
-       - payload: imu
+       - device: imu
          world-out-type: "x: i16, y: i16, z: i16"
 
     It is a structure because the node says so and not because a type in
@@ -1008,13 +1008,13 @@ Requirement
        * - ``gpio_in``
          - anything, as a request for a report
          - the integer its lines need
-       * - ``tee-payload``, ``tee-gateway``
+       * - ``tee-device``, ``tee-gateway``
          - what it ``carries``, ``bytes`` where it states none
          - the same, at both sources
        * - app nodes
          - ``world-in-type``, ``moc-in-type``, as it has those terminals
          - ``world-out-type``, ``moc-out-type``, likewise
-       * - ``null-payload``, ``null-gateway``, ``log``
+       * - ``null-device``, ``null-gateway``, ``log``
          - any type
          - nothing
        * - a gateway node
@@ -1349,7 +1349,7 @@ Requirement
 Requirement
     Each of tcspecial's threads is given a small stack rather than the 2
     MiB a Rust thread has, so that what is locked is mostly what tcspecial
-    uses. A node's thread, and a payload's link to the ground, are given the
+    uses. A node's thread, and a device's link to the ground, are given the
     running configuration's ``thread_stack``, 64 KiB where it says nothing;
     less than 32 KiB is refused when the configuration is checked
     (``tcsprotocol::THREAD_STACK_LEAST``), a little more than the 26 KiB
@@ -1459,8 +1459,8 @@ Requirement
     Each configuration has an XTCE document of its own, beside it, named
     for it -- ``examples/thermostat/thermostat.xtce`` -- which states what
     the vehicle sends the ground and takes from it. Each node whose data
-    reaches the ground -- drawn into a gateway node, or a payload nothing
-    touches, which reports over ``payload_telemetry`` -- is a parameter,
+    reaches the ground -- drawn into a gateway node, or a device nothing
+    touches, which reports over ``device_telemetry`` -- is a parameter,
     named for the node, of the type its ``world-out`` sends, in a container
     of its own, ``<node>_packet``. The types it uses are copied into it from
     ``types.xtce``, a structure being an aggregate of them, so that a ground
@@ -1489,7 +1489,7 @@ Requirement
     sent by XTCE -- under Yamcs -- the count is XTCE's, 32 bits, as
     ``types.xtce`` states it and the document copies: a string's own leading
     size, and ``bytes_length`` before bytes. Everywhere else -- over a radio,
-    ``payload_telemetry``, to the F´ bridge, on a cFS bus -- it is in groups of
+    ``device_telemetry``, to the F´ bridge, on a cFS bus -- it is in groups of
     seven bits, least significant first, each in a byte whose top bit says
     another follows (unsigned LEB128), in as few bytes as hold it: one byte for
     a datum below 128 bytes, two for any there is. A count in more bytes than it
@@ -1564,10 +1564,10 @@ section every configuration holds, and it is required of every one of them.
      tcs_cmd:
        recv: 0.0.0.0:4000
        send: 127.0.0.1:4100
-     payload_command:
+     device_command:
        source_base: 127.0.0.1:4300
        dest_base: 0.0.0.0:4200
-     payload_telemetry:
+     device_telemetry:
        source_base: 0.0.0.0:6000
        dest_base: 127.0.0.1:6100
      beacon:
@@ -1582,7 +1582,7 @@ section every configuration holds, and it is required of every one of them.
 
 Five of its eight entries are subsections, because each of them is one thing
 with more than one attribute to it: the spacecraft command link has two ends,
-the commands about nodes have two, a payload's telemetry has two, the beacon
+the commands about nodes have two, a device's telemetry has two, the beacon
 has two and a timing, and the log has a place and a size. The other three,
 ``gateway``, ``interface`` and ``restart_arm_valid``, are one fact each and
 are written as one. ``gateway`` is what the vehicle answers to -- see
@@ -1650,61 +1650,61 @@ say one thing is one place for them to disagree.
 Separate command links because what the ground needs in a hurry must never be
 queued behind what it asked for at leisure: a command about the spacecraft --
 ping it, arm it, restart it -- is taken on ``tcs_cmd.recv``, and one about a
-payload on that payload's own socket. On a space link these become virtual
+device on that device's own socket. On a space link these become virtual
 channels, which is where the priority between them is really decided; here they
 are sockets, which is what an IP network has to divide traffic with.
 
-``payload_command`` is where the nodes are commanded, and it has two
+``device_command`` is where the nodes are commanded, and it has two
 addresses because the link has two ends: tcspecial takes node commands at
 ``dest_base``, and the ground sends them from ``source_base``. Unlike
-``payload_telemetry``'s, each is the address itself, with nothing counted off
+``device_telemetry``'s, each is the address itself, with nothing counted off
 it: one link carries the commands about every node, and the node a command is
 about is named in the command by its id (see `How a command names a node`_
 and `How many links, and what the thread does with one`_).
 
-Simple payloads -- a device or a socket that tcspecial reads or drives -- do
-not use payload commands. What a simple payload is configured with is in the
+Simple devices -- a device or a socket that tcspecial reads or drives -- do
+not use device commands. What a simple device is configured with is in the
 tcspecial configuration file, and it is not changed while tcspecial is
-running. At present only applications, the payloads and vehicle nodes that are
-programs of their own, use the ``payload_command`` values.
+running. At present only applications, the devices and vehicle nodes that are
+programs of their own, use the ``device_command`` values.
 
-The link was once one socket per payload, each at its base plus the
-payload's id. A graph has many more nodes than payloads, though -- a
+The link was once one socket per device, each at its base plus the
+device's id. A graph has many more nodes than devices, though -- a
 thermostat of four sensors is eleven nodes -- and a socket apiece spends ports
 on computations and logs that nothing addresses from the ground, so one link
 serves them all, and a command that takes its time is kept from delaying
 another by the thread a node operation runs on, not by its socket. Before
-that, ``payload_interface`` was one socket for all of them that said nothing
+that, ``device_interface`` was one socket for all of them that said nothing
 of where the ground sent from; ``source_base`` writes that end down, as every
 other link in this section is written down at both ends.
 
-``payload_telemetry`` is where each payload's own data link is, and it has two
+``device_telemetry`` is where each device's own data link is, and it has two
 bases because the link has two ends. tcspecial binds its end at
-``payload_telemetry.source_base`` plus the payload's own id -- the position its
+``device_telemetry.source_base`` plus the device's own id -- the position its
 name has among the names of the configuration's nodes -- and the MOC binds its
-end at ``payload_telemetry.dest_base`` plus the same id. Four payloads based at
+end at ``device_telemetry.dest_base`` plus the same id. Four devices based at
 6000 and 6100 are at 6000 to 6003 on the vehicle and 6100 to 6103 on the
 ground.
 
 Both ends come out of the one file both ends read, so neither has to be told
-the other's: tcspecial sends a payload's telemetry to the end the MOC binds,
+the other's: tcspecial sends a device's telemetry to the end the MOC binds,
 from the first datagram, and the MOC sends nothing at all.
 
 It did have to be told. The ground's end was whatever port the system chose, so
 nothing in the configuration said where it was; tcspecial's end learnt it from
 whatever arrived there, and the MOC taught it by saying hello -- an empty
-datagram, once a second, to every payload. Once a second because starting or
-stopping a payload rebound that socket and the learnt peer went with it, so a
+datagram, once a second, to every device. Once a second because starting or
+stopping a device rebound that socket and the learnt peer went with it, so a
 ground station that said hello once was silently cut off by the next Enable. Naming
 the ground's end removed the hello, the silence after it, and the last traffic
 the MOC sent without being asked.
 
-That is why a payload states no address for its ground link. It used to state
-``oc_address`` and ``oc_port``, which for forty payloads was forty chances to
-repeat a port -- and a repeated port is two payloads whose data arrives
+That is why a device states no address for its ground link. It used to state
+``oc_address`` and ``oc_port``, which for forty devices was forty chances to
+repeat a port -- and a repeated port is two devices whose data arrives
 interleaved, each reporting part of the other's stream as though it were the
 whole. One base and one arithmetic rule cannot be written inconsistently, and a
-base so high that the payloads counted from it would pass 65535 is refused by
+base so high that the devices counted from it would pass 65535 is refused by
 name while the file is being read rather than when the socket is made.
 
 The protocol is not stated and cannot be. Every link in this section is UDP,
@@ -1749,8 +1749,8 @@ The gateway nodes are written in the ``gateways`` section, linked through
 ground was the only thing a vehicle answered to: the section and the radio's
 node type were ``moc``, the links ``moc-in`` and ``moc-out``, the others
 ``tee-moc``, ``null-moc`` and ``app_moc_veh``, and an app's argument for the
-stream ``app-moc-arg``. The rename was held back to land with the ``payload``
-rename and no longer is; the ``payload`` rename still is, so ``payloads:``,
+stream ``app-moc-arg``. The rename was held back to land with the ``device``
+rename and no longer is; the ``device`` rename still is, so ``devices:``,
 ``world-in`` and ``world-out`` keep their names. The section was then
 ``gateway``, and became ``gateways`` when the nodes were grouped by type; a
 file in that older shape is refused as well, saying how the node it found
@@ -1767,11 +1767,11 @@ Requirement
     ``tcsprotocol::graph::renamed``'s, and it is the one statement of it.
 
 tcspecial was written to answer to the ground. What it does well -- reach a
-payload over any of the interfaces in `Payloads`_ from a configuration
+device over any of the interfaces in `Devices`_ from a configuration
 alone, and check that configuration before it flies -- is what a flight
 computer running cFS or F´ does not have: there, each instrument is an
 application or a component written, built and tested for it. So tcspecial is
-also to run as the payload processor beside such a computer, answering to it
+also to run as the device processor beside such a computer, answering to it
 rather than to the ground, and the computer answers to the ground in turn.
 Whatever tcspecial answers to is its commander, reached through a gateway
 node, and there are three kinds of gateway:
@@ -1829,7 +1829,7 @@ Requirement
     kind the configuration states.
 
 One kind, because the gateway is not only where data goes. Commands about the
-spacecraft, commands about a payload, a payload's own telemetry and the beacon
+spacecraft, commands about a device, a device's own telemetry and the beacon
 all go to whatever the vehicle answers to, and a configuration that could
 send its data to cFS and take its commands from the ground by radio is one
 whose operator has to ask which of two masters a command came from. Every
@@ -1849,10 +1849,10 @@ endpoint's type decides what locates it:
    * - ``tcs_cmd``
      - ``recv``, ``send``, as now
      - ``cmd_msgid``, ``response_msgid``
-   * - ``payload_command``
+   * - ``device_command``
      - ``source_base``, ``dest_base``, as now
      - ``cmd_base``, ``response_base``
-   * - ``payload_telemetry``
+   * - ``device_telemetry``
      - ``source_base``, ``dest_base``, as now
      - ``tlm_base``
    * - ``beacon``
@@ -1868,7 +1868,7 @@ Requirement
     name rather than ignored: it is an address somebody expects to be
     listened on, and nothing will be.
 
-Every base counts on by the same rule, the one ``payload_telemetry`` has now:
+Every base counts on by the same rule, the one ``device_telemetry`` has now:
 a base plus the node's own id. A message ID is a number, and counts as a port
 does; ``tcsprotocol::graph::telemetry`` stays the one place that counts, for
 ports and message IDs alike.
@@ -1884,7 +1884,7 @@ link is UDP, which it will remain.
 cFS: ``gateway_cfs``
 ~~~~~~~~~~~~~~~~~~~~
 
-tcspecial is a process of its own on a payload processor, and cFS's software
+tcspecial is a process of its own on a device processor, and cFS's software
 bus is a set of calls inside the cFS process; nothing outside can call them.
 What cFS already has for a bus that spans processors is SBN, the Software Bus
 Network application: each cFS that runs it is a peer, and a message one peer
@@ -1919,8 +1919,8 @@ is stated once, in ``tcspecial``:
        max_message: "32768"
      msgid_range: { first: "0x4200", last: "0x42FF" }
      tcs_cmd: { cmd_msgid: "0x4280", response_msgid: "0x4200" }
-     payload_command: { cmd_base: "0x4290", response_base: "0x4210" }
-     payload_telemetry: { tlm_base: "0x4220" }
+     device_command: { cmd_base: "0x4290", response_base: "0x4210" }
+     device_telemetry: { tlm_base: "0x4220" }
      beacon: { default_interval: "5 s", reset_interval: "1 s",
                tlm_msgid: "0x4201" }
 
@@ -1936,7 +1936,7 @@ the allotment is the mission's. ``beacon.reset_interval`` is required here as
 everywhere: it times beacons, not a socket. ``examples/cfs`` is this
 configuration whole.)
 
-``payload_command``'s bases count by every node's id, not only a payload's:
+``device_command``'s bases count by every node's id, not only a device's:
 the link is the one commands about a node arrive on, and a node command may
 be about a computation or a log as well. A node command published under one
 node's message ID that names another node is answered ``InvalidCommand`` and
@@ -2093,7 +2093,7 @@ Requirement
 
 Requirement
     At start tcspecial subscribes to its command message IDs --
-    ``tcs_cmd.cmd_msgid``, each payload's ``payload_command.cmd_base`` plus
+    ``tcs_cmd.cmd_msgid``, each device's ``device_command.cmd_base`` plus
     its id, and each ``gateway_cfs`` node's ``cmd_msgid`` -- and to nothing
     else, and it publishes nothing outside ``msgid_range``.
 
@@ -2259,7 +2259,7 @@ and the deployment sends them to the ground with whatever it already uses.
 
    tcspecial:
      gateway: fprime
-     # tcs_cmd, payload_command, payload_telemetry and beacon as for the radio
+     # tcs_cmd, device_command, device_telemetry and beacon as for the radio
 
    gateways:
      - type gateway_fprime:
@@ -2454,7 +2454,7 @@ freed, beacon or no beacon. Both threads are given the stack a Rust thread has, 
 tcsmoc-c's calls need more than F´'s usual 64 KiB.
 
 The test is ``make fprime-test``: tcs-sim, waited for, simulating the fprime
-example's payloads with every one sending from the start (``--sending``, there
+example's devices with every one sending from the start (``--sending``, there
 being nobody at its window); tcspecial flying the example; F´'s ground system;
 and ``BridgeTest``, a deployment of F´'s command and data handling and CCSDS
 communications with the bridge on a rate group, started by the tests once F´'s
@@ -2560,7 +2560,7 @@ Requirement
     A gateway node needs no protocol and a ``network`` node does. A ground link
     is a datagram link, as the one tcspecial has always had is; a device
     reached over a socket could be any of the four, and guessing which is how a
-    stream payload comes to be addressed as datagrams.
+    stream device comes to be addressed as datagrams.
 
 Requirement
     A gateway node is the ground's end of the vehicle's data, and states where
@@ -2578,7 +2578,7 @@ Requirement
     The ground and the vehicle are held to one configuration. Both digest the
     configuration files they read with one function,
     ``tcsprotocol::config_digest::digest_of_graph``: an MD5 over everything
-    the vehicle and the ground act on -- the ``tcspecial`` section, the payload
+    the vehicle and the ground act on -- the ``tcspecial`` section, the device
     groups, the nodes with their attributes, the links and the command bindings
     -- across every included file, in the canonical order, the same for either
     spelling and whatever order the files wrote, and not the editor's layout or
@@ -2620,12 +2620,12 @@ Requirement
 Requirement
     A host and a port are one attribute wherever a configuration states
     them, as ``ground_base`` and every address in the ``tcspecial`` section
-    already were: a gateway node's and a network payload's ``address`` is
+    already were: a gateway node's and a network device's ``address`` is
     ``host:port`` -- a path for a unix socket, a host alone for a raw one --
-    and a simulator file's ``payload_address`` the same, the host alone for
+    and a simulator file's ``own_address`` the same, the host alone for
     any port. Two attributes for one address invite a file that states one
     and not the other, and a reader that has to put them back together. A
-    file that still writes ``port`` or ``payload_port`` is refused, by line
+    file that still writes ``port`` or ``own_port`` is refused, by line
     (``tcsprotocol::graph::renamed``), and told to write the two together;
     ``tools/convert-format.py`` rewrites it so.
 
@@ -2736,7 +2736,7 @@ thing spelled differently. So is a length too long to count: a number that
 overflowed rather than an interval anybody meant.
 
 Where a configuration does mean "as fast as that can be done" it says so in
-a word rather than in a length of time: a simulated payload's
+a word rather than in a length of time: a simulated device's
 ``packet_interval`` and ``segment_interval`` take ``continuous``, and nought
 is refused there as it is everywhere else.
 
@@ -2912,21 +2912,21 @@ Null nodes and tees
 
 Four vehicle nodes that do nothing to what passes, each taking one stream.
 They replace the ``null`` node, which took both streams and passed both on
-through one queue: what arrived from the payload side and what arrived from
+through one queue: what arrived from the device side and what arrived from
 the ground left by every link it had, so a configuration that used both of its
-streams sent commands to the ground and readings to the payloads, which nothing
+streams sent commands to the ground and readings to the devices, which nothing
 in the file showed.
 
-``null-gateway`` and ``null-payload``
+``null-gateway`` and ``null-device``
     take one stream -- what the ground sends at a ``null-gateway``'s
-    ``moc-in``, a payload's data at a ``null-payload``'s ``world-in`` --
+    ``moc-in``, a device's data at a ``null-device``'s ``world-in`` --
     and drop it. For a stream that has to go somewhere and has nowhere to go
     yet. They have no data source.
 
-``tee-gateway`` and ``tee-payload``
+``tee-gateway`` and ``tee-device``
     take one stream and send each datum on both ways. A ``tee-gateway`` sends
     what arrives at its ``moc-in`` on by its ``moc-out``, as it was
-    going, and again by its ``world-out``; a ``tee-payload`` sends what
+    going, and again by its ``world-out``; a ``tee-device`` sends what
     arrives at its ``world-in`` on by its ``world-out`` and again by its
     ``moc-out``.
 
@@ -2936,11 +2936,11 @@ in the file showed.
      - type gateway_radio:
          - { gateway: ground, address: 127.0.0.1, port: "5000",
              ground_base: "127.0.0.1:5100", moc-out: echo }
-   payloads:
+   devices:
      - type gpio_out:
          - manufacturer unknown:
              - part unk-3:
-                 - { payload: heater, lines: "4", path: /dev/gpiochip0 }
+                 - { device: heater, lines: "4", path: /dev/gpiochip0 }
    vehicle:
      - type tee-gateway:
          # What the ground sends the heater, and back to the ground to be
@@ -3314,7 +3314,7 @@ Requirement
     another.
 
 A **consolidator** turns several readings of different things into one
-datum, so that what belongs together reaches the ground together: a payload
+datum, so that what belongs together reaches the ground together: a device
 group's readings in one packet, rather than one packet each arriving in
 whatever order the link delivers them. A reading assembled out of two
 packets is a reading that half arrives when one of them is lost; one datum
@@ -3334,11 +3334,11 @@ the user's to say, in values and in members of their own. The packed
 layout, the states, the relay and the ground's unpacking go: see `To
 rebuild it`_.
 
-The difficulty is that its inputs do not keep one time. A payload read on a
+The difficulty is that its inputs do not keep one time. A device read on a
 group's interval delivers when it is read, one that sends on its own
 delivers when it has something, and any of them may deliver nothing for a
 while. The consolidator does not wait for all of them, which would let one
-silent payload stop the datum for good. Each input instead has a value to
+silent device stop the datum for good. Each input instead has a value to
 send whenever the datum goes: the latest reading, or, before the first, its
 default.
 
@@ -3654,45 +3654,45 @@ Five node types, differing in which of two file interfaces the program is run
 with and on which side of the graph the node stands. Three are the vehicle's
 own, parts of the telemetry and control system itself:
 
-``app_payload_veh``
-    Reads payload data, writes gateway data. A sink for what travels groundward
+``app_device_veh``
+    Reads device data, writes gateway data. A sink for what travels groundward
     and a source of what travels vehicleward, which is the shape the ground link
     has: it takes readings and answers with commands.
 
 ``app_gateway_veh``
-    The mirror of it. Reads gateway data, writes payload data, which is the
-    shape a payload has: it is asked for something and answers with it.
+    The mirror of it. Reads gateway data, writes device data, which is the
+    shape a device has: it is asked for something and answers with it.
 
 ``app_all_veh``
     Both, and so all four terminals. The one kind that can carry a stream
-    *through* -- payload data in at the one interface and out at the other --
+    *through* -- device data in at the one interface and out at the other --
     and the one type that carries both, each kept apart, with something done to
     what passes.
 
-And two are payloads: what the vehicle carries this flight, where what it
-carries is a program the mission wrote rather than a device on a bus. A payload
+And two are devices: what the vehicle carries this flight, where what it
+carries is a program the mission wrote rather than a device on a bus. A device
 sends readings and is sent what asks for them, so neither of these is run with
-the payload interface -- payload data is what they *write*, and the interface
-payload data is written on is the gateway one. Both are written in the
-``payloads`` section, drawn on the payload pane, and read the way a sensor is
+the device interface -- device data is what they *write*, and the interface
+device data is written on is the gateway one. Both are written in the
+``devices`` section, drawn on the device pane, and read the way a sensor is
 read.
 
-``app_pl``
-    Writes payload data and reads nothing. A payload that is never asked: it
+``app_dev``
+    Writes device data and reads nothing. A device that is never asked: it
     samples on a clock of its own, or reports when something happens, and what
     decides is in the program. The one node type in the whole configuration
     with no data sink at all, which is not an omission but the statement of
     what it is -- there is nothing to ask it with, so nothing may be linked
     into it.
 
-``app_all_pl``
-    Reads gateway data, writes payload data, which is a payload's own shape:
+``app_all_dev``
+    Reads gateway data, writes device data, which is a device's own shape:
     asked for a reading, and answering with one. It states no ``trigger`` as a
     device on a bus does, and for the reason a trigger exists: the bytes that
     ask a sensor are written before a read because a sensor has no other way of
     being told, where a program is told by being given the packet.
 
-The payload pair hold the same interface an ``app_gateway_veh`` holds and do the
+The device pair hold the same interface an ``app_gateway_veh`` holds and do the
 same two things with it. What tells the node types apart is which side of the
 graph each stands on -- which section of the file, which pane of the editor,
 which family of ``tcspecial::node`` opens it -- and not anything the program
@@ -3756,9 +3756,9 @@ What it is told on its command line is a short, fixed list. The name of the
 node it is comes first, for every kind: one program may be several nodes of one
 configuration, and three processes that cannot say which of them each is are
 three processes whose complaints an operator cannot act on. Then one argument
-per stream the kind handles -- ``app-payload-arg`` for the kinds that handle
-payload data, ``app-gateway-arg`` for the kinds that handle gateway data,
-payload before gateway where a kind has both:
+per stream the kind handles -- ``app-device-arg`` for the kinds that handle
+device data, ``app-gateway-arg`` for the kinds that handle gateway data,
+device before gateway where a kind has both:
 
 .. code-block:: yaml
 
@@ -3766,14 +3766,14 @@ payload before gateway where a kind has both:
      - type app_all_veh:
          - compute: through
            executable: $HOME/libexec/tcs/through
-           app-payload-arg: --readings
+           app-device-arg: --readings
            app-gateway-arg: --commands
 
-   payloads:
-     - type app_pl:
-         - payload: bay_2
+   devices:
+     - type app_dev:
+         - device: bay_2
            executable: ~/libexec/tcs/bay-2
-           app-payload-arg: --bay-2
+           app-device-arg: --bay-2
 
 which are run as ``through --readings --commands`` and ``bay_2 --bay-2``, each
 after its program's own path. Both attributes are required of the kinds that
@@ -3794,10 +3794,10 @@ the other end of each interface. ``tcsprotocol::node::app`` is what a file
 may say and what is wrong with what it says, which is what the editor and
 ``tcs-verify`` read; it sits beside the two node families rather than in one of
 them, because the rule is one rule and the kind says which family a given app
-belongs to. ``tcspecial::node::vehicle::app_payload_veh`` and its four
-neighbours are the flight side, two of them under ``tcspecial::node::payload``
-because two of the kinds are payloads. And ``app_payload_veh``,
-``app_gateway_veh``, ``app_all_veh``, ``app_pl`` and ``app_all_pl`` are five
+belongs to. ``tcspecial::node::vehicle::app_device_veh`` and its four
+neighbours are the flight side, two of them under ``tcspecial::node::device``
+because two of the kinds are devices. And ``app_device_veh``,
+``app_gateway_veh``, ``app_all_veh``, ``app_dev`` and ``app_all_dev`` are five
 programs of their own, built as crates and not installed: they are what the
 arrangement is tested with -- three of them answer what arrives, one carries
 each stream through to the other interface, one reports without being asked, and
@@ -3818,7 +3818,7 @@ ground, and neither of those is the stream it is "on". Those say nothing, and
 every link out of them is followed, which is what the fabric always did.
 
 A node with more than one terminal at either end has to be told and has to say.
-An ``app_all_veh`` is the one that does: it reads payload data on the one
+An ``app_all_veh`` is the one that does: it reads device data on the one
 interface and gateway data on the other, so each datum it produces belongs to
 one of the two, and delivering a reading to the links leaving its
 ``moc-out`` would send telemetry out as a command. So the stream travels
@@ -3827,7 +3827,7 @@ with the bytes -- ``Taken`` carries it out of a node, ``Arriving`` carries it in
 
 Which stream a link carries is settled once, where the routing table is built:
 from the terminal either end names, and failing that from the only terminal the
-type at either end has. A payload has one source and one sink, so a link from
+type at either end has. A device has one source and one sink, so a link from
 one is groundward whether or not the word was written, which is why nearly
 every link in every file needs none of this. ``route::stream_of`` is where
 those three answers are, in that order.
@@ -3841,7 +3841,7 @@ uses it: one stream arrives at a tee, and each datum leaves on no stream in
 particular, so that it goes down every link the tee has, on both streams --
 one copy for each link. A node that took both streams and passed both on that
 way would hand the ground's commands to the ground and its readings to the
-payloads, which is why the ``null`` node that did is gone and each of the four
+devices, which is why the ``null`` node that did is gone and each of the four
 that replaced it takes one stream. A configuration that needs both carried
 through has ``app_all_veh``, whose two interfaces are two streams.
 
@@ -3902,7 +3902,7 @@ any one of them from holding up the others.
 
 the command interpreter
     Its own thread, owning both command links -- the spacecraft's and the
-    payloads' -- so that a command is read and answered while the pass is
+    devices' -- so that a command is read and answered while the pass is
     running. There are two links because what the ground needs in a hurry
     must never be queued behind what it asked for at leisure.
 
@@ -3937,14 +3937,14 @@ Requirement
     Commands are read and answered on a thread of their own, and never on the
     thread that runs the pass. A command interpreter that took its turn inside
     a pass would answer at the rate of the slowest group in the configuration,
-    and the one command that matters most -- stop that payload -- would be the
+    and the one command that matters most -- stop that device -- would be the
     one waiting on it.
 
 Requirement
     What a command *changes* takes effect between stages, so that no node has
     its configuration altered in the middle of an operation. The exception is
-    stopping a node, which takes effect at once: a payload the ground has
-    disabled is a payload that must stop, not one that stops after the current
+    stopping a node, which takes effect at once: a device the ground has
+    disabled is a device that must stop, not one that stops after the current
     read finishes.
 
 Requirement
@@ -4014,7 +4014,7 @@ How a node is driven
 ~~~~~~~~~~~~~~~~~~~~
 
 Two questions decide it, and between them they make four cases. The first is
-about the interface: does the payload put data there by itself, or is the data
+about the interface: does the device put data there by itself, or is the data
 there only because the vehicle went and read it? The second is about the part:
 does it have to be asked?
 
@@ -4081,45 +4081,45 @@ Requirement
 Requirement
     Which kind of interface a node has is the node's type, and the one table
     that says which is which is in the library. It is not a thing for a file
-    to state: a payload that said it originated nothing while sitting on a
+    to state: a device that said it originated nothing while sitting on a
     socket would be a file disagreeing with the interface it names.
 
-A payload that is spoken to first
+A device that is spoken to first
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-A heater, a valve, a relay: a payload the vehicle writes to and never reads.
+A heater, a valve, a relay: a device the vehicle writes to and never reads.
 Or a sensor the vehicle asks: one whose trigger is the first word on the
-link. The links and the trigger say which a payload is, and for every kind of
+link. The links and the trigger say which a device is, and for every kind of
 interface but the datagram sockets that changes nothing about how it is
-opened. A device is opened whichever way it is used, and a TCP payload is
+opened. A device is opened whichever way it is used, and a TCP device is
 connected to.
 
 A datagram socket is the exception, and the reason is the one that decided
-the ordinary case. A UDP payload that is read and not asked is reached by
+the ordinary case. A UDP device that is read and not asked is reached by
 binding its address and waiting for it to speak, because a datagram connect
-sends nothing and such a payload produces data because it is running; the
-vehicle learns where its payload is from the first packet. A payload that is
+sends nothing and such a device produces data because it is running; the
+vehicle learns where its device is from the first packet. A device that is
 never read has no first packet, and one that is asked has none until it has
 been asked. So the vehicle would wait at the address for ever, and every
 write would be refused for want of a peer -- the vehicle deciding to switch
 the heaters on, or sending a trigger, and having nowhere to send it.
 
 Requirement
-    A datagram payload speaks first when it is read and not asked, and
-    every other datagram payload is spoken to first. The rule is stated once,
+    A datagram device speaks first when it is read and not asked, and
+    every other datagram device is spoken to first. The rule is stated once,
     in the library, and the vehicle, the simulator and the configuration
     check all ask it, so that the two ends of a link and the check of it
     cannot disagree about which end waits.
 
 Requirement
-    For a UDP payload that is spoken to first, the ends swap roles: the
+    For a UDP device that is spoken to first, the ends swap roles: the
     vehicle sends to the address the node states, from a port of
-    its own that nothing has to find, and the payload is the end that waits
-    at the stated address. A payload that is asked answers to the vehicle's
+    its own that nothing has to find, and the device is the end that waits
+    at the stated address. A device that is asked answers to the vehicle's
     port, where its answers are read.
 
 That is what the address already means. ``address`` says where the
-vehicle reaches the payload, and for a payload that is spoken to first the
+vehicle reaches the device, and for a device that is spoken to first the
 reading is the literal one.
 
 Requirement
@@ -4130,65 +4130,65 @@ Requirement
 Requirement
     Nor is it read. A datagram from anywhere but the address the node
     states -- the exact host and port, or the exact path -- is turned away
-    and counted, never handed on as the payload's reading: a reading nobody
+    and counted, never handed on as the device's reading: a reading nobody
     measured, voted on and acted on, is the failure nothing downstream could
     catch. A read turns away a bounded number before it gives up for the
-    pass, so a flood costs a payload a pass and not the vehicle its loop. A
-    payload that answers from another address than the one its node states
+    pass, so a flood costs a device a pass and not the vehicle its loop. A
+    device that answers from another address than the one its node states
     -- a host with several, answering from the wrong one -- is turned away
     too, and the climbing count is what says to bind it to the address its
     node states.
 
-A datagram payload that speaks first has no address in the file to read
+A datagram device that speaks first has no address in the file to read
 from: the vehicle learns where it is from what arrives, and the first sender
-it hears is taken for the payload. Locking onto that sender would be strict
-and brittle at once -- a payload that restarts from a new port would be shut
+it hears is taken for the device. Locking onto that sender would be strict
+and brittle at once -- a device that restarts from a new port would be shut
 out until the node was restarted -- so the file says it instead, where it can.
 
 Requirement
-    A ``udp`` or ``unix_dgram`` payload that speaks first may state
+    A ``udp`` or ``unix_dgram`` device that speaks first may state
     ``sends_from``: a host and port over UDP, an IP address and not a name, or a
-    path over a Unix datagram socket. With it, the payload is read from that
-    address alone, others turned away and counted as for a payload reached at
-    its address. Without it, the payload is learnt from what arrives, as before.
+    path over a Unix datagram socket. With it, the device is read from that
+    address alone, others turned away and counted as for a device reached at
+    its address. Without it, the device is learnt from what arrives, as before.
     It is refused on any other protocol, on any other kind of node, where it is
-    the node's own address, and on a payload that is asked or only driven -- the
+    the node's own address, and on a device that is asked or only driven -- the
     first three having no use for it and the last being read only from its
     address already. The simulator's simulated device sends from it, and a
-    simulator file that states ``payload_address`` or ``payload_port`` for that
-    payload is refused, the address being said once.
+    simulator file that states ``own_address`` or ``own_port`` for that
+    device is refused, the address being said once.
 
-A Unix datagram payload has the same shape and is reached the same way, with
+A Unix datagram device has the same shape and is reached the same way, with
 one difference: the vehicle's end is bound to a name the kernel chooses in
 the abstract namespace, where the UDP one binds a port of its own. A path for
 the vehicle's end would be a thing for a file to state rather than for the
 software to invent, and a name outside the filesystem is neither: it is
-unique without anyone choosing it, a payload that is asked has somewhere to
+unique without anyone choosing it, a device that is asked has somewhere to
 answer to, and nothing of the vehicle's end is left in the filesystem to be
 cleared up after a vehicle that was killed.
 
 Requirement
-    For a Unix datagram payload that is spoken to first, the ends swap roles as
+    For a Unix datagram device that is spoken to first, the ends swap roles as
     they do for UDP: the vehicle sends to the path the node states, from a
     socket bound to a name the kernel chooses in the abstract namespace, and the
-    payload is the end that binds that path. The simulator's simulated device
+    device is the end that binds that path. The simulator's simulated device
     binds it, and the dead-socket rule applies to it like any other path this
     software binds.
 
 Requirement
-    The simulator simulates a datagram payload that is asked by waiting
+    The simulator simulates a datagram device that is asked by waiting
     at the address the configuration gives and answering whoever asked. A
-    simulator file that gives such a payload an address of its own --
-    ``payload_address`` or ``payload_port`` -- is refused, the address being
+    simulator file that gives such a device an address of its own --
+    ``own_address`` or ``own_port`` -- is refused, the address being
     one nothing would read.
 
-What a payload starts in
+What a device starts in
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-A payload the vehicle drives is in whatever state its hardware came up in
+A device the vehicle drives is in whatever state its hardware came up in
 until the vehicle first decides something about it, and that may be a while:
 a thermostat decides when its group has been read, and a heater that came up
-on warms the zone until then. A payload's ``init`` says what it starts in
+on warms the zone until then. A device's ``init`` says what it starts in
 instead.
 
 Requirement
@@ -4206,7 +4206,7 @@ Requirement
 Requirement
     A write of the init that fails is a node that did not open. The vehicle
     does not start, or the ``START_NODE`` is answered with the failure, and
-    either way the message names the node and the init. A payload whose
+    either way the message names the node and the init. A device whose
     starting state nobody knows is what ``init`` exists to prevent, so it is
     not flown without one.
 
@@ -4214,10 +4214,10 @@ Requirement
     ``init`` is refused, where the configuration is read, wherever nothing
     can be written as the node opens: a set of discrete lines that is watched
     rather than driven, a sensor's sample buffer, a link to the ground, and a
-    ``udp`` or ``unix_dgram`` payload that is read and not asked. The last is
-    the payload that speaks first -- the vehicle learns where it is from what
+    ``udp`` or ``unix_dgram`` device that is read and not asked. The last is
+    the device that speaks first -- the vehicle learns where it is from what
     arrives -- and as the node opens nothing has, so the write would fail
-    every time. A datagram payload that is spoken to first, being driven or
+    every time. A datagram device that is spoken to first, being driven or
     asked, is reached where it is, and takes one.
 
 Requirement
@@ -4282,7 +4282,7 @@ assertions a second to each heater. That follows from the vote, not from the
 thermostat, and it is the rate at which a lost decision is corrected.
 
 What it is not is a substitute for reading the device back. Nothing here knows
-what a heater is doing; it knows what it was last told. A payload that can be
+what a heater is doing; it knows what it was last told. A device that can be
 read as well as driven would say more, and the discrete lines of the shipped
 example can be: that is worth having and is not what this is.
 
@@ -4312,7 +4312,7 @@ both ends read; what follows is what a vehicle made of nodes does with each.
 
 ``START_NODE`` and ``STOP_NODE``
     Enable and disable a node. The unit is a node of the graph, so a
-    computation, a log and a payload are each something the ground can stop.
+    computation, a log and a device are each something the ground can stop.
 
 ``QUERY_NODE``
     What that node has moved, from the node's own counters, and whether it is
@@ -4332,7 +4332,7 @@ both ends read; what follows is what a vehicle made of nodes does with each.
     the node link, as ``QUERY_NODE`` is.
 
 ``QUERY_THREADS``
-    What tcspecial's threads are for -- each node's, each payload's link to
+    What tcspecial's threads are for -- each node's, each device's link to
     the ground, and its own -- the stack each was given and how deep each
     has been into it, measured as ``runtime::thread`` says, from the thread
     the command names. About the vehicle rather than a node, but asked at
@@ -4367,7 +4367,7 @@ both ends read; what follows is what a vehicle made of nodes does with each.
 
 Requirement
     Any node may be disabled, whatever its kind, but a ping node. A graph does
-    not divide into payloads and the rest -- a computation that must stop and a
+    not divide into devices and the rest -- a computation that must stop and a
     sensor that must stop are the same request -- and a rule that admitted only
     some kinds would be a rule an operator has to remember in the middle of a
     fault. The one exception is the node the ground checks the vehicle with,
@@ -4393,7 +4393,7 @@ Requirement
     describes is a system that works as a whole: telemetry reaches the ground
     with no ground station having said anything, which is what a vehicle out
     of contact has to do. Coming up idle and being told which nodes to start
-    would suit a set of payloads that are separately useful, and does not
+    would suit a set of devices that are separately useful, and does not
     suit a graph whose links describe one machine.
 
 Requirement
@@ -4412,19 +4412,19 @@ Requirement
     operations that produced them, the failures, and when it last moved
     anything. They are the node's own, and they survive a disable -- a node
     that was stopped and started again has moved what it moved before, and an
-    operator asking what a payload has done wants the answer for the flight
+    operator asking what a device has done wants the answer for the flight
     and not for the latest spell of it.
 
 Requirement
     A read of nought bytes is counted as neither a read nor a failure. It is
     the ordinary answer from a device that is not due, and counting it would
-    make a silent payload the busiest thing in the telemetry.
+    make a silent device the busiest thing in the telemetry.
 
 Requirement
     Triggers are counted apart from the deliveries, and the triggers that
     would not go apart from the ones that did. A trigger is a write with no
     read behind it, so without a count of its own it would appear in none at
-    all -- and a payload that has stopped answering, one that has gone away,
+    all -- and a device that has stopped answering, one that has gone away,
     and a vehicle that has stopped asking are three states that one count
     could not tell apart.
 
@@ -4450,7 +4450,7 @@ Requirement
     pass holds would be a query that could stall the vehicle.
 
 Requirement
-    A node's samples are kept best effort. The path that moves payload data
+    A node's samples are kept best effort. The path that moves device data
     does not wait for a reader of the samples to finish: a lost sample costs
     one stale line on a display, where a blocked pass costs data.
 
@@ -4517,7 +4517,7 @@ Requirement
     ``QUERY_NODE`` of a disabled node answers with its counters and says it
     is disabled; a ``SET_NODE`` of one is applied if the attribute is bound,
     since what it sets is the node's configuration rather than its traffic --
-    so a payload the ground stopped can be reconfigured before it is started
+    so a device the ground stopped can be reconfigured before it is started
     again.
 
 How a command names a node
@@ -4583,13 +4583,13 @@ Requirement
     do two things: say which node a command was about, and keep a command
     that takes time from delaying a command about another node. The node id
     does the first, and the thread a node operation runs on does the second.
-    A graph also has many more nodes than payloads -- a thermostat of four
+    A graph also has many more nodes than devices -- a thermostat of four
     sensors is eleven nodes -- so a socket apiece would spend ports on
     computations and logs that nothing addresses from the ground.
 
 Requirement
-    That link is bound at ``payload_command.dest_base`` with nothing added to
-    it, and commands on it are taken from ``payload_command.source_base``.
+    That link is bound at ``device_command.dest_base`` with nothing added to
+    it, and commands on it are taken from ``device_command.source_base``.
     The base itself, with nothing counted off it: the node id is in the
     message.
 
@@ -4633,7 +4633,7 @@ Requirement
 
 Requirement
     A command from anywhere but the address the configuration states is
-    ignored. A command is a command to restart a vehicle or stop a payload;
+    ignored. A command is a command to restart a vehicle or stop a device;
     taking one from whoever sent it would be taking the ground's word from a
     stranger.
 
@@ -4786,7 +4786,7 @@ Requirement
     has passed.
 
 The mechanism is a descriptor in the poll set beside the endpoint's: stopping
-a node writes one byte to it, so a thread waiting on a silent payload returns
+a node writes one byte to it, so a thread waiting on a silent device returns
 at once and is joined. There is one per node, so stopping one node wakes that
 node's wait and no other.
 
@@ -5354,12 +5354,12 @@ These are the checks:
   file of a configuration may state one: a configuration has one command
   interpreter, and a second section would be two answers to one question with
   the winner decided by the order the files happened to be read in.
-* a payload that is read is written to only if it says what asks it. What is
-  written to a payload that is read is the question it answers, and the
-  ``trigger`` is the bytes of that question -- so a payload stating none is one
+* a device that is read is written to only if it says what asks it. What is
+  written to a device that is read is the question it answers, and the
+  ``trigger`` is the bytes of that question -- so a device stating none is one
   the configuration describes as only read, and a link delivering into it has
   nowhere to go. The usual cause is a link drawn to the wrong node, which
-  nothing else in a configuration would reveal. A payload that is written and
+  nothing else in a configuration would reveal. A device that is written and
   never read is exempt: a heater, a valve or a latch is driven rather than
   asked, and a trigger on one would be bytes written before a read that never
   happens.
@@ -5424,7 +5424,7 @@ addresses are its own. What is here is checked as it stands, with a
 
    description: Zone thermostat
 
-   payload_groups:
+   device_groups:
      - { name: zone_temps, interval: "100 ms" }
 
    gateways:
@@ -5454,29 +5454,29 @@ addresses are its own. What is here is checked as it stands, with a
              carries: kelvin, world-in: [in0, in1, in2],
              world-out: [gateway.ambient, thermostat.ambient] }
 
-   payloads:
+   devices:
      - type gpio_out:
          - manufacturer unknown:
              - part unk-4:
-                 - { payload: heaters_1, path: "/dev/gpiochip0",
+                 - { device: heaters_1, path: "/dev/gpiochip0",
                      lines: "3,4,5", moc-in: [thermostat] }
              - part unk-5:
-                 - { payload: heaters_2, path: "/dev/gpiochip0",
+                 - { device: heaters_2, path: "/dev/gpiochip0",
                      lines: "6,7,8", moc-in: [thermostat] }
      - type i2c:
          - manufacturer unknown:
              - part unk-1:
-                 - { payload: temp_1, group: zone_temps, path: "/dev/i2c-1",
+                 - { device: temp_1, group: zone_temps, path: "/dev/i2c-1",
                      address: "0x48", read_size: "2", world-out-type: i16,
                      world-out: [temp1.temp_1] }
              - part unk-2:
-                 - { payload: temp_2, group: zone_temps, path: "/dev/i2c-1",
+                 - { device: temp_2, group: zone_temps, path: "/dev/i2c-1",
                      address: "0x49", read_size: "2", world-out-type: i16,
                      world-out: [temp2.temp_2] }
      - type spi:
          - manufacturer unknown:
              - part unk-6:
-                 - { payload: temp_3, group: zone_temps, path: "/dev/spidev0.0",
+                 - { device: temp_3, group: zone_temps, path: "/dev/spidev0.0",
                      max_speed: "1000000", spi_mode: "0", read_size: "3",
                      format: u24_be, world-out-type: u32,
                      world-out: [temp3.temp_3] }
@@ -5522,7 +5522,7 @@ Features
     
     * Bytes transferred and I/O operations attempted and completed
 
-    * Maintained on global and per payload basis
+    * Maintained on global and per device basis
 
   * Memory allocation complete during initialization
 
@@ -5538,10 +5538,10 @@ Features
   * tcs-moc: Simple interface using tcsmoc for visualizing tcspecial
     operation and doing testing.
 
-  * tcs-sim: Simulated payloads
+  * tcs-sim: Simulated devices
 
 * There are two libraries and two configuration files -- the tcspecial
-  configuration, which holds the payload configuration section, and the
+  configuration, which holds the device configuration section, and the
   simulator configuration beside it:
 
     * tcsmoc, the TCSpecial MOC Correspondent: ground software library
@@ -5555,10 +5555,10 @@ Features
       it the same way
 
     * the configuration: the nodes tcspecial serves, tcs-moc watches and
-      commands, and tcs-sim simulates the payloads of -- one file, named on
+      commands, and tcs-sim simulates the devices of -- one file, named on
       each program's command line
 
-    * the simulator file beside it: what simulating those payloads takes,
+    * the simulator file beside it: what simulating those devices takes,
       which is not part of describing them
 
       * Network connections support Stream and datagram
@@ -5582,19 +5582,19 @@ Features
 
   * UDP standard
 
-* Straight-forward extensibility for custom payload and uplink/downlink interfaces
+* Straight-forward extensibility for custom device and uplink/downlink interfaces
 
 * Extensible in any language: a node may be a program of its own, in whatever
   language the vehicle can execute, which tcspecial starts from the
   configuration and connects into the graph
 
-  * App nodes: three on the vehicle's side (``app_payload_veh``,
-    ``app_gateway_veh``, ``app_all_veh``) and two that are payloads (``app_pl``,
-    ``app_all_pl``), each naming its ``executable``
+  * App nodes: three on the vehicle's side (``app_device_veh``,
+    ``app_gateway_veh``, ``app_all_veh``) and two that are devices (``app_dev``,
+    ``app_all_dev``), each naming its ``executable``
 
   * The interface is file descriptors carrying length-prefixed packets, so a
     program links against nothing of tcspecial's -- ``tcsapp`` speaks it for
-    Rust, and ``examples/simple-app`` has a payload in Python 3 with nothing
+    Rust, and ``examples/simple-app`` has a device in Python 3 with nothing
     outside its standard library
 
   * A ``process`` computation hands what arrives to any program a line at a
@@ -5625,7 +5625,7 @@ systems as follows:
    ===========================:==================================================
                               :
    +=======================+  :   +===========================+   +=============+
-   ||  Ground Ops         ||  :   ||  Flight Software        ||   || Payload Bay||
+   ||  Ground Ops         ||  :   ||  Flight Software        ||   || Device Bay||
    +=======================+  :   +===========================+   +=============+
    |  +---------+          |  :   |tcspecial (tcsprotocol)    |   |             |
    |  | Mission |          |  :   |  +---------------------+  |   |             |
@@ -5634,14 +5634,14 @@ systems as follows:
    |  +---------+          |  :   |  | Beacon              |  |   |             |
    |       ^               |  :   |  +---------------------+  |   |             |
    |       |               |  :   |  | The graph           |  |   | +---------+ |
-   |       v               |  :   |  |  gateway nodes      |  |   | |Payload 0| |
+   |       v               |  :   |  |  gateway nodes      |  |   | |Device 0| |
    |  +-----------------+  |  :   |  |  vehicle nodes:     |  |   | +---------+ |
    |  | tcsmoc          |<------->|  |   compute, log,     |  |   | +---------+ |
-   |  | tcsmoc-c        |  |  :   |  |   tee, null, ping,  |  |   | |Payload 1| |
+   |  | tcsmoc-c        |  |  :   |  |   tee, null, ping,  |  |   | |Device 1| |
    |  |python/tcsmoc    |  |  :   |  |   apps              |  |   | +---------+ |
-   |  |(tcsprotocol)    |  |  :   |  |  payload nodes  <------------->   .     | |
+   |  |(tcsprotocol)    |  |  :   |  |  device nodes  <------------->   .     | |
    |  +-----------------+  |  :   |  +---------------------+  |   | +---------+ |
-   |  |  configuration  |  |  :   |  |  configuration      |  |   | |Payload n| |
+   |  |  configuration  |  |  :   |  |  configuration      |  |   | |Device n| |
    |  +-----------------+  |  :   |  +---------------------+  |   | +---------+ |
    +-----------------------+  :   +---------------------------+   +-------------+
 
@@ -5656,15 +5656,15 @@ one.
 Over IP the link is several sockets, each saying by the port it is on what it
 carries -- see `Where the Addresses Are
 <tcs-moc-design.html#where-the-addresses-are>`__. Commands about the spacecraft
-go to the command interpreter on one port and commands about a payload on
+go to the command interpreter on one port and commands about a device on
 another; the command interpreter answers each. The beacon is sent on a link of
 its own. What the ground sends into the graph arrives at a gateway node, and
 what leaves the graph for the ground goes from each source to the gateway node's
 ``ground_base``, at a port of its own. On a space link the same division is by
 virtual channel.
 
-Inside tcspecial the payloads are nodes of a graph the configuration draws: a
-payload node is the vehicle's end of an interface to one payload, a vehicle
+Inside tcspecial the devices are nodes of a graph the configuration draws: a
+device node is the vehicle's end of an interface to one device, a vehicle
 node is something the vehicle itself does -- a computation, a log, a tee or a
 null node, a ping, a program of its own -- and the links between them say
 where each datum goes. Every node runs in the one process, so a reading
@@ -5744,7 +5744,7 @@ Requirement
     nothing computes one from a later time minus an earlier one that comes out
     negative. Both are "cannot say", and a display shows what it shows for a
     reading it has not got. A clock that moved is not a reason to call a
-    payload's data current.
+    device's data current.
 
 Requirement
     A time that cannot be shown is shown as ``--:--:--``, which is what a
@@ -5756,7 +5756,7 @@ four-byte field would have overflowed before this software was first written.
 Eight reach 586524-01-19 08:01:49 UTC, one microsecond short of which is the
 last time that is not the clock fault.
 
-Microseconds rather than the milliseconds this was: a payload that is
+Microseconds rather than the milliseconds this was: a device that is
 triggered and read a fraction of a millisecond later is two transfers a
 millisecond clock stamps with one time, and the ground cannot then tell which
 happened first. Microseconds are finer than any interval here is written in
@@ -6322,9 +6322,9 @@ speaks CCSDS packets -- Yamcs -- tells them apart by APID. The kind frames every
 link in its section, as cFS's does: the beacon on ``beacon.apid``, the commands
 and their answers on ``tcs_cmd.apid``, each gateway node's uplink on its
 ``apid_base``, each source through it on ``apid_base`` plus its node id, and
-the telemetry of each payload nothing touches on ``payload_telemetry.apid_base``
+the telemetry of each device nothing touches on ``device_telemetry.apid_base``
 plus its node id. An APID is counted as a port is, from a base by the device
-id, so the ground finds a payload's APID where it finds its port, and a node
+id, so the ground finds a device's APID where it finds its port, and a node
 added moves both alike. The ground's packets are telecommands and the vehicle's
 telemetry, unsegmented, each sender counting its own sequence per APID; a packet
 with another type, another APID, a secondary header, a segment or a length field
@@ -6414,7 +6414,7 @@ Requirement
     The fixed commands are CONNECT, RESTART_ARM and RESTART, stated in
     ``fixed.xtce`` as `The fixed commands`_ says and compiled into every
     build. None of them starts, stops or sets a node, changes the beacon
-    interval or changes what any payload does: what they can do to the
+    interval or changes what any device does: what they can do to the
     vehicle is match it, and restart it onto a configuration already
     there.
 
@@ -7026,7 +7026,7 @@ Requirement
 
 Requirement
     A datum a station sends up to a gateway node, which leaves it by its
-    ``moc-out`` links to drive a payload, is held to the same match: a
+    ``moc-out`` links to drive a device, is held to the same match: a
     station that keeps one sends nothing up, and says so, while it is not
     matched for commanding. ``tcsmoc::ping::Uplink`` is the one way up,
     gated by ``Uplink::gated_by``, and the C/C++ library's ``tcs_uplink``
@@ -7063,7 +7063,7 @@ Requirement
     (simulated world)``, so that it is told from a setpoint's solid rule by
     its dashes and its words and is never read as a reading the vehicle
     sent. The vehicle sends nothing of it, the surroundings being no
-    payload, so it is not on the configuration's diagram. A flight run
+    device, so it is not on the configuration's diagram. A flight run
     draws none: a figure from a file beside real readings would be read as a
     measurement. ``WorldSection::ambient`` is where it is read.
 
@@ -7491,7 +7491,7 @@ Requirement
 
 Requirement
     The command line's configuration refused before anything is opened --
-    problems in it, types this build lacks, payloads the simulation mode
+    problems in it, types this build lacks, devices the simulation mode
     refuses -- is refused the same way at every start, so its child exits
     fatal, and the supervisor, which checks the file itself before its
     first child, stops. Starting it again would change nothing, and a
@@ -8168,7 +8168,7 @@ Configuration Files
 -------------------
 Requirement
     Every configuration file may be written in YAML or XML: the command
-    interpreter's own settings, the payload configuration beside them, and a
+    interpreter's own settings, the device configuration beside them, and a
     simulator configuration alike. Both formats describe the same settings and
     are read into the same Rust values, so which one a file uses is a matter of
     local preference and tooling and never of capability.
@@ -8185,7 +8185,7 @@ Requirement
 Refused rather than assumed. JSON was read as well and was what an
 extensionless or unfamiliar name was taken to be, so a misspelled extension
 was not an error but a file parsed as the wrong language -- a ``.yam`` file
-"describing no payloads" rather than a file whose name was wrong. Nothing was
+"describing no devices" rather than a file whose name was wrong. Nothing was
 written in JSON that was not also written in YAML.
 
 A configuration's extensions are its own, ``.ytcs`` and ``.xtcs``, so that a
@@ -8200,7 +8200,7 @@ The structs the files parse into are the single description of the data, in
 variant of ``ConfigFormat`` and no second set of structs. Every shipped
 configuration exists in both formats, so each parser is exercised by a file
 someone runs rather than only by a fixture, and a test loads both of every set
-and compares the payloads they produce.
+and compares the devices they produce.
 
 **How a file is read**
 
@@ -8213,7 +8213,7 @@ Requirement
     ``tcsprotocol::graph::handler::xml::Handler``. A reader -- ``yaml::parse``
     or ``xml::parse`` -- reads a file, checks its shape, and calls the handler
     once for each thing the file holds, bottom-up: an include, the exports,
-    an entry of the ``tcspecial`` section, a payload group, a node, a type and
+    an entry of the ``tcspecial`` section, a device group, a node, a type and
     its nodes, a command binding, an entry of the editor's two lists, the
     editor's section, and the file. Each callback is given the thing's parts
     and what the handler made of each thing inside it, and returns what the
@@ -8263,7 +8263,7 @@ Requirement
 Requirement
     A simulator file is read the same way, by ``tcsprotocol::sim_handler``:
     a ``yaml`` and an ``xml`` set of callbacks -- a section of settings, a
-    group, a simulated payload and its type, and in YAML a physical
+    group, a simulated device and its type, and in YAML a physical
     component and its type, a connection, the world, and the editor's places
     and pages -- each with a ``Tree`` that makes the ``SimConfigFile``, and an
     ``Observing``. A callback is given each setting as the words the file
@@ -8306,17 +8306,17 @@ Requirement
 
 Requirement
     A name is an attribute in XML: a type's, ``<type name="i2c">``, a
-    node's, ``<payload name="temp_1">``, and a placed node's,
+    node's, ``<device name="temp_1">``, and a placed node's,
     ``<node name="temp_1" x="34" y="34"/>``. It is what the element is rather
-    than something it says, as the YAML's ``- type i2c:`` and ``payload:
+    than something it says, as the YAML's ``- type i2c:`` and ``device:
     temp_1`` are, and it is what the element is found and sorted by.
 
 Requirement
     A sequence in XML is repeated sibling elements named for the field.
-    There is no wrapper element around a list: two payload groups are two
-    ``<payload_groups>`` elements, and two nodes of a type two ``<payload>``
+    There is no wrapper element around a list: two device groups are two
+    ``<device_groups>`` elements, and two nodes of a type two ``<device>``
     elements in its ``<type>``. A node section is the exception,
-    one element -- ``<gateways>``, ``<vehicle>`` or ``<payloads>`` -- holding
+    one element -- ``<gateways>``, ``<vehicle>`` or ``<devices>`` -- holding
     its types, as the YAML's section is one key holding a list.
 
 Requirement
@@ -8335,16 +8335,16 @@ configuration and is no part of this.)
 tcspecial
 ---------
 Tcspecial reads one configuration file, named on its command line. It
-describes the nodes, the links between them and the payloads among them --
-see `Payloads`_ -- and it states what tcspecial itself is configured with in
+describes the nodes, the links between them and the devices among them --
+see `Devices`_ -- and it states what tcspecial itself is configured with in
 its ``tcspecial`` section: where commands are taken, where beacons go, the
 beacon interval, and where the telemetry log is written.
 
-How many of the payloads it reaches may be simulated or dummy devices is said
+How many of the devices it reaches may be simulated or dummy devices is said
 in the run's simulator file, as ``simulate`` in its ``tcspecial`` section, and
 is not part of the configuration; see `Simulation Modes`_.
 
-Which payload types it can reach at all is decided when it is built; see
+Which device types it can reach at all is decided when it is built; see
 `Which Node Types Are Built`_.
 
 It read two. The second was its own, ``tcspecial/src/tcspecial.ytcs``, named
@@ -8369,10 +8369,10 @@ This is the ``tcspecial`` section of the shipped ``tests/manual/thermostat.ytcs`
      log:
        directory: "/var/log/tcspecial"
        segment_size: "65536"
-     payload_command:
+     device_command:
        dest_base: "0.0.0.0:4200"
        source_base: "127.0.0.1:4300"
-     payload_telemetry:
+     device_telemetry:
        dest_base: "127.0.0.1:6100"
        source_base: "0.0.0.0:6000"
      tcs_cmd:
@@ -8380,7 +8380,7 @@ This is the ``tcspecial`` section of the shipped ``tests/manual/thermostat.ytcs`
        send: "127.0.0.1:4100"
 
 ``tcs_cmd.recv`` is where the command interpreter binds for commands about the
-spacecraft, which is where the ground sends them; ``payload_command`` is the
+spacecraft, which is where the ground sends them; ``device_command`` is the
 two ends of the link commands about nodes take, one socket for every node; and
 ``beacon.send`` and ``beacon.recv`` are the two ends of the beacon link.
 Every address tcspecial uses is in this section and nowhere else: see
@@ -8393,16 +8393,16 @@ Each segment that fills is handed to ``segsend``: see `Filled segments`_.
 being added on top of that.
 
 Tcspecial hass a command interpreter (CI) running on the spacecraft where the
-payloads are located. CI has one or more threads to handle OC communications,
+devices are located. CI has one or more threads to handle OC communications,
 i.e. data exchanged with tcsmoc over a bi-directional communication link. It
 defaults to using datagram communication to the tcsmoc, though this is
 usually actually a link to the spacecraft radio. The radio may use a different
 protocol.
 
 Tcspecial also has threads associated with each data handler (DH). Each DH
-communicates to payloads via a bi-direction channel. A key feature of tcspecial
+communicates to devices via a bi-direction channel. A key feature of tcspecial
 is that
-each DH may use a different protocol to communicate with its payload. This includes
+each DH may use a different protocol to communicate with its device. This includes
 not only the core communication protocols supported by the operating system, such
 as stream or datagram protocols, or serial or parallel interfaces,
 but also stackable DH protocols that can be
@@ -8551,7 +8551,7 @@ Requirement
     The raw socket is connected to the node's address, whichever way the node
     is used: a connected raw socket is handed only its protocol's datagrams
     from that address and sends to it, and there is no port for either end to
-    wait at. What a read hands on is the payload, the IPv4 header taken off in
+    wait at. What a read hands on is the device, the IPv4 header taken off in
     the buffer it was read into; IPv6 delivers none.
 
 Requirement
@@ -8663,7 +8663,7 @@ connectionless L2CAP and its ``SOCK_RAW`` HCI.
 
 **Unsupported Domains**
 
-Families that carry nothing a payload could send, or are gone from Linux, and
+Families that carry nothing a device could send, or are gone from Linux, and
 which a network node will not be given.
 
 +--------------+-----------------------------------------------------------+
@@ -8749,12 +8749,12 @@ Which Node Types Are Built
 Every node type was built into every tcspecial, which assumed that every
 platform offers every interface: a GPIO character device, an IIO buffer, an
 rpmsg channel, SocketCAN. Not every platform does, and a vehicle that flies a
-serial line and an I2C bus has no use for the rest. So which payload types a
+serial line and an I2C bus has no use for the rest. So which device types a
 tcspecial contains is chosen when it is built, and a configuration is held to
 what was chosen.
 
 Requirement
-    Each payload type is a Cargo feature of the ``tcspecial`` crate, declared in
+    Each device type is a Cargo feature of the ``tcspecial`` crate, declared in
     ``tcspecial/Cargo.toml`` and named as the type is written in a
     configuration: ``device-file``, ``serial``, ``i2c``, ``spi``, ``i2c_tmass``,
     ``spi_tmass``, ``can``, ``iio``, ``rpmsg``, ``gpio_in``, ``gpio_out``,
@@ -8767,7 +8767,7 @@ Requirement
 
 Requirement
     A feature includes or leaves out that type's module in
-    ``tcspecial::node::payload`` and nothing else. The rules for the type in
+    ``tcspecial::node::device`` and nothing else. The rules for the type in
     ``tcsprotocol::node`` are built whatever tcspecial is built with:
     tcs-verify and tcs-cfge run on the ground and check configurations for any
     vehicle, so what a configuration may say about a type cannot depend on how
@@ -8793,8 +8793,8 @@ Requirement
 
 Requirement
     The types a build contains are listed in one place, made from those
-    features: ``tcspecial::node::payload::BUILT``. The open that reaches a
-    payload, the check made as a configuration is loaded and the startup
+    features: ``tcspecial::node::device::BUILT``. The open that reaches a
+    device, the check made as a configuration is loaded and the startup
     summary all read that list, so the three cannot disagree about what was
     built.
 
@@ -8827,7 +8827,7 @@ Requirement
 Requirement
     Tcspecial says which types it contains. ``tcspecial --types`` prints them
     on one line, separated by commas, and exits; the startup summary says
-    them as ``payload types built:``, before the configuration is checked, so
+    them as ``device types built:``, before the configuration is checked, so
     that a node refused for its type is read beside the list. What a build
     holds is then read off the binary that will fly rather than recalled from
     how it was built.
@@ -8865,11 +8865,11 @@ Requirement
     with every type never makes.
 
 
-Lunar Lander Payload Interfaces
+Lunar Lander Device Interfaces
 -------------------------------
-The payloads tcspecial is for are the kind the Moon's landers were meant to
+The devices tcspecial is for are the kind the Moon's landers were meant to
 carry, have carried, or are meant to carry, so the interfaces those landers
-give a payload are the interfaces tcspecial has to speak. This table is every
+give a device are the interfaces tcspecial has to speak. This table is every
 such interface that a lander's published description states, whether
 tcspecial supports it, what Linux offers for it, and which landers offer it.
 Landers are named by series: Apollo 11 to 17 are "Apollo", Peregrine and
@@ -8901,7 +8901,7 @@ Griffin are "Astrobotic".
      - supported: ``network``
      - built in
      - Intuitive Machines
-   * - 802.11 wireless LAN, to a payload deployed from the lander
+   * - 802.11 wireless LAN, to a device deployed from the lander
      - supported: ``network``, once the link is up
      - built in
      - Astrobotic, Firefly
@@ -8931,44 +8931,44 @@ Griffin are "Astrobotic".
      - partly: ``spi``, which clocks the same way and is a different protocol
      - built in: spidev
      - Apollo
-   * - Payload power switched by the lander, and release signals
+   * - Device power switched by the lander, and release signals
      - not supported: a service of the lander's, commanded through it rather
-       than a link to the payload
+       than a link to the device
      - not applicable
      - Astrobotic, Firefly. Intuitive Machines and Masten state 28 V power
-       to payloads and not how it is switched
+       to devices and not how it is switched
 
 What is not in the table is not known to be absent. Blue Origin's Blue Moon,
 the Chandrayaan landers, Beresheet, SLIM, ispace's landers, Luna 25 and ESA's
-planned Argonaut publish no payload interface in a form found for this table:
-ispace and Intuitive Machines give their full payload user's guides on
+planned Argonaut publish no device interface in a form found for this table:
+ispace and Intuitive Machines give their full device user's guides on
 request. Firefly's public guide to Blue Ghost states the Wi-Fi it gives a
-deployed payload and not its wired interface. The historic landers' rows are
+deployed device and not its wired interface. The historic landers' rows are
 from how their experiments were connected -- Apollo's ALSEP experiments to
 its central station by analog channels, discrete commands and a bit stream
-the station clocked out -- rather than from a payload user's guide, which
+the station clocked out -- rather than from a device user's guide, which
 they did not have.
 
-The sources: Astrobotic's *Lunar Landers Payload User's Guide* (2021), for
-Peregrine and Griffin; Masten's *Lunar Delivery Service Payload User's Guide*
-(Rev 1.0, 2019), for XL-1; Firefly's *Blue Ghost Lunar Lander Payload User's
+The sources: Astrobotic's *Lunar Landers Device User's Guide* (2021), for
+Peregrine and Griffin; Masten's *Lunar Delivery Service Device User's Guide*
+(Rev 1.0, 2019), for XL-1; Firefly's *Blue Ghost Lunar Lander Device User's
 Guide* (condensed, 2021); Intuitive Machines and Space Applications'
-*Lunar Payload Delivery & Mobility Service* (ESA BSGN, 2024); the Chang'e-4
-lander's payload electrical control box test system (*Chinese Journal of
+*Lunar Device Delivery & Mobility Service* (ESA BSGN, 2024); the Chang'e-4
+lander's device electrical control box test system (*Chinese Journal of
 Space Science*, 2021); and the *Apollo 12 ALSEP Systems Handbook*.
 
 The gaps that matter most are SpaceWire, which three landers offer and
-Linux has no driver for, and time at the tone, which a payload that stamps
+Linux has no driver for, and time at the tone, which a device that stamps
 its data needs. A new interface is a new node type, and its simulated device
 is a UDP ``sim_address`` where the operating system has no dummy device for it:
-see `Saying Which Payloads Are Simulated`_.
+see `Saying Which Devices Are Simulated`_.
 
 Lunar lander interfaces tcspecial speaks
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-These are the payload interfaces the Moon's landers offer that tcspecial
-supports, with the payload type that speaks each. Landers are named by series
+These are the device interfaces the Moon's landers offer that tcspecial
+supports, with the device type that speaks each. Landers are named by series
 -- Apollo 11 to 17 are "Apollo", Peregrine and Griffin are "Astrobotic" --
-and what each lander offers is from its published payload description. The
+and what each lander offers is from its published device description. The
 table above has them all, the interfaces tcspecial does not yet support
 included -- SpaceWire, MIL-STD-1553B and time at the tone among them -- and
 where each row comes from.
@@ -8978,7 +8978,7 @@ where each row comes from.
    :widths: 30 30 40
 
    * - interface
-     - payload type
+     - device type
      - landers
    * - RS-422 asynchronous serial
      - ``serial``
@@ -8990,7 +8990,7 @@ where each row comes from.
    * - Ethernet
      - ``network``
      - Intuitive Machines
-   * - 802.11 wireless LAN, to a payload deployed from the lander
+   * - 802.11 wireless LAN, to a device deployed from the lander
      - ``network``, once the link is up
      - Astrobotic, Firefly
    * - CAN
@@ -9099,7 +9099,7 @@ Requirement
 tcsmoc
 ----------
 The TCSpecial library has a set of operations for global control and status
-and a set of per-payload interface operations.  It is used for building control applications using mission control
+and a set of per-device interface operations.  It is used for building control applications using mission control
 software such as YAMCS or MCT.
 
 Those operations are ``tcsmoc::client::TcsClient``. A control application
@@ -9171,7 +9171,7 @@ Requirement
 
 Nothing else in the protocol makes the two ends prove they are talking about
 the same configuration, and when they were not, the only sign was a command
-answered ``NotFound`` for a payload the operator could see on the screen: a
+answered ``NotFound`` for a device the operator could see on the screen: a
 tcspecial left running from an earlier set, which tcs-moc attaches to rather
 than replacing. The two ends also say what they read on their own consoles as
 they start, so the question can be answered without a link at all.
@@ -9181,11 +9181,11 @@ Requirement
     different spellings of one configuration have read the same thing and must
     agree, so the two formats a set is written in digest alike, and so do
     two files differing only in comments, indentation, the order of their
-    sections or the order of one payload's attributes.
+    sections or the order of one device's attributes.
 
 Requirement
     The order of the sections, of the types in a section, of the nodes of a
-    type, of a node's attributes, of the payload groups, of the command
+    type, of a node's attributes, of the device groups, of the command
     bindings, of the included files and of the entries of an attribute that is
     a set are all spelling, and two files that differ only in them are one
     configuration.
@@ -9205,7 +9205,7 @@ Requirement
     There is one canonical order, and everything that needs an order takes it:
     nodes by name; a node's attributes by name; links by the node they leave,
     each one's destinations in the order written; each node's ``world-in``
-    and ``moc-in`` names in the order written, the nodes by name; payload
+    and ``moc-in`` names in the order written, the nodes by name; device
     groups by name; command bindings by where they come from and then what
     they set; included files by name; and the entries of a set-valued
     attribute -- a vote's inputs, gpio ``lines``, ``terminators`` -- in one
@@ -9247,7 +9247,7 @@ Requirement
     therefore a function of the names alone. Two ends whose digests agree
     have read the same names, so they agree about every id, and about every
     port and identifier counted from one -- ``ground_base`` plus an id,
-    ``payload_telemetry``'s bases plus an id, an F´ id.
+    ``device_telemetry``'s bases plus an id, an F´ id.
 
 Requirement
     Anywhere else an order would decide something -- which of two equally
@@ -9263,8 +9263,8 @@ Requirement
     gets to assert.
 
 Requirement
-    Each node's name is a value, never a key: ``payload: temp_1`` in YAML and
-    ``<payload name="temp_1">`` in XML. A name as a YAML key would make the
+    Each node's name is a value, never a key: ``device: temp_1`` in YAML and
+    ``<device name="temp_1">`` in XML. A name as a YAML key would make the
     nodes a map, whose order the YAML parser may not keep, and the name is
     what the node is sorted by, so it is the one thing that must be read
     exactly.
@@ -9296,54 +9296,54 @@ of Rust structs, and a struct writes its fields in the order it declares them
 however the file gave them, so the order a file used is already gone; sorting
 is what keeps the rule true of anything that is a map rather than a struct.
 
-Payloads
+Devices
 ========
-The ``payloads`` section of a configuration describes the payloads themselves:
+The ``devices`` section of a configuration describes the devices themselves:
 which there are, how tcspecial reaches each one, and what one read of it asks
-for. What it deliberately does not describe is how a *simulated* payload
+for. What it deliberately does not describe is how a *simulated* device
 behaves; see `Simulator Configuration Files <tcs-sim-design.html#simulator-configuration-files>`__ for that.
 
-This chapter is about reaching a payload, which is the same question whatever
+This chapter is about reaching a device, which is the same question whatever
 draws the rest of the configuration: a line, a bus, a peripheral, a socket and
 a set of discrete lines each have terms of their own, and each is checked
 against the rules of its kind. Where those terms are written is in `The Node
 Architecture`_; what they mean is here.
 
-A payload is a node, and `What a device node says`_ is the section a reader of
+A device is a node, and `What a device node says`_ is the section a reader of
 a configuration wants beside this one.
 
-How a Payload Is Made to Send
+How a Device Is Made to Send
 -----------------------------
-Payloads are generally one of two types, and which type a payload is decides
+Devices are generally one of two types, and which type a device is decides
 where the timing of it is written down.
 
 Requirement
-    A payload says which type it is by stating a trigger or by stating none.
+    A device says which type it is by stating a trigger or by stating none.
     There is no ``mode`` attribute: it said in a word what the trigger already
     says, so a file could state ``periodic`` and then give a trigger, and
     something had to decide which half of it to believe. A file stating one is
     refused by name and told that the trigger is what says it.
 
 Requirement
-    A periodic payload sends of its own accord and tcspecial reads what
-    arrives. It states no trigger and no interval in the payload
+    A periodic device sends of its own accord and tcspecial reads what
+    arrives. It states no trigger and no interval in the device
     configuration: there is nothing to send it, and how fast a simulated one
     produces data is a property of the simulation, stated in the simulator
     configuration file.
 
 Requirement
-    A triggered payload answers a request. It states the trigger to send,
+    A triggered device answers a request. It states the trigger to send,
     which is flight behaviour: tcspecial does the sending, and what to send
-    comes from the payload's interface document. Its simulator configuration
+    comes from the device's interface document. Its simulator configuration
     states no interval at all, packet or segment, and takes none from the
     group it names: it sends when it is asked, so a rate there would govern
     nothing and the segments of one answer go as fast as they can.
 
 Requirement
-    How often a triggered payload is asked is the ``interval`` of the
-    payload group it is in, or, for a payload in no group, its own
-    ``trigger_interval``. Payloads read on one schedule are what a group is,
-    so a payload in a group that states a ``trigger_interval`` beside it is
+    How often a triggered device is asked is the ``interval`` of the
+    device group it is in, or, for a device in no group, its own
+    ``trigger_interval``. Devices read on one schedule are what a group is,
+    so a device in a group that states a ``trigger_interval`` beside it is
     refused, and told that the rate belongs to its group.
 
 Requirement
@@ -9354,20 +9354,20 @@ Requirement
     wrong by whatever the unit was.
 
 The two attributes are exclusive, and a file giving both is reported rather
-than run: either guess about what was meant would operate the payload in a way
+than run: either guess about what was meant would operate the device in a way
 nobody asked for. The exclusion is also structural in the Rust the file parses
 into -- a periodic handler has nowhere to put a trigger -- so it cannot be lost
 downstream of the check.
 
 Requirement
-    A datagram payload may be triggered. One that is asked is spoken to
+    A datagram device may be triggered. One that is asked is spoken to
     first, so the vehicle sends its trigger to the address the node states
-    and reads the answer on a socket of its own, as `A payload that is spoken
-    to first`_ says. There is somewhere to send a trigger before the payload
+    and reads the answer on a socket of its own, as `A device that is spoken
+    to first`_ says. There is somewhere to send a trigger before the device
     has said anything, which there would not be were the vehicle to wait at
-    that address to learn where the payload is.
+    that address to learn where the device is.
 
-A trigger is bytes rather than text: a payload's interface document asks for
+A trigger is bytes rather than text: a device's interface document asks for
 what it asks for, and that is as likely to be ``55`` as ``"READ\r"``.
 
 Requirement
@@ -9418,7 +9418,7 @@ Requirement
     states with the format's own escapes.
 
 Requirement
-    A trigger is one byte or more. A payload that answers requests has to be
+    A trigger is one byte or more. A device that answers requests has to be
     asked something, and nought bytes asks nothing.
 
 Requirement
@@ -9428,36 +9428,36 @@ Requirement
     notation for triggers, inits and terminators alike.
 
 Requirement
-    Tcspecial sends a trigger on the conduit that writes the payload, and
-    sends the first one as soon as the handler starts. A payload that answers
+    Tcspecial sends a trigger on the conduit that writes the device, and
+    sends the first one as soon as the handler starts. A device that answers
     requests has nothing to say until it has been asked, so waiting out an
     interval first would be a handler that begins by doing nothing.
 
 Requirement
     Triggers are counted separately from the data a handler carries. A
     handler's received and sent are the ground's data in each direction, so
-    the payload side of each conduit is deliberately left out of both -- those
+    the device side of each conduit is deliberately left out of both -- those
     are the same bytes seen twice -- and a trigger is a write with no read
     behind it. Without a count of its own it would appear in no statistic, and
-    a payload that had stopped answering would look exactly like a handler
+    a device that had stopped answering would look exactly like a handler
     that had stopped asking.
 
 Requirement
-    A handler goes on asking its payload however the asking goes. A trigger
-    that will not go is the payload's silence and not the handler's: the
-    payload may come back, and a node is stopped by a ``STOP_NODE`` rather
-    than by a payload that has gone away. It used to give up three different ways
-    -- the write failing, the payload's end of a stream reading as end of
+    A handler goes on asking its device however the asking goes. A trigger
+    that will not go is the device's silence and not the handler's: the
+    device may come back, and a node is stopped by a ``STOP_NODE`` rather
+    than by a device that has gone away. It used to give up three different ways
+    -- the write failing, the device's end of a stream reading as end of
     file, and the wait on the endpoint reporting POLLERR or POLLHUP -- and in
     two of them it spun through the interval it was no longer asking in.
 
 Requirement
     Triggers that failed are counted apart from triggers that were taken, and
-    apart from the writes that carry data to the ground. A payload that is
+    apart from the writes that carry data to the ground. A device that is
     answering, one that has gone away, and a handler that has given up asking
     are three states, and one count of attempts could not tell them apart. A
     failed write to the ground is data the ground did not get; a failed
-    trigger is a payload that would not take a request.
+    trigger is a device that would not take a request.
 
 Requirement
     A conduit with nothing to read and nothing to wait on pauses before going
@@ -9468,19 +9468,19 @@ Requirement
     pause out would answer a ``STOP_NODE`` only when it woke. A conduit that asks
     pauses until its next trigger is due, so the asking keeps its interval.
 
-The format has no packet interval. How fast a payload produces packets is a
-property of a simulation rather than of the payload, and belongs to a
+The format has no packet interval. How fast a device produces packets is a
+property of a simulation rather than of the device, and belongs to a
 simulator configuration file.
 
 Requirement
     A tcspecial configuration file states no packet interval, and one stated
-    here is an error naming the file it belongs in. How fast a payload sends is
+    here is an error naming the file it belongs in. How fast a device sends is
     a property of the simulation, so a tcspecial configuration that states an
     interval is describing a simulation. It was ignored for a while, which was
     the same silence the mode rules exist to prevent: a file that states an
-    interval has said something about the payload's timing, and reading it as
+    interval has said something about the device's timing, and reading it as
     though it had not is reading a different file than the one that was
-    written. An interval a payload takes from its group is refused as one it
+    written. An interval a device takes from its group is refused as one it
     states itself is.
 
 Requirement
@@ -9491,7 +9491,7 @@ Requirement
 Requirement
     A data handler has no number. It was addressed by a ``dh_id`` the file
     stated and found by its name, which meant a file could state two
-    identities for one payload and keep them consistent by hand -- and a
+    identities for one device and keep them consistent by hand -- and a
     command naming an id the ground had and the spacecraft had not was
     reported against a number nobody reading the file would recognise. The
     name was already required, already unique and already what the panels and
@@ -9518,41 +9518,41 @@ Requirement
     error rather than one silently shadowing the other.
 
 Requirement
-    A payload name is defined once in a file. It picks out one payload, and a
+    A device name is defined once in a file. It picks out one device, and a
     repeat parses cleanly and then loses one: tcspecial keeps its handlers by
     name, so a repeated name has one silently replace the other, and a
-    simulator configuration is joined to the payloads by name, so it would
-    drive two payloads from one entry.
+    simulator configuration is joined to the devices by name, so it would
+    drive two devices from one entry.
 
 Requirement
     Each of these names is unique within its file and nowhere wider. Two
-    payload sets are two descriptions of what a mission flies, and a set that
-    had to rename its payloads because another set in the same directory had
+    device sets are two descriptions of what a mission flies, and a set that
+    had to rename its devices because another set in the same directory had
     used the names would be renaming them for no reason: a set is read on its
     own, with the simulator file beside it, and nothing compares the names in
     one file with the names in another. The shipped sets rely on it: set 3 is
-    set 2's first payload over a stream and carries the same name,
+    set 2's first device over a stream and carries the same name,
     ``auto-send``.
 
 Requirement
-    An attribute of another type of payload is an error. A device file payload
-    stating a protocol, an address or a port, or a network payload stating a
-    path, has written something nothing will read -- and a payload that looks
+    An attribute of another type of device is an error. A device file device
+    stating a protocol, an address or a port, or a network device stating a
+    path, has written something nothing will read -- and a device that looks
     configured and is not is worse than one that is refused. A link's own
     terms are refused the same way, by the rules for its type: see
     `Link Terms`_.
 
 Requirement
-    The check is made after a group has been laid under a payload, because an
-    attribute inherited from a group reaches the payload exactly as one it
-    states itself does. A payload of one type joining a group written for
+    The check is made after a group has been laid under a device, because an
+    attribute inherited from a group reaches the device exactly as one it
+    states itself does. A device of one type joining a group written for
     another is the case this catches.
 
 Requirement
     A word that is not an attribute is an error. A misspelled attribute is
     otherwise ignored, which is silence about something the file plainly
-    meant: a payload whose ``oc_address`` is misspelled has nowhere to send
-    its data and nothing says so. ``packet_interval`` on a payload and
+    meant: a device whose ``oc_address`` is misspelled has nowhere to send
+    its data and nothing says so. ``packet_interval`` on a device and
     ``mode`` are the words this language still knows without accepting: each
     is named so that a file stating one is told where that figure belongs, or
     what says what it said, rather than told the word is unknown.
@@ -9562,7 +9562,7 @@ Requirement
     started; two on one device file, one serial line or one SPI peripheral is
     worse, each taking part of the one stream and reporting it as though it
     were the whole. Every node that is opened is compared with every other --
-    the payloads and the gateway node, a port being a port whatever claims it --
+    the devices and the gateway node, a port being a port whatever claims it --
     and the node whose claim came second is the one named, since the first
     claim is the one that stands and a reader given both names has to change
     one of them. The claim is per kind, because what a kind shares by design
@@ -9571,7 +9571,7 @@ Requirement
     on it is not, and a GPIO chip is shared while a line of it is given to one
     request at a time.
 
-    An app node is not compared, having no interface to claim: a payload that
+    An app node is not compared, having no interface to claim: a device that
     is a program is reached by running it, which is why it names a program and
     no bus. A node whose terms will not parse is left out as well, so that the
     complaint about what is actually wrong with it is not buried under a
@@ -9634,7 +9634,7 @@ error reported.
 
 Link Terms
 ----------
-Three types of payload are on a link of their own -- a serial line, a device
+Three types of device are on a link of their own -- a serial line, a device
 on an I2C bus, a peripheral on a SPI bus -- and each has terms that say how
 that link is driven: a data rate, an address on a bus, the shape of a clock.
 A node states them among its attributes, beside everything else it states.
@@ -9650,7 +9650,7 @@ Requirement
     ``datarate`` on a peripheral are each refused.
 
 Requirement
-    A payload documents and takes only keywords whose values it can set
+    A device documents and takes only keywords whose values it can set
     through the interface it uses. A value a file states and nothing applies
     is worse than no keyword at all: the file looks configured, a reader
     believes what it says, and the equipment is doing something else. Four
@@ -9668,37 +9668,37 @@ Requirement
     ``clock_type``, ``clock_rate``, ``loopback``, ``encoding`` and
     ``frame_check`` are every field of the two structures ``SIOCWANDEV``
     takes for a raw HDLC line, and each is set and read back. See `HDLC
-    Payloads: a Synchronous Line`_.
+    Devices: a Synchronous Line`_.
 
 Requirement
     A term of a link is refused on the two types that are not on one: a
     network address and a plain device file. Every other type refuses what
     belongs to another type as its own rules are asked, and these two have no
     rules to ask -- so a term written on one of them was read and dropped. A
-    device file payload could state a data rate, or a sensor's channels, and be
-    read as a device file payload that had said nothing of the sort: a
+    device file device could state a data rate, or a sensor's channels, and be
+    read as a device file device that had said nothing of the sort: a
     misspelling that configured nothing and reported nothing. A network
-    payload's ``protocol`` is a term of its own type and is allowed.
+    device's ``protocol`` is a term of its own type and is allowed.
 
 Requirement
-    Such a term is refused whether the payload stated it or took it from its
+    Such a term is refused whether the device stated it or took it from its
     group, and the error says which. The two are fixed differently: a line is
-    deleted from the payload, or a payload is in a group that was not written
+    deleted from the device, or a device is in a group that was not written
     for it.
 
 Requirement
-    A term a payload does not state is taken from the group it names, exactly
-    as every other attribute of a payload is. A term reaches the link the same
+    A term a device does not state is taken from the group it names, exactly
+    as every other attribute of a device is. A term reaches the link the same
     way whichever of the two stated it, so both are checked the same way.
 
 Requirement
-    The SPI mode is written ``spi_mode``. A payload already has a ``mode`` --
+    The SPI mode is written ``spi_mode``. A device already has a ``mode`` --
     whether it sends of its own accord or on a trigger -- and one word cannot
     mean both.
 
 What Is Supported and What Is Experimental
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Nine types of payload are supported: ``network``, ``device-file``,
+Nine types of device are supported: ``network``, ``device-file``,
 ``serial``, ``i2c``, ``spi``, ``can``, and the three kinds of discrete
 lines, ``gpio_in``, ``gpio_out`` and ``gpio_inout``. CAN and the discrete
 lines were experimental, and became supported when each was flown against
@@ -9706,7 +9706,7 @@ the kernel's own dummy device: a CAN bus of ``vcan`` and a chip of
 ``gpio-sim``.
 
 Requirement
-    A type of payload is supported only once tcspecial's own node code for it
+    A type of device is supported only once tcspecial's own node code for it
     has been run, by a test in the tree, against the device it describes or
     against the kernel's dummy device for it, with the device's far end
     played through the kernel and not by tcs-sim. The test shows the device's
@@ -9743,7 +9743,7 @@ Requirement
     presents.
 
 Some of what follows is still **experimental and not yet supported**: RS-485
-on a serial line, and the ``iio``, ``rpmsg`` and ``hdlc`` types of payload.
+on a serial line, and the ``iio``, ``rpmsg`` and ``hdlc`` types of device.
 Each is written, parses, reaches a handler and has tests of its rules; none
 has been run against the hardware it describes or against a dummy device
 the kernel makes, and the one shipped configuration that uses one,
@@ -9778,21 +9778,21 @@ requirement here is, because that is what they are for: a statement of what
 the configuration will be, settled before there is equipment to try it
 against. They may change, where the supported types will not.
 
-GPIO Payloads: Discrete Lines
+GPIO Devices: Discrete Lines
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 **Supported**, as flown against a chip of the kernel's ``gpio-sim`` by
 ``tcspecial/tests/kernel-dummies.rs``: see `What Is Supported and What Is
 Experimental`_.
 
-Not every payload is a stream of data. A deployment switch, an arming line, a
+Not every device is a stream of data. A deployment switch, an arming line, a
 thermostat's output: each is one wire that is high or low. Linux offers those
 through a chip's character device, where a program asks for a set of lines
 and reads or sets their values together. A set of lines is one unsigned whole
 number, a bit for each line: see `GPIO lines`_.
 
-The rules are in ``tcsprotocol::node::payload::gpio``, the endpoint in
-``tcspecial::node::payload::gpio`` and the simulation in
-``tcs_sim::node::payload::gpio``: one module in each for three node types.
+The rules are in ``tcsprotocol::node::device::gpio``, the endpoint in
+``tcspecial::node::device::gpio`` and the simulation in
+``tcs_sim::node::device::gpio``: one module in each for three node types.
 
 Requirement
     A set of lines is one of three node types, and the type says whether its
@@ -9805,7 +9805,7 @@ Requirement
     data -- a thermostat's decision, a command -- which goes on to what the
     line drives, so each stream has the terminals that carry it. Why: one
     ``gpio`` type with a ``direction`` drew every set of lines with a
-    payload's terminals, a sink for moc data and a source for world data,
+    device's terminals, a sink for moc data and a source for world data,
     which for driven lines is moc data arriving and nothing to leave by; and
     a heater that forgot to say ``output`` read as a file that was right.
 
@@ -9857,10 +9857,10 @@ Requirement
     interval is how a configuration says how fine it looks.
 
 Requirement
-    A report is made with one ioctl on the line request the payload already
+    A report is made with one ioctl on the line request the device already
     holds -- ``GPIO_V2_LINE_GET_VALUES_IOCTL`` -- and not with a second
     request. The kernel gives a line to one request at a time, so a second
-    request for the same lines is a payload that could not start. The lines
+    request for the same lines is a device that could not start. The lines
     are asked for with no edge detection, so there is nothing else to read.
 
 Requirement
@@ -9877,21 +9877,21 @@ Requirement
     ``state_interval``, which is a cadence and says so.
 
 Requirement
-    A payload names at least one line, names none of them twice, and names no
-    more than the kernel's limit of 64 on one request. A payload watching no
+    A device names at least one line, names none of them twice, and names no
+    more than the kernel's limit of 64 on one request. A device watching no
     lines has nothing to report, and one watching a line twice would report
     every change of it twice.
 
 Requirement
-    This is the one type whose payload data is made rather than carried, so
+    This is the one type whose device data is made rather than carried, so
     its shape is settled here: one unsigned whole number, as `GPIO lines`_
     says. A set of lines states no ``read_size``, its width being its lines',
     and one that states one is refused.
 
 Requirement
-    A chip is shared and a line is not. Several payloads commonly watch lines
+    A chip is shared and a line is not. Several devices commonly watch lines
     of one chip, as several devices sit on one bus, and the kernel gives a
-    line to one request at a time -- so two payloads naming one line are two
+    line to one request at a time -- so two devices naming one line are two
     handlers of which the second could not start.
 
 Requirement
@@ -9904,7 +9904,7 @@ Requirement
     terms left as they were. The refusal names the term that was missed.
 
 Requirement
-    A GPIO payload cannot be triggered. Watched lines report on their
+    A GPIO device cannot be triggered. Watched lines report on their
     ``state_interval`` and are asked by what arrives at
     ``world-in``; driven lines are set by what arrives at ``moc-in``. A
     trigger would be one of those arriving on a clock, and a heater driven
@@ -9940,14 +9940,14 @@ Requirement
     The simulator moves lines through ``gpio-sim``, which it finds rather than
     makes. Nothing in user space can drive a wire, so the dummy device is a
     chip whose lines exist in memory with a file per line saying what it is
-    pulled to; loading the module and making a chip need root, so a payload
+    pulled to; loading the module and making a chip need root, so a device
     whose chip is not there says how to make one -- as the I2C simulation
     does.
 
 Requirement
     A simulated chip is found by the node it became and not by its number. A
     ``gpio-sim`` chip's node is numbered as chips appear, exactly as an
-    ``i2c-stub`` adapter's bus is, so the number a payload set names is not an
+    ``i2c-stub`` adapter's bus is, so the number a device set names is not an
     identity.
 
 Requirement
@@ -9956,22 +9956,22 @@ Requirement
     are no bytes to size, drop, corrupt or truncate: what it produces is its
     lines pulled the other way every packet interval.
 
-rpmsg Payloads: Another Core
+rpmsg Devices: Another Core
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 **Experimental, not yet supported**, for want of anything in the kernel to run
 it against: see `What Is Supported and What Is Experimental`_.
 
 A flight computer is commonly one package with cores of more than one type in
-it, and the payload is then software on another core rather than anything on a
+it, and the device is then software on another core rather than anything on a
 wire. Linux talks to it over rpmsg: the remote announces a named channel,
 Linux makes a character device for it, and the two ends exchange whole
 messages through that device.
 
 The rules are in ``tcsprotocol::endpoint_config_rpmsg``, the endpoint in
-``tcspecial::endpoint_rpmsg`` and the simulation in ``tcs_sim::payload_rpmsg``.
+``tcspecial::endpoint_rpmsg`` and the simulation in ``tcs_sim::device_rpmsg``.
 
 Requirement
-    An rpmsg payload states a ``path`` and a ``service``, and the service is
+    An rpmsg device states a ``path`` and a ``service``, and the service is
     required. A node's number is not an identity: it is assigned as channels
     announce themselves, so the node a file names can be another core's
     channel after a change in boot order -- the hazard an I2C stub adapter
@@ -9998,22 +9998,22 @@ Requirement
     ``max_message_bytes``.
 
 Requirement
-    An rpmsg payload has no stream rule: a read hands over one whole
+    An rpmsg device has no stream rule: a read hands over one whole
     message and never part of one.
 
 Requirement
-    An rpmsg payload may be triggered. The channel carries both directions, so
+    An rpmsg device may be triggered. The channel carries both directions, so
     the handler writes a request and the remote answers -- which is what an
-    IIO payload cannot do and a CAN payload can.
+    IIO device cannot do and a CAN device can.
 
 Requirement
     The simulated device is a pseudo-terminal, which carries the bytes both ways
-    and keeps no message boundaries. A payload that writes faster than the
+    and keeps no message boundaries. A device that writes faster than the
     handler reads will therefore have two messages arrive as one read, where the
     real driver would hand over one per read; said here because it is the one
     way the simulated device differs from the thing.
 
-IIO Payloads: a Sensor's Buffer
+IIO Devices: a Sensor's Buffer
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 **Experimental, not yet supported**, until its test has run against a kernel
 whose ``iio_dummy`` has a buffer: see `IIO stays experimental`_.
@@ -10024,36 +10024,36 @@ a buffer, both through ``sysfs``, and then reads ``/dev/iio:deviceN``, which
 hands over packed sample sets as they become ready.
 
 That is a device file a handler reads, which is nearly a ``device-file``
-payload.
+device.
 What makes it a type of its own is that it is read-only. The rules are in
 ``tcsprotocol::node::iio``, the endpoint in ``tcspecial::node::iio`` and the
 simulation in ``tcs_sim::node::iio``.
 
 Requirement
-    An IIO payload is located by a path and states nothing else. It took two
+    An IIO device is located by a path and states nothing else. It took two
     terms once -- a number of ``channels`` and a ``sample_rate`` -- and both
     were recorded and never applied: channels and buffers are enabled through
     ``sysfs`` by whoever brought the sensor up, and a handler that wrote there
-    would be reconfiguring a sensor other programs may be reading. A payload
+    would be reconfiguring a sensor other programs may be reading. A device
     documents and takes only what it can set, so a file that states either is
     refused and told which word and why.
 
 Requirement
-    An IIO payload has no stream rule. A buffer read hands over whole
+    An IIO device has no stream rule. A buffer read hands over whole
     sample sets and never part of one, so there is nothing for a rule about
     where a read ends to say.
 
 Requirement
-    An IIO payload cannot be triggered, and the refusal is in the payload
+    An IIO device cannot be triggered, and the refusal is in the device
     configuration rather than in the simulator. It is not that a simulated
     device cannot hear a request: a sample buffer is a stream out of the sensor,
     so there is nothing on that descriptor to write and nowhere for a trigger to
-    go. A datagram payload is refused in the same place for the same type of
+    go. A datagram device is refused in the same place for the same type of
     reason.
 
 Requirement
     The endpoint refuses a write rather than attempting one, and says what an
-    IIO payload is. The write would fail anyway -- the device is opened for
+    IIO device is. The write would fail anyway -- the device is opened for
     reading -- but a driver's error says nothing about why, where this says
     that a sensor's settings are in sysfs and not on this descriptor.
 
@@ -10062,41 +10062,41 @@ Requirement
     simulates the data and not the ``sysfs`` around it. The kernel's
     ``iio_dummy`` module would be a sensor and is the wrong shape for this: it
     generates values of its own, so a simulator file would decide nothing about
-    what the payload produced. What is missing from the simulated device is
+    what the device produced. What is missing from the simulated device is
     missing from the handler too, which touches none of those attributes.
 
-CAN Payloads: a Bus of Peers
+CAN Devices: a Bus of Peers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 **Supported**, as flown against a bus of the kernel's ``vcan`` by
 ``tcspecial/tests/kernel-dummies.rs``: see `What Is Supported and What Is
 Experimental`_.
 
 A CAN controller is a network interface rather than a device file, so a CAN
-payload is located by an interface and by the identifier its frames carry.
+device is located by an interface and by the identifier its frames carry.
 Both ends of the link are sockets on that interface, which is what makes this
 the one type whose simulation is as faithful as a socket: a bus
 carries every member's frames to every other member, so the simulator joins
 the bus rather than imitating something on it.
 
 The rules are in ``tcsprotocol::endpoint_config_can``, the endpoint in
-``tcspecial::endpoint_can`` and the simulation in ``tcs_sim::payload_can``.
+``tcspecial::endpoint_can`` and the simulation in ``tcs_sim::device_can``.
 
 Requirement
-    A CAN payload states an ``interface`` and a ``can_id``, and neither is
+    A CAN device states an ``interface`` and a ``can_id``, and neither is
     optional. The interface is where the bus is; the identifier is what tells
-    one payload on a shared bus from another, as an address tells one device
+    one device on a shared bus from another, as an address tells one device
     on an I\ :superscript:`2`\ C bus from another.
 
 Requirement
-    A CAN payload states no ``path``, ``payload_address``,
-    ``payload_interface`` or ``protocol``,
+    A CAN device states no ``path``, ``own_address``,
+    ``device_interface`` or ``protocol``,
     and an ``interface`` or a ``can_id`` on any other type is refused. A
     controller is not a device file and not a host and port, and a line that
     named an interface would be a line written for a bus it is not on.
 
 Requirement
-    Two payloads may share an interface and may not share an identifier. A
-    bus is shared by design -- the reason an I\ :superscript:`2`\ C payload
+    Two devices may share an interface and may not share an identifier. A
+    bus is shared by design -- the reason an I\ :superscript:`2`\ C device
     claims its address rather than its bus -- and two handlers filtering on
     one identifier would each read the other's frames and count them as its
     own.
@@ -10104,7 +10104,7 @@ Requirement
 Requirement
     A ``packet_size`` a frame cannot carry is refused where the file is read.
     A classic frame carries eight bytes and a CAN FD frame sixty-four, both
-    exactly, and CAN does not fragment: a payload whose packets are larger
+    exactly, and CAN does not fragment: a device whose packets are larger
     would be a handler that could never send one, discovered a frame at a
     time at run time rather than when the file was read.
 
@@ -10115,38 +10115,38 @@ Requirement
     question. An identifier above the extended range is refused.
 
 Requirement
-    A handler's socket is filtered to its payload's identifier. A bus carries
+    A handler's socket is filtered to its device's identifier. A bus carries
     everybody's traffic, and a handler that read the lot would count another
-    payload's frames as its own -- which is the one thing a bus makes easy to
+    device's frames as its own -- which is the one thing a bus makes easy to
     get wrong.
 
 Requirement
-    A CAN payload states no ``bitrate``. It is set where the interface is
+    A CAN device states no ``bitrate``. It is set where the interface is
     brought up, by the platform or by ``ip link``, and a handler that opens a
     socket on it cannot change it -- so a file stating one would be stating a
     value nothing applies. What a socket *can* set it does state: the frame
     format and the loopback.
 
 Requirement
-    A CAN payload may be triggered. Both ends are peers on the bus, so a
-    simulated payload really does hear the handler ask -- which a payload on
+    A CAN device may be triggered. Both ends are peers on the bus, so a
+    simulated device really does hear the handler ask -- which a device on
     an I\ :superscript:`2`\ C bus cannot, the request there being the
-    master's own read. The trigger goes out with the payload's own identifier,
+    master's own read. The trigger goes out with the device's own identifier,
     and the socket does not receive its own frames, so a handler never reads
     back the trigger it just sent.
 
 Requirement
     The simulator finds the bus and does not make one. Creating a virtual bus
-    and bringing it up need root, so a simulated payload whose interface is
+    and bringing it up need root, so a simulated device whose interface is
     not there says so and names the two commands that would make one -- as the
     I\ :superscript:`2`\ C simulation does for its kernel module.
 
-Serial Payloads: a Line
+Serial Devices: a Line
 ~~~~~~~~~~~~~~~~~~~~~~~
 A start-stop line: each byte delimited by its own start and stop bits, which is
 what ``termios`` drives. A line whose bits are carried on a clock is not one of
 these -- Linux drives such a line as a network interface rather than as a
-device file -- and is an `HDLC Payloads: a Synchronous Line`_ instead.
+device file -- and is an `HDLC Devices: a Synchronous Line`_ instead.
 
 Requirement
     This type is start-stop framing and nothing else. It used to be both,
@@ -10195,11 +10195,11 @@ register -- so Linux does it in the UART driver, told through ``TIOCSRS485``.
 RS-485 is not a type of link. It is the electrical layer under a start-stop
 line: the same termios terms, the same framing, the same device file. So these
 are terms of the ``serial`` type, in ``tcsprotocol::endpoint_config_rs485``,
-and a payload on a four-wire line states none of them and is unchanged.
+and a device on a four-wire line states none of them and is unchanged.
 
 Requirement
     A line states ``rs485: true`` to be a bus, and says nothing to be a plain
-    line. Absent is what every payload set written before this says, and what
+    line. Absent is what every device set written before this says, and what
     an RS-422 line says.
 
 Requirement
@@ -10223,7 +10223,7 @@ Requirement
     written.
 
 Requirement
-    None of it applies to an ``hdlc`` payload, and there is no word for it
+    None of it applies to an ``hdlc`` device, and there is no word for it
     there. The kernel's RS-485 support is part of its start-stop drivers,
     where a synchronous line is driven through generic HDLC and a network
     interface instead.
@@ -10233,7 +10233,7 @@ Requirement
     refused rather than started. A driver that does not support the mode may
     take the call and clear the flag, and a line left in point-to-point mode
     on a two-wire bus transmits into every other transmitter on it --
-    including the payload this handler is trying to read.
+    including the device this handler is trying to read.
 
 Requirement
     A simulated line can be an RS-485 bus. A pseudo-terminal has no transceiver
@@ -10259,17 +10259,17 @@ Requirement
 +---------------+----------+--------------------------------------------------+
 | byte_length   | Yes      | Data bits in each byte, from 5 to 8              |
 +---------------+----------+--------------------------------------------------+
-| stream        | Yes      | Stream payload protocol attributes, below        |
+| stream        | Yes      | Stream device protocol attributes, below         |
 +---------------+----------+--------------------------------------------------+
 | packet_size   | No       | Bytes in one packet. Shared by every type of     |
-|               |          | payload, and listed with the rest above          |
+|               |          | device, and listed with the rest above           |
 +---------------+----------+--------------------------------------------------+
 
 Requirement
-    A serial payload has a stream rule, because a serial port is a stream and
+    A serial device has a stream rule, because a serial port is a stream and
     so there is always a rule deciding where one read ends.
 
-HDLC Payloads: a Synchronous Line
+HDLC Devices: a Synchronous Line
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 **Experimental, not yet supported, and the one type with nothing to be run
 against**: see `What Is Supported and What Is Experimental`_.
@@ -10283,14 +10283,14 @@ interface. The rules are in ``tcsprotocol::node::hdlc``, the endpoint in
 ``tcspecial::node::hdlc``, and the kernel has no dummy device for it.
 
 Requirement
-    An hdlc payload is located by an ``interface`` and nothing else. The kernel
+    An hdlc device is located by an ``interface`` and nothing else. The kernel
     drives such a line as a network interface, so there is no file to open; a
-    payload stating a ``path`` is refused and told which word to use.
+    device stating a ``path`` is refused and told which word to use.
 
 Requirement
-    One interface is one payload. A raw HDLC frame carries no address, so there
-    is nothing to tell two payloads on one line apart -- which is what makes
-    this a claim on the whole interface, where a CAN payload's claim is on an
+    One interface is one device. A raw HDLC frame carries no address, so there
+    is nothing to tell two devices on one line apart -- which is what makes
+    this a claim on the whole interface, where a CAN device's claim is on an
     identifier and the bus is shared by design.
 
 Requirement
@@ -10346,14 +10346,14 @@ Requirement
     The frames move over an ``AF_PACKET`` socket of type ``SOCK_DGRAM`` bound
     to the interface. ``SOCK_DGRAM`` rather than ``SOCK_RAW`` because a raw
     HDLC frame has no link header worth seeing: a read hands over one frame's
-    payload and a write puts one payload into one frame, as on a CAN bus.
+    device and a write puts one payload into one frame, as on a CAN bus.
 
 Requirement
-    An hdlc payload has no stream rule. A frame is its own length, so there
+    An hdlc device has no stream rule. A frame is its own length, so there
     is nothing for a rule about where a read ends to say.
 
 Requirement
-    An hdlc payload may be triggered. Both ends are peers on the line, so a
+    An hdlc device may be triggered. Both ends are peers on the line, so a
     far end really does hear the handler ask -- as on a CAN bus, and unlike on
     an I\ :superscript:`2`\ C bus where the request is the master's own read.
 
@@ -10392,15 +10392,15 @@ Requirement
 |               |          | ``false``                                        |
 +---------------+----------+--------------------------------------------------+
 | packet_size   | No       | Bytes in one packet. Shared by every type of     |
-|               |          | payload, and listed with the rest above          |
+|               |          | device, and listed with the rest above           |
 +---------------+----------+--------------------------------------------------+
 
-I2C Payloads: a Bus
+I2C Devices: a Bus
 ~~~~~~~~~~~~~~~~~~~
 A serial port is configured by describing how a byte is framed on the wire.
 I2C needs none of that, because the protocol fixes it: every byte is eight
 data bits, most significant bit first, followed by an acknowledge bit. What a
-payload does carry is how the master addresses the device and how far it will go
+device does carry is how the master addresses the device and how far it will go
 to complete a transfer.
 
 **A bus's terms**
@@ -10420,15 +10420,15 @@ to complete a transfer.
 | timeout       | No       | How long a transfer waits before it fails        |
 +---------------+----------+--------------------------------------------------+
 | packet_size   | No       | Bytes in one packet. Shared by every type of     |
-|               |          | payload, and listed with the rest above          |
+|               |          | device, and listed with the rest above           |
 +---------------+----------+--------------------------------------------------+
 
 Requirement
-    An I2C payload specifies no byte length, parity, or stop bits, because the
+    An I2C device specifies no byte length, parity, or stop bits, because the
     protocol fixes the framing of a byte and leaves nothing to configure.
 
 Requirement
-    An I2C payload has no stream rule, because the master clocks exactly as
+    An I2C device has no stream rule, because the master clocks exactly as
     many bytes as it asks for and a transfer is therefore already bounded.
 
 Requirement
@@ -10436,7 +10436,7 @@ Requirement
     ``0x08`` to ``0x77``. The specification keeps ``0x00`` to ``0x07`` for the
     general call, the CBUS address, and the high-speed master code, and
     ``0x78`` to ``0x7F`` for the 10-bit addressing prefix and for future use.
-    A payload given one of those is reported as an error rather than
+    A device given one of those is reported as an error rather than
     accepted as a device that will never answer.
 
 Requirement
@@ -10452,7 +10452,7 @@ Requirement
     was asked for can both be reported.
 
 Requirement
-    An I2C payload states no ``bus_speed``. The bus clock belongs to the
+    An I2C device states no ``bus_speed``. The bus clock belongs to the
     controller, which the platform configures from the device tree or from
     ACPI, and a program holding an endpoint open cannot change it -- so a file
     stating one would be stating a value nothing applies. It was a term once,
@@ -10462,8 +10462,8 @@ Requirement
 
 Partly implemented. ``setup`` and ``reads``, their checks against the part,
 and register writes from ``moc-in`` are built: the configuration's
-``node::payload::i2c`` reads them, ``node::chip`` holds the INA226's
-registers, and tcspecial's ``node::payload::i2c`` makes the transfers. Not
+``node::device::i2c`` reads them, ``node::chip`` holds the INA226's
+registers, and tcspecial's ``node::device::i2c`` makes the transfers. Not
 yet: ``read_once`` and ``read_once_file``, and a write from ``moc-in``
 checked against the part as it arrives. A node with neither ``setup`` nor
 ``reads`` is read and written as a stream of bytes through register ``0``,
@@ -10487,7 +10487,7 @@ temperature sensor, the RM3100 magnetometer and the ISIS antenna
 deployer listed in `Parts to Simulate <simulated-parts.html>`__. A node
 that can read only a stream cannot run any of them.
 
-So an I2C payload may state four more terms, and is best under its maker
+So an I2C device may state four more terms, and is best under its maker
 and part (see `Devices by Maker and Part`_):
 
 +---------------+----------+--------------------------------------------------+
@@ -10517,7 +10517,7 @@ datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:
    - type i2c:
        - manufacturer ti:
            - part ina226:
-               - payload: eps_monitor
+               - device: eps_monitor
                  path: /dev/i2c-1
                  address: "0x40"
                  setup:
@@ -10532,7 +10532,7 @@ datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:
    <type name="i2c">
        <manufacturer name="ti">
            <part name="ina226">
-               <payload name="eps_monitor">
+               <device name="eps_monitor">
                    <path>/dev/i2c-1</path>
                    <address>0x40</address>
                    <setup>
@@ -10553,15 +10553,15 @@ datasheet's equation, 0.00512 / (0.001 A × 0.002 Ω) = 2560:
                        <register>0x04</register>
                        <bytes>2</bytes>
                    </reads>
-               </payload>
+               </device>
            </part>
        </manufacturer>
    </type>
 
 Requirement
-    A payload with ``reads`` is a register-mapped device. Each reading is
+    A device with ``reads`` is a register-mapped device. Each reading is
     the registers ``reads`` names, read in its order, their bytes passed
-    on together as one packet. A payload with neither ``setup`` nor
+    on together as one packet. A device with neither ``setup`` nor
     ``reads`` is a stream device and is read as it is now.
 
 The XML follows "How the two correspond", in `Configuration Files`_:
@@ -10573,20 +10573,20 @@ Requirement
     A register is a number from ``0x00`` to ``0xFF``, and ``bytes`` is
     from ``1`` to ``32``, the most one I2C block transfer carries. A
     ``value`` must fit in its ``bytes``. Anything else is refused, naming
-    the payload, the entry and what to write.
+    the device, the entry and what to write.
 
 Requirement
-    Where the payload is under a part, the part's register map is checked
+    Where the device is under a part, the part's register map is checked
     against ``setup``, ``reads`` and ``read_once``: each register must be
     one the part has, of the part's size, and one ``setup`` writes must be
-    one the part lets be written. A mistake is refused naming the payload,
+    one the part lets be written. A mistake is refused naming the device,
     the register and the part. So the configuration is checked against the
     chip it is for by tcs-verify alone, with no simulator file, before it
-    flies. A payload under a part TCS has no statement for is not checked
+    flies. A device under a part TCS has no statement for is not checked
     against one, and cannot be simulated as a chip.
 
 Requirement
-    A register-mapped payload states no ``read_size``: its packet is the
+    A register-mapped device states no ``read_size``: its packet is the
     sum of its reads' ``bytes``. One that states it is refused, told that
     ``reads`` says it already. One that gives ``setup`` and no ``reads`` is
     refused too, told to list what each reading reads. A register named twice in ``reads``, or
@@ -10611,28 +10611,28 @@ Requirement
     carries a word least significant byte first, and most chips, the
     INA226 among them, send theirs the other way round, so tcspecial puts a
     word back in the chip's order, as Linux's own drivers do. An adapter
-    without the transfers a payload's sizes need is refused when the device
+    without the transfers a device's sizes need is refused when the device
     is opened, naming the bus and the transfer.
 
 **Writes from the ground's side**
 
 A chip that converts on command -- TE's MS5837 pressure sensor is one --
 is told to convert by a write, and read after its conversion time. The
-write comes from the graph, as every write to a payload does: what reaches
-a register-mapped payload's ``moc-in`` is written to the device. A compute
-node, or the ground, sends the command; the payload's next reading reads
+write comes from the graph, as every write to a device does: what reaches
+a register-mapped device's ``moc-in`` is written to the device. A compute
+node, or the ground, sends the command; the device's next reading reads
 the result. Its ``reads`` names the result, the MS5837's ADC result being
 three bytes read from ``0x00``.
 
 Requirement
-    A packet reaching a register-mapped payload's ``moc-in`` is one write:
+    A packet reaching a register-mapped device's ``moc-in`` is one write:
     a register's number, then from none to thirty-two bytes. A number
     alone is a command, the SMBus send-byte transfer; with bytes it is a
     register write. A packet of no bytes, or of more than thirty-three, is
-    dropped and counted as a bad packet, as on any payload.
+    dropped and counted as a bad packet, as on any device.
 
 Requirement
-    Where the payload is under a part, a write is checked against the
+    Where the device is under a part, a write is checked against the
     part's statement as it arrives: a register the part does not let be
     written, a command the part does not have or bytes of the wrong size
     are dropped and counted. A write the vehicle can never sensibly make is
@@ -10664,7 +10664,7 @@ readings; a part's identity registers. Reading them at every reading
 would spend the bus, and sending them at every reading would spend the
 downlink, for values that do not change. So they are read once, each time
 the device is opened, and kept in a file, where whatever needs them reads
-them: a ``device-file`` payload that sends them to the ground once, or a
+them: a ``device-file`` device that sends them to the ground once, or a
 compute node that works out the pressure.
 
 An MS5837-30BA, at its one address, ``0x76``, its PROM's seven words read
@@ -10677,7 +10677,7 @@ command ``0x48`` to its ``moc-in`` starts, read as three bytes:
    - type i2c:
        - manufacturer te:
            - part ms5837-30ba:
-               - payload: depth
+               - device: depth
                  path: /dev/i2c-1
                  address: "0x76"
                  read_once:
@@ -10699,7 +10699,7 @@ is why ``read_once`` names them as registers.
 Requirement
     ``read_once`` and ``read_once_file`` are stated together or not at
     all, and each is refused without the other, naming the one missing.
-    ``read_once_file`` is an absolute path. Two payloads naming one file
+    ``read_once_file`` is an absolute path. Two devices naming one file
     are refused, naming both. ``read_once`` takes the checks ``reads``
     does: registers, sizes and the part's register map.
 
@@ -10716,12 +10716,12 @@ Requirement
 Requirement
     Where the file already holds values when the device is opened, and
     they differ from what is read now, tcspecial logs it as an event,
-    giving the payload and both values, before it replaces them: a chip's
+    giving the device and both values, before it replaces them: a chip's
     fixed values that changed mean a different chip, a bad read, or a
     failing part, and each is worth knowing.
 
 Requirement
-    Where the payload is under a part, and the part's statement gives a
+    Where the device is under a part, and the part's statement gives a
     check of its read-once values -- the MS5837's PROM carries a CRC-4 in
     its first word -- tcspecial checks it, and values that fail it are a
     failed open, reported as a fault of the device. They are still written
@@ -10735,15 +10735,15 @@ Requirement
 **Over UDP**
 
 Requirement
-    A register-mapped ``i2c`` payload may be reached over UDP, which the
-    simulator file chooses (see `How a Simulated Payload Is Reached`_), so
+    A register-mapped ``i2c`` device may be reached over UDP, which the
+    simulator file chooses (see `How a Simulated Device Is Reached`_), so
     that a run needs no root to load ``i2c-stub``. A dummy device is still
     the better test, since its transfers are the ones that fly. A stream
-    ``i2c`` payload has no UDP form.
+    ``i2c`` device has no UDP form.
 
 Requirement
     Over UDP, each datagram is what the master would put on the bus.
-    tcspecial always sends to the payload's ``sim_address``, and tcs-sim
+    tcspecial always sends to the device's ``sim_address``, and tcs-sim
     always binds it, as for the GPIO types:
 
     * a write is ``0``, the register's number, and its bytes, none for a
@@ -10756,19 +10756,19 @@ Requirement
     one another. Bytes are in the order the chip sends them. An answer that
     names some other register than the one asked for is a late answer to an
     earlier read, and is thrown away. A read with no
-    answer within the payload's ``timeout`` fails as a transfer the device
+    answer within the device's ``timeout`` fails as a transfer the device
     did not acknowledge would, and is retried as ``retries`` says.
 
-A register-mapped payload takes the same terms as before -- ``ten_bit``,
+A register-mapped device takes the same terms as before -- ``ten_bit``,
 ``pec``, ``retries``, ``timeout`` -- since those are about the bus, and the
 registers are about the chip. tcs-verify checks the terms, and reports
-problems by file and line, as it does for the rest of a payload.
+problems by file and line, as it does for the rest of a device.
 
-SPI Payloads: a Peripheral
+SPI Devices: a Peripheral
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 SPI is clocked and full duplex, so, as with I2C, there is no parity and there
 are no stop bits; a transfer is delimited by the chip select rather than by
-framing bits. What a payload carries is the shape of the clock and of a word.
+framing bits. What a device carries is the shape of the clock and of a word.
 
 **A peripheral's terms**
 
@@ -10790,32 +10790,32 @@ framing bits. What a payload carries is the shape of the clock and of a word.
 |               |          | Default ``low``                                  |
 +---------------+----------+--------------------------------------------------+
 | packet_size   | No       | Bytes in one packet. Shared by every type of     |
-|               |          | payload, and listed with the rest above          |
+|               |          | device, and listed with the rest above           |
 +---------------+----------+--------------------------------------------------+
 
 Requirement
-    A SPI payload specifies ``spi_mode``, because the controller has no default that
+    A SPI device specifies ``spi_mode``, because the controller has no default that
     is right for every peripheral and a mismatched mode fails the way a
     mismatched data rate fails on a serial line.
 
 Requirement
-    A SPI payload has no stream rule, because the master clocks exactly as
+    A SPI device has no stream rule, because the master clocks exactly as
     many words as it asks for and a transfer is therefore already bounded.
 
 Requirement
     The clock rate is an upper bound. A controller divides its own clock down
     and so runs at the greatest rate it can produce that does not exceed the
-    rate the payload gives.
+    rate the device gives.
 
-Input Payloads: a Joystick
+Input Devices: a Joystick
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 Not implemented: this is the design, for review. The lander's joystick is
-read today as a ``network`` payload, a value tcs-sim sends over UDP.
+read today as a ``network`` device, a value tcs-sim sends over UDP.
 
 A hand controller -- a joystick, a crewed rover's drive stick, a pilot's
 throttle -- is an input device in Linux. Its driver, whether USB, Bluetooth
 or a GPIO-wired panel, gives an event device, ``/dev/input/eventN``, and the
-same reads serve every one of them. An ``input`` payload reads such a
+same reads serve every one of them. An ``input`` device reads such a
 device. Its axes are absolute axes: the stick's place within a range the
 driver states.
 
@@ -10838,7 +10838,7 @@ driver states.
 
    # Not built yet: the design, for review.
    - type input:
-       - payload: joystick_3_4_x
+       - device: joystick_3_4_x
          path: /dev/input/by-id/usb-Example_Stick-event-joystick
          axes:
            - { axis: ABS_X, minimum: -10000, maximum: 10000 }
@@ -10856,31 +10856,31 @@ Requirement
     When it opens the device, tcspecial checks that it has each named axis,
     and that the axis's range is the ``minimum`` and ``maximum`` the
     configuration states. A device that differs is refused, naming the
-    axis and both ranges. The conversion node after the payload is written
+    axis and both ranges. The conversion node after the device is written
     for a range, and a stick with another one would turn a full deflection
     into the wrong number with nothing to say so.
 
 Requirement
     An axis is named by its Linux name, ``ABS_X`` to ``ABS_MISC``, and a
     name Linux does not have, or one named twice, is refused. An input
-    payload states no ``packet_size``: it is four bytes an axis.
+    device states no ``packet_size``: it is four bytes an axis.
 
 Requirement
-    An input payload is only read. Nothing is written to the device:
+    An input device is only read. Nothing is written to the device:
     force feedback and lights are not supported.
 
 How its simulated and dummy devices are told apart is in `How a Simulated
-Payload Is Reached`_: its dummy device is one tcs-sim makes through the
+Device Is Reached`_: its dummy device is one tcs-sim makes through the
 kernel's ``uinput``.
 
-Audio, Camera, Clock and Radio Payloads
+Audio, Camera, Clock and Radio Devices
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Not implemented: this is the design, for review. None of these types
 exists yet.
 
 Five more kinds of device, each read through its own kernel interface,
 and each with a simulated device and, where the kernel offers one, a dummy
-device (see `How a Simulated Payload Is Reached`_). Which real part each
+device (see `How a Simulated Device Is Reached`_). Which real part each
 stands in for, a hydrophone or a camera, is chosen by the rule of `Parts
 to Simulate <simulated-parts.html>`__ when it is built.
 
@@ -10903,7 +10903,7 @@ Requirement
     period's samples, a camera's frame buffers -- and reuses it, so no
     reading allocates in tcspecial's main loop.
 
-**Audio: an** ``audio`` **payload**
+**Audio: an** ``audio`` **device**
 
 An ALSA PCM device, ``/dev/snd/pcmC0D0c`` to capture or
 ``/dev/snd/pcmC0D0p`` to play: a hydrophone, or the analogue side of an
@@ -10925,13 +10925,13 @@ acoustic modem.
 +---------------+----------+--------------------------------------------------+
 
 Requirement
-    A capturing payload's reading is one period of frames, as the device
-    gave them. A playing payload plays what reaches its ``moc-in``, each
+    A capturing device's reading is one period of frames, as the device
+    gave them. A playing device plays what reaches its ``moc-in``, each
     packet a whole number of frames. An overrun or underrun is counted and
     logged, and the device prepared again, as a dropped packet is
     elsewhere.
 
-**A camera: a** ``camera`` **payload**
+**A camera: a** ``camera`` **device**
 
 A V4L2 capture device, ``/dev/videoN``.
 
@@ -10953,11 +10953,11 @@ A V4L2 capture device, ``/dev/videoN``.
 Requirement
     A reading is one whole frame. Frames stream into buffers mapped from
     the device when it opens, and a frame is passed on from its buffer.
-    A frame is far larger than a downlink carries, so a camera payload is
+    A frame is far larger than a downlink carries, so a camera device is
     meant to feed a compute node -- a thumbnail, a crop, a compression --
     before anything reaches the ground.
 
-**A clock: an** ``rtc`` **payload**
+**A clock: an** ``rtc`` **device**
 
 A real-time clock, ``/dev/rtcN``: the vehicle's own clock, which keeps
 time with the computer off and drifts.
@@ -10979,7 +10979,7 @@ Requirement
     reading is written. That is how the ground corrects a clock that has
     drifted. Alarms are not supported.
 
-**Wi-Fi: a** ``wifi`` **payload**
+**Wi-Fi: a** ``wifi`` **device**
 
 The vehicle's Wi-Fi interface, read through nl80211: what an undersea
 vehicle on the surface, or a rover near its base, needs to know before
@@ -10998,12 +10998,12 @@ Requirement
     32-bit number, most significant byte first, as nl80211 gives it.
 
 Requirement
-    A ``wifi`` payload only reads. Joining a network is the vehicle's
+    A ``wifi`` device only reads. Joining a network is the vehicle's
     system's business, by its own supplicant, and not tcspecial's. Data
-    sent over the interface is sent by ``network`` payloads and gateways,
+    sent over the interface is sent by ``network`` devices and gateways,
     which are not changed.
 
-**Bluetooth: a** ``bluetooth`` **payload**
+**Bluetooth: a** ``bluetooth`` **device**
 
 A Bluetooth Low Energy sensor, read through the kernel's Bluetooth
 sockets: the attribute protocol over L2CAP, without a daemon.
@@ -11025,7 +11025,7 @@ sockets: the attribute protocol over L2CAP, without a daemon.
 Requirement
     A reading is the attribute's value as the sensor gives it. A packet
     reaching its ``moc-in`` is written to the attribute. A lost
-    connection is retried as any payload's endpoint is reopened.
+    connection is retried as any device's endpoint is reopened.
 
 Where a Read of a Line Ends
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -11196,7 +11196,7 @@ same value may be written ``8`` or ``"8"`` without changing its meaning.
 | Flag          | ``true`` or ``false``                                        |
 +---------------+--------------------------------------------------------------+
 | Bus address   | Decimal or ``0x`` hexadecimal, within the width the          |
-|               | payload's addressing allows, and not one the bus reserves    |
+|               | device's addressing allows, and not one the bus reserves     |
 +---------------+--------------------------------------------------------------+
 
 Requirement
@@ -11328,7 +11328,7 @@ FreeRTOS and Zephyr have only in part.
 
 * ``poll(2)`` on file descriptors is how every endpoint waits: the
   command interpreter, ports, node state, the process node and every
-  payload. It is the one facility everything else rests on.
+  device. It is the one facility everything else rests on.
 * termios for the ``serial`` node: ``tcgetattr``, ``tcsetattr``,
   ``cfsetispeed``, ``cfmakeraw`` and ``O_NOCTTY``. The ``device-file`` node
   needs only ``open`` and ``poll``.
@@ -11457,7 +11457,7 @@ Linux companion is likely the better answer.
 Testing
 =======
 There are two components of testing software. Tcs-sim is a GUI used to simulate
-payloads and tcs-moc is used to simulate the MOC. Both allow user interaction
+devices and tcs-moc is used to simulate the MOC. Both allow user interaction
 to change parameters and see what result the changes produce. A third program,
 tcs-verify, runs none of it: it reads the files the other three read and says
 what is wrong with them.
@@ -11471,7 +11471,7 @@ what is wrong with them.
                               :
    +=======================+  :    +=========================+     +=================+
    ||  Simulated MOC      ||  :    ||  Flight Software      ||     ||  Simulated    ||
-   ||                     ||  :    ||                       ||     || Payloads      ||
+   ||                     ||  :    ||                       ||     || Devices      ||
    +=======================+  :    +=========================+     +=================+
    |  +---------+          |  :    |    +=================+  |     |                 |
    |  | tcs-moc |          |  :  ----+->| tcspecial      |  |     |                 |
@@ -11480,16 +11480,16 @@ what is wrong with them.
    |  +---------+          |  : |  | |  | Command         |  |     |                 |
    |       ^               |  : |  | +->| Interpreter     |  |     |                 |
    |       |               |  : |  | |  +-----------------+  |     |  +-----------+  |
-   |       v               |  : |  | |  | Data            |<-------|->| Payload 0 |  |
+   |       v               |  : |  | |  | Data            |<-------|->| Device 0 |  |
    |  +-----------------+  |  : |  | +->| Handler 0       |  |     |  +-----------+  |
    |  | tcsmoc          |<------   | |  +-----------------+  |     |  +-----------+  |
-   |  |(tcsprotocol)    |  |  :    | |  | Data            |<--------->| Payload 1 |  |
+   |  |(tcsprotocol)    |  |  :    | |  | Data            |<--------->| Device 1 |  |
    |  +-----------------+  |  :    | |  | Handler 1       |  |     |  +-----------+  |
    |  |  configuration  |  |  :    | |  |      .          |  |     |                 |
    |  +-----------------+  |  :    |           .             |     |                 |
    +-----------------------+  :    | |  |      .          |  |     |                 |
                               :    | |  +-----------------+  |     |  +-----------+  |
-                              :    | +->| Data            |<--------->| Payload n |  |
+                              :    | +->| Data            |<--------->| Device n |  |
                               :    |    | Handler n       |  |     |  +-----------+  |
                               :    |    +-----------------+  |     |                 |
                               :    |    |  configuration  |  |     |                 |
@@ -11502,19 +11502,19 @@ Implemented, except that the mode and the judgements are not yet written
 to the telemetry log: they are said in the startup summary only. The run's
 simulator file is found and its mode read by
 ``tcsprotocol::simulate::run_for``, the old flag is refused by
-``tcsprotocol::simulate::refuse_flag``, a payload is judged by
+``tcsprotocol::simulate::refuse_flag``, a device is judged by
 ``tcsprotocol::simulate::judge`` and its type's ``judged`` in
-``tcsprotocol::node::payload``, and the mode is checked by
+``tcsprotocol::node::device``, and the mode is checked by
 ``tcsprotocol::simulate::refusals``, which tcspecial and tcs-sim both call.
 
-Tcspecial reaches each payload through whatever is at the end of its endpoint,
+Tcspecial reaches each device through whatever is at the end of its endpoint,
 and nothing in its configuration says whether that is the real device, a dummy
 device or a simulated device. ``/dev/i2c-7`` is an ``i2c-stub`` on one host and
 a real bus on another, and a configuration that names the wrong bus number
 drives real hardware while every file involved reads as a simulation. So two
 things are said, and each is checked against what is found rather than believed:
-the simulator file says which payloads are meant to be simulated, with
-``simulate`` (see `Saying Which Payloads Are Simulated`_), and a simulation mode
+the simulator file says which devices are meant to be simulated, with
+``simulate`` (see `Saying Which Devices Are Simulated`_), and a simulation mode
 says which kind of run a run is meant to be.
 
 Requirement
@@ -11523,18 +11523,18 @@ Requirement
     tcs-sim, tcs-moc, and the ground's own programs -- reads it there. It is
     one of three:
 
-    * ``none``: every payload must be a real device. This is the flight
+    * ``none``: every device must be a real device. This is the flight
       setting.
-    * ``some``: at least one payload is a simulated or dummy device and at
+    * ``some``: at least one device is a simulated or dummy device and at
       least one is a real device. This is for debugging a configuration
       against part of its hardware.
-    * ``all``: every payload is a simulated or dummy device. This is for a
+    * ``all``: every device is a simulated or dummy device. This is for a
       run that must not exercise hardware at all, because a device switched
       on when nobody meant it to be can do damage that nothing afterwards
       undoes.
 
 Requirement
-    The run's simulator file is the one ``PAYLOAD_SIM_YAML`` names, and
+    The run's simulator file is the one ``DEVICE_SIM_YAML`` names, and
     otherwise the one beside the configuration and named for it,
     ``NAME-sim.yaml``. Every program finds it the same way, through
     ``tcsprotocol::simulate::run_for`` -- in Python,
@@ -11576,13 +11576,13 @@ Requirement
     file states.
 
 Requirement
-    A payload, for the mode, is a node of an interface type other than the
+    A device, for the mode, is a node of an interface type other than the
     gateway, ``network`` and ``device-file``: what the configuration reaches
     over a line or a bus. Computations, logs, tees and app nodes are counted
     under no mode, because none of them has hardware behind it to simulate --
     an app node's program is the thing itself. The gateway is not counted
     either: it is the link the run is commanded over, which is set up by
-    whoever started the ground station, and not one of the payloads the
+    whoever started the ground station, and not one of the devices the
     configuration serves. A ``network`` or ``device-file`` node is not
     counted because it is always a real device, a socket or a file, whatever
     answers at its far end: tcs-sim may be what answers, where the simulator
@@ -11592,7 +11592,7 @@ Requirement
 How a Simulated or Dummy Device Is Recognised
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Requirement
-    Tcspecial decides for itself whether each payload is a real device, a dummy
+    Tcspecial decides for itself whether each device is a real device, a dummy
     device or a simulated device, from the endpoint it is configured to reach,
     and does not take the simulator file's word for it. The simulator file says
     what tcs-sim will simulate. It cannot say what a path, a bus number or an
@@ -11600,7 +11600,7 @@ Requirement
     this exists to catch is made.
 
 Requirement
-    Each payload is judged before its endpoint is opened, from what is at the
+    Each device is judged before its endpoint is opened, from what is at the
     path, the bus, the interface or the address, and the run is refused before
     anything is opened if the mode is not met. Opening is not always harmless:
     a serial port raises its modem lines as it is opened, and a GPIO line
@@ -11615,7 +11615,7 @@ Requirement
     for the Simulator`_.
 
 Requirement
-    A payload is a dummy device when its endpoint is one the kernel makes
+    A device is a dummy device when its endpoint is one the kernel makes
     under a real device's name, which the scripts in ``bin/`` set up, and a
     simulated device when its endpoint is one tcs-sim makes:
 
@@ -11643,12 +11643,12 @@ Requirement
 
     A ``network`` or ``device-file`` node is a real device and is not judged;
     see `Simulation Modes`_. Where the simulator file says ``simulate: true``,
-    tcs-sim answers at a network node's address, and for a device-file payload
+    tcs-sim answers at a network node's address, and for a device-file device
     writes a regular file at its path, which it lengthens with a packet of lorem
     ipsum every packet interval, paced and faulted as its simulator file says,
     until the text runs out; tcspecial reads what has been added each time it
     looks, so the data comes for a while and then stops. Tcs-sim makes the file
-    new and removes it when the payload stops, replaces only a file holding the
+    new and removes it when the device stops, replaces only a file holding the
     start of its own text, and leaves anything else at the path alone, saying
     so.
 
@@ -11664,7 +11664,7 @@ Requirement
     here and in the manual. An address on this host says only that the far
     end is on this host, so a local program in front of real hardware passes
     it; the address is refused off this host for that reason (see `Saying
-    Which Payloads Are Simulated`_).
+    Which Devices Are Simulated`_).
 
 Requirement
     Each type's judgement is in that type's own module,
@@ -11682,50 +11682,50 @@ Requirement
        bus, which bin/mki2c makes.
 
 Requirement
-    Tcspecial says the mode, and what it judged each payload to be, in its
+    Tcspecial says the mode, and what it judged each device to be, in its
     startup summary and in the telemetry log. The summary is for whoever is
     watching the vehicle start, and the log is the record of the run, which
     should say what kind of run it was.
 
-Saying Which Payloads Are Simulated
+Saying Which Devices Are Simulated
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Implemented: ``simulate`` is read by
 ``tcsprotocol::sim_config::SimConfigFile::simulate_of``, tcs-sim's
 comparison is ``tcsprotocol::simulate::disagreement``, and a simulated
 device reached over UDP is ``tcsprotocol::graph::reach::Reach::opened``.
 
-Which payloads a run means to simulate is said in the simulator file, payload
-by payload, and checked against what is at each endpoint before tcs-sim
+Which devices a run means to simulate is said in the simulator file, device
+by device, and checked against what is at each endpoint before tcs-sim
 simulates anything. The file says what was meant; the check says whether the
 configuration points where the file thinks it does.
 
 Requirement
     ``simulate`` is a boolean, ``true`` or ``false``, stated in a simulated
-    payload or in a simulated payload group, and nowhere else: not in the
+    device or in a simulated device group, and nowhere else: not in the
     tcspecial configuration, which is flown as it was tested, byte for byte.
 
 Requirement
-    Every simulated payload has ``simulate``, stated in the payload itself or
-    taken from the group it names, and from exactly one of the two. A payload
+    Every simulated device has ``simulate``, stated in the device itself or
+    taken from the group it names, and from exactly one of the two. A device
     with neither is refused, naming it: whether a device is simulated is not
-    left to a default. A payload that states it and names a group that states
-    it too is refused, whether or not the two agree: a payload does not
+    left to a default. A device that states it and names a group that states
+    it too is refused, whether or not the two agree: a device does not
     override its group's ``simulate``, so that the group says it for every
-    payload in it and a reader of the group has read the answer. A group that
-    does not state it is allowed, and every payload in it then states its own.
+    device in it and a reader of the group has read the answer. A group that
+    does not state it is allowed, and every device in it then states its own.
 
 Requirement
-    A payload whose ``simulate`` is ``true`` is simulated: tcs-sim plays it. One
+    A device whose ``simulate`` is ``true`` is simulated: tcs-sim plays it. One
     whose ``simulate`` is ``false`` is not: tcs-sim makes nothing for it, and
     tcspecial reaches the real device at the endpoint its configuration gives. A
-    payload of the configuration the simulator file does not name is not
+    device of the configuration the simulator file does not name is not
     simulated either.
 
 Requirement
-    Tcs-sim compares each payload's ``simulate`` with what is at its endpoint,
+    Tcs-sim compares each device's ``simulate`` with what is at its endpoint,
     judged by the rules of `How a Simulated or Dummy Device Is Recognised`_,
     before it simulates anything, and refuses to start on a disagreement, naming
-    the payload, its endpoint, what was found there and what the file says:
+    the device, its endpoint, what was found there and what the file says:
 
     * ``simulate: true`` where the endpoint is real hardware is refused. A
       simulated device tcs-sim makes -- a pseudo-terminal, a socket -- has
@@ -11737,14 +11737,14 @@ Requirement
       be there already, made by the scripts in ``bin/``, and one that is not
       is refused, saying which script makes it.
     * ``simulate: false`` where the endpoint is a simulated or dummy device
-      is refused: a payload meant to be real that the run would in fact
+      is refused: a device meant to be real that the run would in fact
       simulate.
 
-    A ``network`` or ``device-file`` payload is not compared: it is a real
+    A ``network`` or ``device-file`` device is not compared: it is a real
     device whichever end answers.
 
 Requirement
-    To be replaced by `How a Simulated Payload Is Reached`_, not yet built.
+    To be replaced by `How a Simulated Device Is Reached`_, not yet built.
 
     A node of a type the operating system has no faithful dummy device for may
     state ``sim_address``, a loopback ``address:port``, in the tcspecial
@@ -11755,8 +11755,8 @@ Requirement
     device is the thermal mass they are fixed to, which tcs-sim answers with the
     temperature of. Under ``simulate: some`` or ``all``, tcspecial reaches such
     a node over UDP at its ``sim_address`` instead of opening the device, by the
-    rule of which end speaks first that a UDP payload has, and tcs-sim answers
-    there as a UDP payload.
+    rule of which end speaks first that a UDP device has, and tcs-sim answers
+    there as a UDP device.
 
     The three GPIO types, ``gpio_in``, ``gpio_out`` and ``gpio_inout``, may
     state it too, so that a run needs no root to make a dummy chip. Such a node
@@ -11781,9 +11781,9 @@ Requirement
     judgement and tcs-sim's all ask it.
 
 Requirement
-    Tcs-sim controls every simulated payload and shows each the same way: a
+    Tcs-sim controls every simulated device and shows each the same way: a
     panel with the one button, which has it take part or not, and the counts
-    of what it sent and what reached it. So a payload whose endpoint is a
+    of what it sent and what reached it. So a device whose endpoint is a
     simulated or dummy device and that the simulator file does not name is
     refused, naming it, whatever made the device -- a ``gpio-sim`` chip from
     ``bin/mkgpio`` the file leaves out would otherwise be a simulated device
@@ -11791,7 +11791,7 @@ Requirement
 
 Requirement
     Where the kernel makes the dummy device, tcs-sim watches it, and
-    tcspecial is not told: what tcs-sim knows of a payload it learns from the
+    tcspecial is not told: what tcs-sim knows of a device it learns from the
     device, never from a link to the flight software. It is the same panel
     for every kind:
 
@@ -11808,12 +11808,12 @@ Requirement
       tcs-sim finds it rather than making it, and its panel counts nothing,
       the samples going from the kernel to the vehicle past it.
 
-    A payload's button off is the device switched off: it sends nothing,
+    A device's button off is the device switched off: it sends nothing,
     answers nothing and acts on nothing -- a heater warms no zone -- and what
     reaches it is still counted, as what the vehicle did.
 
 Requirement
-    A payload that is only driven -- a heater, a valve -- is simulated as any
+    A device that is only driven -- a heater, a valve -- is simulated as any
     other: it sends nothing and counts what reaches it, and its
     simulator entry gives no packet interval, there being nothing to send.
     One joined to a heater switches it as well.
@@ -11826,27 +11826,27 @@ Requirement
     simulation mode, is unchanged and stays the last one: only tcspecial opens
     the hardware.
 
-How a Simulated Payload Is Reached
+How a Simulated Device Is Reached
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Not implemented: this is the design, for review. When it is built, it
-replaces the ``sim_address`` requirement of `Saying Which Payloads Are
+replaces the ``sim_address`` requirement of `Saying Which Devices Are
 Simulated`_, and narrows that section's last requirement, that tcspecial
 does not read the simulator file.
 
 Today a run on a desk changes the configuration to say how a simulated
-payload is reached. A ``sim_address`` sends it over UDP, and a dummy
+device is reached. A ``sim_address`` sends it over UDP, and a dummy
 device is reached by pointing ``path`` at it: the i2c-stub's bus, say,
 rather than the flight bus. So the configuration tested on a desk is not
-the configuration that flies, and moving a payload from one way to the
+the configuration that flies, and moving a device from one way to the
 other is an edit to the flight file.
 
-Here, the simulator file says how each simulated payload is reached, and
+Here, the simulator file says how each simulated device is reached, and
 can keep the settings for every way, with one of them chosen. The
 configuration says only where the flight hardware is. It is then the
 same, byte for byte, on a desk in either way and in flight, and its
 checksum is the same too.
 
-A payload can be reached three ways. In the terms of `How a Simulated or
+A device can be reached three ways. In the terms of `How a Simulated or
 Dummy Device Is Recognised`_, two are simulated devices and one is a dummy
 device:
 
@@ -11913,7 +11913,7 @@ it has one faithful simulated or dummy device, and nothing to choose.
 ``i2c`` without ``reads`` is among them: a stream on a bus is the stub's
 register ``0``, and has no UDP form.
 
-A ``network`` payload, over UDP or TCP, has nothing to choose for a
+A ``network`` device, over UDP or TCP, has nothing to choose for a
 stronger reason: the real device, a simulated one and a dummy one are the
 same to tcspecial, a socket at an address, so the code that runs is the
 code that flies whichever answers. The difference is only in the software
@@ -11924,11 +11924,11 @@ An INA226 kept both ways, and reached through the stub:
 .. code-block:: yaml
 
    # Not built yet: the design, for review.
-   simulated_payloads:
+   simulated_devices:
      - type i2c:
          - manufacturer ti:
              - part ina226:
-                 - payload: eps_monitor
+                 - device: eps_monitor
                    simulate: true
                    reach: dummy
                    simulated:
@@ -11937,32 +11937,32 @@ An INA226 kept both ways, and reached through the stub:
                      path: /dev/i2c-7
 
 Requirement
-    A simulated payload of a type in the table states ``reach``, one of the
+    A simulated device of a type in the table states ``reach``, one of the
     ways its type has, and the settings of that way: ``simulated`` with
     ``sim_address``, ``pty`` with ``path``, or ``dummy`` with ``path``. It
     may keep the settings of its other ways as well, which are checked and
     otherwise unused, so that switching is a change to ``reach`` alone. A
-    payload of such a type with ``simulate: true`` and no ``reach`` is
+    device of such a type with ``simulate: true`` and no ``reach`` is
     refused, naming its ways: how a device is reached is not left to a
     default. A way its type does not have, or a chosen way without its
     settings, is refused, saying what to write. ``reach`` and its settings
-    are refused in a payload with ``simulate: false``, which is reached at
+    are refused in a device with ``simulate: false``, which is reached at
     the hardware, and on any other type.
 
 Requirement
     ``sim_address`` is a loopback address, and is refused off this host,
     since a simulated device reached off the host is one nothing here can
-    tell from the hardware. Two payloads given one ``sim_address`` are
-    refused, naming both, and so are two given one ``pty`` path. Payloads
+    tell from the hardware. Two devices given one ``sim_address`` are
+    refused, naming both, and so are two given one ``pty`` path. Devices
     may share a ``dummy`` path where the hardware would be shared too:
-    I2C payloads on one bus, which then differ in ``address``, and input
-    payloads reading one stick, which an event device allows. Two I2C
-    payloads at one ``path`` and ``address`` are refused.
+    I2C devices on one bus, which then differ in ``address``, and input
+    devices reading one stick, which an event device allows. Two I2C
+    devices at one ``path`` and ``address`` are refused.
 
 Requirement
     ``sim_address`` is no longer said in a tcspecial configuration. A file
     still stating it is refused, in either spelling, naming the node and
-    the line, and told to move it to the node's payload in the simulator
+    the line, and told to move it to the node's device in the simulator
     file, under ``simulated:``, with ``reach: simulated``. The refusal is
     ``tcsprotocol::graph::renamed``'s, as for the other words a
     configuration no longer says.
@@ -11972,7 +11972,7 @@ Requirement
     the simulator file but its mode, and reaches every node at the endpoint
     its configuration gives. So no simulator file, however wrong, can send a
     flight somewhere other than its hardware. Under ``some`` or ``all``,
-    tcspecial reaches each simulated payload the way its ``reach`` says, and
+    tcspecial reaches each simulated device the way its ``reach`` says, and
     every other node at its configuration's endpoint.
 
 Requirement
@@ -11986,17 +11986,17 @@ Requirement
     One rule says where each node is reached, ``Reach::opened``, and it now
     takes the simulator file as well as the configuration. Tcspecial's
     opening, its judgement, tcs-sim's simulated devices and tcs-verify all
-    ask it, so none of them can come to disagree about where a payload is.
+    ask it, so none of them can come to disagree about where a device is.
 
 Requirement
     What each way carries is as each type says now. Over UDP, a GPIO node's
-    datagrams are its lines, as in `Saying Which Payloads Are Simulated`_,
+    datagrams are its lines, as in `Saying Which Devices Are Simulated`_,
     and a register-mapped ``i2c`` node's are its register transfers, as in
-    `I2C Payloads: a Bus`_. Which end speaks first is as for any UDP
-    payload.
+    `I2C Devices: a Bus`_. Which end speaks first is as for any UDP
+    device.
 
 Requirement
-    The shipped examples keep each simulated payload's settings for every
+    The shipped examples keep each simulated device's settings for every
     way its type has, and choose the dummy device where there is one, since
     its transfers are the ones that fly. Those that need no root say so in
     their README, and choose ``simulated``.
@@ -12012,25 +12012,25 @@ Requirement
     * Under ``none`` it refuses to start. There is nothing for it to do in a
       run that may have only real devices, and a simulator answering in place
       of a missing device is exactly what such a run must not have.
-    * Under ``some``, at least one payload is a simulated or dummy device
-      and at least one is not. A payload counts as one when its ``simulate``
+    * Under ``some``, at least one device is a simulated or dummy device
+      and at least one is not. A device counts as one when its ``simulate``
       is ``true``.
-    * Under ``all``, every payload is a simulated or dummy device.
+    * Under ``all``, every device is a simulated or dummy device.
 
-    A payload whose ``simulate`` is ``false``, or that the simulator file does
+    A device whose ``simulate`` is ``false``, or that the simulator file does
     not name, is counted as real, which the comparison above has already held
     its endpoint to.
 
 Requirement
     Tcs-sim's check does not replace tcspecial's. It catches a simulator file
-    that forgot a payload before anything runs. Only tcspecial's check protects
+    that forgot a device before anything runs. Only tcspecial's check protects
     the hardware, because only tcspecial opens it.
 
 Requirement
     Tcs-moc reads the mode from the run's simulator file, and both programs
     it starts read it from the same file, found the same way, so that the
     three cannot disagree in a run tcs-moc started. Each program run by hand
-    finds the file as tcs-moc does: the one ``PAYLOAD_SIM_YAML`` names, or
+    finds the file as tcs-moc does: the one ``DEVICE_SIM_YAML`` names, or
     the one beside its configuration.
 
 Requirement
@@ -12176,16 +12176,16 @@ harnesses.
 
 A simulated device has to exist before tcspecial looks for it, and a dummy
 device has to be loaded. Tcs-sim makes a pseudo-terminal and links the
-payload's path to it, binds a socket, or loads the bank of an ``i2c-stub``
+device's path to it, binds a socket, or loads the bank of an ``i2c-stub``
 chip, and until it has, the path, the socket or the register is either
 missing or something that is not what tcs-sim will play. A
-tcspecial started first judges a payload by what is there before the
+tcspecial started first judges a device by what is there before the
 simulator has put anything there, and a run that worked yesterday fails today
 because the two programs started in the other order. So the simulator is
 started first, and says when it is ready.
 
 Requirement
-    When a run has payloads that tcs-sim simulates, tcs-sim is started before
+    When a run has devices that tcs-sim simulates, tcs-sim is started before
     tcspecial, and tcspecial is not started until tcs-sim has said it is
     ready. Whatever starts the two programs -- the test harness -- is what
     waits, and not tcspecial: flight software that knows nothing of a
@@ -12216,7 +12216,7 @@ Requirement
 
 Requirement
     Tcs-sim makes every simulated device as it starts and keeps it until it
-    stops. A panel's button decides only whether its payload sends: a simulated
+    stops. A panel's button decides only whether its device sends: a simulated
     device that existed only while its panel was sending would be one tcspecial
     found or not by what somebody had pressed, and one tcs-sim could not say was
     ready until somebody had pressed every button.
@@ -12228,7 +12228,7 @@ Requirement
     address already taken refuses tcs-sim's start, naming the address. That is
     how a simulator left running from an earlier run is found: it holds the
     address, and a second simulator started beside it is refused rather than
-    left to fight it for the payloads' paths.
+    left to fight it for the devices' paths.
 
 Requirement
     The answer is the simulator's state now, which is one of three:
@@ -12240,12 +12240,12 @@ Requirement
       loaded. Ready says the devices are there, not that any packet has gone
       over them.
     * ``failed``: it could not make a simulated device or find a dummy one,
-      with the payload and the
+      with the device and the
       reason. A simulator that cannot start would otherwise look exactly
       like one that is slow, and the harness would learn which only when it
       gave up.
 
-    The state is the current one, so a simulated payload that fails after the
+    The state is the current one, so a simulated device that fails after the
     simulator was ready changes the answer to ``failed``, and a harness that
     asks an hour later is told the truth.
 
@@ -12254,7 +12254,7 @@ Requirement
     tcspecial configuration it read, the digest of its simulator file, and the
     simulation mode the file states. The simulator file's digest is taken as the
     configuration's is, of what it says and not of its bytes: its
-    ``tcs-sim`` section, its groups and its simulated payloads by name, each
+    ``tcs-sim`` section, its groups and its simulated devices by name, each
     with its type and settings, and its world, its ambient temperature,
     its components by name and its connections in order -- the description
     left out. A comment or another order is then the same simulator file,
@@ -12262,7 +12262,7 @@ Requirement
     it starts tcspecial, and refuses to go on when any differs, saying which
     and what each side has. A simulator started yesterday on another
     configuration, or under another mode, then stops the run before tcspecial
-    reaches a single payload, which is the same reason ``CONNECT`` compares
+    reaches a single device, which is the same reason ``CONNECT`` compares
     digests with the vehicle.
 
 Requirement
@@ -12453,8 +12453,8 @@ something else. They are here rather than in a file of their own so that a
 requirement and the design that answers it are read together: a requirement
 kept somewhere else is a requirement nobody reads while making a decision.
 
-TCSpecial is a framework for passing commands to payload devices from an
-operations center and for conduiting telemetry from the payloads back to it.
+TCSpecial is a framework for passing commands to device devices from an
+operations center and for conduiting telemetry from the devices back to it.
 What follows sets out the requirements for its operation.
 
 About the names and the notes
@@ -12466,11 +12466,11 @@ The names are the ones the software goes by. Three were settled differently
 after this was written: the spacecraft process is **tcspecial**, not ``tcssvr``;
 the library both ends share is **tcsprotocol**, not ``tcsdefs``; and the
 testing GUI became two programs, **tcs-moc** for the ground and **tcs-sim** for
-the payloads, rather than one ``tcstest``. A third test program, **tcs-verify**,
+the devices, rather than one ``tcstest``. A third test program, **tcs-verify**,
 checks the configuration files without running any of them.
 
 Four words changed as well, and these requirements use the old ones throughout.
-What a requirement calls a **payload** is a **device** where it is hardware,
+What a requirement calls a **device** is a **device** where it is hardware,
 and a **node** where the statement is about anything the configuration can name
 -- a device, a gateway link, or a compute element. Where it says *device* and
 means an entry in the filesystem, that is a **device file**. Where it says
@@ -12487,7 +12487,7 @@ Where a note calls something **experimental**, it means what this document
 and ``tcspecial.rst`` mean by it: written, parsing, reaching a handler and
 tested, but never run against the hardware it describes and in no
 configuration this tree ships.
-Four things are in that state, all of them types of payload interface:
+Four things are in that state, all of them types of device interface:
 RS-485 on a serial line, and the ``iio``, ``rpmsg`` and ``hdlc`` types. The
 ``can`` type and the discrete lines were once, and are supported now that
 each has been flown against the kernel's dummy device for it.
@@ -12509,7 +12509,7 @@ TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs
 
 .. note::
    Implemented as two programs rather than one. Tcs-moc simulates the
-   operations center and tcs-sim the payloads, because a test needs both
+   operations center and tcs-sim the devices, because a test needs both
    ends of every link and one window driving both says less about either.
 
 TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc
@@ -12536,7 +12536,7 @@ CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP
 .. note::
    Implemented differently. There is no ``CI_UDP``: the command interpreter
    speaks UDP itself, on two sockets -- one for commands about the spacecraft
-   and one for commands about a payload.
+   and one for commands about a device.
 
 DH_UDP must implement DH and use UDP to send telemetry to tcsmoc
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -12547,18 +12547,18 @@ DH_UDP must implement DH and use UDP to send telemetry to tcsmoc
    ``I2cEndpoint``, ``SpiEndpoint``, ``DeviceFileEndpoint``, ``CanEndpoint``,
    ``GpioEndpoint``, the Unix socket pair, and the experimental
    ``IioEndpoint`` and ``RpmsgEndpoint``. Telemetry no longer leaves from the
-   payload's own node: every payload had an OC endpoint of its own, and a
+   device's own node: every device had an OC endpoint of its own, and a
    node's data now reaches the ground along the links the configuration
    draws, through the gateway node, which is the one UDP socket to the
    ground whatever types the nodes behind it are. What that is for is that
    the graph decides where a datum goes -- to the ground, to a log, to a
-   computation, or to all three -- and a payload wired to send its own
+   computation, or to all three -- and a device wired to send its own
    telemetry could only decide the one.
 
 CI must support the following functions for implementing commands: ping(), exit(), status(), config(), start_dh(), stop_dh(), status_dh()
 
 .. note::
-   ``ping`` and ``config`` are there. The three that name a payload are
+   ``ping`` and ``config`` are there. The three that name a device are
    there under other names, and they name a node by id rather than a handler
    by name: ``START_NODE``, ``STOP_NODE``, ``QUERY_NODE`` -- which is what
    ``status_dh`` asked for -- and ``QUERY_NODE_SAMPLE``, for the last datum a
@@ -12647,8 +12647,8 @@ Tcspecial includes zero or more components named Data Handler (DH)
 .. note::
    Implemented, as nodes: a configuration draws zero or more, and what a
    requirement calls a handler is one node of the graph. Where a handler was
-   a payload and nothing else, a node is a payload, a link to the ground, a
-   log or a computation, and the three kinds that are not payloads are what
+   a device and nothing else, a node is a device, a link to the ground, a
+   log or a computation, and the three kinds that are not devices are what
    let a decision be made aboard.
 
 The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI
@@ -12663,7 +12663,7 @@ The middle part of the tcs-moc window is for viewing telemetry from individual D
    of it, and how many have come since the MOC started -- and not the
    spacecraft's count of what its handler had read. The count shown before was
    the spacecraft's, which is the other direction, and read nought for a
-   payload nobody sends to.
+   device nobody sends to.
 
 See Also
 ========

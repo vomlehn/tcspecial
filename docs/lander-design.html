@@ -532,9 +532,9 @@ it.</p>
 both spellings, each with its own ports and state file so that the two can
 run at once; <tt class="docutils literal"><span class="pre">tcs-conflict</span></tt> checks the pair. Each has:</p>
 <ul class="simple">
-<li>payloads that read its axis of the joystick, and its axis's position,
+<li>devices that read its axis of the joystick, and its axis's position,
 velocity and acceleration;</li>
-<li>one driven payload, its axis's thrust;</li>
+<li>one driven device, its axis's thrust;</li>
 <li><tt class="docutils literal">to_value</tt> nodes for the readings;</li>
 <li>the joystick's reading passed through to the thrust, so that the pilot
 is in the loop and nothing aboard needs floating point;</li>
@@ -549,9 +549,9 @@ has landed or crashed. Each logs to its own directory under
 <tt class="docutils literal">/tmp/telemetry</tt>.</p>
 <p>They are <tt class="docutils literal"><span class="pre">examples/lander-a/</span></tt> and <tt class="docutils literal"><span class="pre">examples/lander-b/</span></tt>. Their simulator
 file is <tt class="docutils literal"><span class="pre">examples/lander-common/lander-sim.yaml</span></tt>, which each directory
-links as its own <tt class="docutils literal"><span class="pre">-sim.yaml</span></tt>; in it each payload says whose it is with
+links as its own <tt class="docutils literal"><span class="pre">-sim.yaml</span></tt>; in it each device says whose it is with
 <tt class="docutils literal">configuration</tt>, so that a tool reading the file with one configuration
-takes that one's payloads alone.</p>
+takes that one's devices alone.</p>
 </div>
 <div class="section" id="the-link-to-the-ground">
 <h1><a class="toc-backref" href="#toc-entry-12">The link to the ground</a></h1>
@@ -573,7 +573,7 @@ delayed.</p>
 <div class="section" id="tcs-sim-s-window">
 <h2><a class="toc-backref" href="#toc-entry-14">tcs-sim's window</a></h2>
 <p>For a world that has a two-dimensional body, tcs-sim's window shows, in a
-pane at the left of its payload panels:</p>
+pane at the left of its device panels:</p>
 <ul class="simple">
 <li>the landscape and the lander, drawn to scale, positive X to the right and
 positive Y upward, under a black sky with stars, which lander-a also
@@ -605,11 +605,11 @@ shows the same, a light time later;</li>
 Autoland, which tries to land the lander by flying it through the
 joystick, a landing not being certain.</li>
 </ul>
-<p>Beside the pane, the payload panels are in two boxes, one above the other:
-&quot;TCSpecial A&quot;, lander-a's payloads, and under it &quot;TCSpecial B&quot;,
+<p>Beside the pane, the device panels are in two boxes, one above the other:
+&quot;TCSpecial A&quot;, lander-a's devices, and under it &quot;TCSpecial B&quot;,
 lander-b's, each label inside its box at the top left, and each box's
 panels three across in their names' order. Each panel's number is its
-payload's place in its own configuration, so each box's count from
+device's place in its own configuration, so each box's count from
 nought.</p>
 <p>Here is the pane flown by hand, low over the pad and coming down at
 &quot;close&quot; to the limit, the joystick's lines showing where it is held:</p>
@@ -663,7 +663,7 @@ sent down say so; and under either the seconds left before the lander
 starts again, its pad wait or its pause, counted from when the landed or
 crashed signal came down;</li>
 <li>a Restart button, which sends a command up through lander-b's gateway to
-a simulated payload, <tt class="docutils literal">restart</tt>, joined to the lander's <tt class="docutils literal">restart</tt>
+a simulated device, <tt class="docutils literal">restart</tt>, joined to the lander's <tt class="docutils literal">restart</tt>
 input: each press a new count, the lander starting again at each, a light
 time after the press;</li>
 <li>under them, a box for each vehicle, &quot;TCSpecial A&quot; above &quot;TCSpecial B&quot; as
@@ -672,7 +672,7 @@ from or commands through that vehicle's gateway, three across in their
 names' order: the node's name, and when its value last came down and what
 it was -- <tt class="docutils literal">Last recv: 10:03:12: 450.00</tt>, a decision in words such as
 <tt class="docutils literal">not landed</tt>, the latest rating as above, the stars come down so far --
-or for a payload the ground commands, <tt class="docutils literal">restart</tt> or <tt class="docutils literal">sky_quench</tt>, when
+or for a device the ground commands, <tt class="docutils literal">restart</tt> or <tt class="docutils literal">sky_quench</tt>, when
 it was last sent a number and what: <tt class="docutils literal">Last sent: 10:03:15: 3</tt>. Each time
 of day is in UTC, as every panel's is.</li>
 </ul>
@@ -698,7 +698,7 @@ first. Nothing on the ground turns that off.</p>
 the one place the stars are made is tcs-sim's <tt class="docutils literal"><span class="pre">physical::sky</span></tt>, which its
 pane draws and its lander sends. The lander's <tt class="docutils literal">sky</tt> output is records, a
 kind of terminal of its own, one for each star. lander-a's simulated
-payload <tt class="docutils literal">sky</tt> sends them four to a packet, every 50 ms, round and round,
+device <tt class="docutils literal">sky</tt> sends them four to a packet, every 50 ms, round and round,
 and the vehicle passes them down through its gateway, as bytes, to Yamcs's
 <tt class="docutils literal">sky</tt> parameter. Each record is 16 bytes, most significant byte first:</p>
 <ul class="simple">
@@ -717,11 +717,11 @@ look at, and nothing else.</p>
 <p>Once the ground has every star of a generation, it answers each further
 packet of that generation with a quench: the generation, two bytes, sent
 up through lander-a's second gateway, <tt class="docutils literal">gateway_sky</tt>, to the simulated
-payload <tt class="docutils literal">sky_quench</tt>, joined to the lander's <tt class="docutils literal">sky_quench</tt> input.
+device <tt class="docutils literal">sky_quench</tt>, joined to the lander's <tt class="docutils literal">sky_quench</tt> input.
 While that input holds the sky's generation, nothing is sent. A quench
 lost on the way is answered again by the next packet, so the sending
 stops a round trip after the sky is whole. The quench has a gateway of
-its own because a gateway passes what the ground sends to every payload
+its own because a gateway passes what the ground sends to every device
 it feeds, and lander-a's first gateway once fed <tt class="docutils literal">autorestart</tt>, which
 would have read a quench as an order. A sky made again would have a new generation, sent
 afresh and gathered afresh; tcs-sim makes its sky once a run, as
@@ -739,7 +739,7 @@ as records of 16 bytes, the latest first, four to a packet every fifth
 of a second, round and round as the sky goes: when it was rated, in
 milliseconds since the Unix epoch, eight bytes; the rating, in tenths of
 a percent, two bytes; one where Autoland helped and nought where not, a
-byte; and five bytes of nought. The simulated payload <tt class="docutils literal">ratings</tt> sends
+byte; and five bytes of nought. The simulated device <tt class="docutils literal">ratings</tt> sends
 them to lander-b, whose gateway passes them down, as bytes, to Yamcs's
 <tt class="docutils literal">ratings</tt> parameter, and the ground's window lists them. A packet
 missed is had on a later pass, and the ground keeps each rating by when
@@ -751,7 +751,7 @@ it was rated, so a rating comes once however often it arrives.</p>
 <p>In this order, each stage checked before the next:</p>
 <ol class="arabic simple">
 <li><strong>One world for two tcspecials.</strong> tcs-sim takes more than one
-configuration, and one simulator file whose payloads say which
+configuration, and one simulator file whose devices say which
 configuration each belongs to, with one world and one window for both.</li>
 <li><strong>Physical.</strong> In <tt class="docutils literal">tcsprotocol</tt> for the format and in tcs-sim for the
 simulation, as <tt class="docutils literal">body</tt> and <tt class="docutils literal">engine</tt> are:<ul>
@@ -767,8 +767,8 @@ and crashed, as outputs. The thrust, mass and fuel are as described
 above, extending what <tt class="docutils literal">body</tt> and <tt class="docutils literal">engine</tt> do on one axis.</li>
 <li><tt class="docutils literal">joystick_3_4</tt>, the three-armed joystick: two inputs, which tcs-sim's
 window drives as a simulated
-payload drives an input, and two outputs, X and Y from -1 to 1, which
-simulated payloads report.</li>
+device drives an input, and two outputs, X and Y from -1 to 1, which
+simulated devices report.</li>
 <li>a unit, metres per second squared, for the acceleration: a type in
 <tt class="docutils literal">tcsprotocol/xtce/types.xtce</tt> and the unit table. It changes the
 interface digest every configuration states, so it comes last, and
@@ -801,7 +801,7 @@ file, and so that the container has the example.</li>
 </ul>
 </li>
 <li><strong>Commanding it, and its sky.</strong> Once it was flying:<ul>
-<li>Restart, a simulated payload <tt class="docutils literal">restart</tt> on <tt class="docutils literal"><span class="pre">lander-b</span></tt> joined to
+<li>Restart, a simulated device <tt class="docutils literal">restart</tt> on <tt class="docutils literal"><span class="pre">lander-b</span></tt> joined to
 the lander's <tt class="docutils literal">restart</tt> input, and Disable and Enable Autorestart,
 <tt class="docutils literal">autorestart</tt> on <tt class="docutils literal"><span class="pre">lander-a</span></tt>, joined to its <tt class="docutils literal">autorestart</tt> input,
 each commanded from the MOC's window through its vehicle's gateway;</li>
@@ -824,7 +824,7 @@ Autoland staying off; a lift-off ends the wait, and the next landing
 begins a new one. Every flight autorestart starts is flown by
 Autoland, so that a booth nobody is at keeps flying.</li>
 <li><strong>Always starting again.</strong> Disable and Enable Autorestart went, from
-both ground stations, with the <tt class="docutils literal">autorestart</tt> payload and gateway on
+both ground stations, with the <tt class="docutils literal">autorestart</tt> device and gateway on
 <tt class="docutils literal"><span class="pre">lander-a</span></tt> and the lander's <tt class="docutils literal">autorestart</tt> input: the lander now
 always starts again by itself, after its pause or its pad wait.</li>
 </ol>

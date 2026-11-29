@@ -31,7 +31,7 @@ use tcsos::time::{Duration, Instant};
 
 use tcsprotocol::graph::telemetry;
 use tcsprotocol::graph::Graph;
-use tcsprotocol::node::payload::gpio;
+use tcsprotocol::node::device::gpio;
 use tcsprotocol::simulate::Host;
 
 mod common;
@@ -75,7 +75,7 @@ impl Flown {
     /// * `offset` - Its ports' offset from the CAN example's.
     /// * `device` - What the example says its device is, quoted as it
     ///              says it, what to say instead, and how many of its
-    ///              payloads say it.
+    ///              devices say it.
     ///
     /// # Returns
     ///
@@ -97,7 +97,7 @@ impl Flown {
     /// * `name`    - The example.
     /// * `offset`  - Its ports' offset from the CAN example's.
     /// * `device`  - What it says its device is, what to say instead, and
-    ///               how many of its payloads say it.
+    ///               how many of its devices say it.
     /// * `changed` - Text it says, each once, and what to say instead.
     ///
     /// # Returns
@@ -234,7 +234,7 @@ impl Flown {
     ///
     /// # Arguments
     ///
-    /// * `source` - The payload whose data is listened for.
+    /// * `source` - The device whose data is listened for.
     ///
     /// # Returns
     ///
@@ -339,7 +339,7 @@ fn skipped(why: &str) {
 
 // ---------------------------------------------------------------- CAN
 
-/// The identifiers the CAN example's payloads use: the motor's status, which
+/// The identifiers the CAN example's devices use: the motor's status, which
 /// goes to the ground, and its commands, which come from it.
 const STATUS_ID: u32 = 0x123;
 const COMMAND_ID: u32 = 0x124;
@@ -365,7 +365,7 @@ fn virtual_can() -> Result<String, String> {
         .unwrap_or_default();
     names.sort();
     for name in names {
-        if !tcsprotocol::node::payload::can::judged(&host, &name).is_dummy() {
+        if !tcsprotocol::node::device::can::judged(&host, &name).is_dummy() {
             continue;
         }
         // A bus that is there and down binds a socket and then fails every
@@ -381,7 +381,7 @@ fn virtual_can() -> Result<String, String> {
 }
 
 /// A member of a virtual bus, filtered to one identifier and sending with
-/// it: the far end of a CAN payload, as tcs-sim's CAN device is.
+/// it: the far end of a CAN device, as tcs-sim's CAN device is.
 struct Bus(tcsos::linux::can::Bus);
 
 impl Bus {
@@ -442,7 +442,7 @@ impl Bus {
 }
 
 #[test]
-fn a_can_payload_is_flown_over_a_virtual_bus() {
+fn a_can_device_is_flown_over_a_virtual_bus() {
     let interface = match virtual_can() {
         Ok(interface) => interface,
         Err(why) => return skipped(&why),
@@ -575,7 +575,7 @@ fn gpio_sim() -> Result<Chip, String> {
 /// The switch's edges reach the ground as records, and the ground's 1 and 0
 /// drive the lamp, on a chip of the kernel's gpio-sim.
 #[test]
-fn a_gpio_payload_is_flown_on_a_simulated_chip() {
+fn a_gpio_device_is_flown_on_a_simulated_chip() {
     let _chip = CHIP.lock().unwrap_or_else(|held| held.into_inner());
     let chip = match gpio_sim() {
         Ok(chip) => chip,
@@ -618,11 +618,11 @@ fn a_gpio_payload_is_flown_on_a_simulated_chip() {
     flown.command_until(&[0], || chip.lamp() == "0");
 }
 
-/// A GPIO payload reports what its lines are every `state_interval`, with
+/// A GPIO device reports what its lines are every `state_interval`, with
 /// nothing to wake it: the gpio example's switch, reported every fifth of a
 /// second, is heard high and then low with the line held still between.
 #[test]
-fn a_gpio_payload_read_for_its_state_reports_it_on_its_interval() {
+fn a_gpio_device_read_for_its_state_reports_it_on_its_interval() {
     let _chip = CHIP.lock().unwrap_or_else(|held| held.into_inner());
     let chip = match gpio_sim() {
         Ok(chip) => chip,
@@ -754,7 +754,7 @@ fn iio_dummy() -> Result<Sensor, String> {
                 );
             continue;
         }
-        if !tcsprotocol::node::payload::iio::is_dummy(&host, &device) {
+        if !tcsprotocol::node::device::iio::is_dummy(&host, &device) {
             continue;
         }
         let (scan, enable) = if tcsos::fs::is_dir(sys.join("buffer0")) {
@@ -803,7 +803,7 @@ fn iio_dummy() -> Result<Sensor, String> {
 /// buffer of a sensor of the kernel's iio_dummy, which the kernel fills
 /// from its own trigger.
 #[test]
-fn an_iio_payload_is_flown_on_a_dummy_sensor() {
+fn an_iio_device_is_flown_on_a_dummy_sensor() {
     let sensor = match iio_dummy() {
         Ok(sensor) => sensor,
         Err(why) => return skipped(&why),

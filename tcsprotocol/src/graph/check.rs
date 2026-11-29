@@ -22,7 +22,7 @@ use crate::verify::About;
 ///
 /// * an **error** is a configuration that contradicts itself or the rules. Two
 ///   nodes of one name, a link to a node that is not there, a link carrying
-///   one stream into the other, two payloads claiming one socket. Reading it
+///   one stream into the other, two devices claiming one socket. Reading it
 ///   again will not make it true.
 /// * a **warning** is a configuration that is not finished. A node whose
 ///   attributes are not all in yet -- no `path` on a sensor, no `inputs` on a
@@ -86,7 +86,7 @@ pub enum Problem {
     /// node the flight software has no way to open -- most likely a misspelled
     /// type, which no amount of finishing will make work.
     UnknownType { node: String, node_type: String },
-    /// A node of a payload type the tcspecial it is for was built without.
+    /// A node of a device type the tcspecial it is for was built without.
     ///
     /// Not found by [`Graph::check`](super::Graph::check), which knows nothing
     /// of any build: asked of a graph with the types a build contains, by
@@ -127,7 +127,7 @@ pub enum Problem {
     ReadDelayWithoutTrigger { node: String },
     /// A node that is asked and says how often it is simply read.
     PollIntervalWithTrigger { node: String },
-    /// A payload that sends of its own accord, is not asked, and states a
+    /// A device that sends of its own accord, is not asked, and states a
     /// rate anyway.
     ///
     /// Nothing in the vehicle decides when such a part's data exists -- a
@@ -155,7 +155,7 @@ pub enum Problem {
         leaves: String,
         arrives: String,
     },
-    /// A payload or a ground link with no link on it at all.
+    /// A device or a ground link with no link on it at all.
     NodeOnNoLink { node: String, node_type: String },
     /// One link written twice: the same data source to the same data sink.
     ///
@@ -297,26 +297,26 @@ pub enum Problem {
     /// ground check, the editor and the flight software all refuse the same
     /// file for the same stated reason.
     BadTcspecial { why: String },
-    /// A payload that is read and also written to, and says nothing about
+    /// A device that is read and also written to, and says nothing about
     /// what the writing is for.
     ///
-    /// `from` is the node whose data arrives. A payload that is read is
+    /// `from` is the node whose data arrives. A device that is read is
     /// written to in order to ask it for a reading, and the bytes that ask are
-    /// the `trigger`: a payload with none is one the configuration describes
+    /// the `trigger`: a device with none is one the configuration describes
     /// as only read, so a link delivering into it has nowhere to go.
     UntriggeredInput { node: String, from: String },
-    /// A datagram payload that speaks first, and states an init.
+    /// A datagram device that speaks first, and states an init.
     ///
-    /// Over UDP or a Unix datagram socket the payload that is read is the end
-    /// that speaks first: the vehicle binds and learns where the payload is
+    /// Over UDP or a Unix datagram socket the device that is read is the end
+    /// that speaks first: the vehicle binds and learns where the device is
     /// from what arrives. As the node opens nothing has arrived, so there is
     /// nowhere to write the init to, and the node would fail to open every
-    /// time. A payload that is only driven is told where it is, and takes one.
+    /// time. A device that is only driven is told where it is, and takes one.
     InitBeforeItSpeaks { node: String, protocol: String },
-    /// A `sends_from` on a payload that does not speak first.
+    /// A `sends_from` on a device that does not speak first.
     ///
-    /// It says where a payload the vehicle learns from what arrives sends
-    /// from, so that nothing else is read as it. A payload that is asked is
+    /// It says where a device the vehicle learns from what arrives sends
+    /// from, so that nothing else is read as it. A device that is asked is
     /// reached at its address and read only from there already, and one that
     /// is only driven is read not at all: either way the attribute is one
     /// nothing reads, which looks like something that was set. `asked` says
@@ -488,7 +488,7 @@ impl Graph {
         known: &crate::node::chip::Part,
     ) -> Vec<(&'static str, String)> {
         use crate::node::chip::register_refused;
-        use crate::node::payload::i2c::{reads_of, setup_of};
+        use crate::node::device::i2c::{reads_of, setup_of};
         let mut problems = Vec::new();
         let said = |list: &str| found.attributes.get(list).map(|v| v.as_str());
         if let Some(Ok(setup)) =
@@ -574,8 +574,8 @@ impl Problem {
             // drawing it to another node as exporting this one.
             Problem::NotExported { from, .. } => About::Node(from.clone()),
             Problem::BadExport { .. } => About::Section("exports"),
-            // On the payload and not on the source: the source is right
-            // about where it sends, and the payload is where the trigger
+            // On the device and not on the source: the source is right
+            // about where it sends, and the device is where the trigger
             // would have to be written.
             Problem::UntriggeredInput { node, .. } => About::Node(node.clone()),
             Problem::InitBeforeItSpeaks { node, .. } => {
@@ -716,8 +716,8 @@ impl Problem {
                 // being the one type a file can name that once was one.
                 let was_null = if node_type == "null" || node_type.is_empty() {
                     " The null node, which took both streams, is gone: write \
-                     null-gateway or null-payload for a node that drops the \
-                     one stream it takes, or tee-gateway or tee-payload for \
+                     null-gateway or null-device for a node that drops the \
+                     one stream it takes, or tee-gateway or tee-device for \
                      one that sends it on both ways."
                 } else {
                     ""
@@ -725,10 +725,10 @@ impl Problem {
                 format!(
                     "\"{node}\": there is no node type called \"{node_type}\"\
                      .{was_null} Write one of these: in gateway, {}; in \
-                     vehicle, {}; in payloads, {}",
+                     vehicle, {}; in devices, {}",
                     listed(Section::Gateway),
                     listed(Section::Vehicle),
-                    listed(Section::Payloads)
+                    listed(Section::Devices)
                 )
             }
             Problem::NoSuchNode { link, missing, .. } => {
@@ -767,7 +767,7 @@ impl Problem {
                  asked is read when it has been asked, so say trigger_interval"
             ),
             Problem::RateOnASender { node, node_type } => format!(
-                "\"{node}\" states poll_interval, and a {node_type} payload \
+                "\"{node}\" states poll_interval, and a {node_type} device \
                  sends when it has something: nothing aboard decides when its \
                  data exists, so it is read as the data arrives and states no \
                  rate"
@@ -793,7 +793,7 @@ impl Problem {
             ),
             Problem::NodeOnNoLink { node, node_type } => format!(
                 "\"{node}\" is a {node_type} node with no link on it: a \
-                 payload or a ground link needs a data sink or a data source, \
+                 device or a ground link needs a data sink or a data source, \
                  or there is nothing for it to do"
             ),
             Problem::DuplicateLink { from, to } => format!(
@@ -858,7 +858,7 @@ impl Problem {
             Problem::BadTcspecial { why } => format!("tcspecial: {why}"),
             Problem::InitBeforeItSpeaks { node, protocol } => format!(
                 "\"{node}\" states an init and is read over {protocol} with no \
-                 trigger, so the payload speaks first and the vehicle learns \
+                 trigger, so the device speaks first and the vehicle learns \
                  where it is from what arrives: as the node opens nothing has, \
                  so there is nowhere to write the init. Give it a trigger, and \
                  the vehicle reaches it at its address; reach it over a stream \
@@ -876,8 +876,8 @@ impl Problem {
             ),
             Problem::UntriggeredInput { node, from } => format!(
                 "\"{from}\" is delivered to \"{node}\", which states no \
-                 trigger: what is written to a payload that is read is what \
-                 asks it for a reading, so a payload with no trigger is one \
+                 trigger: what is written to a device that is read is what \
+                 asks it for a reading, so a device with no trigger is one \
                  nothing may be delivered to"
             ),
             Problem::BadLog { node, why } => format!("log \"{node}\": {why}"),
@@ -1407,7 +1407,7 @@ impl Graph {
             // asking; a `poll_interval` beside a trigger is refused above.
             if said("poll_interval")
                 && !asked
-                && node.is_payload()
+                && node.is_device()
                 && crate::graph::interface::sends(&node.node_type)
             {
                 problems.push(Problem::RateOnASender {
@@ -1418,10 +1418,10 @@ impl Graph {
         }
 
         // An init is written as the node opens, so it needs somewhere to go
-        // then: a datagram payload that speaks first has not said where it is
+        // then: a datagram device that speaks first has not said where it is
         // yet.
         for node in self.nodes.iter().filter(|node| {
-            node.is_payload()
+            node.is_device()
                 && node.node_type == "network"
                 && node.attributes.contains_key("init")
         }) {
@@ -1445,17 +1445,17 @@ impl Graph {
             }
         }
 
-        // And where a payload sends from is said of one that speaks first,
+        // And where a device sends from is said of one that speaks first,
         // and of no other: see `Problem::SendsFromSpokenTo`. Whether the
         // node is a datagram one is `reach`'s to say, and said there.
         for node in self.nodes.iter().filter(|node| {
-            node.is_payload() && node.attributes.contains_key("sends_from")
+            node.is_device() && node.attributes.contains_key("sends_from")
         }) {
             let read = self.links.iter().any(|link| {
                 link.from.split('.').next().unwrap_or(&link.from) == node.name
             });
             let asked = node.attributes.contains_key("trigger");
-            // A payload with no line at all is neither, and is reported as
+            // A device with no line at all is neither, and is reported as
             // one with nothing joined to it: said here, it would be called
             // driven for want of being read.
             let driven = !self.sources_of(&node.name).is_empty();
@@ -1479,7 +1479,7 @@ impl Graph {
         // top of each other.
         let mut drawn: BTreeSet<(String, String)> = BTreeSet::new();
         // Which nodes have a link on a sink and which on a source, for the
-        // rule below that a payload and the ground need one or the other.
+        // rule below that a device and the ground need one or the other.
         let mut linked: BTreeMap<&str, (bool, bool)> = BTreeMap::new();
         for link in &self.links {
             let described = |to: &str| format!("\"{}\" to \"{to}\"", link.from);
@@ -1566,7 +1566,7 @@ impl Graph {
 
                 // The same stream at both ends. A link from a source carrying
                 // the readings into a sink that takes commands is a link drawn
-                // backwards, and it would be found at run time as a payload
+                // backwards, and it would be found at run time as a device
                 // that answers nothing.
                 if let (Some(leaves), Some((arrives, _))) = (&leaves, &arrives)
                 {
@@ -1589,8 +1589,8 @@ impl Graph {
 
                 // A sink takes one source: two into one would be two streams
                 // interleaved, and nothing downstream could tell them apart.
-                // Except the ground's, which can: every payload's telemetry
-                // arrives at the ground labelled with the payload's id, so
+                // Except the ground's, which can: every device's telemetry
+                // arrives at the ground labelled with the device's id, so
                 // one gateway node is where the whole vehicle reports. See
                 // `terminals::Terminals::merges`.
                 if let Some((arrives, merges)) = arrives {
@@ -1608,29 +1608,29 @@ impl Graph {
 
         problems.extend(self.exports_problems());
 
-        // A payload and the ground link have to be joined to something.
+        // A device and the ground link have to be joined to something.
         //
-        // A payload with neither a sink nor a source linked is a payload the
+        // A device with neither a sink nor a source linked is a device the
         // configuration describes and nothing reads or drives -- a sensor
         // nobody looks at, which is a line somebody meant to connect. The
         // ground link is the same the other way about: one with nothing on it
         // receives no telemetry and sends no commands.
         //
-        // Either will do. A payload that is only read has a source and no
+        // Either will do. A device that is only read has a source and no
         // sink; one that is only driven -- a heater, a valve, a latch -- has a
         // sink and no source; and both are configurations somebody means.
         //
-        // And a payload whose telemetry goes to the ground is joined to the
+        // And a device whose telemetry goes to the ground is joined to the
         // ground, by a link the `tcspecial` section describes rather than one
         // drawn: see `crate::graph::telemetry`. A section that does not read
         // is complained about where the section is checked, and leaves every
-        // payload judged by its drawn links alone.
+        // device judged by its drawn links alone.
         let telemetered: BTreeSet<String> = crate::graph::telemetry::of(self)
             .map(|links| {
                 links
                     .into_iter()
                     .filter(|l| {
-                        l.via == crate::graph::telemetry::Via::PayloadTelemetry
+                        l.via == crate::graph::telemetry::Via::DeviceTelemetry
                     })
                     .map(|l| l.source)
                     .collect()
@@ -1640,7 +1640,7 @@ impl Graph {
             .nodes
             .iter()
             .filter(|node| {
-                node.is_payload() || crate::gateway::is_gateway(&node.node_type)
+                node.is_device() || crate::gateway::is_gateway(&node.node_type)
             })
             .filter(|node| !telemetered.contains(&node.name))
         {
@@ -1688,7 +1688,7 @@ impl Graph {
             }
         }
 
-        // A payload reporting to the ground is reached by its telemetry link,
+        // A device reporting to the ground is reached by its telemetry link,
         // as above.
         for name in &telemetered {
             if let Some(node) = self.node(name) {
@@ -1969,13 +1969,13 @@ impl Graph {
         for node in self.nodes.iter() {
             let does = match node.node_type.as_str() {
                 "null-gateway" => "drops what the ground sends it",
-                "null-payload" => "drops the payload data it is sent",
+                "null-device" => "drops the device data it is sent",
                 "tee-gateway" => {
                     "sends what the ground sends it on as gateway data and \
-                     again as payload data"
+                     again as device data"
                 }
-                "tee-payload" => {
-                    "sends the payload data it is sent on as payload data and \
+                "tee-device" => {
+                    "sends the device data it is sent on as device data and \
                      again as gateway data"
                 }
                 "ping" => {
@@ -2004,7 +2004,7 @@ impl Graph {
 
         // The apps: each is the program it names, and what else it may be told
         // is `node::app`'s to say -- one rule for all five kinds, the three
-        // that are the vehicle's own and the two that are payloads. Checked
+        // that are the vehicle's own and the two that are devices. Checked
         // here for the reason a computation's parameters are: a program nobody
         // named is a node the vehicle cannot start, and a desk is where that is
         // worth finding out.
@@ -2073,7 +2073,7 @@ impl Graph {
         // Required: a graph describes what the vehicle carries and what is
         // done with it, and none of that reaches the ground unless something
         // says where commands are taken and where beacons go. Checked with
-        // the same code the payload sets are checked with, so that one
+        // the same code the device sets are checked with, so that one
         // mistake is one complaint wherever the section is written.
         match &self.tcspecial {
             None => problems.push(Problem::NoTcspecial),
@@ -2112,9 +2112,9 @@ impl Graph {
         // its attributes would bury the one that says what is actually wrong.
         //
         // An app node is not reached over an interface at all, and two of them
-        // are payloads: a payload that is a program is reached by running it,
+        // are devices: a device that is a program is reached by running it,
         // which is why it names a program and no bus. Asking this of one would
-        // refuse every `app_pl` in every file for want of an address it has no
+        // refuse every `app_dev` in every file for want of an address it has no
         // use for.
         for node in self.nodes.iter().filter(|node| is_opened(node)) {
             if let Err(why) = crate::graph::reach::reach_of(node) {
@@ -2170,26 +2170,26 @@ impl Graph {
             });
         }
 
-        // What may be written to a payload.
+        // What may be written to a device.
         //
-        // A payload that is read is asked for its readings, and the bytes
-        // that ask are its trigger -- so a payload that is read, is written
+        // A device that is read is asked for its readings, and the bytes
+        // that ask are its trigger -- so a device that is read, is written
         // to, and states no trigger is a configuration delivering data to
         // something it also describes as answering nothing. The usual cause
         // is a link drawn to the wrong node.
         //
-        // Only a payload that is read. A payload that is written and never
+        // Only a device that is read. A device that is written and never
         // read -- a heater, a valve, a latch -- is driven rather than asked,
         // and there is nothing for a trigger to do on one: the bytes would be
         // written before a read that never happens. Requiring one there would
         // be requiring an attribute that means nothing, which is how a rule
         // gets worked around rather than obeyed.
         //
-        // And not of a payload that is a program. What asks an `app_all_pl`
+        // And not of a device that is a program. What asks an `app_all_dev`
         // for a reading is the gateway data arriving on its interface -- that
         // being the whole of what its program is given -- so the bytes that
         // ask are the datum itself and there is no trigger to state. An
-        // `app_pl` is asked nothing at all and has no sink for a link to
+        // `app_dev` is asked nothing at all and has no sink for a link to
         // arrive at, so nothing reaches this rule by that road either.
         //
         // Nor of a set of discrete lines, which cannot be triggered at all.
@@ -2200,13 +2200,13 @@ impl Graph {
         for node in self
             .nodes
             .iter()
-            .filter(|n| n.is_payload() && asked_by_a_trigger(&n.node_type))
+            .filter(|n| n.is_device() && asked_by_a_trigger(&n.node_type))
         {
             if node.attributes.contains_key("trigger") {
                 continue;
             }
-            // Whatever terminal it leaves by: a payload read through its
-            // `world-out` is a payload that is read.
+            // Whatever terminal it leaves by: a device read through its
+            // `world-out` is a device that is read.
             let read = self.links.iter().any(|link| {
                 link.from.split('.').next().unwrap_or(&link.from) == node.name
             });
@@ -2245,7 +2245,7 @@ impl Graph {
         let mut problems = Vec::new();
 
         // Each input linked once, as a vote's is: an input nothing reaches
-        // would be none in every datum, which looks like a payload that has
+        // would be none in every datum, which looks like a device that has
         // never spoken.
         let mut bound = self.inputs_bound_at(node);
         let mut declared = consolidator.inputs.clone();
@@ -2562,7 +2562,7 @@ pub(crate) fn claims_of(
 }
 
 /// Whether a node is opened over an interface, and so claims what it opens:
-/// a payload that is not a program, or a gateway. An app node is reached by
+/// a device that is not a program, or a gateway. An app node is reached by
 /// running it, and names a program and no bus.
 ///
 /// # Arguments
@@ -2573,7 +2573,7 @@ pub(crate) fn claims_of(
 ///
 /// Whether it is opened.
 pub(crate) fn is_opened(node: &crate::graph::Node) -> bool {
-    (node.is_payload() && crate::node::app::Kind::of(&node.node_type).is_none())
+    (node.is_device() && crate::node::app::Kind::of(&node.node_type).is_none())
         || crate::gateway::is_gateway(&node.node_type)
 }
 
@@ -2604,22 +2604,22 @@ pub(crate) fn claim_text(claim: &Claim) -> String {
     }
 }
 
-/// Whether a payload of this type, read and written, is asked by a trigger,
-/// and so must state one: every payload but a program, asked by what
+/// Whether a device of this type, read and written, is asked by a trigger,
+/// and so must state one: every device but a program, asked by what
 /// arrives on its interface, and a set of discrete lines, which is driven by
 /// what arrives or asked by it for a report. See the rule in `Graph::check`
 /// this is the one statement of, which tcs-cfge marks a drawing by too.
 ///
 /// # Arguments
 ///
-/// * `node_type` - The payload's type.
+/// * `node_type` - The device's type.
 ///
 /// # Returns
 ///
 /// Whether it is asked by a trigger.
 pub fn asked_by_a_trigger(node_type: &str) -> bool {
     crate::node::app::Kind::of(node_type).is_none()
-        && crate::node::payload::gpio::Kind::of(node_type).is_none()
+        && crate::node::device::gpio::Kind::of(node_type).is_none()
 }
 
 #[cfg(test)]
@@ -2652,10 +2652,10 @@ mod tests {
                 ("interface", "b03f49878bcc9c45e7b854c7da1bce47"),
                 ("tcs_cmd.recv", "0.0.0.0:4000"),
                 ("tcs_cmd.send", "127.0.0.1:4100"),
-                ("payload_telemetry.source_base", "0.0.0.0:6000"),
-                ("payload_telemetry.dest_base", "127.0.0.1:6100"),
-                ("payload_command.source_base", "127.0.0.1:4300"),
-                ("payload_command.dest_base", "0.0.0.0:4200"),
+                ("device_telemetry.source_base", "0.0.0.0:6000"),
+                ("device_telemetry.dest_base", "127.0.0.1:6100"),
+                ("device_command.source_base", "127.0.0.1:4300"),
+                ("device_command.dest_base", "0.0.0.0:4200"),
                 ("beacon.default_interval", "5 s"),
                 ("beacon.reset_interval", "1 s"),
                 ("state_file", "/var/lib/tcspecial/state"),
@@ -2866,17 +2866,16 @@ mod tests {
             ],
             // An app node is the program it names, and the argument for each
             // stream its kind handles: see `crate::node::app`.
-            "app_payload_veh" | "app_pl" => &[
-                ("executable", "/bin/cat"),
-                ("app-payload-arg", "--readings"),
-            ],
+            "app_device_veh" | "app_dev" => {
+                &[("executable", "/bin/cat"), ("app-device-arg", "--readings")]
+            }
             "app_gateway_veh" => &[
                 ("executable", "/bin/cat"),
                 ("app-gateway-arg", "--commands"),
             ],
-            "app_all_veh" | "app_all_pl" => &[
+            "app_all_veh" | "app_all_dev" => &[
                 ("executable", "/bin/cat"),
-                ("app-payload-arg", "--readings"),
+                ("app-device-arg", "--readings"),
                 ("app-gateway-arg", "--commands"),
             ],
             "compute" => &[
@@ -3002,7 +3001,7 @@ mod tests {
     /// # Returns
     ///
     /// The graph, its `tcspecial.gateway` being `yamcs`, its beacon's APID
-    /// 0x100, its commands' 0x101 and its payload telemetry's counted from
+    /// 0x100, its commands' 0x101 and its device telemetry's counted from
     /// 0x300.
     fn answering_yamcs(nodes: Vec<Node>, links: Vec<Link>) -> Graph {
         let mut said = crate::graph::parameters::flatten(&tcspecial());
@@ -3010,7 +3009,7 @@ mod tests {
             ("gateway", "yamcs"),
             ("beacon.apid", "0x100"),
             ("tcs_cmd.apid", "0x101"),
-            ("payload_telemetry.apid_base", "0x300"),
+            ("device_telemetry.apid_base", "0x300"),
         ] {
             said.insert(name.to_string(), Scalar::of(value));
         }
@@ -3210,12 +3209,12 @@ mod tests {
         g
     }
 
-    /// Under Yamcs, the telemetry of a payload nothing touches is framed
-    /// too, under payload_telemetry.apid_base plus its node id, as its
+    /// Under Yamcs, the telemetry of a device nothing touches is framed
+    /// too, under device_telemetry.apid_base plus its node id, as its
     /// port is counted; an APID so counted that is another's, or past
-    /// eleven bits, is refused, naming the payload and what to change.
+    /// eleven bits, is refused, naming the device and what to change.
     #[test]
-    fn payload_telemetry_under_yamcs_carries_a_counted_apid() {
+    fn device_telemetry_under_yamcs_carries_a_counted_apid() {
         // "a" is drawn to the gateway, node id 0; "b" is touched by
         // nothing, node id 1.
         let yamcs = || {
@@ -3232,17 +3231,17 @@ mod tests {
         assert_eq!(g.check(), Vec::new());
         let links = crate::graph::telemetry::of(&g).expect("sound");
         let b = links.iter().find(|l| l.source == "b").expect("b's link");
-        assert_eq!(b.via, crate::graph::telemetry::Via::PayloadTelemetry);
-        assert_eq!(b.apid, Some(0x301), "payload_telemetry.apid_base plus 1");
+        assert_eq!(b.via, crate::graph::telemetry::Via::DeviceTelemetry);
+        assert_eq!(b.apid, Some(0x301), "device_telemetry.apid_base plus 1");
         let used = crate::graph::telemetry::apids(&g).expect("sound");
         assert!(used.iter().any(|u| u.apid == 0x301
             && u.carries
-                == crate::graph::telemetry::ApidCarries::PayloadTelemetry(
+                == crate::graph::telemetry::ApidCarries::DeviceTelemetry(
                     b.name.clone()
                 )));
 
         // Under the beacon's.
-        let g = with_section(yamcs(), "payload_telemetry.apid_base", "0xFF");
+        let g = with_section(yamcs(), "device_telemetry.apid_base", "0xFF");
         assert!(clashes(
             &g,
             "b",
@@ -3250,7 +3249,7 @@ mod tests {
         ));
 
         // Under a gateway node's apid_base.
-        let g = with_section(yamcs(), "payload_telemetry.apid_base", "0x1FF");
+        let g = with_section(yamcs(), "device_telemetry.apid_base", "0x1FF");
         assert!(clashes(
             &g,
             "b",
@@ -3258,14 +3257,14 @@ mod tests {
         ));
 
         // Past eleven bits.
-        let g = with_section(yamcs(), "payload_telemetry.apid_base", "0x7FF");
+        let g = with_section(yamcs(), "device_telemetry.apid_base", "0x7FF");
         assert!(clashes(
             &g,
             "b",
-            &["payload_telemetry.apid_base", "0x7ff", "lower"]
+            &["device_telemetry.apid_base", "0x7ff", "lower"]
         ));
 
-        // Under the radio, the same payload's link carries no APID.
+        // Under the radio, the same device's link carries no APID.
         let g = graph(
             vec![node("b", "device-file"), node("ground", "gateway_radio")],
             vec![],
@@ -3305,9 +3304,9 @@ mod tests {
             ("msgid_range.last", "0x42FF"),
             ("tcs_cmd.cmd_msgid", "0x4280"),
             ("tcs_cmd.response_msgid", "0x4200"),
-            ("payload_command.cmd_base", "0x4290"),
-            ("payload_command.response_base", "0x4210"),
-            ("payload_telemetry.tlm_base", "0x4220"),
+            ("device_command.cmd_base", "0x4290"),
+            ("device_command.response_base", "0x4210"),
+            ("device_telemetry.tlm_base", "0x4220"),
             ("beacon.tlm_msgid", "0x4201"),
             ("cfe_time.epoch", "1980-01-01T00:00:00"),
             ("cfe_time.scale", "tai"),
@@ -3688,7 +3687,7 @@ mod tests {
     /// interfaces say. `through` carries both streams, each on an interface
     /// of its own; `fore` takes a sensor's readings and answers with
     /// commands, which is what the ground does; and `back` is asked and
-    /// answers, which is what a payload does.
+    /// answers, which is what a device does.
     #[test]
     fn an_app_node_is_held_to_what_it_may_say() {
         let mut sensor = node_at("a", "i2c", 0);
@@ -3716,7 +3715,7 @@ mod tests {
                 sensor,
                 answers,
                 app("through", "app_all_veh"),
-                node("fore", "app_payload_veh"),
+                node("fore", "app_device_veh"),
                 app("back", "app_gateway_veh"),
                 node("c", "gateway_radio"),
             ],
@@ -3759,7 +3758,7 @@ mod tests {
             })
             .expect("a node with no program");
         assert!(said.contains("executable is not set"), "{said}");
-        assert!(said.contains("app_payload_veh"), "{said}");
+        assert!(said.contains("app_device_veh"), "{said}");
     }
 
     /// A configuration must say what tcspecial itself is configured with.
@@ -3811,7 +3810,7 @@ mod tests {
             // one attribute carrying two things goes wrong.
             ("tcs_cmd.recv", "0.0.0.0", "address:port"),
             // A port that is not one.
-            ("payload_port", "nought", "payload_port"),
+            ("own_port", "nought", "own_port"),
             // And a beacon address with no port, which is the rule the
             // command interpreter's own struct knows: beacons go from one
             // socket to another, each written address:port.
@@ -3878,11 +3877,11 @@ mod tests {
     fn a_section_left_unfinished_is_told_so_once() {
         for left_out in [
             "tcs_cmd.recv",
-            "payload_command.source_base",
-            "payload_telemetry.dest_base",
+            "device_command.source_base",
+            "device_telemetry.dest_base",
             "beacon.send",
         ] {
-            // A payload nothing touches, so its telemetry is the section's,
+            // A device nothing touches, so its telemetry is the section's,
             // and a ground link with nothing on it: both of what the example
             // had when the section was half written.
             let mut g = graph(
@@ -3900,15 +3899,15 @@ mod tests {
         }
     }
 
-    /// A payload that is read takes nothing unless it says what asks it.
+    /// A device that is read takes nothing unless it says what asks it.
     ///
-    /// The rule: what is written to a payload that is read is what asks it for
+    /// The rule: what is written to a device that is read is what asks it for
     /// a reading, and the trigger is the asking. A link delivering into a
-    /// payload with no trigger has nowhere to go, and the usual cause is a
+    /// device with no trigger has nowhere to go, and the usual cause is a
     /// link drawn to the wrong node -- which is a mistake nothing else in the
     /// configuration would reveal.
     #[test]
-    fn a_payload_that_is_read_takes_nothing_without_a_trigger() {
+    fn a_device_that_is_read_takes_nothing_without_a_trigger() {
         // A sensor read into a computation, with something delivered back
         // into it.
         let g = graph(
@@ -3932,7 +3931,7 @@ mod tests {
             )),
             "{problems:?}"
         );
-        // Reported on the payload, which is where a trigger would be written.
+        // Reported on the device, which is where a trigger would be written.
         let said = problems
             .iter()
             .find(|p| matches!(p, Problem::UntriggeredInput { .. }))
@@ -3940,7 +3939,7 @@ mod tests {
         assert_eq!(said.about(), About::Node("sensor".to_string()));
         assert!(said.describe().contains("trigger"), "{}", said.describe());
 
-        // And with a trigger it is allowed: the payload answers what it is
+        // And with a trigger it is allowed: the device answers what it is
         // asked, which is what a trigger says.
         let mut nodes = vec![
             node("sensor", "i2c"),
@@ -4216,7 +4215,7 @@ mod tests {
         );
     }
 
-    /// A payload that is only driven needs no trigger.
+    /// A device that is only driven needs no trigger.
     ///
     /// A heater, a valve, a latch: nothing is read from it, so there is
     /// nothing to ask it for, and a trigger on one would be bytes written
@@ -4224,7 +4223,7 @@ mod tests {
     /// attribute that means nothing -- which is how a rule gets worked around
     /// instead of obeyed, and the shipped thermostat is exactly this shape.
     #[test]
-    fn a_payload_that_is_only_driven_needs_no_trigger() {
+    fn a_device_that_is_only_driven_needs_no_trigger() {
         let g = graph(
             vec![
                 node("sensor", "i2c"),
@@ -4245,18 +4244,18 @@ mod tests {
         );
     }
 
-    /// The rule is about payloads that are devices and nothing else.
+    /// The rule is about devices that are devices and nothing else.
     ///
     /// A computation, a log and the ground link all take inputs and none of
     /// them is a thing the vehicle carries: a trigger would mean nothing on
     /// any of them, and asking for one would make every configuration
-    /// unwritable. A payload that is a program is a payload and is still not
+    /// unwritable. A device that is a program is a device and is still not
     /// asked, for the reason the rule itself gives: what asks it is the datum
     /// that arrives, there being nothing else it is given.
     #[test]
-    fn only_a_payload_is_asked_for_a_trigger() {
+    fn only_a_device_is_asked_for_a_trigger() {
         for node_type in ["compute", "log", "gateway_radio"] {
-            assert!(!node("x", node_type).is_payload(), "{node_type}");
+            assert!(!node("x", node_type).is_device(), "{node_type}");
         }
         for node_type in [
             "i2c",
@@ -4272,15 +4271,15 @@ mod tests {
             "gpio_out",
             "gpio_inout",
         ] {
-            assert!(node("x", node_type).is_payload(), "{node_type}");
+            assert!(node("x", node_type).is_device(), "{node_type}");
         }
-        // The two payloads that are programs: payloads, and asked for no
+        // The two devices that are programs: devices, and asked for no
         // trigger. One of them cannot even be written to.
-        for node_type in ["app_pl", "app_all_pl"] {
-            assert!(node("x", node_type).is_payload(), "{node_type}");
+        for node_type in ["app_dev", "app_all_dev"] {
+            assert!(node("x", node_type).is_device(), "{node_type}");
         }
         let g = graph(
-            vec![node("bay", "app_all_pl"), node("gateway", "gateway_radio")],
+            vec![node("bay", "app_all_dev"), node("gateway", "gateway_radio")],
             vec![link("bay", &["gateway"]), link("gateway", &["bay"])],
         );
         assert!(
@@ -4291,10 +4290,10 @@ mod tests {
             g.check()
         );
 
-        // And a type nothing recognises is not a payload: it is refused by
+        // And a type nothing recognises is not a device: it is refused by
         // name already, and a second complaint about a trigger would bury the
         // one that says what is actually wrong.
-        assert!(!node("x", "contraption").is_payload());
+        assert!(!node("x", "contraption").is_device());
     }
 
     /// A link naming a node that is not there is refused, saying which.
@@ -4621,7 +4620,7 @@ mod tests {
     /// given nothing and gives nothing to anyone.
     #[test]
     fn a_node_with_no_links_is_named() {
-        let g = graph(vec![node("lonely", "null-payload")], Vec::new());
+        let g = graph(vec![node("lonely", "null-device")], Vec::new());
         let problems = g.check();
         assert!(
             problems.iter().any(|p| matches!(
@@ -4632,11 +4631,11 @@ mod tests {
         );
     }
 
-    /// A payload with no links is not: its telemetry goes to the ground over
+    /// A device with no links is not: its telemetry goes to the ground over
     /// the link the `tcspecial` section describes. See
     /// `crate::graph::telemetry`.
     #[test]
-    fn a_payload_with_no_links_reports_to_the_ground() {
+    fn a_device_with_no_links_reports_to_the_ground() {
         let g = graph(vec![node("sensor", "i2c")], Vec::new());
         let problems = g.check();
         assert!(
@@ -4648,16 +4647,16 @@ mod tests {
         );
     }
 
-    /// Bases with no room for the payloads counted from them are refused.
+    /// Bases with no room for the devices counted from them are refused.
     #[test]
     fn a_telemetry_base_with_no_room_is_refused() {
-        // Two payloads nothing in the drawing touches, so both report over
+        // Two devices nothing in the drawing touches, so both report over
         // the section's links: the second is counted on by one.
         let mut g = graph(vec![node("a", "i2c"), node("b", "i2c")], Vec::new());
         let section = g.tcspecial.as_mut().expect("the helper's section");
         let mut flat = crate::graph::parameters::flatten(section);
         flat.insert(
-            "payload_telemetry.dest_base".to_string(),
+            "device_telemetry.dest_base".to_string(),
             Scalar::of("127.0.0.1:65535"),
         );
         *section = crate::graph::parameters::nest(&flat);
@@ -5264,7 +5263,7 @@ mod tests {
         let g = graph(
             vec![
                 node("a", "i2c"),
-                node("n", "tee-payload"),
+                node("n", "tee-device"),
                 node("c", "gateway_radio"),
             ],
             vec![link("a", &["n"]), link("n", &["c"])],
@@ -5285,7 +5284,7 @@ mod tests {
     ///
     /// One end of it is drawn backwards, and nothing else in the
     /// configuration would show it: the file reads as a link, both nodes
-    /// exist, both terminals exist, and in flight it is a payload that
+    /// exist, both terminals exist, and in flight it is a device that
     /// answers nothing.
     #[test]
     fn a_link_may_not_carry_two_streams() {
@@ -5321,10 +5320,10 @@ mod tests {
         let g = graph(
             vec![
                 sensor,
-                node("readings", "tee-payload"),
+                node("readings", "tee-device"),
                 node("commands", "tee-gateway"),
-                node("heard", "null-payload"),
-                node("also_heard", "null-payload"),
+                node("heard", "null-device"),
+                node("also_heard", "null-device"),
                 node("told", "null-gateway"),
                 node("c", "gateway_radio"),
             ],
@@ -5345,7 +5344,7 @@ mod tests {
 
         // A null node has no data source, so nothing may leave one.
         let g = graph(
-            vec![node("n", "null-payload"), node("c", "gateway_radio")],
+            vec![node("n", "null-device"), node("c", "gateway_radio")],
             vec![link("n", &["c"])],
         );
         let problems = g.check();
@@ -5363,7 +5362,7 @@ mod tests {
         // word nothing reads, most likely left behind by a type that was
         // changed.
         for node_type in
-            ["null-gateway", "null-payload", "tee-gateway", "tee-payload"]
+            ["null-gateway", "null-device", "tee-gateway", "tee-device"]
         {
             let mut said_something = node("n", node_type);
             said_something
@@ -5413,7 +5412,7 @@ mod tests {
             .describe();
         assert!(said.contains("is gone"), "{said}");
         assert!(
-            said.contains("null-gateway") && said.contains("tee-payload"),
+            said.contains("null-gateway") && said.contains("tee-device"),
             "{said}"
         );
         // And `type: null` unquoted, which YAML reads as nothing, is told the
@@ -5427,7 +5426,7 @@ mod tests {
         assert!(said.contains("is gone"), "{said}");
         assert!(!unknown.describe().contains("is gone"));
 
-        for section in [Section::Gateway, Section::Vehicle, Section::Payloads] {
+        for section in [Section::Gateway, Section::Vehicle, Section::Devices] {
             for node_type in crate::graph::types_in(section) {
                 let g = graph(vec![node("a", node_type)], Vec::new());
                 assert!(
@@ -5452,7 +5451,7 @@ mod tests {
         );
         assert_eq!(g.check(), Vec::new());
 
-        // A payload's readings are not pings, and a ping node has nowhere for
+        // A device's readings are not pings, and a ping node has nowhere for
         // them to arrive.
         let g = graph(
             vec![
@@ -5485,15 +5484,15 @@ mod tests {
         );
     }
 
-    /// Every payload aboard may report to the one ground link.
+    /// Every device aboard may report to the one ground link.
     ///
     /// A sink takes one source, and the ground's is the exception the whole
-    /// architecture rests on: each payload's telemetry arrives at its own
-    /// socket, `source_base` plus the payload's id, so the ground can tell
+    /// architecture rests on: each device's telemetry arrives at its own
+    /// socket, `source_base` plus the device's id, so the ground can tell
     /// apart what a vehicle node could not. Four sensors into one gateway node
     /// is the shipped thermostat.
     #[test]
-    fn the_ground_takes_every_payload_at_once() {
+    fn the_ground_takes_every_device_at_once() {
         let g = graph(
             vec![
                 node_at("a", "i2c", 0),
@@ -5512,11 +5511,7 @@ mod tests {
         // And a vehicle node's sink is not: two streams into one link, in
         // whatever order they were sent, with nothing to say which was which.
         let g = graph(
-            vec![
-                node("a", "i2c"),
-                node("b", "i2c"),
-                node("n", "null-payload"),
-            ],
+            vec![node("a", "i2c"), node("b", "i2c"), node("n", "null-device")],
             vec![link("a", &["n.world-in"]), link("b", &["n.world-in"])],
         );
         let problems = g.check();
@@ -5530,13 +5525,13 @@ mod tests {
         );
     }
 
-    /// A payload or a ground link with no link on it at all is refused.
+    /// A device or a ground link with no link on it at all is refused.
     ///
-    /// Either will do -- a payload that is only read has a source and no sink,
+    /// Either will do -- a device that is only read has a source and no sink,
     /// one that is only driven has a sink and no source -- but neither is a
-    /// payload the configuration describes and nothing reads or drives.
+    /// device the configuration describes and nothing reads or drives.
     #[test]
-    fn a_payload_and_the_ground_need_a_link() {
+    fn a_device_and_the_ground_need_a_link() {
         // Reached by a command binding, so the older `Unconnected` rule is
         // satisfied and this one is what is left to catch it: a ground link
         // that commands a computation and carries no telemetry at all.
@@ -5561,7 +5556,7 @@ mod tests {
         assert_eq!(said.about(), About::Node("gateway".to_string()));
         assert!(said.describe().contains("data sink"), "{}", said.describe());
 
-        // A payload that is only driven has a sink and nothing else, and is
+        // A device that is only driven has a sink and nothing else, and is
         // allowed: a heater is a configuration somebody means.
         let g = graph(
             vec![
@@ -5688,7 +5683,7 @@ mod tests {
         }
     }
 
-    /// An init on a datagram payload that speaks first is refused: as the
+    /// An init on a datagram device that speaks first is refused: as the
     /// node opens nothing has arrived from it, so there is nowhere to write
     /// the init. One that is only driven, or is asked, is reached at its
     /// address, and takes one.
@@ -5732,7 +5727,7 @@ mod tests {
 
         assert!(
             with(vec![link("decide", "valve")]).is_empty(),
-            "a driven datagram payload is told where it is"
+            "a driven datagram device is told where it is"
         );
 
         let mut asked = graph(
@@ -5754,15 +5749,15 @@ mod tests {
                 problem,
                 Problem::InitBeforeItSpeaks { .. }
             )),
-            "a datagram payload that is asked is reached at its address"
+            "a datagram device that is asked is reached at its address"
         );
     }
 
-    /// Where a payload sends from is said of one that speaks first, and is
+    /// Where a device sends from is said of one that speaks first, and is
     /// refused on one that is asked or only driven, where nothing would read
     /// it.
     #[test]
-    fn sends_from_is_for_a_payload_that_speaks_first() {
+    fn sends_from_is_for_a_device_that_speaks_first() {
         let link = |from: &str, to: &str| Link {
             from: from.to_string(),
             to: Destinations::of(vec![to.to_string()]),
@@ -5796,7 +5791,7 @@ mod tests {
 
         assert!(
             said(&[], vec![link("sensor", "decide")]).is_empty(),
-            "a payload that speaks first says where it sends from"
+            "a device that speaks first says where it sends from"
         );
 
         let asked =
@@ -5806,7 +5801,7 @@ mod tests {
 
         assert!(
             said(&[], vec![]).is_empty(),
-            "a payload with no line is reported as that, not as driven"
+            "a device with no line is reported as that, not as driven"
         );
 
         let driven = said(&[], vec![link("decide", "sensor")]);

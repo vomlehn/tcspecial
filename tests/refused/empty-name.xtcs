@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
 <!-- Refused: a node whose name is empty. -->
 <configuration>
-    <payloads><type name="i2c"><manufacturer name="unknown"><part name="unk-1"><payload name=""/></part></manufacturer></type></payloads>
+    <devices><type name="i2c"><manufacturer name="unknown"><part name="unk-1"><device name=""/></part></manufacturer></type></devices>
 </configuration>

@@ -3,13 +3,13 @@
 //!
 //! A configuration places sockets in several places at once: the `tcspecial`
 //! section's links, each gateway node's own address and its far end counted
-//! on by every source's node id, the `payload_telemetry` bases counted on
-//! by every payload nothing touches, each network payload's address, and
+//! on by every source's node id, the `device_telemetry` bases counted on
+//! by every device nothing touches, each network device's address, and
 //! each `sim_address` tcs-sim answers at. Some of those are held apart by
 //! rules of their own already -- two nodes at one address
 //! (`Problem::TwoNodesWantOneThing`), two sources landing on one port of the
 //! ground ([`crate::graph::telemetry::of`]), `tcs_cmd.recv` and
-//! `payload_command.dest_base` written alike -- and this is the rest: any
+//! `device_command.dest_base` written alike -- and this is the rest: any
 //! two of them, of different kinds, that are one socket.
 //!
 //! # One socket
@@ -20,7 +20,7 @@
 //! of them binds every interface and the other is that port on every
 //! interface too, or on this host. A wildcard and a host named otherwise
 //! are not compared: whether `10.0.0.5` is this machine is a question for the
-//! network, and refusing it would refuse a vehicle whose payload is a box at
+//! network, and refusing it would refuse a vehicle whose device is a box at
 //! that address.
 //!
 //! A sender written with port nought -- the ground sending from whatever
@@ -46,9 +46,9 @@ pub enum BoundBy {
     /// The ground station: tcs-moc, or whatever station reads the
     /// configuration.
     Ground,
-    /// A payload, at its own address.
-    Payload,
-    /// tcs-sim, answering for a payload at its `sim_address` on a desk.
+    /// A device, at its own address.
+    Device,
+    /// tcs-sim, answering for a device at its `sim_address` on a desk.
     Simulator,
     /// The far end of a software bus link: the cFS computer's SBN.
     FarEnd,
@@ -64,7 +64,7 @@ impl BoundBy {
         match self {
             BoundBy::Vehicle => "vehicle",
             BoundBy::Ground => "ground",
-            BoundBy::Payload => "payload",
+            BoundBy::Device => "device",
             BoundBy::Simulator => "tcs-sim",
             BoundBy::FarEnd => "far end",
         }
@@ -78,14 +78,14 @@ pub enum Kind {
     /// A link of the `tcspecial` section, or one of its SBN peer's ends.
     Section,
     /// The ground's end of a source's link: a gateway node's far end, or
-    /// `payload_telemetry.dest_base`, counted on by the source's node id.
+    /// `device_telemetry.dest_base`, counted on by the source's node id.
     /// Two of these on one port are refused by
     /// [`crate::graph::telemetry::of`].
     GroundLink,
-    /// tcspecial's end of an untouched payload's link,
-    /// `payload_telemetry.source_base` counted on by its node id.
+    /// tcspecial's end of an untouched device's link,
+    /// `device_telemetry.source_base` counted on by its node id.
     VehicleLink,
-    /// A node's own address, a gateway's or a network payload's. Two of
+    /// A node's own address, a gateway's or a network device's. Two of
     /// these at one place are refused as `Problem::TwoNodesWantOneThing`.
     Node,
     /// Where tcs-sim answers for a node on a desk.
@@ -99,7 +99,7 @@ pub struct Socket {
     pub address: String,
     /// The port; nought for a sender that sends from any port.
     pub port: u16,
-    /// Its protocol: UDP for every link, and a network payload's own.
+    /// Its protocol: UDP for every link, and a network device's own.
     pub protocol: NetworkProtocol,
     /// Who binds it.
     pub bound_by: BoundBy,
@@ -203,15 +203,15 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
                     "tcs_cmd.send, where spacecraft commands come from",
                 ),
                 section(
-                    &s.payload_command_dest_base,
+                    &s.device_command_dest_base,
                     BoundBy::Vehicle,
-                    "payload_command.dest_base, where node commands are \
+                    "device_command.dest_base, where node commands are \
                      taken",
                 ),
                 section(
-                    &s.payload_command_source_base,
+                    &s.device_command_source_base,
                     BoundBy::Ground,
-                    "payload_command.source_base, where node commands come \
+                    "device_command.source_base, where node commands come \
                      from",
                 ),
                 section(
@@ -249,7 +249,7 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
     links.sort_by(|a, b| {
         let via = |link: &telemetry::Telemetered| match &link.via {
             Via::Gateway(name) => (0, name.clone()),
-            Via::PayloadTelemetry => (1, String::new()),
+            Via::DeviceTelemetry => (1, String::new()),
         };
         via(a).cmp(&via(b)).then(a.id.cmp(&b.id))
     });
@@ -267,7 +267,7 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
                     .map_or("ground_base", |kind| kind.base_attribute());
                 format!("\"{gateway}\" {base}")
             }
-            Via::PayloadTelemetry => "payload_telemetry.dest_base".to_string(),
+            Via::DeviceTelemetry => "device_telemetry.dest_base".to_string(),
         };
         found.push(Socket {
             address: ground.address.clone(),
@@ -291,7 +291,7 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
                 bound_by: BoundBy::Vehicle,
                 kind: Kind::VehicleLink,
                 what: format!(
-                    "payload_telemetry.source_base plus node id {}: where \
+                    "device_telemetry.source_base plus node id {}: where \
                      \"{}\"'s telemetry comes from",
                     link.id, link.source
                 ),
@@ -307,7 +307,7 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
     nodes.sort_by(|a, b| a.name.cmp(&b.name));
     for node in &nodes {
         let gateway = crate::gateway::is_gateway(&node.node_type);
-        if !(gateway || node.is_payload()) {
+        if !(gateway || node.is_device()) {
             continue;
         }
         let Ok(reach) = super::reach::reach_of(node) else {
@@ -332,7 +332,7 @@ pub fn of(graph: &Graph) -> Vec<Socket> {
                 "address and port, where the ground sends to it",
             )
         } else {
-            (BoundBy::Payload, "address and port")
+            (BoundBy::Device, "address and port")
         };
         found.push(Socket {
             address: net.address.clone(),
@@ -509,10 +509,10 @@ mod tests {
         assert!(clashes(&graph).is_empty(), "{:?}", clashes(&graph));
     }
 
-    /// A network payload at the port the vehicle takes commands on is one
+    /// A network device at the port the vehicle takes commands on is one
     /// socket with it, and is named as the one to move.
     #[test]
-    fn a_payload_on_the_command_port_clashes() {
+    fn a_device_on_the_command_port_clashes() {
         let mut graph = example("cfs/cfs.ytcs");
         // The cfs example's links are on the bus: sbn.local is the vehicle's.
         let heater = graph

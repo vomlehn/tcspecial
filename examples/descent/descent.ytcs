@@ -16,10 +16,10 @@ tcspecial:
     directory: "/tmp/telemetry/descent"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.16:4200"
     source_base: "127.0.0.15:4300"
-  payload_telemetry:
+  device_telemetry:
     dest_base: "127.0.0.15:6100"
     source_base: "127.0.0.16:6000"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -80,25 +80,25 @@ vehicle:
           - gateway.guidance
         world-in: [altitude]
 
-payloads:
-  # Every payload is the far end of a UDP socket, which tcs-sim plays, so
+devices:
+  # Every device is the far end of a UDP socket, which tcs-sim plays, so
   # that the example runs on any desk and touches no hardware.
   - type network:
       # The Doppler velocimeter, five a second.
-      - payload: doppler
+      - device: doppler
         address: "127.0.0.16:5402"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - descent_rate.doppler
       # The engine's throttle, driven by what guidance answers.
-      - payload: engine
+      - device: engine
         address: "127.0.0.16:5404"
         moc-in-type: "ratio"
         protocol: "udp"
         moc-in: [guidance]
       # The radar altimeter, which sends ten readings a second.
-      - payload: radar
+      - device: radar
         address: "127.0.0.16:5401"
         protocol: "udp"
         world-out-type: "u16"
@@ -106,7 +106,7 @@ payloads:
           - altitude.radar
       # The switch on a landing leg, whose 1 is the ground's word that the
       # lander is down: straight to the ground.
-      - payload: touchdown
+      - device: touchdown
         read_size: "16"
         address: "127.0.0.16:5403"
         protocol: "udp"

@@ -1,8 +1,8 @@
-description: Simulator settings for yamcs.ytcs, whose payloads are network
+description: Simulator settings for yamcs.ytcs, whose devices are network
   nodes, which are never simulated
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
-# here: all, every payload a simulated or dummy device, as on a desk with no
+# here: all, every device a simulated or dummy device, as on a desk with no
 # hardware. See "Simulation Modes" in docs/tcspecial-design.rst.
 tcspecial:
   simulate: all
@@ -10,4 +10,4 @@ tcspecial:
 tcs-sim:
   ready: "127.0.0.1:27904"
 
-simulated_payloads: []
+simulated_devices: []

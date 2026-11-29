@@ -88,7 +88,7 @@ the editor is the one the vehicle would have refused the file with.
 - `verify`: what a problem in a configuration is about, so that tcs-verify and
   the editor can put it beside the line that has to change.
 - `parameters`, `display`: what both test windows, tcs-moc and tcs-sim, show
-  about a payload, and where on the screen each window goes.
+  about a device, and where on the screen each window goes.
 - `error`: the errors all of the above return.
 
 ## What tcsprotocol is not

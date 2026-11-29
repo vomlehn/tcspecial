@@ -220,7 +220,7 @@ int tcs_configuration_counts(const tcs_configuration *configuration,
 /* Which section a node or a type is in. */
 #define TCS_SECTION_GATEWAYS 0 /* gateways */
 #define TCS_SECTION_VEHICLE 1  /* vehicle */
-#define TCS_SECTION_PAYLOADS 2 /* payloads */
+#define TCS_SECTION_DEVICES 2 /* devices */
 
 /* Strings, in the order the file writes them. */
 typedef struct tcs_texts {
@@ -296,16 +296,16 @@ typedef struct tcs_yaml_setting {
 	                      TCS_YAML_MAPPING; else none */
 } tcs_yaml_setting;
 
-/* An entry of payload_groups: `- { name: zone_temps, interval: 1 s }`. */
+/* An entry of device_groups: `- { name: zone_temps, interval: 1 s }`. */
 typedef struct tcs_yaml_group {
 	const char *name;     /* the name scalar */
 	const char *interval; /* the interval scalar, as written */
 } tcs_yaml_group;
 
-/* A node: a mapping under its type's entry, `- payload: temp_1` and the
+/* A node: a mapping under its type's entry, `- device: temp_1` and the
  * rest of its keys. */
 typedef struct tcs_yaml_node {
-	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
+	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES */
 	const char *node_type; /* its type, from its entry's key */
 	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
 	                           * for a type that is not a device */
@@ -323,7 +323,7 @@ typedef struct tcs_yaml_node {
 
 /* An entry of a node section: `type i2c` and the sequence of its nodes. */
 typedef struct tcs_yaml_typed {
-	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
+	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES */
 	const char *key;       /* the key, as written: "type i2c" */
 	const char *node_type; /* the type it names: "i2c" */
 	tcs_handles nodes;     /* what was made of each node, in order */
@@ -361,10 +361,10 @@ typedef struct tcs_yaml_file {
 	void *exports;              /* what was made of exports, or NULL */
 	int has_tcspecial;          /* whether it has a tcspecial section */
 	tcs_handles tcspecial;      /* what was made of each of its entries */
-	tcs_handles payload_groups; /* what was made of each group */
+	tcs_handles device_groups; /* what was made of each group */
 	tcs_handles gateways;       /* what was made of each gateways entry */
 	tcs_handles vehicle;        /* what was made of each vehicle entry */
-	tcs_handles payloads;       /* what was made of each payloads entry */
+	tcs_handles devices;       /* what was made of each devices entry */
 	tcs_handles commands;       /* what was made of each command */
 	void *editor;               /* what was made of tcs-cfge, or NULL */
 } tcs_yaml_file;
@@ -447,17 +447,17 @@ typedef struct tcs_xml_setting {
 	tcs_position at;     /* where it starts */
 } tcs_xml_setting;
 
-/* A <payload_groups>, which is one group. */
+/* A <device_groups>, which is one group. */
 typedef struct tcs_xml_group {
 	const char *name;     /* the <name>'s text */
 	const char *interval; /* the <interval>'s text, as written */
 	tcs_position at;      /* where it starts */
 } tcs_xml_group;
 
-/* A node: an element named for its section, <payload name="temp_1">, and
+/* A node: an element named for its section, <device name="temp_1">, and
  * the elements it holds. */
 typedef struct tcs_xml_node {
-	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
+	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES */
 	const char *node_type; /* its type, from the <type> it is in */
 	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
 	                           * for a type that is not a device */
@@ -476,7 +476,7 @@ typedef struct tcs_xml_node {
 
 /* A <type name="i2c"> of a node section, and its nodes. */
 typedef struct tcs_xml_typed {
-	int section;       /* TCS_SECTION_GATEWAYS, _VEHICLE or _PAYLOADS */
+	int section;       /* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES */
 	const char *name;  /* the name attribute: the type */
 	tcs_handles nodes; /* what was made of each node, in order */
 	tcs_position at;   /* where it starts */
@@ -521,10 +521,10 @@ typedef struct tcs_xml_file {
 	void *exports;              /* what was made of <exports>, or NULL */
 	int has_tcspecial;          /* whether the file has <tcspecial> */
 	tcs_handles tcspecial;      /* what was made of each of its elements */
-	tcs_handles payload_groups; /* what was made of each group */
+	tcs_handles device_groups; /* what was made of each group */
 	tcs_handles gateways;       /* what was made of each <type> of them */
 	tcs_handles vehicle;        /* what was made of each <type> of them */
-	tcs_handles payloads;       /* what was made of each <type> of them */
+	tcs_handles devices;       /* what was made of each <type> of them */
 	tcs_handles commands;       /* what was made of each <commands> */
 	void *editor;               /* what was made of <tcs-cfge>, or NULL */
 	tcs_position at;            /* where <configuration> starts */
@@ -572,7 +572,7 @@ int tcs_xml_parse(const char *text, const tcs_xml_handler *handler,
 
 /*
  * A simulator file is read the same way, through its own callbacks: the
- * sections of settings, the groups, the simulated payloads by type, and,
+ * sections of settings, the groups, the simulated devices by type, and,
  * in YAML, the world -- its physical components by type and their
  * connections -- and the editor's places and pages. Each setting is given
  * as the words the file wrote: what they may be is the simulator's to say.
@@ -589,30 +589,30 @@ typedef struct tcs_sim_yaml_settings {
 	tcs_pairs settings; /* each setting and its scalar, each once */
 } tcs_sim_yaml_settings;
 
-/* An entry of simulated_payload_groups: `- group: zone_temps` and the
+/* An entry of simulated_device_groups: `- group: zone_temps` and the
  * rest of its keys. */
 typedef struct tcs_sim_yaml_group {
 	const char *name;   /* the scalar under group */
 	tcs_pairs settings; /* every other key and its scalar */
 } tcs_sim_yaml_group;
 
-/* A simulated payload: `- payload: temp_1` and the rest of its keys. */
-typedef struct tcs_sim_yaml_payload {
-	const char *payload_type; /* its type, from its entry's key */
+/* A simulated device: `- device: temp_1` and the rest of its keys. */
+typedef struct tcs_sim_yaml_device {
+	const char *device_type; /* its type, from its entry's key */
 	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
 	                           * for a type that is not a device */
 	const char *part;         /* its part number, "ina226" or "unk-1";
 	                           * NULL for a type that is not a device */
-	const char *name;         /* the scalar under payload */
+	const char *name;         /* the scalar under device */
 	tcs_pairs settings;       /* every other key and its scalar */
-} tcs_sim_yaml_payload;
+} tcs_sim_yaml_device;
 
-/* An entry of simulated_payloads: `type network` and its payloads. */
-typedef struct tcs_sim_yaml_payload_type {
+/* An entry of simulated_devices: `type network` and its devices. */
+typedef struct tcs_sim_yaml_device_type {
 	const char *key;          /* the key, as written: "type network" */
-	const char *payload_type; /* the type it names: "network" */
-	tcs_handles payloads;     /* what was made of each payload */
-} tcs_sim_yaml_payload_type;
+	const char *device_type; /* the type it names: "network" */
+	tcs_handles devices;     /* what was made of each device */
+} tcs_sim_yaml_device_type;
 
 /* A physical component: `- component: zone` and the rest of its keys. */
 typedef struct tcs_sim_yaml_component {
@@ -670,7 +670,7 @@ typedef struct tcs_sim_yaml_file {
 	void *gateway;           /* what was made of gateway */
 	void *world;             /* what was made of world */
 	tcs_handles groups;      /* what was made of each group */
-	tcs_handles payloads;    /* what was made of each type's entry */
+	tcs_handles devices;    /* what was made of each type's entry */
 	void *editor;            /* what was made of tcs-cfge */
 } tcs_sim_yaml_file;
 
@@ -680,10 +680,10 @@ typedef struct tcs_sim_yaml_handler {
 	                void **made);
 	int (*group)(void *context, const tcs_sim_yaml_group *parts,
 	             void **made);
-	int (*payload)(void *context, const tcs_sim_yaml_payload *parts,
+	int (*device)(void *context, const tcs_sim_yaml_device *parts,
 	               void **made);
-	int (*payload_type)(void *context,
-	                    const tcs_sim_yaml_payload_type *parts,
+	int (*device_type)(void *context,
+	                    const tcs_sim_yaml_device_type *parts,
 	                    void **made);
 	int (*component)(void *context, const tcs_sim_yaml_component *parts,
 	                 void **made);
@@ -734,9 +734,9 @@ typedef struct tcs_sim_xml_group {
 	tcs_position at;    /* where it starts */
 } tcs_sim_xml_group;
 
-/* A <payload name="temp_1"> and its settings, in a <type>. */
-typedef struct tcs_sim_xml_payload {
-	const char *payload_type; /* its type, from the <type> it is in */
+/* A <device name="temp_1"> and its settings, in a <type>. */
+typedef struct tcs_sim_xml_device {
+	const char *device_type; /* its type, from the <type> it is in */
 	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
 	                           * for a type that is not a device */
 	const char *part;         /* its part number, "ina226" or "unk-1";
@@ -744,14 +744,14 @@ typedef struct tcs_sim_xml_payload {
 	const char *name;         /* the name attribute */
 	tcs_pairs settings;       /* each element's name and its value */
 	tcs_position at;          /* where it starts */
-} tcs_sim_xml_payload;
+} tcs_sim_xml_device;
 
-/* A <type name="network"> of <simulated_payloads>. */
-typedef struct tcs_sim_xml_payload_type {
+/* A <type name="network"> of <simulated_devices>. */
+typedef struct tcs_sim_xml_device_type {
 	const char *name;     /* the name attribute: the type */
-	tcs_handles payloads; /* what was made of each payload */
+	tcs_handles devices; /* what was made of each device */
 	tcs_position at;      /* where it starts */
-} tcs_sim_xml_payload_type;
+} tcs_sim_xml_device_type;
 
 /* The <simulator> element. Each void * is NULL where the file has no such
  * section, or the handler made NULL of it. */
@@ -764,7 +764,7 @@ typedef struct tcs_sim_xml_file {
 	void *tcs_sim;           /* what was made of <tcs-sim> */
 	void *gateway;           /* what was made of <gateway> */
 	tcs_handles groups;      /* what was made of each <group> */
-	tcs_handles payloads;    /* what was made of each <type> */
+	tcs_handles devices;    /* what was made of each <type> */
 	tcs_position at;         /* where <simulator> starts */
 } tcs_sim_xml_file;
 
@@ -774,10 +774,10 @@ typedef struct tcs_sim_xml_handler {
 	                void **made);
 	int (*group)(void *context, const tcs_sim_xml_group *parts,
 	             void **made);
-	int (*payload)(void *context, const tcs_sim_xml_payload *parts,
+	int (*device)(void *context, const tcs_sim_xml_device *parts,
 	               void **made);
-	int (*payload_type)(void *context,
-	                    const tcs_sim_xml_payload_type *parts,
+	int (*device_type)(void *context,
+	                    const tcs_sim_xml_device_type *parts,
 	                    void **made);
 	int (*file)(void *context, const tcs_sim_xml_file *parts, void **made);
 	/* Frees a handle never handed on; NULL where there is nothing to
@@ -1429,8 +1429,8 @@ typedef enum tcs_thread_role {
 	TCS_THREAD_BEACONS = 3,      /* sends the beacons */
 	TCS_THREAD_SEGSEND = 4,      /* hands logs' segments to segsend */
 	TCS_THREAD_NODE = 5,         /* a node's: node names it */
-	TCS_THREAD_GROUND_LINK = 6   /* a payload's link to the ground:
-	                                node names the payload */
+	TCS_THREAD_GROUND_LINK = 6   /* a device's link to the ground:
+	                                node names the device */
 } tcs_thread_role;
 
 /* One of tcspecial's threads, and how deep it has been into its stack. */

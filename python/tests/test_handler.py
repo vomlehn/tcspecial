@@ -22,10 +22,10 @@ ROOT = Path(__file__).resolve().parents[2]
 THERMOSTAT = ROOT / "examples" / "thermostat-common" / "thermostat"
 
 #: A file of two nodes, in each language, for the refusals.
-TWO_YAML = "payloads:\n  - type device-file:\n      - payload: a\n      - payload: b\n"
-TWO_XML = ("<configuration>\n<payloads>\n<type name=\"device-file\">\n"
-           "<payload name=\"a\"/>\n<payload name=\"b\"/>\n"
-           "</type>\n</payloads>\n</configuration>\n")
+TWO_YAML = "devices:\n  - type device-file:\n      - device: a\n      - device: b\n"
+TWO_XML = ("<configuration>\n<devices>\n<type name=\"device-file\">\n"
+           "<device name=\"a\"/>\n<device name=\"b\"/>\n"
+           "</type>\n</devices>\n</configuration>\n")
 
 
 def pairs():
@@ -56,7 +56,7 @@ def every_node(file):
         The names, section by section and in the order written.
     """
     return [node.name
-            for section in (file.gateways, file.vehicle, file.payloads)
+            for section in (file.gateways, file.vehicle, file.devices)
             for typed in section for node in typed.nodes]
 
 
@@ -114,7 +114,7 @@ class Names(yaml.Handler, xml.Handler):
             The names, section by section.
         """
         return [name
-                for section in (parts.gateways, parts.vehicle, parts.payloads)
+                for section in (parts.gateways, parts.vehicle, parts.devices)
                 for names in section for name in names]
 
 
@@ -172,11 +172,11 @@ class TreeTest(unittest.TestCase):
     def test_the_tree_holds_what_the_file_says(self):
         file = handler.parse(THERMOSTAT.with_suffix(".ytcs").read_text(),
                              "yaml")
-        nodes = [node for typed in file.payloads for node in typed.nodes]
+        nodes = [node for typed in file.devices for node in typed.nodes]
         self.assertTrue(nodes)
         for node in nodes:
-            self.assertEqual(node.section, "payloads")
-        typed = file.payloads[0]
+            self.assertEqual(node.section, "devices")
+        typed = file.devices[0]
         self.assertTrue(all(node.node_type == typed.node_type
                             for node in typed.nodes))
 
@@ -189,7 +189,7 @@ class TreeTest(unittest.TestCase):
                 file = handler.parse(text, language)
                 nodes = [node
                          for section in (file.gateways, file.vehicle,
-                                         file.payloads)
+                                         file.devices)
                          for typed in section for node in typed.nodes]
                 # The thermostat's computations are under no part, and
                 # every device under the one the file writes it under.
@@ -224,7 +224,7 @@ class HandlerTest(unittest.TestCase):
         with self.assertRaises(Refused) as said:
             yaml.parse(TWO_YAML, Names("b"))
         self.assertIn("b is not wanted here", str(said.exception))
-        self.assertIn("payloads[0].type device-file[1]", str(said.exception))
+        self.assertIn("devices[0].type device-file[1]", str(said.exception))
         self.assertIn("line 4", str(said.exception))
         with self.assertRaises(Refused) as said:
             xml.parse(TWO_XML, Names("b"))

@@ -1,7 +1,7 @@
 # Refused: a node that says a type of its own.
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-1:
-              - payload: a
+              - device: a
                 type: i2c

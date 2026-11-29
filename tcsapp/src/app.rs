@@ -3,20 +3,20 @@
 //!
 //! One type per kind of app, each holding a handle for every interface that
 //! kind supports and no handle at all for the ones it does not. So an
-//! `app_payload_veh` that reaches for the gateway interface does not compile,
+//! `app_device_veh` that reaches for the gateway interface does not compile,
 //! which is the first and best place to refuse it: the descriptor not being
 //! open is the second, and it only answers once the program is running.
 //!
 //! Five kinds: three that are nodes of the vehicle's own and two that are
-//! payloads. The payload-side pair are run with the gateway interface, that
-//! being the interface payload data is written on, and a payload's readings are
-//! what it writes -- so [`AppPl`] and [`AppAllPl`] hold descriptor 1 where a
+//! devices. The device-side pair are run with the gateway interface, that
+//! being the interface device data is written on, and a device's readings are
+//! what it writes -- so [`AppDev`] and [`AppAllDev`] hold descriptor 1 where a
 //! reader might have expected descriptor 0. Which of them a program is
-//! depends on whether anything asks it: an `app_pl` is asked nothing and
+//! depends on whether anything asks it: an `app_dev` is asked nothing and
 //! holds a handle it can only write with.
 //!
 //! Each handle's methods are named for what they carry and not for the
-//! direction -- `read_payload` and `write_gateway` rather than `read` and
+//! direction -- `read_device` and `write_gateway` rather than `read` and
 //! `write` -- because both happen on the one interface and a reader of an app
 //! should not have to remember which way round descriptor 0 is.
 //!
@@ -24,7 +24,7 @@
 //!
 //! A short, fixed list, the same for every node of a kind: the name of the
 //! node this program is, and then the argument the configuration states for
-//! each stream the kind handles -- payload before gateway. Each kind's
+//! each stream the kind handles -- device before gateway. Each kind's
 //! `inherited` takes its own, so the type says how many there are and a
 //! program run with the wrong number is refused with a sentence rather than
 //! reading somebody else's argument as its own.
@@ -36,7 +36,7 @@
 //!
 //! # Taking the interfaces
 //!
-//! [`AppPayloadVeh::inherited`] and its four neighbours take ownership of the
+//! [`AppDeviceVeh::inherited`] and its four neighbours take ownership of the
 //! descriptors, so one of them is called once, at the start of a program. They
 //! check what they take: every interface the kind supports has to be open, and
 //! every interface it does not support has to be closed. A program run by
@@ -67,14 +67,14 @@ use tcsos::interfaces::Written as File;
 
 use crate::{is_handed_over, is_open, packet, Interface};
 
-/// Payload data in, gateway data out: the interface at descriptor 0.
+/// Device data in, gateway data out: the interface at descriptor 0.
 #[derive(Debug)]
-pub struct PayloadInterface(UnixStream);
+pub struct DeviceInterface(UnixStream);
 
-impl PayloadInterface {
-    /// Read the next packet of payload data, or `None` once the interface has
+impl DeviceInterface {
+    /// Read the next packet of device data, or `None` once the interface has
     /// ended.
-    pub fn read_payload(&mut self) -> io::Result<Option<Vec<u8>>> {
+    pub fn read_device(&mut self) -> io::Result<Option<Vec<u8>>> {
         packet::read(&mut self.0)
     }
 
@@ -88,12 +88,12 @@ impl PayloadInterface {
     /// For an app that reads on one thread and writes on another, which is
     /// what an app supporting both interfaces is: each direction holds its own
     /// handle, and the two share the interface underneath.
-    pub fn try_clone(&self) -> io::Result<PayloadInterface> {
-        Ok(PayloadInterface(self.0.try_clone()?))
+    pub fn try_clone(&self) -> io::Result<DeviceInterface> {
+        Ok(DeviceInterface(self.0.try_clone()?))
     }
 }
 
-/// Gateway data in, payload data out: the interface at descriptor 1.
+/// Gateway data in, device data out: the interface at descriptor 1.
 #[derive(Debug)]
 pub struct GatewayInterface(UnixStream);
 
@@ -104,44 +104,44 @@ impl GatewayInterface {
         packet::read(&mut self.0)
     }
 
-    /// Write a packet of payload data.
-    pub fn write_payload(&mut self, data: &[u8]) -> io::Result<()> {
+    /// Write a packet of device data.
+    pub fn write_device(&mut self, data: &[u8]) -> io::Result<()> {
         packet::write(&mut self.0, data)
     }
 
     /// Another handle on the same interface. See
-    /// [`PayloadInterface::try_clone`].
+    /// [`DeviceInterface::try_clone`].
     pub fn try_clone(&self) -> io::Result<GatewayInterface> {
         Ok(GatewayInterface(self.0.try_clone()?))
     }
 }
 
-/// Payload data out, and nothing in: the interface at descriptor 1, held one
+/// Device data out, and nothing in: the interface at descriptor 1, held one
 /// way about.
 ///
-/// What an `app_pl` has. The interface is the gateway one, that being the
-/// interface payload data is written on, but a payload that is never asked has
+/// What an `app_dev` has. The interface is the gateway one, that being the
+/// interface device data is written on, but a device that is never asked has
 /// nothing to read there: nothing is linked into such a node, so nothing is
 /// ever written to it, and a program waiting on the read would wait for ever.
 ///
 /// Which is why it is a type of its own rather than a [`GatewayInterface`] used
 /// by halves. The rule this module exists for is that an app cannot reach for
 /// what it has not got, and "has not got" is as true of a direction as it is
-/// of an interface: `read_gateway` is not on this, so an `app_pl` that waits to
+/// of an interface: `read_gateway` is not on this, so an `app_dev` that waits to
 /// be asked does not compile.
 #[derive(Debug)]
-pub struct PayloadOut(UnixStream);
+pub struct DeviceOut(UnixStream);
 
-impl PayloadOut {
-    /// Write a packet of payload data: a reading, on its way to the ground.
-    pub fn write_payload(&mut self, data: &[u8]) -> io::Result<()> {
+impl DeviceOut {
+    /// Write a packet of device data: a reading, on its way to the ground.
+    pub fn write_device(&mut self, data: &[u8]) -> io::Result<()> {
         packet::write(&mut self.0, data)
     }
 
     /// Another handle on the same interface. See
-    /// [`PayloadInterface::try_clone`].
-    pub fn try_clone(&self) -> io::Result<PayloadOut> {
-        Ok(PayloadOut(self.0.try_clone()?))
+    /// [`DeviceInterface::try_clone`].
+    pub fn try_clone(&self) -> io::Result<DeviceOut> {
+        Ok(DeviceOut(self.0.try_clone()?))
     }
 }
 
@@ -167,22 +167,22 @@ impl Errors {
     }
 }
 
-/// An app that reads payload data and writes gateway data.
+/// An app that reads device data and writes gateway data.
 ///
-/// The node type `app_payload_veh`. Descriptor 1 is not open: there is nothing
+/// The node type `app_device_veh`. Descriptor 1 is not open: there is nothing
 /// here to reach it with, and nothing else may reach it either.
 #[derive(Debug)]
-pub struct AppPayloadVeh {
+pub struct AppDeviceVeh {
     /// What the node this program is runs under in the configuration.
     pub name: String,
-    /// What the configuration says about the payload stream, this kind
-    /// handling payload data.
-    pub payload_arg: String,
-    pub payload: PayloadInterface,
+    /// What the configuration says about the device stream, this kind
+    /// handling device data.
+    pub device_arg: String,
+    pub device: DeviceInterface,
     pub errors: Errors,
 }
 
-impl AppPayloadVeh {
+impl AppDeviceVeh {
     /// Takes the interfaces and the arguments this program was run with.
     ///
     /// Called once, at the start of the program: the descriptors are owned
@@ -195,24 +195,24 @@ impl AppPayloadVeh {
     /// # Errors
     ///
     /// A sentence saying what is wrong unless the program was run with
-    /// the payload interface and the errors handed over, and the node's name
-    /// and its app-payload-arg, and nothing else.
-    pub fn inherited() -> Result<AppPayloadVeh, String> {
-        taking(&[Interface::Payload, Interface::Errors])?;
-        let [name, payload_arg] = told(["the node's name", "app-payload-arg"])?;
-        let payload = PayloadInterface(stream(Interface::Payload)?);
+    /// the device interface and the errors handed over, and the node's name
+    /// and its app-device-arg, and nothing else.
+    pub fn inherited() -> Result<AppDeviceVeh, String> {
+        taking(&[Interface::Device, Interface::Errors])?;
+        let [name, device_arg] = told(["the node's name", "app-device-arg"])?;
+        let device = DeviceInterface(stream(Interface::Device)?);
         let errors = Errors(file(Interface::Errors)?);
         quiet(&name, &errors)?;
-        Ok(AppPayloadVeh {
+        Ok(AppDeviceVeh {
             name,
-            payload_arg,
-            payload,
+            device_arg,
+            device,
             errors,
         })
     }
 }
 
-/// An app that reads gateway data and writes payload data.
+/// An app that reads gateway data and writes device data.
 ///
 /// The node type `app_gateway_veh`. Descriptor 0 is not open.
 #[derive(Debug)]
@@ -259,18 +259,18 @@ impl AppGatewayVeh {
 /// An app that does both.
 ///
 /// The node type `app_all_veh`. All three interfaces are open, which makes it
-/// the one kind that can carry a stream through: payload data read on the one
-/// interface can be written on as payload data on the other.
+/// the one kind that can carry a stream through: device data read on the one
+/// interface can be written on as device data on the other.
 #[derive(Debug)]
 pub struct AppAllVeh {
     /// What the node this program is runs under in the configuration.
     pub name: String,
-    /// What the configuration says about the payload stream.
-    pub payload_arg: String,
+    /// What the configuration says about the device stream.
+    pub device_arg: String,
     /// And about the gateway stream. It comes second on the command line, this
     /// kind handling both.
     pub gateway_arg: String,
-    pub payload: PayloadInterface,
+    pub device: DeviceInterface,
     pub gateway: GatewayInterface,
     pub errors: Errors,
 }
@@ -289,49 +289,49 @@ impl AppAllVeh {
     ///
     /// A sentence saying what is wrong unless the program was run with
     /// both data interfaces and the errors handed over, and the node's
-    /// name, its app-payload-arg and its app-gateway-arg, and nothing else.
+    /// name, its app-device-arg and its app-gateway-arg, and nothing else.
     pub fn inherited() -> Result<AppAllVeh, String> {
-        taking(&[Interface::Payload, Interface::Gateway, Interface::Errors])?;
-        let [name, payload_arg, gateway_arg] =
-            told(["the node's name", "app-payload-arg", "app-gateway-arg"])?;
-        let payload = PayloadInterface(stream(Interface::Payload)?);
+        taking(&[Interface::Device, Interface::Gateway, Interface::Errors])?;
+        let [name, device_arg, gateway_arg] =
+            told(["the node's name", "app-device-arg", "app-gateway-arg"])?;
+        let device = DeviceInterface(stream(Interface::Device)?);
         let gateway = GatewayInterface(stream(Interface::Gateway)?);
         let errors = Errors(file(Interface::Errors)?);
         quiet(&name, &errors)?;
         Ok(AppAllVeh {
             name,
-            payload_arg,
+            device_arg,
             gateway_arg,
-            payload,
+            device,
             gateway,
             errors,
         })
     }
 }
 
-/// An app that is a payload nothing asks: it writes payload data and reads
+/// An app that is a device nothing asks: it writes device data and reads
 /// nothing.
 ///
-/// The node type `app_pl`. Descriptor 0 is not open, as for an
-/// `app_gateway_veh`, and descriptor 1 is held as a [`PayloadOut`]: a payload
+/// The node type `app_dev`. Descriptor 0 is not open, as for an
+/// `app_gateway_veh`, and descriptor 1 is held as a [`DeviceOut`]: a device
 /// that reports of its own accord has no question to wait for, and the type
 /// says so by having nothing to read with.
 ///
 /// When it writes is its own business, which is the whole of what this kind is
-/// for: a payload that samples on a clock of its own, or reports when
+/// for: a device that samples on a clock of its own, or reports when
 /// something happens, rather than one that answers a trigger.
 #[derive(Debug)]
-pub struct AppPl {
+pub struct AppDev {
     /// What the node this program is runs under in the configuration.
     pub name: String,
-    /// What the configuration says about the payload stream, which is the one
+    /// What the configuration says about the device stream, which is the one
     /// stream this kind handles.
-    pub payload_arg: String,
-    pub payload: PayloadOut,
+    pub device_arg: String,
+    pub device: DeviceOut,
     pub errors: Errors,
 }
 
-impl AppPl {
+impl AppDev {
     /// Takes the interfaces and the arguments this program was run with.
     ///
     /// Called once, at the start of the program: the descriptors are owned
@@ -345,36 +345,36 @@ impl AppPl {
     ///
     /// A sentence saying what is wrong unless the program was run with
     /// descriptor 1 and the errors handed over, and the node's name and
-    /// its app-payload-arg, and nothing else.
-    pub fn inherited() -> Result<AppPl, String> {
+    /// its app-device-arg, and nothing else.
+    pub fn inherited() -> Result<AppDev, String> {
         taking(&[Interface::Gateway, Interface::Errors])?;
-        let [name, payload_arg] = told(["the node's name", "app-payload-arg"])?;
-        let payload = PayloadOut(stream(Interface::Gateway)?);
+        let [name, device_arg] = told(["the node's name", "app-device-arg"])?;
+        let device = DeviceOut(stream(Interface::Gateway)?);
         let errors = Errors(file(Interface::Errors)?);
         quiet(&name, &errors)?;
-        Ok(AppPl {
+        Ok(AppDev {
             name,
-            payload_arg,
-            payload,
+            device_arg,
+            device,
             errors,
         })
     }
 }
 
-/// An app that is a payload and is asked: gateway data in, payload data out.
+/// An app that is a device and is asked: gateway data in, device data out.
 ///
-/// The node type `app_all_pl`, and the same interface an `app_gateway_veh` is
+/// The node type `app_all_dev`, and the same interface an `app_gateway_veh` is
 /// run with -- what tells the two apart is which side of the graph the node
-/// stands on, not what its program holds. A payload is asked for a reading and
-/// answers with one, so this is the kind that plays a payload as every
-/// other payload behaves: see `tcsprotocol::node::app`.
+/// stands on, not what its program holds. A device is asked for a reading and
+/// answers with one, so this is the kind that plays a device as every
+/// other device behaves: see `tcsprotocol::node::app`.
 #[derive(Debug)]
-pub struct AppAllPl {
+pub struct AppAllDev {
     /// What the node this program is runs under in the configuration.
     pub name: String,
-    /// What the configuration says about the payload stream: the readings this
-    /// payload answers with.
-    pub payload_arg: String,
+    /// What the configuration says about the device stream: the readings this
+    /// device answers with.
+    pub device_arg: String,
     /// And about the gateway stream: what asks it for them. Second on the
     /// command line, this kind handling both.
     pub gateway_arg: String,
@@ -382,7 +382,7 @@ pub struct AppAllPl {
     pub errors: Errors,
 }
 
-impl AppAllPl {
+impl AppAllDev {
     /// Takes the interfaces and the arguments this program was run with.
     ///
     /// Called once, at the start of the program: the descriptors are owned
@@ -396,17 +396,17 @@ impl AppAllPl {
     ///
     /// A sentence saying what is wrong unless the program was run with
     /// descriptor 1 and the errors handed over, and the node's name, its
-    /// app-payload-arg and its app-gateway-arg, and nothing else.
-    pub fn inherited() -> Result<AppAllPl, String> {
+    /// app-device-arg and its app-gateway-arg, and nothing else.
+    pub fn inherited() -> Result<AppAllDev, String> {
         taking(&[Interface::Gateway, Interface::Errors])?;
-        let [name, payload_arg, gateway_arg] =
-            told(["the node's name", "app-payload-arg", "app-gateway-arg"])?;
+        let [name, device_arg, gateway_arg] =
+            told(["the node's name", "app-device-arg", "app-gateway-arg"])?;
         let gateway = GatewayInterface(stream(Interface::Gateway)?);
         let errors = Errors(file(Interface::Errors)?);
         quiet(&name, &errors)?;
-        Ok(AppAllPl {
+        Ok(AppAllDev {
             name,
-            payload_arg,
+            device_arg,
             gateway_arg,
             gateway,
             errors,
@@ -426,7 +426,7 @@ impl AppAllPl {
 ///
 /// * `expects` - The configuration's own word for each argument, in order,
 ///               which is what a wrong count is refused with: a program
-///               told "it is run with the node's name and app-payload-arg"
+///               told "it is run with the node's name and app-device-arg"
 ///               can be looked up in the file that started it.
 ///
 /// # Returns
@@ -535,7 +535,7 @@ static TAKEN: AtomicBool = AtomicBool::new(false);
 /// interface was not handed over, an unsupported one was, or the error
 /// interface is not open.
 fn taking(supported: &[Interface]) -> Result<(), String> {
-    for interface in [Interface::Payload, Interface::Gateway] {
+    for interface in [Interface::Device, Interface::Gateway] {
         let wanted = supported.contains(&interface);
         match (wanted, is_handed_over(interface.fd())) {
             (true, false) => {

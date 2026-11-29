@@ -1,8 +1,8 @@
 # TCSpecial
-TCSpecial: flight software that relays commands and telemetry between an operation center and payloads
+TCSpecial: flight software that relays commands and telemetry between an operation center and devices
 
 This is TCSpecial. Its TCSpecial Flight Executive is flight software for
-devices that relay data between a set of payloads and a remote operations
+devices that relay data between a set of devices and a remote operations
 center (OC). It was designed for spacecraft several light seconds away, such
 as at the Moon, which shaped it to work over unreliable communication links.
 However, it works over any distance, and can be extended to use reliable
@@ -12,7 +12,7 @@ TCSpecial runs as a process of its own, so the kernel keeps it in a fault
 domain apart from the rest of the vehicle's software. Because it reaches the
 operations center, an F´ flight computer or cFS's software bus over UDP, it
 can also run on a processor of its own, isolating faults further still. And
-a vehicle may run several TCSpecials, each with its own group of payloads,
+a vehicle may run several TCSpecials, each with its own group of devices,
 so that one that fails leaves the rest running.
 
 > **Warning:** TCSpecial is an alpha release. It is not fully tested, it
@@ -95,7 +95,7 @@ Then build, and run:
      make clean           # and make distclean
 
 `make help` lists the rest. A tcspecial for a vehicle is built with only
-the payload types it flies: see "Building tcspecial for a vehicle" in
+the device types it flies: see "Building tcspecial for a vehicle" in
 docs/tcspecial.rst. The examples build and run from examples/, as
 [its README](examples/index.html) says, and the Python, the C library and
 the packages as *Installing*, below, says.
@@ -145,7 +145,7 @@ Everything installs under `/opt/tcs`, as six packages, each built as a
   README, licences and notices, and a systemd unit, `tcspecial.service`,
   installed but not enabled.
 * `tcsmoc`, operational code, what a ground station is built on:
-  `libtcsmoc-c` for C and C++ (`lib/libtcsmoc-c.so.5`, `lib/libtcsmoc-c.a`,
+  `libtcsmoc-c` for C and C++ (`lib/libtcsmoc-c.so.6`, `lib/libtcsmoc-c.a`,
   `include/tcsmoc-c.h`, `lib/pkgconfig/tcsmoc-c.pc`), the Python packages
   `tcsprotocol` and `tcsmoc`, and the configuration schemas. It was
   `tcspecial-moc`, which it replaces.
@@ -209,7 +209,7 @@ something else already has, and takes `--dir DIR` for a directory other
 than `/usr/local/bin`. Removing a package takes its links away.
 
 Everything installed is stripped (`--strip-unneeded` for programs and
-`libtcsmoc-c.so.5`, `--strip-debug` for `libtcsmoc-c.a`), which takes a
+`libtcsmoc-c.so.6`, `--strip-debug` for `libtcsmoc-c.a`), which takes a
 fifth to a quarter off what each package installs. `STRIP=0` keeps everything as
 cargo built it: `make packages STRIP=0`.
 
@@ -259,9 +259,9 @@ loads:
 Verification tools, used only to test:
 
 * [`tcs-moc/`](docs/tcs-moc.html): the test ground station.
-* [`tcs-sim/`](docs/tcs-sim.html): the payload simulator.
-* `app_pl/`, `app_all_pl/`,
-  `app_payload_veh/`,
+* [`tcs-sim/`](docs/tcs-sim.html): the device simulator.
+* `app_dev/`, `app_all_dev/`,
+  `app_device_veh/`,
   `app_gateway_veh/` and
   `app_all_veh/`: the five test apps, one for each app node
   type.
@@ -314,7 +314,7 @@ Key TCSpecial features are:
     the operations center (OC) and sends back telemetry. Telemetry includes an
     automatic beaconing message
 
-  * Data handlers (DHs) that pass payload command and telemetry data to OC using a wide
+  * Data handlers (DHs) that pass device command and telemetry data to OC using a wide
     variety of interfaces and protocols.
 
     * Supports standard Linux networking protocols
@@ -326,17 +326,17 @@ Key TCSpecial features are:
   * Extensible in any language. A node can be a program of its own -- in
     Python, C, a shell script, Rust, or anything else the vehicle can execute --
     that tcspecial starts from the configuration and connects into the graph:
-    on the vehicle's side (`app_payload_veh`, `app_gateway_veh`, `app_all_veh`)
-    or as a payload that is a program (`app_pl`, `app_all_pl`). The program
+    on the vehicle's side (`app_device_veh`, `app_gateway_veh`, `app_all_veh`)
+    or as a device that is a program (`app_dev`, `app_all_dev`). The program
     talks to tcspecial over file descriptors carrying length-prefixed packets,
     so it links against nothing of tcspecial's; the `tcsapp` crate speaks that
-    for Rust, and `examples/simple-app` has a payload written in Python 3 with
+    for Rust, and `examples/simple-app` has a device written in Python 3 with
     nothing outside its standard library. A `process` computation likewise
     hands what arrives to any program, a line at a time, and takes back what
     it writes. A capability added this way needs no change to the flight
     software and no rebuild of it.
 
-  * Per payload and overall TCSpecial statistics include:
+  * Per device and overall TCSpecial statistics include:
 
     * Byte counts in both directions
     * I/O counts in both directions
@@ -360,7 +360,7 @@ Key TCSpecial features are:
 
 * Test Software
 
-  * The TCSpecial test interface (tcstest) provides simulated payload devices and
+  * The TCSpecial test interface (tcstest) provides simulated device devices and
     uses tcsmoc to verify the behavior of TCSpecial.
 
 

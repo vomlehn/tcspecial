@@ -15,7 +15,7 @@ that nothing the configuration counts is stated a second time by hand:
   configuration (the header, the beacon's and the answers' layouts by
   reference, the CONNECT command), with every APID added: the beacon's and
   the answers' restrictions, CONNECT's APID, a container for each source
-  drawn into a ``gateway_yamcs`` node and for each payload nothing touches,
+  drawn into a ``gateway_yamcs`` node and for each device nothing touches,
   and a command for each ``gateway_yamcs`` node;
 * :func:`write_mdb` -- the wrapper as Yamcs reads it, no line of it wider
   than :data:`WIDTH`;
@@ -178,7 +178,7 @@ class Telemetry:
     apid: int
     #: Where it arrives.
     ground: HostPort
-    #: ``downlink`` or ``payload_telemetry``, as
+    #: ``downlink`` or ``device_telemetry``, as
     #: :class:`tcsprotocol.configuration.ApidUse` says.
     carries: str
     #: The gateway node a downlink goes through, or ``None``.
@@ -264,7 +264,7 @@ def telemetry(config):
 
     Returns:
         A :class:`Telemetry` for each source drawn into a ``gateway_yamcs``
-        node and each payload nothing touches, in the order of
+        node and each device nothing touches, in the order of
         :meth:`~tcsprotocol.configuration.Configuration.apids`.
 
     Raises:
@@ -275,7 +275,7 @@ def telemetry(config):
         OSError: Its own XTCE cannot be read.
     """
     uses = [use for use in config.apids()
-            if use.carries in ("downlink", "payload_telemetry")]
+            if use.carries in ("downlink", "device_telemetry")]
     framed = {}
     for use in uses:
         framed[use.node] = framed.get(use.node, 0) + 1
@@ -286,7 +286,7 @@ def telemetry(config):
             name = (use.node if framed[use.node] == 1
                     else f"{use.node}_to_{use.gateway}")
         else:
-            ground = config.payload_telemetry_link(use.node)[1]
+            ground = config.device_telemetry_link(use.node)[1]
             name = use.node
         document = interface.node_document(config.node(use.node).node_type)
         form = DATUM if document else form_of(config, use.node)
@@ -1050,7 +1050,7 @@ def mdb(config, template=TEMPLATE, world=False):
         config:   The :class:`tcsprotocol.configuration.Configuration`.
         template: The XTCE that does not depend on the configuration.
         world:    Whether to add :data:`WORLD_AMBIENT`, for a run whose
-                  payloads are simulated in a world with an ambient
+                  devices are simulated in a world with an ambient
                   temperature.
 
     Returns:

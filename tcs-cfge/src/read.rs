@@ -103,7 +103,7 @@ pub fn read(path: &Path) -> Result<Document, String> {
         if let Some(exports) = &declared.exports {
             document.exports.insert(name.clone(), exports.clone());
         }
-        for group in &declared.payload_groups {
+        for group in &declared.device_groups {
             document
                 .group_homes
                 .insert(group.name.clone(), name.clone());
@@ -733,7 +733,7 @@ fn comment_in(line: &str, xml: bool) -> Option<String> {
 /// The name of the node this line starts, if it starts one.
 ///
 /// A node names itself on the line it starts on, by the word for its
-/// section: `- payload: temp_1` in YAML and `<payload name="temp_1">` in XML,
+/// section: `- device: temp_1` in YAML and `<device name="temp_1">` in XML,
 /// as the writers write it. A `type` line above the nodes of a type starts
 /// none, so a comment above it is about no node.
 ///
@@ -942,7 +942,7 @@ mod tests {
         let mut document = Document::new();
         for (name, node_type) in [
             ("sensor", "i2c"),
-            ("through", "tee-payload"),
+            ("through", "tee-device"),
             ("ground", "gateway_radio"),
         ] {
             document.apply(&Edit::AddNode {
@@ -1043,7 +1043,7 @@ mod tests {
                         assert!(common_text.contains(said), "{name}: {said}");
                     }
                     for section in
-                        ["payload_groups", "\ncommands:", "<commands>"]
+                        ["device_groups", "\ncommands:", "<commands>"]
                     {
                         assert!(!top_text.contains(section), "{name}");
                     }
@@ -1387,12 +1387,12 @@ mod tests {
         assert!(commented > 20, "only {commented} files had comments");
     }
 
-    /// A document with a payload of two types, for the comments about its
+    /// A document with a device of two types, for the comments about its
     /// structure to be about.
     ///
     /// # Returns
     ///
-    /// The document: a ground link, and payloads of type `i2c` and
+    /// The document: a ground link, and devices of type `i2c` and
     /// `network`.
     fn two_types() -> Document {
         use crate::journal::Edit;
@@ -1445,8 +1445,8 @@ mod tests {
         let where_ = tempfile::tempdir().expect("a directory");
         let mut document = two_types();
         let said = [
-            (Heading::Section("payloads".into()), "what is carried"),
-            (Heading::Opening("payloads".into()), "all of it\non a desk"),
+            (Heading::Section("devices".into()), "what is carried"),
+            (Heading::Opening("devices".into()), "all of it\non a desk"),
             (Heading::Type("network".into()), "sockets -- for now"),
         ];
         for (heading, text) in &said {
@@ -1484,11 +1484,11 @@ mod tests {
             );
 
             let expected = if xml {
-                "    <!-- what is carried -->\n    <payloads>\n        \
+                "    <!-- what is carried -->\n    <devices>\n        \
                  <!-- all of it\n             on a desk -->\n        \
                  <type name=\"i2c\">"
             } else {
-                "# what is carried\npayloads:\n  # all of it\n  \
+                "# what is carried\ndevices:\n  # all of it\n  \
                  # on a desk\n  - type i2c:"
             };
             assert!(text.contains(expected), "{name}:\n{text}");
@@ -1518,8 +1518,8 @@ mod tests {
         let mut document = two_types();
         let long = "word ".repeat(40);
         for heading in [
-            Heading::Section("payloads".into()),
-            Heading::Opening("payloads".into()),
+            Heading::Section("devices".into()),
+            Heading::Opening("devices".into()),
             Heading::Type("network".into()),
         ] {
             document.remarks.push(Remark {
@@ -1604,8 +1604,8 @@ mod tests {
         };
         let mut document = two_types();
         for heading in [
-            Heading::Section("payloads".into()),
-            Heading::Opening("payloads".into()),
+            Heading::Section("devices".into()),
+            Heading::Opening("devices".into()),
             Heading::Type("network".into()),
             Heading::Type("i2c".into()),
             Heading::Section("gateways".into()),
@@ -1624,8 +1624,9 @@ mod tests {
             None
         );
         assert!(remark_of(&document, &Heading::Type("i2c".into())).is_some());
-        assert!(remark_of(&document, &Heading::Opening("payloads".into()))
-            .is_some());
+        assert!(
+            remark_of(&document, &Heading::Opening("devices".into())).is_some()
+        );
 
         // Made again, the group has nothing said about it.
         document.apply(&Edit::AddNode {
@@ -1647,8 +1648,8 @@ mod tests {
         document.apply(&remove("socket", "network"));
         document.apply(&remove("sensor", "i2c"));
         for heading in [
-            Heading::Section("payloads".into()),
-            Heading::Opening("payloads".into()),
+            Heading::Section("devices".into()),
+            Heading::Opening("devices".into()),
             Heading::Type("i2c".into()),
         ] {
             assert_eq!(remark_of(&document, &heading), None, "{heading:?}");
@@ -1661,7 +1662,7 @@ mod tests {
             home: None,
         });
         let yaml = document.to_yaml();
-        assert!(yaml.contains("\npayloads:\n  - type i2c:"), "{yaml}");
+        assert!(yaml.contains("\ndevices:\n  - type i2c:"), "{yaml}");
         assert!(yaml.contains("# said\ngateways:"), "{yaml}");
     }
 

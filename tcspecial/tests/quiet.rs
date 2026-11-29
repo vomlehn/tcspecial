@@ -41,7 +41,7 @@ fn quiet_leaves_the_summary_unsaid_and_still_says_why_it_stopped() {
     let missing = "/nonexistent/tcspecial-quiet-test.ytcs";
 
     let talking = said(&[missing]);
-    assert!(talking.contains("payload configuration:"), "{talking}");
+    assert!(talking.contains("device configuration:"), "{talking}");
     assert!(talking.contains("No such file"), "{talking}");
 
     for flag in ["-q", "--quiet"] {
@@ -49,7 +49,7 @@ fn quiet_leaves_the_summary_unsaid_and_still_says_why_it_stopped() {
         for args in [[flag, missing], [missing, flag]] {
             let quiet = said(&args);
             assert!(
-                !quiet.contains("payload configuration:"),
+                !quiet.contains("device configuration:"),
                 "{args:?}: {quiet}"
             );
             assert!(quiet.contains("No such file"), "{args:?}: {quiet}");

@@ -12,10 +12,10 @@
 //! Every node type has one, and the tree's families are the code's: a
 //! description at `vehicle/compute/mean.yaml` is about the Rust at
 //! `tcspecial/src/node/vehicle/compute/mean.rs`, and one at
-//! `payload/i2c.yaml` about `node/payload/i2c/`. `gateway_radio.yaml` is at the
+//! `device/i2c.yaml` about `node/device/i2c/`. `gateway_radio.yaml` is at the
 //! root because the ground station has no Rust of its own -- it is the other
 //! end of the link rather than part of the vehicle, and the code that serves
-//! one is the network payload's.
+//! one is the network device's.
 //!
 //! Two trees rather than one, which was a decision and is worth the reason.
 //! The descriptions are data the editor reads at run time and will be able to
@@ -105,10 +105,10 @@ pub struct Described {
 /// correspondence is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Terminals {
-    /// Where the payload's own data arrives: the terminal `world-in`.
-    pub payload_sink: bool,
+    /// Where the device's own data arrives: the terminal `world-in`.
+    pub device_sink: bool,
     /// And where it leaves: `world-out`.
-    pub payload_source: bool,
+    pub device_source: bool,
     /// Where what the ground sends arrives: `moc-in`.
     pub gateway_sink: bool,
     /// And where it leaves: `moc-out`.
@@ -131,8 +131,8 @@ impl Terminals {
     #[cfg(test)]
     pub fn each(&self) -> [(&'static str, bool); 4] {
         [
-            ("world-in", self.payload_sink),
-            ("world-out", self.payload_source),
+            ("world-in", self.device_sink),
+            ("world-out", self.device_source),
             ("moc-in", self.gateway_sink),
             ("moc-out", self.gateway_source),
         ]
@@ -216,9 +216,9 @@ struct Said {
     /// Hyphenated: the words a file holds are the words a person writes, and
     /// these read as English either way about.
     #[serde(default, rename = "payload-sink")]
-    payload_sink: Option<Scalar>,
+    device_sink: Option<Scalar>,
     #[serde(default, rename = "payload-source")]
-    payload_source: Option<Scalar>,
+    device_source: Option<Scalar>,
     #[serde(default, rename = "gateway-sink")]
     gateway_sink: Option<Scalar>,
     #[serde(default, rename = "gateway-source")]
@@ -485,8 +485,8 @@ fn read_one(root: &Path, path: &Path) -> Result<Described, String> {
         }
     };
     let terminals = Terminals {
-        payload_sink: flag("payload-sink", said.payload_sink.as_ref())?,
-        payload_source: flag("payload-source", said.payload_source.as_ref())?,
+        device_sink: flag("payload-sink", said.device_sink.as_ref())?,
+        device_source: flag("payload-source", said.device_source.as_ref())?,
         gateway_sink: flag("gateway-sink", said.gateway_sink.as_ref())?,
         gateway_source: flag("gateway-source", said.gateway_source.as_ref())?,
     };
@@ -598,7 +598,7 @@ impl Described {
 /// attributes is about a narrower thing than one that states one, and the
 /// narrower is the one a panel should ask for.
 ///
-/// `None` for a node the tree says nothing about, which is every payload: the
+/// `None` for a node the tree says nothing about, which is every device: the
 /// editor then asks for what the *type* says it needs, as it did before there
 /// was a tree.
 ///
@@ -700,7 +700,7 @@ fn beside_this_program() -> Option<PathBuf> {
 ///
 /// What they are for is the one thing an editor cannot do for a file somebody
 /// is writing by hand or with another tool: tell them, in their own editor,
-/// that `payloads` is a section and `payload` is not. They check the shape of a
+/// that `devices` is a section and `device` is not. They check the shape of a
 /// file; whether a configuration can be flown is `tcs-verify`'s to say. See
 /// `tcsprotocol/schema/README`. They are tcsprotocol's and not this
 /// editor's, because they define the formats every program reads; the schemas
@@ -853,17 +853,10 @@ mod tests {
         assert_eq!(
             names,
             vec![
-                // The gateway nodes, which are at the root because they have
-                // no Rust of their own, then the two families in the order
-                // the code tree holds them.
-                "gateway_cfs",
-                "gateway_fprime",
-                "gateway_radio",
-                "gateway_yamcs",
-                // What the vehicle carries: the two that are programs first,
-                // the tree being sorted by path.
-                "app_all_pl",
-                "app_pl",
+                // What the vehicle carries, in device/: the two that are
+                // programs first, the tree being sorted by path.
+                "app_all_dev",
+                "app_dev",
                 "can",
                 "device-file",
                 "gpio_in",
@@ -878,11 +871,17 @@ mod tests {
                 "serial",
                 "spi",
                 "spi_tmass",
+                // The gateway nodes, which are at the root because they have
+                // no Rust of their own.
+                "gateway_cfs",
+                "gateway_fprime",
+                "gateway_radio",
+                "gateway_yamcs",
                 // The vehicle's own, and the three programs among them come
                 // first because the tree is sorted by path.
                 "app_all_veh",
+                "app_device_veh",
                 "app_gateway_veh",
-                "app_payload_veh",
                 "consolidator",
                 "process",
                 "thermostat",
@@ -890,11 +889,11 @@ mod tests {
                 "to_value",
                 "vote",
                 "log",
+                "null-device",
                 "null-gateway",
-                "null-payload",
                 "ping",
+                "tee-device",
                 "tee-gateway",
-                "tee-payload",
             ],
             "sorted by path, which puts a family's descriptions together"
         );
@@ -943,9 +942,9 @@ mod tests {
         // And a node with nothing to be told says nothing.
         let null = described
             .iter()
-            .find(|one| one.node == "null-payload")
-            .expect("null-payload");
-        assert_eq!(null.node_type, "null-payload");
+            .find(|one| one.node == "null-device")
+            .expect("null-device");
+        assert_eq!(null.node_type, "null-device");
         assert!(null.attributes.is_empty());
         assert!(null.sets.is_empty());
         assert!(!null.about.is_empty(), "every description says what it is");
@@ -1073,7 +1072,7 @@ mod tests {
     /// field with nothing said about it.
     ///
     /// Asked only of the descriptions that are about a type as a whole -- a
-    /// payload kind, the ground link, a log -- which is what `node ==
+    /// device kind, the ground link, a log -- which is what `node ==
     /// node_type` means. A description that is one *variant* of a type is a
     /// different thing: `vote` lists what a vote needs and `thermostat` what a
     /// thermostat needs, where the table lists what any compute node may say,
@@ -1137,12 +1136,12 @@ mod tests {
     /// The tree mirrors the code tree, family by family: a description at
     /// `vehicle/compute/mean.yaml` is about the Rust at
     /// `tcspecial/src/node/vehicle/compute/mean.rs`, and one at
-    /// `payload/i2c.yaml` about `node/payload/i2c/`.
+    /// `device/i2c.yaml` about `node/device/i2c/`.
     ///
     /// `gateway_radio.yaml` is the exception, and sits at the root because of
     /// it: the ground station has no Rust of its own. It is not part of the
     /// vehicle at all -- it is the other end of the link -- and the code that
-    /// serves one is the network payload's.
+    /// serves one is the network device's.
     ///
     /// The second direction is asked only of the directories the descriptions
     /// cover: once a family has one description in it, all of its files need
@@ -1168,13 +1167,13 @@ mod tests {
             // The same path, with the extension taken off:
             // `vehicle/compute/mean.yaml` is `vehicle/compute/mean.rs`, or
             // the directory `vehicle/compute/mean/` -- but for the three
-            // kinds of discrete lines, which are one module, `payload/gpio/`.
-            let stem = if tcsprotocol::node::payload::gpio::Kind::of(
+            // kinds of discrete lines, which are one module, `device/gpio/`.
+            let stem = if tcsprotocol::node::device::gpio::Kind::of(
                 &one.path.file_stem().unwrap_or_default().to_string_lossy(),
             )
             .is_some()
             {
-                Path::new("payload/gpio").to_path_buf()
+                Path::new("device/gpio").to_path_buf()
             } else {
                 one.path.with_extension("")
             };
@@ -1326,16 +1325,16 @@ mod tests {
         assert_eq!(null.node, "null-gateway");
         assert!(null.asked().is_empty(), "a null node says nothing");
 
-        // And a payload is described as itself: one kind, one description, no
+        // And a device is described as itself: one kind, one description, no
         // `sets`, so whatever a node of that type says it matches.
         let sensor = matching(&described, "i2c", &said(&[("address", "0x48")]))
             .expect("an i2c node is described");
         assert_eq!(sensor.node, "i2c");
         assert!(
-            sensor.terminals.payload_source && sensor.terminals.gateway_sink
+            sensor.terminals.device_source && sensor.terminals.gateway_sink
         );
         assert!(
-            !sensor.terminals.payload_sink && !sensor.terminals.gateway_source
+            !sensor.terminals.device_sink && !sensor.terminals.gateway_source
         );
     }
 

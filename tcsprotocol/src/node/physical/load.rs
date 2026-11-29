@@ -4,7 +4,7 @@
 //! It gives out the `current` it draws, in amperes, and takes `shed`, a
 //! decision: while it is asserted the load is switched off and draws nothing.
 //! Unjoined, a load is never shed, as an essential one is not; joined to a
-//! simulated payload, the vehicle sheds it by driving that, as a thermostat
+//! simulated device, the vehicle sheds it by driving that, as a thermostat
 //! node does when the battery runs low. The arithmetic is tcs-sim's
 //! `physical::load`.
 
@@ -29,7 +29,7 @@ pub const SETTINGS: &[&str] = &["current"];
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Load {
-    /// What it is called, which is how a connection or a simulated payload
+    /// What it is called, which is how a connection or a simulated device
     /// names it.
     #[serde(rename = "component")]
     pub name: String,

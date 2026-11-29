@@ -11,13 +11,13 @@
 //!
 //! # What it reads
 //!
-//! The bytes each sensor payload sends, as they leave it: so a reading the
+//! The bytes each sensor device sends, as they leave it: so a reading the
 //! simulator drops never arrives, and one it truncates or corrupts arrives as
 //! the vehicle would see it. Each is read as the conversion the sensor feeds
 //! reads it -- `Format::counts`, then the scale and the offset -- and one that
 //! conversion would refuse is ignored.
 //!
-//! The sensors are the simulated payloads that report the world whose data
+//! The sensors are the simulated devices that report the world whose data
 //! reaches the thermostat node in the configuration; the heaters are the
 //! ones driving it that data from the node reaches.
 //!
@@ -52,7 +52,7 @@ pub enum Decision {
 /// What the thermostat has seen and decided.
 #[derive(Debug, Default)]
 struct State {
-    /// Each sensor's latest temperature, in kelvin, by payload name.
+    /// Each sensor's latest temperature, in kelvin, by device name.
     latest: BTreeMap<String, f64>,
     /// What it last decided; `None` until the first reading outside the
     /// band.
@@ -71,9 +71,9 @@ pub struct Thermostat {
     setpoint: f64,
     /// How far from the setpoint the decision changes, each way.
     half_band: f64,
-    /// How each sensor's bytes are read, by payload name.
+    /// How each sensor's bytes are read, by device name.
     sensors: BTreeMap<String, ToValueParams>,
-    /// The heaters it switches, by payload name.
+    /// The heaters it switches, by device name.
     heaters: Vec<(String, Attachment)>,
     state: Mutex<State>,
 }
@@ -85,9 +85,9 @@ impl Thermostat {
     ///
     /// * `name`    - The thermostat node it simulates.
     /// * `params`  - That node's setpoint and half band.
-    /// * `sensors` - Each sensor it reads, by payload name, with how its
+    /// * `sensors` - Each sensor it reads, by device name, with how its
     ///               bytes are read.
-    /// * `heaters` - Each heater it switches, by payload name, with what it
+    /// * `heaters` - Each heater it switches, by device name, with what it
     ///               is to the world.
     ///
     /// # Returns
@@ -118,7 +118,7 @@ impl Thermostat {
     ///
     /// # Arguments
     ///
-    /// * `sensor` - The sensor's payload name.
+    /// * `sensor` - The sensor's device name.
     ///
     /// # Returns
     ///
@@ -131,7 +131,7 @@ impl Thermostat {
     ///
     /// # Returns
     ///
-    /// Each heater's payload name.
+    /// Each heater's device name.
     pub fn heaters(&self) -> impl Iterator<Item = &str> {
         self.heaters.iter().map(|(heater, _)| heater.as_str())
     }
@@ -140,7 +140,7 @@ impl Thermostat {
     ///
     /// # Arguments
     ///
-    /// * `heater` - The heater's payload name.
+    /// * `heater` - The heater's device name.
     ///
     /// # Returns
     ///
@@ -153,7 +153,7 @@ impl Thermostat {
     ///
     /// # Arguments
     ///
-    /// * `sensor` - The sensor's payload name; one this thermostat does not
+    /// * `sensor` - The sensor's device name; one this thermostat does not
     ///              read is ignored.
     /// * `bytes`  - What it sent.
     ///
@@ -353,7 +353,7 @@ mod tests {
         assert_eq!(send("temp_3", 200.0), Some(Decision::Off));
     }
 
-    /// A reading the conversion would refuse, or from a payload it does
+    /// A reading the conversion would refuse, or from a device it does
     /// not read, changes nothing.
     #[test]
     fn a_reading_it_cannot_read_is_ignored() {

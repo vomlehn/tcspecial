@@ -30,8 +30,8 @@ fn a_missing_log_directory_is_named_with_what_to_do() {
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", \
   recv: \"{}\", send: \"{}\" }}
   log: {{ directory: \"{}\", segment_size: \"65536\" }}
-  payload_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
-  payload_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
   state_file: \"{state}\"
   max_consolidator_inputs: \"32\"
   tcs_cmd: {{ recv: \"{}\", send: \"{}\" }}
@@ -53,7 +53,7 @@ fn a_missing_log_directory_is_named_with_what_to_do() {
         .arg(&configuration)
         .arg("--quiet")
         .env(
-            "PAYLOAD_SIM_YAML",
+            "DEVICE_SIM_YAML",
             concat!(env!("CARGO_MANIFEST_DIR"), "/tests/simulate/all-sim.yaml"),
         )
         .arg("--no-memlock")

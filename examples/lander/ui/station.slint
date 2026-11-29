@@ -19,7 +19,7 @@ import { PoweredBy } from "../../../tcs-ui/ui/powered.slint";
 export { LanderScene }
 
 // What one node's panel says: its name, and when its value last came down
-// and what it was, or for a payload the station commands, when it was last
+// and what it was, or for a device the station commands, when it was last
 // sent a number and what.
 export struct NodeLine {
     // The node's name.
@@ -29,7 +29,7 @@ export struct NodeLine {
 }
 
 // One vehicle's panels, in a box of their own labelled inside at its top
-// left, as tcs-sim's window boxes each configuration's payloads.
+// left, as tcs-sim's window boxes each configuration's devices.
 export struct NodeBox {
     // "TCSpecial A", "TCSpecial B".
     label: string,

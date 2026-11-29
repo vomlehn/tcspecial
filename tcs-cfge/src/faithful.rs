@@ -157,7 +157,7 @@ fn says_what_it_should(
 /// than once among its siblings.
 ///
 /// In XML an element's `name` attribute, among the elements of one parent;
-/// in YAML a list entry's identifying key -- `node`, `payload`, `compute`,
+/// in YAML a list entry's identifying key -- `node`, `device`, `compute`,
 /// `gateway`, `component`, `subdiagram` or `name` -- among the entries of
 /// one list. Each with where it is, so that `<node name="a">` under `nodes`
 /// and under `set-aside` are two things.
@@ -227,7 +227,7 @@ fn named_twice(
 
         const NAMING: [&str; 7] = [
             "node",
-            "payload",
+            "device",
             "compute",
             "gateway",
             "component",

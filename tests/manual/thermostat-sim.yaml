@@ -1,14 +1,14 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
 
-# How tcs-sim simulates the payloads of thermostat.ytcs, the manual's
+# How tcs-sim simulates the devices of thermostat.ytcs, the manual's
 # fixture: the thermostat example as it would be aboard, its sensors on I2C
 # and SPI and its heaters on GPIO. The example itself puts each on a UDP
 # socket instead, so that it runs on any desk; see
-# examples/thermostat/thermostat-sim.yaml. Run on a desk, these payloads
+# examples/thermostat/thermostat-sim.yaml. Run on a desk, these devices
 # want the kernel's dummy devices at their paths: see bin/mk-kernel-dummies.
 #
-# The two files are joined by name, and nothing here names a payload that
-# file does not have. Only the payloads named here are simulated.
+# The two files are joined by name, and nothing here names a device that
+# file does not have. Only the devices named here are simulated.
 #
 # The three sensors report the zone of the physical model rather than noise,
 # which is what makes the vehicle's half of the loop watchable: three
@@ -25,10 +25,10 @@
 # "thermostat: thermostat" to the tcs-sim section below: tcs-sim then plays the
 # thermostat node of that name, with its setpoint and band. Never
 # with tcspecial running, whose own thermostat switches the same heaters.
-description: Simulator settings for the payloads of thermostat.ytcs
+description: Simulator settings for the devices of thermostat.ytcs
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
-# here: all, every payload a simulated or dummy device, as on a desk with no
+# here: all, every device a simulated or dummy device, as on a desk with no
 # hardware. See "Simulation Modes" in docs/tcspecial-design.rst.
 tcspecial:
   simulate: all
@@ -41,13 +41,13 @@ tcs-sim:
 
 # The physical of the vehicle: the zone its sensors read, and the two
 # heaters that warm it. The thermostat example's vehicle, this being it with
-# its payloads on buses: this section is a copy of the physical section of
+# its devices on buses: this section is a copy of the physical section of
 # examples/thermostat-common/thermostat-sim.yaml, which the thermostat and
 # thermostat-yamcs examples share, held the same by
 # examples/thermostat-yamcs/tests/shared.rs. Change the two together.
 #
 # The zone is the one part: it takes the heat of its own two heaters and
-# has a temperature. The simulated payloads below are joined to its
+# has a temperature. The simulated devices below are joined to its
 # terminals by name -- a sensor to zone.temperature, a heater's line to
 # zone.heater_1 -- and the physical says nothing about them.
 world:
@@ -98,9 +98,9 @@ world:
             wander: "0.25 K"
             wander_time: "10 min"
 
-simulated_payload_groups:
+simulated_device_groups:
   # The three sensors are read together, every tenth of a second, as their
-  # payload group in thermostat.ytcs says. Each reports the zone's
+  # device group in thermostat.ytcs says. Each reports the zone's
   # temperature, in the encoding the to_kelvin node its readings go to
   # expects: this file says nothing about the format, the scale or the
   # offset, because a scale written in two files is a scale that can
@@ -110,34 +110,34 @@ simulated_payload_groups:
     packet_interval: 100 ms
     simulate: true
 
-simulated_payloads:
+simulated_devices:
   - type gpio_out:
       - manufacturer unknown:
           - part unk-1:
               # Driven and never read: tcs-sim sends nothing for them, counts
               # each time the vehicle moves their lines, and switch the heater
               # of the zone each is joined to.
-              - payload: heaters_1
+              - device: heaters_1
                 connects: zone.heater_1
                 simulate: true
           - part unk-2:
 
-              - payload: heaters_2
+              - device: heaters_2
                 connects: zone.heater_2
                 simulate: true
 
   - type i2c:
       - manufacturer unknown:
           - part unk-3:
-              - payload: temp_1
+              - device: temp_1
                 group: zone_temps
           - part unk-4:
 
-              - payload: temp_2
+              - device: temp_2
                 group: zone_temps
 
   - type spi:
       - manufacturer unknown:
           - part unk-5:
-              - payload: temp_3
+              - device: temp_3
                 group: zone_temps

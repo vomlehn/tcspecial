@@ -177,7 +177,7 @@ impl Flying {
         let child = Process::new(env!("CARGO_BIN_EXE_tcspecial"))
             .arg(configuration)
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"
@@ -268,7 +268,7 @@ pub fn moved<W: AsRef<str>, N: AsRef<str>>(
 
 /// Writes each `was` as its `now` in `text`, where it appears exactly
 /// `times` times: for what several nodes of an example name alike, such as
-/// the one bus two payloads are on.
+/// the one bus two devices are on.
 ///
 /// Every `was` is found in `text` as it was given, and all are replaced in
 /// one pass, so that what one move writes is never taken for what another

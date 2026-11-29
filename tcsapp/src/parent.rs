@@ -8,11 +8,11 @@
 //! # The other end of each interface
 //!
 //! Each of the two data interfaces is a socket pair, not a pipe, because each
-//! is read *and* written at both ends: the app reads payload data and writes
-//! gateway data on the one descriptor, so this end writes payload data and
+//! is read *and* written at both ends: the app reads device data and writes
+//! gateway data on the one descriptor, so this end writes device data and
 //! reads gateway data on its own. The names here are the app's, turned around
-//! -- what [`Running::write_payload`] writes is what the app reads with
-//! `read_payload` -- so that both ends of a sentence about an interface use
+//! -- what [`Running::write_device`] writes is what the app reads with
+//! `read_device` -- so that both ends of a sentence about an interface use
 //! the same words.
 //!
 //! The error interface is a socket pair too, of which only this end is read.
@@ -21,7 +21,7 @@
 //!
 //! A short, fixed list, built by `tcsprotocol::node::app`: the name of the
 //! node it is, and then the argument the configuration states for each stream
-//! its kind handles, payload before gateway. See [`start`].
+//! its kind handles, device before gateway. See [`start`].
 //!
 //! An interface the app does not support is not opened for it at all: the
 //! descriptor is closed in the child between the fork and the exec, so the
@@ -81,32 +81,32 @@ pub const WAITS: Duration = Duration::from_secs(5);
 /// The error interface is not here because every app has it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Supports {
-    /// Reads payload data and writes gateway data, at descriptor 0.
-    pub payload: bool,
-    /// Reads gateway data and writes payload data, at descriptor 1.
+    /// Reads device data and writes gateway data, at descriptor 0.
+    pub device: bool,
+    /// Reads gateway data and writes device data, at descriptor 1.
     pub gateway: bool,
 }
 
 impl Supports {
-    /// What an `app_payload_veh` supports.
-    pub const PAYLOAD: Supports = Supports {
-        payload: true,
+    /// What an `app_device_veh` supports.
+    pub const DEVICE: Supports = Supports {
+        device: true,
         gateway: false,
     };
-    /// What an `app_gateway_veh` supports, and the payload-side pair with it.
+    /// What an `app_gateway_veh` supports, and the device-side pair with it.
     ///
-    /// An `app_pl` and an `app_all_pl` are run with this interface too: a
-    /// payload's readings are what it writes, and this is the interface payload
+    /// An `app_dev` and an `app_all_dev` are run with this interface too: a
+    /// device's readings are what it writes, and this is the interface device
     /// data is written on. What tells the three apart is what each does with
     /// it, which is the app's end of the arrangement and not this one's -- see
     /// [`crate::app`].
     pub const GATEWAY: Supports = Supports {
-        payload: false,
+        device: false,
         gateway: true,
     };
     /// And an `app_all_veh`.
     pub const ALL: Supports = Supports {
-        payload: true,
+        device: true,
         gateway: true,
     };
 }
@@ -505,10 +505,10 @@ impl End {
 #[derive(Debug)]
 pub struct Running {
     child: Child,
-    /// This end of the payload interface, where it has one: payload data is
+    /// This end of the device interface, where it has one: device data is
     /// written here and gateway data read from it.
-    payload: Option<End>,
-    /// And of the gateway interface: gateway data written, payload data read.
+    device: Option<End>,
+    /// And of the gateway interface: gateway data written, device data read.
     gateway: Option<End>,
     /// This end of the error interface, which is only read.
     errors: End,
@@ -521,13 +521,13 @@ pub struct Running {
 /// The environment it is given is the one this process has. The arguments are a
 /// short, fixed list and are the one thing an app is told other than over its
 /// interfaces: the name of the node it is, and then what the configuration says
-/// about each stream its kind handles -- payload before gateway.
+/// about each stream its kind handles -- device before gateway.
 /// `tcsprotocol::node::app::AppParams::arguments` is what builds the list,
 /// and the order is fixed by the kind rather than by what a file happened to
 /// state, so a program reads argument two without counting.
 ///
 /// The name is first because a program may be several nodes at once: three
-/// `app_pl` nodes running one program are three processes which otherwise
+/// `app_dev` nodes running one program are three processes which otherwise
 /// could not say which of them each is, in a complaint or in anything they
 /// write.
 ///
@@ -559,11 +559,11 @@ pub fn start(
         format!("{}: {what}: {e}", executable.display())
     };
 
-    let payload = supports
-        .payload
+    let device = supports
+        .device
         .then(|| {
             tcsos::interfaces::pair()
-                .map_err(|e| named("the payload interface", e))
+                .map_err(|e| named("the device interface", e))
         })
         .transpose()?;
     let gateway = supports
@@ -582,7 +582,7 @@ pub fn start(
     // the app does not support it: see tcsos::interfaces::hand_over.
     tcsos::interfaces::hand_over(
         &mut command,
-        payload.as_ref().map(|(_, theirs)| theirs),
+        device.as_ref().map(|(_, theirs)| theirs),
         gateway.as_ref().map(|(_, theirs)| theirs),
         &errors.1,
     )
@@ -601,8 +601,8 @@ pub fn start(
     };
     Ok(Running {
         child,
-        payload: payload
-            .map(|(mine, _)| end(mine, "the payload interface"))
+        device: device
+            .map(|(mine, _)| end(mine, "the device interface"))
             .transpose()?,
         gateway: gateway
             .map(|(mine, _)| end(mine, "the gateway interface"))
@@ -633,11 +633,11 @@ impl Running {
         self.waits = how_long;
     }
 
-    /// Write a packet of payload data, which the app reads as payload data.
-    pub fn write_payload(&mut self, data: &[u8]) -> Result<(), String> {
-        let end = Self::held(&mut self.payload, Interface::Payload)?;
+    /// Write a packet of device data, which the app reads as device data.
+    pub fn write_device(&mut self, data: &[u8]) -> Result<(), String> {
+        let end = Self::held(&mut self.device, Interface::Device)?;
         end.write_all(data)
-            .map_err(|e| said(Interface::Payload, "written", e))
+            .map_err(|e| said(Interface::Device, "written", e))
     }
 
     /// Whatever gateway data has arrived from the app, without waiting.
@@ -645,9 +645,9 @@ impl Running {
     /// What the flight software calls: [`Arrived::Nothing`] is a program with
     /// nothing to say, which is the ordinary answer and not a failure.
     pub fn read_gateway_now(&mut self) -> Result<Arrived, String> {
-        let end = Self::held(&mut self.payload, Interface::Payload)?;
+        let end = Self::held(&mut self.device, Interface::Device)?;
         end.read_now()
-            .map_err(|e| said(Interface::Payload, "read", e))
+            .map_err(|e| said(Interface::Device, "read", e))
     }
 
     /// The same, into `out`, allocating nothing: what the fabric reads with.
@@ -655,16 +655,16 @@ impl Running {
         &mut self,
         out: &mut [u8],
     ) -> Result<ReadInto, String> {
-        let end = Self::held(&mut self.payload, Interface::Payload)?;
+        let end = Self::held(&mut self.device, Interface::Device)?;
         end.read_now_into(out)
-            .map_err(|e| said(Interface::Payload, "read", e))
+            .map_err(|e| said(Interface::Device, "read", e))
     }
 
     /// And the same, waiting up to [`Running::waits`] for a packet.
     pub fn read_gateway(&mut self) -> Result<Option<Vec<u8>>, String> {
         let waits = self.waits;
-        let end = Self::held(&mut self.payload, Interface::Payload)?;
-        waited(end.read_waiting(waits), Interface::Payload)
+        let end = Self::held(&mut self.device, Interface::Device)?;
+        waited(end.read_waiting(waits), Interface::Device)
     }
 
     /// Write a packet of gateway data, which the app reads as gateway data.
@@ -674,15 +674,15 @@ impl Running {
             .map_err(|e| said(Interface::Gateway, "written", e))
     }
 
-    /// Whatever payload data has arrived from the app, without waiting.
-    pub fn read_payload_now(&mut self) -> Result<Arrived, String> {
+    /// Whatever device data has arrived from the app, without waiting.
+    pub fn read_device_now(&mut self) -> Result<Arrived, String> {
         let end = Self::held(&mut self.gateway, Interface::Gateway)?;
         end.read_now()
             .map_err(|e| said(Interface::Gateway, "read", e))
     }
 
     /// The same, into `out`, allocating nothing: what the fabric reads with.
-    pub fn read_payload_now_into(
+    pub fn read_device_now_into(
         &mut self,
         out: &mut [u8],
     ) -> Result<ReadInto, String> {
@@ -692,7 +692,7 @@ impl Running {
     }
 
     /// And the same, waiting up to [`Running::waits`] for a packet.
-    pub fn read_payload(&mut self) -> Result<Option<Vec<u8>>, String> {
+    pub fn read_device(&mut self) -> Result<Option<Vec<u8>>, String> {
         let waits = self.waits;
         let end = Self::held(&mut self.gateway, Interface::Gateway)?;
         waited(end.read_waiting(waits), Interface::Gateway)
@@ -728,7 +728,7 @@ impl Running {
     ///
     /// A sentence saying so if a data interface would not be shut down.
     pub fn no_more(&mut self) -> Result<(), String> {
-        for end in [self.payload.as_ref(), self.gateway.as_ref()]
+        for end in [self.device.as_ref(), self.gateway.as_ref()]
             .into_iter()
             .flatten()
         {

@@ -3,8 +3,8 @@
 //! A link joins one node's data source to another's data sink. Each end has a
 //! name, and the name says two things about the data and nothing about what is
 //! at the other end: whose it is, and whether it arrives here or leaves.
-//! `payload-` is a payload's own data, on its way to the ground; `gateway-` is
-//! what the ground sends, on its way to a payload. `-in` is where it arrives
+//! `device-` is a device's own data, on its way to the ground; `gateway-` is
+//! what the ground sends, on its way to a device. `-in` is where it arrives
 //! and `-out` is where it leaves -- so every `-out` is a data source and every
 //! `-in` a data sink, which is the whole of the rule a reader has to remember.
 //!
@@ -19,13 +19,13 @@
 //! | groundward  | `world-out` | `world-in` |
 //! | vehicleward | `moc-out`     | `moc-in`     |
 //!
-//! Groundward is a payload's readings on their way to the ground, which is why
-//! those two are the `payload-` pair; vehicleward is what the ground sends
+//! Groundward is a device's readings on their way to the ground, which is why
+//! those two are the `device-` pair; vehicleward is what the ground sends
 //! back -- a command, a trigger, a setpoint -- which is the `gateway-` pair.
 //!
 //! # Which types this knows
 //!
-//! The types whose terminals are fixed: a payload kind, a `gateway`, the two
+//! The types whose terminals are fixed: a device kind, a `gateway`, the two
 //! `null-` and two `tee-` vehicle nodes, the `ping` vehicle node, and the
 //! five app node types. A computation's sinks are the inputs it declares and a
 //! log's are whatever is written to it, so their terminals are their own rules'
@@ -35,7 +35,7 @@
 /// Which way the data on a terminal is travelling.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stream {
-    /// A payload's readings, on their way to the ground.
+    /// A device's readings, on their way to the ground.
     Groundward,
     /// What the ground sends back: a command, a trigger, a setpoint.
     Vehicleward,
@@ -140,9 +140,9 @@ pub struct Terminals {
     /// The ground does, and it is the only one that does. A sink is held to
     /// one source because two would interleave two streams that nothing
     /// downstream could tell apart -- but the ground can tell them apart: each
-    /// payload's telemetry arrives at its own socket, `source_base` plus the
-    /// payload's id (see [`crate::types::HostPort::at`]), and the id is what
-    /// says which panel a datagram belongs on. So every payload aboard
+    /// device's telemetry arrives at its own socket, `source_base` plus the
+    /// device's id (see [`crate::types::HostPort::at`]), and the id is what
+    /// says which panel a datagram belongs on. So every device aboard
     /// reporting to one gateway node is the ordinary shape of a configuration,
     /// and it is what the shipped examples are.
     ///
@@ -186,8 +186,8 @@ impl Terminals {
 /// sinks are the inputs it declares and a log's are whatever is written to
 /// it, so there is no table to give.
 pub fn terminals_of(node_type: &str) -> Option<Terminals> {
-    const PAYLOAD: Terminals = Terminals {
-        // A payload receives what asks it for a reading -- a trigger, a
+    const DEVICE: Terminals = Terminals {
+        // A device receives what asks it for a reading -- a trigger, a
         // command, a byte written to a line -- and sends what it read.
         sinks: &["moc-in"],
         sources: &["world-out"],
@@ -198,7 +198,7 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
         // and sends what asks for them.
         sinks: &["world-in"],
         sources: &["moc-out"],
-        // Every payload's telemetry arrives here, told apart by the payload
+        // Every device's telemetry arrives here, told apart by the device
         // id its socket carries: see the field.
         merges: true,
     };
@@ -206,15 +206,15 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
     // everywhere. Each takes one stream and no other, so that what arrives
     // at one is never two streams interleaved: a node that took both and
     // passed both on would hand a command to the ground and a reading to a
-    // payload, and nothing downstream could tell which it had been given.
+    // device, and nothing downstream could tell which it had been given.
     const NULL_GATEWAY: Terminals = Terminals {
         // What the ground sends, taken and dropped.
         sinks: &["moc-in"],
         sources: &[],
         merges: false,
     };
-    const NULL_PAYLOAD: Terminals = Terminals {
-        // A payload's readings, taken and dropped.
+    const NULL_DEVICE: Terminals = Terminals {
+        // A device's readings, taken and dropped.
         sinks: &["world-in"],
         sources: &[],
         merges: false,
@@ -227,8 +227,8 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
         sources: &["moc-out", "world-out"],
         merges: false,
     };
-    const TEE_PAYLOAD: Terminals = Terminals {
-        // And the mirror of it: a payload's readings, passed on groundward
+    const TEE_DEVICE: Terminals = Terminals {
+        // And the mirror of it: a device's readings, passed on groundward
         // and copied vehicleward.
         sinks: &["world-in"],
         sources: &["world-out", "moc-out"],
@@ -237,22 +237,22 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
 
     // An app node is a program run with one or both of two file interfaces,
     // and its terminals are which of them it has: see `crate::node::app`. The
-    // pairing is the point -- on the interface where it reads payload data it
+    // pairing is the point -- on the interface where it reads device data it
     // writes gateway data -- so the terminals of the first kind are the ground
-    // link's, and of the second a payload's.
-    const APP_PAYLOAD: Terminals = Terminals {
-        // Payload data read, gateway data written: it takes what travels
+    // link's, and of the second a device's.
+    const APP_DEVICE: Terminals = Terminals {
+        // Device data read, gateway data written: it takes what travels
         // groundward and answers with what travels vehicleward.
         sinks: &["world-in"],
         sources: &["moc-out"],
         // One source into it, for the reason a vehicle node has one: a packet
         // carries no word for which node it came from, so two sources would be
         // two streams the program could not tell apart. The ground merges
-        // because a payload id is in the socket it arrives on.
+        // because a device id is in the socket it arrives on.
         merges: false,
     };
     const APP_GATEWAY: Terminals = Terminals {
-        // And the mirror of it: gateway data read, payload data written.
+        // And the mirror of it: gateway data read, device data written.
         sinks: &["moc-in"],
         sources: &["world-out"],
         merges: false,
@@ -265,9 +265,9 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
         merges: false,
     };
     const APP_PL: Terminals = Terminals {
-        // A payload that is a program and is never asked: its readings leave
+        // A device that is a program and is never asked: its readings leave
         // and nothing arrives. The one type in this table with no sink at all,
-        // which is the whole of what tells it from the payload below: a link
+        // which is the whole of what tells it from the device below: a link
         // into it would be a datum written to a program that does not read.
         sinks: &[],
         sources: &["world-out"],
@@ -277,7 +277,7 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
     const GPIO_IN: Terminals = Terminals {
         // Lines watched: what they say is world data, leaving groundward,
         // and what arrives asks them for it -- world data too, which is why
-        // the way in is world-in and not a payload's moc-in.
+        // the way in is world-in and not a device's moc-in.
         sinks: &["world-in"],
         sources: &["world-out"],
         merges: false,
@@ -301,27 +301,27 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
 
     match node_type {
         "i2c" | "spi" | "i2c_tmass" | "spi_tmass" | "serial" | "hdlc"
-        | "can" | "iio" | "rpmsg" | "network" | "device-file" => Some(PAYLOAD),
+        | "can" | "iio" | "rpmsg" | "network" | "device-file" => Some(DEVICE),
         "gpio_in" => Some(GPIO_IN),
         "gpio_out" => Some(GPIO_OUT),
         "gpio_inout" => Some(GPIO_INOUT),
         gateway if crate::gateway::is_gateway(gateway) => Some(GATEWAY),
         "null-gateway" => Some(NULL_GATEWAY),
-        "null-payload" => Some(NULL_PAYLOAD),
+        "null-device" => Some(NULL_DEVICE),
         "tee-gateway" => Some(TEE_GATEWAY),
-        "tee-payload" => Some(TEE_PAYLOAD),
-        "app_payload_veh" => Some(APP_PAYLOAD),
+        "tee-device" => Some(TEE_DEVICE),
+        "app_device_veh" => Some(APP_DEVICE),
         // A node that answers the ground's pings takes what the ground sends
         // and sends its answer groundward, which is an `app_gateway_veh`'s
         // shape: the same table, because it is the same fact. See
         // `crate::node::vehicle::ping`.
         "app_gateway_veh" | "ping" => Some(APP_GATEWAY),
         "app_all_veh" => Some(APP_ALL),
-        "app_pl" => Some(APP_PL),
-        // A payload that is a program and is asked, which is a payload: the
+        "app_dev" => Some(APP_PL),
+        // A device that is a program and is asked, which is a device: the
         // same table rather than a copy of it, because the two are the same
         // fact about the same shape.
-        "app_all_pl" => Some(PAYLOAD),
+        "app_all_dev" => Some(DEVICE),
         _ => None,
     }
 }
@@ -398,7 +398,7 @@ pub fn terminal_at(
         None => match Terminals::only(ours) {
             Some(only) => Ok(Some(only.to_string())),
             // None at all, which is not a link that failed to say which: it is
-            // a link that cannot be made. An `app_pl` is a payload nothing
+            // a link that cannot be made. An `app_dev` is a device nothing
             // asks, so nothing may arrive at it, and a complaint asking which
             // of no terminals was meant would send a reader looking for a name
             // to write.
@@ -504,19 +504,19 @@ mod tests {
         }
     }
 
-    /// A payload and the ground are the two ends of both streams.
+    /// A device and the ground are the two ends of both streams.
     #[test]
-    fn a_payload_and_the_ground_face_each_other() {
-        let payload = terminals_of("i2c").expect("a payload kind");
+    fn a_device_and_the_ground_face_each_other() {
+        let device = terminals_of("i2c").expect("a device kind");
         let gateway = terminals_of("gateway_radio").expect("the ground link");
 
-        // What the payload sends arrives at the ground, and what the ground
-        // sends arrives at the payload: the same two streams, named from each
+        // What the device sends arrives at the ground, and what the ground
+        // sends arrives at the device: the same two streams, named from each
         // end.
-        assert_eq!(payload.sources, &["world-out"]);
+        assert_eq!(device.sources, &["world-out"]);
         assert_eq!(gateway.sinks, &["world-in"]);
         assert_eq!(gateway.sources, &["moc-out"]);
-        assert_eq!(payload.sinks, &["moc-in"]);
+        assert_eq!(device.sinks, &["moc-in"]);
     }
 
     /// A null node takes one stream and sends nothing on; a tee takes one
@@ -527,18 +527,18 @@ mod tests {
             terminals_of("null-gateway").expect("the null-gateway node");
         assert_eq!(null_gateway.sinks, &["moc-in"]);
         assert!(null_gateway.sources.is_empty());
-        let null_payload =
-            terminals_of("null-payload").expect("the null-payload node");
-        assert_eq!(null_payload.sinks, &["world-in"]);
-        assert!(null_payload.sources.is_empty());
+        let null_device =
+            terminals_of("null-device").expect("the null-device node");
+        assert_eq!(null_device.sinks, &["world-in"]);
+        assert!(null_device.sources.is_empty());
 
         let tee_gateway =
             terminals_of("tee-gateway").expect("the tee-gateway node");
         assert_eq!(tee_gateway.sinks, &["moc-in"]);
-        let tee_payload =
-            terminals_of("tee-payload").expect("the tee-payload node");
-        assert_eq!(tee_payload.sinks, &["world-in"]);
-        for tee in [tee_gateway, tee_payload] {
+        let tee_device =
+            terminals_of("tee-device").expect("the tee-device node");
+        assert_eq!(tee_device.sinks, &["world-in"]);
+        for tee in [tee_gateway, tee_device] {
             for name in ["world-out", "moc-out"] {
                 assert!(tee.sources.contains(&name), "{name} is not a source");
             }
@@ -563,30 +563,29 @@ mod tests {
     ///
     /// The five of them in one test, because the rule is one rule: a program
     /// run with an interface has the pair of terminals that interface carries,
-    /// and a payload that is a program has a payload's.
+    /// and a device that is a program has a device's.
     #[test]
     fn an_app_has_the_terminals_its_interfaces_are() {
-        // The vehicle's own three. On the interface where it reads payload
+        // The vehicle's own three. On the interface where it reads device
         // data it writes gateway data, so the first wears the ground link's
-        // shape and the second a payload's.
-        let payload_veh =
-            terminals_of("app_payload_veh").expect("a kind of app");
-        assert_eq!(payload_veh.sinks, &["world-in"]);
-        assert_eq!(payload_veh.sources, &["moc-out"]);
+        // shape and the second a device's.
+        let device_veh = terminals_of("app_device_veh").expect("a kind of app");
+        assert_eq!(device_veh.sinks, &["world-in"]);
+        assert_eq!(device_veh.sources, &["moc-out"]);
         assert_eq!(
             terminals_of("app_gateway_veh"),
             terminals_of("i2c"),
-            "a node that is asked and answers wears a payload's shape"
+            "a node that is asked and answers wears a device's shape"
         );
         let all_veh = terminals_of("app_all_veh").expect("a kind of app");
         assert_eq!(all_veh.sinks, &["world-in", "moc-in"]);
         assert_eq!(all_veh.sources, &["world-out", "moc-out"]);
 
-        // And the two that are payloads. The asked one is a payload, down to
-        // the table it reads from; the one that is never asked is a payload
+        // And the two that are devices. The asked one is a device, down to
+        // the table it reads from; the one that is never asked is a device
         // with the sink taken away, which is the only type here with none.
-        assert_eq!(terminals_of("app_all_pl"), terminals_of("i2c"));
-        let pl = terminals_of("app_pl").expect("a kind of app");
+        assert_eq!(terminals_of("app_all_dev"), terminals_of("i2c"));
+        let pl = terminals_of("app_dev").expect("a kind of app");
         assert_eq!(pl.sources, &["world-out"]);
         assert!(pl.sinks.is_empty(), "nothing is asked of it");
         assert!(!pl.merges);
@@ -594,25 +593,25 @@ mod tests {
 
     /// A node with no terminal at that end says so, and does not ask which.
     ///
-    /// The complaint for an `app_pl` somebody has drawn a line to. "Which of
+    /// The complaint for an `app_dev` somebody has drawn a line to. "Which of
     /// its none" would send a reader looking for a name to write, where what
     /// they have to know is that there is nowhere for the line to go.
     #[test]
     fn a_link_to_a_node_with_no_sink_is_told_there_is_none() {
         let said =
-            terminal_at("app_pl", None, true).expect_err("nothing may arrive");
+            terminal_at("app_dev", None, true).expect_err("nothing may arrive");
         assert!(said.contains("no data sink at all"), "{said}");
         assert!(!said.contains("which of them"), "{said}");
 
         // Named, and the name is one of the four: still refused, and by the
         // rule that was there already.
-        let said = terminal_at("app_pl", Some("moc-in"), true)
+        let said = terminal_at("app_dev", Some("moc-in"), true)
             .expect_err("nothing may arrive");
         assert!(said.contains("none at all"), "{said}");
 
         // What it does have needs no naming.
         assert_eq!(
-            terminal_at("app_pl", None, false),
+            terminal_at("app_dev", None, false),
             Ok(Some("world-out".to_string()))
         );
     }
@@ -621,7 +620,7 @@ mod tests {
     ///
     /// Not an exception made to let the shipped examples through: the ground
     /// is the one place that can tell interleaved streams apart, because each
-    /// payload's telemetry arrives at its own socket and the payload id is
+    /// device's telemetry arrives at its own socket and the device id is
     /// what says whose it is. A vehicle node has one link and no such label.
     #[test]
     fn only_the_ground_takes_several_sources_at_one_sink() {
@@ -656,7 +655,7 @@ mod tests {
         assert_eq!(
             terminal_at("i2c", None, false),
             Ok(Some("world-out".to_string())),
-            "a payload sends on its only source"
+            "a device sends on its only source"
         );
         assert_eq!(
             terminal_at("gateway_radio", None, true),

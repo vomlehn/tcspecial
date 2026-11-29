@@ -2,12 +2,12 @@
 #
 # Make the dummy device, an i2c-stub bus, a simulated I2C device needs.
 #
-# A device on an I2C bus is one of the payload types the simulator cannot
+# A device on an I2C bus is one of the device types the simulator cannot
 # simply be the far end of. A serial line has a pty and a socket has another
 # socket, but a device on a bus has to answer when a master addresses it, and
 # nothing in user space can. What the kernel offers instead is `i2c-stub`: an
 # adapter whose chips are a bank of registers in memory, so the bank is the
-# payload -- tcs-sim writes it and tcspecial reads it.
+# device -- tcs-sim writes it and tcspecial reads it.
 #
 # The module is the kernel's and loading it needs root, so tcs-sim does not make
 # the bus: it finds one and says how to make one if there is none. This is
@@ -15,8 +15,8 @@
 #
 # What it does not do is let the unit tests cover any more than they do now.
 # The scan that finds a stub is given the tree to look at -- see find_stub() in
-# tcs-sim/src/payload_i2c.rs -- so it passes with no module loaded and would
-# pass with one. This is for running a payload set that names an I2C payload,
+# tcs-sim/src/device_i2c.rs -- so it passes with no module loaded and would
+# pass with one. This is for running a device set that names an I2C device,
 # which is the part that needs the real thing.
 #
 # Nothing here survives a reboot.
@@ -137,9 +137,9 @@ fi
 
 echo "mki2c: done"
 echo
-echo "  an I2C payload:   path: /dev/i2c-$stub"
+echo "  an I2C device:   path: /dev/i2c-$stub"
 echo "                    address: one of ${addresses[*]}"
 echo
 echo "The bus number is assigned as adapters appear, so it can differ from one"
-echo "run of this to the next; a payload set that names it has to name this,"
+echo "run of this to the next; a device set that names it has to name this,"
 echo "or name a path tcs-sim may make, which it links to the stub."

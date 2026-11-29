@@ -36,7 +36,7 @@
 //! this was here.
 //!
 //! A node with more than one of either has to be told and has to say. An
-//! `app_all_veh` is one: it reads payload data on one interface and gateway
+//! `app_all_veh` is one: it reads device data on one interface and gateway
 //! data on the other, so a datum it produces belongs to one of the two and
 //! delivering it to the other's links would send telemetry out as a command.
 //! So the stream travels with the bytes -- [`Taken::stream`] on the way out,
@@ -121,7 +121,7 @@ pub enum Read {
     Take,
     /// Take what has arrived without asking it: [`Port::take_unasked`].
     Unasked,
-    /// The same, and then send its trigger: [`Port::ask`]. For a payload
+    /// The same, and then send its trigger: [`Port::ask`]. For a device
     /// that sends on its own and is asked on a timer of its own, when the
     /// timer says.
     UnaskedThenAsk,
@@ -328,7 +328,7 @@ pub trait Port: Send {
 
     /// Takes what has arrived at this node, without asking it anything.
     ///
-    /// For a payload that sends on its own and is asked on a timer of its own:
+    /// For a device that sends on its own and is asked on a timer of its own:
     /// its answers are taken on whatever pass they arrive on, and the asking is
     /// [`Port::ask`]'s, when the timer says. The same as [`Port::take`] for
     /// every node that is never asked, which is what the default is.
@@ -346,7 +346,7 @@ pub trait Port: Send {
     /// Asks this node for a reading, and takes nothing: sends its trigger.
     ///
     /// Nothing for a node that has no trigger, which is every node but a
-    /// payload that is asked.
+    /// device that is asked.
     fn ask(&mut self) -> Result<(), String> {
         Ok(())
     }
@@ -529,7 +529,7 @@ pub struct Moved {
     /// A count and not a list of reasons, which is the difference between this
     /// and `refused`: a delivery to a node the ground has stopped is the
     /// configuration working as asked, and naming it every pass would fill a
-    /// log with the news that a payload is off. What it must not be is
+    /// log with the news that a device is off. What it must not be is
     /// invisible, so it is counted.
     pub dropped: usize,
 }
@@ -945,8 +945,8 @@ impl Fabric {
             mail.produced.reserve(into);
         }
 
-        // What the thread is told of to the ground as: a payload's link to
-        // the ground under its payload's id, every other node under its own.
+        // What the thread is told of to the ground as: a device's link to
+        // the ground under its device's id, every other node under its own.
         let (role, node) = match self
             .shared
             .routes
@@ -1146,7 +1146,7 @@ impl Fabric {
     /// `stream` is which of them this datum is on, as the node that produced
     /// it said: see [`Taken`]. Only the links leaving that stream's terminal
     /// are followed, which is the whole point -- an `app_all_veh` reading on
-    /// its payload interface and writing on its gateway one would otherwise
+    /// its device interface and writing on its gateway one would otherwise
     /// have its reading delivered to both, and the ground's commands would
     /// carry telemetry.
     ///
@@ -1714,7 +1714,7 @@ fn read_node(
         match taken {
             // Nought bytes is "nothing to say", which is the ordinary answer
             // from a device that is not due: counted as neither a read nor a
-            // failure, or a silent payload would be the busiest thing in the
+            // failure, or a silent device would be the busiest thing in the
             // telemetry.
             Ok(taken) if taken.bytes == 0 => {}
             Ok(taken) => {
@@ -1733,7 +1733,7 @@ fn read_node(
         }
     }
     // Counted whatever the read came to: a read that turned strangers away
-    // and found nothing of the payload's is the one a flood looks like.
+    // and found nothing of the device's is the one a flood looks like.
     let strangers = node.strangers();
     if strangers > 0 {
         watch.strangers(name, strangers);
@@ -2088,7 +2088,7 @@ mod tests {
     }
 
     /// The example itself, without its links to the ground: see
-    /// [`thermostat`]. With no `tcspecial` section no payload reports on its
+    /// [`thermostat`]. With no `tcspecial` section no device reports on its
     /// own, and with no `ground_base` on the gateway node what is drawn into it
     /// is delivered to it, as drawn.
     ///
@@ -2154,7 +2154,7 @@ mod tests {
     /// sent: each one stream in.
     ///
     /// The ground's command reaches the valve, as it was going, and comes
-    /// back to the ground as payload data; the valve's reading reaches the
+    /// back to the ground as device data; the valve's reading reaches the
     /// ground and goes again vehicleward, to a node that drops it.
     #[test]
     fn a_tee_sends_each_datum_both_ways() {
@@ -2169,9 +2169,9 @@ mod tests {
       - gateway: ground
         moc-out: [commands.ground]
         world-in: [commands, readings]
-payloads:
+devices:
   - type network:
-      - payload: valve
+      - device: valve
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out: [readings.valve]
@@ -2185,7 +2185,7 @@ vehicle:
         moc-out: [valve.commands]
         world-out: [ground.commands]
         moc-in: [ground]
-  - type tee-payload:
+  - type tee-device:
       - compute: readings
         moc-out: [dropped.readings]
         world-out: [ground.readings]
@@ -2214,7 +2214,7 @@ vehicle:
         assert_eq!(
             ground.lock().expect("the record").given,
             vec![(None, Some(Stream::Groundward), b"open".to_vec())],
-            "the command should come back to the ground as payload data"
+            "the command should come back to the ground as device data"
         );
 
         // A reading: to the tee, then the ground and the node that drops it.

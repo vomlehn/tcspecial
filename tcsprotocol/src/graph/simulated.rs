@@ -1,18 +1,18 @@
-//! The payloads of a configuration that a simulator simulates.
+//! The devices of a configuration that a simulator simulates.
 //!
-//! What the simulator takes of a payload is a [`DHConfig`]: where the payload
+//! What the simulator takes of a device is a [`DHConfig`]: where the device
 //! is, how big a packet is, and whether it sends of its own accord or answers a
-//! trigger. This makes one from a payload node, so that every simulated device
+//! trigger. This makes one from a device node, so that every simulated device
 //! the simulator has -- a socket, a pty, an I2C stub, a CAN bus -- needs to
 //! know nothing of the graph.
 //!
-//! Where the payload is comes from [`reach_of`], which is what tcspecial opens
+//! Where the device is comes from [`reach_of`], which is what tcspecial opens
 //! a node with: so the simulator is where the vehicle reaches. A node with a
 //! trigger answers one, as it does aboard.
 //!
-//! A configuration may leave payloads unsimulated on purpose -- a payload that
-//! is a program is the program itself, and a payload on real hardware needs no
-//! simulating -- so only the payloads the simulator file names are simulated,
+//! A configuration may leave devices unsimulated on purpose -- a device that
+//! is a program is the program itself, and a device on real hardware needs no
+//! simulating -- so only the devices the simulator file names are simulated,
 //! and a file naming none is one with nothing to do.
 
 use super::reach::reach_of;
@@ -28,7 +28,7 @@ use crate::types::{DHConfig, DHMode, DHName};
 /// a reading's worth of bytes.
 pub const DEFAULT_PACKET_BYTES: usize = 16;
 
-/// Finds how a reading of this payload is encoded, from the conversion it
+/// Finds how a reading of this device is encoded, from the conversion it
 /// feeds.
 ///
 /// A simulated sensor joined to a terminal of the physical model has to send
@@ -53,7 +53,7 @@ pub const DEFAULT_PACKET_BYTES: usize = 16;
 /// # Arguments
 ///
 /// * `graph`   - The configuration.
-/// * `payload` - The name of the payload node whose readings are encoded.
+/// * `device` - The name of the device node whose readings are encoded.
 /// * `unit`    - The unit of the terminal it reports.
 ///
 /// # Returns
@@ -66,14 +66,14 @@ pub const DEFAULT_PACKET_BYTES: usize = 16;
 /// than one, or to one in another unit.
 pub fn reading_of(
     graph: &Graph,
-    payload: &str,
+    device: &str,
     unit: crate::unit::Unit,
 ) -> Result<crate::node::vehicle::compute::ToValueParams, String> {
     use crate::node::vehicle::compute::{params_of, Computation};
 
     let mut found: Vec<(String, crate::node::vehicle::compute::ToValueParams)> =
         Vec::new();
-    for link in graph.links.iter().filter(|l| l.origin().node == payload) {
+    for link in graph.links.iter().filter(|l| l.origin().node == device) {
         for destination in link.to.each() {
             let to = Destination::parse(destination).node;
             let Some(node) = graph.node(&to) else {
@@ -95,18 +95,18 @@ pub fn reading_of(
 
     match found.as_slice() {
         [(name, params)] if params.unit != unit => Err(format!(
-            "\"{payload}\" reports {}, and its readings go to {name}, which \
+            "\"{device}\" reports {}, and its readings go to {name}, which \
              reads them as {}: the conversion is in the unit of what the \
              sensor is joined to",
             unit.name(),
             params.unit.name()
         )),
         [(_, params)] => Ok(crate::node::vehicle::compute::ToValueParams {
-            format: laid_out(graph, payload).unwrap_or(params.format),
+            format: laid_out(graph, device).unwrap_or(params.format),
             ..*params
         }),
         [] => Err(format!(
-            "\"{payload}\" reports {}, and nothing converts its readings: a \
+            "\"{device}\" reports {}, and nothing converts its readings: a \
              simulated sensor sends the bytes a to_kelvin or to_value node \
              would read back as what it reports, so there has to be one to \
              take the format, the scale and the offset from",
@@ -116,7 +116,7 @@ pub fn reading_of(
             let named: Vec<&str> =
                 found.iter().map(|(name, _)| name.as_str()).collect();
             Err(format!(
-                "\"{payload}\" reports {} and its readings go to {} \
+                "\"{device}\" reports {} and its readings go to {} \
                  conversions ({}): there is no one encoding to send them in",
                 unit.name(),
                 found.len(),
@@ -131,7 +131,7 @@ pub fn reading_of(
 /// # Arguments
 ///
 /// * `graph`   - The configuration.
-/// * `payload` - The sensor's name.
+/// * `device` - The sensor's name.
 ///
 /// # Returns
 ///
@@ -139,12 +139,12 @@ pub fn reading_of(
 /// states neither, or a type no conversion reads.
 fn laid_out(
     graph: &Graph,
-    payload: &str,
+    device: &str,
 ) -> Option<crate::node::vehicle::compute::Format> {
     use crate::graph::link_types::{carries, part_format, Carries};
     use crate::link_type::LinkType;
 
-    let node = graph.node(payload)?;
+    let node = graph.node(device)?;
     if let Ok(Some(format)) = part_format(node) {
         return Some(format);
     }
@@ -156,10 +156,10 @@ fn laid_out(
     }
 }
 
-/// Checks that what reaches a simulated payload driving a value input is in
-/// that input's unit, which is how the simulated payload reads it.
+/// Checks that what reaches a simulated device driving a value input is in
+/// that input's unit, which is how the simulated device reads it.
 ///
-/// A value on a link is a count of its unit's steps, so the simulated payload
+/// A value on a link is a count of its unit's steps, so the simulated device
 /// at an engine's throttle reads what the vehicle sends it as a ratio, and the
 /// node that sends it has to send ratios: a guidance program answering newtons
 /// would have the engine read thousands of them as full throttle.
@@ -167,7 +167,7 @@ fn laid_out(
 /// # Arguments
 ///
 /// * `graph`   - The configuration.
-/// * `payload` - The name of the simulated payload node.
+/// * `device` - The name of the simulated device node.
 /// * `unit`    - The unit of the input it drives.
 ///
 /// # Returns
@@ -176,24 +176,24 @@ fn laid_out(
 ///
 /// # Errors
 ///
-/// A message naming the payload and both units, or saying that what reaches
+/// A message naming the device and both units, or saying that what reaches
 /// it is not values, or that nothing does.
 pub fn driving_of(
     graph: &Graph,
-    payload: &str,
+    device: &str,
     unit: crate::unit::Unit,
 ) -> Result<(), String> {
-    match crate::graph::units::input_unit(graph, payload) {
+    match crate::graph::units::input_unit(graph, device) {
         Some(sent) if sent == unit => Ok(()),
         Some(sent) => Err(format!(
-            "\"{payload}\" drives an input in {}, and what reaches it is in \
+            "\"{device}\" drives an input in {}, and what reaches it is in \
              {}: the node driving it sends values in the unit of what it \
              drives",
             unit.name(),
             sent.name()
         )),
         None => Err(format!(
-            "\"{payload}\" drives an input in {}, and what reaches it is not \
+            "\"{device}\" drives an input in {}, and what reaches it is not \
              values in one unit, or nothing does: link a node that sends \
              {} to it, such as a process stating unit: {}",
             unit.name(),
@@ -278,34 +278,34 @@ pub fn reaches(graph: &Graph, from: &str, to: &str) -> bool {
     false
 }
 
-/// Makes what the simulator takes for each payload node the simulator file
+/// Makes what the simulator takes for each device node the simulator file
 /// names, in the order the configuration declares them.
 ///
 /// # Arguments
 ///
 /// * `graph`    - The configuration.
-/// * `sim_file` - The simulator file, which says which payloads are
+/// * `sim_file` - The simulator file, which says which devices are
 ///                simulated.
 ///
 /// # Returns
 ///
-/// A handler for each payload whose `simulate` is true.
+/// A handler for each device whose `simulate` is true.
 ///
 /// # Errors
 ///
-/// A name in the simulator file that is not a payload node, or a payload node
+/// A name in the simulator file that is not a device node, or a device node
 /// the simulator cannot simulate (an app node, or one whose endpoint cannot be
 /// reached), is refused, saying which.
 pub fn handlers(
     graph: &Graph,
     sim_file: &SimConfigFile,
 ) -> Result<Vec<DHConfig>, String> {
-    for entry in &sim_file.simulated_payloads {
+    for entry in &sim_file.simulated_devices {
         match graph.node(&entry.name) {
-            Some(node) if node.is_payload() => {}
+            Some(node) if node.is_device() => {}
             Some(node) => {
                 return Err(format!(
-                    "\"{}\" is simulated, and it is a {} node, not a payload",
+                    "\"{}\" is simulated, and it is a {} node, not a device",
                     entry.name, node.node_type
                 ))
             }
@@ -322,31 +322,31 @@ pub fn handlers(
     handlers_in(graph, sim_file)
 }
 
-/// Makes what the simulator takes for each payload node of one configuration
-/// the simulator file names, where the file may also name the payloads of
+/// Makes what the simulator takes for each device node of one configuration
+/// the simulator file names, where the file may also name the devices of
 /// other configurations simulated with it.
 ///
 /// [`handlers`] for a simulator file shared by several configurations, one
 /// world simulated for more than one tcspecial: a name the file gives that
 /// is not a node of this configuration is taken to be another's, and is left
 /// to whoever reads the file with that one. Which configuration each name
-/// is a payload of, and that it is of no more than one, is the caller's to
+/// is a device of, and that it is of no more than one, is the caller's to
 /// check, since only it has them all.
 ///
 /// # Arguments
 ///
 /// * `graph`    - The configuration.
-/// * `sim_file` - The simulator file, which says which payloads are
+/// * `sim_file` - The simulator file, which says which devices are
 ///                simulated.
 ///
 /// # Returns
 ///
-/// A handler for each payload of this configuration whose `simulate` is
+/// A handler for each device of this configuration whose `simulate` is
 /// true, in the order the configuration declares them.
 ///
 /// # Errors
 ///
-/// A payload node of this configuration the simulator cannot simulate (an
+/// A device node of this configuration the simulator cannot simulate (an
 /// app node, or one whose endpoint cannot be reached) is refused, saying
 /// which.
 pub fn handlers_in(
@@ -361,12 +361,12 @@ pub fn handlers_in(
     for node in graph
         .nodes
         .iter()
-        .filter(|n| n.is_payload() && named(&n.name))
+        .filter(|n| n.is_device() && named(&n.name))
     {
-        // A payload that is only driven -- a heater, a valve -- is written to
+        // A device that is only driven -- a heater, a valve -- is written to
         // and never read. Simulated, it sends nothing and watches what arrives,
         // counting it, so that it is shown and switched as every other
-        // simulated payload is; one joined to a heater switches it as well. See
+        // simulated device is; one joined to a heater switches it as well. See
         // `crate::types::DHConfig::driven`.
         let leaves = graph.links.iter().any(|l| l.origin().node == node.name);
         let arrives = graph.links.iter().any(|l| {
@@ -375,7 +375,7 @@ pub fn handlers_in(
                 .any(|d| Destination::parse(d).node == node.name)
         });
 
-        // A payload that is a program is the program itself: tcspecial runs it,
+        // A device that is a program is the program itself: tcspecial runs it,
         // and there is no device or socket for a simulator to simulate.
         if crate::node::app::Kind::of(&node.node_type).is_some() {
             return Err(format!(
@@ -421,8 +421,7 @@ pub fn handlers_in(
             // A set of lines says by its type, which the links cannot: a
             // gpio_out and a gpio_inout pass on what drives them, so they are
             // read too, and are driven all the same.
-            driven: match crate::node::payload::gpio::Kind::of(&node.node_type)
-            {
+            driven: match crate::node::device::gpio::Kind::of(&node.node_type) {
                 Some(kind) => kind.drives(),
                 None => arrives && !leaves,
             },
@@ -462,12 +461,12 @@ mod tests {
         (graph, sim)
     }
 
-    /// A simulator file naming payloads another configuration has is
+    /// A simulator file naming devices another configuration has is
     /// refused by `handlers`, which takes the file to be this
     /// configuration's alone, and left to that configuration by
-    /// `handlers_in`, which takes this one's payloads from a shared file.
+    /// `handlers_in`, which takes this one's devices from a shared file.
     #[test]
-    fn another_configurations_payloads_are_left_to_it() {
+    fn another_configurations_devices_are_left_to_it() {
         let (minimal, own) = example("minimal");
         let (_, theirs) = example("thermostat");
         assert!(handlers(&minimal, &theirs).is_err());
@@ -500,7 +499,7 @@ mod tests {
         assert_eq!(handlers[0].mode, DHMode::Periodic);
     }
 
-    /// A payload that is a program is not simulated, and a file naming none
+    /// A device that is a program is not simulated, and a file naming none
     /// is one with nothing to do.
     #[test]
     fn simple_app_simulates_nothing() {

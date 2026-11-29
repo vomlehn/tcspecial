@@ -114,7 +114,7 @@ pub fn summary(line: impl std::fmt::Display) {
 ///
 /// Every reason the configuration could not start, each a line beginning
 /// with the file it is about: a file that does not load, the checks'
-/// problems, types this build lacks, payloads the mode refuses, and anything
+/// problems, types this build lacks, devices the mode refuses, and anything
 /// that could not be opened, bound or started; and whether that is final.
 pub fn run_graph(
     path: &str,
@@ -160,7 +160,7 @@ pub fn run_graph(
         "not commanded"
     });
 
-    // Whether each payload is a real, a dummy or a simulated device, judged
+    // Whether each device is a real, a dummy or a simulated device, judged
     // from what is at the end of its endpoint and before anything is opened,
     // and the run refused here if the mode is not met: opening is not always
     // harmless, and a check made after opening would already have done what
@@ -205,7 +205,7 @@ pub fn run_graph(
         .map_or(tcsprotocol::THREAD_STACK_DEFAULT, |ci| ci.thread_stack);
     crate::runtime::thread::set_stack(stack);
     summary(format!("node thread stack: {stack} bytes"));
-    // Room to measure a thread for each node and each payload's link to
+    // Room to measure a thread for each node and each device's link to
     // the ground, which are at most as many as the nodes, and tcspecial's
     // own: see `runtime::thread`.
     crate::runtime::thread::expect(2 * graph.nodes.len() + 8);
@@ -374,7 +374,7 @@ fn clean_up(running: Running) {
     telemetry_log.flush();
 }
 
-/// Judges each payload of `graph`, says in the summary what each was found
+/// Judges each device of `graph`, says in the summary what each was found
 /// to be, and gives whatever `mode` forbids of them: see
 /// `tcsprotocol::simulate`.
 ///
@@ -385,7 +385,7 @@ fn clean_up(running: Running) {
 ///
 /// # Returns
 ///
-/// A line for each payload the mode refuses; empty when the run may go on.
+/// A line for each device the mode refuses; empty when the run may go on.
 fn judged_against(graph: &Graph, mode: Mode) -> Vec<String> {
     let host = Host::this();
     let judged: Vec<(&str, Judged)> = graph
@@ -711,7 +711,7 @@ fn beacons(
 /// `tcspecial` section says.
 ///
 /// Two links: the spacecraft's at `tcs_cmd.recv`, and the one commands about
-/// nodes arrive on at `payload_command.dest_base`. See
+/// nodes arrive on at `device_command.dest_base`. See
 /// [`crate::runtime::command`], which says why there are two and why the
 /// second is one socket.
 ///
@@ -940,11 +940,11 @@ mod tests {
         let path = where_.path().join("wrong.ytcs");
         tcsos::fs::write(
             &path,
-            "payloads:
+            "devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-3:
-              - payload: a
+              - device: a
                 address: \"0x48\"
                 path: /dev/i2c-1
                 world-out: [nobody.a]

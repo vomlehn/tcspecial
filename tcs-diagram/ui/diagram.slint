@@ -84,7 +84,7 @@ export struct TerminalView {
     shown: bool,
     x: length,
     y: length,
-    // Whether the arrow points right, which is to say towards the payloads,
+    // Whether the arrow points right, which is to say towards the devices,
     // and so which arrow is drawn. See style::Corner::rightward.
     rightward: bool,
 }
@@ -164,10 +164,10 @@ export struct NodeView {
     // drawing that says nothing about what may be linked to what.
     //
     // Two rows, which are the two streams. Along the top, left to right, what
-    // comes back from the payloads: it arrives at `world-in` and leaves at
+    // comes back from the devices: it arrives at `world-in` and leaves at
     // `world-out`. Along the bottom, right to left, what the ground sends: it
     // arrives at `moc-in` and leaves at `moc-out`. The arrows therefore
-    // point the way the canvas itself is laid out -- the payloads are the
+    // point the way the canvas itself is laid out -- the devices are the
     // leftmost working pane and the ground the rightmost -- so a reader who has
     // worked that out once need not read the names again. The table is in
     // style.rs, taken from tcsprotocol::graph::terminals.
@@ -191,8 +191,8 @@ export struct NodeView {
 }
 
 export struct LinkView {
-    // What it is drawn in, which says which stream it carries: the payload's
-    // own data in the payloads' family, what the ground sends in the ground's.
+    // What it is drawn in, which says which stream it carries: the device's
+    // own data in the devices' family, what the ground sends in the ground's.
     // One shade lighter than the lightest node of that panel, so a line reads
     // as a line. See tcs_diagram::look::line_ink.
     ink: color,
@@ -242,7 +242,7 @@ export component Terminal inherits Rectangle {
     in property <color> ink;
     // What is drawn on the node's body. See NodeView::mark.
     in property <color> mark;
-    // Whether the arrow points right, which is to say towards the payloads.
+    // Whether the arrow points right, which is to say towards the devices.
     in property <bool> rightward;
     // Whether this is where data arrives. Both kinds answer a press, because
     // a link may be drawn either way about: from the source that feeds it or
@@ -294,8 +294,8 @@ export component Terminal inherits Rectangle {
     }
 
     // The arrow, which says which way the data on this terminal travels
-    // across the canvas: the payloads are the leftmost working pane and the
-    // ground the rightmost, so the payload's own data points right and what
+    // across the canvas: the devices are the leftmost working pane and the
+    // ground the rightmost, so the device's own data points right and what
     // the ground sends points left.
     Path {
         width: 100%;
@@ -314,7 +314,7 @@ export component Terminal inherits Rectangle {
 // One node.
 //
 // The outline is chosen by name rather than by a number so that the markup
-// reads as the table in style.rs does: a parallelogram is a payload, rounded
+// reads as the table in style.rs does: a parallelogram is a device, rounded
 // corners are a part of the vehicle, and the square one is the ground.
 export component NodeShape inherits Rectangle {
     in property <NodeView> node;
@@ -967,10 +967,10 @@ export component LinkLine inherits Rectangle {
 export component SheetGround inherits Rectangle {
     // How wide the sheet is, and where its two dividers are, in sheet pixels.
     in property <length> working-width;
-    in property <length> payload-divider;
+    in property <length> device-divider;
     in property <length> vehicle-divider;
     // What each pane's band is painted. See tcs_diagram::look::ground_of.
-    in property <color> payload-ground;
+    in property <color> device-ground;
     in property <color> vehicle-ground;
     in property <color> gateway-ground;
 
@@ -985,7 +985,7 @@ export component SheetGround inherits Rectangle {
     property <length> heading-tall:
         max(gateway-heading.preferred-height,
             max(vehicle-heading.preferred-height,
-                payload-heading.preferred-height))
+                device-heading.preferred-height))
         + 2 * Space.tight;
 
     // A faint grid, every five millimetres: the lines a node's
@@ -1047,23 +1047,23 @@ export component SheetGround inherits Rectangle {
     Rectangle {
         x: 0;
         y: 0;
-        width: root.payload-divider;
+        width: root.device-divider;
         height: root.heading-tall;
-        background: root.payload-ground;
+        background: root.device-ground;
 
-        payload-heading := Text {
+        device-heading := Text {
             x: Space.step;
             y: Space.tight;
-            text: "Payloads";
+            text: "Devices";
             font-size: Type.small;
             font-italic: true;
             color: #9ca3af;
         }
     }
     Rectangle {
-        x: root.payload-divider;
+        x: root.device-divider;
         y: 0;
-        width: root.vehicle-divider - root.payload-divider;
+        width: root.vehicle-divider - root.device-divider;
         height: root.heading-tall;
         background: root.vehicle-ground;
 

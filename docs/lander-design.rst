@@ -161,9 +161,9 @@ The vehicles
 both spellings, each with its own ports and state file so that the two can
 run at once; ``tcs-conflict`` checks the pair. Each has:
 
-* payloads that read its axis of the joystick, and its axis's position,
+* devices that read its axis of the joystick, and its axis's position,
   velocity and acceleration;
-* one driven payload, its axis's thrust;
+* one driven device, its axis's thrust;
 * ``to_value`` nodes for the readings;
 * the joystick's reading passed through to the thrust, so that the pilot
   is in the loop and nothing aboard needs floating point;
@@ -179,9 +179,9 @@ has landed or crashed. Each logs to its own directory under
 
 They are ``examples/lander-a/`` and ``examples/lander-b/``. Their simulator
 file is ``examples/lander-common/lander-sim.yaml``, which each directory
-links as its own ``-sim.yaml``; in it each payload says whose it is with
+links as its own ``-sim.yaml``; in it each device says whose it is with
 ``configuration``, so that a tool reading the file with one configuration
-takes that one's payloads alone.
+takes that one's devices alone.
 
 The link to the ground
 ======================
@@ -207,7 +207,7 @@ tcs-sim's window
 ----------------
 
 For a world that has a two-dimensional body, tcs-sim's window shows, in a
-pane at the left of its payload panels:
+pane at the left of its device panels:
 
 * the landscape and the lander, drawn to scale, positive X to the right and
   positive Y upward, under a black sky with stars, which lander-a also
@@ -239,11 +239,11 @@ pane at the left of its payload panels:
   Autoland, which tries to land the lander by flying it through the
   joystick, a landing not being certain.
 
-Beside the pane, the payload panels are in two boxes, one above the other:
-"TCSpecial A", lander-a's payloads, and under it "TCSpecial B",
+Beside the pane, the device panels are in two boxes, one above the other:
+"TCSpecial A", lander-a's devices, and under it "TCSpecial B",
 lander-b's, each label inside its box at the top left, and each box's
 panels three across in their names' order. Each panel's number is its
-payload's place in its own configuration, so each box's count from
+device's place in its own configuration, so each box's count from
 nought.
 
 Here is the pane flown by hand, low over the pad and coming down at
@@ -311,7 +311,7 @@ second and shows:
   starts again, its pad wait or its pause, counted from when the landed or
   crashed signal came down;
 * a Restart button, which sends a command up through lander-b's gateway to
-  a simulated payload, ``restart``, joined to the lander's ``restart``
+  a simulated device, ``restart``, joined to the lander's ``restart``
   input: each press a new count, the lander starting again at each, a light
   time after the press;
 * under them, a box for each vehicle, "TCSpecial A" above "TCSpecial B" as
@@ -320,7 +320,7 @@ second and shows:
   names' order: the node's name, and when its value last came down and what
   it was -- ``Last recv: 10:03:12: 450.00``, a decision in words such as
   ``not landed``, the latest rating as above, the stars come down so far --
-  or for a payload the ground commands, ``restart`` or ``sky_quench``, when
+  or for a device the ground commands, ``restart`` or ``sky_quench``, when
   it was last sent a number and what: ``Last sent: 10:03:15: 3``. Each time
   of day is in UTC, as every panel's is.
 
@@ -353,7 +353,7 @@ The ground's sky is tcs-sim's, sent down rather than worked out again:
 the one place the stars are made is tcs-sim's ``physical::sky``, which its
 pane draws and its lander sends. The lander's ``sky`` output is records, a
 kind of terminal of its own, one for each star. lander-a's simulated
-payload ``sky`` sends them four to a packet, every 50 ms, round and round,
+device ``sky`` sends them four to a packet, every 50 ms, round and round,
 and the vehicle passes them down through its gateway, as bytes, to Yamcs's
 ``sky`` parameter. Each record is 16 bytes, most significant byte first:
 
@@ -373,11 +373,11 @@ look at, and nothing else.
 Once the ground has every star of a generation, it answers each further
 packet of that generation with a quench: the generation, two bytes, sent
 up through lander-a's second gateway, ``gateway_sky``, to the simulated
-payload ``sky_quench``, joined to the lander's ``sky_quench`` input.
+device ``sky_quench``, joined to the lander's ``sky_quench`` input.
 While that input holds the sky's generation, nothing is sent. A quench
 lost on the way is answered again by the next packet, so the sending
 stops a round trip after the sky is whole. The quench has a gateway of
-its own because a gateway passes what the ground sends to every payload
+its own because a gateway passes what the ground sends to every device
 it feeds, and lander-a's first gateway once fed ``autorestart``, which
 would have read a quench as an order. A sky made again would have a new generation, sent
 afresh and gathered afresh; tcs-sim makes its sky once a run, as
@@ -396,7 +396,7 @@ as records of 16 bytes, the latest first, four to a packet every fifth
 of a second, round and round as the sky goes: when it was rated, in
 milliseconds since the Unix epoch, eight bytes; the rating, in tenths of
 a percent, two bytes; one where Autoland helped and nought where not, a
-byte; and five bytes of nought. The simulated payload ``ratings`` sends
+byte; and five bytes of nought. The simulated device ``ratings`` sends
 them to lander-b, whose gateway passes them down, as bytes, to Yamcs's
 ``ratings`` parameter, and the ground's window lists them. A packet
 missed is had on a later pass, and the ground keeps each rating by when
@@ -408,7 +408,7 @@ How it was made
 In this order, each stage checked before the next:
 
 1. **One world for two tcspecials.** tcs-sim takes more than one
-   configuration, and one simulator file whose payloads say which
+   configuration, and one simulator file whose devices say which
    configuration each belongs to, with one world and one window for both.
 2. **Physical.** In ``tcsprotocol`` for the format and in tcs-sim for the
    simulation, as ``body`` and ``engine`` are:
@@ -425,8 +425,8 @@ In this order, each stage checked before the next:
      above, extending what ``body`` and ``engine`` do on one axis.
    * ``joystick_3_4``, the three-armed joystick: two inputs, which tcs-sim's
      window drives as a simulated
-     payload drives an input, and two outputs, X and Y from -1 to 1, which
-     simulated payloads report.
+     device drives an input, and two outputs, X and Y from -1 to 1, which
+     simulated devices report.
    * a unit, metres per second squared, for the acceleration: a type in
      ``tcsprotocol/xtce/types.xtce`` and the unit table. It changes the
      interface digest every configuration states, so it comes last, and
@@ -459,7 +459,7 @@ In this order, each stage checked before the next:
 
 7. **Commanding it, and its sky.** Once it was flying:
 
-   * Restart, a simulated payload ``restart`` on ``lander-b`` joined to
+   * Restart, a simulated device ``restart`` on ``lander-b`` joined to
      the lander's ``restart`` input, and Disable and Enable Autorestart,
      ``autorestart`` on ``lander-a``, joined to its ``autorestart`` input,
      each commanded from the MOC's window through its vehicle's gateway;
@@ -481,6 +481,6 @@ In this order, each stage checked before the next:
    begins a new one. Every flight autorestart starts is flown by
    Autoland, so that a booth nobody is at keeps flying.
 9. **Always starting again.** Disable and Enable Autorestart went, from
-   both ground stations, with the ``autorestart`` payload and gateway on
+   both ground stations, with the ``autorestart`` device and gateway on
    ``lander-a`` and the lander's ``autorestart`` input: the lander now
    always starts again by itself, after its pause or its pad wait.

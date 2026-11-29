@@ -8,16 +8,16 @@
 //!
 //! There was a second file format that stated them: an endpoint
 //! configuration, with a general section, groups of endpoints, and the
-//! endpoints in them. It described the same payloads in other words, this
+//! endpoints in them. It described the same devices in other words, this
 //! module parsed it, and the rules were reachable only through it. It is
-//! gone; a payload states what an endpoint and its group stated between them.
+//! gone; a device states what an endpoint and its group stated between them.
 //! What is left here is the part that was never about the file: the terms
 //! (`LinkTerms`), what they mean once settled ([`GroupKind`] and the
-//! per-kind parameters), where a payload is reached ([`EndpointLocation`]),
+//! per-kind parameters), where a device is reached ([`EndpointLocation`]),
 //! and the scalar spellings a file may use ([`Scalar`], [`ByteList`]).
 //!
 //! The syntax a tcspecial configuration states them in is specified in
-//! `docs/tcspecial-design.rst`, under "Payload Configuration Files".
+//! `docs/tcspecial-design.rst`, under "Device Configuration Files".
 
 use std::fmt;
 use tcsos::time::Duration;
@@ -26,25 +26,25 @@ use serde::de::{self, Deserializer, MapAccess, Visitor};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::node::payload::can::CanParams;
-use crate::node::payload::gpio::GpioParams;
-use crate::node::payload::i2c::I2cParams;
-use crate::node::payload::iio::IioParams;
-use crate::node::payload::rpmsg::RpmsgParams;
-use crate::node::payload::serial::SerialParams;
-use crate::node::payload::spi::SpiParams;
+use crate::node::device::can::CanParams;
+use crate::node::device::gpio::GpioParams;
+use crate::node::device::i2c::I2cParams;
+use crate::node::device::iio::IioParams;
+use crate::node::device::rpmsg::RpmsgParams;
+use crate::node::device::serial::SerialParams;
+use crate::node::device::spi::SpiParams;
 
 // The per-kind types are named from here as well as from their own files, so
 // that a reader of a configuration document reaches everything it can hold
 // through the module that parses it.
-pub use crate::node::payload::can::CanParams as CanGroupParams;
-pub use crate::node::payload::gpio::GpioParams as GpioGroupParams;
-pub use crate::node::payload::i2c::I2cParams as I2cGroupParams;
-pub use crate::node::payload::iio::IioParams as IioGroupParams;
-pub use crate::node::payload::rpmsg::RpmsgParams as RpmsgGroupParams;
-pub use crate::node::payload::serial::rs485::Rs485Params;
-pub use crate::node::payload::serial::{ByteLength, StopBits};
-pub use crate::node::payload::spi::{BitOrder, BitsPerWord, CsActive, SpiMode};
+pub use crate::node::device::can::CanParams as CanGroupParams;
+pub use crate::node::device::gpio::GpioParams as GpioGroupParams;
+pub use crate::node::device::i2c::I2cParams as I2cGroupParams;
+pub use crate::node::device::iio::IioParams as IioGroupParams;
+pub use crate::node::device::rpmsg::RpmsgParams as RpmsgGroupParams;
+pub use crate::node::device::serial::rs485::Rs485Params;
+pub use crate::node::device::serial::{ByteLength, StopBits};
+pub use crate::node::device::spi::{BitOrder, BitsPerWord, CsActive, SpiMode};
 use crate::types::{
     CanConfig, EndpointConfig, GpioConfig, I2cConfig, IioConfig, RpmsgConfig,
     SerialConfig, SpiConfig,
@@ -55,13 +55,13 @@ use crate::TcsError;
 // Errors
 // ---------------------------------------------------------------------------
 
-/// What can be wrong with the terms a payload gave its link.
+/// What can be wrong with the terms a device gave its link.
 ///
 /// Parse errors come from the format's own reader; everything else is a rule
 /// this module enforces after a syntactically valid file has been read.
 #[derive(Error, Debug)]
 pub enum EndpointConfigError {
-    #[error("payload \"{group}\", on a {kind} link, has no {field}")]
+    #[error("device \"{group}\", on a {kind} link, has no {field}")]
     MissingGroupField {
         group: String,
         kind: &'static str,
@@ -69,7 +69,7 @@ pub enum EndpointConfigError {
     },
 
     #[error(
-        "payload \"{group}\" is on a {kind} link, so {field} does not apply to \
+        "device \"{group}\" is on a {kind} link, so {field} does not apply to \
          it"
     )]
     UnusedGroupField {
@@ -78,25 +78,25 @@ pub enum EndpointConfigError {
         field: &'static str,
     },
 
-    #[error("payload \"{0}\": a stream section must give max_length")]
+    #[error("device \"{0}\": a stream section must give max_length")]
     StreamMissingMaxLength(String),
 
     #[error(
-        "payload \"{0}\": a line must say where a read of it ends: give \
+        "device \"{0}\": a line must say where a read of it ends: give \
          read_timeout, terminators or length_prefix. To read max_length bytes \
          at a time with none of them, say read_timeout: none"
     )]
     StreamNeedsTimeoutOrTerminators(String),
 
     #[error(
-        "payload \"{0}\": length_prefix and terminators cannot both end a \
+        "device \"{0}\": length_prefix and terminators cannot both end a \
          read: a terminator byte can be part of a frame whose length was \
          given. Remove one"
     )]
     StreamPrefixAndTerminators(String),
 
     #[error(
-        "payload \"{0}\": a line with a length_prefix must also say \
+        "device \"{0}\": a line with a length_prefix must also say \
          read_timeout, as a length of time or as none. A timeout is what puts \
          the reads back in step after a byte is lost; none says there is to be \
          no such recovery"
@@ -104,13 +104,13 @@ pub enum EndpointConfigError {
     StreamPrefixNeedsTimeout(String),
 
     #[error(
-        "payload \"{0}\": terminators is empty, which names no terminator: \
+        "device \"{0}\": terminators is empty, which names no terminator: \
          leave it out, \
          or give at least one, as \"\\r\\n\" or [03]"
     )]
     StreamEmptyTerminators(String),
 
-    #[error("payload \"{group}\": {message}")]
+    #[error("device \"{group}\": {message}")]
     BadGroupValue { group: String, message: String },
 }
 
@@ -127,17 +127,17 @@ impl From<EndpointConfigError> for TcsError {
 // Domain types -- what a caller gets back
 // ---------------------------------------------------------------------------
 
-/// Works out what tcspecial opens to reach a payload, from where it is and
+/// Works out what tcspecial opens to reach a device, from where it is and
 /// what kind of link it is on.
 ///
-/// The same two facts whichever language described the payload: a payload
-/// configuration states them as attributes of one payload, and an endpoint
+/// The same two facts whichever language described the device: a device
+/// configuration states them as attributes of one device, and an endpoint
 /// configuration splits them between an endpoint and its group.
 ///
 /// # Arguments
 ///
-/// * `what`     - The payload's name, for the complaints.
-/// * `location` - Where the payload is.
+/// * `what`     - The device's name, for the complaints.
+/// * `location` - Where the device is.
 /// * `kind`     - The kind of link it is on, with that kind's terms.
 ///
 /// # Returns
@@ -146,8 +146,8 @@ impl From<EndpointConfigError> for TcsError {
 ///
 /// # Errors
 ///
-/// A message naming the payload when the location is not one the kind of
-/// link puts a payload at, such as a device file for a CAN payload.
+/// A message naming the device when the location is not one the kind of
+/// link puts a device at, such as a device file for a CAN device.
 pub(crate) fn endpoint_of(
     what: &str,
     location: &EndpointLocation,
@@ -173,7 +173,7 @@ pub(crate) fn endpoint_of(
         },
         // A synchronous line, which the kernel drives as a network interface:
         // the interface is the whole of where it is, there being no address
-        // on it -- a frame carries none, so one line is one payload.
+        // on it -- a frame carries none, so one line is one device.
         EndpointLocation::Interface { interface } => match kind {
             GroupKind::Hdlc(hdlc) => {
                 Ok(EndpointConfig::Hdlc(crate::types::HdlcConfig {
@@ -186,7 +186,7 @@ pub(crate) fn endpoint_of(
                     frame_check: hdlc.frame_check,
                 }))
             }
-            // Only an hdlc payload is located by an interface alone, so this
+            // Only an hdlc device is located by an interface alone, so this
             // is unreachable through the parser; an error rather than a
             // panic, for the reason the arms below give.
             _ => Err(format!(
@@ -202,7 +202,7 @@ pub(crate) fn endpoint_of(
                 fd: can.fd,
                 loopback: can.loopback,
             })),
-            // Only a CAN payload is located on an interface, so this is
+            // Only a CAN device is located on an interface, so this is
             // unreachable through the parser; an error rather than a panic,
             // for the reason the bus arm above gives.
             _ => Err(format!(
@@ -238,7 +238,7 @@ pub(crate) fn endpoint_of(
             })),
             // An I2C group's endpoints carry a bus and an address, which the
             // parser requires of them, so a device node alone in one is a
-            // shape it cannot produce. A CAN payload is on an interface and
+            // shape it cannot produce. A CAN device is on an interface and
             // not a path at all, for the same reason.
             GroupKind::I2c(_) => Err(format!(
                 "\"{what}\" names a device alone, but a device on an I2C bus \
@@ -263,7 +263,7 @@ pub(crate) fn endpoint_of(
                 max_message_bytes: rpmsg.max_message_bytes,
             })),
             GroupKind::Can(_) => Err(format!(
-                "\"{what}\" names a device file, but a CAN payload is on an \
+                "\"{what}\" names a device file, but a CAN device is on an \
                  interface and the identifier its frames carry"
             )),
             // A synchronous line is a network interface and not a device
@@ -282,16 +282,16 @@ pub enum GroupKind {
     Serial(SerialParams),
     I2c(I2cParams),
     Spi(SpiParams),
-    /// See [`crate::node::payload::can`].
+    /// See [`crate::node::device::can`].
     Can(CanParams),
-    /// Experimental; see [`crate::node::payload::iio`].
+    /// Experimental; see [`crate::node::device::iio`].
     Iio(IioParams),
-    /// Experimental; see [`crate::node::payload::rpmsg`].
+    /// Experimental; see [`crate::node::device::rpmsg`].
     Rpmsg(RpmsgParams),
-    /// See [`crate::node::payload::gpio`].
+    /// See [`crate::node::device::gpio`].
     Gpio(GpioParams),
-    /// Experimental; see [`crate::node::payload::hdlc`].
-    Hdlc(crate::node::payload::hdlc::HdlcParams),
+    /// Experimental; see [`crate::node::device::hdlc`].
+    Hdlc(crate::node::device::hdlc::HdlcParams),
 }
 
 impl GroupKind {
@@ -313,7 +313,7 @@ impl GroupKind {
         }
     }
 
-    /// Gives the stream payload protocol attributes, if this group has them.
+    /// Gives the stream device protocol attributes, if this group has them.
     ///
     /// # Returns
     ///
@@ -334,7 +334,7 @@ impl GroupKind {
     }
 }
 
-/// Where one read of a stream payload protocol ends.
+/// Where one read of a stream device protocol ends.
 ///
 /// `max_length` always bounds a read. A read also ends on whichever of the
 /// other conditions the file supplied, and at least one of them was
@@ -343,7 +343,7 @@ impl GroupKind {
 /// but one a file must state by giving `read_timeout: none`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StreamParams {
-    /// Longest payload one read may deliver, in bytes. Always present.
+    /// Longest device one read may deliver, in bytes. Always present.
     pub max_length: u32,
     /// How long a read waits, or `None` for a read that does not time out.
     pub timeout: Option<Duration>,
@@ -471,17 +471,17 @@ pub enum EndpointLocation {
     /// A network interface, and nothing else.
     ///
     /// For a synchronous serial line, which Linux drives as a network
-    /// interface. One interface is one payload: a raw HDLC frame carries no
-    /// address, so there is nothing to tell two payloads on one line apart --
+    /// interface. One interface is one device: a raw HDLC frame carries no
+    /// address, so there is nothing to tell two devices on one line apart --
     /// which is what makes this different from a CAN interface. Experimental;
-    /// see [`crate::node::payload::hdlc`].
+    /// see [`crate::node::device::hdlc`].
     Interface { interface: String },
-    /// A CAN interface and the identifier a payload's frames carry.
+    /// A CAN interface and the identifier a device's frames carry.
     ///
     /// An interface rather than a path: a CAN controller is a network
     /// interface, not a device file. Both are needed for the reason an I2C
-    /// device needs both -- several payloads commonly share one bus and
-    /// differ only in the identifier. See [`crate::node::payload::can`].
+    /// device needs both -- several devices commonly share one bus and
+    /// differ only in the identifier. See [`crate::node::device::can`].
     Can { interface: String, can_id: u32 },
 }
 
@@ -493,12 +493,12 @@ pub enum EndpointLocation {
 // Wire types -- one set, both formats
 // ---------------------------------------------------------------------------
 
-/// The terms of a link, as a payload and the group it names state them
+/// The terms of a link, as a device and the group it names state them
 /// between them.
 ///
 /// One struct for every kind, each kind reading the ones that are its own and
 /// refusing the ones that are not -- which is how a term written on the wrong
-/// kind of payload is reported rather than ignored. The terms arrive as text
+/// kind of device is reported rather than ignored. The terms arrive as text
 /// [`Scalar`]s because a file may spell a number in decimal or hexadecimal
 /// and a flag as a word; what each means is settled by the rules for the
 /// kind.
@@ -519,7 +519,7 @@ pub(crate) struct LinkTerms {
     /// Whose clock a synchronous line's bits are on, how they are carried,
     /// what checks a frame, how fast this end clocks them, and which
     /// electrical standard the port is wired as: an hdlc node's, every one.
-    /// See [`crate::node::payload::hdlc`].
+    /// See [`crate::node::device::hdlc`].
     pub(crate) clock_type: Option<Scalar>,
     pub(crate) encoding: Option<Scalar>,
     pub(crate) frame_check: Option<Scalar>,
@@ -527,7 +527,7 @@ pub(crate) struct LinkTerms {
     pub(crate) standard: Option<Scalar>,
     pub(crate) loopback: Option<Scalar>,
     pub(crate) byte_length: Option<Scalar>,
-    /// Which protocol a network payload speaks, which no link has: here so
+    /// Which protocol a network device speaks, which no link has: here so
     /// that a link stating one is told so.
     pub(crate) protocol: Option<String>,
     // A bus.
@@ -539,7 +539,7 @@ pub(crate) struct LinkTerms {
     pub(crate) max_speed: Option<Scalar>,
     /// Which of the four SPI modes a peripheral is clocked in.
     ///
-    /// Named `spi_mode` because a payload already has a `mode` -- whether it
+    /// Named `spi_mode` because a device already has a `mode` -- whether it
     /// sends on its own or on a trigger -- and one word cannot mean both.
     pub(crate) spi_mode: Option<Scalar>,
     pub(crate) bits_per_word: Option<Scalar>,
@@ -549,32 +549,32 @@ pub(crate) struct LinkTerms {
     /// [`GroupKind::stream`].
     pub(crate) stream: Option<StreamTerms>,
     /// Whether a start-stop line is a half-duplex RS-485 bus, and what its
-    /// turnaround is; see [`crate::node::payload::serial::rs485`].
+    /// turnaround is; see [`crate::node::device::serial::rs485`].
     pub(crate) rs485: Option<Scalar>,
     pub(crate) rs485_rts_on_send: Option<Scalar>,
     pub(crate) rs485_delay_before_send: Option<Scalar>,
     pub(crate) rs485_delay_after_send: Option<Scalar>,
     /// Bits per second on a CAN bus, and whether its frames are CAN FD; see
-    /// [`crate::node::payload::can`].
+    /// [`crate::node::device::can`].
     pub(crate) can_fd: Option<Scalar>,
     /// What an IIO device is expected to be producing; see
-    /// [`crate::node::payload::iio`].
-    /// Which rpmsg channel a payload is, and how much one message carries;
-    /// see [`crate::node::payload::rpmsg`].
+    /// [`crate::node::device::iio`].
+    /// Which rpmsg channel a device is, and how much one message carries;
+    /// see [`crate::node::device::rpmsg`].
     pub(crate) service: Option<Scalar>,
     pub(crate) max_message_bytes: Option<Scalar>,
     /// Which discrete lines a node watches or drives, and how; see
-    /// [`crate::node::payload::gpio`].
+    /// [`crate::node::device::gpio`].
     pub(crate) lines: Option<Scalar>,
     pub(crate) edge: Option<Scalar>,
     pub(crate) bias: Option<Scalar>,
     pub(crate) debounce: Option<Scalar>,
     /// How often the current level of every line is reported, where the file
-    /// asks for it; see [`crate::node::payload::gpio`].
+    /// asks for it; see [`crate::node::device::gpio`].
     pub(crate) state_interval: Option<Scalar>,
     /// Whether a set of discrete lines is read or driven, which its type
     /// says now: kept so that a file still saying it is told so. See
-    /// `node::payload::gpio::Kind`.
+    /// `node::device::gpio::Kind`.
     pub(crate) direction: Option<Scalar>,
 }
 
@@ -625,7 +625,7 @@ impl Scalar {
 
 /// Compared and written out as the text it holds, trimmed.
 ///
-/// A payload configuration carries these, and a payload configuration is
+/// A device configuration carries these, and a device configuration is
 /// compared against another spelling of itself and written back out for the
 /// configuration digest. Two files that spell one number differently --
 /// `0x1E` and `30` -- are two different texts here and so digest
@@ -663,7 +663,7 @@ impl<'de> Deserialize<'de> for Scalar {
             /// A value given as an XML attribute arrives as a string, and one
             /// given as a child element arrives as a map of one entry whose
             /// value is the text -- `$text`, as quick-xml spells it. The
-            /// payload configuration language writes every value as a child
+            /// device configuration language writes every value as a child
             /// element, so this is the form it comes in there; the endpoint
             /// language wrote them as attributes, which is why this was not
             /// needed before.
@@ -697,7 +697,7 @@ impl<'de> Deserialize<'de> for Scalar {
                 Ok(Scalar(v.to_string()))
             }
 
-            /// A key with nothing after it: `payload_port:`, and nothing else
+            /// A key with nothing after it: `own_port:`, and nothing else
             /// on the line.
             ///
             /// Read as no value at all, which is what it says and what the
@@ -1043,8 +1043,8 @@ fn type_specific_fields(g: &LinkTerms) -> [(&'static str, bool); 32] {
 /// device file -- which have no rules of their own to refuse what belongs to
 /// another kind. Every other kind refuses them with
 /// [`reject_foreign_fields`], and these two were left ignoring them: a device
-/// payload could state a data rate, or a sensor's channels, and be read as a
-/// device payload that said nothing of the sort.
+/// device could state a data rate, or a sensor's channels, and be read as a
+/// device device that said nothing of the sort.
 ///
 /// # Arguments
 ///
@@ -1217,21 +1217,20 @@ mod a_scalar_of_nothing {
     fn a_key_with_nothing_after_it_is_read_as_nothing() {
         #[derive(Debug, serde::Deserialize)]
         struct Said {
-            payload_port: Option<Scalar>,
+            own_port: Option<Scalar>,
             packet_size: Option<Scalar>,
         }
 
-        let said: Said =
-            serde_norway::from_str("payload_port:\npacket_size: 4\n")
-                .expect("it reads");
+        let said: Said = serde_norway::from_str("own_port:\npacket_size: 4\n")
+            .expect("it reads");
         // An optional field never reaches the scalar: the reader answers the
         // Option itself, and nothing is None. Which is the same meaning by a
         // shorter road.
-        assert_eq!(said.payload_port.as_ref().map(Scalar::as_str), None);
+        assert_eq!(said.own_port.as_ref().map(Scalar::as_str), None);
         assert_eq!(said.packet_size.as_ref().map(Scalar::as_str), Some("4"));
 
         // And a map of them, which is how a node's attributes and a simulated
-        // payload's settings are read.
+        // device's settings are read.
         let mut settings: std::collections::BTreeMap<String, Scalar> =
             serde_norway::from_str("drop_percent:\njitter_ms: 20\n")
                 .expect("it reads");

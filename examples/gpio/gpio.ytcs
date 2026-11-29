@@ -18,10 +18,10 @@ tcspecial:
     directory: "/tmp/telemetry/gpio"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.20:3320"
     source_base: "127.0.0.19:3330"
-  payload_telemetry:
+  device_telemetry:
     dest_base: "127.0.0.19:3430"
     source_base: "127.0.0.20:3420"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -47,7 +47,7 @@ gateways:
           - lamp.moc
         world-in: [switch]
 
-payloads:
+devices:
   # Two lines of one chip: a lamp the ground drives, a gpio_out, and a
   # switch the ground is told about, a gpio_in. The chip here is
   # /dev/gpiochip1, which is what the kernel's gpio-sim chip is numbered on a
@@ -58,7 +58,7 @@ payloads:
           - part unk-10:
               # A switch on line 0. Twice a second what it is goes to the
               # ground, as the u8 its one line is bit 0 of.
-              - payload: switch
+              - device: switch
                 lines: "0"
                 path: "/dev/gpiochip1"
                 state_interval: "500 ms"
@@ -69,7 +69,7 @@ payloads:
           - part unk-11:
               # A lamp on line 1, driven by what the ground sends: the u8 1 to
               # light it, 0 to put it out, and anything else refused.
-              - payload: lamp
+              - device: lamp
                 lines: "1"
                 path: "/dev/gpiochip1"
                 moc-in: [moc]

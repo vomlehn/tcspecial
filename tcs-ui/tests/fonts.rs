@@ -7,7 +7,7 @@
 //! naming it; and the Python windows' figure is held to the same one.
 //!
 //! But for one window, by request: tcs-sim's, which sets its type two points
-//! smaller, in `tcs-sim/ui/sim-fonts.slint`'s `SimFonts`, so that its payload
+//! smaller, in `tcs-sim/ui/sim-fonts.slint`'s `SimFonts`, so that its device
 //! panels and the lander's pane fit a screen beside the lander example's MOC
 //! window, whose labels are two points smaller for the same reason.
 

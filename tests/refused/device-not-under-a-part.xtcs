@@ -2,7 +2,7 @@
 <!-- Refused: a device's node written straight inside its type, not inside
      its maker and part. -->
 <configuration>
-    <payloads><type name="i2c"><payload name="a">
+    <devices><type name="i2c"><device name="a">
         <address>0x48</address>
-    </payload></type></payloads>
+    </device></type></devices>
 </configuration>

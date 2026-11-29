@@ -24,7 +24,7 @@ export { StartupWindow, StartupLine } from "../../tcs-verify/ui/startup.slint";
 export struct DHInfo {
     // From the configuration file
     name: string,
-    /// Which payload of the configuration this is, counted from nought in the
+    /// Which device of the configuration this is, counted from nought in the
     /// order the file describes them.
     dev-id: int,
     config: string,
@@ -33,9 +33,9 @@ export struct DHInfo {
     packet-size: string,
     // From tcspecial, by way of the command interpreter
     status: string,
-    // What the ground itself received from this payload: the time the last
+    // What the ground itself received from this device: the time the last
     // message arrived, shown as "Last recv", and the data it carried, shown
-    // as "From payload".
+    // as "From device".
     //
     // The readings a panel shows of the data. The spacecraft's own account of
     // what it last sent and last received was shown above them and is not any
@@ -119,10 +119,10 @@ component DHPanel inherits Rectangle {
         header-row := HorizontalLayout {
             min-height: 20px;
             spacing: 4px;
-            // The name and the number of the payload, which is its place in
-            // the payload configuration -- the first payload the file
+            // The name and the number of the device, which is its place in
+            // the device configuration -- the first device the file
             // describes is 0. Nothing states it: the file's order is what
-            // decides it, and both windows count the same way, so a payload
+            // decides it, and both windows count the same way, so a device
             // is the same number in each.
             Text {
                 text: dh-name + " (dev id " + dev-id + ")";
@@ -149,8 +149,8 @@ component DHPanel inherits Rectangle {
 
         size-row := HorizontalLayout {
             min-height: 16px;
-            // No packet interval: how often a payload produces a packet is a
-            // property of a simulation rather than of a payload, so it lives in
+            // No packet interval: how often a device produces a packet is a
+            // property of a simulation rather than of a device, so it lives in
             // the simulator's own file and tcs-sim is what shows it.
             Text {
                 text: "Packet Size: " + packet-size;
@@ -321,8 +321,8 @@ component DHPanel inherits Rectangle {
         // three rows of panels then wanted a window taller than a 1080 line
         // screen.
         //
-        // What arrived from the payload: when, then a colon and what, on
-        // one line, as tcs-sim's panels say what a payload sent. A line
+        // What arrived from the device: when, then a colon and what, on
+        // one line, as tcs-sim's panels say what a device sent. A line
         // with nothing arrived yet ends at its time.
         //
         // The ground's own reading. There were two rows above this
@@ -333,7 +333,7 @@ component DHPanel inherits Rectangle {
             spacing: 4px;
             min-height: 14px;
             // No indicator beside this time says whether what arrived was
-            // recent enough: nothing states how often a payload's data
+            // recent enough: nothing states how often a device's data
             // should arrive. A node produces when something reaches it, and
             // a thermostat that emits only when its decision changes has no
             // rate to be judged against. An indicator that could never change
@@ -356,12 +356,12 @@ component DHPanel inherits Rectangle {
             }
         }
 
-        // How many packets have arrived from this payload, counted by the
+        // How many packets have arrived from this device, counted by the
         // ground that received them -- as the line above is. It was a
         // byte count out of the spacecraft's own statistics, and the wrong
         // half of them: the bytes its handler had read from the ground, which
         // is the direction nobody sends in, so the line read "0 bytes" for a
-        // payload that was sending steadily.
+        // device that was sending steadily.
         counters-row := HorizontalLayout {
             min-height: 14px;
             Text {
@@ -537,7 +537,7 @@ export component MainWindow inherits Window {
     // panel-height as PanelProbe measures it, 204, and chrome-height, 502.
     // A window of only this, which is what the panel tests open, that is
     // short of a row cuts a panel's last line off, and
-    // every_panel_shows_what_arrived_from_its_payload is what notices.
+    // every_panel_shows_what_arrived_from_its_device is what notices.
     min-width: 739px;
     // One row of panels and the chrome, which is the least the window is ever
     // opened at -- a tcspecial configuration of one handler. How much more it

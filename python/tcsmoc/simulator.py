@@ -90,7 +90,7 @@ def wait(at, ours, patience):
     Raises:
         NotReady: Nothing answered (``silent``), it was still making its
                   simulated devices (``starting``), it is set up for another
-                  run (``differs``), or it could not simulate a payload
+                  run (``differs``), or it could not simulate a device
                   (``failed``).
     """
     started = time.monotonic()
@@ -130,6 +130,6 @@ def wait(at, ours, patience):
             raise NotReady(
                 "failed",
                 f"the simulator at {at[0]}:{at[1]} could not simulate a "
-                f"payload: {answer.reason}",
+                f"device: {answer.reason}",
             )
         time.sleep(min(RESEND_EVERY, left))

@@ -146,7 +146,7 @@ impl Vehicle {
     /// vehicle start, and what stops it starting it says either way. Its
     /// mode is the one the example's simulator file, beside the
     /// configuration, states: `all`, as every example's is. The example's
-    /// payload is a network node, a real device the mode does not count, so
+    /// device is a network node, a real device the mode does not count, so
     /// nothing the mode counts is real and `all` refuses nothing.
     ///
     /// # Arguments

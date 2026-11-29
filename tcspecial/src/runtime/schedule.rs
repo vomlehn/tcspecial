@@ -8,7 +8,7 @@
 //! reads in a row rather than three reads a third of an interval apart.
 //!
 //! A device in no group is read as it becomes readable, which is what every
-//! payload did before groups existed. Those are not scheduled here at all --
+//! device did before groups existed. Those are not scheduled here at all --
 //! they are polled -- so this is only about the ones that are.
 //!
 //! The clock is monotonic and the next time is computed from the last *due*

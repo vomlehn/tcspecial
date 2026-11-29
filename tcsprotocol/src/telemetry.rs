@@ -276,7 +276,7 @@ impl ConnectTelemetry {
     /// Makes the same answer with a status other than success.
     ///
     /// For a CONNECT that is refused rather than answered -- one that arrived
-    /// on a payload's link, which is not what a connection to the vehicle is
+    /// on a device's link, which is not what a connection to the vehicle is
     /// asked on. The facts are this end's all the same, so the ground
     /// is told what it asked as well as that it asked in the wrong place.
     ///

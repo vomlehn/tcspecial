@@ -108,7 +108,7 @@ pub fn part_format(node: &Node) -> Result<Option<Format>, String> {
 }
 
 /// Says whether a node is a device whose types its `world-out-type`,
-/// `moc-in-type` and `format` state: a payload that is neither a set of
+/// `moc-in-type` and `format` state: a device that is neither a set of
 /// lines, which carries what its lines need, nor a program.
 ///
 /// # Arguments
@@ -118,9 +118,9 @@ pub fn part_format(node: &Node) -> Result<Option<Format>, String> {
 /// # Returns
 ///
 /// True for such a device.
-pub fn is_device(node: &Node) -> bool {
-    node.is_payload()
-        && crate::node::payload::gpio::Kind::of(&node.node_type).is_none()
+pub fn is_hardware(node: &Node) -> bool {
+    node.is_device()
+        && crate::node::device::gpio::Kind::of(&node.node_type).is_none()
         && crate::node::app::Kind::of(&node.node_type).is_none()
 }
 
@@ -145,7 +145,7 @@ fn lines_type(node: &Node) -> Result<LinkType, String> {
         )
     })?;
     let lines =
-        crate::node::payload::gpio::lines_of(&node.name, "lines", stated)
+        crate::node::device::gpio::lines_of(&node.name, "lines", stated)
             .map_err(|why| format!("{why}"))?;
     Ok(LinkType::Basic(Basic::lines(lines.len())))
 }
@@ -231,11 +231,11 @@ pub fn carries(node: &Node, terminal: &str) -> Result<Carries, String> {
     if crate::gateway::is_gateway(kind)
         || kind == "log"
         || kind == "null-gateway"
-        || kind == "null-payload"
+        || kind == "null-device"
     {
         return Ok(Carries::Any);
     }
-    if kind == "tee-gateway" || kind == "tee-payload" {
+    if kind == "tee-gateway" || kind == "tee-device" {
         return only(
             optional(node, "carries")?
                 .unwrap_or(LinkType::Basic(Basic::Bytes(None))),
@@ -244,10 +244,10 @@ pub fn carries(node: &Node, terminal: &str) -> Result<Carries, String> {
     if kind == "ping" {
         return only(LinkType::Basic(Basic::String(None)));
     }
-    if let Some(gpio) = crate::node::payload::gpio::Kind::of(kind) {
+    if let Some(gpio) = crate::node::device::gpio::Kind::of(kind) {
         // A watched set takes anything at its world-in, as a request for a
         // report of its lines.
-        if gpio == crate::node::payload::gpio::Kind::In && sink {
+        if gpio == crate::node::device::gpio::Kind::In && sink {
             return Ok(Carries::Any);
         }
         return only(lines_type(node)?);
@@ -375,7 +375,7 @@ pub fn problems(graph: &Graph) -> Vec<(String, String)> {
                 said(&node.name, why);
             }
         }
-        if is_device(node) {
+        if is_hardware(node) {
             if let Err(why) = part_format(node) {
                 said(&node.name, why);
             }

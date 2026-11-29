@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!-- Refused: a node with no name. -->
 <configuration>
-    <payloads><type name="i2c"><manufacturer name="unknown"><part name="unk-1"><payload><address>0x48</address></payload>
-    </part></manufacturer></type></payloads>
+    <devices><type name="i2c"><manufacturer name="unknown"><part name="unk-1"><device><address>0x48</address></device>
+    </part></manufacturer></type></devices>
 </configuration>

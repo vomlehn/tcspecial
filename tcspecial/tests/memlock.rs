@@ -41,8 +41,8 @@ fn configuration(dir: &std::path::Path) -> std::path::PathBuf {
   interface: \"{}\"
   beacon: {{ default_interval: \"100 ms\", reset_interval: \"100 ms\", \
   recv: \"127.0.0.1:{}\", send: \"{}\" }}
-  payload_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
-  payload_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
   state_file: \"{state}\"
   max_consolidator_inputs: \"32\"
   tcs_cmd: {{ recv: \"{}\", send: \"{}\" }}
@@ -109,9 +109,9 @@ fn run(
         .args(args)
         .arg(&path)
         .env_remove("RUST_LOG")
-        .env_remove("PAYLOAD_SIM_YAML");
+        .env_remove("DEVICE_SIM_YAML");
     if let Some(mode) = mode {
-        command.env("PAYLOAD_SIM_YAML", sim(mode));
+        command.env("DEVICE_SIM_YAML", sim(mode));
     }
     command
         .stdout(Stdio::null())

@@ -52,8 +52,8 @@ pub struct Readings {
     /// When each value last changed, by the wall clock, which its node's
     /// panel says as a time of day.
     arrived: HashMap<String, SystemTime>,
-    /// The last number sent up to each payload the station commands, and
-    /// when, by the payload's name.
+    /// The last number sent up to each device the station commands, and
+    /// when, by the device's name.
     sent: HashMap<String, (SystemTime, u64)>,
 }
 
@@ -206,11 +206,11 @@ impl Readings {
         self.arrived.insert(node.to_string(), SystemTime::now());
     }
 
-    /// Notes a number sent up to a payload, for its panel.
+    /// Notes a number sent up to a device, for its panel.
     ///
     /// # Arguments
     ///
-    /// * `node`   - The payload's name.
+    /// * `node`   - The device's name.
     /// * `number` - What was sent.
     pub fn note_sent(&mut self, node: &str, number: u64) {
         self.sent
@@ -247,7 +247,7 @@ impl Readings {
     }
 
     /// What a node's panel says of it: when its value last arrived and what
-    /// it was, or for a payload the station commands, when it was last sent
+    /// it was, or for a device the station commands, when it was last sent
     /// a number and what; each time of day in UTC, as every panel's is.
     ///
     /// # Arguments
@@ -468,7 +468,7 @@ mod tests {
     }
 
     /// A panel says when a value came and what it was, a decision in words,
-    /// what was last sent to a payload the station commands, and dashes
+    /// what was last sent to a device the station commands, and dashes
     /// before anything.
     #[test]
     fn a_panel_says_what_arrived_and_what_was_sent() {

@@ -380,7 +380,7 @@ described here.</p>
 <li><a class="reference internal" href="#three-modules-of-one-name" id="toc-entry-3">Three Modules of One Name</a></li>
 <li><a class="reference internal" href="#terminals-and-what-they-carry" id="toc-entry-4">Terminals and What They Carry</a></li>
 <li><a class="reference internal" href="#what-a-node-hands-on" id="toc-entry-5">What a Node Hands On</a></li>
-<li><a class="reference internal" href="#adding-a-payload-type" id="toc-entry-6">Adding a Payload Type</a><ul>
+<li><a class="reference internal" href="#adding-a-device-type" id="toc-entry-6">Adding a Device Type</a><ul>
 <li><a class="reference internal" href="#in-tcsprotocol" id="toc-entry-7">In <tt class="docutils literal">tcsprotocol</tt></a></li>
 <li><a class="reference internal" href="#in-tcspecial" id="toc-entry-8">In <tt class="docutils literal">tcspecial</tt></a></li>
 <li><a class="reference internal" href="#in-tcs-sim" id="toc-entry-9">In <tt class="docutils literal"><span class="pre">tcs-sim</span></tt></a></li>
@@ -397,13 +397,13 @@ described here.</p>
 </div>
 <div class="section" id="introduction">
 <h1><a class="toc-backref" href="#toc-entry-1">Introduction</a></h1>
-<p>A node is anything in a configuration's graph: a payload reached over an
+<p>A node is anything in a configuration's graph: a device reached over an
 interface, a computation aboard, a log, an app, a gateway. Each has a type,
 the word after <tt class="docutils literal">type</tt> in the configuration, and this guide says how to add
 a new one: which files it lives in, what it must declare, which lists it must
 be added to, and how to know it is finished.</p>
 <p>It is written for someone changing tcspecial itself. A user who wants a new
-kind of payload without changing tcspecial should first look at the app node
+kind of device without changing tcspecial should first look at the app node
 types in the manual, which run a program of one's own as a node.</p>
 <p>The order of the qualities that decides tcspecial's designs decides a node
 type's too: <strong>reliability</strong>, then <strong>ease of use</strong>, then <strong>maintainability</strong>,
@@ -415,7 +415,7 @@ with fixed, checked attributes is better than one that adapts.</p>
 <h1><a class="toc-backref" href="#toc-entry-2">The Kinds of Node Type</a></h1>
 <p>Which kind a new type is decides how much there is to do.</p>
 <dl class="docutils">
-<dt>Payload types</dt>
+<dt>Device types</dt>
 <dd>A device the vehicle reaches over an interface: <tt class="docutils literal">i2c</tt>, <tt class="docutils literal">spi</tt>,
 <tt class="docutils literal">can</tt>, <tt class="docutils literal">network</tt>, <tt class="docutils literal">gpio_in</tt> and so on. These are the most work,
 since the flight software opens the device, the simulator plays it, and
@@ -434,17 +434,17 @@ Function</a>.</dd>
 <dd>The side of the graph that commands the vehicle and takes its data:
 <tt class="docutils literal">gateway_radio</tt>, <tt class="docutils literal">gateway_fprime</tt>, <tt class="docutils literal">gateway_cfs</tt>,
 <tt class="docutils literal">gateway_yamcs</tt>. A gateway is a network endpoint, opened as a
-<tt class="docutils literal">network</tt> payload is, so it has no node module of its own in any
+<tt class="docutils literal">network</tt> device is, so it has no node module of its own in any
 crate.</dd>
 <dt>App types</dt>
-<dd>A program of one's own, run as a node: <tt class="docutils literal">app_payload_veh</tt>,
-<tt class="docutils literal">app_gateway_veh</tt>, <tt class="docutils literal">app_all_veh</tt>, <tt class="docutils literal">app_pl</tt> and <tt class="docutils literal">app_all_pl</tt>.
+<dd>A program of one's own, run as a node: <tt class="docutils literal">app_device_veh</tt>,
+<tt class="docutils literal">app_gateway_veh</tt>, <tt class="docutils literal">app_all_veh</tt>, <tt class="docutils literal">app_dev</tt> and <tt class="docutils literal">app_all_dev</tt>.
 They are named stream-then-side, and a new one follows that rule.</dd>
 </dl>
 </div>
 <div class="section" id="three-modules-of-one-name">
 <h1><a class="toc-backref" href="#toc-entry-3">Three Modules of One Name</a></h1>
-<p>A payload type is three modules with the same name, one in each of three
+<p>A device type is three modules with the same name, one in each of three
 crates:</p>
 <dl class="docutils">
 <dt><tt class="docutils literal"><span class="pre">tcsprotocol::node</span></tt></dt>
@@ -456,9 +456,9 @@ say belongs here and nowhere else.</dd>
 <dt><tt class="docutils literal"><span class="pre">tcspecial::node</span></tt></dt>
 <dd>The flight side: opening the device, reading and writing it.</dd>
 <dt><tt class="docutils literal"><span class="pre">tcs_sim::node</span></tt></dt>
-<dd>The simulator's simulated device, which plays the payload on a desk.</dd>
+<dd>The simulator's simulated device, which plays the device on a desk.</dd>
 </dl>
-<p>Payloads are under <tt class="docutils literal"><span class="pre">node/payload/&lt;type&gt;/mod.rs</span></tt> in each crate, and vehicle
+<p>Devices are under <tt class="docutils literal"><span class="pre">node/device/&lt;type&gt;/mod.rs</span></tt> in each crate, and vehicle
 types under <tt class="docutils literal">node/vehicle/</tt>. A type that is another type's device under a
 name of its own, as <tt class="docutils literal">i2c_tmass</tt> is an I<sup>2</sup>C device, may have
 modules that say so and little else, reusing the other type's code.</p>
@@ -466,7 +466,7 @@ modules that say so and little else, reusing the other type's code.</p>
 <div class="section" id="terminals-and-what-they-carry">
 <h1><a class="toc-backref" href="#toc-entry-4">Terminals and What They Carry</a></h1>
 <p>Every node has up to four terminals, named for the way data travels:
-<tt class="docutils literal"><span class="pre">world-in</span></tt> and <tt class="docutils literal"><span class="pre">world-out</span></tt> carry a payload's readings towards the ground,
+<tt class="docutils literal"><span class="pre">world-in</span></tt> and <tt class="docutils literal"><span class="pre">world-out</span></tt> carry a device's readings towards the ground,
 and <tt class="docutils literal"><span class="pre">moc-in</span></tt> and <tt class="docutils literal"><span class="pre">moc-out</span></tt> carry what the ground sends back. A new type says
 which of the four it has, in <tt class="docutils literal">terminals_of</tt> in
 <tt class="docutils literal">tcsprotocol/src/graph/terminals.rs</tt>, by returning one of the
@@ -511,7 +511,7 @@ comes from the lines, a GPIO node may not state <tt class="docutils literal">rea
 <dd>A gateway, a log and the null types take whatever arrives, since they
 pass it on or keep it without looking at it.</dd>
 <dt>The default</dt>
-<dd>A payload with no branch of its own is a device, and gets the device
+<dd>A device with no branch of its own is a device, and gets the device
 rule: <tt class="docutils literal"><span class="pre">world-out-type</span></tt>, <tt class="docutils literal"><span class="pre">moc-in-type</span></tt> and <tt class="docutils literal">format</tt>. A new device
 needs nothing in <tt class="docutils literal">carries</tt>.</dd>
 </dl>
@@ -559,12 +559,12 @@ writes the count itself. Each configuration's own XTCE, which <tt class="docutil
 <span class="pre">--xtce</span></tt> writes, says what each node sends the ground, and it takes that from
 <tt class="docutils literal">carries</tt>, so a new type that answers <tt class="docutils literal">carries</tt> needs nothing more there.</p>
 </div>
-<div class="section" id="adding-a-payload-type">
-<h1><a class="toc-backref" href="#toc-entry-6">Adding a Payload Type</a></h1>
+<div class="section" id="adding-a-device-type">
+<h1><a class="toc-backref" href="#toc-entry-6">Adding a Device Type</a></h1>
 <div class="section" id="in-tcsprotocol">
 <h2><a class="toc-backref" href="#toc-entry-7">In <tt class="docutils literal">tcsprotocol</tt></a></h2>
-<p>The module, <tt class="docutils literal"><span class="pre">tcsprotocol/src/node/payload/&lt;type&gt;/mod.rs</span></tt>, registered with
-a <tt class="docutils literal">pub mod</tt> in <tt class="docutils literal">node/payload/mod.rs</tt>, holds:</p>
+<p>The module, <tt class="docutils literal"><span class="pre">tcsprotocol/src/node/device/&lt;type&gt;/mod.rs</span></tt>, registered with
+a <tt class="docutils literal">pub mod</tt> in <tt class="docutils literal">node/device/mod.rs</tt>, holds:</p>
 <ul class="simple">
 <li><tt class="docutils literal">pub const TYPE</tt>, the type's spelling;</li>
 <li>a <tt class="docutils literal">Params</tt> struct of its attributes;</li>
@@ -620,20 +620,20 @@ are not, so go through them by name.</p>
 </div>
 <div class="section" id="in-tcspecial">
 <h2><a class="toc-backref" href="#toc-entry-8">In <tt class="docutils literal">tcspecial</tt></a></h2>
-<p>The module, <tt class="docutils literal"><span class="pre">tcspecial/src/node/payload/&lt;type&gt;/mod.rs</span></tt>, holds an endpoint
+<p>The module, <tt class="docutils literal"><span class="pre">tcspecial/src/node/device/&lt;type&gt;/mod.rs</span></tt>, holds an endpoint
 for the device, conventionally <tt class="docutils literal">XEndpoint</tt> with <tt class="docutils literal">new</tt> and
 <tt class="docutils literal">try_clone</tt>, implementing the traits in <tt class="docutils literal">tcspecial/src/endpoint.rs</tt>:
 <tt class="docutils literal">EndpointWaitable</tt> (the file descriptor to wait on, and what to do when it
-is ready), <tt class="docutils literal">EndpointReadable</tt> and <tt class="docutils literal">EndpointWritable</tt>. <tt class="docutils literal">node/payload/can</tt>
+is ready), <tt class="docutils literal">EndpointReadable</tt> and <tt class="docutils literal">EndpointWritable</tt>. <tt class="docutils literal">node/device/can</tt>
 is a complete one to read.</p>
 <p>The endpoint is called from the main loop for as long as tcspecial runs, so
 it allocates nothing there: every buffer it reads or writes into is made
 when it opens, or passed in. Where an allocation in the loop cannot be
 avoided, a comment at that line says so and why.</p>
-<p>Each payload type is a Cargo feature, so that a vehicle is built with only
+<p>Each device type is a Cargo feature, so that a vehicle is built with only
 the types it flies. In <tt class="docutils literal">tcspecial/Cargo.toml</tt>, add the type to the
 <tt class="docutils literal">default</tt> features and give it a line of its own, naming any type it is
-built on: <tt class="docutils literal">i2c_tmass = [&quot;i2c&quot;]</tt>. In <tt class="docutils literal">node/payload/mod.rs</tt>, add the
+built on: <tt class="docutils literal">i2c_tmass = [&quot;i2c&quot;]</tt>. In <tt class="docutils literal">node/device/mod.rs</tt>, add the
 module under <tt class="docutils literal">#[cfg(feature = <span class="pre">&quot;&lt;type&gt;&quot;)]</span></tt>, add the type to <tt class="docutils literal">BUILT</tt> in
 <tt class="docutils literal">OPTIONAL_TYPES</tt>'s order, add a <tt class="docutils literal">compile_error!</tt> for any platform it
 cannot be built for, and add it to the feature list of
@@ -645,13 +645,13 @@ every arm for the type must be gated by its feature, or that build fails.</p>
 </div>
 <div class="section" id="in-tcs-sim">
 <h2><a class="toc-backref" href="#toc-entry-9">In <tt class="docutils literal"><span class="pre">tcs-sim</span></tt></a></h2>
-<p>The module, <tt class="docutils literal"><span class="pre">tcs-sim/src/node/payload/&lt;type&gt;/mod.rs</span></tt>, holds a function
+<p>The module, <tt class="docutils literal"><span class="pre">tcs-sim/src/node/device/&lt;type&gt;/mod.rs</span></tt>, holds a function
 <tt class="docutils literal">run_&lt;type&gt;_node</tt>, which plays the device: it answers as the device would,
 from the simulator file's settings and, for a sensor joined to the physical
-model, from the world. There is no trait. <tt class="docutils literal"><span class="pre">tcs-sim/src/payload.rs</span></tt> runs it
-from <tt class="docutils literal">run_kind</tt>, by a <tt class="docutils literal">PayloadProtocol</tt> variant, and
+model, from the world. There is no trait. <tt class="docutils literal"><span class="pre">tcs-sim/src/device.rs</span></tt> runs it
+from <tt class="docutils literal">run_kind</tt>, by a <tt class="docutils literal">DeviceProtocol</tt> variant, and
 <tt class="docutils literal"><span class="pre">tcs-sim/src/endpoint.rs</span></tt> maps the node's endpoint and <tt class="docutils literal">sim_address</tt> to
-that protocol in <tt class="docutils literal">payload_config_attached</tt>, and describes it in
+that protocol in <tt class="docutils literal">device_config_attached</tt>, and describes it in
 <tt class="docutils literal">endpoint_description</tt>.</p>
 <p>A simulated device must behave as the real one does where tcspecial can
 tell: the same bytes, the same timing within reason, the same errors. One
@@ -744,7 +744,7 @@ its path is added to the sorted list in <tt class="docutils literal">the_shipped
 the same thing. So a new type goes into both configuration schemas,
 <tt class="docutils literal">tcsprotocol/schema/tcspecial.schema.json</tt> and <tt class="docutils literal">tcspecial.xsd</tt>: its name
 in the section's type list, and each new attribute in the JSON node
-definitions and the XSD's <tt class="docutils literal">nodeWords</tt>. A payload type also goes into both
+definitions and the XSD's <tt class="docutils literal">nodeWords</tt>. A device type also goes into both
 simulator schemas, <tt class="docutils literal"><span class="pre">tcspecial-sim.schema.json</span></tt> and <tt class="docutils literal"><span class="pre">tcspecial-sim.xsd</span></tt>.
 The Python ground reads its type lists from the JSON schema, so it follows.</p>
 </div>
@@ -752,7 +752,7 @@ The Python ground reads its type lists from the JSON schema, so it follows.</p>
 <h1><a class="toc-backref" href="#toc-entry-14">Drawing It</a></h1>
 <p>How a type is drawn is in <tt class="docutils literal"><span class="pre">tcs-diagram/src/style.rs</span></tt>: a <tt class="docutils literal">NodeType</tt>
 variant, in <tt class="docutils literal">ALL</tt> with its length, <tt class="docutils literal">spelling</tt>, <tt class="docutils literal">family</tt>,
-<tt class="docutils literal">is_payload</tt>, <tt class="docutils literal">attributes</tt> (which must be the description's, in the
+<tt class="docutils literal">is_device</tt>, <tt class="docutils literal">attributes</tt> (which must be the description's, in the
 same order and with the same <tt class="docutils literal">required</tt>), and <tt class="docutils literal">appearance</tt>, its edge,
 weight, size and face. Its colour is the pane's next one, given by
 <tt class="docutils literal">came_later</tt> in <tt class="docutils literal">look.rs</tt>, which puts the new type after every existing
@@ -761,7 +761,7 @@ one so that no colour already in use moves.</p>
 who do not see it. A test in <tt class="docutils literal">style.rs</tt> holds every pair of types to two
 differences that are not colour, and <tt class="docutils literal">no_two_types_look_the_same</tt> holds
 them to looking different at all.
-The payload edges and weights are nearly all taken, so a new payload type
+The device edges and weights are nearly all taken, so a new device type
 may need a new <tt class="docutils literal">Edge</tt>, as the <tt class="docutils literal">_tmass</tt> types needed <tt class="docutils literal">DashDotted</tt>.</p>
 <p>Documenting It ============== A type is not finished until it is documented, and
 a requirement in <tt class="docutils literal"><span class="pre">tcspecial-design.rst</span></tt> that the code does not meet is a bug
@@ -769,7 +769,7 @@ in one or the other:</p>
 <ul class="simple">
 <li><tt class="docutils literal"><span class="pre">docs/tcspecial-design.rst</span></tt>: a row in the table under &quot;Every terminal
 carries one type&quot;, the type's requirements where its kind's are, its
-feature in &quot;Which Node Types Are Built&quot;, and, for a payload, the judgement
+feature in &quot;Which Node Types Are Built&quot;, and, for a device, the judgement
 table and the <tt class="docutils literal">sim_address</tt> requirement;</li>
 <li><tt class="docutils literal">docs/manual.rst</tt>: a section for the type, with a <tt class="docutils literal">Keywords</tt> line,
 its attributes and an example; the simulator's list of types; and the
@@ -808,9 +808,9 @@ every shipped configuration, and checks the HTML.</p>
 </div>
 <div class="section" id="a-checklist">
 <h1><a class="toc-backref" href="#toc-entry-16">A Checklist</a></h1>
-<p>For a payload type <tt class="docutils literal">foo</tt>:</p>
+<p>For a device type <tt class="docutils literal">foo</tt>:</p>
 <ol class="arabic simple">
-<li>tcsprotocol: <tt class="docutils literal">node/payload/foo/mod.rs</tt>, with <tt class="docutils literal">TYPE</tt>, its <tt class="docutils literal">Params</tt>,
+<li>tcsprotocol: <tt class="docutils literal">node/device/foo/mod.rs</tt>, with <tt class="docutils literal">TYPE</tt>, its <tt class="docutils literal">Params</tt>,
 <tt class="docutils literal">group_kind_of</tt>, <tt class="docutils literal">judged</tt> and tests, and <tt class="docutils literal">pub mod foo</tt>.</li>
 <li><tt class="docutils literal">types.rs</tt>: <tt class="docutils literal">DHType</tt> and <tt class="docutils literal">ALL</tt>, <tt class="docutils literal">spelling</tt>, <tt class="docutils literal">article</tt>,
 <tt class="docutils literal">spellings</tt>, <tt class="docutils literal">EndpointConfig</tt>, <tt class="docutils literal">kind</tt>, <tt class="docutils literal">as_kind</tt>,
@@ -821,9 +821,9 @@ fixed or any.</li>
 <tt class="docutils literal">graph/check.rs</tt>, <tt class="docutils literal">simulate.rs</tt>, <tt class="docutils literal">sim_config.rs</tt> and
 <tt class="docutils literal">parameters.rs</tt>.</li>
 <li>tcspecial: the endpoint, the feature in <tt class="docutils literal">Cargo.toml</tt>, <tt class="docutils literal">BUILT</tt> and
-the rest of <tt class="docutils literal">node/payload/mod.rs</tt>, and both dispatchers in
+the rest of <tt class="docutils literal">node/device/mod.rs</tt>, and both dispatchers in
 <tt class="docutils literal">endpoint.rs</tt>, every one gated by the feature.</li>
-<li>tcs-sim: <tt class="docutils literal">run_foo_node</tt>, <tt class="docutils literal">PayloadProtocol</tt> and <tt class="docutils literal">run_kind</tt>, and
+<li>tcs-sim: <tt class="docutils literal">run_foo_node</tt>, <tt class="docutils literal">DeviceProtocol</tt> and <tt class="docutils literal">run_kind</tt>, and
 <tt class="docutils literal">endpoint.rs</tt>.</li>
 <li>tcs-cfge: the description, its place in the list of descriptions, both
 configuration schemas and both simulator schemas.</li>

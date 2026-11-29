@@ -212,9 +212,9 @@ fn a_datum_received_into_a_buffer_allocates_nothing() {
       - gateway: ground
         ground_base: \"127.0.0.1:{}\"
         world-in: [a]
-payloads:
+devices:
   - type network:
-      - payload: a
+      - device: a
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out: [ground.a]
@@ -265,9 +265,9 @@ fn a_datum_longer_than_the_buffer_is_refused() {
       - gateway: ground
         ground_base: \"127.0.0.1:{}\"
         world-in: [a]
-payloads:
+devices:
   - type network:
-      - payload: a
+      - device: a
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out: [ground.a]

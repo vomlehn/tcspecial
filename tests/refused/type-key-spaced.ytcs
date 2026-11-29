@@ -1,4 +1,4 @@
 # Refused: two spaces after the word type.
-payloads:
+devices:
   - type  i2c:
-      - payload: a
+      - device: a

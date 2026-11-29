@@ -118,7 +118,7 @@ TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
 TCSPECIAL_SIM_FILE ?= $(TCSPECIAL_CONFIG_FILE)-sim.yaml
 
 # What the programs log, which every run target passes on. A variable rather
-# than a word in each recipe, so that it can be overridden the way the payload
+# than a word in each recipe, so that it can be overridden the way the device
 # set is:
 #   make runmocy RUST_LOG=debug
 #   make run TCSPECIAL_CONFIG_FILE=examples/minimal/minimal RUST_LOG=debug
@@ -166,16 +166,16 @@ help:
 		"and the simulator's"
 	@echo "  make runsimguix  - Run tcs-cfge on the XML configuration and" \
 		"the simulator's"
-	@echo "  make runverifyy  - Check the payload set, reading its YAML"
-	@echo "  make runverifyx  - Check the payload set, reading its XML"
-	@echo "  make runcomparexy - Check the payload set's XML and YAML say" \
+	@echo "  make runverifyy  - Check the device set, reading its YAML"
+	@echo "  make runverifyx  - Check the device set, reading its XML"
+	@echo "  make runcomparexy - Check the device set's XML and YAML say" \
 		"the same thing"
 	@echo "  make comparespellings - Do that for every shipped" \
 		"configuration"
 	@echo "  make set-interfaces - Write this build's interface digest" \
 		"into every shipped configuration"
 	@echo "  make verify      - Check one version 2 configuration"
-	@echo "  make mkvcan      - Make the virtual CAN bus a CAN payload" \
+	@echo "  make mkvcan      - Make the virtual CAN bus a CAN device" \
 		"needs"
 	@echo "  make mkstubs     - Make every dummy device: I2C, GPIO, IIO" \
 		"and virtual CAN"
@@ -188,7 +188,7 @@ help:
 	@echo "                     (FPRIME_SCRATCH, or FPRIME_FRAMEWORK and" \
 		"FPRIME_VENV: see fprime/Makefile)"
 	@echo "  make simulated-devices-test - Run tcspecial against tcs-sim" \
-		"with a payload of each type"
+		"with a device of each type"
 	@echo "  make cfs-build   - Build cFS with SBN for this machine, in" \
 		"a scratch directory"
 	@echo "  make cfs-test    - Build it and fly the cfs example against" \
@@ -360,7 +360,7 @@ run:
 		cd $(RUST); \
 		cargo build -q --bin segsend; \
 		RUST_LOG=$(RUST_LOG) \
-			PAYLOAD_SIM_YAML=$(TCSPECIAL_SIM_FILE) \
+			DEVICE_SIM_YAML=$(TCSPECIAL_SIM_FILE) \
 			cargo run -q --bin tcspecial -- \
 			$(MEMLOCK_FLAG) $(TCSPECIAL_CONFIG_FILE).ytcs \
 	)
@@ -368,12 +368,12 @@ run:
 # Running tcs-moc on one spelling of the tcspecial configuration.
 #
 # $(1) is that spelling, by its extension -- ytcs or xtcs. A configuration
-# may be written in either and they describe the same payloads, so which one
+# may be written in either and they describe the same devices, so which one
 # a run reads is a choice, and a run that always read the YAML could not
 # exercise the other at all.
 #
 # Only the suffix is given here. The stem comes from TCSPECIAL_CONFIG_FILE, so
-# a payload set is still chosen the way every other target chooses it, and the
+# a device set is still chosen the way every other target chooses it, and the
 # simulator file is untouched: it is tcs-sim's, and tcs-moc only passes it on.
 #
 # tcs-moc starts the tcspecial and tcs-sim built beside it, and tcspecial the
@@ -387,7 +387,7 @@ define runmoc_on
 		cd $(RUST); \
 		cargo build -q --bin tcspecial --bin tcs-sim --bin segsend; \
 		RUST_LOG=$(RUST_LOG) \
-			PAYLOAD_SIM_YAML=$(TCSPECIAL_SIM_FILE) \
+			DEVICE_SIM_YAML=$(TCSPECIAL_SIM_FILE) \
 			cargo run -q --bin tcs-moc -- $(MEMLOCK_FLAG) \
 			$(basename $(TCSPECIAL_CONFIG_FILE).$(1)).$(1) \
 	)
@@ -406,15 +406,15 @@ runmocy:
 runmocx:
 	$(call runmoc_on,xtcs)
 
-# Checking one spelling of a payload set without running anything.
+# Checking one spelling of a device set without running anything.
 #
 # $(1) is that spelling -- ytcs or xtcs -- as runmoc_on takes it, and for the
 # same reason: a set may be written in either, the two are transcribed by hand,
 # and a check that only ever read the YAML would leave the XML unchecked.
 #
 # Both files of the set are given, because tcs-verify checks the pair: every
-# payload simulated, every simulated payload a payload, and every setting one
-# that payload can have. A good set prints nothing and the target succeeds; a
+# device simulated, every simulated device a device, and every setting one
+# that device can have. A good set prints nothing and the target succeeds; a
 # bad one prints a line per problem and the target fails, which is what makes
 # this usable from another recipe.
 define runverify_on
@@ -427,7 +427,7 @@ define runverify_on
 	)
 endef
 
-# Verify a payload set, in each spelling of the tcspecial configuration.
+# Verify a device set, in each spelling of the tcspecial configuration.
 #
 # One target per spelling rather than one target and a variable, as with the
 # runmoc targets: a spelling is asked for by name, with nothing to remember
@@ -440,7 +440,7 @@ runverifyy:
 runverifyx:
 	$(call runverify_on,xtcs)
 
-# Check that the two spellings of a payload set say the same thing.
+# Check that the two spellings of a device set say the same thing.
 #
 # tcs-verify's three-file form: the XML and the YAML of one configuration, each
 # checked with the simulator file as runverifyy and runverifyx check them, and
@@ -491,7 +491,7 @@ SPELLINGS = \
 		$(stage)/deck:$(stage)/deck-sim.yaml)
 
 # Every shipped configuration, both spellings: the examples, the thermostat
-# fixture, the consolidator-to-Yamcs fixture, the undrawn-payload fixture,
+# fixture, the consolidator-to-Yamcs fixture, the undrawn-device fixture,
 # the top-level example and the
 # stages of "Building a Vehicle", but
 # not the simulator files, which name no interface, nor the files in
@@ -595,15 +595,15 @@ runsim:
 		set -eu; \
 		echo "Running $(SIM_NAME)..."; \
 		cd $(RUST) && RUST_LOG=$(RUST_LOG) \
-			PAYLOAD_SIM_YAML=$(TCSPECIAL_SIM_FILE) \
+			DEVICE_SIM_YAML=$(TCSPECIAL_SIM_FILE) \
 			cargo run -q --bin tcs-sim -- \
 			$(TCSPECIAL_CONFIG_FILE).ytcs \
 	)
 
-# Make the virtual CAN bus a CAN payload needs.
+# Make the virtual CAN bus a CAN device needs.
 #
 # A CAN controller is a network interface rather than a device file, so a host
-# with no CAN hardware has no bus at all and a CAN payload has nowhere to run.
+# with no CAN hardware has no bus at all and a CAN device has nowhere to run.
 # mkvcan creates the kernel's virtual one -- removing any left from a previous
 # run first -- which is enough for both ends to be real: tcs-sim joins the bus
 # as one member and tcspecial's handler as another.
@@ -620,7 +620,7 @@ runsim:
 mkvcan:
 	bin/mkvcan
 
-# Make every dummy device a payload set may need.
+# Make every dummy device a device set may need.
 #
 # The four types the simulator cannot simply be the far end of: a device on a
 # bus has to answer when a master addresses it, a discrete line is a wire, a
@@ -638,8 +638,8 @@ mkvcan:
 # Not a prerequisite of anything, for the reasons mkvcan is not, and for one
 # more: apart from the CAN tests, no test is gated on these. The scans that
 # find a stub are tested against a tree handed to them rather than the real
-# one, so they pass with no module loaded. This is for running a payload set
-# that names an I2C, GPIO, IIO or CAN payload.
+# one, so they pass with no module loaded. This is for running a device set
+# that names an I2C, GPIO, IIO or CAN device.
 #
 # Each prints the numbers it made, which are assigned as devices appear and so
 # are not the same from one run to the next.
@@ -701,7 +701,7 @@ verify:
 # The configuration to edit, and to check.
 #
 # A name of its own rather than TCSPECIAL_CONFIG_FILE, which the run targets
-# use: that variable names a payload *set* -- a stem, with a tcspecial
+# use: that variable names a device *set* -- a stem, with a tcspecial
 # configuration and a simulator file either side of it -- where this is one
 # configuration, which has no simulator file beside it.
 #
@@ -743,7 +743,7 @@ TCS_CFGE_SIM = $(basename $(TCS_CFGE_FILE))sim
 #
 # The spelling comes from the target and not from TCS_CFGE_FILE, so whatever
 # extension that variable carries is replaced -- exactly as runmoc_on replaces
-# the one on a payload set's stem.
+# the one on a device set's stem.
 define rungui_on
 	( \
 		set -eu; \
@@ -793,7 +793,7 @@ runguix:
 	$(call rungui_on,xtcs)
 
 # And with the simulator's configuration beside it, which is what adds the
-# simulation settings to each payload's window and lights the menu entry for
+# simulation settings to each device's window and lights the menu entry for
 # the simulator's groups.
 .PHONY: runsimguiy
 runsimguiy:
@@ -857,7 +857,7 @@ distclean: clean
 #
 # The five test apps are what the five app node types are tested with, and
 # are run by tcspecial rather than by a person, so they go in libexec: a
-# configuration names one as `executable: /opt/tcs/libexec/app_pl`. A
+# configuration names one as `executable: /opt/tcs/libexec/app_dev`. A
 # mission's own app is its own program, installed wherever its node's
 # `executable` says. tcsapp's stray_app is a test and is not installed.
 #
@@ -874,7 +874,7 @@ distclean: clean
 FLIGHT_BIN := tcspecial
 TOOLS_BIN := tcs-cfge tcs-verify tcs-conflict
 TEST_BIN := tcs-moc tcs-relay tcs-sim segsend
-TEST_LIBEXEC := app_pl app_all_pl app_gateway_veh app_payload_veh app_all_veh
+TEST_LIBEXEC := app_dev app_all_dev app_gateway_veh app_device_veh app_all_veh
 EXAMPLES_BIN := beacon lorem_gateway
 PACKAGES := tcspecial tcsmoc tcs-tools tcspecial-test tcspecial-doc \
 	    tcspecial-examples
@@ -923,7 +923,7 @@ LIBTCS_SONAME := libtcsmoc-c.so.$(LIBTCS_ABI)
 
 # The examples, for tcspecial-examples: their configurations, in both
 # spellings, with their XTCE, simulator files and diagrams, and the Python
-# programs they run -- payloads, compute nodes and ground stations, with
+# programs they run -- devices, compute nodes and ground stations, with
 # what ping-common's two share -- and the KWin window rules the lander's
 # windows are placed by, each at its path in the checkout,
 # examples/NAME/..., which is how each configuration names its programs and
@@ -990,7 +990,7 @@ SUBST = sed -e 's|@PREFIX@|$(PREFIX)|g' -e 's|@SYSCONFDIR@|$(SYSCONFDIR)|g' \
 # A release build of everything that is installed.
 #
 # One cargo run for every crate, so that the dependencies they share are
-# built once. tcspecial is built with its default features: every payload
+# built once. tcspecial is built with its default features: every device
 # type and not the visual window, which never flies.
 .PHONY: install-build
 install-build:
@@ -1037,7 +1037,7 @@ install-files: $(addprefix install-,$(PACKAGES))
 # which is the mission's and is not shipped: an example put there would be
 # flown by a vehicle whose own had not been installed yet, and a vehicle
 # with no configuration is one that says so, rather than one flying the
-# wrong payloads. The second is for the state file and the telemetry log,
+# wrong devices. The second is for the state file and the telemetry log,
 # which a configuration names.
 #
 # Its README, licences and notices go with it; the manuals are
@@ -1269,7 +1269,7 @@ install-tcspecial-examples: tcs-helpers
 		fi; \
 	done
 
-# The verification tools: the test ground station, the payload simulator,
+# The verification tools: the test ground station, the device simulator,
 # the test segsend and the five test apps.
 #
 # tcs-moc starts the tcspecial and the tcs-sim beside it, so these go in the
@@ -1444,7 +1444,7 @@ endif
 # looks only at what ships lets one sit until it is copied somewhere that
 # does.
 #
-# With tcspecial built with no optional payload type and with each one alone
+# With tcspecial built with no optional device type and with each one alone
 # as well as with all of them: a gate that leaves a reference to a type's
 # module outside it breaks only the builds without that type, which a
 # workspace built with every type never makes. The types are what a build
@@ -1495,7 +1495,7 @@ fprime-build:
 	$(MAKE) -C fprime build
 
 # Build the bridge and run its test: tcs-sim simulating the fprime
-# example's payloads, tcspecial flying it, and F´'s ground system commanding
+# example's devices, tcspecial flying it, and F´'s ground system commanding
 # the bridge in an F´ deployment and reading its channels, holding the ports'
 # lock while it runs. tcs-sim's window opens for the length of the test.
 .PHONY: fprime-test
@@ -1506,7 +1506,7 @@ fprime-test:
 # each.
 SIMULATED_DEVICES_RUN = $(CURDIR)/tests/simulated-devices/run
 
-# Run tcspecial against tcs-sim with a payload of each type tcs-sim simulates,
+# Run tcspecial against tcs-sim with a device of each type tcs-sim simulates,
 # and check that each one's data reaches the ground: see
 # tests/simulated-devices/simulated-devices-test. CAN and GPIO are tested only
 # where a virtual CAN bus or a gpio-sim chip is already there. tcs-sim's window

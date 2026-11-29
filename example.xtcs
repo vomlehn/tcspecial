@@ -2,7 +2,7 @@
 <configuration
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="tcsprotocol/schema/tcspecial.xsd">
-    <description>The ground link alone, ready for payloads to be added</description>
+    <description>The ground link alone, ready for devices to be added</description>
     <tcspecial>
         <beacon>
             <default_interval>1 s</default_interval>
@@ -10,17 +10,17 @@
             <reset_interval>1 s</reset_interval>
             <send>127.0.0.38:5550</send>
         </beacon>
+        <device_command>
+            <dest_base>127.0.0.38:4200</dest_base>
+            <source_base>127.0.0.37:4300</source_base>
+        </device_command>
+        <device_telemetry>
+            <dest_base>127.0.0.37:6100</dest_base>
+            <source_base>127.0.0.38:6000</source_base>
+        </device_telemetry>
         <gateway>radio</gateway>
         <interface>b03f49878bcc9c45e7b854c7da1bce47</interface>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
-            <dest_base>127.0.0.38:4200</dest_base>
-            <source_base>127.0.0.37:4300</source_base>
-        </payload_command>
-        <payload_telemetry>
-            <dest_base>127.0.0.37:6100</dest_base>
-            <source_base>127.0.0.38:6000</source_base>
-        </payload_telemetry>
         <state_file>/tmp/tcspecial-example.state</state_file>
         <tcs_cmd>
             <recv>127.0.0.38:4000</recv>
@@ -36,22 +36,22 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
+    <devices>
         <type name="spi">
             <manufacturer name="unknown">
                 <part name="unk-6">
-                    <payload name="spi-1">
+                    <device name="spi-1">
                         <max_speed>1000000</max_speed>
                         <path>/dev/spidev0.0</path>
                         <read_size>16</read_size>
                         <sim_address>127.0.0.38:7951</sim_address>
                         <spi_mode>0</spi_mode>
                         <world-out>gateway-1.spi-1</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="gateway-1" x="469" y="34"/>

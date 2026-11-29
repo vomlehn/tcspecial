@@ -1,7 +1,7 @@
-//! Bytes as a file writes them: what makes a triggered payload answer, what a
-//! payload is set to as it opens, and what ends a packet of a stream.
+//! Bytes as a file writes them: what makes a triggered device answer, what a
+//! device is set to as it opens, and what ends a packet of a stream.
 //!
-//! These are bytes, not text: a payload's interface document asks for what it
+//! These are bytes, not text: a device's interface document asks for what it
 //! asks for, and that is as likely to be `55` as it is to be `"READ\r"`. So a
 //! file writes them as one or more parts, one after another, each in one of
 //! two notations -- a string in C's notation, in quotes, or bytes in
@@ -20,7 +20,7 @@
 ///
 /// A node with a trigger is a node that is asked: tcspecial writes these bytes
 /// to it and reads what comes back. There is no separate word for the mode,
-/// because a trigger and nothing else is what makes a payload triggered and an
+/// because a trigger and nothing else is what makes a device triggered and an
 /// extra word could only disagree with it.
 ///
 /// A trait, because what sends the request has no business knowing which kind
@@ -57,7 +57,7 @@ pub trait Triggered {
 /// `"AT" [0D]` is three, and nothing has to be guessed from the length of
 /// what was written.
 ///
-/// Empty is refused: a payload that answers requests has to be asked
+/// Empty is refused: a device that answers requests has to be asked
 /// something, and nought bytes asks nothing. The error is the sentence shown
 /// to whoever wrote the file, so it says which notation was being read.
 pub fn trigger_bytes(written: &str) -> Result<Vec<u8>, String> {
@@ -82,19 +82,19 @@ pub struct Named {
     pub bare_was_decimal: bool,
 }
 
-/// A trigger: the bytes that make a payload answer.
+/// A trigger: the bytes that make a device answer.
 pub const TRIGGER: Named = Named {
     word: "trigger",
     a: "a trigger",
-    empty: "a payload that answers requests has to be asked something",
+    empty: "a device that answers requests has to be asked something",
     bare_was_decimal: false,
 };
 
-/// An init: the bytes a payload is set to as the vehicle opens it.
+/// An init: the bytes a device is set to as the vehicle opens it.
 pub const INIT: Named = Named {
     word: "init",
     a: "an init",
-    empty: "an init sets a payload to something, and one that sets nothing is \
+    empty: "an init sets a device to something, and one that sets nothing is \
             left out",
     bare_was_decimal: false,
 };

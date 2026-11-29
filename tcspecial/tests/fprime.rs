@@ -6,7 +6,7 @@
 //! What is run is `examples/fprime/fprime.ytcs` itself, with each of its
 //! sockets moved to a port nothing holds -- so that this runs beside anything
 //! else, the example included -- and its log moved to a directory of the
-//! test's. The test is the bridge and both payloads.
+//! test's. The test is the bridge and both devices.
 
 use std::path::Path;
 use tcsos::net::{SocketAddr, UdpSocket};
@@ -191,7 +191,7 @@ fn a_vehicle_answering_to_fprime_reports_to_the_bridge_and_takes_its_commands()
             .arg(&configuration)
             .arg("--quiet")
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"

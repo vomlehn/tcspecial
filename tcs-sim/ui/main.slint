@@ -15,34 +15,34 @@ export { StartupWindow, StartupLine } from "../../tcs-verify/ui/startup.slint";
 import { LanderPane, LanderScene } from "lander.slint";
 export { LanderScene }
 
-// One simulated payload: what the tcspecial configuration file says about the
+// One simulated device: what the tcspecial configuration file says about the
 // data handler it simulates, what the simulator configuration file says
 // about how to simulate it, and what it has done since it started.
 //
-// Nothing in this window names a payload or fixes how many there are. Rust
+// Nothing in this window names a device or fixes how many there are. Rust
 // reads them from the two files and hands them over as this model, so a
-// payload added to or removed from the files adds or removes a panel.
-export struct PayloadInfo {
+// device added to or removed from the files adds or removes a panel.
+export struct DeviceInfo {
     // From the tcspecial configuration file
     name: string,
-    // Which payload of that configuration this is, counted from nought in the
+    // Which device of that configuration this is, counted from nought in the
     // order the file describes them.
     dev-id: int,
     config: string,
-    // Everything both files said about this payload, as Rust read them. Held
+    // Everything both files said about this device, as Rust read them. Held
     // ready rather than fetched when asked: the files are read once, at
     // startup, and nothing can change them while the window is up.
     parameters: string,
-    // Whether this payload answers requests. The payload configuration
+    // Whether this device answers requests. The device configuration
     // decides it, and the panel shows a received line only for such a
-    // payload: nothing is ever sent to one that sends on its own, so the line
+    // device: nothing is ever sent to one that sends on its own, so the line
     // would say the same thing for the whole run.
     triggered: bool,
     // From the running simulation
     status: string,
     // What a part the vehicle drives is doing, in words -- "heater_1: heating",
     // "zone.heater_2: off", "heater_1: disabled, so off" -- and empty for a
-    // payload that drives nothing. Such a part sends nothing, so its panel says
+    // device that drives nothing. Such a part sends nothing, so its panel says
     // this where another's says what it last sent.
     driving: string,
     last-sent-time: string,
@@ -51,10 +51,10 @@ export struct PayloadInfo {
     last-recv-data: string,
     packets-sent: int,
     packets-recv: int,
-    // Which configuration this is a payload of, by its place on tcs-sim's
+    // Which configuration this is a device of, by its place on tcs-sim's
     // command line, from nought: the box it is shown in. See PanelGroup.
     group: int,
-    // Its place among all the panels, which is what finds its payload when
+    // Its place among all the panels, which is what finds its device when
     // its button is pressed: its place in its box is another number.
     index: int,
 }
@@ -67,14 +67,14 @@ export struct PanelGroup {
     // What the box says: "TCSpecial A", "TCSpecial B". Empty for no box.
     label: string,
     // The configuration's panels, in their names' order.
-    payloads: [PayloadInfo],
+    devices: [DeviceInfo],
 }
 
-component PayloadPanel inherits Rectangle {
-    in property <string> payload-name: "Payload 0";
+component DevicePanel inherits Rectangle {
+    in property <string> device-name: "Device 0";
     in property <int> dev-id: 0;
-    in property <string> payload-config: "TCP localhost:5000";
-    in property <string> payload-status: "Stopped";
+    in property <string> device-config: "TCP localhost:5000";
+    in property <string> device-status: "Stopped";
     in property <string> last-sent-time: "--:--:--";
     in property <string> last-sent-data: "";
     in property <string> last-recv-time: "--:--:--";
@@ -120,17 +120,17 @@ component PayloadPanel inherits Rectangle {
                     HorizontalLayout {
                         spacing: 2px;
                         Copyable {
-                            text: payload-name + " parameters";
+                            text: device-name + " parameters";
                             font-weight: 700;
                             font-size: SimFonts.window;
                         }
                         CopyButton {
-                            said: payload-name + " parameters\n" + parameters;
+                            said: device-name + " parameters\n" + parameters;
                         }
                     }
 
                     // Scrolled rather than sized to the text: how many lines
-                    // there are depends on the kind of payload and on how
+                    // there are depends on the kind of device and on how
                     // many faults were asked for, and a popup tall enough for
                     // the longest of them would be taller than the window.
                     //
@@ -175,23 +175,23 @@ component PayloadPanel inherits Rectangle {
             // A space's width between the name and the status, so that the
             // two do not read as one word in the narrowest panel.
             spacing: 6px;
-            // The name and the number of the payload, which is its place in
-            // the payload configuration -- the first payload the file
+            // The name and the number of the device, which is its place in
+            // the device configuration -- the first device the file
             // describes is 0. Nothing states it: the file's order decides it,
-            // and tcs-moc counts the same way, so a payload is the same number
+            // and tcs-moc counts the same way, so a device is the same number
             // in both windows.
             Text {
-                text: payload-name + " (id " + dev-id + ")";
+                text: device-name + " (id " + dev-id + ")";
                 font-size: SimFonts.window;
                 font-weight: 700;
                 vertical-alignment: top;
             }
             Text {
-                text: payload-status;
+                text: device-status;
                 font-size: SimFonts.window;
-                font-weight: payload-status == "Running" ? 400 : 700;
+                font-weight: device-status == "Running" ? 400 : 700;
                 vertical-alignment: top;
-                color: payload-status == "Running" ? black : red;
+                color: device-status == "Running" ? black : red;
             }
         }
 
@@ -200,7 +200,7 @@ component PayloadPanel inherits Rectangle {
             // Ended with an ellipsis where it is longer than the panel is
             // wide: the Configuration button shows the whole of it.
             Text {
-                text: "Config: " + payload-config;
+                text: "Config: " + device-config;
                 font-size: SimFonts.window;
                 vertical-alignment: top;
                 overflow: elide;
@@ -218,27 +218,27 @@ component PayloadPanel inherits Rectangle {
             spacing: 3px;
             // One button, labelled with what pressing it will do. There were
             // two, Start and Stop, and either was pressable whatever the
-            // payload was already doing: a Stop on a payload that was not
+            // device was already doing: a Stop on a device that was not
             // sending did nothing and read as though it had.
             //
             // Enable and Disable, which are the MOC's words for the same two
-            // presses: the two windows are read side by side, and a payload
+            // presses: the two windows are read side by side, and a device
             // that is Disabled here and Disabled there is one state said one
-            // way. It said Send and Silent -- the payload's own words for what
-            // it does, since the payload is the thing that sends -- and that
+            // way. It said Send and Silent -- the device's own words for what
+            // it does, since the device is the thing that sends -- and that
             // left the reader translating.
             //
             // The label comes from the status this panel already shows, and
             // Rust reads the same status back to decide which way a press
             // goes, so the button and what it does cannot disagree.
             //
-            // First in the row, because enabling and disabling the payload is
+            // First in the row, because enabling and disabling the device is
             // what a panel is opened to do.
             Button {
-                text: payload-status == "Running" ? "Disable" : "Enable";
+                text: device-status == "Running" ? "Disable" : "Enable";
                 clicked => { transfer-clicked(); }
             }
-            // What the two files said about this payload. On the same row as
+            // What the two files said about this device. On the same row as
             // the controls, so the panel is no taller for it: a row of its
             // own would cost every panel a row's height and the window a row
             // of panels.
@@ -287,8 +287,8 @@ component PayloadPanel inherits Rectangle {
                 horizontal-stretch: 1;
             }
         }
-        // The line stays and its contents go, for a payload that is never
-        // spoken to: a payload that sends on its own would read
+        // The line stays and its contents go, for a device that is never
+        // spoken to: a device that sends on its own would read
         // "Recv: --:--:--" from the first packet to the last, which is a row
         // spent saying that nothing can happen here. The row itself is kept
         // so that every panel is the same shape and the rows below it do not
@@ -310,7 +310,7 @@ component PayloadPanel inherits Rectangle {
             }
         }
         // The received count goes the same way the received line does, and
-        // for the same reason: a payload that sends on its own is never
+        // for the same reason: a device that sends on its own is never
         // spoken to, so "0 recv" is a number that cannot become anything
         // else. What it sent is all there is to count.
         packets-row := HorizontalLayout {
@@ -339,13 +339,13 @@ component PayloadPanel inherits Rectangle {
 // Rust builds one, reads the two lengths, and drops it.
 export component PanelProbe inherits Window {
     default-font-size: SimFonts.window;
-    // A payload's name and number, which Rust sets to each of the window's
+    // A device's name and number, which Rust sets to each of the window's
     // in turn to find the widest panel: the heading is the widest line a
     // panel does not shorten with an ellipsis.
     in property <string> name: "";
     in property <int> id: 0;
-    probe := PayloadPanel {
-        payload-name: root.name;
+    probe := DevicePanel {
+        device-name: root.name;
         dev-id: root.id;
     }
     // A line of the window's type, with a descender and an underscore in
@@ -371,11 +371,11 @@ export component LanderProbe inherits Window {
 
 export component MainWindow inherits Window {
     default-font-size: SimFonts.window;
-    title: "TCS Payload Simulator";
+    title: "TCS Device Simulator";
     background: Colors.window;
 
     // One row of panels and the chrome, which is the least the window is ever
-    // opened at -- a tcspecial configuration of one payload. How much more it
+    // opened at -- a tcspecial configuration of one device. How much more it
     // opens at is Rust's to say: see rows_of_room() in grid.rs.
     //
     // The two lengths rather than a number: this was 302px when a panel was
@@ -384,11 +384,11 @@ export component MainWindow inherits Window {
                          root.least-height);
     min-width: root.panel-width + root.chrome-width;
 
-    // The simulated payloads, read from the configuration files by Rust.
-    in-out property <[PayloadInfo]> payload-model: [];
-    // The same payloads, a group for each configuration, each shown in a
+    // The simulated devices, read from the configuration files by Rust.
+    in-out property <[DeviceInfo]> device-model: [];
+    // The same devices, a group for each configuration, each shown in a
     // box of its own, one above the next: see PanelGroup. Rust makes them
-    // from payload-model, which they follow as it changes.
+    // from device-model, which they follow as it changes.
     in-out property <[PanelGroup]> groups: [];
     // Whether the groups are drawn as boxes: where they have labels.
     property <bool> boxed: root.groups.length > 0 && root.groups[0].label != "";
@@ -415,8 +415,8 @@ export component MainWindow inherits Window {
     // another column and now uses it, where a count settled at startup left a
     // wide window with a narrow grid and the panels scrolling under it.
     //
-    // Never more columns than there are payloads -- a fourth column for three
-    // payloads is an empty one -- and never fewer than one, which is what an
+    // Never more columns than there are devices -- a fourth column for three
+    // devices is an empty one -- and never fewer than one, which is what an
     // empty configuration gets.
     //
     // Rust opens the window wide enough for the columns it means to have; see
@@ -432,7 +432,7 @@ export component MainWindow inherits Window {
     // window's width from that.
     property <int> lander-columns: Math.max(
         1,
-        Math.min(payload-model.length, root.most-columns)
+        Math.min(device-model.length, root.most-columns)
     );
     // Without a lander's pane, as many as fit.
     property <int> columns: root.lander-width > 0px
@@ -440,7 +440,7 @@ export component MainWindow inherits Window {
         : Math.max(
             1,
             Math.min(
-                payload-model.length,
+                device-model.length,
                 root.most-columns,
                 Math.floor((root.width - root.chrome-width)
                     / root.panel-width)
@@ -458,7 +458,7 @@ export component MainWindow inherits Window {
 
     // One callback for the one button a panel has. Which way a press goes is
     // Rust's to decide, from the status the button's own label comes from.
-    callback transfer-payload(int);
+    callback transfer-device(int);
     callback quit-clicked();
 
     // What a panel comes to, measured by PanelProbe and handed over.
@@ -513,7 +513,7 @@ export component MainWindow inherits Window {
                 // The panels keep to the top of the scrolling area.
                 //
                 // The area is commonly taller than the grid: the window opens
-                // with room for a row the payloads may not fill, which
+                // with room for a row the devices may not fill, which
                 // rows_of_room() in grid.rs asks for on purpose. That spare
                 // room was being split above and below the grid, because a
                 // scrolling area centres content shorter than itself -- so a
@@ -543,13 +543,13 @@ export component MainWindow inherits Window {
                             grid := GridBox {
                                 spacing: 0px;
                                 padding: root.grid-padding;
-                                height: g.payloads.length == 0
+                                height: g.devices.length == 0
                                     ? 0px
-                                    : Math.ceil(g.payloads.length / columns)
+                                    : Math.ceil(g.devices.length / columns)
                                         * panel-height
                                         + root.grid-padding * 2;
 
-                                for p[i] in g.payloads: PayloadPanel {
+                                for p[i] in g.devices: DevicePanel {
                                     row: Math.floor(i / columns);
                                     col: Math.mod(i, columns);
                                     // A minimum rather than a size: the
@@ -560,10 +560,10 @@ export component MainWindow inherits Window {
                                     min-width: panel-width;
                                     min-height: panel-height;
 
-                                    payload-name: p.name;
+                                    device-name: p.name;
                                     dev-id: p.dev-id;
-                                    payload-config: p.config;
-                                    payload-status: p.status;
+                                    device-config: p.config;
+                                    device-status: p.status;
                                     last-sent-time: p.last-sent-time;
                                     last-sent-data: p.last-sent-data;
                                     last-recv-time: p.last-recv-time;
@@ -575,7 +575,7 @@ export component MainWindow inherits Window {
                                     driving: p.driving;
 
                                     transfer-clicked => {
-                                        transfer-payload(p.index);
+                                        transfer-device(p.index);
                                     }
                                 }
                             }

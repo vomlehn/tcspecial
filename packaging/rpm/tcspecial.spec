@@ -4,7 +4,7 @@ Summary:        Telemetry and control, special: spacecraft flight software
 Group:          Applications/System
 
 %description
-tcspecial, the TCSpecial Flight Executive, runs a spacecraft's payloads as
+tcspecial, the TCSpecial Flight Executive, runs a spacecraft's devices as
 nodes in a configured graph and relays their data and commands to and from
 the mission operations center over UDP. This package is what flies,
 operational code alone: tcspecial itself, with its README, licences and

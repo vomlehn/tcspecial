@@ -1,10 +1,10 @@
 # Refused: two nodes of one name, under different types.
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-1:
-              - payload: a
+              - device: a
   - type spi:
       - manufacturer unknown:
           - part unk-1:
-              - payload: a
+              - device: a

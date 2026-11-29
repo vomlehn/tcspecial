@@ -1,12 +1,12 @@
-//! What a payload set says about one payload, as a window shows it.
+//! What a device set says about one device, as a window shows it.
 //!
-//! Both GUIs have a button per payload that shows this. They read the same
-//! two files -- the payload configuration and the simulator configuration
+//! Both GUIs have a button per device that shows this. They read the same
+//! two files -- the device configuration and the simulator configuration
 //! beside it -- so there is one description of what those files said, and the
-//! two windows cannot come to describe the same payload differently.
+//! two windows cannot come to describe the same device differently.
 //!
 //! Every value here was read from a file. Nothing is a run-time measurement:
-//! what a payload has actually done is on the panel itself, and mixing the
+//! what a device has actually done is on the panel itself, and mixing the
 //! two would leave no way to tell a configured value from an observed one.
 //! A value a file did not state is shown as what the program will use instead,
 //! marked as a default rather than passed off as a statement.
@@ -16,12 +16,12 @@ use std::fmt::Write;
 use crate::sim_config::ResolvedSim;
 use crate::{DHConfig, DHMode, EndpointConfig, NetworkProtocol};
 
-/// Describes the parameters of one payload, a line each.
+/// Describes the parameters of one device, a line each.
 ///
 /// # Arguments
 ///
-/// * `dh`  - The payload, as the configuration settled it.
-/// * `sim` - What the simulator configuration settled for this payload, where
+/// * `dh`  - The device, as the configuration settled it.
+/// * `sim` - What the simulator configuration settled for this device, where
 ///           the program has it. Tcs-sim always does; tcs-moc reads the file if
 ///           it is there, and says plainly when it is not rather than leaving
 ///           the simulation half of the set unexplained.
@@ -29,13 +29,13 @@ use crate::{DHConfig, DHMode, EndpointConfig, NetworkProtocol};
 /// # Returns
 ///
 /// The text, one parameter a line.
-pub fn payload_parameters(dh: &DHConfig, sim: Option<&ResolvedSim>) -> String {
+pub fn device_parameters(dh: &DHConfig, sim: Option<&ResolvedSim>) -> String {
     let mut out = String::new();
 
-    // From the payload configuration: what the payload is and how it is
+    // From the device configuration: what the device is and how it is
     // reached. This half is flight configuration -- tcspecial serves it and
     // the ground controls it -- which is why it is first.
-    let _ = writeln!(out, "From the payload configuration");
+    let _ = writeln!(out, "From the device configuration");
     let _ = writeln!(out, "  name             {}", dh.name.0);
     let _ =
         writeln!(out, "  type             {}", dh.endpoint.kind().spelling());
@@ -84,7 +84,7 @@ pub fn payload_parameters(dh: &DHConfig, sim: Option<&ResolvedSim>) -> String {
         }
     }
 
-    // How long the ground waits for this payload's data before saying so.
+    // How long the ground waits for this device's data before saying so.
     // Read by the ground and by nothing aboard, which is why it says where it
     // is read: a line in this list is otherwise taken for something tcspecial
     // acts on.
@@ -105,7 +105,7 @@ pub fn payload_parameters(dh: &DHConfig, sim: Option<&ResolvedSim>) -> String {
         }
     }
 
-    // And from the simulator configuration: how this payload behaves when
+    // And from the simulator configuration: how this device behaves when
     // tcs-sim simulates it. None of it reaches tcspecial.
     let _ = writeln!(out);
     match sim {
@@ -114,7 +114,7 @@ pub fn payload_parameters(dh: &DHConfig, sim: Option<&ResolvedSim>) -> String {
             let _ = writeln!(out, "From the simulator configuration");
             let _ = writeln!(
                 out,
-                "  not read by this program, so what a simulated payload does \
+                "  not read by this program, so what a simulated device does \
                  is not shown here"
             );
         }
@@ -172,7 +172,7 @@ fn endpoint_parameters(out: &mut String, endpoint: &EndpointConfig) {
             let _ = writeln!(out, "  parity           {}", serial.parity);
 
             // The electrical layer under a start-stop line. Shown only where
-            // the line is a two-wire bus: a panel is read for what a payload
+            // the line is a two-wire bus: a panel is read for what a device
             // is, and three lines saying a line is not an RS-485 bus would
             // say it of every line there is.
             if let Some(rs485) = serial.rs485 {
@@ -252,7 +252,7 @@ fn endpoint_parameters(out: &mut String, endpoint: &EndpointConfig) {
             let _ = writeln!(
                 out,
                 "  max_message_bytes {} bytes{}",
-                crate::node::payload::rpmsg::message_bytes(
+                crate::node::device::rpmsg::message_bytes(
                     rpmsg.max_message_bytes
                 ),
                 match rpmsg.max_message_bytes {
@@ -263,7 +263,7 @@ fn endpoint_parameters(out: &mut String, endpoint: &EndpointConfig) {
         }
         // A path and nothing else: which channels are enabled and how fast
         // the device samples are set through sysfs by whoever brought the
-        // sensor up, so a payload says neither.
+        // sensor up, so a device says neither.
         EndpointConfig::Iio(iio) => {
             let _ = writeln!(out, "  path             {}", iio.path);
         }
@@ -320,7 +320,7 @@ fn endpoint_parameters(out: &mut String, endpoint: &EndpointConfig) {
                 out,
                 "  can_id           {:#x}, {}",
                 can.can_id,
-                if crate::node::payload::can::is_extended(can.can_id) {
+                if crate::node::device::can::is_extended(can.can_id) {
                     "extended"
                 } else {
                     "base"
@@ -330,7 +330,7 @@ fn endpoint_parameters(out: &mut String, endpoint: &EndpointConfig) {
                 out,
                 "  can_fd           {}, so a frame carries up to {} bytes",
                 if can.fd { "yes" } else { "no" },
-                crate::node::payload::can::frame_bytes(can.fd)
+                crate::node::device::can::frame_bytes(can.fd)
             );
             let _ = writeln!(
                 out,
@@ -377,23 +377,23 @@ fn endpoint_parameters(out: &mut String, endpoint: &EndpointConfig) {
     }
 }
 
-/// Writes what the simulator configuration settled for this payload.
+/// Writes what the simulator configuration settled for this device.
 ///
 /// # Arguments
 ///
 /// * `out` - Where the lines are written.
-/// * `dh`  - The payload, whose packet size a segment is weighed against.
+/// * `dh`  - The device, whose packet size a segment is weighed against.
 /// * `sim` - What the simulator configuration settled for it.
 fn simulator_parameters(out: &mut String, dh: &DHConfig, sim: &ResolvedSim) {
     let _ = writeln!(out, "From the simulator configuration");
 
     if sim.triggered {
-        // A triggered payload has no rate of its own, and the file may not
+        // A triggered device has no rate of its own, and the file may not
         // state one: the interval that governs it is the trigger interval
         // above, which is flight behaviour.
         let _ = writeln!(
             out,
-            "  packet_interval  none, this payload answering requests rather \
+            "  packet_interval  none, this device answering requests rather \
              than sending on its own"
         );
     } else {
@@ -402,7 +402,7 @@ fn simulator_parameters(out: &mut String, dh: &DHConfig, sim: &ResolvedSim) {
             "  packet_interval  {} ms{}",
             sim.packet_interval.as_millis(),
             if sim.packet_interval.is_zero() {
-                ", as fast as the payload can be driven"
+                ", as fast as the device can be driven"
             } else {
                 ""
             }
@@ -430,8 +430,8 @@ fn simulator_parameters(out: &mut String, dh: &DHConfig, sim: &ResolvedSim) {
         }
     );
 
-    // The socket this payload answers from, where the file asks for one. Not
-    // where the payload is -- that is the payload configuration's line above
+    // The socket this device answers from, where the file asks for one. Not
+    // where the device is -- that is the device configuration's line above
     // -- but the other end of the same link.
     // Written as the file writes it, host and port together; a path, for a
     // Unix socket, has no port to give.
@@ -439,7 +439,7 @@ fn simulator_parameters(out: &mut String, dh: &DHConfig, sim: &ResolvedSim) {
         true => format!("[{address}]"),
         false => address.to_string(),
     };
-    let own = match (sim.payload_address.as_deref(), sim.payload_port) {
+    let own = match (sim.own_address.as_deref(), sim.own_port) {
         (None, None) => None,
         (Some(address), Some(port)) => {
             Some(format!("{}:{port}", host(address)))
@@ -451,12 +451,12 @@ fn simulator_parameters(out: &mut String, dh: &DHConfig, sim: &ResolvedSim) {
         (None, Some(port)) => Some(format!("0.0.0.0:{port}")),
     };
     if let Some(own) = own {
-        let _ = writeln!(out, "  payload_address  {own}");
+        let _ = writeln!(out, "  own_address  {own}");
     }
 
     let faults = &sim.faults;
     if !faults.any() {
-        let _ = writeln!(out, "  faults           none, so the payload works");
+        let _ = writeln!(out, "  faults           none, so the device works");
         return;
     }
 
@@ -491,7 +491,7 @@ fn simulator_parameters(out: &mut String, dh: &DHConfig, sim: &ResolvedSim) {
         ),
     ] {
         // Only what was asked for: a list of six noughts and one value says
-        // less about what this payload does than the one value does.
+        // less about what this device does than the one value does.
         if value != 0 {
             let _ = writeln!(out, "    {what:<22} {value}{unit}");
         }
@@ -508,15 +508,15 @@ mod tests {
     };
     use tcsos::time::Duration;
 
-    /// Makes a periodic UDP payload of 12-byte packets.
+    /// Makes a periodic UDP device of 12-byte packets.
     ///
     /// # Arguments
     ///
-    /// * `name` - The payload's name.
+    /// * `name` - The device's name.
     ///
     /// # Returns
     ///
-    /// The payload.
+    /// The device.
     fn udp(name: &str) -> DHConfig {
         DHConfig {
             part: None,
@@ -541,25 +541,25 @@ mod tests {
         }
     }
 
-    /// Settles a simulator file for one payload.
+    /// Settles a simulator file for one device.
     ///
     /// # Arguments
     ///
     /// * `text` - The simulator file, in YAML.
-    /// * `dh`   - The payload it simulates.
+    /// * `dh`   - The device it simulates.
     ///
     /// # Returns
     ///
-    /// What the file settled for the payload.
+    /// What the file settled for the device.
     ///
     /// # Panics
     ///
-    /// If the file does not parse or does not fit the payload.
+    /// If the file does not parse or does not fit the device.
     fn settled(text: &str, dh: &DHConfig) -> ResolvedSim {
         let file =
             SimConfigFile::parse(text, ConfigFormat::Yaml).expect("parses");
         file.resolve(std::slice::from_ref(dh))
-            .expect("fits the payload")
+            .expect("fits the device")
             .remove(0)
     }
 
@@ -570,14 +570,14 @@ mod tests {
     /// configuration, which tcspecial serves and the ground controls, and the
     /// other is how a simulated device behaves and reaches no spacecraft. A
     /// list that mixed them would have someone reading a drop percentage as
-    /// something a payload does.
+    /// something a device does.
     #[test]
     fn both_files_are_shown_and_told_apart() {
         let dh = udp("DH2");
         let sim = settled(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH2\n        \
+             - device: DH2\n        \
              packet_interval: 500 ms\n        \
              protocol: udp\n        \
              segment_interval: 40 ms\n        \
@@ -586,10 +586,10 @@ mod tests {
             &dh,
         );
 
-        let shown = payload_parameters(&dh, Some(&sim));
+        let shown = device_parameters(&dh, Some(&sim));
 
         for said in [
-            "From the payload configuration",
+            "From the device configuration",
             "name             DH2",
             "type             network",
             "protocol         udp",
@@ -608,12 +608,11 @@ mod tests {
             assert!(shown.contains(said), "{said:?} is missing from:\n{shown}");
         }
 
-        // The simulator's half is below the payload's, and each value is
+        // The simulator's half is below the device's, and each value is
         // under the heading of the file it was read from.
-        let payload_half =
-            shown.find("From the payload configuration").unwrap();
+        let device_half = shown.find("From the device configuration").unwrap();
         let sim_half = shown.find("From the simulator configuration").unwrap();
-        assert!(payload_half < sim_half);
+        assert!(device_half < sim_half);
         assert!(
             shown.find("packet_size").unwrap() < sim_half,
             "the packet size is the tcspecial configuration's"
@@ -626,13 +625,13 @@ mod tests {
 
     /// A program that has not read the simulator file says so.
     ///
-    /// Tcs-moc controls payloads and does not simulate them, so the file may
-    /// not be there to read. Showing the payload half alone would leave the
+    /// Tcs-moc controls devices and does not simulate them, so the file may
+    /// not be there to read. Showing the device half alone would leave the
     /// other half looking like a set that stated nothing.
     #[test]
     fn a_missing_simulator_configuration_is_said_to_be_missing() {
-        let shown = payload_parameters(&udp("DH2"), None);
-        assert!(shown.contains("From the payload configuration"));
+        let shown = device_parameters(&udp("DH2"), None);
+        assert!(shown.contains("From the device configuration"));
         assert!(
             shown.contains("From the simulator configuration")
                 && shown.contains("not read by this program"),
@@ -644,9 +643,9 @@ mod tests {
         );
     }
 
-    /// A triggered payload's two halves say where its timing comes from.
+    /// A triggered device's two halves say where its timing comes from.
     #[test]
-    fn a_triggered_payload_shows_the_trigger_and_no_interval() {
+    fn a_triggered_device_shows_the_trigger_and_no_interval() {
         let mut dh = udp("DH0");
         dh.endpoint = EndpointConfig::Network(NetworkConfig {
             protocol: NetworkProtocol::Tcp,
@@ -659,14 +658,14 @@ mod tests {
         };
 
         let sim = settled(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH0\n        \
+             - device: DH0\n        \
              protocol: tcp\n        \
              simulate: true\n",
             &dh,
         );
-        let shown = payload_parameters(&dh, Some(&sim));
+        let shown = device_parameters(&dh, Some(&sim));
 
         assert!(shown.contains("mode             triggered"), "{shown}");
         // The bytes, in the notation every trigger can be written in: a
@@ -680,10 +679,10 @@ mod tests {
             ),
             "{shown}"
         );
-        // And the simulator file states no rate for such a payload at all.
+        // And the simulator file states no rate for such a device at all.
         assert!(
             shown.contains("packet_interval  none"),
-            "a triggered payload has no rate of its own in the simulator \
+            "a triggered device has no rate of its own in the simulator \
              file:\n{shown}"
         );
     }
@@ -694,9 +693,9 @@ mod tests {
     fn only_the_faults_that_were_asked_for_are_listed() {
         let dh = udp("DH2");
         let sim = settled(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH2\n        \
+             - device: DH2\n        \
              drop_percent: 10\n        \
              jitter: 25 ms\n        \
              packet_interval: 100 ms\n        \
@@ -705,7 +704,7 @@ mod tests {
             &dh,
         );
 
-        let shown = payload_parameters(&dh, Some(&sim));
+        let shown = device_parameters(&dh, Some(&sim));
         assert!(
             shown.contains("drop_percent           10% of packets"),
             "{shown}"
@@ -735,7 +734,7 @@ mod tests {
         dh.endpoint = EndpointConfig::DeviceFile(DeviceFileConfig {
             path: "/dev/urandom".to_string(),
         });
-        let shown = payload_parameters(&dh, None);
+        let shown = device_parameters(&dh, None);
         assert!(shown.contains("type             device"), "{shown}");
         assert!(shown.contains("path             /dev/urandom"), "{shown}");
         assert!(
@@ -756,7 +755,7 @@ mod tests {
             setup: Vec::new(),
             reads: Vec::new(),
         });
-        let shown = payload_parameters(&dh, None);
+        let shown = device_parameters(&dh, None);
         assert!(shown.contains("bus              /dev/i2c-1"), "{shown}");
         assert!(shown.contains("address          0x48"), "{shown}");
         assert!(shown.contains("pec              yes"), "{shown}");
@@ -770,7 +769,7 @@ mod tests {
             bit_order: crate::BitOrder::MsbFirst,
             cs_active: crate::CsActive::Low,
         });
-        let shown = payload_parameters(&dh, None);
+        let shown = device_parameters(&dh, None);
         assert!(shown.contains("max_speed        500000 Hz"), "{shown}");
         assert!(shown.contains("bits_per_word    8"), "{shown}");
         assert!(
@@ -786,7 +785,7 @@ mod tests {
             address: "/tmp/dh.sock".to_string(),
             port: 0,
         });
-        let shown = payload_parameters(&dh, None);
+        let shown = device_parameters(&dh, None);
         assert!(
             shown.contains("address          /tmp/dh.sock (a socket path)"),
             "{shown}"
@@ -796,22 +795,22 @@ mod tests {
 
     /// Nothing here is a measurement.
     ///
-    /// What a payload has actually done is on the panel; this is what the
+    /// What a device has actually done is on the panel; this is what the
     /// files said. A list that mixed the two would leave no way to tell a
     /// configured value from an observed one.
     #[test]
     fn nothing_shown_is_a_measurement() {
         let dh = udp("DH2");
         let sim = settled(
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type network:\n      \
-             - payload: DH2\n        \
+             - device: DH2\n        \
              packet_interval: 100 ms\n        \
              protocol: udp\n        \
              simulate: true\n",
             &dh,
         );
-        let shown = payload_parameters(&dh, Some(&sim));
+        let shown = device_parameters(&dh, Some(&sim));
         for counted in ["packets_sent", "bytes_sent", "Last sent", "Sent:"] {
             assert!(
                 !shown.contains(counted),

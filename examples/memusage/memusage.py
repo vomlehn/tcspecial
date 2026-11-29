@@ -42,7 +42,7 @@ Usage, from the repository's root::
 Two configurations are two tcspecials, which must be able to run at once:
 ``tcs-conflict`` says whether they can. Each must answer to Yamcs
 (``gateway: yamcs``), and take its node commands from any port
-(``payload_command.source_base`` with port 0), Yamcs sending them from a
+(``device_command.source_base`` with port 0), Yamcs sending them from a
 port the system chooses.
 
 ``--yamcs`` is the directory a Yamcs release unpacks to, holding
@@ -192,12 +192,12 @@ class Watched:
                              "this program is Yamcs's: say gateway: yamcs")
         nodes = self.config.node_command_link()
         if nodes is None:
-            raise ValueError(f"{self.path}: it has no payload_command, the "
+            raise ValueError(f"{self.path}: it has no device_command, the "
                              "node command link QUERY_THREADS goes on: give "
-                             "it payload_command.dest_base and source_base")
+                             "it device_command.dest_base and source_base")
         if nodes.send.port != 0:
             raise ValueError(
-                f"{self.path}: payload_command.source_base is "
+                f"{self.path}: device_command.source_base is "
                 f"{nodes.send.address}:{nodes.send.port}, and Yamcs sends "
                 "QUERY_THREADS from a port the system chooses, which "
                 "tcspecial would refuse: make it "

@@ -38,7 +38,7 @@ tcspecial: the relay aboard
 
 **tcspecial**, the project this manual belongs to, is the program that
 runs aboard. It sits between the vehicle's instruments, which it calls
-*payloads*, and the ground, passing readings down and commands up, and it
+*devices*, and the ground, passing readings down and commands up, and it
 can work on the data as it goes: convert a raw reading into degrees, take
 a vote among three thermometers so that one broken one cannot mislead
 anyone, or switch on a heater when it is cold, without waiting for a
@@ -145,7 +145,7 @@ From here on
 ------------
 
 The rest of this manual is for the engineer who builds a vehicle with
-tcspecial: what a configuration says, every kind of payload and node it
+tcspecial: what a configuration says, every kind of device and node it
 can name, how the vehicle and the ground find and trust each other, and
 each example in detail. It starts, in the Introduction, with the same
 ground covered again in engineering terms.
@@ -170,9 +170,9 @@ Introduction
 .. tip::
    **A complete example, worked step by step:** `Building a vehicle
    <building-a-vehicle.html>`__ is a document of its own that builds a small
-   lunar lander's science deck in ten stages, from one payload to a whole
-   vehicle -- payloads, computations, commands, rates, a vote, included
-   files, a log aboard, a payload program and the gateway. Each stage is a
+   lunar lander's science deck in ten stages, from one device to a whole
+   vehicle -- devices, computations, commands, rates, a vote, included
+   files, a log aboard, a device program and the gateway. Each stage is a
    configuration that tcs-verify passes and that runs on a desk, and a test
    keeps it so. Start there to see how the pieces fit together.
 
@@ -203,7 +203,7 @@ software bus -- speaks UDP, so TCSpecial need not even share a processor with
 the flight software it answers to. It can run on one of its own, beside the
 devices it serves, and a failure on either side is held there. And the
 domain can be divided further: a vehicle may run several tcspecials, each
-with its own group of payloads, so that one that fails leaves the rest
+with its own group of devices, so that one that fails leaves the rest
 running, as `More than one tcspecial on a vehicle`_ describes.
 
 **tcs-xtce and tcslog stand alone.** Two of the projects TCSpecial is built
@@ -217,7 +217,7 @@ on TCSpecial. Each has its repository, manual and packages, and its own
 taken up without this one.
 
 **C/C++, Rust and Python are all supported.** A program that runs aboard -- the
-program of an app node, or a payload that is a program rather than a device --
+program of an app node, or a device that is a program rather than a device --
 is talked to through file descriptors it inherits, which a program in any of the
 three already knows how to read and write, so it may be written in C, C++, Rust
 or Python. On the ground, a station is built on ``tcsmoc`` in Rust, on
@@ -289,7 +289,7 @@ node
 
 device
     A node that is real hardware, reached over one of the interfaces. These
-    were called *payloads*, which said what they were for rather than what they
+    were called *devices*, which said what they were for rather than what they
     are, and said nothing at all about a device being driven rather than read.
 
 device file
@@ -368,22 +368,22 @@ terminal
     Where a link is attached: a node's **data source** is where data leaves it
     and a **data sink** is where data arrives. A terminal has a name, and the
     name says whose data it is and whether it arrives or leaves, not what is
-    at the other end of it: ``payload-`` is the payload's own data on its way
+    at the other end of it: ``device-`` is the device's own data on its way
     to the ground, ``gateway-`` is what the ground sends on its way to a
-    payload, and ``-in`` arrives where ``-out`` leaves. So every ``-out`` is a
+    device, and ``-in`` arrives where ``-out`` leaves. So every ``-out`` is a
     data source and every ``-in`` a data sink. There are four of them, two per
     stream:
 
-    ``world-out`` is where a payload's readings leave and ``world-in`` is
+    ``world-out`` is where a device's readings leave and ``world-in`` is
     where they arrive; ``moc-out`` is where what the ground sends leaves and
-    ``moc-in`` is where it arrives. A payload has ``moc-in`` and
+    ``moc-in`` is where it arrives. A device has ``moc-in`` and
     ``world-out``; a gateway link has ``world-in`` and ``moc-out``; a
-    ``null-gateway`` has ``moc-in`` alone and a ``null-payload``
+    ``null-gateway`` has ``moc-in`` alone and a ``null-device``
     ``world-in`` alone; a ``tee-gateway`` has ``moc-in``, ``moc-out``
-    and ``world-out``, and a ``tee-payload`` ``world-in``, ``world-out``
+    and ``world-out``, and a ``tee-device`` ``world-in``, ``world-out``
     and ``moc-out``; an ``app_all_veh`` has all four; and a ``ping`` node
-    has a payload's pair, ``moc-in`` and ``world-out``. With no vehicle
-    node in the way, a payload's ``world-out`` connects to a gateway link's
+    has a device's pair, ``moc-in`` and ``world-out``. With no vehicle
+    node in the way, a device's ``world-out`` connects to a gateway link's
     ``world-in``.
 
     A link is written as an attribute of the node it leaves, named after the
@@ -404,7 +404,7 @@ terminal
 
     A data sink takes one data source; a data source may reach several sinks;
     and a gateway link's sink takes as many as the configuration gives it, every
-    payload's telemetry arriving at the ground on its own socket.
+    device's telemetry arriving at the ground on its own socket.
 
     The node at the arriving end lists, under each data sink, the names a
     line may arrive there by -- ``world-in: [k_fore]`` on the gateway, and a
@@ -419,9 +419,9 @@ terminal
     a ``moc-in``, a ``moc-in`` to a ``moc-out``. Anything else would
     carry one stream into the other. In tcs-cfge the terminals are drawn as
     small boxes in a node's corners, each with an arrow saying which way its data
-    goes: the payload's own data along the top pointing right, towards the
+    goes: the device's own data along the top pointing right, towards the
     ground, and what the ground sends along the bottom pointing left, towards
-    the payloads -- the canvas having the payloads on the left, the vehicle in
+    the devices -- the canvas having the devices on the left, the vehicle in
     the middle and the gateway on the right. A link is made in three clicks:
     one of them, which takes a line in hand; the node the line is to reach,
     anywhere on it; and, in the menu that node shows, the input the line is to
@@ -444,7 +444,7 @@ terminal
     outside that can take it -- which shows the node outside as well. A
     subdiagram is opened by **Open** in its box's menu, in a window like the
     main one, with the same panes, lists, Physical pane and edits.
-    A node with no terminal of that stream offers nothing, and a gateway link has none on its right at all: the payload data it receives arrives at the
+    A node with no terminal of that stream offers nothing, and a gateway link has none on its right at all: the device data it receives arrives at the
     ``world-in`` in its upper left, and what it sends leaves by the
     ``moc-out`` in its lower left.
 
@@ -460,22 +460,22 @@ terminal
     width**, which is how a window starts, draws it as wide as the window
     and no wider than its own size.
 
-``null-gateway`` and ``null-payload`` nodes
+``null-gateway`` and ``null-device`` nodes
     Vehicle nodes that take one stream and drop it: a ``null-gateway`` takes
-    what the ground sends at its ``moc-in``, and a ``null-payload`` takes a
-    payload's data at its ``world-in``. Neither has a data source, so nothing
+    what the ground sends at its ``moc-in``, and a ``null-device`` takes a
+    device's data at its ``world-in``. Neither has a data source, so nothing
     can be linked out of one. For a stream that has to go somewhere and has
     nowhere to go yet. They take no attributes.
 
-``tee-gateway`` and ``tee-payload`` nodes
+``tee-gateway`` and ``tee-device`` nodes
     Vehicle nodes that take one stream and send each datum on both ways. A
     ``tee-gateway`` takes what the ground sends at its ``moc-in`` and sends
     it on by its ``moc-out``, as it was going, and again by its
-    ``world-out``, as payload data. A ``tee-payload`` takes a payload's data
+    ``world-out``, as device data. A ``tee-device`` takes a device's data
     at its ``world-in`` and sends it on by its ``world-out`` and again by
     its ``moc-out``, as gateway data. A link cannot carry one stream into
     the other, so a tee is how what the ground sends reaches a ``world-in`` --
-    the ground's own, to see what it sent, or a log's -- and how a payload's
+    the ground's own, to see what it sent, or a log's -- and how a device's
     reading reaches a ``moc-in``. Each data source may reach as many sinks
     as any other, so every link out of a tee gets a copy. A link out of one
     names the source it leaves by, there being two:
@@ -567,10 +567,10 @@ Platform
 
 Number of nodes
    A node's id is its position among the names of all the configuration's nodes
-   -- the gateways, vehicle and payloads sections, in the top file and in the
+   -- the gateways, vehicle and devices sections, in the top file and in the
    files it includes, sorted by name -- counting from nought, and it is 32 bits.
    A node's telemetry port is a base plus its id, so a base of *B* leaves room
-   for ids up to 65535 - *B*, counting every node, not only payloads. A
+   for ids up to 65535 - *B*, counting every node, not only devices. A
    configuration whose ports would pass 65535, or that puts two sources on the
    same address and port, is refused when the file is read.
 
@@ -633,7 +633,7 @@ own rather than its language's:
 A file whose extension is neither is refused, naming the file and what a
 configuration file is called. Configurations were once named ``.yaml``,
 ``.yml`` or ``.xml``; one still named so is refused with the name to give it,
-``vehicle.yaml`` being told to become ``vehicle.ytcs``. A payload simulator
+``vehicle.yaml`` being told to become ``vehicle.ytcs``. A device simulator
 file is not a tcspecial configuration and keeps its language's extension,
 ``.yaml``.
 
@@ -660,17 +660,17 @@ the configuration
     Everything tcspecial is configured with. Its ``tcspecial`` section is the
     command interpreter's own settings -- the ports it takes commands on, where
     beacons go and how often, and where the telemetry log goes -- and its
-    ``gateways``, ``vehicle`` and ``payloads`` sections say which nodes there
+    ``gateways``, ``vehicle`` and ``devices`` sections say which nodes there
     are, what each of them does and how the lines between them run. Named on the
     command line of every program that reads it, which is tcspecial, tcs-moc,
     tcs-sim and tcs-verify.
 
 the simulator configuration file
-    How a simulated payload behaves: how often it produces a packet, how it
+    How a simulated device behaves: how often it produces a packet, how it
     divides one into segments, and what in the physical model it is joined
-    to if it is. Read only by tcs-sim, which takes it from ``PAYLOAD_SIM_YAML``, and by
+    to if it is. Read only by tcs-sim, which takes it from ``DEVICE_SIM_YAML``, and by
     tcs-moc, which shows it and acts on none of it. There is nothing in it
-    about the payloads themselves.
+    about the devices themselves.
 
 A configuration may be written as several files. The one named on the command
 line is the top file, and its ``include`` list names the others, each read in
@@ -726,12 +726,12 @@ go and where the log is written. Every configuration must state those in its ``t
 there is nothing left for a second file to answer and no second file to
 disagree with the one being flown.
 
-The Payload Configuration
+The Device Configuration
 =========================
-The payloads are a section of the tcspecial configuration file: a
+The devices are a section of the tcspecial configuration file: a
 description, the ``tcspecial`` section, an optional section of groups, and the
-data handlers themselves. A group is a rate and nothing else: the payloads in
-it are read together, every ``interval`` of the group, and each payload states
+data handlers themselves. A group is a rate and nothing else: the devices in
+it are read together, every ``interval`` of the group, and each device states
 the rest of what it is for itself.
 
 .. code-block:: text
@@ -742,14 +742,14 @@ the rest of what it is for itself.
      ...          the command interpreter's own settings, of which
                   beacon.send and beacon.recv are read
 
-   payload_groups                  optional
-     name         the name payloads refer to
+   device_groups                  optional
+     name         the name devices refer to
      interval     how often the group is read, as a length of time
 
-   payloads
-     type <type>  one for each type of payload there is, holding its
-                  payloads
-       payload    the handler's name, which commands address it by and the
+   devices
+     type <type>  one for each type of device there is, holding its
+                  devices
+       device    the handler's name, which commands address it by and the
                   panels show
        group      the group it is read with, if any
        ...        any of the attributes below
@@ -762,25 +762,25 @@ file ``TCSPECIAL_CONFIG_PATH`` names. It is all checked when the file is
 loaded -- a section that could never place a command interpreter is refused
 where it is read.
 
-What follows is the attributes every payload has, whatever it is, and then one
-section per type of payload for the attributes only that type has. A payload's
+What follows is the attributes every device has, whatever it is, and then one
+section per type of device for the attributes only that type has. A device's
 type is the ``type`` it is written under -- ``- type i2c:`` in YAML, ``<type
-name="i2c">`` in XML -- and the payload is then held to that type's attributes
-and no others: a device file stating a ``protocol``, or a network payload
+name="i2c">`` in XML -- and the device is then held to that type's attributes
+and no others: a device file stating a ``protocol``, or a network device
 stating a ``path``, is refused.
 
-A device -- a payload of any type but ``network``, ``device-file`` and the
-programs, ``app_pl`` and ``app_all_pl`` -- is a particular part, so its
+A device -- a device of any type but ``network``, ``device-file`` and the
+programs, ``app_dev`` and ``app_all_dev`` -- is a particular part, so its
 node is written under its maker and then its part number, between the type
 and the node:
 
 .. code-block:: yaml
 
-   payloads:
+   devices:
      - type i2c:
          - manufacturer ti:
              - part tmp101:
-                 - payload: temp_1
+                 - device: temp_1
                    address: "0x48"
                    path: /dev/i2c-1
 
@@ -794,8 +794,8 @@ holding the node. To write one:
    part number is not known, write ``- part unk-`` and a number: one more
    than the highest ``unk-`` number the configuration and its included files
    already have, starting at ``unk-1``. Each such number stands for one part.
-3. Write the payloads that are the same part under one ``- part`` entry.
-4. In the simulator file, write each simulated payload under the same maker
+3. Write the devices that are the same part under one ``- part`` entry.
+4. In the simulator file, write each simulated device under the same maker
    and part as its node: the two files must agree.
 5. Check the pair with ``tcs-verify``. It prints nothing when they agree.
 
@@ -812,7 +812,7 @@ its simulator file in one run, so that the two are given the same numbers.
 
 Supported and experimental interfaces
 -------------------------------------
-Nine types of payload are supported: ``network``, ``device-file``,
+Nine types of device are supported: ``network``, ``device-file``,
 ``serial``, ``i2c``, ``spi``, ``can``, and the three kinds of discrete
 lines, ``gpio_in``, ``gpio_out`` and ``gpio_inout``.
 
@@ -833,14 +833,14 @@ and errors, a line's electrical behaviour, a driver's own channels.
 
 Some of what follows is still marked **experimental, not yet supported**:
 RS-485 on a serial line, and the ``iio``, ``rpmsg`` and ``hdlc`` types of
-payload. Each is written, parses, reaches a handler and has tests of its
+device. Each is written, parses, reaches a handler and has tests of its
 rules; none has been run against the hardware it describes or a dummy device
 the kernel makes. ``iio`` has such a dummy device, ``iio_dummy``, and an
 example and
 a test written to fly it, but a stock distribution kernel such as Ubuntu's
 builds the module without the buffer tcspecial reads, so the test has not
 run: the type is promoted once it has passed against a kernel that has the
-buffer (see `An IIO Payload`_). The others stay experimental because the
+buffer (see `An IIO Device`_). The others stay experimental because the
 kernel has no dummy device for them, so there is nothing to fly them against
 short of the hardware: an rpmsg channel needs a remote processor and its
 firmware, a synchronous HDLC line needs a card, and RS-485's direction
@@ -849,26 +849,26 @@ control is the driver of a real UART, which a pseudo-terminal refuses.
 Read them as a statement of what the configuration will be rather than as a
 feature to rely on. They may change in ways the supported types will not.
 
-Attributes Every Payload Has
+Attributes Every Device Has
 ----------------------------
 .. code-block:: text
 
-   payload        the handler's name, which commands address it by and the
-                  panels show: payload: temp_1 in YAML, <payload
+   device        the handler's name, which commands address it by and the
+                  panels show: device: temp_1 in YAML, <device
                   name="temp_1"> in XML
-   group          the group it is read with, if any. Optional: a payload in
+   group          the group it is read with, if any. Optional: a device in
                   no group states its own rate, or is read on every pass --
-                  see `How a Payload's Data Is Read`_
+                  see `How a Device's Data Is Read`_
    type           not an attribute but the type it is written under, as
                   - type network: or <type name="network">, one of
                   network | device-file | serial | i2c | spi | can |
                   gpio_in | gpio_out | gpio_inout, or one of the
                   experimental iio | rpmsg | hdlc
 
-How a payload is driven
+How a device is driven
 ^^^^^^^^^^^^^^^^^^^^^^^
 
-**One attribute says it.** A payload that states a ``trigger`` is asked, and
+**One attribute says it.** A device that states a ``trigger`` is asked, and
 one that states none is read; nothing else decides it, and nothing decides it
 for a file that leaves it out.
 
@@ -876,54 +876,54 @@ for a file that leaves it out.
 
    trigger        what to send to make it answer, as one or more parts: text
                   as a quoted C string, bytes in hexadecimal in square
-                  brackets. The payload is asked, as often as its group is
+                  brackets. The device is asked, as often as its group is
                   read or as its trigger_interval says
 
-A payload with a ``trigger`` is asked, so the trigger is the question and the
-group, or the payload's own ``trigger_interval``, is the clock.
+A device with a ``trigger`` is asked, so the trigger is the question and the
+group, or the device's own ``trigger_interval``, is the clock.
 
-A payload with no ``trigger`` sends on its own, or holds a value to be read,
+A device with no ``trigger`` sends on its own, or holds a value to be read,
 so there is nothing to send it. A simulated one that sends is driven at the
 rate its simulator configuration gives it, which is how fast tcs-sim
-produces data rather than how fast the payload would.
+produces data rather than how fast the device would.
 
-A payload's name -- ``payload: temp_1`` -- belongs to a handler and never to a
+A device's name -- ``device: temp_1`` -- belongs to a handler and never to a
 group: it is what tells one handler of a group from another, and what every
 command about a handler names it by. There is no number beside it -- a handler
-used to state a ``dh_id`` as well, which was a second identity for one payload
+used to state a ``dh_id`` as well, which was a second identity for one device
 to keep consistent by hand. An OC address and an OC port are given together or
 not at all, and a handler needs them before it can be started.
 
-The two types of payload
+The two types of device
 ------------------------
-A payload either sends of its own accord or answers a request, and which it is
+A device either sends of its own accord or answers a request, and which it is
 decides where its timing is written down.
 
-**periodic** -- the payload sends and tcspecial reads. It states no
+**periodic** -- the device sends and tcspecial reads. It states no
 ``trigger`` and no interval of its own. Nothing here says when it sends: how
 fast a simulated one produces data is a property of the simulation, so that
 figure is in the simulator configuration.
 
-**triggered** -- tcspecial sends a request and the payload answers. It states
+**triggered** -- tcspecial sends a request and the device answers. It states
 the ``trigger`` to send, because tcspecial does the sending and what to send
-comes from the payload's interface document, and how often the trigger goes
-out is the ``interval`` of the payload group it is in, or, in no group, its
+comes from the device's interface document, and how often the trigger goes
+out is the ``interval`` of the device group it is in, or, in no group, its
 own ``trigger_interval``. Its entry in the simulator configuration states no
-interval at all, packet or segment: such a payload sends when it is asked, so
+interval at all, packet or segment: such a device sends when it is asked, so
 a rate there would govern nothing.
 
 So each type states its timing in one place and the other type's place is
 empty, which is what lets a file be read without deciding anything: the rate a
-payload is asked at is in the tcspecial configuration, and the rate a payload
+device is asked at is in the tcspecial configuration, and the rate a device
 sends at is the simulator configuration's ``packet_interval``. Every one of
 them is a length of time, as `Lengths of Time`_ says.
 
-In a graph, a ``trigger`` is also what allows anything to be sent to a payload
-at all. What is written to a payload that is read is the question it answers,
-and the trigger is the bytes of that question -- so a payload that states none
+In a graph, a ``trigger`` is also what allows anything to be sent to a device
+at all. What is written to a device that is read is the question it answers,
+and the trigger is the bytes of that question -- so a device that states none
 is one the configuration describes as only read, and a link delivering into it
 is refused, naming both ends. The usual cause is a link drawn to the wrong
-node, which nothing else in a configuration would reveal. A payload that is
+node, which nothing else in a configuration would reveal. A device that is
 written and never read is a different thing and takes no trigger: a heater, a
 valve or a latch is driven rather than asked, and a trigger on one would be
 bytes written before a read that never happens.
@@ -972,19 +972,19 @@ own quotes -- ``'"READ\r"'``, ``'[55]'`` -- and an XML one as
 
 An escape C does not have is refused rather than passed through, a quote or a
 bracket that opens and does not close is refused, and a trigger of no bytes at
-all is refused: a payload that answers requests has to be asked something.
+all is refused: a device that answers requests has to be asked something.
 Writing the escapes yourself is also how an XML configuration states a
 trigger that a YAML one states with the format's own escapes.
 
-What a payload starts in
+What a device starts in
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: text
 
-   init           what to write to the payload as the vehicle opens it, in
+   init           what to write to the device as the vehicle opens it, in
                   the notation a trigger is written in. Optional
 
-A payload the vehicle drives is in whatever state its hardware came up in
+A device the vehicle drives is in whatever state its hardware came up in
 until the vehicle first decides something about it, which may be a while: a
 thermostat decides when its group has been read, and a heater circuit that
 came up on is warming the zone until then. ``init`` is what it is set to
@@ -996,7 +996,7 @@ whenever the ground starts the node after stopping it:
    - type gpio_out:
        - manufacturer unknown:
            - part unk-1:
-               - payload: heaters_1
+               - device: heaters_1
                  path: /dev/gpiochip0
                  lines: "4"
                  init: '"0"'
@@ -1010,48 +1010,48 @@ as any other:
    - type i2c:
        - manufacturer unknown:
            - part unk-2:
-               - payload: temp_1
+               - device: temp_1
                  path: /dev/i2c-1
                  address: "0x48"
                  init: '"\x01\x60"'
 
 A write that fails is a node that did not open: the vehicle does not start,
 or a ``START_NODE`` is answered with the failure, saying which node and that
-the init would not go. A payload whose starting state nobody knows is the
+the init would not go. A device whose starting state nobody knows is the
 thing ``init`` exists to prevent, so it is not flown without one.
 
 ``init`` is refused where nothing can be written as the node opens: lines that
 are watched rather than driven, a sensor's sample buffer (``iio``), a link to
-the ground, and a ``udp`` or ``unix_dgram`` payload that is read and has no
-``trigger``. That last is the payload that speaks first: the vehicle learns
+the ground, and a ``udp`` or ``unix_dgram`` device that is read and has no
+``trigger``. That last is the device that speaks first: the vehicle learns
 where it is from what arrives, and as the node opens nothing has. Give it a
 trigger and it is reached at its address, init and all.
 
-tcs-sim takes an init as something received. A simulated payload that is asked
+tcs-sim takes an init as something received. A simulated device that is asked
 answers it as it would any request, which a real part would not: the vehicle
 then reads one reading more than it asked for, on the pass after the node
 opened.
 
-How a Payload's Data Is Read
+How a Device's Data Is Read
 ----------------------------
 
 This is how a configuration -- a graph of nodes -- gets data out of its
-payloads. Three things decide it: whether the payload sends on its own or has
-to be asked, whether it is in a payload group, and, for one that is asked, how
+devices. Three things decide it: whether the device sends on its own or has
+to be asked, whether it is in a device group, and, for one that is asked, how
 long it takes to answer.
 
 **Three ways data arrives.**
 
-*Asked.* The payload answers when it is sent something. The configuration
-states that something as the payload's ``trigger``, and tcspecial sends it.
+*Asked.* The device answers when it is sent something. The configuration
+states that something as the device's ``trigger``, and tcspecial sends it.
 A sensor behind a command protocol -- ``READ\r`` on a serial line, a register
 number on an I\ :superscript:`2`\ C bus -- is asked.
 
-*Read without asking.* The payload produces data by itself: datagrams on a
+*Read without asking.* The device produces data by itself: datagrams on a
 socket, bytes on a serial line, frames on a CAN bus, samples in an IIO buffer,
 edges on a GPIO line. It states no trigger, and tcspecial takes what has
 arrived. On I\ :superscript:`2`\ C and SPI, where nothing moves unless the bus
-is clocked, a read is itself the bus transaction, so a payload there with no
+is clocked, a read is itself the bus transaction, so a device there with no
 trigger is read rather than asked.
 
 Two types cannot be asked at all, and a ``trigger`` on one of them is refused
@@ -1070,20 +1070,20 @@ refused rather than split over two frames: a reading assembled out of two
 frames half arrives when one of them is lost, and nothing in the file says how
 to put the halves back together.
 
-*A program.* An ``app_pl`` is a program that writes its readings when it
-chooses and is never asked; an ``app_all_pl`` answers whatever arrives on its
+*A program.* An ``app_dev`` is a program that writes its readings when it
+chooses and is never asked; an ``app_all_dev`` answers whatever arrives on its
 gateway interface, so the data that arrives is the question. Neither states a
 trigger.
 
 **When tcspecial reads.** The main loop works in passes.
 
-* A payload **in a group** is read when the group is due, every ``interval``
-  of the group, and every payload in the group is read in the same pass, one
+* A device **in a group** is read when the group is due, every ``interval``
+  of the group, and every device in the group is read in the same pass, one
   after another, so readings that will be compared are taken as close
   together as the hardware allows. Every group is due as the vehicle starts.
   The next time is counted from when the group was due, not from when the
   reads finished, so a group does not drift.
-* A payload **in no group** is polled, and may state how often:
+* A device **in no group** is polled, and may state how often:
 
   * ``trigger_interval``, for one that is asked, is a rate, counted from when
     it was due as a group's interval is, so it does not drift. On a part that
@@ -1099,14 +1099,14 @@ trigger.
     one is refused: nothing aboard decides when its data exists.
   * One that states neither is read on every pass, and a pass is then made at
     least every 20 ms.
-* Between passes the loop waits until the next group or payload is due, so a
-  configuration in which every payload has a group or a rate wakes only when
+* Between passes the loop waits until the next group or device is due, so a
+  configuration in which every device has a group or a rate wakes only when
   something is.
 * A read never waits. tcspecial asks whether there is anything to read first,
-  and a payload with nothing is a read of no bytes -- no reading, and nothing
+  and a device with nothing is a read of no bytes -- no reading, and nothing
   delivered.
 
-**What a trigger does.** A payload that states a ``trigger`` is sent it every
+**What a trigger does.** A device that states a ``trigger`` is sent it every
 time it is read, in one of two orders:
 
 * **No** ``read_delay``: read, then ask. A pass takes whatever the last ask
@@ -1120,7 +1120,7 @@ time it is read, in one of two orders:
 
 **The attributes.**
 
-.. list-table:: What decides when a payload is read
+.. list-table:: What decides when a device is read
    :header-rows: 1
    :widths: 20 45 35
 
@@ -1129,36 +1129,36 @@ time it is read, in one of two orders:
      - Allowed
    * - ``group``
      - Read when the group is due, every ``interval`` of the group
-     - Any payload except a program
+     - Any device except a program
    * - ``trigger``
-     - The bytes that ask the payload to answer
-     - A payload that is read, other than GPIO and a program
+     - The bytes that ask the device to answer
+     - A device that is read, other than GPIO and a program
    * - ``read_delay``
      - How long to wait between asking and reading
      - Only with ``trigger``
    * - ``trigger_interval``
-     - How often a payload in no group is asked: a rate
+     - How often a device in no group is asked: a rate
      - Only with ``trigger``, and only in no group
    * - ``poll_interval``
-     - The least time between reads of a payload nothing asks: a floor
+     - The least time between reads of a device nothing asks: a floor
      - Only without ``trigger``, only in no group, and only on a part that originates nothing: I\ :superscript:`2`\ C, SPI or a device file
    * - ``state_interval``
      - How often a GPIO input's levels are reported
      - GPIO inputs
 
-A payload in a group states neither ``trigger_interval`` nor
+A device in a group states neither ``trigger_interval`` nor
 ``poll_interval`` -- the group's ``interval`` is its rate -- and the two are
-never stated together. A payload that is read and has a link *into* it
+never stated together. A device that is read and has a link *into* it
 must state a ``trigger``: what is written to it is the question it answers.
-A payload that is only written -- a heater, a valve -- states none.
+A device that is only written -- a heater, a valve -- states none.
 
-A payload in no group that states neither is read on every pass: an asked
+A device in no group that states neither is read on every pass: an asked
 one is asked on every pass, and an I\ :superscript:`2`\ C or SPI one is a bus
-transaction on every pass. Give such a payload a group or a rate.
+transaction on every pass. Give such a device a group or a rate.
 
-**The payload types compared.**
+**The device types compared.**
 
-.. list-table:: How each type of payload's data reaches tcspecial
+.. list-table:: How each type of device's data reaches tcspecial
    :header-rows: 1
    :widths: 18 32 22 28
 
@@ -1219,20 +1219,20 @@ transaction on every pass. Give such a payload a group or a rate.
        it was told, every ``state_interval``
      - No
      - One decision
-   * - ``app_pl``
+   * - ``app_dev``
      - Yes: whatever the program writes
      - No
      - One packet
-   * - ``app_all_pl``
+   * - ``app_all_dev``
      - When gateway data arrives
      - By the data that arrives
      - One packet
 
-.. list-table:: Which way to read a payload
+.. list-table:: Which way to read a device
    :header-rows: 1
    :widths: 40 60
 
-   * - The payload
+   * - The device
      - Configure it
    * - Sends on its own, as fast as it likes
      - No trigger, no group: read on every pass, which takes whatever has arrived
@@ -1251,7 +1251,7 @@ transaction on every pass. Give such a payload a group or a rate.
    * - Only written to -- a heater, a valve
      - No trigger, no group: it is driven, never read
    * - A program
-     - ``app_pl`` to send of its own accord, ``app_all_pl`` to answer what the MOC sends
+     - ``app_dev`` to send of its own accord, ``app_all_dev`` to answer what the MOC sends
 
 Lengths of Time
 ---------------
@@ -1299,7 +1299,7 @@ nothing aboard carries, and a span of about that size is written exactly, as
 Nought is refused in every unit, and so is a fraction that rounds to it: a
 schedule asking to be run every nought seconds is asking to be run again
 before it has finished. Where a configuration does mean "as fast as that
-can be done" it says so in a word: a simulated payload's ``packet_interval``
+can be done" it says so in a word: a simulated device's ``packet_interval``
 and ``segment_interval`` take ``continuous``, and nought is refused there as
 everywhere else. A word rather than ``0 s`` because nought is the one value a
 file arrives at by accident -- an interval worked out to nothing, a field
@@ -1314,15 +1314,15 @@ attribute, in the node description tree, as its ``kind``: ``interval`` or
 
 .. code-block:: yaml
 
-   payload_groups:
+   device_groups:
      - name: every_half_second
        interval: "500 ms"
 
-   payloads:
+   devices:
      - type network:
-         # Sends on its own: nothing here about timing. A TCP payload is a
+         # Sends on its own: nothing here about timing. A TCP device is a
          # stream, so it says where a packet ends: twelve bytes at a time.
-         - payload: auto-send
+         - device: auto-send
            protocol: tcp
            address: 127.0.0.1:5000
            max_length: 12
@@ -1330,7 +1330,7 @@ attribute, in the node description tree, as its ``kind``: ``interval`` or
 
          # Answers a request: the trigger is the question, and the group it
          # is in is how often the question is asked.
-         - payload: triggered-send
+         - device: triggered-send
            protocol: tcp
            address: 127.0.0.1:5001
            max_length: 12
@@ -1338,32 +1338,32 @@ attribute, in the node description tree, as its ``kind``: ``interval`` or
            group: every_half_second
            trigger: '"READ\r"'      # text, so a C string
 
-A file that gives one payload two clocks is refused rather than run: a
-payload in a group that states a ``trigger_interval`` as well, or a payload
+A file that gives one device two clocks is refused rather than run: a
+device in a group that states a ``trigger_interval`` as well, or a device
 that states both a ``trigger`` and a ``poll_interval``, has not said which
 rate it is read at, and either guess would operate it in a way nobody asked
 for.
 
-A datagram payload -- ``udp`` or ``unix_dgram`` -- may be triggered. Its
+A datagram device -- ``udp`` or ``unix_dgram`` -- may be triggered. Its
 trigger goes to the address the node states, and the answer comes back to the
-handler's own socket, so the payload is asked before it has said anything.
+handler's own socket, so the device is asked before it has said anything.
 
 Tcspecial counts the triggers it sends apart from the data it carries, which
 ``QUERY_NODE`` reports: a node whose asks climb while nothing arrives is
-one whose payload is not answering. The triggers that would not go are counted
-apart again, since a payload that has gone away and a handler that has stopped
+one whose device is not answering. The triggers that would not go are counted
+apart again, since a device that has gone away and a handler that has stopped
 asking are different things -- and a handler goes on asking through either.
 
-A datagram payload that is asked or driven is read only from the address its
+A datagram device that is asked or driven is read only from the address its
 node states, host and port exactly, or the path. A datagram from anywhere else
-is turned away rather than taken as the payload's reading, and counted as
+is turned away rather than taken as the device's reading, and counted as
 ``strangers`` in what ``QUERY_NODE`` reports. A count that climbs is something
-else on the network sending to that node -- or the payload itself, answering
+else on the network sending to that node -- or the device itself, answering
 from another address than the one its node states, a host with several
-answering from the wrong one, which is fixed by binding the payload to the
+answering from the wrong one, which is fixed by binding the device to the
 address its node states.
 
-A datagram payload that speaks first is learnt from what arrives, so the
+A datagram device that speaks first is learnt from what arrives, so the
 first sender the handler hears is taken for it, whoever that is. Its node
 says where it sends from with ``sends_from``, and is then read from there
 alone, strangers counted as above:
@@ -1371,7 +1371,7 @@ alone, strangers counted as above:
 .. code-block:: yaml
 
    - type network:
-       - payload: sounder_feed
+       - device: sounder_feed
          protocol: udp
          address: 0.0.0.0:7000
          sends_from: 10.0.0.7:7001
@@ -1379,52 +1379,52 @@ alone, strangers counted as above:
 ``sends_from`` is a host and a port over ``udp`` -- an IP address, not a name
 -- and a path over ``unix_dgram``, and never the node's own address, which is
 where the handler waits. It is refused on a stream or a raw socket, which are
-connected and so know their other end already, and on a datagram payload that
+connected and so know their other end already, and on a datagram device that
 is asked or only driven, which is reached at its address and read only from
-there. Without it, a payload that restarts from a new port is heard again at
-once; with it, the payload must send from the address it names. tcs-sim sends
-from there when it simulates the payload, and a simulator file that names a
-``payload_address`` for it as well is refused.
+there. Without it, a device that restarts from a new port is heard again at
+once; with it, the device must send from the address it names. tcs-sim sends
+from there when it simulates the device, and a simulator file that names a
+``own_address`` for it as well is refused.
 
-A Network Payload
+A Network Device
 -----------------
 Keyword ``type network``. A socket, which the transport decides the shape of.
 
 .. code-block:: text
 
    protocol       tcp | udp | unix_stream | unix_dgram | raw
-   address        where this payload is reached: the host and the port
+   address        where this device is reached: the host and the port
                   together, as 127.0.0.1:5000 ([::1]:5000 for an IPv6
                   address), as every address in a configuration is written;
                   over unix_stream or unix_dgram, the path of the socket,
                   which has no port; over raw, the host alone
    ip_protocol    with raw, and only then: the IP protocol number the
-                  payload's datagrams carry, 1 to 254
-   sends_from     with udp or unix_dgram, on a payload that speaks first:
+                  device's datagrams carry, 1 to 254
+   sends_from     with udp or unix_dgram, on a device that speaks first:
                   where it sends from, and so the one address it is read
                   from. Optional
 
 Which end waits and which reaches out follows from the transport, and for a
 datagram from which end speaks first. A stream is connected, so the handler
-reaches out to the address. A datagram payload that is read and has no
+reaches out to the address. A datagram device that is read and has no
 ``trigger`` speaks first, so its handler waits at the address and learns
-where the payload is from the first packet that arrives. Any other datagram
-payload -- one that is asked, or one that is only written, as a heater or a
-valve is -- is spoken to first, so it is the payload that waits at the
+where the device is from the first packet that arrives. Any other datagram
+device -- one that is asked, or one that is only written, as a heater or a
+valve is -- is spoken to first, so it is the device that waits at the
 address, and the handler sends there from a socket of its own, which is where
 an answer comes back to.
 
 A ``tcp`` or ``unix_stream`` socket is a stream of bytes with no packets of
 its own, as a serial line is, so a node on one says where one of its packets
 ends: ``max_length``, and ``read_timeout``, ``terminators`` or
-``length_prefix``, exactly as a line says it -- see `A Serial Payload`_. What
+``length_prefix``, exactly as a line says it -- see `A Serial Device`_. What
 arrives is held until the packet is done, and is then sent on as one, so a
 record split across two segments is not sent as two halves:
 
 .. code-block:: yaml
 
    - type network:
-       - payload: logger
+       - device: logger
          protocol: tcp
          address: 10.0.0.9:7000
          max_length: 512
@@ -1434,27 +1434,27 @@ record split across two segments is not sent as two halves:
 A datagram is a packet already, so a ``udp``, ``unix_dgram`` or ``raw`` node
 that gives these attributes is refused.
 
-``raw`` is for a payload that speaks IP and nothing above it: no UDP header
+``raw`` is for a device that speaks IP and nothing above it: no UDP header
 and no ports, the ``ip_protocol`` number being what says which datagrams are
 its. It takes an ``address``, a host with no port, and an ``ip_protocol``.
 253 and 254 are the numbers set aside for experiments; the rest are IANA's.
 tcspecial opens a raw socket of that protocol, connected to the address, so it
-hears only that payload and sends only to it, and a datagram read is handed
+hears only that device and sends only to it, and a datagram read is handed
 on without its IP header. A raw socket needs ``CAP_NET_RAW``, which tcspecial
 must be given (``setcap cap_net_raw+ep``); without it, the node is refused as
-it opens, saying so. tcs-sim does not simulate a raw payload -- on one host
+it opens, saying so. tcs-sim does not simulate a raw device -- on one host
 every raw socket of a protocol hears every datagram of it, its own included --
 and refuses a simulator file that asks it to.
 
 .. code-block:: yaml
 
    - type network:
-       - payload: sounder
+       - device: sounder
          protocol: raw
          ip_protocol: 253
          address: 10.0.0.7
 
-A Device File Payload
+A Device File Device
 ---------------------
 Keyword ``type device-file``. A file in the filesystem, opened and read as
 the data comes.
@@ -1477,7 +1477,7 @@ tcs-sim window <tcs-sim.html#the-tcs-sim-window>`__); a file left by one killed
 outright holds a prefix of the text, and the next start replaces it. Where
 something else is already at ``path`` -- a real device, or a file the simulator
 did not write -- the simulator leaves it alone and says so, rather than writing
-over it. A device-file payload is a real device under every simulation mode,
+over it. A device-file device is a real device under every simulation mode,
 whether or not tcs-sim's file of text is what it opens: see `Simulated, Dummy or
 Real Devices: simulate`_.
 
@@ -1485,37 +1485,37 @@ Three other types are reached through a device file too and are not devices in
 this sense: a serial line, a bus and a SPI peripheral each have terms of their
 own, which is why each has a type of its own below.
 
-A CAN Payload
+A CAN Device
 -------------
 Keyword ``type can``. **Supported**, as flown against the kernel's virtual
-bus: see `Supported and experimental interfaces`_. A payload on a CAN bus,
+bus: see `Supported and experimental interfaces`_. A device on a CAN bus,
 which is not a device file at all: a CAN controller is a network interface,
-and a payload on it is addressed by the identifier its frames carry.
+and a device on it is addressed by the identifier its frames carry.
 
 .. code-block:: text
 
    interface      the controller: can0, or vcan0 for the kernel's virtual bus
-   can_id         the identifier this payload's frames carry, decimal or 0x
+   can_id         the identifier this device's frames carry, decimal or 0x
    can_fd         true | false, default false -- CAN FD frames rather than
                   classic CAN, which is also what lets a packet be longer
                   than eight bytes
    loopback       true | false, default true -- whether the controller gives
                   frames to other sockets on this host, which is what lets
-                  tcs-sim simulate the payload
+                  tcs-sim simulate the device
 
-Both halves of where it is are required. Several payloads commonly share one
+Both halves of where it is are required. Several devices commonly share one
 bus and differ only in the identifier, which is the arrangement an
-I\ :superscript:`2`\ C payload has, so two payloads may name one ``interface``
+I\ :superscript:`2`\ C device has, so two devices may name one ``interface``
 and may not share a ``can_id``: two handlers filtering on one identifier would
 each read the other's frames.
 
 A frame is its own length and carries eight bytes, or sixty-four as CAN FD,
 and CAN does not fragment -- so a ``read_size`` larger than a frame is
 refused where the file is read rather than discovered a frame at a time. The
-simulator's segment settings still apply: a simulated payload's packet may
+simulator's segment settings still apply: a simulated device's packet may
 go as several frames, each a segment.
 
-A CAN payload may be triggered, unlike a payload on an
+A CAN device may be triggered, unlike a device on an
 I\ :superscript:`2`\ C bus. The handler sends its trigger with the same
 identifier, and the socket does not receive its own frames, so a handler never
 reads back the trigger it just sent.
@@ -1563,12 +1563,12 @@ tcs-sim: a frame it puts on the bus reaches the ground, and a command the
 ground sends reaches it as a frame. ``sudo bin/mk-kernel-dummies can``
 makes the bus; see `Making the Kernel's Dummy Devices`_.
 
-A GPIO Payload
+A GPIO Device
 --------------
 Keywords ``type gpio_in``, ``type gpio_out`` and ``type gpio_inout``.
 **Supported**, as flown against the kernel's simulated chip: see `Supported
 and experimental interfaces`_. A set of discrete lines -- a deployment switch,
-an arming line, a payload's own "alive" line -- watched for changes; a set of
+an arming line, a device's own "alive" line -- watched for changes; a set of
 circuits driven -- a heater, a valve, a latch; or a set driven whose state
 the ground is told on a beat.
 
@@ -1591,7 +1591,7 @@ The type says which, and so which terminals the node has:
 
 A file that still says ``type gpio``, or ``direction``, is refused and told
 the three types: one ``gpio`` with a direction was what there was, and it
-drew driven lines with a payload's terminals, a sink for moc data and a
+drew driven lines with a device's terminals, a sink for moc data and a
 source for world data, when what goes through them is moc data both ways.
 
 .. code-block:: text
@@ -1631,12 +1631,12 @@ saying something it does not mean, and the usual cause is a set of lines
 turned into a ``gpio_out`` with its other words left as they were. A
 ``gpio_inout`` takes ``state_interval`` alone of them, for its report.
 
-This is the one type whose payload data is made rather than carried: a line
+This is the one type whose device data is made rather than carried: a line
 has no bytes, it is high or low, and a set of lines is that one number. It
 states no ``read_size``, its width being its lines', and one that states one
 is refused.
 
-Two payloads may watch one chip and may not watch one line: the kernel gives a
+Two devices may watch one chip and may not watch one line: the kernel gives a
 line to one request at a time, so the second handler's start would fail.
 
 Driven lines are driven by one unsigned whole number, a bit for each line:
@@ -1657,7 +1657,7 @@ temperature crosses the other threshold. What goes on out of ``moc-out`` is
 the transitions only, as a log and a ground link are sent them, so a reader
 still sees when the heaters actually switched.
 
-A GPIO payload cannot be triggered: watched lines report on their
+A GPIO device cannot be triggered: watched lines report on their
 ``state_interval`` and are asked by what arrives at ``world-in``, and driven
 lines are set by what arrives at ``moc-in``.
 
@@ -1690,7 +1690,7 @@ switch's line reaches the ground in its reports as bit 0 of a ``u8``, and the
 bin/mk-kernel-dummies gpio`` makes the chip and gives it, and its lines'
 pulls, to the user who ran it; see `Making the Kernel's Dummy Devices`_.
 
-An HDLC Payload
+An HDLC Device
 ---------------
 Keyword ``type hdlc``. **Experimental, not yet supported.** A synchronous
 serial line -- bits carried on a clock, framed as HDLC -- which Linux drives as
@@ -1733,10 +1733,10 @@ is a line checking nothing while the file says it checks every frame.
 
 A frame is its own length, so there is no stream rule: a read hands over one
 frame's payload and a write puts one payload into one frame, as on a CAN bus.
-An HDLC payload may be triggered, both ends being peers on the line.
+An HDLC device may be triggered, both ends being peers on the line.
 
-One interface is one payload. A raw HDLC frame carries no address, so there is
-nothing to tell two payloads on one line apart -- which is what makes this
+One interface is one device. A raw HDLC frame carries no address, so there is
+nothing to tell two devices on one line apart -- which is what makes this
 different from a CAN interface, where the identifier does exactly that.
 
 Bringing the interface up is the platform's business, as it is for a CAN
@@ -1752,7 +1752,7 @@ a loopback address and port, is reached there over UDP instead under
 does not is hardware, and tcs-sim refuses to simulate it. See `Simulated, Dummy
 or Real Devices: simulate`_.
 
-An rpmsg Payload
+An rpmsg Device
 ----------------
 Keyword ``type rpmsg``. **Experimental, not yet supported.** Software on
 another core of the same package -- a real-time core beside the Linux one --
@@ -1778,15 +1778,15 @@ A read hands over one whole message, so there is no stream rule. rpmsg does
 not fragment, so a ``read_size`` larger than one message is refused where
 the file is read.
 
-An rpmsg payload may be triggered: the channel carries both directions, so the
+An rpmsg device may be triggered: the channel carries both directions, so the
 handler writes a request and the remote answers.
 
 The simulator plays the channel with a pseudo-terminal. What a pty is
 not is a message boundary -- the rpmsg driver hands over one message per read
 where a pty hands over whatever bytes are there -- which shows only where a
-payload writes faster than the handler reads.
+device writes faster than the handler reads.
 
-An IIO Payload
+An IIO Device
 --------------
 Keyword ``type iio``. **Experimental, not yet supported**, until its test has
 run against a kernel whose dummy sensor has a buffer: see `Supported and
@@ -1797,30 +1797,30 @@ device: what a thermistor, an accelerometer or an ADC looks like on Linux.
 
    path           the buffer: /dev/iio:device0
 
-That is the whole of it: an IIO payload has no terms of its own. Which
+That is the whole of it: an IIO device has no terms of its own. Which
 channels are enabled and how fast the device samples are set through ``sysfs``
 by whoever brought the sensor up -- a handler that wrote there would be
-reconfiguring a sensor other programs may be reading -- so a payload says
+reconfiguring a sensor other programs may be reading -- so a device says
 neither. It said both once, as ``channels`` and ``sample_rate``, recorded and
 never applied; a file that still states one is refused by name and told why.
 
 A read hands over whole sample sets, as many as are ready, so there is no
 stream rule: nothing has to say where a read ends.
 
-An IIO payload cannot be triggered. A buffer is a stream out of the sensor --
+An IIO device cannot be triggered. A buffer is a stream out of the sensor --
 there is nothing on that descriptor to write -- so a file asking for one is
-refused, as a datagram payload asking for one is.
+refused, as a datagram device asking for one is.
 
 The simulator plays the buffer with a pseudo-terminal, as it does for a
 serial line: the path the handler was told to open leads to it while the
-payload runs. What it does not simulate is the ``sysfs`` half, the
+device runs. What it does not simulate is the ``sysfs`` half, the
 channels and the buffer -- which the handler does not touch either.
 
 A pty carries the bytes but is not a buffer, and the kernel offers something
 that is: ``iio_dummy``, a sensor with no sensor in it, whose buffer a software
 trigger fills on a timer. There is no simulator side to that one -- a buffer is
-a stream out of the device and an IIO payload cannot be triggered, so the dummy
-*is* the payload and tcspecial reads it, which makes the dummy device more
+a stream out of the device and an IIO device cannot be triggered, so the dummy
+*is* the device and tcspecial reads it, which makes the dummy device more
 faithful than the simulated one. ``bin/mkiio`` makes one and prints the node to
 name in a configuration, and ``bin/rmiio`` takes it away; a host's own sensors
 sit in the same numbering and are left alone, which is why the scripts go by
@@ -1835,11 +1835,11 @@ is not -- Ubuntu's is not -- and without one there is no
 before making anything, and the test says so where it skips. That test is
 what promotes the type, once it has passed.
 
-A Serial Payload
+A Serial Device
 ----------------
 Keyword ``type serial``. A line, with terms that say how it is driven. A
-payload states them beside everything else it states, or takes them from its
-``payload_groups`` group the way it takes the rest.
+device states them beside everything else it states, or takes them from its
+``device_groups`` group the way it takes the rest.
 
 .. code-block:: text
 
@@ -1854,7 +1854,7 @@ Start-stop framing, each byte delimited by its own start and stop bits, which
 is what ``termios`` drives and what every one of these terms is. A line whose
 bits are carried on a clock is not one of these: Linux drives such a line as a
 network interface rather than as a device file, and it is an `An HDLC
-Payload`_ here.
+Device`_ here.
 
 What a line may say is what the Linux driver for one can be told, and nothing
 else. ``stop_bits`` is required -- a stop bit is what start-stop framing uses
@@ -1865,8 +1865,8 @@ Two things are worth knowing before setting a parity. A line is read back
 after it is set, and a parity the port did not take is an error rather than a
 handler quietly checking nothing. And a simulated line is a pseudo-terminal,
 which will not take a parity at all -- it rejects ``even`` outright and drops
-the others silently -- so a payload meant to be run against tcs-sim states
-``parity: none``, which is what a payload link commonly runs anyway.
+the others silently -- so a device meant to be run against tcs-sim states
+``parity: none``, which is what a device link commonly runs anyway.
 
 **RS-485: a two-wire bus** -- experimental, not yet supported
 
@@ -1946,7 +1946,7 @@ terminator is the start of the next read.
 
 A **terminator** is a run of bytes, written in the notation a trigger is --
 parts one after another, each a C string in quotes or bytes in brackets: see
-`The two types of payload`_ -- so a line whose records end in a carriage
+`The two types of device`_ -- so a line whose records end in a carriage
 return and a line feed says so, and a read ends only when both have arrived,
 in that order. A node may give several, as a list, and a read ends where the
 first of them to arrive whole ends:
@@ -1975,7 +1975,7 @@ would describe a read with no way to end but filling it -- which is a real
 intent, but one a node states by giving ``read_timeout: none``: a fixed
 number of bytes at a time.
 
-A **length prefix** is for a payload that starts each frame with its length.
+A **length prefix** is for a device that starts each frame with its length.
 The length counts the bytes after the prefix, and the read ends when they
 have all arrived; it is delivered whole, prefix and all, as a read ended by a
 terminator keeps its terminator. So with ``length_prefix: u8`` the bytes
@@ -1986,7 +1986,7 @@ terminator keeps its terminator. So with ``length_prefix: u8`` the bytes
    - type serial:
        - manufacturer unknown:
            - part unk-3:
-               - payload: imu
+               - device: imu
                  path: /dev/ttyS2
                  datarate: 115200
                  byte_length: 8
@@ -2017,17 +2017,17 @@ group is read at.
 A **stream socket** -- a network node whose protocol is ``tcp`` or
 ``unix_stream`` -- is a stream of bytes as a line is, so it says where one of
 its packets ends by the same attributes, and must: without them a pass would
-take whatever bytes happened to be waiting. See `A Network Payload`_.
+take whatever bytes happened to be waiting. See `A Network Device`_.
 
 Nothing else has a rule for where a read ends. A master on a bus clocks
 exactly as many bytes as it asks for, so a transfer is already bounded; a
 datagram -- ``udp``, ``unix_dgram``, ``raw`` -- is already a packet, and a
 node on one that gives the attributes is refused.
 
-An I\ :superscript:`2`\ C Payload
+An I\ :superscript:`2`\ C Device
 ---------------------------------
 Keyword ``type i2c``. A device on a bus, which is why it gives two things to
-be found by: the bus and the address on it. Two payloads commonly sit on the
+be found by: the bus and the address on it. Two devices commonly sit on the
 same bus and differ only in which device the master addresses.
 
 .. code-block:: text
@@ -2051,7 +2051,7 @@ eight data bits, most significant first, followed by an acknowledge bit.
 
 **Reading a chip register by register.** Most chips on a bus are a set of
 registers: the vehicle writes a few of them to set the chip up, then reads
-others for each reading. Such a payload lists them:
+others for each reading. Such a device lists them:
 
 .. code-block:: text
 
@@ -2062,14 +2062,14 @@ others for each reading. Such a payload lists them:
 
 A register is ``0x00`` to ``0xFF`` and is 1 to 32 bytes. A ``value`` is a
 number, decimal or ``0x`` hexadecimal, and must fit in its bytes. A
-payload with ``reads`` gives no ``read_size``: its reading is its reads'
+device with ``reads`` gives no ``read_size``: its reading is its reads'
 bytes, one register after another, each in the order the chip sends it.
-A payload with neither is read as a stream of bytes, as before.
+A device with neither is read as a stream of bytes, as before.
 
 To read a TI INA226's bus voltage and current, with its calibration set
 for a 2 mΩ shunt:
 
-1. Put the payload under its maker and part, ``manufacturer ti`` and
+1. Put the device under its maker and part, ``manufacturer ti`` and
    ``part ina226``, so that its registers are checked against the
    chip's.
 2. Give it ``setup`` and ``reads``:
@@ -2079,7 +2079,7 @@ for a 2 mΩ shunt:
       - type i2c:
           - manufacturer ti:
               - part ina226:
-                  - payload: eps_monitor
+                  - device: eps_monitor
                     path: /dev/i2c-1
                     address: "0x40"
                     setup:
@@ -2107,11 +2107,11 @@ for a 2 mΩ shunt:
    the bus voltage's two and then the current's, most significant first,
    as the datasheet gives them.
 
-What reaches the payload's ``moc-in`` is written to the chip: a register's
+What reaches the device's ``moc-in`` is written to the chip: a register's
 number and then its bytes, or the number alone, which the chip takes as a
 command.
 
-Such a payload cannot be triggered by tcs-sim: the master's own
+Such a device cannot be triggered by tcs-sim: the master's own
 read is the request, and a second master on the bus cannot see it.
 
 The dummy device for it is the kernel's ``i2c-stub``, an adapter whose
@@ -2137,7 +2137,7 @@ choose afterwards: ``./bin/mki2c 0x50 0x51`` reloads it with chips there, up
 to ten of them. Given none, it makes the thermostat's two, at ``0x48`` and
 ``0x49``.
 
-A SPI Payload
+A SPI Device
 -------------
 Keyword ``type spi``. A peripheral on a clocked, full-duplex link.
 
@@ -2149,7 +2149,7 @@ Keyword ``type spi``. A peripheral on a clocked, full-duplex link.
    max_speed      the greatest clock rate the peripheral accepts, in Hz
    spi_mode       0 | 1 | 2 | 3, the clock polarity and phase. Named for
                   the bus, because ``mode`` on its own says nothing about
-                  which of a payload's modes is meant
+                  which of a device's modes is meant
    bits_per_word  commonly 8, though a controller may support other widths
    bit_order      msb | lsb
    cs_active      low | high
@@ -2182,11 +2182,11 @@ thermal mass's ``temperature`` by ``connects``:
 
 .. code-block:: yaml
 
-   payloads:
+   devices:
      - type i2c_tmass:
          - manufacturer unknown:
              - part unk-2:
-                 - payload: temp_1
+                 - device: temp_1
                    address: "0x48"
                    path: "/dev/i2c-1"
                    read_size: "2"
@@ -2238,50 +2238,50 @@ does survives a reboot, so the first is run again after one.
 What the Configuration Will Not Let Pass
 ----------------------------------------
 These mistakes are refused rather than ignored, because each of them
-otherwise produces a payload that looks configured and is not:
+otherwise produces a device that looks configured and is not:
 
-* A **repeated name**. A name picks out one payload: tcspecial keeps its
+* A **repeated name**. A name picks out one device: tcspecial keeps its
   handlers by name, so a repeat has one silently replace the other, and a
-  simulator configuration is joined to the payloads by name, so it would drive
-  two payloads from one entry. The rule reaches no further than the file --
-  two sets may name their payloads and their groups alike, and the shipped
+  simulator configuration is joined to the devices by name, so it would drive
+  two devices from one entry. The rule reaches no further than the file --
+  two sets may name their devices and their groups alike, and the shipped
   examples do.
-* An **attribute of another type** -- a device file payload stating
-  ``address`` or ``protocol``, or a network payload stating ``path``. Each
+* An **attribute of another type** -- a device file device stating
+  ``address`` or ``protocol``, or a network device stating ``path``. Each
   type is located by its own attributes, and the refusal says which:
   ``"random-device" is a device-file node, so protocol does not locate it:
   it is located by path``.
 * A **host and a port written apart** -- ``address: 127.0.0.1`` and
-  ``port: 5000`` on a network payload or a gateway node, as a file did
+  ``port: 5000`` on a network device or a gateway node, as a file did
   before the two were one attribute. The ``port`` is refused, by line, and
   told to write ``address: "127.0.0.1:5000"``; ``tools/convert-format.py``
-  rewrites a file so. A simulator file's ``payload_port`` is refused the same
-  way, folded into ``payload_address``.
+  rewrites a file so. A simulator file's ``own_port`` is refused the same
+  way, folded into ``own_address``.
 * A **term of a link on a type that is not on one**: a ``datarate`` or a
-  ``spi_mode`` or a set of ``lines`` on a network or device file payload. Each
+  ``spi_mode`` or a set of ``lines`` on a network or device file device. Each
   type
   that *is* on a link refuses what belongs to another type as its own terms are
   read, and those two types have no terms of their own to read -- so a term
-  written on one of them used to be taken in and dropped, which is a payload
-  that looks configured and is not. A network payload's ``protocol`` is its
+  written on one of them used to be taken in and dropped, which is a device
+  that looks configured and is not. A network device's ``protocol`` is its
   own type's and is not a term of somebody else's link.
 * A **word that is not an attribute**. A misspelled ``read_size`` is a
-  payload read in pieces nobody chose, and ignoring the word says nothing
+  device read in pieces nobody chose, and ignoring the word says nothing
   about it. A word written with hyphens where the attribute has underscores,
   or the other way round, is told its one spelling: ``read-size`` is answered
   *it is spelled read_size*. A word the configuration used to have and no
-  longer does, such as ``packet_size`` or ``packet_interval`` on a payload,
+  longer does, such as ``packet_size`` or ``packet_interval`` on a device,
   is refused the same way: nothing reads it now, and a file that states it
-  has said something about the payload that nothing would act on.
-* A **misspelled section**, for the same reason: ``payload`` is not
-  ``payloads``, and a file whose only section is misspelled describes no
-  payloads at all.
-* **Two clocks on one payload**. A payload in a group is read when its group
+  has said something about the device that nothing would act on.
+* A **misspelled section**, for the same reason: ``device`` is not
+  ``devices``, and a file whose only section is misspelled describes no
+  devices at all.
+* **Two clocks on one device**. A device in a group is read when its group
   is, so one that states a ``trigger_interval`` as well has said two rates;
-  a payload with a ``trigger`` is read when it has been asked, so one that
+  a device with a ``trigger`` is read when it has been asked, so one that
   states a ``poll_interval`` as well has said two ways of being read. Either
   guess would run something nobody asked for, and the refusal says which
-  rate the payload has: ``"both" states poll_interval and a trigger: a node
+  rate the device has: ``"both" states poll_interval and a trigger: a node
   that is asked is read when it has been asked, so say trigger_interval``.
 * **A number a value could not carry**. An ``offset`` on a conversion is a
   number in the conversion's unit, and a ``setpoint`` or a ``half_band`` on a
@@ -2311,7 +2311,7 @@ otherwise produces a payload that looks configured and is not:
   started; two on one device file, serial line or SPI peripheral is worse,
   each taking part of the one stream and reporting it as though it were the
   whole. Every node that is opened is compared with every other -- the
-  payloads and the gateway node -- since a port is a port whatever claims it,
+  devices and the gateway node -- since a port is a port whatever claims it,
   and ``localhost``, ``127.0.0.1`` and ``::1`` count as one host. A Unix
   socket collides by its path, its port meaning nothing, and so does a device
   file opened twice. The exceptions are the things that are shared by design:
@@ -2324,7 +2324,7 @@ otherwise produces a payload that looks configured and is not:
   is reached by running the program it names.
 
 The rule is over the nodes a file produced rather than the words that
-produced them, so it applies to every type of payload alike.
+produced them, so it applies to every type of device alike.
 
 An Example
 ----------
@@ -2334,26 +2334,26 @@ bus and one on SPI, read together as a group, and two sets of heater lines
 driven by what the vehicle decides. It is ``tests/manual/thermostat.ytcs``;
 the shipped ``examples/thermostat`` has the same sensors, which on a desk
 tcs-sim plays on the kernel's dummy I\ :superscript:`2`\ C bus and, for
-``temp_3``, over UDP (see `The thermostat example`_). Each payload is named for what it is,
+``temp_3``, over UDP (see `The thermostat example`_). Each device is named for what it is,
 which is what a panel in the MOC shows.
 
 .. code-block:: yaml
 
-   payload_groups:
+   device_groups:
      - name: "zone_temps"
        interval: "100 ms"
 
-   payloads:
+   devices:
      - type gpio_out:
          - manufacturer unknown:
              - part unk-1:
-                 - payload: heaters_1
+                 - device: heaters_1
                    lines: "3,4,5"
                    path: "/dev/gpiochip0"
                    moc-in: [thermostat]
              - part unk-4:
 
-                 - payload: heaters_2
+                 - device: heaters_2
                    lines: "6,7,8"
                    path: "/dev/gpiochip0"
                    moc-in: [thermostat]
@@ -2361,7 +2361,7 @@ which is what a panel in the MOC shows.
      - type i2c:
          - manufacturer unknown:
              - part unk-2:
-                 - payload: temp_1
+                 - device: temp_1
                    address: "0x48"
                    group: "zone_temps"
                    path: "/dev/i2c-1"
@@ -2371,7 +2371,7 @@ which is what a panel in the MOC shows.
                      - temp1.temp_1
              - part unk-5:
 
-                 - payload: temp_2
+                 - device: temp_2
                    address: "0x49"
                    group: "zone_temps"
                    path: "/dev/i2c-1"
@@ -2383,7 +2383,7 @@ which is what a panel in the MOC shows.
      - type spi:
          - manufacturer unknown:
              - part unk-6:
-                 - payload: temp_3
+                 - device: temp_3
                    format: "u24_be"
                    group: "zone_temps"
                    max_speed: "1000000"
@@ -2410,7 +2410,7 @@ parser. A file giving one is refused rather than quietly running without it.
    bidirectional           whether a handler carries data both ways; every
                            handler does at present
 
-Starting and stopping a payload
+Starting and stopping a device
 ===============================
 In tcs-moc each panel has a button per command: ``Enable`` sends
 ``START_NODE`` and ``Disable`` sends ``STOP_NODE``. Both are pressable
@@ -2418,28 +2418,28 @@ whatever the node is doing -- tcspecial takes a ``START_NODE`` for one already
 running and a ``STOP_NODE`` for one already stopped without harm -- and the
 status beside the name says which of the two has taken effect.
 
-In tcs-sim a payload that is sending offers ``Disable``, which stops it, and
+In tcs-sim a device that is sending offers ``Disable``, which stops it, and
 one that is not offers ``Enable``, which starts it: one button, labelled with
-what pressing it will do, since a simulated payload is either sending or not
+what pressing it will do, since a simulated device is either sending or not
 and there is nothing else to ask of it. The words are tcs-moc's, so that a
-payload disabled in one window is disabled in the other rather than silent in
-one and disabled in the other; they were the payload's own, ``Send`` and
+device disabled in one window is disabled in the other rather than silent in
+one and disabled in the other; they were the device's own, ``Send`` and
 ``Silent``, which left the reader of two windows translating.
 
-A payload starts disabled in tcs-sim, as though nobody had pressed
+A device starts disabled in tcs-sim, as though nobody had pressed
 ``Enable``, unless the simulator configuration says ``enable: true`` for it
 (``<enable value="true"/>`` in XML), in its own entry or its group's, a
-payload's own overriding its group's; or unless tcs-sim is given
-``--sending``, which starts every payload whatever the file says. The two
-add up: a payload starts enabled if either asks, and ``enable: false`` does
+device's own overriding its group's; or unless tcs-sim is given
+``--sending``, which starts every device whatever the file says. The two
+add up: a device starts enabled if either asks, and ``enable: false`` does
 not hold one back from ``--sending``. Either way it is started as a press of
-``Enable`` would start it, so a payload whose sizes cannot be sent stays
+``Enable`` would start it, so a device whose sizes cannot be sent stays
 disabled, and its panel says why. tcspecial never reads the simulator
 configuration, so ``enable`` says nothing about what a configuration that
 flies does.
 
 A heater, or any part the vehicle drives, sends nothing, so in tcs-sim the
-same button is its power. Disabled -- as every payload starts, unless the
+same button is its power. Disabled -- as every device starts, unless the
 simulator configuration's ``enable`` or tcs-sim's ``--sending`` says
 otherwise -- it is unpowered, or failed, and stays off whatever
 the vehicle, or a thermostat tcs-sim plays, decides: it gives the
@@ -2455,15 +2455,15 @@ what the spacecraft says to the command is the thing worth finding out.
 
 Seeing what was read
 ====================
-Each payload's panel has a ``Configuration`` button for it, in both windows
+Each device's panel has a ``Configuration`` button for it, in both windows
 and spelled the same way in each. It shows every
-parameter read for that payload: what the tcspecial configuration said about
-the payload and how it is reached, and what the simulator configuration said
+parameter read for that device: what the tcspecial configuration said about
+the device and how it is reached, and what the simulator configuration said
 about how tcs-sim simulates it, each under the name of the file it came
 from.
 
-It shows nothing but what the files said. What a payload has actually done is
-on the panel itself, and only the attributes of that payload's own type appear
+It shows nothing but what the files said. What a device has actually done is
+on the panel itself, and only the attributes of that device's own type appear
 -- a device has no protocol and a bus no port -- along with only the faults
 that were asked for. Where a file stated nothing, the line says what the
 program will use instead rather than passing it off as a statement: a handler
@@ -2471,7 +2471,7 @@ with no OC address is shown as one that cannot be started.
 
 In tcs-moc the simulator half is shown when that file can be read. The MOC
 simulates nothing, so a simulator configuration that is missing or written for
-different payloads costs it that half and nothing else; the panel says so in
+different devices costs it that half and nothing else; the panel says so in
 place of the settings.
 
 The shipped examples
@@ -2506,17 +2506,17 @@ so that a capture or a log says at a glance which end a datagram came from:
 
 * the MOC software -- tcs-moc, a ground station in Python or Rust, Yamcs --
   is on an **odd** host;
-* the vehicle -- tcspecial, and tcs-sim standing in for its payloads -- is on
+* the vehicle -- tcspecial, and tcs-sim standing in for its devices -- is on
   the **even** host after it.
 
 Pair *k* is ``127.0.0.``\ *2k-1* for the MOC and ``127.0.0.``\ *2k* for the
 vehicle. A configuration says which end each address is, as `Where the links
-are`_ does: ``beacon.recv``, ``tcs_cmd.send``, ``payload_command.source_base``,
-``payload_telemetry.dest_base``, ``ground_base`` and ``bridge_base`` are the
-MOC's, and the rest -- a gateway node's ``address``, a payload's ``address``
+are`_ does: ``beacon.recv``, ``tcs_cmd.send``, ``device_command.source_base``,
+``device_telemetry.dest_base``, ``ground_base`` and ``bridge_base`` are the
+MOC's, and the rest -- a gateway node's ``address``, a device's ``address``
 and ``sim_address``, tcs-sim's ``ready``, an SBN peer but cFS's, below -- the
 vehicle's. What tcspecial binds -- ``beacon.send``, ``tcs_cmd.recv``,
-``payload_command.dest_base``, ``payload_telemetry.source_base``, ``sbn.local``
+``device_command.dest_base``, ``device_telemetry.source_base``, ``sbn.local``
 -- is the vehicle's host too, never ``0.0.0.0``: a socket bound to every
 address holds its port on every host, so two examples that both bound
 ``0.0.0.0:4000`` would clash whatever hosts they had, and Linux will not bind
@@ -2713,7 +2713,7 @@ in that panel's Configuration popup beside the rest of what is known about
 it: bytes taken and given, the reads and deliveries behind them, the
 failures, the triggers sent, the deliveries dropped because the node was
 stopped, and when it last moved anything. They are what the node has moved
-since the vehicle started, not since it was last enabled, so a payload
+since the vehicle started, not since it was last enabled, so a device
 stopped and started again has moved what it moved before.
 
 A command names a node by the node id its panel shows, which is the node's
@@ -2723,15 +2723,15 @@ different configuration, and a command sent under that misunderstanding would
 stop something nobody chose. Until then, and for a vehicle whose answer
 disagreed, the controls say so rather than sending.
 
-A payload that nothing in the configuration touches -- no line to it or from
+A device that nothing in the configuration touches -- no line to it or from
 it, and no command binding naming it -- reports over the ``tcspecial``
-section's ``payload_telemetry`` instead, from ``source_base`` plus its device
+section's ``device_telemetry`` instead, from ``source_base`` plus its device
 id to ``dest_base`` plus the same id. A node with lines goes where its lines
 say and nowhere else.
 
 In the diagrams, blue lines carry data toward the ground and orange lines
 carry it toward the vehicle; a dotted orange line is a command binding; a
-dashed blue line is a payload's ``payload_telemetry`` link; and a heavy grey
+dashed blue line is a device's ``device_telemetry`` link; and a heavy grey
 arrow is the function call that gets data from a gateway node. The dashed box
 in the middle of each diagram is what runs inside tcspecial, and the one on
 the right is the ground.
@@ -2741,17 +2741,17 @@ the right is the ground.
 The minimal example
 -------------------
 .. figure:: ../examples/minimal/minimal.svg
-   :alt: The minimal example: one UDP payload, sensor, whose readings
+   :alt: The minimal example: one UDP device, sensor, whose readings
          go to the ground through ground, a radio gateway node.
    :width: 100%
 
-   ``examples/minimal``: one payload, and its telemetry going to the ground
+   ``examples/minimal``: one device, and its telemetry going to the ground
    through a gateway.
 
 Its configuration, printed by tcs-cfge:
 `minimal.pdf <../examples/minimal/minimal.pdf>`__.
 
-The smallest configuration that does something. It has one payload,
+The smallest configuration that does something. It has one device,
 ``sensor``, a UDP socket at ``127.0.0.28:5001``, and one gateway, ``ground``, a
 ``gateway_radio`` node. tcspecial binds the sensor's address and reads
 whatever arrives there, and the sensor's ``world-out`` link carries each
@@ -2763,7 +2763,7 @@ ground sends up would arrive. Each reading is up to 16 bytes, its
 
 The comments in its ``tcspecial`` section say which end of each link is which,
 and they are worth reading before writing a configuration of your own.
-Payload commands are not used by a simple payload such as this one: what it is
+Device commands are not used by a simple device such as this one: what it is
 configured with is in the configuration file and is not changed while
 tcspecial is running.
 
@@ -2803,7 +2803,7 @@ with the rest of the vehicle. The heaters' switches are GPIO lines 4 and 5 of
 over UDP at its ``sim_address``: the sensors at ``127.0.0.4:5201`` to
 ``5203``, where tcs-sim answers with the zone's temperature, and the switches
 at ``5204`` and ``5205``, where tcs-sim takes what the vehicle drives them to
--- see `A GPIO Payload`_. So the example needs no dummy device, no root and no
+-- see `A GPIO Device`_. So the example needs no dummy device, no root and no
 hardware. Flown, the buses and the chip are opened. The thermostat-yamcs
 example has the same sensors and switches as this, at the same addresses, so
 it and this are not run at once.
@@ -2860,7 +2860,7 @@ The decision is asserted on every sample rather than only when it changes, so
 the heaters are held at what the vehicle last decided and a decision that went
 missing is corrected on the next sample.
 
-No payload here has a telemetry link of its own: the sensors' readings reach
+No device here has a telemetry link of its own: the sensors' readings reach
 the ground through their conversions, and the heaters' switches are drawn
 into the gateway node. Tcs-sim counts each decision the vehicle drives the
 switches to, and switches the heater each is joined to -- ``connects:
@@ -2900,11 +2900,11 @@ the setpoint and inside the band, every run alike. Either
 heater alone settles the zone ten kelvin above its surroundings, above the
 band, so one heater holds it and the thermostat cycles whichever are
 working. So a heater disabled in tcs-sim's window -- an unpowered or failed
-heater, see `Starting and stopping a payload`_ -- shows in the temperature:
+heater, see `Starting and stopping a device`_ -- shows in the temperature:
 its switch goes on reporting what it is told, while the other heater, on
 twice as long, holds the band; with both disabled, the zone falls
 out of the band to its surroundings. ``make -C examples run-thermostat``
-starts every payload disabled, so press ``Enable`` on each, and ``Disable`` on a heater to take
+starts every device disabled, so press ``Enable`` on each, and ``Disable`` on a heater to take
 it away. A run of the model with its sensors' errors, three orbits from each
 of three seeds -- tcs-sim's tests
 ``the_thermostat_example_holds_the_zone_with_both_heaters`` and
@@ -2936,7 +2936,7 @@ The battery example
 Its configuration, printed by tcs-cfge:
 `battery.pdf <../examples/battery/battery.pdf>`__.
 
-A spacecraft's power system, and the example of a payload that is asked, of
+A spacecraft's power system, and the example of a device that is asked, of
 a computation that is a program, and of physical with events in it.
 
 ``monitor`` is a power monitor on a serial line, ``/tmp/tcs-battery-monitor``.
@@ -3031,7 +3031,7 @@ when it happens. A run lands in about seventy-five seconds, at a metre and a
 half a second, with a third of the fuel left.
 
 ``make -C examples run-descent`` runs it, on any desk. The lander does not
-start falling until a simulated payload is started -- the run begins when
+start falling until a simulated device is started -- the run begins when
 one first
 asks the model anything -- so enable ``engine`` and ``radar`` in tcs-sim first,
 and the rest after.
@@ -3047,9 +3047,9 @@ A lunar landing in two dimensions, flown by hand: two tcspecials, one for
 each axis, read a joystick in tcs-sim's window and drive the
 lander's thrust with it, and send its position, velocity and acceleration
 down through Yamcs. ``lander-a`` flies the X axis and ``lander-b`` the Y
-axis; one tcs-sim simulates the payloads of both, in one world, from the
+axis; one tcs-sim simulates the devices of both, in one world, from the
 simulator file they share, ``examples/lander-common/lander-sim.yaml``, each
-payload there saying whose it is. The design is in `The lander example
+device there saying whose it is. The design is in `The lander example
 design <lander-design.html>`__.
 
 Its ground station, ``examples/lander/lander_yamcs.py``, makes a landscape
@@ -3061,7 +3061,7 @@ tcs-sim's window, and the MOC's window shows what arrives through
 Yamcs, 1.3 s later.
 
 The MOC's window also commands the lander. Its Restart button sends a
-command up through ``lander-b``'s gateway to the payload ``restart``,
+command up through ``lander-b``'s gateway to the device ``restart``,
 which starts the lander again. A landed lander stands on the pad until
 thrust greater than its weight lifts it off again. The lander starts
 again by itself, with a full tank, after a pause following a crash, or
@@ -3070,13 +3070,13 @@ it, unless a hand flew any of the flight before.
 Each command reaches the lander 1.3 s after it is sent, and is seen 1.3 s
 after that.
 
-The MOC's sky is tcs-sim's, sent down: ``lander-a``'s payload ``sky``
+The MOC's sky is tcs-sim's, sent down: ``lander-a``'s device ``sky``
 sends the stars a few to a packet, round and round, and the sky fills in
 as they arrive, a packet lost leaving it thinner until a later pass. Once
 the ground has every star it sends a quench up through ``lander-a``'s
-second gateway, ``gateway_sky``, to the payload ``sky_quench``, and the
+second gateway, ``gateway_sky``, to the device ``sky_quench``, and the
 stars stop. The quench has a gateway of its own because a gateway passes
-what the ground sends to every payload it feeds, and ``autorestart``,
+what the ground sends to every device it feeds, and ``autorestart``,
 which ``lander-a``'s first gateway once fed, would have taken a quench
 for an order. The design gives the stars' records in
 "The sky, sent down".
@@ -3090,7 +3090,7 @@ Closing either window stops everything:
 or, installed, ``tcsx lander``.
 
 .. figure:: ../examples/lander-a/lander-a.svg
-   :alt: lander-a, the X axis: payloads reading the lander's X position,
+   :alt: lander-a, the X axis: devices reading the lander's X position,
          velocity and acceleration, its fuel and the joystick's X, each
          made a value and sent to the Yamcs gateway, with the stars of the
          sky; the joystick's X also drives the X thruster. A second
@@ -3100,11 +3100,11 @@ or, installed, ``tcsx lander``.
    ``lander-a``, the X axis.
 
 .. figure:: ../examples/lander-b/lander-b.svg
-   :alt: lander-b, the Y axis: payloads reading the lander's Y position,
+   :alt: lander-b, the Y axis: devices reading the lander's Y position,
          velocity and acceleration and the joystick's Y, each made a value
          and sent to the Yamcs gateway, with whether it has landed or
          crashed; the joystick's Y also drives the Y thruster. The gateway
-         passes what the ground sends to the restart payload.
+         passes what the ground sends to the restart device.
    :width: 100%
 
    ``lander-b``, the Y axis.
@@ -3112,19 +3112,19 @@ or, installed, ``tcsx lander``.
 The simple-app example
 ----------------------
 .. figure:: ../examples/simple-app/simple-app.svg
-   :alt: The simple-app example: a payload that is a program, lorem, sending
+   :alt: The simple-app example: a device that is a program, lorem, sending
          a line of text one word per packet through the gateway node gateway-1
          to the ground station program lorem_gateway.
    :width: 100%
 
-   ``examples/simple-app``: a payload that is a program, and a ground station
+   ``examples/simple-app``: a device that is a program, and a ground station
    that prints what it sends.
 
 Its configuration, printed by tcs-cfge:
 `simple-app.pdf <../examples/simple-app/simple-app.pdf>`__.
 
-A payload need not be a device. ``lorem`` is an ``app_pl`` node: a program,
-``lorem_pl.py``, written in Python 3, that tcspecial starts from the
+A device need not be a device. ``lorem`` is an ``app_dev`` node: a program,
+``lorem_dev.py``, written in Python 3, that tcspecial starts from the
 configuration with the argument
 ``1`` and talks to over the file interfaces an app node is run with. It sends
 the first line of the lorem ipsum text one word per packet, then a packet
@@ -3151,7 +3151,7 @@ started the vehicle, and ``--pings`` waits for the match before its first
 ping. Through ``tcsmoc::listening`` in Rust and ``tcsmoc.listening`` in
 Python, either of which a station of your own that only listens can use.
 
-Both programs are beside the configuration: the payload is a Python 3 script
+Both programs are beside the configuration: the device is a Python 3 script
 that uses only the standard library, and the ground station is a Rust crate.
 ``make -C examples run-simple-app`` checks that ``python3`` is installed -- 3.6
 or later -- builds the vehicle and the ground station, runs them together,
@@ -3182,9 +3182,9 @@ connects, its beacons go every ``beacon.reset_interval`` throughout.
 
 The ports are the example's own, a hundred above the other examples', so the
 watcher can be left running while another example is looked at. Its one
-payload, ``sensor``, is there because a configuration describes a vehicle and
+device, ``sensor``, is there because a configuration describes a vehicle and
 a vehicle with nothing aboard is not one; its readings reach the ground over
-``payload_telemetry`` and have nothing to do with the beacon.
+``device_telemetry`` and have nothing to do with the beacon.
 
 It is also the example of how a ground program is put together, because almost
 none of it is the program's own:
@@ -3414,7 +3414,7 @@ configuration by ``python/tcsprotocol/yamcs.py`` with a container or a
 command for every APID it counts: the CCSDS header, what follows it on each
 APID, and CONNECT and the ping, behind a header. Yamcs's links, one on each
 port, are generated alongside: see `What the vehicle answers to`_. Nothing in it
-is written by hand per APID, so a node added to the configuration -- a payload
+is written by hand per APID, so a node added to the configuration -- a device
 nothing touches, or another source drawn into the gateway node -- has its
 container in Yamcs the next time the example runs. The ping and its answer are
 laid out by the ping node's interface document,
@@ -3455,7 +3455,7 @@ can come out a fraction of a millisecond either side of nought.
 Yamcs sends its commands from a port the system chooses and takes the
 answers on the same socket, so the configuration's ``tcs_cmd.send`` is
 ``127.0.0.1:0``: commands from any port of this host, each answer going back
-to the port its command came from. ``payload_command.source_base`` is too,
+to the port its command came from. ``device_command.source_base`` is too,
 for QUERY_THREADS, which Yamcs sends on the node command link: see `The
 memusage example`_.
 
@@ -3524,7 +3524,7 @@ parameters, which Yamcs's web interface, at ``http://localhost:18090``,
 shows: ``/TcsLink/MappedBytes`` and the rest, and ``/TcsLink/Threads``, an
 array of each thread's role, node, stack and deepest. A configuration it is
 given must answer to Yamcs, and take node commands from any port --
-``payload_command.source_base`` with port 0 -- since Yamcs sends
+``device_command.source_base`` with port 0 -- since Yamcs sends
 QUERY_THREADS from a port the system chooses; memusage.py refuses one that
 does not, saying what to change. ``--no-memlock`` runs each tcspecial without
 the lock, ``--interval`` sets how often it asks, and ``--polls`` how many
@@ -3548,7 +3548,7 @@ Its configuration, printed by tcs-cfge:
 
 The thermostat example with Yamcs at the ground end, as ping-yamcs is the
 ping example with it. The vehicle is the thermostat's, and so is the
-simulator file, with the physical model tcs-sim joins its simulated payloads
+simulator file, with the physical model tcs-sim joins its simulated devices
 to: each
 example's is a link to ``examples/thermostat-common/thermostat-sim.yaml``,
 so that each is found beside its configuration by name. The vehicle is
@@ -3593,7 +3593,7 @@ or fetched as ping-yamcs's is:
    make -C examples run-thermostat-yamcs
    python3 examples/thermostat-yamcs/thermostat_yamcs.py --seconds 120
 
-It starts Yamcs, tcs-sim, with every payload sending from the start, and
+It starts Yamcs, tcs-sim, with every device sending from the start, and
 tcspecial once tcs-sim is ready, each killed with it; has Yamcs send CONNECT
 until the vehicle answers with the configuration's checksum; and reads the
 parameters back over Yamcs's REST API. Its window shows the beacon above
@@ -3624,9 +3624,9 @@ The tees example
    :alt: The tees example: a command from the ground goes up to the gateway node
          ground and on to echo, a tee-gateway, which sends it to the heater and
          back down to the ground; the sensor's readings go to readings, a
-         tee-payload, which sends them down to the ground and on to dropped,
-         a null-gateway; the spare payload's data goes to unheard, a
-         null-payload.
+         tee-device, which sends them down to the ground and on to dropped,
+         a null-gateway; the spare device's data goes to unheard, a
+         null-device.
    :width: 100%
 
    ``examples/tees``: a command copied back to the ground, a reading copied
@@ -3642,10 +3642,10 @@ tee sends each command on by its ``moc-out`` to the ``heater``, as it was
 going, and again by its ``world-out`` back to ``moc`` -- so the ground sees
 what the vehicle was told, arriving at ``ground_base`` plus ``echo``'s device
 id, ``127.0.0.33:8701``. The ``sensor``'s readings go to ``readings``, a
-``tee-payload``, which sends each down to the ground at ``127.0.0.33:8704`` and
+``tee-device``, which sends each down to the ground at ``127.0.0.33:8704`` and
 again by its ``moc-out`` to ``dropped``, a ``null-gateway``, standing where
 something aboard that took readings as commands would be. The ``spare``
-payload's data goes to ``unheard``, a ``null-payload``: nobody wants it yet.
+device's data goes to ``unheard``, a ``null-device``: nobody wants it yet.
 
 A link cannot carry one stream into the other, so the tees are what the
 copies cross by. Each tee has two data sources, so each link out of one is
@@ -3879,7 +3879,7 @@ and ``tcsBridge.configure("<configuration>")`` before the tasks start, with
 its ``schedIn`` on a rate group: each tick takes what has arrived and writes
 the channels. ``fprime/BridgeTest`` is a deployment that does all of that.
 
-``fprime-test`` starts tcs-sim on the fprime example with every payload sending
+``fprime-test`` starts tcs-sim on the fprime example with every device sending
 (``tcs-sim --sending``), waits for it, starts tcspecial and F´'s ground system,
 and runs the tests in ``fprime/BridgeTest/test``, which start ``BridgeTest``
 and hold it to connecting and matching, hearing beacons, a simulated reading
@@ -3935,8 +3935,8 @@ message ID or a base where a radio's configuration has a socket:
        max_message: "32768"
      msgid_range: { first: "0x4200", last: "0x42FF" }
      tcs_cmd: { cmd_msgid: "0x4280", response_msgid: "0x4200" }
-     payload_command: { cmd_base: "0x4290", response_base: "0x4210" }
-     payload_telemetry: { tlm_base: "0x4220" }
+     device_command: { cmd_base: "0x4290", response_base: "0x4210" }
+     device_telemetry: { tlm_base: "0x4220" }
      beacon: { default_interval: "5 s", reset_interval: "1 s",
                tlm_msgid: "0x4201" }
      cfe_time: { epoch: "1980-01-01T00:00:00", scale: "tai",
@@ -3970,9 +3970,9 @@ message ID or a base where a radio's configuration has a socket:
   the cFS side says why.
 - Commands about the spacecraft are published for tcspecial as
   ``tcs_cmd.cmd_msgid`` and answered as ``tcs_cmd.response_msgid``. A command
-  about node *k* is published as ``payload_command.cmd_base`` plus *k* and
-  answered as ``response_base`` plus *k*. A payload nothing in the drawing
-  touches is published as ``payload_telemetry.tlm_base`` plus its id, and the
+  about node *k* is published as ``device_command.cmd_base`` plus *k* and
+  answered as ``response_base`` plus *k*. A device nothing in the drawing
+  touches is published as ``device_telemetry.tlm_base`` plus its id, and the
   beacon as ``beacon.tlm_msgid``.
 - ``cfe_time`` copies how the cFS build counts time -- its epoch, and ``tai``
   or ``utc`` -- with ``leap_seconds``, TAI less UTC, where the scale is TAI.
@@ -4017,7 +4017,7 @@ connects again.
 
 ``make -C examples run-cfs`` runs tcs-moc on the example as
 ``run-fprime`` does on its own. tcs-sim simulates the cFS side as well as
-the payloads: it binds ``sbn.peer`` and is the software bus, with the
+the devices: it binds ``sbn.peer`` and is the software bus, with the
 vehicle and tcs-moc both its peers, so tcs-moc's beacon light, its panels and
 its commands work as they do for a vehicle on the radio. tcs-moc joins as
 processor 3, one more than the larger of ``processor_id`` and
@@ -4039,7 +4039,7 @@ the cFS side's SBN: tcspecial subscribes, the beacon and a reading are
 published, a CONNECT and a node command are answered under their answer IDs,
 a command whose checksum is wrong is not, and a command for ``fsw`` reaches
 the heater. ``tcspecial/tests/cfs_ground.rs`` commands it from tcsmoc
-through the simulated cFS side. The payloads' ports are in the eighty-six
+through the simulated cFS side. The devices' ports are in the eighty-six
 hundreds,
 which no other example uses.
 
@@ -4076,7 +4076,7 @@ Its configuration, printed by tcs-cfge:
 
 A motor controller on the CAN bus ``vcan0``, which sends its status in frames
 carrying the identifier ``0x123`` and takes commands in frames carrying
-``0x124``. Two identifiers make two payloads: each opens a socket of its own
+``0x124``. Two identifiers make two devices: each opens a socket of its own
 on the bus, filtered to its identifier, so ``motor_status`` hears the status
 frames and nothing else, and ``motor_command`` hears nothing it has not sent.
 Each status frame's data goes by ``motor_status``'s ``world-out`` to the
@@ -4108,8 +4108,8 @@ The gpio example
 Its configuration, printed by tcs-cfge:
 `gpio.pdf <../examples/gpio/gpio.pdf>`__.
 
-Two lines of one chip, each a payload of its own because one is read and the
-other driven, and a payload's lines all go one way. ``switch`` watches line 0
+Two lines of one chip, each a device of its own because one is read and the
+other driven, and a device's lines all go one way. ``switch`` watches line 0
 and twice a second reports it, as the ``u8`` the line is bit 0 of, by its
 ``world-out`` to ``moc`` and down to the MOC at ``127.0.0.19:3722``. ``lamp``
 drives line 1: what the ground sends up to ``127.0.0.20:3620`` leaves ``moc``
@@ -4147,10 +4147,10 @@ channels are in a set and how often one is taken are the sensor's settings,
 made in ``sysfs`` by whoever brings it up, and nothing in the configuration.
 
 The ``iio`` type is experimental, and this example is what its test flies:
-see `An IIO Payload`_. The sensor is one of the kernel's ``iio_dummy``, which
+see `An IIO Device`_. The sensor is one of the kernel's ``iio_dummy``, which
 ``sudo bin/mk-kernel-dummies iio`` makes where the kernel's has a buffer,
 its buffer filled by a timer, so the dummy device
-is the whole payload and tcs-sim makes nothing. The configuration names
+is the whole device and tcs-sim makes nothing. The configuration names
 ``/dev/iio:device1``, which is what the dummy is on a host with one sensor of
 its own; write the number the script printed. ``make -C examples run-iio``
 runs tcs-moc on the example, and ``tcspecial/tests/kernel-dummies.rs`` is
@@ -4248,7 +4248,7 @@ software <manual.html#the-categories-of-tcs-software>`__):
    go`_).
 ``tcsmoc``
    Operational code: what a ground station is built on.
-   ``lib/libtcsmoc-c.so.5`` and ``lib/libtcsmoc-c.a`` with
+   ``lib/libtcsmoc-c.so.6`` and ``lib/libtcsmoc-c.a`` with
    ``include/tcsmoc-c.h`` and ``lib/pkgconfig/tcsmoc-c.pc``; the Python
    packages ``tcsprotocol`` and ``tcsmoc`` in ``lib/python3/site-packages``;
    and the XTCS, YTCS and simulator schemas in ``share/tcspecial/schema``.
@@ -4263,7 +4263,7 @@ software <manual.html#the-categories-of-tcs-software>`__):
    ``bin/segsend``, the test one, which deletes each segment it is given;
    and the five test app programs, in ``libexec`` because tcspecial runs
    them rather than a person -- a configuration names one as
-   ``executable: /opt/tcs/libexec/app_pl``. It depends on ``tcspecial``,
+   ``executable: /opt/tcs/libexec/app_dev``. It depends on ``tcspecial``,
    because an installed tcs-moc starts the tcspecial and the tcs-sim
    installed beside it. The test ``segsend`` is here rather than in
    ``tcspecial`` because a vehicle that flew it would throw its telemetry
@@ -4319,9 +4319,9 @@ Each .deb also carries what Debian expects of every package, outside
 Debian's machine-readable format, and ``changelog.Debian.gz``, both made as the
 package is built, from ``LICENSE-MIT`` and the version; and lintian's overrides,
 in ``/usr/share/lintian/overrides/<package>``. ``tcsmoc`` also has a
-trigger that has dpkg run ``ldconfig`` once ``libtcsmoc-c.so.5`` is
+trigger that has dpkg run ``ldconfig`` once ``libtcsmoc-c.so.6`` is
 installed or removed. The RPMs say the same in their own ``License``,
-``%changelog``, ``%post`` and ``%postun``. ``libtcsmoc-c.so.5`` is not
+``%changelog``, ``%post`` and ``%postun``. ``libtcsmoc-c.so.6`` is not
 executable in the .deb, as Debian wants a shared library to be, and is in the
 RPM, where rpm reads what a library provides only from an executable file;
 otherwise the two hold the same files under ``/opt/tcs``.
@@ -4453,7 +4453,7 @@ was copied.
    $ make install-files PREFIX=$HOME/tcs
 
 Everything ``make install-files`` installs, and so everything in the packages,
-is stripped: the programs and ``libtcsmoc-c.so.5`` with ``strip
+is stripped: the programs and ``libtcsmoc-c.so.6`` with ``strip
 --strip-unneeded``, which leaves what they need to be run and linked with, and
 ``libtcsmoc-c.a`` with ``strip --strip-debug``, which keeps the symbols a
 program linked with it needs. That takes a fifth to a quarter off what each
@@ -4553,7 +4553,7 @@ package's profile script puts it there -- a station includes
    $ cc  station.c   $(pkg-config --cflags --libs tcsmoc-c)
    $ c++ station.cpp $(pkg-config --cflags --libs tcsmoc-c)
 
-That links with ``libtcsmoc-c.so.5``, which the loader finds through the
+That links with ``libtcsmoc-c.so.6``, which the loader finds through the
 ground package's ``ld.so.conf.d`` file. The ``4`` is libtcsmoc-c's ABI
 version, which is not the package's: it goes up only when a station built
 against the old ``tcsmoc-c.h`` would not work with the new library, so an
@@ -4592,7 +4592,7 @@ unit does that. It runs
 setting, and starts it again a second after it exits, however often it
 does. It is installed and not enabled, and does nothing until a
 configuration is at that path: no package ships one, because a vehicle that
-flew an example in place of its own would be flying the wrong payloads.
+flew an example in place of its own would be flying the wrong devices.
 So, as root:
 
 .. code-block:: console
@@ -4620,7 +4620,7 @@ The Makefile names a configuration once and gives it to every program that needs
 it, which is the point: tcs-moc builds its panels from the tcspecial
 configuration and hands that same file to the tcspecial and tcs-sim it starts,
 so a program
-reading a different one would serve or simulate payloads the panels do not
+reading a different one would serve or simulate devices the panels do not
 describe.
 
 ``TCSPECIAL_CONFIG_FILE`` is the configuration, named without a suffix:
@@ -4663,7 +4663,7 @@ Both files are named because tcs-moc passes the tcspecial configuration on to
 its children and never reads the simulator configuration, which reaches tcs-sim
 by being in tcs-moc's environment. Naming only one of a pair is how the two
 files come to describe different sets, which is reported rather than run:
-every data handler must have a simulated payload naming it.
+every data handler must have a simulated device naming it.
 
 If a tcspecial is already running, tcs-moc attaches to it instead of starting a
 second -- it asks by PING -- and leaves it running when the window is closed.
@@ -4672,7 +4672,7 @@ that half of the question never arises.
 Starting a second never worked: the command interpreter's address can be bound
 once. What it is serving, though, is the configuration it was started with: one
 left over from an earlier configuration goes on serving that one's nodes,
-and a payload the new file plainly contains is then answered ``NotFound``.
+and a device the new file plainly contains is then answered ``NotFound``.
 Stopping it and letting tcs-moc start a fresh one is the fix; tcspecial's log
 says which handlers it does serve.
 
@@ -4700,7 +4700,7 @@ disturbing the others, or watched with its own logging.
 
 ``make run`` passes only the tcspecial configuration: tcspecial does not
 simulate anything. ``make runsim`` passes both, because tcs-sim run on its own
-needs the payloads as well as the simulator configuration -- and one variable
+needs the devices as well as the simulator configuration -- and one variable
 names both, so they cannot be given for different sets. Started in that order,
 tcs-moc finds the tcspecial already running and attaches to it.
 
@@ -4725,9 +4725,9 @@ What the programs take without the Makefile
 .. code-block:: console
 
    $ cargo run --bin tcspecial -- tests/manual/thermostat.ytcs
-   $ PAYLOAD_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
+   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
        cargo run --bin tcs-sim -- tests/manual/thermostat.ytcs
-   $ PAYLOAD_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
+   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
        cargo run --bin tcs-moc -- tests/manual/thermostat.ytcs
 
 Every tcspecial configuration above may end in ``.xtcs`` instead, and the same
@@ -4736,32 +4736,32 @@ commands then run the same set in the other format:
 .. code-block:: console
 
    $ cargo run --bin tcspecial -- tests/manual/thermostat.xtcs
-   $ PAYLOAD_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
+   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
        cargo run --bin tcs-sim -- tests/manual/thermostat.xtcs
-   $ PAYLOAD_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
+   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
        cargo run --bin tcs-moc -- tests/manual/thermostat.xtcs
 
 The extension is what says how to read a file -- see `Configuration File
 Formats`_ -- and it is read rather than guessed at, so a name ending in
 neither is refused rather than parsed as whichever the program tried first.
 The simulator configuration is YAML in these examples because
-``PAYLOAD_SIM_YAML`` names a file whose extension says the same thing: a
+``DEVICE_SIM_YAML`` names a file whose extension says the same thing: a
 simulator configuration may be XML as well, and the variable's name is older
 than that.
 
 An argument naming the configuration file beats any environment variable
 naming one.
-Failing an argument, tcspecial reads ``PAYLOAD_CONFIG_PATH`` and tcs-sim reads
-``SIM_PAYLOAD_CONFIG_PATH``; failing that, every program reads
+Failing an argument, tcspecial reads ``DEVICE_CONFIG_PATH`` and tcs-sim reads
+``SIM_DEVICE_CONFIG_PATH``; failing that, every program reads
 ``tests/manual/thermostat.ytcs``. Tcs-moc has no variable of its own,
 because the programs it starts inherit its environment: a variable naming
 tcs-moc's file would name theirs as well.
 
 tcs-sim alone takes several configuration files, for two tcspecials on one
-vehicle whose payloads read one physical model: it simulates all of them in
+vehicle whose devices read one physical model: it simulates all of them in
 one world, from one simulator file they share. That file is beside none of
-them, so it is named, by ``--simulator=FILE`` or ``PAYLOAD_SIM_YAML``, and
-each payload it simulates is a payload of exactly one of the
+them, so it is named, by ``--simulator=FILE`` or ``DEVICE_SIM_YAML``, and
+each device it simulates is a device of exactly one of the
 configurations. See the `tcs-sim manual <tcs-sim.html>`__.
 
 .. code-block:: console
@@ -4777,27 +4777,27 @@ commands is in ``tcspecial.ytcs``:
    tcs_cmd:
      recv: "0.0.0.0:4000"           # commands about the spacecraft
      send: "127.0.0.1:4100"         # the MOC's own end of that link
-   payload_command:
-     source_base: "127.0.0.1:4300"  # a payload's commands come from here
+   device_command:
+     source_base: "127.0.0.1:4300"  # a device's commands come from here
      dest_base: "0.0.0.0:4200"      # and are taken here, plus its own id
 
 Two links, because what the ground needs in a hurry must never be queued
-behind what it asked for at leisure: a restart waiting behind a payload's
+behind what it asked for at leisure: a restart waiting behind a device's
 statistics is a spacecraft that cannot be rescued while it is busy. ``PING``,
 ``RESTART_ARM``, ``RESTART`` and ``CONFIGURE`` go to ``tcs_cmd.recv``;
 ``START_NODE``, ``STOP_NODE``, ``SET_NODE``, ``QUERY_NODE`` and
-``QUERY_NODE_SAMPLE`` go to ``payload_command.dest_base``, one socket for
+``QUERY_NODE_SAMPLE`` go to ``device_command.dest_base``, one socket for
 every node, the node's id being in the command, and so does
 ``QUERY_THREADS``, which is about the vehicle's threads but asked at
 leisure, and ``QUERY_CONSOLIDATOR``, which asks what a consolidator has
 sent.
 ``CONNECT`` goes to ``tcs_cmd.recv`` with the rest of the spacecraft's own:
 it asks whether there is a connection to the vehicle at all, and a ground
-station without one has nothing to ask a payload. One table in the library
+station without one has nothing to ask a device. One table in the library
 says which is which, so the two ends cannot disagree about it.
 
 Both are required, and they must differ -- one socket cannot be two links.
-Nothing else may bind either of them: a payload given port 4000 is refused
+Nothing else may bind either of them: a device given port 4000 is refused
 where its file is read, since it would take the commanding with it.
 
 The two links are waited on together, so a node command that takes its time
@@ -4817,8 +4817,8 @@ MOC sends them -- ``tcs_cmd.send``, which the MOC binds for that link -- and
 anything else arriving there is ignored, with nothing sent back to the sender.
 The other three links are checked the same way: the MOC takes a response only
 from the socket its command went to, a beacon only from ``beacon.send``, and a
-payload's telemetry only from ``payload_telemetry.source_base`` counted on by
-that payload's id. Where the configuration names every interface --
+device's telemetry only from ``device_telemetry.source_base`` counted on by
+that device's id. Where the configuration names every interface --
 ``0.0.0.0``, which the vehicle's side usually is -- the port is all there is to
 compare against, the address a datagram carries then being whichever interface
 it came in on.
@@ -4837,10 +4837,10 @@ The MOC opens both when it connects, and says so:
 
 .. code-block:: console
 
-   Connected to 127.0.0.1:4000, payload commands to 127.0.0.1:4001
+   Connected to 127.0.0.1:4000, device commands to 127.0.0.1:4001
 
 The address box is the host and the spacecraft's command port, as before;
-payload commands go to the same host on the port ``tcspecial.ytcs`` states,
+device commands go to the same host on the port ``tcspecial.ytcs`` states,
 so moving the link moves both by typing one address. The MOC sends each
 command on the link it belongs on, and asks ``CONNECT`` of the spacecraft's:
 what comes back is what that end read, and ``Last Response`` says whether it
@@ -4848,7 +4848,7 @@ is what this MOC read.
 
 Where its beacons come from, where they are received, and how often belong to
 the configuration -- its ground station being what listens for its beacons -- and are
-stated in the ``tcspecial`` section of the set's own payload configuration
+stated in the ``tcspecial`` section of the set's own device configuration
 file:
 
 .. code-block:: yaml
@@ -4915,8 +4915,8 @@ counting its own sequence per APID. Each link states its APID:
      gateway: "yamcs"
      beacon:
        apid: "0x100"       # the beacon
-     payload_telemetry:
-       apid_base: "0x300"  # each untouched payload's telemetry, plus its id
+     device_telemetry:
+       apid_base: "0x300"  # each untouched device's telemetry, plus its id
      tcs_cmd:
        apid: "0x101"       # commands, and their answers
    gateways:
@@ -4926,16 +4926,16 @@ counting its own sequence per APID. Each link states its APID:
 
 A gateway node's uplink takes telecommands of its ``apid_base``, and each
 source sends through it as telemetry of ``apid_base`` plus its node id. A
-payload nothing in the drawing touches, which reports over
-``payload_telemetry``, is framed too: its telemetry goes as telemetry of
-``payload_telemetry.apid_base`` plus its node id, to ``dest_base`` plus the
+device nothing in the drawing touches, which reports over
+``device_telemetry``, is framed too: its telemetry goes as telemetry of
+``device_telemetry.apid_base`` plus its node id, to ``dest_base`` plus the
 same id. An APID is counted as a port is, so a ground station finds a
-payload's APID where it finds its port. ``beacon.apid``, ``tcs_cmd.apid`` and
-``payload_telemetry.apid_base`` are required in a yamcs configuration and
+device's APID where it finds its port. ``beacon.apid``, ``tcs_cmd.apid`` and
+``device_telemetry.apid_base`` are required in a yamcs configuration and
 refused in any other, as ``apid_base`` is on any node but a ``gateway_yamcs``.
 Each APID, counted ones included, is 0 to ``0x7FF``, and no two links may
 share one: the beacon, the commands, each gateway node's uplink and each of
-its sources, and each untouched payload. The one exception is a gateway
+its sources, and each untouched device. The one exception is a gateway
 node's uplink and the downlink of the node of node id 0 through it, one
 telecommands and the other telemetry. A configuration that breaks either rule
 is refused where it is read, naming the two links and what to change.
@@ -4960,7 +4960,7 @@ soon as it is regenerated:
   command of the nodes' interface document, where every node its data goes
   to has the same one (see below); otherwise named after the node, carrying
   its ``Data`` argument whole, ``DataBits`` saying how many bits it is;
-* for each source drawn into a ``gateway_yamcs`` node, and each payload
+* for each source drawn into a ``gateway_yamcs`` node, and each device
   nothing touches, a container ``<node>Packet`` on its APID, holding the
   fields of its interface document's container, where its type has one,
   and otherwise a parameter named after the node of the type the
@@ -4968,7 +4968,7 @@ soon as it is regenerated:
   bridge read it: a compute node's value a float in its unit (``K``,
   ``V``, ...), read from its four bytes through a calibrator, with the unit
   in a ``UnitSet``; a thermostat's decision a boolean, read from its ``1``
-  or ``0``; a GPIO payload's lines read for their levels with no edges a
+  or ``0``; a GPIO device's lines read for their levels with no edges a
   record for each line, in the order of its offsets --
   ``<node>_line<offset>_time``, ``_offset``, and ``<node>_line<offset>``,
   the level, a boolean from its 32-bit word; and any other node's data
@@ -5222,7 +5222,7 @@ is answered ``InvalidParameter``.
 Thread stacks
 -------------
 
-tcspecial runs a thread for each node, one for each payload's link to the
+tcspecial runs a thread for each node, one for each device's link to the
 ground, and one each for its commands, its beacons, its signals and, where
 it keeps a log, segsend. Each node's thread, and each link's, is given
 ``thread_stack`` bytes of stack, the running configuration's:
@@ -5353,7 +5353,7 @@ More than one tcspecial on a vehicle
 ------------------------------------
 
 A vehicle may run several tcspecials at once, each on a configuration of
-its own: one for each group of payloads, say, so that a fault that ends
+its own: one for each group of devices, say, so that a fault that ends
 one leaves the others running, and each is restarted, rolled back and
 commanded apart from the rest. Nothing in tcspecial is shared between them.
 Each is a supervisor and its child, as `The supervisor and the
@@ -5366,8 +5366,8 @@ What each must have of its own
 
 Two tcspecials cannot share anything one of them binds, opens or keeps:
 
-* every socket either binds: ``tcs_cmd.recv``, ``payload_command.dest_base``,
-  ``beacon.send``, each payload's and each gateway node's address, and, on a
+* every socket either binds: ``tcs_cmd.recv``, ``device_command.dest_base``,
+  ``beacon.send``, each device's and each gateway node's address, and, on a
   ground station on the same machine, ``tcs_cmd.send``, ``beacon.recv`` and
   each ``ground_base``;
 * every device: a serial line, an I2C, SPI or IIO device, a GPIO line, an
@@ -5393,9 +5393,9 @@ three pairs:
 
 .. code-block:: console
 
-   $ tcs-conflict payloads-a.ytcs payloads-b.ytcs
-   $ tcs-conflict payloads-a.ytcs payloads-c.ytcs
-   $ tcs-conflict payloads-b.ytcs payloads-c.ytcs
+   $ tcs-conflict devices-a.ytcs devices-b.ytcs
+   $ tcs-conflict devices-a.ytcs devices-c.ytcs
+   $ tcs-conflict devices-b.ytcs devices-c.ytcs
 
 What it misses is caught as the second starts: a tcspecial locks its state
 file and every device it opens, and a second given either is refused,
@@ -5413,12 +5413,12 @@ the file it names:
 
    # /etc/systemd/system/tcspecial-b.service
    [Unit]
-   Description=tcspecial: payloads b
-   ConditionPathExists=/etc/opt/tcs/tcspecial/payloads-b.ytcs
+   Description=tcspecial: devices b
+   ConditionPathExists=/etc/opt/tcs/tcspecial/devices-b.ytcs
 
    [Service]
    WorkingDirectory=/var/opt/tcs/tcspecial
-   ExecStart=/opt/tcs/bin/tcspecial /etc/opt/tcs/tcspecial/payloads-b.ytcs
+   ExecStart=/opt/tcs/bin/tcspecial /etc/opt/tcs/tcspecial/devices-b.ytcs
    Restart=always
    RestartSec=1
    LimitMEMLOCK=infinity
@@ -5517,7 +5517,7 @@ What the ground is told: the configuration's own XTCE
 Beside each configuration is an XTCE document of its own, of its name with the
 extension ``.xtce`` -- ``examples/thermostat/thermostat.xtce`` -- which says
 what the vehicle flying it sends the ground. Each node whose data reaches the
-ground, drawn into a gateway node or a payload nothing touches, is a parameter
+ground, drawn into a gateway node or a device nothing touches, is a parameter
 named after the node, of the type its ``world-out`` sends, in a container of its
 own, ``<node>_packet``; the types are copied from
 ``tcsprotocol/xtce/types.xtce``. A ground station that reads XTCE is given
@@ -5560,10 +5560,10 @@ they are about:
      tcs_cmd:
        recv: 0.0.0.0:4000
        send: 127.0.0.1:4100
-     payload_command:
+     device_command:
        source_base: 127.0.0.1:4300
        dest_base: 0.0.0.0:4200
-     payload_telemetry:
+     device_telemetry:
        source_base: 0.0.0.0:6000
        dest_base: 127.0.0.1:6100
 
@@ -5575,57 +5575,57 @@ it sends those commands from and receives the responses on. Both ends are in
 one file because both ends read this file, and two places to say one thing is
 one place for them to disagree.
 
-``payload_command`` is where each payload is commanded, and it has two bases
-for the same reason ``payload_telemetry`` does: the link has two ends. A
-payload's socket on each side is that side's base plus **the payload's own
-id**, so a set of four payloads based at 4300 and 4200 is commanded from 4300
+``device_command`` is where each device is commanded, and it has two bases
+for the same reason ``device_telemetry`` does: the link has two ends. A
+device's socket on each side is that side's base plus **the device's own
+id**, so a set of four devices based at 4300 and 4200 is commanded from 4300
 to 4303 on the ground and takes those commands on 4200 to 4203 aboard.
 
-Simple payloads -- a device or a socket that tcspecial reads or drives -- do
-not use payload commands. What a simple payload is configured with is in the
+Simple devices -- a device or a socket that tcspecial reads or drives -- do
+not use device commands. What a simple device is configured with is in the
 tcspecial configuration file, and it is not changed while tcspecial is
-running. At present only applications, the payloads and vehicle nodes that are
-programs of their own, use the ``payload_command`` values.
+running. At present only applications, the devices and vehicle nodes that are
+programs of their own, use the ``device_command`` values.
 
 Both ends come out of the file, including the host: this is the one link the
-address box does not move. Every payload command link is written down at both
-ends so that tcspecial can refuse a payload command that came from anywhere
+address box does not move. Every device command link is written down at both
+ends so that tcspecial can refuse a device command that came from anywhere
 else, which is the same rule the other three links are held to.
 
-It was one socket for all of them, ``payload_interface``, which worked and
+It was one socket for all of them, ``device_interface``, which worked and
 left two things undone. Nothing said which socket the ground sent from, so
-tcspecial could not be told what a payload command should come from; and one
-socket meant one queue, so a command about a slow payload was ahead of a
+tcspecial could not be told what a device command should come from; and one
+socket meant one queue, so a command about a slow device was ahead of a
 command about a quick one.
 
-``payload_telemetry`` is where each payload's own data link is, and it has two
-bases because the link has two ends. Every payload has a UDP interface for
+``device_telemetry`` is where each device's own data link is, and it has two
+bases because the link has two ends. Every device has a UDP interface for
 exchanging data with the ground; tcspecial binds its end at
-``payload_telemetry.source_base`` plus **the payload's own id** -- the position
+``device_telemetry.source_base`` plus **the device's own id** -- the position
 its name has among the names of the configuration's nodes, counting from
 nought -- and the MOC binds
-its end at ``payload_telemetry.dest_base`` plus the same id. So a set of four
-payloads based at 6000 and 6100 has tcspecial at 6000 to 6003 and the ground at
+its end at ``device_telemetry.dest_base`` plus the same id. So a set of four
+devices based at 6000 and 6100 has tcspecial at 6000 to 6003 and the ground at
 6100 to 6103.
 
 Both ends come out of the one file both ends read, so neither has to be told
-the other's: tcspecial sends a payload's telemetry to the end the MOC binds,
+the other's: tcspecial sends a device's telemetry to the end the MOC binds,
 from its first datagram, and the MOC sends nothing on that link at all.
 
 It did have to be told. The ground's end used to be whatever port the system
 chose, so nothing said where it was, and the MOC taught tcspecial by saying
-hello -- an empty datagram to every payload, once a second, because Enable and
+hello -- an empty datagram to every device, once a second, because Enable and
 Disable rebind the handler's socket and what it had learnt went with it. A
 ground station that said hello once was silently cut off by the next Enable.
 Naming the ground's end ended that, and with it the only traffic the MOC sent
 on its own.
 
-That is why a payload entry states no address for its ground link. It used to
-state ``oc_address`` and ``oc_port``, which for forty payloads was forty
-chances to repeat a port -- and a repeated port is two payloads whose data
+That is why a device entry states no address for its ground link. It used to
+state ``oc_address`` and ``oc_port``, which for forty devices was forty
+chances to repeat a port -- and a repeated port is two devices whose data
 arrives interleaved, each reporting part of the other's stream as though it
 were the whole. One base and one arithmetic rule cannot be written
-inconsistently. A base so high that the payloads counted from it would pass
+inconsistently. A base so high that the devices counted from it would pass
 65535 is refused by name while somebody is reading the file.
 
 An address and a port are one attribute apiece for the same sort of reason:
@@ -5667,7 +5667,7 @@ interface facing it on each end.
 
 Tcs-moc reads both addresses from the configuration tcspecial reads, the same
 way, so moving a beacon moves both ends of it -- and so does moving a command
-link, which both ends read from the same ``tcs_cmd`` and ``payload_command``.
+link, which both ends read from the same ``tcs_cmd`` and ``device_command``.
 
 Tcspecial says both as it starts, on the terminal:
 
@@ -5735,7 +5735,7 @@ overrides the quieter default as well.
 
 Simulated, Dummy or Real Devices: ``simulate``
 ----------------------------------------------
-Nothing in a configuration says whether a payload is a real device, a dummy
+Nothing in a configuration says whether a device is a real device, a dummy
 device the kernel makes under a real device's name or a simulated device
 tcs-sim makes, and ``/dev/i2c-7`` can be the kernel's I2C stub on one host
 and a real bus on the next. So each run says which kind of run it is, in its
@@ -5748,17 +5748,17 @@ tcs-sim, tcs-moc and the ground stations all read:
      simulate: all
 
 ``none``
-    Every payload must be a real device. This is the flight setting, and it
+    Every device must be a real device. This is the flight setting, and it
     is what a run gets with no simulator file, or one that states no mode.
 ``some``
-    At least one payload is a simulated or dummy device and at least one is
+    At least one device is a simulated or dummy device and at least one is
     a real device: a configuration being debugged against part of its
     hardware.
 ``all``
-    Every payload is a simulated or dummy device, so that nothing exercises
+    Every device is a simulated or dummy device, so that nothing exercises
     hardware at all.
 
-The run's simulator file is the one ``PAYLOAD_SIM_YAML`` names, and
+The run's simulator file is the one ``DEVICE_SIM_YAML`` names, and
 otherwise the one beside the configuration, ``NAME-sim.yaml``. Every shipped
 example's states ``all``, but for ``ping`` and ``ping-yamcs``, which run as
 a flight does and state ``none``. Keep no simulator file beside a
@@ -5766,7 +5766,7 @@ configuration that flies: the file decides the mode, and nothing on the
 command line does. ``--simulate``, which once gave the mode, is refused,
 saying where it is stated now.
 
-tcspecial decides for itself what each payload is, from what is at the end
+tcspecial decides for itself what each device is, from what is at the end
 of its endpoint, before it opens anything, and says so as it starts:
 
 .. code-block:: console
@@ -5775,24 +5775,24 @@ of its endpoint, before it opens anything, and says so as it starts:
      temp_1: hardware: /dev/i2c-1 is a real adapter (Synopsys DesignWare I2C adapter)
      line: a simulated device: /tmp/ttyS0 resolves to a pseudo-terminal, /dev/pts/3
 
-A run whose payloads the mode does not allow is refused there, each payload
+A run whose devices the mode does not allow is refused there, each device
 named with what it reaches, what is there, and what would satisfy the mode.
 
-A payload is a dummy device when its endpoint is one the scripts in ``bin/``
+A device is a dummy device when its endpoint is one the scripts in ``bin/``
 have the kernel make: an I2C bus whose adapter is the kernel's ``i2c-stub``,
 a GPIO chip of ``gpio-sim``, a virtual CAN interface, an IIO sensor of
 ``iio_dummy``. It is a simulated device when its endpoint is one tcs-sim
 makes: a path that leads to a pseudo-terminal, which is what tcs-sim makes
-for a serial, SPI, rpmsg or IIO payload, or a loopback ``sim_address``,
+for a serial, SPI, rpmsg or IIO device, or a loopback ``sim_address``,
 below. A synchronous HDLC line with no ``sim_address`` is always hardware,
 and anything that cannot be told -- nothing at the path -- is taken for
 hardware.
 
-A ``network`` or ``device-file`` payload is a real device under every mode,
+A ``network`` or ``device-file`` device is a real device under every mode,
 and the mode does not count it: a socket or a file is the same node whether
 tcs-sim answers at its far end or something else does, so there is nothing
 to tell apart. tcs-sim answers there when the simulator file says
-``simulate: true`` for it. A run whose only payloads are of these types
+``simulate: true`` for it. A run whose only devices are of these types
 satisfies ``none`` and ``all`` alike, and ``some`` never.
 
 Four types have nothing in the operating system to simulate them
@@ -5802,7 +5802,7 @@ sensor's bytes without its clock, its channel or its sysfs. Two more, the
 temperature sensors ``i2c_tmass`` and ``spi_tmass``, are simulated as the
 thermal mass they are fixed to. And the three GPIO types, whose dummy chip
 needs root to make, may be simulated without it: tcs-sim answers for their
-lines over UDP, see `A GPIO Payload`_. A node of one of those types may give
+lines over UDP, see `A GPIO Device`_. A node of one of those types may give
 ``sim_address``, a loopback address and port. Under ``simulate: some`` or
 ``all`` tcspecial reaches it there over UDP instead of opening the device,
 and tcs-sim answers there, a simulated device; under ``none`` the device is
@@ -5812,11 +5812,11 @@ attribute was once called ``stand_in``, which is refused, naming
 
 .. code-block:: yaml
 
-   payloads:
+   devices:
      - type hdlc:
          - manufacturer unknown:
              - part unk-7:
-                 - payload: link
+                 - device: link
                    interface: hdlc0
                    standard: v35
                    clock_type: external
@@ -5824,7 +5824,7 @@ attribute was once called ``stand_in``, which is refused, naming
 
 The Makefiles' run targets give no mode: each program reads it from the
 simulator file, so a run in another mode is a simulator file that states it,
-named by ``TCSPECIAL_SIM_FILE`` or ``PAYLOAD_SIM_YAML``:
+named by ``TCSPECIAL_SIM_FILE`` or ``DEVICE_SIM_YAML``:
 
 .. code-block:: console
 
@@ -5833,12 +5833,12 @@ named by ``TCSPECIAL_SIM_FILE`` or ``PAYLOAD_SIM_YAML``:
 Choosing a simulated or a dummy device: ``reach``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 **Not built yet.** This is how it will work, and the design is in `How a
-Simulated Payload Is Reached
-<tcspecial-design.html#how-a-simulated-payload-is-reached>`__. Until it is
-built, a payload is moved to UDP by giving ``sim_address`` in the
+Simulated Device Is Reached
+<tcspecial-design.html#how-a-simulated-device-is-reached>`__. Until it is
+built, a device is moved to UDP by giving ``sim_address`` in the
 configuration, as above.
 
-Many payloads can be stood in for two ways on a desk, and it helps to know
+Many devices can be stood in for two ways on a desk, and it helps to know
 what each one tests.
 
 **A simulated device** is made by tcs-sim. tcs-sim is the device: it
@@ -5879,18 +5879,18 @@ So a dummy device is the better test, because the code that runs is the
 code that flies, and a simulated device is the easier one to run.
 
 You choose in the **simulator file**, never in the configuration, so the
-configuration you test is the one that flies, byte for byte. Each payload
+configuration you test is the one that flies, byte for byte. Each device
 of a type with a choice says ``reach``, and may keep the settings of both
 ways, so switching is changing one word:
 
 .. code-block:: yaml
 
    # Not built yet: the design, for review.
-   simulated_payloads:
+   simulated_devices:
      - type i2c:
          - manufacturer ti:             # under its maker and part, as in
              - part ina226:             # the configuration
-                 - payload: eps_monitor
+                 - device: eps_monitor
                    simulate: true
                    reach: dummy         # or: simulated
                    simulated:
@@ -5925,14 +5925,14 @@ The types with a choice, and their ways:
 * ``hdlc``: ``simulated`` only, since there is no HDLC dummy device.
 
 Every other type has one way, at the configuration's own endpoint, and
-says no ``reach``. A ``network`` payload, over UDP or TCP, needs no choice
+says no ``reach``. A ``network`` device, over UDP or TCP, needs no choice
 at all: to tcspecial, the real device, a simulated one and a dummy one are
 all a socket at an address, and only the software answering at the far
-end differs. So a network payload is the same test whatever answers it.
+end differs. So a network device is the same test whatever answers it.
 
-To move a payload from a simulated device to a dummy device:
+To move a device from a simulated device to a dummy device:
 
-1. Make the dummy device, once per boot. For an I2C payload at address
+1. Make the dummy device, once per boot. For an I2C device at address
    ``0x40``:
 
    .. code-block:: console
@@ -5941,10 +5941,10 @@ To move a payload from a simulated device to a dummy device:
 
    It asks for your password, since loading the kernel's module needs
    root, and ends by printing the bus it made, such as ``path:
-   /dev/i2c-7``. Give it every address the configuration's I2C payloads
+   /dev/i2c-7``. Give it every address the configuration's I2C devices
    use, in one run: the stub takes its addresses only as it is loaded.
 
-2. Put that bus under the payload's ``dummy:`` in the simulator file, as
+2. Put that bus under the device's ``dummy:`` in the simulator file, as
    ``path``, and set ``reach: dummy``.
 
 3. Check the pair:
@@ -5972,14 +5972,14 @@ What goes wrong:
 * **"/dev/i2c-7 is a real adapter"**: the number moved, which bus numbers
   do after a reboot or a new device. Run ``bin/mki2c`` again and use the
   bus it prints.
-* **"reach is not stated"**: a payload of a type with a choice gives none.
+* **"reach is not stated"**: a device of a type with a choice gives none.
   There is no default: say which way.
 * **"sim_address is no longer said in a configuration"**: an older
-  configuration. Move the address to the payload's ``simulated:`` in the
+  configuration. Move the address to the device's ``simulated:`` in the
   simulator file, with ``reach: simulated``.
 
 Under ``simulate: none``, the flight setting, ``reach`` is not read at all,
-and every payload is opened at the hardware its configuration names.
+and every device is opened at the hardware its configuration names.
 
 Waiting for the simulator
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -5987,7 +5987,7 @@ A simulated device has to exist before tcspecial looks for it, so in a run
 with simulated devices tcs-sim is started first, and tcspecial only once
 tcs-sim has said it has made them all. tcs-sim makes every simulated device as
 it starts; a panel's button
-decides only whether that payload sends.
+decides only whether that device sends.
 
 tcs-sim says whether it is ready at the UDP address its simulator file gives
 in a ``tcs-sim`` section, which every simulator file needs:
@@ -6026,7 +6026,7 @@ is waited for with the same files, in the same order, and the same
 ground station of its own waits through ``tcsmoc::simulator::wait``, or
 ``tcsmoc.simulator.wait`` in Python.
 
-Each payload starts silent, until its panel's button is pressed, unless the
+Each device starts silent, until its panel's button is pressed, unless the
 simulator file says ``enable: true`` of it or of its group, and then it starts
 sending as though the button had been pressed. ``tcs-sim --sending`` starts
 every one sending, for a test with nobody at the window: the F´ bridge's is
@@ -6034,7 +6034,7 @@ one (see `The F´ bridge`_).
 
 Every simulated device at once
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-``make simulated-devices-test`` runs tcspecial against tcs-sim with a payload
+``make simulated-devices-test`` runs tcspecial against tcs-sim with a device
 of each type tcs-sim simulates, and checks that each one's data reaches the
 ground:
 
@@ -6052,8 +6052,8 @@ It writes its configuration into ``tests/simulated-devices/run``, where the
 simulated devices' paths are: a device file, a serial line, a serial line that
 is an RS-485 bus, a SPI peripheral, an rpmsg channel and an IIO buffer, each a
 file or pseudo-terminal tcs-sim makes, and an HDLC line reached at its
-``sim_address``. A CAN payload is added where a virtual CAN bus is up, and a
-GPIO payload where a ``gpio-sim`` chip is there for the user running it; the
+``sim_address``. A CAN device is added where a virtual CAN bus is up, and a
+GPIO device where a ``gpio-sim`` chip is there for the user running it; the
 test makes neither, since both need root, and says which it left out. It starts
 tcs-sim with ``--sending``, waits for it, starts tcspecial, connects as a ground
 station does, and listens for ten seconds. Then it stops tcs-sim with a signal,
@@ -6067,7 +6067,7 @@ test that starts tcspecial and tcs-sim and holds the same lock.
 Building tcspecial for a vehicle
 --------------------------------
 
-A tcspecial contains the payload types it was built with, and no others.
+A tcspecial contains the device types it was built with, and no others.
 Each type is a Cargo feature named as a configuration writes the type --
 ``device-file``, ``serial``, ``i2c``, ``spi``, ``i2c_tmass``, ``spi_tmass``,
 ``can``, ``iio``, ``rpmsg``, ``gpio_in``, ``gpio_out``, ``gpio_inout`` and
@@ -6099,7 +6099,7 @@ A build says what it contains:
    $ tcspecial --types
    serial,i2c
 
-and says it again as it starts, as ``payload types built:``. A configuration
+and says it again as it starts, as ``device types built:``. A configuration
 with a node of a type the build lacks is refused before anything is opened:
 
 .. code-block:: console
@@ -6128,7 +6128,7 @@ The window draws the configuration as tcs-cfge does -- the three working panes,
 every node where the editor puts it, every link along its route, and the
 simulator file's physical model in the Physical pane to their left, the
 simulator file being the one tcs-sim would read for the configuration,
-``PAYLOAD_SIM_YAML`` or the one beside it, read for the drawing and nothing else
+``DEVICE_SIM_YAML`` or the one beside it, read for the drawing and nothing else
 -- and lights a link each time data is sent over it: a wide line, a shade
 lighter than the link's own colour, appears under it and goes a quarter of a
 second later. A link carrying a reading every second blinks once a second.
@@ -6174,7 +6174,7 @@ which loses them there, and holds them for the lander's delay as well:
 
 .. code-block:: console
 
-   $ PAYLOAD_SIM_YAML=lossy-sim.yaml target/debug/tcs-moc \
+   $ DEVICE_SIM_YAML=lossy-sim.yaml target/debug/tcs-moc \
        examples/thermostat/thermostat.ytcs
 
 ``bit_error_rate`` is flips per bit, from 0 to 1. Each packet up or down -- a
@@ -6226,7 +6226,7 @@ read, each with a manual of its own:
   communicates to TCSpecial via UDP datagrams: see the `tcs-moc manual
   <tcs-moc.html>`__.
 
-* tcs-sim - Simulates payloads using various types of communication protocols
+* tcs-sim - Simulates devices using various types of communication protocols
   and errors: see the `tcs-sim manual <tcs-sim.html>`__.
 
 * tcs-verify - Checks a configuration and prints what is wrong with it, without
@@ -6312,7 +6312,7 @@ that satisfies both.
      - 0.8
      - `0.8.8 <https://docs.rs/rand/0.8.8>`__
      - tcs-sim
-     - What a simulated payload sends, and the faults it is told to make.
+     - What a simulated device sends, and the faults it is told to make.
      - `repository <https://github.com/rust-random/rand>`__
    * - `rfd <https://crates.io/crates/rfd>`__
      - 0.17
@@ -6429,7 +6429,7 @@ See Also
     The simulated operations center.
 
 `The tcs-sim manual <tcs-sim.html>`__
-    The payload simulator and its configuration.
+    The device simulator and its configuration.
 
 `The tcs-verify manual <tcs-verify.html>`__
     Checking a configuration without running it.

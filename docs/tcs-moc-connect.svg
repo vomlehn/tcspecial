@@ -42,5 +42,5 @@
 <line x1="300" y1="585" x2="626" y2="615" stroke="#0072B2" stroke-width="2.5" stroke-dasharray=""/>
 <polygon points="640,615 630,610 630,620" fill="#0072B2"/>
 <text x="408.8" y="588.6" text-anchor="middle" style="font-family: Helvetica, Arial, sans-serif; font-size: 12px; fill: #000000; paint-order: stroke; stroke: #ffffff; stroke-width: 4px">[A] datum, each node to its port</text>
-<text x="652" y="619" text-anchor="start" style="font-family: Helvetica, Arial, sans-serif; font-size: 12px; fill: #000000"><tspan x="652" dy="0">read: Last recv, From payload, Recv,</tspan><tspan x="652" dy="14">and the plot</tspan></text>
+<text x="652" y="619" text-anchor="start" style="font-family: Helvetica, Arial, sans-serif; font-size: 12px; fill: #000000"><tspan x="652" dy="0">read: Last recv, From device, Recv,</tspan><tspan x="652" dy="14">and the plot</tspan></text>
 </svg>

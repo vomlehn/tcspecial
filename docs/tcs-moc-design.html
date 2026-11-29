@@ -374,12 +374,12 @@ ul.auto-toc {
 </ul>
 </div>
 <p>How tcs-moc, the simulated operations center, works and why.</p>
-<p>The tcs-moc is a GUI program used to control simulated payloads interacting with
+<p>The tcs-moc is a GUI program used to control simulated devices interacting with
 tcspecial using the TCSpecial MOC Correspondent (tcsmoc) over a datagram
 connection to tcspecial.
-For testing purposes, tcs-moc uses tcsmoc, along with simulated payloads, to
+For testing purposes, tcs-moc uses tcsmoc, along with simulated devices, to
 support a simple GUI.</p>
-<p>Tcs-moc gets the payload definition from a file named on its command line, and
+<p>Tcs-moc gets the device definition from a file named on its command line, and
 reads the shipped fixture when the command line names none. It takes an argument
 rather than an environment variable because it starts tcspecial and tcs-sim as
 subprocesses and they inherit its environment: a variable naming tcs-moc's file
@@ -496,7 +496,7 @@ it has to go on.</dd>
 <dd>The spacecraft is asked what its handlers are doing at two moments, and
 only two: when the first beacon arrives, and when a beacon outage ends.
 Both are a MOC that has just learnt the spacecraft is there and knows
-nothing about its payloads -- it may have been serving them for hours, or
+nothing about its devices -- it may have been serving them for hours, or
 have restarted during the silence with none of them running.</dd>
 <dt>Requirement</dt>
 <dd>A moment owes the question; it is asked at the first chance after it.
@@ -525,11 +525,11 @@ the vehicle not being heard, not the operator changing their mind, and a
 window that waited for Disconnect and Connect to ask what it owed would
 leave every panel Stale until somebody thought to press them.</dd>
 <dt>Requirement</dt>
-<dd>A payload whose last press was Disable is not asked about. The operator
+<dd>A device whose last press was Disable is not asked about. The operator
 said to stop it; asking the spacecraft would spend a command to be told
 what the ground already knows, and a panel saying Stopped because
 somebody stopped it is not a panel with a question hanging over it. An
-Enable clears that, a Disable sets it, and a payload nobody has pressed
+Enable clears that, a Disable sets it, and a device nobody has pressed
 anything about is asked.</dd>
 <dt>Requirement</dt>
 <dd>The asking happens off the event loop, on a thread of its own, and what
@@ -547,19 +547,19 @@ so a question is never owed indefinitely, to go out at a moment nobody
 chose.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd><p class="first">The ground does not ask about its payloads on a timer. It asks at the two
+<dd><p class="first">The ground does not ask about its devices on a timer. It asks at the two
 moments above and when somebody chooses Query, and otherwise watches
 what arrives.</p>
-<p>An enabled payload sends on its own -- that is what enabling it does --
-and every datagram it sends arrives on that payload's own telemetry
+<p>An enabled device sends on its own -- that is what enabling it does --
+and every datagram it sends arrives on that device's own telemetry
 socket, where the ground times it. So the ground has what it needs to say
-whether a payload is still delivering without asking anybody.</p>
-<p class="last">There was a poller: a thread that asked every payload what it had moved
+whether a device is still delivering without asking anybody.</p>
+<p class="last">There was a poller: a thread that asked every device what it had moved
 once a second and painted the panels from the answers. It cost a command
-and a response per payload per second -- for forty payloads, eighty
+and a response per device per second -- for forty devices, eighty
 datagrams a second of housekeeping on the link the spacecraft is also
 commanded over -- and most of what it learnt the arrivals had already
-said. It was also the MOC's second sender of payload commands, which is
+said. It was also the MOC's second sender of device commands, which is
 why the ground's end of that link could not be a socket the configuration
 names.</p>
 </dd>
@@ -594,10 +594,10 @@ somebody who wants exactly that.</dd>
 </dl>
 <p>Every program is pointed at its tcspecial configuration the same way: as a
 command line argument, failing that the program's own environment variable --
-<tt class="docutils literal">PAYLOAD_CONFIG_PATH</tt> for tcspecial and <tt class="docutils literal">SIM_PAYLOAD_CONFIG_PATH</tt> for
+<tt class="docutils literal">DEVICE_CONFIG_PATH</tt> for tcspecial and <tt class="docutils literal">SIM_DEVICE_CONFIG_PATH</tt> for
 tcs-sim, while tcs-moc has none for the reason below -- and failing that
 the shipped fixture. Tcs-sim names its simulator configuration separately again,
-through <tt class="docutils literal">PAYLOAD_SIM_YAML</tt>.</p>
+through <tt class="docutils literal">DEVICE_SIM_YAML</tt>.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>An argument naming the tcspecial configuration takes precedence over any
@@ -630,7 +630,7 @@ spacecraft and one for every node. A command about the spacecraft --
 <tt class="docutils literal">PING</tt>, <tt class="docutils literal">RESTART_ARM</tt>, <tt class="docutils literal">RESTART</tt>, <tt class="docutils literal">CONFIGURE</tt> -- arrives on
 <tt class="docutils literal">tcs_cmd.recv</tt>; a command about a node -- <tt class="docutils literal">START_NODE</tt>, <tt class="docutils literal">STOP_NODE</tt>,
 <tt class="docutils literal">SET_NODE</tt>, <tt class="docutils literal">QUERY_NODE</tt>, <tt class="docutils literal">QUERY_NODE_SAMPLE</tt> -- arrives on
-<tt class="docutils literal">payload_command.dest_base</tt>, with nothing added to it, and is answered
+<tt class="docutils literal">device_command.dest_base</tt>, with nothing added to it, and is answered
 there, as <tt class="docutils literal">QUERY_THREADS</tt>, about the vehicle's threads, does. <tt class="docutils literal">CONNECT</tt> is the spacecraft's: it asks whether there is a
 connection to the vehicle, which is what that link is, and a ground
 station without one has nothing to ask a node. A <tt class="docutils literal">CONNECT</tt> that arrives
@@ -639,25 +639,25 @@ on the node link is refused like any other command on the wrong one.</p>
 socket does not have to say which node a command is about.</p>
 </dd>
 <dt>Requirement</dt>
-<dd>Each payload's link is served by a loop in a thread of its own, and every
+<dd>Each device's link is served by a loop in a thread of its own, and every
 socket is bound before any loop runs -- so a port already in use is
-reported at startup, naming the payload whose link wanted it.</dd>
+reported at startup, naming the device whose link wanted it.</dd>
 </dl>
 <p>Separate links because what the ground needs in a hurry must never be queued
-behind what it asked for at leisure. A <tt class="docutils literal">RESTART</tt> waiting behind a payload's
+behind what it asked for at leisure. A <tt class="docutils literal">RESTART</tt> waiting behind a device's
 statistics is a spacecraft that cannot be rescued while it is busy, and the
 two types of command are unlike in every way that matters: one is rare,
 urgent, and about the vehicle, the other routine, bulky, and about an
 instrument. Missions divide them for the same reason, often between different
-operators with different authority. One link per payload divides them again,
-for a smaller version of the same reason: a payload that takes a second to
+operators with different authority. One link per device divides them again,
+for a smaller version of the same reason: a device that takes a second to
 start should not hold up a question about one that would answer at once.</p>
 <p>On a space link the division is by virtual channel, which is where the
 priority between them is really decided and where a command link gets COP-1's
 sequence control. Over IP there is no such thing, so it is two ports -- what
-an IP network has to divide traffic with. A payload set that is flown rather
+an IP network has to divide traffic with. A device set that is flown rather
 than tested would map <tt class="docutils literal">tcs_cmd.recv</tt> to the command virtual channel and the
-payload links to payload ones.</p>
+device links to device ones.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>One table says which link a command belongs on, read by the ground when
@@ -678,16 +678,16 @@ a question to be answered by whatever a file was silently given.</dd>
 describes a split it has not made, and the half of it that bound second
 would fail at startup with the other half's address.</dd>
 <dt>Requirement</dt>
-<dd>No payload may bind a port a command link binds. It is the one collision
-that does not stop a payload from working -- it stops the commanding that
+<dd>No device may bind a port a command link binds. It is the one collision
+that does not stop a device from working -- it stops the commanding that
 would have started it -- and which of the two fails depends on the order
 the programs happened to start in. A command link bound to every
 interface, which <tt class="docutils literal">0.0.0.0</tt> is, takes its port on every address, so a
-payload at <tt class="docutils literal">localhost:4000</tt> collides with a link at <tt class="docutils literal">0.0.0.0:4000</tt>
+device at <tt class="docutils literal">localhost:4000</tt> collides with a link at <tt class="docutils literal">0.0.0.0:4000</tt>
 without either naming the other's host.</dd>
 <dt>Requirement</dt>
 <dd>Each link is served by a loop of its own, in a thread of its own. Two
-sockets read by one loop are two queues into one bottleneck: a payload
+sockets read by one loop are two queues into one bottleneck: a device
 command that takes its time -- a <tt class="docutils literal">START_NODE</tt> opens the node, which may
 be a device -- would still be ahead of whatever the ground sent next. The split is only worth having if what it separates
 cannot wait for the other.</dd>
@@ -702,8 +702,8 @@ comes from, and ignores the rest. tcspecial takes a spacecraft command
 only from <tt class="docutils literal">tcs_cmd.send</tt>, which is the socket the MOC binds to send
 them; the MOC takes a response only from the socket its command went to,
 which is <tt class="docutils literal">tcs_cmd.recv</tt>; it takes a beacon only from <tt class="docutils literal">beacon.send</tt>;
-and it takes a payload's telemetry only from
-<tt class="docutils literal">payload_telemetry.source_base</tt> counted on by that payload's id. Where
+and it takes a device's telemetry only from
+<tt class="docutils literal">device_telemetry.source_base</tt> counted on by that device's id. Where
 the configuration names every interface -- <tt class="docutils literal">0.0.0.0</tt>, which the vehicle's
 side of every link usually is -- the port is all there is to compare, the
 address a datagram carries then being whichever interface the route chose.</dd>
@@ -744,19 +744,19 @@ use.</dd>
 <dt>Requirement</dt>
 <dd><p class="first">The ground asks <tt class="docutils literal">CONNECT</tt> on the spacecraft's link alone. It is the
 question &quot;is there a connection to the vehicle&quot;, and the vehicle's own
-link is where that is asked; a payload's link carries what is asked of a
-payload.</p>
+link is where that is asked; a device's link carries what is asked of a
+device.</p>
 <p class="last">What this gives up is a check: two links pointed at two spacecraft is the
 one way this arrangement can be wrong that nothing else catches -- each
-link works, each answer looks right, and the payloads being commanded are
+link works, each answer looks right, and the devices being commanded are
 not the ones being restarted. It was caught by asking both links and
-comparing the answers. Catching it again means a payload command's answer
+comparing the answers. Catching it again means a device command's answer
 carrying what that end read, which is where to put it if it is wanted:
 on the link whose correctness is in question, in an answer the ground
 already waits for.</p>
 </dd>
 <dt>Requirement</dt>
-<dd>The MOC takes the payload port from the command interpreter's own
+<dd>The MOC takes the device port from the command interpreter's own
 configuration file, which is where tcspecial takes it from. The host is
 the operator's -- it is what the address box says, and a bind address of
 <tt class="docutils literal">0.0.0.0</tt> is no destination -- so moving the link moves both of them by
@@ -827,7 +827,7 @@ and no rule about which wins.</p>
 The MOC used to bind a compiled-in address and read neither file, so a mission
 that moved the beacon moved it for tcspecial alone and the MOC said only that
 nothing was arriving. A MOC that cannot work out where to listen says so and
-runs without beacons, as it does without a simulator file: controlling payloads
+runs without beacons, as it does without a simulator file: controlling devices
 does not depend on it.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
@@ -862,7 +862,7 @@ asking the operating system.</p>
 <dt>Requirement</dt>
 <dd>Tcs-moc passes its own configuration file to each program it starts, as that
 program's argument. Tcs-moc builds its panels from that file, so a child
-reading a different one would serve or simulate payloads the panels do not
+reading a different one would serve or simulate devices the panels do not
 describe: handlers that never connect, with nothing on screen to say why.</dd>
 <dt>Requirement</dt>
 <dd>Tcs-moc does not start a tcspecial when one is already running. It asks by
@@ -893,7 +893,7 @@ main thread, the signal being sent when the starting thread ends. See
 <tt class="docutils literal">dies_with_the_moc</tt> in <tt class="docutils literal"><span class="pre">tcs-moc/src/main.rs</span></tt>.</dd>
 </dl>
 <p>A child left behind holds the command ports, the beacon socket and every
-payload's port, and the next tcs-moc on that configuration fails to bind them
+device's port, and the next tcs-moc on that configuration fails to bind them
 -- or, worse, attaches to the stale tcspecial and runs against it.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
@@ -902,10 +902,10 @@ in, how many nodes this tcspecial does serve, and that the two ends are
 reading different configurations.</dd>
 </dl>
 <p>Attaching is what makes this worth saying. A tcspecial left running from an
-earlier payload set is attached to rather than replaced, and it goes on serving
+earlier device set is attached to rather than replaced, and it goes on serving
 the set it was started with while the panels in front of the operator are the
-new set's -- so a payload the configuration plainly contains is answered
-<tt class="docutils literal">NotFound</tt>. The command carries the payload's name, which put the name in the
+new set's -- so a device the configuration plainly contains is answered
+<tt class="docutils literal">NotFound</tt>. The command carries the device's name, which put the name in the
 answer and made it read as a name that had been looked up and missed; nothing
 is looked up by name, the id is what addresses a handler, and the file tcspecial
 read twenty hours ago is the fact that explains it. A status cannot carry that,
@@ -915,13 +915,13 @@ because its children inherit its environment: a variable naming tcs-moc's file
 would name theirs as well, and could not point one at a different file from
 the other. An argument reaches exactly the program it is given to, and beats
 anything that program would otherwise have taken from the environment, so for
-the run of a payload set tcs-moc's file is the one that counts.</p>
+the run of a device set tcs-moc's file is the one that counts.</p>
 <p>Tcs-moc builds each child's command without running it, so what a child would
 be started with is checked by a test rather than by starting it: the programs
 open windows and bind fixed ports, which makes running them a poor way to test
 anything.</p>
 <p>The one file tcs-moc does not pass on is tcs-sim's simulator configuration.
-Tcs-sim takes it from <tt class="docutils literal">PAYLOAD_SIM_YAML</tt>, inherited from tcs-moc's environment
+Tcs-sim takes it from <tt class="docutils literal">DEVICE_SIM_YAML</tt>, inherited from tcs-moc's environment
 like any other variable, and so is already looking at the file tcs-moc was
 pointed at. Tcs-moc reads that file as well, but only to show what it says; it
 acts on none of it and so has nothing to say about which one is right.</p>
@@ -943,7 +943,7 @@ set read two ways:</p>
 <dd>The two files of a set are named by one variable rather than two. Naming
 one of a pair is how the two come to describe different sets, which is
 reported rather than run -- every data handler of the tcspecial
-configuration must have a simulated payload naming it -- but it is reported
+configuration must have a simulated device naming it -- but it is reported
 by tcs-sim, after tcs-moc has already come up, which makes it a confusing
 way to find out.</dd>
 </dl>
@@ -979,24 +979,24 @@ adds or removes a rectangle.</p>
 <dd>Panels are laid out across the window before they are laid out down it,
 three to a row, and a fourth starts a row under the first.</dd>
 <dt>Requirement</dt>
-<dd>The MOC opens the payload data path of every payload that has a ground
-link: one socket per payload, bound where
-<tt class="docutils literal">payload_telemetry.dest_base</tt> counted on by that payload's id says the
+<dd>The MOC opens the device data path of every device that has a ground
+link: one socket per device, bound where
+<tt class="docutils literal">device_telemetry.dest_base</tt> counted on by that device's id says the
 ground's end is, which reads what arrives and shows the latest in the
 panel with the time it arrived. It sends nothing.</dd>
 <dt>Requirement</dt>
-<dd>tcspecial sends a payload's telemetry to the end the configuration names
--- <tt class="docutils literal">payload_telemetry.dest_base</tt> counted on by the payload's id -- and
-not to wherever that socket was last spoken to from. A payload's own
-socket still learns its peer, because the payload is the end that speaks
+<dd>tcspecial sends a device's telemetry to the end the configuration names
+-- <tt class="docutils literal">device_telemetry.dest_base</tt> counted on by the device's id -- and
+not to wherever that socket was last spoken to from. A device's own
+socket still learns its peer, because the device is the end that speaks
 first over UDP and no configuration says where it will speak from; the
 ground link is the one whose far end is written down.</dd>
 </dl>
 <p>Before the ground's end was named there was a hello: an empty datagram from
-the MOC to every payload's handler, once a second, because the handler learnt
+the MOC to every device's handler, once a second, because the handler learnt
 where to answer from what arrived and with nobody there it had no peer at all
--- every write to the ground failed, and a payload's data went into a handler
-and no further. Once a second because starting or stopping a payload rebound
+-- every write to the ground failed, and a device's data went into a handler
+and no further. Once a second because starting or stopping a device rebound
 that socket and the learnt peer went with it, so a ground station that said
 hello once was silently cut off by the next Enable, with nothing anywhere to
 say so.</p>
@@ -1009,7 +1009,7 @@ evidence that anything reached the ground.</p>
 <dt>Requirement</dt>
 <dd>The window asks to be put against the top of the display, and tcs-sim's
 against the bottom. The two are read together -- what the ground sees of
-a payload and what the payload is doing about it -- and left where a
+a device and what the device is doing about it -- and left where a
 window manager puts them they land on top of each other.</dd>
 <dt>Requirement</dt>
 <dd>It is a request and nothing depends on it. X11 honours a client's
@@ -1097,13 +1097,13 @@ is what a panel says before anything arrives.</p>
 is watching the window for.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A panel says which payload of the configuration it is, beside the name:
-<tt class="docutils literal"><span class="pre">auto-send</span> (dev id 0)</tt>. The number is the payload's node id, its
+<dd>A panel says which device of the configuration it is, beside the name:
+<tt class="docutils literal"><span class="pre">auto-send</span> (dev id 0)</tt>. The number is the device's node id, its
 place among the names of the configuration's nodes, counted from nought,
-and nothing in the file states it -- a payload stated a <tt class="docutils literal">dh_id</tt> once and
+and nothing in the file states it -- a device stated a <tt class="docutils literal">dh_id</tt> once and
 that was a second identity to keep consistent by hand. Both windows count
 the same way, which is the use of it: the two are read side by side, and a
-payload is then the same number in each.</dd>
+device is then the same number in each.</dd>
 </dl>
 <p>Each panel has three buttons: <tt class="docutils literal">Enable</tt>, <tt class="docutils literal">Disable</tt>, and <tt class="docutils literal">Configuration</tt>,
 which shows what the configuration files said about the handler and is
@@ -1137,7 +1137,7 @@ handler into the state that offers it.</p>
 <dt>Requirement</dt>
 <dd>The MOC has a button per command where the simulator has one button for
 both, and the difference is the link each press crosses. Pressing a button
-in tcs-sim starts or stops a payload in that same program: the press is the
+in tcs-sim starts or stops a device in that same program: the press is the
 act, it cannot be lost, and one button labelled with what it will do says
 everything there is to say. A press in the MOC sends a datagram to a
 spacecraft, which may not arrive -- so the same <tt class="docutils literal">START_NODE</tt> or
@@ -1158,10 +1158,10 @@ Each command waits on the spacecraft for as long as the client's timeout
 allows, and a window that stops repainting while tcspecial is slow to
 answer is a worse fault than a panel a second out of date.</dd>
 <dt>Requirement</dt>
-<dd>A panel shows what arrived from its payload, the time it arrived, and how
+<dd>A panel shows what arrived from its device, the time it arrived, and how
 many packets have arrived -- and not the spacecraft's account of what it
 last sent and last received, nor its count of the bytes it sent to the
-payload. Three rows and a counter carried that account and are gone: a
+device. Three rows and a counter carried that account and are gone: a
 panel is watched for what reached the ground, and the claim about it took
 a third of the panel's height to say nearly the same thing.
 The spacecraft's own sample is not asked for any more either -- a command
@@ -1171,7 +1171,7 @@ a second per node whose answer nothing showed.</dd>
 is the ground. The count was taken from the spacecraft's statistics
 instead, and from the wrong half of them: what a handler had <em>received</em>
 was what it read from the ground, which is the direction nobody sends in,
-so a panel beside a payload sending steadily read <tt class="docutils literal">0 bytes</tt>. The listener that
+so a panel beside a device sending steadily read <tt class="docutils literal">0 bytes</tt>. The listener that
 already kept the time and the data counts the packets as it receives
 them.</dd>
 <dt>Requirement</dt>

@@ -53,8 +53,8 @@ struct State {
 
 /// One sensor on a terminal of the physical model.
 ///
-/// Shared by the copies of its payload's configuration, and read from its
-/// payload's thread, so what it has read is behind a lock.
+/// Shared by the copies of its device's configuration, and read from its
+/// device's thread, so what it has read is behind a lock.
 #[derive(Debug)]
 pub struct Sensor {
     /// What it gets wrong, as the simulator file states it.
@@ -69,7 +69,7 @@ impl Sensor {
     ///
     /// # Arguments
     ///
-    /// * `name`   - Its payload's name, which seeds its draws.
+    /// * `name`   - Its device's name, which seeds its draws.
     /// * `errors` - What it gets wrong.
     /// * `seed`   - The run's seed.
     ///

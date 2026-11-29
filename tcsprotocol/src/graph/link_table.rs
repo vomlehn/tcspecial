@@ -76,7 +76,7 @@ pub struct LinkTable {
     /// Every node's node id, by name.
     pub ids: BTreeMap<String, usize>,
     /// Every link to the ground: those drawn into a gateway node, then the
-    /// untouched payloads'.
+    /// untouched devices'.
     pub links: Vec<Telemetered>,
     /// Every APID used, where the configuration answers to Yamcs.
     pub apids: Vec<ApidUse>,
@@ -145,7 +145,7 @@ impl LinkTable {
                 Via::Gateway(gateway) => {
                     let _ = writeln!(out, "    gateway: {}", quoted(gateway));
                 }
-                Via::PayloadTelemetry => {
+                Via::DeviceTelemetry => {
                     out.push_str("    gateway: null\n");
                 }
             }
@@ -205,8 +205,8 @@ impl LinkTable {
                 ApidCarries::Downlink { gateway, link } => {
                     ("downlink", source(link), Some(gateway))
                 }
-                ApidCarries::PayloadTelemetry(link) => {
-                    ("payload_telemetry", source(link), None)
+                ApidCarries::DeviceTelemetry(link) => {
+                    ("device_telemetry", source(link), None)
                 }
             };
             let _ = writeln!(out, "  - apid: {}", used.apid);

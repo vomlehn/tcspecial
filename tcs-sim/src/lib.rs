@@ -1,12 +1,12 @@
-//! TCSpecial Payload Simulator (tcs-sim)
+//! TCSpecial Device Simulator (tcs-sim)
 //!
-//! A GUI application for simulating payloads that communicate with tcspecial.
+//! A GUI application for simulating devices that communicate with tcspecial.
 //!
 //! Two configuration files describe what to simulate. The tcspecial
-//! configuration describes the payloads themselves: which data handlers exist,
+//! configuration describes the devices themselves: which data handlers exist,
 //! how tcspecial reaches each one, and how big its packets are. The simulator
 //! file adds what simulating one takes and the tcspecial configuration has no
-//! business knowing: how fast a payload produces packets, and how a packet is
+//! business knowing: how fast a device produces packets, and how a packet is
 //! divided into segments. The two are joined by the data handler's name; see
 //! [`tcsprotocol::sim_config`].
 //!
@@ -19,9 +19,9 @@
 //! device already, is what the mode allows. `--simulate`, which once gave
 //! the mode, is refused, saying so.
 //!
-//! Every simulated payload is made as tcs-sim starts and kept until it stops,
+//! Every simulated device is made as tcs-sim starts and kept until it stops,
 //! so that tcspecial finds them whatever the panels say; a panel's button
-//! decides only whether its payload sends. Before making any, tcs-sim binds the
+//! decides only whether its device sends. Before making any, tcs-sim binds the
 //! readiness socket its simulator file states as `tcs-sim.ready`, and answers
 //! there whether they are made: see [`ready`].
 //!
@@ -31,7 +31,7 @@
 //! seconds unless told otherwise.
 //!
 //! SIGHUP, SIGINT and SIGTERM stop tcs-sim as its Quit button does: every
-//! payload stops and its simulated device is cleared before tcs-sim exits,
+//! device stops and its simulated device is cleared before tcs-sim exits,
 //! with the status a shell gives a process the signal ended, 128 more than
 //! its number.
 //! A second one, for a stop that is taking too long, ends tcs-sim at once.
@@ -46,11 +46,9 @@ use tcsos::sync::atomic::{AtomicUsize, Ordering};
 use tcsos::sync::{Arc, Mutex};
 use tcsos::time::Duration;
 
-use tcsprotocol::config::{
-    payload_path_from_args, SIM_PAYLOAD_CONFIG_PATH_VAR,
-};
+use tcsprotocol::config::{device_path_from_args, SIM_DEVICE_CONFIG_PATH_VAR};
 use tcsprotocol::{
-    payload_parameters, DHConfig, DHSample, Edge, NO_TRANSFER_TIME,
+    device_parameters, DHConfig, DHSample, Edge, NO_TRANSFER_TIME,
 };
 
 use std::collections::BTreeMap;
@@ -67,10 +65,10 @@ mod grid;
 pub mod lander_view;
 // Public for the ground station's pictures of the lander, made as tcs-sim's
 // own are: see make screenshots-lander.
+mod device;
 pub mod lander_flight;
 mod landing_rating;
 mod node;
-mod payload;
 // Linux alone: a page has no terminals.
 #[cfg(target_os = "linux")]
 mod pty;
@@ -78,8 +76,8 @@ mod ready;
 #[cfg(test)]
 mod shots;
 
-use endpoint::{endpoint_description, payload_config_attached};
-use payload::{PayloadConfig, PayloadStats, SimulatedPayload};
+use device::{DeviceConfig, DeviceStats, SimulatedDevice};
+use endpoint::{device_config_attached, endpoint_description};
 use tcs_verify::startup::Startup;
 use tcsprotocol::graph::Graph;
 use tcsprotocol::node::physical::Resolution;
@@ -91,7 +89,7 @@ use tcsprotocol::{ResolvedSim, SimConfigFile};
 
 slint::include_modules!();
 
-/// What a panel's status says of a payload that is sending, and of one that
+/// What a panel's status says of a device that is sending, and of one that
 /// is not.
 ///
 /// `ui/main.slint` labels the panel's one button from these and colours the
@@ -103,9 +101,9 @@ slint::include_modules!();
 const RUNNING_STATUS: &str = "Running";
 const STOPPED_STATUS: &str = "Stopped";
 
-/// Which environment variable names the payload simulation configuration, and
+/// Which environment variable names the device simulation configuration, and
 /// what is read when that variable is unset.
-const SIM_CONFIG_PATH_VAR: &str = "PAYLOAD_SIM_YAML";
+const SIM_CONFIG_PATH_VAR: &str = "DEVICE_SIM_YAML";
 const DEFAULT_SIM_CONFIG_PATH: &str = "tests/manual/tcspecial1sim.yaml";
 
 /// The two strings a panel shows for one sample: when, and what.
@@ -114,14 +112,14 @@ const DEFAULT_SIM_CONFIG_PATH: &str = "tests/manual/tcspecial1sim.yaml";
 /// panels use too: the two show the one transfer from opposite ends of a
 /// link and are read side by side. What was sent is shown as what it is --
 /// a reading as its value and unit, as tcs-moc shows the value the vehicle
-/// makes of it -- where the payload's attachment reads it as one: see
+/// makes of it -- where the device's attachment reads it as one: see
 /// [`Attachment::shown`]. Anything else is its bytes.
 ///
 /// # Arguments
 ///
 /// * `sample`     - The sample.
-/// * `attachment` - What the payload is to the world, if anything.
-/// * `sent`       - Whether the payload sent it, rather than was sent it.
+/// * `attachment` - What the device is to the world, if anything.
+/// * `sent`       - Whether the device sent it, rather than was sent it.
 ///
 /// # Returns
 ///
@@ -139,15 +137,15 @@ fn sample_lines(
     (SharedString::from(time), SharedString::from(shown))
 }
 
-/// What a press of a panel's one button asks of the payload.
+/// What a press of a panel's one button asks of the device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Transfer {
     /// Start it, so it sends.
     ///
-    /// Named for what the payload does, where the button it comes from is
+    /// Named for what the device does, where the button it comes from is
     /// labelled for what the press does: `Enable`, as the MOC's panels label
     /// the same press. The two windows are read side by side and the label is
-    /// the thing both have to say the same way, which the payload's own words
+    /// the thing both have to say the same way, which the device's own words
     /// -- `Send` and `Silent` -- did not.
     Send,
     /// Stop it, so it goes quiet. The button offering it says `Disable`.
@@ -157,8 +155,8 @@ enum Transfer {
 /// Decides which way a press of a panel's one button goes.
 ///
 /// Decided by what the button offered, read back from the status its label
-/// comes from -- not by what the payload turns out to be doing. Anything that
-/// is not the running status offers to send: a payload that failed to
+/// comes from -- not by what the device turns out to be doing. Anything that
+/// is not the running status offers to send: a device that failed to
 /// start shows the stopped status, and the useful thing to offer then is the
 /// start that failed rather than a stop of something that never began.
 ///
@@ -168,7 +166,7 @@ enum Transfer {
 ///
 /// # Returns
 ///
-/// `Silent` for a running payload, `Send` for anything else.
+/// `Silent` for a running device, `Send` for anything else.
 fn transfer_wanted(status: &str) -> Transfer {
     if status == RUNNING_STATUS {
         Transfer::Silent
@@ -177,11 +175,11 @@ fn transfer_wanted(status: &str) -> Transfer {
     }
 }
 
-/// Puts a payload's traffic into its panel.
+/// Puts a device's traffic into its panel.
 ///
 /// The times are what the panel is for: a count tells how much has moved
-/// since the payload started, and the time tells whether any of it is moving
-/// now. A payload stopped ten minutes ago and one sending every second have
+/// since the device started, and the time tells whether any of it is moving
+/// now. A device stopped ten minutes ago and one sending every second have
 /// the same count a moment after they are looked at. The bytes beside each
 /// time are the head of that packet, which is what says the traffic is the
 /// traffic that was expected rather than merely traffic.
@@ -190,13 +188,13 @@ fn transfer_wanted(status: &str) -> Transfer {
 ///
 /// * `info`       - The panel's row, whose counts and last packets are
 ///                  set.
-/// * `stats`      - The payload's statistics; a count too large for the
+/// * `stats`      - The device's statistics; a count too large for the
 ///                  panel shows as `i32::MAX`.
-/// * `attachment` - What the payload is to the world, if anything, which
+/// * `attachment` - What the device is to the world, if anything, which
 ///                  its packets are read by.
 fn show_traffic(
-    info: &mut PayloadInfo,
-    stats: &PayloadStats,
+    info: &mut DeviceInfo,
+    stats: &DeviceStats,
     attachment: Option<&Attachment>,
 ) {
     info.packets_sent = i32::try_from(stats.packets_sent).unwrap_or(i32::MAX);
@@ -207,7 +205,7 @@ fn show_traffic(
         sample_lines(&stats.last_recv, attachment, false);
 }
 
-/// Has each panel's one button send its payload or silence it.
+/// Has each panel's one button send its device or silence it.
 ///
 /// Which way a press goes is read back from the status the button's label
 /// came from, so what happens is what the label offered: see
@@ -216,14 +214,14 @@ fn show_traffic(
 /// # Arguments
 ///
 /// * `ui`       - The main window, whose presses are handled.
-/// * `payloads` - The simulated payloads, in the panels' order.
+/// * `devices` - The simulated devices, in the panels' order.
 /// * `model`    - The panels' rows, whose statuses are read and set.
 fn handle_transfer_button(
     ui: &MainWindow,
-    payloads: Arc<Mutex<Vec<SimulatedPayload>>>,
-    model: Rc<VecModel<PayloadInfo>>,
+    devices: Arc<Mutex<Vec<SimulatedDevice>>>,
+    model: Rc<VecModel<DeviceInfo>>,
 ) {
-    ui.on_transfer_payload(move |row| {
+    ui.on_transfer_device(move |row| {
         let row = row as usize;
 
         // The status the button's label came from, so what happens is
@@ -233,21 +231,21 @@ fn handle_transfer_button(
             None => return,
         };
 
-        let mut guard = payloads.lock().unwrap();
-        let payload = match guard.get_mut(row) {
-            Some(payload) => payload,
+        let mut guard = devices.lock().unwrap();
+        let device = match guard.get_mut(row) {
+            Some(device) => device,
             None => return,
         };
 
         match transfer_wanted(&showing) {
             Transfer::Send => {
-                payload.send(true);
+                device.send(true);
                 update_row(&model, row, |info| {
                     info.status = SharedString::from(RUNNING_STATUS);
                 });
             }
             Transfer::Silent => {
-                payload.send(false);
+                device.send(false);
                 update_row(&model, row, |info| {
                     info.status = SharedString::from(STOPPED_STATUS);
                 });
@@ -255,29 +253,29 @@ fn handle_transfer_button(
         }
         // Said at once rather than at the next refresh: a heater just
         // disabled is off now.
-        let driving = SharedString::from(payload.driving_said());
+        let driving = SharedString::from(device.driving_said());
         update_row(&model, row, |info| info.driving = driving);
     });
 }
 
-/// Puts what each payload has done since the last look into its panel:
+/// Puts what each device has done since the last look into its panel:
 /// its traffic, and what a part the vehicle drives is doing. What the
 /// window's timer runs, every half second.
 ///
 /// # Arguments
 ///
-/// * `payloads` - The simulated payloads, in the panels' order.
+/// * `devices` - The simulated devices, in the panels' order.
 /// * `model`    - The panels' rows.
 fn show_progress(
-    payloads: &Mutex<Vec<SimulatedPayload>>,
-    model: &Rc<VecModel<PayloadInfo>>,
+    devices: &Mutex<Vec<SimulatedDevice>>,
+    model: &Rc<VecModel<DeviceInfo>>,
 ) {
-    let guard = payloads.lock().unwrap();
-    for (row, payload) in guard.iter().enumerate() {
-        let stats = payload.stats();
-        let driving = SharedString::from(payload.driving_said());
+    let guard = devices.lock().unwrap();
+    for (row, device) in guard.iter().enumerate() {
+        let stats = device.stats();
+        let driving = SharedString::from(device.driving_said());
         update_row(model, row, |info| {
-            show_traffic(info, &stats, payload.attachment());
+            show_traffic(info, &stats, device.attachment());
             info.driving = driving;
         });
     }
@@ -288,7 +286,7 @@ fn show_progress(
 ///
 /// # Arguments
 ///
-/// * `dev_id` - The handler's place in the payload configuration, counted
+/// * `dev_id` - The handler's place in the device configuration, counted
 ///              from 0.
 /// * `dh`     - The data handler.
 /// * `sim`    - Its simulator settings.
@@ -296,20 +294,20 @@ fn show_progress(
 /// # Returns
 ///
 /// The panel, stopped and with nothing moved yet.
-fn payload_info_from(
+fn device_info_from(
     dev_id: usize,
     dh: &DHConfig,
     sim: &ResolvedSim,
-) -> PayloadInfo {
-    PayloadInfo {
+) -> DeviceInfo {
+    DeviceInfo {
         name: SharedString::from(dh.name.0.clone()),
-        // Its place in the payload configuration, which is the only number a
-        // payload has: nothing in the file states one, and tcs-moc counts the
+        // Its place in the device configuration, which is the only number a
+        // device has: nothing in the file states one, and tcs-moc counts the
         // same way.
         dev_id: i32::try_from(dev_id).unwrap_or(i32::MAX),
         config: SharedString::from(endpoint_description(&dh.endpoint)),
         status: SharedString::from(STOPPED_STATUS),
-        // Said once the payload is made: see `SimulatedPayload::driving_said`.
+        // Said once the device is made: see `SimulatedDevice::driving_said`.
         driving: SharedString::new(),
         last_sent_time: SharedString::from(NO_TRANSFER_TIME),
         last_sent_data: SharedString::new(),
@@ -318,10 +316,10 @@ fn payload_info_from(
         packets_sent: 0,
         packets_recv: 0,
         // Both files, as they were read. Tcs-sim has both in hand, so its
-        // panels can show the whole of what a payload set says about a
-        // payload.
-        parameters: SharedString::from(payload_parameters(dh, Some(sim))),
-        // Whether anything is ever sent to this payload, which decides
+        // panels can show the whole of what a device set says about a
+        // device.
+        parameters: SharedString::from(device_parameters(dh, Some(sim))),
+        // Whether anything is ever sent to this device, which decides
         // whether its panel has a received line at all.
         triggered: sim.triggered,
         // Set once the panels are in order: see `main`.
@@ -355,7 +353,7 @@ fn group_labels(configurations: usize) -> Vec<String> {
 }
 
 /// Puts the panels in the window: every one's row, numbered by its place
-/// among them, which finds its payload when its button is pressed, and the
+/// among them, which finds its device when its button is pressed, and the
 /// boxes they are shown in.
 ///
 /// # Arguments
@@ -365,7 +363,7 @@ fn group_labels(configurations: usize) -> Vec<String> {
 /// * `labels` - Each group's label: see [`group_labels`].
 fn set_panels(
     ui: &MainWindow,
-    model: &Rc<VecModel<PayloadInfo>>,
+    model: &Rc<VecModel<DeviceInfo>>,
     labels: &[String],
 ) {
     for row in 0..model.row_count() {
@@ -373,7 +371,7 @@ fn set_panels(
             info.index = i32::try_from(row).unwrap_or(i32::MAX);
         });
     }
-    ui.set_payload_model(ModelRc::from(model.clone()));
+    ui.set_device_model(ModelRc::from(model.clone()));
     set_groups(ui, model, labels);
 }
 
@@ -388,7 +386,7 @@ fn set_panels(
 /// * `labels` - Each group's label, in order.
 fn set_groups(
     ui: &MainWindow,
-    model: &Rc<VecModel<PayloadInfo>>,
+    model: &Rc<VecModel<DeviceInfo>>,
     labels: &[String],
 ) {
     let groups: Vec<PanelGroup> = labels
@@ -398,9 +396,9 @@ fn set_groups(
             let group = i32::try_from(group).unwrap_or(i32::MAX);
             PanelGroup {
                 label: SharedString::from(label.as_str()),
-                payloads: ModelRc::new(slint::FilterModel::new(
+                devices: ModelRc::new(slint::FilterModel::new(
                     model.clone(),
-                    move |info: &PayloadInfo| info.group == group,
+                    move |info: &DeviceInfo| info.group == group,
                 )),
             }
         })
@@ -440,7 +438,7 @@ fn boxed_height(
 /// # Arguments
 ///
 /// * `dh_configs` - The data handlers, in their configurations' order.
-/// * `groups`     - Which configuration each is a payload of, by its place
+/// * `groups`     - Which configuration each is a device of, by its place
 ///                  on the command line.
 ///
 /// # Returns
@@ -458,23 +456,23 @@ fn panel_order(dh_configs: &[DHConfig], groups: &[usize]) -> Vec<usize> {
     order
 }
 
-/// Each panel's id: its payload's place in its own configuration, counted
+/// Each panel's id: its device's place in its own configuration, counted
 /// from nought in the order the file describes them, which is how tcs-moc
-/// numbers it too. A second configuration's payloads start again at nought.
+/// numbers it too. A second configuration's devices start again at nought.
 ///
 /// # Arguments
 ///
-/// * `order`  - Each panel's payload, by its place among every
+/// * `order`  - Each panel's device, by its place among every
 ///              configuration's, in the panels' order: see [`panel_order`].
-/// * `groups` - Which configuration each payload is of, in the
-///              configurations' order, each configuration's payloads
+/// * `groups` - Which configuration each device is of, in the
+///              configurations' order, each configuration's devices
 ///              together.
 ///
 /// # Returns
 ///
 /// Each panel's id, in the panels' order.
 fn places_in_configurations(order: &[usize], groups: &[usize]) -> Vec<usize> {
-    // Where each configuration's payloads start among them all.
+    // Where each configuration's devices start among them all.
     let start = |group: usize| groups.iter().position(|g| *g == group);
     order
         .iter()
@@ -512,9 +510,9 @@ fn in_order<T>(items: Vec<T>, order: &[usize]) -> Vec<T> {
 /// * `row`   - Which panel; one that does not exist is left alone.
 /// * `f`     - What to change in it.
 fn update_row(
-    model: &Rc<VecModel<PayloadInfo>>,
+    model: &Rc<VecModel<DeviceInfo>>,
     row: usize,
-    f: impl FnOnce(&mut PayloadInfo),
+    f: impl FnOnce(&mut DeviceInfo),
 ) {
     if let Some(mut info) = model.row_data(row) {
         f(&mut info);
@@ -522,17 +520,17 @@ fn update_row(
     }
 }
 
-/// What each joined payload is to the world, by payload name, and the
+/// What each joined device is to the world, by device name, and the
 /// thermostats the simulator plays, none or several.
 type Attachments = (BTreeMap<String, Attachment>, Vec<Arc<Thermostat>>);
 
 /// Makes the world of the simulator file's physical model, works out
-/// what each simulated payload is to it, by payload name, and makes the
+/// what each simulated device is to it, by device name, and makes the
 /// thermostats the simulator plays, if the file names any.
 ///
-/// One world, shared by every payload joined to it: the sensors read the
+/// One world, shared by every device joined to it: the sensors read the
 /// state the heaters warm, which is what makes a simulated control loop a
-/// loop rather than three payloads sending noise.
+/// loop rather than three devices sending noise.
 ///
 /// A sensor's encoding comes from the conversion its readings go to -- see
 /// `tcsprotocol::graph::simulated::reading_of` -- so the bytes it sends are
@@ -543,14 +541,14 @@ type Attachments = (BTreeMap<String, Attachment>, Vec<Arc<Thermostat>>);
 ///
 /// * `sim_file`   - The simulator file, which names the model.
 /// * `graphs`     - The tcspecial configurations' graphs, whose conversions
-///                  give the sensors' encodings: each payload's is the one
+///                  give the sensors' encodings: each device's is the one
 ///                  it is a node of. Empty if none was read.
 /// * `sims`       - Each handler's simulator settings, beside `dh_configs`.
 /// * `dh_configs` - The data handlers simulated.
 ///
 /// # Returns
 ///
-/// What each joined payload is to the world, by payload name, empty if the
+/// What each joined device is to the world, by device name, empty if the
 /// file names no model; and the thermostats, one for each the file names.
 ///
 /// # Errors
@@ -606,14 +604,14 @@ fn joined_to_the_world(
     };
 
     // Keeping pace with the wall clock, which the vehicle at the other end
-    // of every link runs on, from the first question a running payload
+    // of every link runs on, from the first question a running device
     // asks it: see `physical::clock`.
     let world = Arc::new(physical::world::World::new(
         &model,
         physical::clock::Clock::starting_when_asked(1.0),
         seed,
     ));
-    // Each terminal is one the model has: `physical` refused a payload
+    // Each terminal is one the model has: `physical` refused a device
     // naming another before this was reached.
     let place = |at: &tcsprotocol::node::physical::terminal::At| {
         model.find(at).map(|(place, _)| place)
@@ -692,7 +690,7 @@ fn joined_to_the_world(
                     (Resolution::Heater(_), _)
                         | (Resolution::ThermalMass(_), None)
                 );
-                // Disabled, as every payload starts: its panel's button, or
+                // Disabled, as every device starts: its panel's button, or
                 // --sending, enables it.
                 Attachment::Drives {
                     world: world.clone(),
@@ -728,17 +726,17 @@ fn joined_to_the_world(
 
 /// Makes the simulated thermostat that plays a thermostat node.
 ///
-/// Its sensors are the payloads reporting the world whose data reaches the
-/// node, and its heaters the payloads driving it that data from the node
+/// Its sensors are the devices reporting the world whose data reaches the
+/// node, and its heaters the devices driving it that data from the node
 /// reaches. Where several configurations are simulated together, only the
-/// node's own configuration's payloads can be either: no link reaches from
+/// node's own configuration's devices can be either: no link reaches from
 /// one configuration into another.
 ///
 /// # Arguments
 ///
 /// * `graph`    - The tcspecial configuration's graph.
 /// * `name`     - The thermostat node.
-/// * `attached` - What each joined payload is to the world.
+/// * `attached` - What each joined device is to the world.
 ///
 /// # Returns
 ///
@@ -758,15 +756,15 @@ fn thermostat_of(
     let params = thermostat_of(graph, name)?;
     let mut sensors = BTreeMap::new();
     let mut heaters = Vec::new();
-    for (payload, attachment) in attached {
+    for (device, attachment) in attached {
         match attachment {
             Attachment::Reports { reading, .. }
-                if reaches(graph, payload, name) =>
+                if reaches(graph, device, name) =>
             {
-                sensors.insert(payload.clone(), *reading);
+                sensors.insert(device.clone(), *reading);
             }
-            Attachment::Drives { .. } if reaches(graph, name, payload) => {
-                heaters.push((payload.clone(), attachment.clone()));
+            Attachment::Drives { .. } if reaches(graph, name, device) => {
+                heaters.push((device.clone(), attachment.clone()));
             }
             _ => {}
         }
@@ -788,13 +786,13 @@ fn thermostat_of(
 
 /// What [`load`] reads out of the pair: the handlers the simulator
 /// simulates, the simulator file, its settings resolved against them, the
-/// payloads' own configurations, and which configuration each handler is a
-/// payload of, by its place on the command line.
+/// devices' own configurations, and which configuration each handler is a
+/// device of, by its place on the command line.
 type Loaded = (
     Vec<DHConfig>,
     SimConfigFile,
     Vec<ResolvedSim>,
-    Vec<PayloadConfig>,
+    Vec<DeviceConfig>,
     Vec<usize>,
 );
 
@@ -802,15 +800,15 @@ type Loaded = (
 /// in `startup` whatever stops it being simulated.
 ///
 /// Every one of these is a refusal tcs-verify has already made, bar the ones
-/// that are the simulator's alone -- a payload it cannot simulate, and a
-/// set with no payloads to simulate, which leaves it nothing to be. They are
+/// that are the simulator's alone -- a device it cannot simulate, and a
+/// set with no devices to simulate, which leaves it nothing to be. They are
 /// asked again rather than assumed: the files can change between the two
 /// reads, and a simulator running on a half-read pair would be worse than one
 /// that says so.
 ///
 /// # Arguments
 ///
-/// * `payload_paths` - The tcspecial configuration files: one, or several
+/// * `device_paths` - The tcspecial configuration files: one, or several
 ///                     simulated together in one world, which the simulator
 ///                     file is then shared by.
 /// * `sim_path`      - The simulator file.
@@ -819,17 +817,17 @@ type Loaded = (
 ///
 /// # Returns
 ///
-/// The handlers, the simulator file, their settings and the payloads'
+/// The handlers, the simulator file, their settings and the devices'
 /// configurations, or `None` if anything stops the set being simulated.
 fn load(
-    payload_paths: &[&str],
+    device_paths: &[&str],
     sim_path: &str,
     mode: Mode,
     startup: &mut Startup,
 ) -> Option<Loaded> {
     // How the configurations are named in what is said: as they always were
     // where there is one.
-    let said = payload_paths.join(", ");
+    let said = device_paths.join(", ");
     let sim_file = match SimConfigFile::load(sim_path) {
         Ok(sim_file) => sim_file,
         Err(e) => {
@@ -840,15 +838,15 @@ fn load(
         }
     };
     // One configuration of several sharing the file simulates its own
-    // payloads alone, the others' naming theirs by their `configuration`.
-    let sim_file = match payload_paths {
+    // devices alone, the others' naming theirs by their `configuration`.
+    let sim_file = match device_paths {
         [one] => sim_file.for_configuration(
             &tcsprotocol::sim_config::configuration_name(Path::new(one)),
         ),
         _ => sim_file,
     };
 
-    // A configuration's payloads are nodes of a graph, and the ones simulated
+    // A configuration's devices are nodes of a graph, and the ones simulated
     // are the ones the simulator file names: see
     // tcsprotocol::graph::simulated, which makes of each a data handler,
     // reached where tcspecial reaches it. Kept rather than dropped once the
@@ -856,17 +854,17 @@ fn load(
     // the encoding the graph's own conversion reads, and that is where the
     // encoding is.
     //
-    // Several configurations share the one file, each taking the payloads
+    // Several configurations share the one file, each taking the devices
     // it has a node of: see `shared_out`, which holds the file to naming
-    // each payload of exactly one of them.
-    let mut graphs = Vec::with_capacity(payload_paths.len());
+    // each device of exactly one of them.
+    let mut graphs = Vec::with_capacity(device_paths.len());
     let mut dh_configs = Vec::new();
     let mut groups = Vec::new();
-    for (group, payload_path) in payload_paths.iter().enumerate() {
-        let loaded = tcsprotocol::graph::Graph::load(payload_path)
+    for (group, device_path) in device_paths.iter().enumerate() {
+        let loaded = tcsprotocol::graph::Graph::load(device_path)
             .map_err(|e| e.to_string())
             .and_then(|read| {
-                let handlers = if payload_paths.len() == 1 {
+                let handlers = if device_paths.len() == 1 {
                     tcsprotocol::graph::simulated::handlers(&read, &sim_file)
                 } else {
                     tcsprotocol::graph::simulated::handlers_in(&read, &sim_file)
@@ -881,22 +879,22 @@ fn load(
             }
             Err(e) => {
                 startup.error(format!(
-                    "Error loading payload configuration from \
-                     {payload_path}: {e}"
+                    "Error loading device configuration from \
+                     {device_path}: {e}"
                 ));
                 return None;
             }
         }
     }
-    if payload_paths.len() > 1 {
-        if let Err(e) = shared_out(payload_paths, &graphs, &sim_file) {
+    if device_paths.len() > 1 {
+        if let Err(e) = shared_out(device_paths, &graphs, &sim_file) {
             startup.error(format!("Error in {sim_path} against {said}: {e}"));
             return None;
         }
     }
 
     // Join the two by name. Every data handler needs settings and every
-    // settings entry needs a handler, so this is where a file naming a payload
+    // settings entry needs a handler, so this is where a file naming a device
     // that does not exist, or leaving one undriven, is caught.
     let sims = match sim_file.resolve(&dh_configs) {
         Ok(sims) => sims,
@@ -906,17 +904,17 @@ fn load(
         }
     };
 
-    // Whether each payload's simulate agrees with what is at its endpoint, and
+    // Whether each device's simulate agrees with what is at its endpoint, and
     // whether what this simulator will simulate, with what is a simulated or
     // dummy device already, is what the mode allows. Asked once the file is
-    // known to say simulate once for every payload. A configuration pointing at
+    // known to say simulate once for every device. A configuration pointing at
     // hardware in a file that says it is simulated, or a simulator file that
-    // forgot a payload, is caught here, before anything runs; only tcspecial's
+    // forgot a device, is caught here, before anything runs; only tcspecial's
     // own check protects the hardware, because only tcspecial opens it.
     let mut refusing = false;
-    for (graph, payload_path) in graphs.iter().zip(payload_paths) {
+    for (graph, device_path) in graphs.iter().zip(device_paths) {
         for refusal in simulation_refused(graph, &sim_file, sim_path, mode) {
-            startup.error(format!("{payload_path}: {refusal}"));
+            startup.error(format!("{device_path}: {refusal}"));
             refusing = true;
         }
     }
@@ -926,7 +924,7 @@ fn load(
 
     // The world, made once and shared: the sensors joined to it read the
     // same state the heaters joined to it warm, which is the whole point of
-    // the world being one thing rather than a figure per payload.
+    // the world being one thing rather than a figure per device.
     let read: Vec<&tcsprotocol::graph::Graph> = graphs.iter().collect();
     let (joined, thermostats) =
         match joined_to_the_world(&sim_file, &read, &sims, &dh_configs) {
@@ -937,11 +935,11 @@ fn load(
             }
         };
 
-    let configs: Vec<PayloadConfig> = match dh_configs
+    let configs: Vec<DeviceConfig> = match dh_configs
         .iter()
         .zip(&sims)
         .map(|(dh, sim)| {
-            let mut config = payload_config_attached(
+            let mut config = device_config_attached(
                 dh,
                 sim,
                 joined.get(&dh.name.0).cloned(),
@@ -958,8 +956,7 @@ fn load(
     {
         Ok(configs) => configs,
         Err(e) => {
-            startup
-                .error(format!("Error in payload configuration {said}: {e}"));
+            startup.error(format!("Error in device configuration {said}: {e}"));
             return None;
         }
     };
@@ -973,12 +970,12 @@ fn load(
     }
 
     if configs.is_empty() {
-        let describe = if payload_paths.len() == 1 {
+        let describe = if device_paths.len() == 1 {
             "describes"
         } else {
             "describe"
         };
-        startup.error(format!("{said} {describe} no payloads to simulate"));
+        startup.error(format!("{said} {describe} no devices to simulate"));
         return None;
     }
 
@@ -986,41 +983,41 @@ fn load(
 }
 
 /// Holds a simulator file shared by several configurations to naming each
-/// payload it simulates as a payload of exactly one of them.
+/// device it simulates as a device of exactly one of them.
 ///
-/// Everything tcs-sim keeps of a payload -- its panel, its settings, what it
+/// Everything tcs-sim keeps of a device -- its panel, its settings, what it
 /// is to the world, the thermostat it reports to -- is kept by its name, so
-/// a name that is a payload of two configurations would be two payloads
+/// a name that is a device of two configurations would be two devices
 /// with one name, and is refused; the configurations name theirs apart.
 ///
 /// # Arguments
 ///
-/// * `payload_paths` - The configuration files, beside `graphs`.
+/// * `device_paths` - The configuration files, beside `graphs`.
 /// * `graphs`        - Their graphs.
 /// * `sim_file`      - The simulator file they share.
 ///
 /// # Errors
 ///
-/// A message for the first name the file simulates that is a payload of
+/// A message for the first name the file simulates that is a device of
 /// none of the configurations, or of more than one.
 fn shared_out(
-    payload_paths: &[&str],
+    device_paths: &[&str],
     graphs: &[tcsprotocol::graph::Graph],
     sim_file: &SimConfigFile,
 ) -> Result<(), String> {
-    for entry in &sim_file.simulated_payloads {
-        let mut payload_of = Vec::new();
+    for entry in &sim_file.simulated_devices {
+        let mut device_of = Vec::new();
         let mut node_of = None;
-        for (graph, path) in graphs.iter().zip(payload_paths) {
+        for (graph, path) in graphs.iter().zip(device_paths) {
             match graph.node(&entry.name) {
-                Some(node) if node.is_payload() => payload_of.push(*path),
+                Some(node) if node.is_device() => device_of.push(*path),
                 Some(node) => {
                     node_of = Some((*path, node.node_type.clone()));
                 }
                 None => {}
             }
         }
-        match (payload_of.as_slice(), node_of) {
+        match (device_of.as_slice(), node_of) {
             ([path], _) => {
                 let name = tcsprotocol::sim_config::configuration_name(
                     Path::new(path),
@@ -1029,8 +1026,8 @@ fn shared_out(
                     entry.configuration.as_deref().filter(|said| **said != name)
                 {
                     return Err(format!(
-                        "\"{}\" is simulated as a payload of {said}, and it \
-                         is a payload of {path}",
+                        "\"{}\" is simulated as a device of {said}, and it \
+                         is a device of {path}",
                         entry.name
                     ));
                 }
@@ -1038,7 +1035,7 @@ fn shared_out(
             ([], Some((path, node_type))) => {
                 return Err(format!(
                     "\"{}\" is simulated, and it is a {node_type} node of \
-                     {path}, not a payload",
+                     {path}, not a device",
                     entry.name
                 ))
             }
@@ -1047,15 +1044,15 @@ fn shared_out(
                     "\"{}\" is simulated, and none of {} has a node of that \
                      name",
                     entry.name,
-                    payload_paths.join(", ")
+                    device_paths.join(", ")
                 ))
             }
             (several, _) => {
                 return Err(format!(
-                    "\"{}\" is simulated, and it is a payload of {}: one \
-                     simulator file simulates a payload of one configuration, \
+                    "\"{}\" is simulated, and it is a device of {}: one \
+                     simulator file simulates a device of one configuration, \
                      so the configurations simulated together name their \
-                     payloads apart",
+                     devices apart",
                     entry.name,
                     several.join(" and ")
                 ))
@@ -1065,15 +1062,15 @@ fn shared_out(
     Ok(())
 }
 
-/// Finds every way the payloads of a graph disagree with what the
+/// Finds every way the devices of a graph disagree with what the
 /// simulator file says of them, or are not what the mode allows.
 ///
-/// Each payload is compared with what is at its endpoint: see
+/// Each device is compared with what is at its endpoint: see
 /// `tcsprotocol::simulate::disagreement`. One the file says is simulated is
 /// held to being reached at a simulated or dummy device, one it says is real to
 /// not being, and one it does not name is refused where it is a simulated or
-/// dummy device all the same, so that every payload simulated is one tcs-sim
-/// controls and shows. For the mode, a payload is simulated when its simulate
+/// dummy device all the same, so that every device simulated is one tcs-sim
+/// controls and shows. For the mode, a device is simulated when its simulate
 /// is true, and a dummy device stays one.
 ///
 /// # Arguments
@@ -1102,7 +1099,7 @@ fn simulation_refused(
         .filter_map(|node| {
             let found = judge(&host, node, mode)?;
             let said = sim_file
-                .simulated_payloads
+                .simulated_devices
                 .iter()
                 .find(|simulated| simulated.name == node.name)
                 .and_then(|simulated| sim_file.simulate_of(simulated).ok());
@@ -1149,7 +1146,7 @@ fn simulation_refused(
 ///
 /// # Arguments
 ///
-/// * `payload_paths` - The tcspecial configuration files.
+/// * `device_paths` - The tcspecial configuration files.
 /// * `sim_path`      - The simulator file.
 /// * `sim_file`      - The simulator file as read, which gives the address.
 /// * `mode`          - The run's simulation mode.
@@ -1163,13 +1160,13 @@ fn simulation_refused(
 /// A message naming the file if the address is wrong or cannot be bound,
 /// or either file cannot be digested.
 fn ready_socket(
-    payload_paths: &[&str],
+    device_paths: &[&str],
     sim_path: &str,
     sim_file: &SimConfigFile,
     mode: Mode,
 ) -> Result<(tcsos::net::UdpSocket, SetUpFor), String> {
     let at = sim_file.ready().map_err(|e| format!("{sim_path}: {e}"))?;
-    let set_up_for = set_up_for(payload_paths, sim_path, mode)?;
+    let set_up_for = set_up_for(device_paths, sim_path, mode)?;
     let socket = ready::bind(at).map_err(|e| format!("{sim_path}: {e}"))?;
     Ok((socket, set_up_for))
 }
@@ -1179,7 +1176,7 @@ fn ready_socket(
 ///
 /// # Arguments
 ///
-/// * `payload_paths` - The tcspecial configuration files.
+/// * `device_paths` - The tcspecial configuration files.
 /// * `sim_path`      - The simulator file.
 /// * `mode`          - The run's simulation mode.
 ///
@@ -1192,15 +1189,15 @@ fn ready_socket(
 ///
 /// A message naming the files if any cannot be read for its digest.
 fn set_up_for(
-    payload_paths: &[&str],
+    device_paths: &[&str],
     sim_path: &str,
     mode: Mode,
 ) -> Result<SetUpFor, String> {
     Ok(SetUpFor {
         configuration: tcsprotocol::config_digest::digest_of_files(
-            payload_paths,
+            device_paths,
         )
-        .map_err(|e| format!("{}: {e}", payload_paths.join(", ")))?,
+        .map_err(|e| format!("{}: {e}", device_paths.join(", ")))?,
         simulator: tcsprotocol::config_digest::digest_of_simulator_file(
             sim_path,
         )
@@ -1258,14 +1255,14 @@ fn take_wait(
     Ok((waiting, rest))
 }
 
-/// What has every payload send from the start, as though each panel's
+/// What has every device send from the start, as though each panel's
 /// button had been pressed.
 const SENDING_FLAG: &str = "--sending";
 
 /// Takes `--sending` out of the arguments.
 ///
 /// For a run with nobody at the window: a test harness that starts tcs-sim
-/// and holds the ground to what the payloads send. Without it every payload
+/// and holds the ground to what the devices send. Without it every device
 /// is silent until its panel is pressed, which is the run a person watches.
 ///
 /// # Arguments
@@ -1293,7 +1290,7 @@ fn take_sending(args: Vec<String>) -> Result<(bool, Vec<String>), String> {
         } else if arg.starts_with(&format!("{SENDING_FLAG}=")) {
             return Err(format!(
                 "{arg}: {SENDING_FLAG} takes no value -- give it alone to \
-                 have every payload send from the start"
+                 have every device send from the start"
             ));
         } else {
             rest.push(arg);
@@ -1355,8 +1352,8 @@ fn take_simulator(
 /// Takes the configuration files from what is left of the command line.
 ///
 /// One, or none, as every program takes it: see
-/// `tcsprotocol::config::payload_path_from_args`, which falls back to
-/// `SIM_PAYLOAD_CONFIG_PATH` and then to the default. Several, simulated
+/// `tcsprotocol::config::device_path_from_args`, which falls back to
+/// `SIM_DEVICE_CONFIG_PATH` and then to the default. Several, simulated
 /// together in one world.
 ///
 /// # Arguments
@@ -1370,7 +1367,7 @@ fn take_simulator(
 /// # Errors
 ///
 /// A message if an argument left is an option tcs-sim does not take.
-fn payload_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
+fn device_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
     if let Some(unknown) = args.iter().skip(1).find(|a| a.starts_with("--")) {
         return Err(format!(
             "tcs-sim: {unknown} is not an option tcs-sim takes\nusage: \
@@ -1379,9 +1376,9 @@ fn payload_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
         ));
     }
     if args.len() <= 2 {
-        return Ok(vec![payload_path_from_args(
+        return Ok(vec![device_path_from_args(
             args.into_iter(),
-            Some(SIM_PAYLOAD_CONFIG_PATH_VAR),
+            Some(SIM_DEVICE_CONFIG_PATH_VAR),
         )?]);
     }
     Ok(args.into_iter().skip(1).collect())
@@ -1393,7 +1390,7 @@ fn payload_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
 ///
 /// # Arguments
 ///
-/// * `payload_paths` - The tcspecial configuration files, in the order the
+/// * `device_paths` - The tcspecial configuration files, in the order the
 ///                     simulator was given them.
 /// * `sim_path`      - The simulator file, which says where to ask.
 /// * `mode`          - The simulation mode the simulator must have.
@@ -1404,7 +1401,7 @@ fn payload_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
 /// The exit status: 0 once it is ready; 1 if it is not ready in time, is
 /// set up for something else, or the files cannot be read.
 fn wait_for_another(
-    payload_paths: &[&str],
+    device_paths: &[&str],
     sim_path: &str,
     mode: Mode,
     patience: tcsos::time::Duration,
@@ -1414,7 +1411,7 @@ fn wait_for_another(
         .and_then(|sim_file| {
             sim_file.ready().map_err(|e| format!("{sim_path}: {e}"))
         })
-        .and_then(|at| Ok((at, set_up_for(payload_paths, sim_path, mode)?)));
+        .and_then(|at| Ok((at, set_up_for(device_paths, sim_path, mode)?)));
     let (at, ours) = match wanted {
         Ok(wanted) => wanted,
         Err(e) => {
@@ -1494,7 +1491,7 @@ fn present(startup: &Startup) {
 }
 
 /// Runs tcs-sim: reads and checks the tcspecial configuration and its
-/// simulator file, simulates each payload it names, and shows
+/// simulator file, simulates each device it names, and shows
 /// a panel for each until the window is closed. With `--wait` it instead
 /// waits for another simulator to be ready.
 ///
@@ -1537,38 +1534,37 @@ pub fn main() {
     };
     // Read both configuration files before the window exists, so a file that
     // cannot be read is reported plainly rather than as an empty window.
-    let payload_paths = match payload_paths_from(args) {
-        Ok(payload_paths) => payload_paths,
+    let device_paths = match device_paths_from(args) {
+        Ok(device_paths) => device_paths,
         Err(e) => {
             eprintln!("{}", e);
             process::exit(1);
         }
     };
-    let payload_paths: Vec<&str> =
-        payload_paths.iter().map(String::as_str).collect();
-    // The one --simulator names, then the one PAYLOAD_SIM_YAML names, and
+    let device_paths: Vec<&str> =
+        device_paths.iter().map(String::as_str).collect();
+    // The one --simulator names, then the one DEVICE_SIM_YAML names, and
     // otherwise, for one configuration, the one beside it and named for it,
     // found as tcs-moc finds it. Several configurations share a file, which
     // is beside none of them, so it is named.
-    let sim_path =
-        match simulator.or_else(|| env::var(SIM_CONFIG_PATH_VAR).ok()) {
-            Some(sim_path) => sim_path,
-            None => match payload_paths.as_slice() {
-                [payload_path] => {
-                    tcsprotocol::config::sim_path_beside(payload_path)
-                        .unwrap_or_else(|| DEFAULT_SIM_CONFIG_PATH.to_string())
-                }
-                several => {
-                    eprintln!(
+    let sim_path = match simulator
+        .or_else(|| env::var(SIM_CONFIG_PATH_VAR).ok())
+    {
+        Some(sim_path) => sim_path,
+        None => match device_paths.as_slice() {
+            [device_path] => tcsprotocol::config::sim_path_beside(device_path)
+                .unwrap_or_else(|| DEFAULT_SIM_CONFIG_PATH.to_string()),
+            several => {
+                eprintln!(
                     "tcs-sim: {} configurations are simulated together, and \
                      nothing says which simulator file they share: give \
                      {SIMULATOR_FLAG}=FILE, or set {SIM_CONFIG_PATH_VAR}",
                     several.len()
                 );
-                    process::exit(1);
-                }
-            },
-        };
+                process::exit(1);
+            }
+        },
+    };
 
     // The mode the file states, which under the flight setting leaves a
     // simulator nothing to do.
@@ -1592,7 +1588,7 @@ pub fn main() {
 
     if let Some(patience) = waiting {
         process::exit(wait_for_another(
-            &payload_paths,
+            &device_paths,
             &sim_path,
             mode,
             patience,
@@ -1608,23 +1604,23 @@ pub fn main() {
     //
     // Several configurations sharing a simulator file are each verified on
     // their own: verified with the file, each would find the others'
-    // payloads in it unknown. The file is then held to the set of them as
+    // devices in it unknown. The file is then held to the set of them as
     // it is read: see `load` and `shared_out`.
     let mut startup = Startup::default();
-    match payload_paths.as_slice() {
-        [payload_path] => startup.report(
+    match device_paths.as_slice() {
+        [device_path] => startup.report(
             &tcsverify::verify(
-                Path::new(payload_path),
+                Path::new(device_path),
                 Some(Path::new(&sim_path)),
                 tcsverify::Limits::EVERYTHING,
             ),
             true,
         ),
         several => {
-            for payload_path in several {
+            for device_path in several {
                 startup.report(
                     &tcsverify::verify(
-                        Path::new(payload_path),
+                        Path::new(device_path),
                         None,
                         tcsverify::Limits::EVERYTHING,
                     ),
@@ -1636,7 +1632,7 @@ pub fn main() {
     let loaded = if startup.fatal() {
         None
     } else {
-        load(&payload_paths, &sim_path, mode, &mut startup)
+        load(&device_paths, &sim_path, mode, &mut startup)
     };
     if !startup.is_empty() {
         present(&startup);
@@ -1647,9 +1643,9 @@ pub fn main() {
         process::exit(1);
     };
     // The panels in their configurations' order, and within each in their
-    // payloads' names' order, left to right and top to bottom: the payloads,
+    // devices' names' order, left to right and top to bottom: the devices,
     // their settings and their configurations put in that order together,
-    // since a panel's place is what finds its payload. Each keeps its id,
+    // since a panel's place is what finds its device. Each keeps its id,
     // its place in the configuration.
     let order = panel_order(&dh_configs, &groups);
     let dev_ids = places_in_configurations(&order, &groups);
@@ -1658,16 +1654,16 @@ pub fn main() {
     let configs = in_order(configs, &order);
     let groups = in_order(groups, &order);
     // A world with a lander is shown in a window of its own, beside the
-    // panels: see `lander_view`. Found now, while the payloads, which reach
+    // panels: see `lander_view`. Found now, while the devices, which reach
     // the world, are still to hand.
     let lander = lander_view::scene(&sim_file, &configs);
 
     // Where this simulator says whether it is ready, bound before any
-    // payload is simulated: a harness asking while it starts is told so, and
+    // device is simulated: a harness asking while it starts is told so, and
     // an address already held -- by a simulator left running -- stops this
-    // one before it fights that one for the payloads' paths.
+    // one before it fights that one for the devices' paths.
     let readiness =
-        match ready_socket(&payload_paths, &sim_path, &sim_file, mode) {
+        match ready_socket(&device_paths, &sim_path, &sim_file, mode) {
             Ok(readiness) => readiness,
             Err(e) => {
                 let mut refused = Startup::default();
@@ -1684,9 +1680,9 @@ pub fn main() {
     // kept until tcs-sim ends. See `tcsmoc::bus`. One for each
     // configuration that answers to cFS.
     let mut _cfs_ends = Vec::new();
-    for payload_path in &payload_paths {
-        match Graph::load(payload_path)
-            .map_err(|e| format!("{payload_path}: {e}"))
+    for device_path in &device_paths {
+        match Graph::load(device_path)
+            .map_err(|e| format!("{device_path}: {e}"))
             .and_then(|graph| tcsmoc::bus::SimulatedCfs::open(&graph))
         {
             Ok(cfs) => {
@@ -1704,7 +1700,7 @@ pub fn main() {
         }
     }
 
-    // Before any payload is simulated, so that nothing is left behind by a
+    // Before any device is simulated, so that nothing is left behind by a
     // signal.
     let signalled = match note_quit_signals() {
         Ok(signalled) => signalled,
@@ -1714,14 +1710,14 @@ pub fn main() {
         }
     };
 
-    // One panel per payload, in a grid worked out from how many there are:
+    // One panel per device, in a grid worked out from how many there are:
     // given before the window is measured, a panel being as wide as its
-    // widest payload wants.
-    let mut infos: Vec<PayloadInfo> = dh_configs
+    // widest device wants.
+    let mut infos: Vec<DeviceInfo> = dh_configs
         .iter()
         .zip(&sims)
         .zip(&dev_ids)
-        .map(|((dh, sim), &dev_id)| payload_info_from(dev_id, dh, sim))
+        .map(|((dh, sim), &dev_id)| device_info_from(dev_id, dh, sim))
         .collect();
     // Each in its configuration's box.
     for (row, info) in infos.iter_mut().enumerate() {
@@ -1730,41 +1726,40 @@ pub fn main() {
             .and_then(|&group| i32::try_from(group).ok())
             .unwrap_or(0);
     }
-    let labels = group_labels(payload_paths.len());
+    let labels = group_labels(device_paths.len());
     let count = configs.len();
 
-    // Every simulated payload made now, and each silent until its panel says
+    // Every simulated device made now, and each silent until its panel says
     // otherwise: what tcspecial finds is then the same whatever anyone has
     // pressed, and the readiness socket can say when all of it is there.
     let (socket, set_up_for) = readiness;
     ready::serve(
         socket,
         Arc::new(ready::Readiness {
-            payloads: configs.iter().map(|c| c.standing.clone()).collect(),
+            devices: configs.iter().map(|c| c.standing.clone()).collect(),
             set_up_for,
         }),
     );
-    let mut made: Vec<SimulatedPayload> =
-        configs.into_iter().map(SimulatedPayload::new).collect();
-    for (row, payload) in made.iter_mut().enumerate() {
-        // A payload not yet running, so this cannot be refused.
-        let _ = payload.start();
+    let mut made: Vec<SimulatedDevice> =
+        configs.into_iter().map(SimulatedDevice::new).collect();
+    for (row, device) in made.iter_mut().enumerate() {
+        // A device not yet running, so this cannot be refused.
+        let _ = device.start();
         // As though its button had been pressed, where --sending asks, or
-        // the simulator file's enable says so of this payload: which for a
+        // the simulator file's enable says so of this device: which for a
         // heater is to power it.
         let asked = sending || sims.get(row).is_some_and(|sim| sim.enabled);
         if asked {
-            payload.send(true);
+            device.send(true);
             if let Some(info) = infos.get_mut(row) {
                 info.status = SharedString::from(RUNNING_STATUS);
             }
         }
         if let Some(info) = infos.get_mut(row) {
-            info.driving = SharedString::from(payload.driving_said());
+            info.driving = SharedString::from(device.driving_said());
         }
     }
-    let payloads: Arc<Mutex<Vec<SimulatedPayload>>> =
-        Arc::new(Mutex::new(made));
+    let devices: Arc<Mutex<Vec<SimulatedDevice>>> = Arc::new(Mutex::new(made));
 
     // The window, made where windows are made -- which in a web page is not
     // this thread -- and run until it closes.
@@ -1772,7 +1767,7 @@ pub fn main() {
         let signalled = signalled.clone();
         tcs_ui::windows::on_window_thread(move |closed| {
             show_panels(
-                infos, labels, count, lander, payloads, signalled, closed,
+                infos, labels, count, lander, devices, signalled, closed,
             );
         });
     }
@@ -1784,7 +1779,7 @@ pub fn main() {
     }
 }
 
-/// Makes the main window, with a panel for each payload, and runs it until
+/// Makes the main window, with a panel for each device, and runs it until
 /// it is closed: by its Quit button, by a quit signal, or by whoever is
 /// looking at it.
 ///
@@ -1793,10 +1788,10 @@ pub fn main() {
 /// * `infos`     - The panels, in order, as they start, each saying its
 ///                 group.
 /// * `labels`    - Each group's label: see [`group_labels`].
-/// * `count`     - How many payloads there are.
+/// * `count`     - How many devices there are.
 /// * `lander`    - The lander's world, where there is one, to show beside
 ///                 the panels.
-/// * `payloads`  - The simulated payloads, in the panels' order.
+/// * `devices`  - The simulated devices, in the panels' order.
 /// * `signalled` - The quit signal taken, or 0.
 /// * `closed`    - What to say the window has closed with: see
 ///                 [`tcs_ui::windows`].
@@ -1805,11 +1800,11 @@ pub fn main() {
 ///
 /// If the window cannot be made or run.
 fn show_panels(
-    infos: Vec<PayloadInfo>,
+    infos: Vec<DeviceInfo>,
     labels: Vec<String>,
     count: usize,
     lander: Option<lander_view::Scene>,
-    payloads: Arc<Mutex<Vec<SimulatedPayload>>>,
+    devices: Arc<Mutex<Vec<SimulatedDevice>>>,
     signalled: Arc<AtomicUsize>,
     closed: tcs_ui::windows::Closed,
 ) {
@@ -1830,7 +1825,7 @@ fn show_panels(
                 .count()
         })
         .collect();
-    let model: Rc<VecModel<PayloadInfo>> = Rc::new(VecModel::from(infos));
+    let model: Rc<VecModel<DeviceInfo>> = Rc::new(VecModel::from(infos));
     set_panels(&ui, &model, &labels);
     // No more than this in a row, however wide the window is made.
     ui.set_most_columns(i32::try_from(grid::MAX_COLUMNS).unwrap_or(1));
@@ -1840,7 +1835,7 @@ fn show_panels(
     // than written down here as well: see grid::Sizes.
     let shape = grid::grid_shape(&sizes, count);
     // Taller than the grid asks for where there is a third row to look
-    // ahead for, and no taller than the payloads on hand need otherwise. It
+    // ahead for, and no taller than the devices on hand need otherwise. It
     // is also why the window can open taller than it is wide, which the shape
     // itself never is: the shape rule chooses the grid, and the room rule
     // says how much of the window to give it.
@@ -1859,17 +1854,17 @@ fn show_panels(
         height.max(ui.get_least_height()),
     ));
 
-    handle_transfer_button(&ui, payloads.clone(), model.clone());
+    handle_transfer_button(&ui, devices.clone(), model.clone());
 
-    // What the Quit button does, and a signal: every payload stopped, which
+    // What the Quit button does, and a signal: every device stopped, which
     // clears what it made, and the window closed, which ends the event loop.
     let quit: Rc<dyn Fn()> = {
-        let payloads = payloads.clone();
+        let devices = devices.clone();
         let ui_weak = ui_weak.clone();
         Rc::new(move || {
-            let mut guard = payloads.lock().unwrap();
-            for payload in guard.iter_mut() {
-                payload.stop();
+            let mut guard = devices.lock().unwrap();
+            for device in guard.iter_mut() {
+                device.stop();
             }
             drop(guard);
 
@@ -1888,7 +1883,7 @@ fn show_panels(
     timer.start(
         slint::TimerMode::Repeated,
         tcsos::time::Duration::from_millis(500),
-        move || show_progress(&payloads, &model),
+        move || show_progress(&devices, &model),
     );
 
     // Against the bottom of the display, tcs-moc having asked for the top;
@@ -1911,11 +1906,11 @@ fn show_panels(
 const SIGNAL_POLL: Duration = Duration::from_millis(100);
 
 /// The status tcs-sim exits with on a second quit signal, which does not
-/// wait for the payloads to stop.
+/// wait for the devices to stop.
 const SECOND_SIGNAL_STATUS: i32 = 1;
 
 /// Has each quit signal -- SIGHUP, SIGINT and SIGTERM -- be noted rather
-/// than end tcs-sim, so that the event loop can stop the payloads and clear
+/// than end tcs-sim, so that the event loop can stop the devices and clear
 /// what they made first. A second, should that take too long, ends tcs-sim
 /// at once.
 ///
@@ -2100,13 +2095,13 @@ mod tests {
     }
 
     /// Writes two configurations into a directory -- the minimal example's,
-    /// and the same again with its payload renamed and moved to another
-    /// port -- and one simulator file for both, simulating each payload.
+    /// and the same again with its device renamed and moved to another
+    /// port -- and one simulator file for both, simulating each device.
     ///
     /// # Arguments
     ///
     /// * `dir`    - The directory.
-    /// * `second` - The name the second configuration's payload is given.
+    /// * `second` - The name the second configuration's device is given.
     /// * `extra`  - A further name the simulator file simulates, if any.
     ///
     /// # Returns
@@ -2125,18 +2120,18 @@ mod tests {
         let b = dir.join("b.ytcs");
         tcsos::fs::write(&a, &minimal).expect("written");
         let renamed = minimal
-            .replace("payload: sensor", &format!("payload: {second}"))
+            .replace("device: sensor", &format!("device: {second}"))
             .replace("node: sensor", &format!("node: {second}"))
             .replace("127.0.0.28:5001", "127.0.0.28:5002");
         tcsos::fs::write(&b, renamed).expect("written");
         let entry = |name: &str| {
             format!(
-                "      - payload: {name}\n        packet_interval: 1 s\n\
+                "      - device: {name}\n        packet_interval: 1 s\n\
                  \x20       protocol: udp\n        simulate: true\n"
             )
         };
         let mut sim = String::from(
-            "tcs-sim:\n  ready: \"127.0.0.1:7999\"\nsimulated_payloads:\n  \
+            "tcs-sim:\n  ready: \"127.0.0.1:7999\"\nsimulated_devices:\n  \
              - type network:\n",
         );
         sim.push_str(&entry("sensor"));
@@ -2153,7 +2148,7 @@ mod tests {
     }
 
     /// Two configurations sharing one simulator file are simulated in one
-    /// world: each payload with its own configuration's endpoint.
+    /// world: each device with its own configuration's endpoint.
     #[test]
     fn two_configurations_are_simulated_together() {
         let dir = tempfile::tempdir().expect("a directory");
@@ -2175,10 +2170,10 @@ mod tests {
         assert!(ports[1].contains("5002"), "{ports:?}");
     }
 
-    /// A payload two configurations both have is refused where they share a
-    /// simulator file: tcs-sim keeps each payload by its name.
+    /// A device two configurations both have is refused where they share a
+    /// simulator file: tcs-sim keeps each device by its name.
     #[test]
-    fn a_payload_of_two_configurations_is_refused() {
+    fn a_device_of_two_configurations_is_refused() {
         let dir = tempfile::tempdir().expect("a directory");
         let (a, b, sim) = two_minimals(dir.path(), "sensor", None);
         let mut startup = Startup::default();
@@ -2187,7 +2182,7 @@ mod tests {
             startup.lines().iter().any(|(error, line)| *error
                 && line.contains(
                     "\"sensor\" is simulated, and it is a \
-                                  payload of"
+                                  device of"
                 )),
             "{:?}",
             startup.lines()
@@ -2197,7 +2192,7 @@ mod tests {
     /// A name the shared file simulates that no configuration has is
     /// refused, naming every configuration it was looked for in.
     #[test]
-    fn a_payload_of_no_configuration_is_refused() {
+    fn a_device_of_no_configuration_is_refused() {
         let dir = tempfile::tempdir().expect("a directory");
         let (a, b, sim) = two_minimals(dir.path(), "probe", Some("ghost"));
         let mut startup = Startup::default();
@@ -2246,7 +2241,7 @@ mod tests {
                 .expect("taken");
         assert_eq!(simulator.as_deref(), Some("s.yaml"));
         assert_eq!(rest, args(&["tcs-sim", "a", "b"]));
-        assert_eq!(payload_paths_from(rest).expect("taken"), args(&["a", "b"]));
+        assert_eq!(device_paths_from(rest).expect("taken"), args(&["a", "b"]));
         assert!(take_simulator(args(&["tcs-sim", "--simulator"])).is_err());
         assert!(take_simulator(args(&["tcs-sim", "--simulator="])).is_err());
         assert!(take_simulator(args(&[
@@ -2256,23 +2251,23 @@ mod tests {
         ]))
         .is_err());
         let bogus = args(&["tcs-sim", "--bogus", "a"]);
-        assert!(payload_paths_from(bogus).is_err());
+        assert!(device_paths_from(bogus).is_err());
     }
 
-    /// An example is simulated: its simulated payload nodes, reached where
+    /// An example is simulated: its simulated device nodes, reached where
     /// tcspecial reaches them, with the simulator file beside it found as
     /// tcs-moc finds it.
     #[test]
     fn an_example_is_simulated() {
-        let payload = repo_file("examples/minimal/minimal.ytcs");
-        let payload = payload.to_str().expect("a path");
-        let sim = tcsprotocol::config::sim_path_beside(payload)
+        let device = repo_file("examples/minimal/minimal.ytcs");
+        let device = device.to_str().expect("a path");
+        let sim = tcsprotocol::config::sim_path_beside(device)
             .expect("its simulator file");
         assert!(sim.ends_with("minimal-sim.yaml"), "{sim}");
 
         let mut startup = Startup::default();
         let (dh_configs, _, sims, configs, _) =
-            load(&[payload], &sim, Mode::All, &mut startup).expect("it loads");
+            load(&[device], &sim, Mode::All, &mut startup).expect("it loads");
         assert!(startup.is_empty(), "{:?}", startup.lines());
         assert_eq!(dh_configs.len(), 1);
         assert_eq!(dh_configs[0].name.0, "sensor");
@@ -2280,7 +2275,7 @@ mod tests {
         assert_eq!(configs.len(), 1);
     }
 
-    /// A payload's simulate is held to what is at its endpoint: true where
+    /// A device's simulate is held to what is at its endpoint: true where
     /// it is hardware is refused, and so is false where it is a simulated
     /// device -- here, an rpmsg channel reached at its sim_address.
     #[test]
@@ -2296,13 +2291,13 @@ mod tests {
             tcsos::fs::write(
                 &path,
                 format!(
-                    "payloads:
+                    "devices:
   - type rpmsg:
       - manufacturer unknown:
           - part unk-1:
-              - payload: channel
+              - device: channel
                 path: \"/dev/null\"
-                service: \"payload-telemetry\"
+                service: \"device-telemetry\"
 {at}"
                 ),
             )
@@ -2312,9 +2307,9 @@ mod tests {
         let sim = |simulate: bool| -> SimConfigFile {
             SimConfigFile::parse(
                 &format!(
-                    "simulated_payloads:\n  - type rpmsg:\n      \
+                    "simulated_devices:\n  - type rpmsg:\n      \
                      - manufacturer unknown:\n          - part unk-1:\n              \
-                     - payload: channel\n                simulate: {simulate}\n"
+                     - device: channel\n                simulate: {simulate}\n"
                 ),
                 tcsprotocol::format::ConfigFormat::Yaml,
             )
@@ -2362,16 +2357,16 @@ mod tests {
     /// nothing for a simulator to be.
     #[test]
     fn an_example_with_nothing_simulated_is_refused() {
-        let payload = repo_file("examples/simple-app/simple-app.ytcs");
-        let payload = payload.to_str().expect("a path");
-        let sim = tcsprotocol::config::sim_path_beside(payload)
+        let device = repo_file("examples/simple-app/simple-app.ytcs");
+        let device = device.to_str().expect("a path");
+        let sim = tcsprotocol::config::sim_path_beside(device)
             .expect("its simulator file");
 
         let mut startup = Startup::default();
-        assert!(load(&[payload], &sim, Mode::All, &mut startup).is_none());
+        assert!(load(&[device], &sim, Mode::All, &mut startup).is_none());
         assert!(
             startup.lines().iter().any(|(error, line)| *error
-                && line.contains("no payloads to simulate")),
+                && line.contains("no devices to simulate")),
             "{:?}",
             startup.lines()
         );
@@ -2412,7 +2407,7 @@ mod tests {
             .join("docs/tcs-sim-design.rst");
         let text = tcsos::fs::read_to_string(&doc).unwrap();
 
-        // The four payloads of tcspecial1.ytcs, which is the set the document
+        // The four devices of tcspecial1.ytcs, which is the set the document
         // describes.
         // The fixture rather than a window: the Slint backend belongs to one
         // thread and one test, and what keeps the fixture equal to the markup
@@ -2460,7 +2455,7 @@ mod tests {
     /// what the label offered.
     ///
     /// There were two buttons, Start and Stop, and either was pressable
-    /// whatever the payload was doing: a Stop on a payload that was not
+    /// whatever the device was doing: a Stop on a device that was not
     /// sending did nothing and read as though it had. One button offers the
     /// one thing worth doing next -- and because Slint decides the label and
     /// Rust decides what a press does, both from the same status, the two
@@ -2468,9 +2463,9 @@ mod tests {
     /// thing and doing the other.
     #[test]
     fn the_transfer_button_does_what_its_label_offers() {
-        // A payload that is sending offers to be disabled, and one that is
+        // A device that is sending offers to be disabled, and one that is
         // not offers to be enabled. Anything that is not the running status
-        // offers to start: a payload that failed to start shows the stopped
+        // offers to start: a device that failed to start shows the stopped
         // status, and the useful thing to offer then is the start that
         // failed.
         assert_eq!(transfer_wanted(RUNNING_STATUS), Transfer::Silent);
@@ -2483,12 +2478,12 @@ mod tests {
         // And the window labels it by the same rule, which is the half Rust
         // cannot fail on: the label is a Slint expression, so a drift between
         // the two files is a button that offers Enable and stops the
-        // payload.
+        // device.
         let window =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("ui/main.slint");
         let source = tcsos::fs::read_to_string(&window).unwrap();
         let offered = format!(
-            "payload-status == \"{}\" ? \"{}\" : \"{}\"",
+            "device-status == \"{}\" ? \"{}\" : \"{}\"",
             RUNNING_STATUS,
             transfer_wanted(RUNNING_STATUS).label(),
             transfer_wanted(STOPPED_STATUS).label()
@@ -2504,7 +2499,7 @@ mod tests {
         // and the button cannot come to disagree either.
         assert!(
             source.contains(&format!(
-                "payload-status == \"{}\" ? black : red",
+                "device-status == \"{}\" ? black : red",
                 RUNNING_STATUS
             )),
             "{} does not colour the status line on {:?}",
@@ -2527,22 +2522,22 @@ mod tests {
     /// says plainly when there has not been one.
     ///
     /// The time is the point of the two rows: a count says how much has moved
-    /// since the payload started, and only a time says whether any of it is
-    /// moving now -- a payload stopped ten minutes ago and one sending every
+    /// since the device started, and only a time says whether any of it is
+    /// moving now -- a device stopped ten minutes ago and one sending every
     /// second look identical by their counts. The bytes beside it are what
     /// say the traffic is the traffic that was expected rather than merely
     /// traffic.
     #[test]
     fn a_panel_shows_when_the_last_packet_went_and_what_it_was() {
         let mut info =
-            payload_info_from(0, &handler("DH0"), &sim(1000, 1000, 12));
+            device_info_from(0, &handler("DH0"), &sim(1000, 1000, 12));
         assert_eq!(info.last_sent_time, NO_TRANSFER_TIME);
         assert_eq!(info.last_recv_time, NO_TRANSFER_TIME);
 
         // Nothing has moved yet, so neither row shows a time or any bytes: a
         // count of nought with a time beside it would be a transfer that
         // never happened.
-        show_traffic(&mut info, &PayloadStats::default(), None);
+        show_traffic(&mut info, &DeviceStats::default(), None);
         assert_eq!(info.last_sent_time, NO_TRANSFER_TIME);
         assert_eq!(info.last_sent_data, "");
         assert_eq!(info.last_recv_time, NO_TRANSFER_TIME);
@@ -2551,12 +2546,12 @@ mod tests {
         // One each way, an hour apart, as the panel shows them.
         show_traffic(
             &mut info,
-            &PayloadStats {
+            &DeviceStats {
                 packets_sent: 7,
                 packets_recv: 2,
                 last_sent: sample_of(3661, &[0x01, 0xAB, 0xFF]),
                 last_recv: sample_of(7322, b"READ\r"),
-                ..PayloadStats::default()
+                ..DeviceStats::default()
             },
             None,
         );
@@ -2570,22 +2565,22 @@ mod tests {
         // which is how a panel of eight bytes talks about a packet of twelve.
         show_traffic(
             &mut info,
-            &PayloadStats {
+            &DeviceStats {
                 packets_sent: 8,
                 last_sent: sample_of(86_399, &[0x11; 12]),
-                ..PayloadStats::default()
+                ..DeviceStats::default()
             },
             None,
         );
         assert_eq!(info.last_sent_time, "23:59:59");
         assert_eq!(info.last_sent_data, "11 11 11 11 11 11 11 11...");
 
-        // And one direction without the other: a payload that sends and is
+        // And one direction without the other: a device that sends and is
         // never spoken to is the commonest kind there is.
         assert_eq!(
             (info.last_recv_time.as_str(), info.last_recv_data.as_str()),
             (NO_TRANSFER_TIME, ""),
-            "a payload nobody has spoken to has no received line to show"
+            "a device nobody has spoken to has no received line to show"
         );
     }
 
@@ -2632,39 +2627,39 @@ mod tests {
 
         testing::init_integration_test_with_system_time();
 
-        // Every shipped set, and then more payloads than the three-row floor
+        // Every shipped set, and then more devices than the three-row floor
         // covers. Both are needed: the floor leaves the shipped sets rows to
         // spare, so only a grid taller than the floor can show whether the
         // panel and chrome sizes are right.
-        let mut cases: Vec<(String, Vec<PayloadInfo>)> = Vec::new();
-        for (payload_path, sim_path) in shipped_sets() {
-            let sim_file = shipped_sim(&payload_path, &sim_path)
-                .unwrap_or_else(|e| {
+        let mut cases: Vec<(String, Vec<DeviceInfo>)> = Vec::new();
+        for (device_path, sim_path) in shipped_sets() {
+            let sim_file =
+                shipped_sim(&device_path, &sim_path).unwrap_or_else(|e| {
                     panic!("{} failed to load: {e}", sim_path.display())
                 });
-            let dh_configs = simulated_payloads_of(&payload_path, &sim_file);
+            let dh_configs = simulated_devices_of(&device_path, &sim_file);
             let sims = sim_file.resolve(&dh_configs).unwrap_or_else(|e| {
                 panic!("{} does not fit: {e}", sim_path.display())
             });
 
-            let panels: Vec<PayloadInfo> = dh_configs
+            let panels: Vec<DeviceInfo> = dh_configs
                 .iter()
                 .zip(&sims)
                 .enumerate()
-                .map(|(row, (dh, sim))| payload_info_from(row, dh, sim))
+                .map(|(row, (dh, sim))| device_info_from(row, dh, sim))
                 .collect();
             // An example that simulates nothing has no window to measure:
-            // `simple-app`'s payload is a program, which tcspecial runs
+            // `simple-app`'s device is a program, which tcspecial runs
             // rather than reaches, so no simulator plays it.
             if panels.is_empty() {
                 continue;
             }
-            cases.push((format!("{}", payload_path.display()), panels));
+            cases.push((format!("{}", device_path.display()), panels));
         }
         assert!(!cases.is_empty(), "no example simulates anything");
         let one = cases[0].1[0].clone();
         cases.push((
-            "sixteen payloads".to_string(),
+            "sixteen devices".to_string(),
             std::iter::repeat_with(|| one.clone()).take(16).collect(),
         ));
 
@@ -2718,8 +2713,8 @@ mod tests {
             );
 
             // Room for as many rows as the rule says, and no more than
-            // that: a set of fewer payloads than the window looks ahead for
-            // opens only as tall as those payloads need.
+            // that: a set of fewer devices than the window looks ahead for
+            // opens only as tall as those devices need.
             let rows = grid::rows_of_room(shape.rows, panels);
             let wanted =
                 grid::height_for_rows(&sizes, rows) - sizes.chrome_height;
@@ -2771,23 +2766,23 @@ mod tests {
             // Measured rather than reasoned about: each is a number this
             // backend reports, and each was found by reading them.
             let rows = [
-                "PayloadPanel::title-row",
-                "PayloadPanel::config-row",
-                "PayloadPanel::controls-row",
-                "PayloadPanel::sent-row",
-                "PayloadPanel::recv-row",
-                "PayloadPanel::packets-row",
+                "DevicePanel::title-row",
+                "DevicePanel::config-row",
+                "DevicePanel::controls-row",
+                "DevicePanel::sent-row",
+                "DevicePanel::recv-row",
+                "DevicePanel::packets-row",
             ];
             // The rows that are a line of text, every one of which is at
             // least a line of the window's type tall. They were told
             // fourteen and eighteen pixels in type of twelve points, and cut
             // off every descender and underscore: "temp_1" read "temp 1".
             let text_rows = [
-                "PayloadPanel::title-row",
-                "PayloadPanel::config-row",
-                "PayloadPanel::sent-row",
-                "PayloadPanel::recv-row",
-                "PayloadPanel::packets-row",
+                "DevicePanel::title-row",
+                "DevicePanel::config-row",
+                "DevicePanel::sent-row",
+                "DevicePanel::recv-row",
+                "DevicePanel::packets-row",
             ];
             let geometry = |id: &str| -> Vec<(f32, f32)> {
                 ElementHandle::find_by_element_id(&ui, id)
@@ -2811,7 +2806,7 @@ mod tests {
                     );
                 }
             }
-            let sent_rows = geometry("PayloadPanel::sent-row");
+            let sent_rows = geometry("DevicePanel::sent-row");
             let buttons: Vec<(Option<String>, f32, f32)> =
                 ElementHandle::find_by_element_type_name(&ui, "Button")
                     .map(|b| {
@@ -2823,7 +2818,7 @@ mod tests {
                     })
                     .collect();
             let panels_found: Vec<(f32, f32)> =
-                ElementHandle::find_by_element_type_name(&ui, "PayloadPanel")
+                ElementHandle::find_by_element_type_name(&ui, "DevicePanel")
                     .map(|e| (e.absolute_position().y, e.size().height))
                     .collect();
 
@@ -2880,12 +2875,10 @@ mod tests {
             // Done last in the case, because it leaves the window a different
             // size than it was opened at.
             let columns_now = |ui: &MainWindow| -> usize {
-                let tops: Vec<f32> = ElementHandle::find_by_element_type_name(
-                    ui,
-                    "PayloadPanel",
-                )
-                .map(|e| e.absolute_position().y)
-                .collect();
+                let tops: Vec<f32> =
+                    ElementHandle::find_by_element_type_name(ui, "DevicePanel")
+                        .map(|e| e.absolute_position().y)
+                        .collect();
                 let first = tops.iter().copied().fold(f32::MAX, f32::min);
                 tops.iter().filter(|y| (**y - first).abs() < 1.0).count()
             };
@@ -2939,10 +2932,10 @@ mod tests {
             );
 
             for what in [
-                "PayloadPanel",
-                "PayloadPanel::sent-row",
-                "PayloadPanel::recv-row",
-                "PayloadPanel::packets-row",
+                "DevicePanel",
+                "DevicePanel::sent-row",
+                "DevicePanel::recv-row",
+                "DevicePanel::packets-row",
             ] {
                 let found: Vec<_> = if what.contains("::") {
                     ElementHandle::find_by_element_id(&ui, what).collect()
@@ -2986,13 +2979,13 @@ mod tests {
         // checks that need one run from here.
         the_markup_reports_the_sizes_the_tests_assume();
         the_panel_shows_the_time_and_bytes_it_was_given();
-        each_panel_says_which_payload_of_the_set_it_is();
+        each_panel_says_which_device_of_the_set_it_is();
         the_params_button_shows_what_both_files_said();
     }
 
     /// A shipped set's simulator file, read as `load` reads it with that
     /// configuration alone: a file shared by several configurations without
-    /// the others' payloads.
+    /// the others' devices.
     ///
     /// # Arguments
     ///
@@ -3001,7 +2994,7 @@ mod tests {
     ///
     /// # Returns
     ///
-    /// The file, with the payloads of this configuration alone.
+    /// The file, with the devices of this configuration alone.
     ///
     /// # Errors
     ///
@@ -3016,11 +3009,11 @@ mod tests {
         ))
     }
 
-    /// Makes the payloads of a configuration that its simulator file names,
+    /// Makes the devices of a configuration that its simulator file names,
     /// as `load` makes them.
     ///
     /// Through `tcsprotocol::graph::simulated`, which is what turns a
-    /// payload node into what the simulator simulates: where it is reached, how
+    /// device node into what the simulator simulates: where it is reached, how
     /// big a packet is, and whether it answers a trigger.
     ///
     /// # Arguments
@@ -3030,12 +3023,12 @@ mod tests {
     ///
     /// # Returns
     ///
-    /// A data handler for each payload the simulator simulates.
+    /// A data handler for each device the simulator simulates.
     ///
     /// # Panics
     ///
     /// If the configuration cannot be read or simulated.
-    fn simulated_payloads_of(
+    fn simulated_devices_of(
         configuration: &std::path::Path,
         sim_file: &SimConfigFile,
     ) -> Vec<DHConfig> {
@@ -3049,13 +3042,13 @@ mod tests {
             })
     }
 
-    /// Every shipped set's simulator file names every payload that is a
+    /// Every shipped set's simulator file names every device that is a
     /// simulated or dummy device, so that tcs-sim controls and shows each of
     /// them. Only that is
     /// asked here: whether a device path is real hardware depends on the host
     /// the test runs on.
     #[test]
-    fn every_shipped_simulated_payload_is_named() {
+    fn every_shipped_simulated_device_is_named() {
         for (configuration, sim_path) in shipped_sets() {
             let graph = tcsprotocol::graph::Graph::load(&configuration)
                 .expect("it reads");
@@ -3187,8 +3180,8 @@ mod tests {
             segment_size,
             triggered: false,
             faults: Default::default(),
-            payload_address: None,
-            payload_port: None,
+            own_address: None,
+            own_port: None,
             enabled: false,
         }
     }
@@ -3197,51 +3190,51 @@ mod tests {
     // configuration, because some do: `minimal` and `beacon` both have a sensor
     // on a UDP socket, and `minimal`'s simulator file fits either, which is a
     // true thing about two examples rather than a fault. The rule that matters
-    // is that a simulated payload states the kind of payload it simulates, and
+    // is that a simulated device states the kind of device it simulates, and
     // that is tested where the rule is: `tcsprotocol::sim_config`'s
     // `the_two_files_cannot_disagree_about_the_kind`.
 
-    /// Every shipped set has to describe payloads the simulator can simulate,
+    /// Every shipped set has to describe devices the simulator can simulate,
     /// and its two files have to agree with each other.
     ///
     /// Nothing else checks that: the GUI only reveals files that disagree when
     /// someone runs it and finds the simulator refusing to start.
     #[test]
     fn the_shipped_files_become_simulator_configs() {
-        for (payload_path, sim_path) in shipped_sets() {
-            let sim_file = shipped_sim(&payload_path, &sim_path)
-                .unwrap_or_else(|e| {
+        for (device_path, sim_path) in shipped_sets() {
+            let sim_file =
+                shipped_sim(&device_path, &sim_path).unwrap_or_else(|e| {
                     panic!("{} failed to load: {e}", sim_path.display())
                 });
-            let dh_configs = simulated_payloads_of(&payload_path, &sim_file);
+            let dh_configs = simulated_devices_of(&device_path, &sim_file);
 
             let sims = sim_file.resolve(&dh_configs).unwrap_or_else(|e| {
                 panic!(
                     "{} does not fit {}: {e}",
                     sim_path.display(),
-                    payload_path.display()
+                    device_path.display()
                 )
             });
 
-            let configs: Vec<PayloadConfig> = dh_configs
+            let configs: Vec<DeviceConfig> = dh_configs
                 .iter()
                 .zip(&sims)
-                .map(|(dh, s)| payload_config_attached(dh, s, None))
+                .map(|(dh, s)| device_config_attached(dh, s, None))
                 .collect::<Result<_, _>>()
                 .unwrap_or_else(|e| {
-                    panic!("{} is not simulatable: {e}", payload_path.display())
+                    panic!("{} is not simulatable: {e}", device_path.display())
                 });
 
-            // An example whose payloads are all programs simulates nothing,
+            // An example whose devices are all programs simulates nothing,
             // which is a pair tcs-sim is right to accept: see `simple-app`,
-            // whose payload tcspecial runs rather than reaches.
+            // whose device tcspecial runs rather than reaches.
             if configs.is_empty() {
                 continue;
             }
             assert!(
                 !configs.is_empty(),
-                "{} has no payloads to simulate",
-                payload_path.display()
+                "{} has no devices to simulate",
+                device_path.display()
             );
         }
     }
@@ -3252,15 +3245,15 @@ mod tests {
     #[test]
     fn tcs_sim_simulates_the_examples_thermostat() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let payload_path = root.join("examples/thermostat/thermostat.ytcs");
+        let device_path = root.join("examples/thermostat/thermostat.ytcs");
         let mut sim_file = SimConfigFile::load(
             root.join("examples/thermostat/thermostat-sim.yaml"),
         )
         .expect("the simulator file reads");
         simulate_for(&mut sim_file, &["thermostat"]);
         let graph =
-            tcsprotocol::graph::Graph::load(&payload_path).expect("reads");
-        let dh_configs = simulated_payloads_of(&payload_path, &sim_file);
+            tcsprotocol::graph::Graph::load(&device_path).expect("reads");
+        let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
 
         let (attached, thermostats) =
@@ -3297,28 +3290,28 @@ mod tests {
     #[test]
     fn the_examples_heaters_say_which_they_are_and_what_they_do() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let payload_path = root.join("examples/thermostat/thermostat.ytcs");
+        let device_path = root.join("examples/thermostat/thermostat.ytcs");
         let sim_file = SimConfigFile::load(
             root.join("examples/thermostat/thermostat-sim.yaml"),
         )
         .expect("the simulator file reads");
         let graph =
-            tcsprotocol::graph::Graph::load(&payload_path).expect("reads");
-        let dh_configs = simulated_payloads_of(&payload_path, &sim_file);
+            tcsprotocol::graph::Graph::load(&device_path).expect("reads");
+        let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
         let (attached, _) =
             joined_to_the_world(&sim_file, &[&graph], &sims, &dh_configs)
                 .expect("the world is made");
 
-        for (payload, heater) in [
+        for (device, heater) in [
             ("gpio-out-tmass1", "zone.heater_1"),
             ("gpio-out-tmass2", "zone.heater_2"),
         ] {
-            let switch = &attached[payload];
+            let switch = &attached[device];
             assert_eq!(
                 switch.driving_said(),
                 format!("{heater}: disabled, so off"),
-                "{payload}"
+                "{device}"
             );
             switch.enable_at(true, 1.0);
             assert_eq!(switch.driving_said(), format!("{heater}: off"));
@@ -3395,16 +3388,16 @@ mod tests {
     #[test]
     fn tcs_sim_simulates_several_thermostats() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let payload_path = root.join("examples/thermostat/thermostat.ytcs");
+        let device_path = root.join("examples/thermostat/thermostat.ytcs");
         let mut sim_file = SimConfigFile::load(
             root.join("examples/thermostat/thermostat-sim.yaml"),
         )
         .expect("the simulator file reads");
         simulate_for(&mut sim_file, &["thermostat", "backstop"]);
         let mut graph =
-            tcsprotocol::graph::Graph::load(&payload_path).expect("reads");
+            tcsprotocol::graph::Graph::load(&device_path).expect("reads");
         with_a_backstop(&mut graph);
-        let dh_configs = simulated_payloads_of(&payload_path, &sim_file);
+        let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
 
         let (_, thermostats) =
@@ -3428,14 +3421,14 @@ mod tests {
     #[test]
     fn two_thermostats_switching_one_heater_are_refused() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let payload_path = root.join("examples/thermostat/thermostat.ytcs");
+        let device_path = root.join("examples/thermostat/thermostat.ytcs");
         let mut sim_file = SimConfigFile::load(
             root.join("examples/thermostat/thermostat-sim.yaml"),
         )
         .expect("the simulator file reads");
         simulate_for(&mut sim_file, &["thermostat", "backstop"]);
         let mut graph =
-            tcsprotocol::graph::Graph::load(&payload_path).expect("reads");
+            tcsprotocol::graph::Graph::load(&device_path).expect("reads");
         with_a_backstop(&mut graph);
         // The backstop driving the first heater too.
         let mut also = graph
@@ -3452,7 +3445,7 @@ mod tests {
                 vec!["gpio-out-tmass1".into()],
             );
         graph.links.push(also);
-        let dh_configs = simulated_payloads_of(&payload_path, &sim_file);
+        let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
 
         let refused =
@@ -3496,7 +3489,7 @@ mod tests {
     /// Runs the thermostat example's physical with no window and no vehicle:
     /// its world, its three sensors with their errors, the median of their
     /// readings, and its thermostat deciding on it once a second,
-    /// as the payload group is read, sending each change to both heaters.
+    /// as the device group is read, sending each change to both heaters.
     /// A heater disabled, as its panel would have it, gets the decisions
     /// and stays off, as it does in tcs-sim.
     ///
@@ -3519,15 +3512,15 @@ mod tests {
         use tcsprotocol::graph::simulated::thermostat_of;
 
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let payload_path = root.join("examples/thermostat/thermostat.ytcs");
+        let device_path = root.join("examples/thermostat/thermostat.ytcs");
         let mut sim_file = SimConfigFile::load(
             root.join("examples/thermostat/thermostat-sim.yaml"),
         )
         .expect("the simulator file reads");
         sim_file.tcs_sim.as_mut().expect("a tcs-sim section").seed = Some(seed);
         let graph =
-            tcsprotocol::graph::Graph::load(&payload_path).expect("reads");
-        let dh_configs = simulated_payloads_of(&payload_path, &sim_file);
+            tcsprotocol::graph::Graph::load(&device_path).expect("reads");
+        let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
         let (attached, _) =
             joined_to_the_world(&sim_file, &[&graph], &sims, &dh_configs)
@@ -3538,7 +3531,7 @@ mod tests {
         let mut zone = None;
         let mut sensors = Vec::new();
         let mut heaters = Vec::new();
-        for (payload, attachment) in &attached {
+        for (device, attachment) in &attached {
             match attachment {
                 Attachment::Reports {
                     world,
@@ -3551,7 +3544,7 @@ mod tests {
                     sensors.push((*place, *offset, sensor.clone()));
                 }
                 Attachment::Drives { place, .. } => {
-                    heaters.push((payload.clone(), attachment.clone(), *place));
+                    heaters.push((device.clone(), attachment.clone(), *place));
                 }
                 Attachment::Signals { .. }
                 | Attachment::Streams { .. }
@@ -3700,25 +3693,25 @@ mod tests {
     }
 
     /// A shipped tcspecial configuration states a packet interval only where a
-    /// payload is triggered, and no other simulation setting at all.
+    /// device is triggered, and no other simulation setting at all.
     ///
     /// The interval a tcspecial configuration may state is the rate a trigger
     /// goes out at, which is tcspecial's doing and so flight behaviour.
     /// Everything else about timing and segmentation is the simulator's, and a
     /// line of it that crept into the tcspecial configuration would be read by
-    /// nothing: the loader refuses an interval on a periodic payload, but a
+    /// nothing: the loader refuses an interval on a periodic device, but a
     /// segment size there is an unknown attribute, and this says plainly which
     /// file the settings belong in.
     #[test]
-    fn a_shipped_payload_file_states_only_a_triggered_payload_s_interval() {
-        for (payload_path, sim_path) in shipped_sets() {
-            let text = tcsos::fs::read_to_string(&payload_path).unwrap();
-            // Whether the payload whose attributes are being read is one that
-            // answers requests. Each payload starts with its name.
+    fn a_shipped_device_file_states_only_a_triggered_device_s_interval() {
+        for (device_path, sim_path) in shipped_sets() {
+            let text = tcsos::fs::read_to_string(&device_path).unwrap();
+            // Whether the device whose attributes are being read is one that
+            // answers requests. Each device starts with its name.
             let mut triggered = false;
             // Whether the line being read is in the tcspecial section, which
             // has a segment size of its own -- the telemetry log's, under
-            // `log` -- and is not about a payload at all.
+            // `log` -- and is not about a device at all.
             let mut in_tcspecial = false;
 
             for (number, line) in text.lines().enumerate() {
@@ -3744,7 +3737,7 @@ mod tests {
                     assert!(
                         !line.starts_with(setting),
                         "{}:{} states {}, which belongs in {}",
-                        payload_path.display(),
+                        device_path.display(),
                         number + 1,
                         setting,
                         sim_path.display()
@@ -3753,9 +3746,9 @@ mod tests {
 
                 assert!(
                     !line.starts_with("packet_interval_ms") || triggered,
-                    "{}:{} states packet_interval_ms for a payload that sends \
+                    "{}:{} states packet_interval_ms for a device that sends \
                      on its own, whose rate belongs in {}",
-                    payload_path.display(),
+                    device_path.display(),
                     number + 1,
                     sim_path.display()
                 );
@@ -3763,27 +3756,27 @@ mod tests {
         }
     }
 
-    /// Every payload of every shipped set gets a panel, and they fill a grid
+    /// Every device of every shipped set gets a panel, and they fill a grid
     /// with room for all of them.
     #[test]
     fn the_shipped_files_give_a_panel_each() {
-        for (payload_path, sim_path) in shipped_sets() {
-            let sim_file = shipped_sim(&payload_path, &sim_path).unwrap();
-            let dh_configs = simulated_payloads_of(&payload_path, &sim_file);
+        for (device_path, sim_path) in shipped_sets() {
+            let sim_file = shipped_sim(&device_path, &sim_path).unwrap();
+            let dh_configs = simulated_devices_of(&device_path, &sim_file);
             let sims = sim_file.resolve(&dh_configs).unwrap();
 
-            let panels: Vec<PayloadInfo> = dh_configs
+            let panels: Vec<DeviceInfo> = dh_configs
                 .iter()
                 .zip(&sims)
                 .enumerate()
-                .map(|(row, (dh, s))| payload_info_from(row, dh, s))
+                .map(|(row, (dh, s))| device_info_from(row, dh, s))
                 .collect();
 
             assert_eq!(
                 panels.len(),
                 dh_configs.len(),
                 "{}",
-                payload_path.display()
+                device_path.display()
             );
 
             // The shape rule and not the sizes, so there is no window to
@@ -3794,14 +3787,14 @@ mod tests {
             assert!(
                 shape.columns * shape.rows >= panels.len(),
                 "{} does not fit its grid",
-                payload_path.display()
+                device_path.display()
             );
         }
     }
 
     /// The panel on screen shows the time and bytes Rust put in the model.
     ///
-    /// The rest of the chain is checked a piece at a time -- the payload
+    /// The rest of the chain is checked a piece at a time -- the device
     /// records a sample, the refresh puts it in the row -- and none of that
     /// shows anything if the window does not read the field it was put in.
     /// A panel declares a property per value and the grid passes each one
@@ -3834,7 +3827,7 @@ mod tests {
                 .collect()
         }
 
-        let shown = |info: PayloadInfo| {
+        let shown = |info: DeviceInfo| {
             let ui = MainWindow::new().unwrap();
             let _ = grid::settle(&ui);
             set_panels(
@@ -3850,16 +3843,16 @@ mod tests {
             )
         };
 
-        // A payload that sends on its own and has moved nothing: it says so
+        // A device that sends on its own and has moved nothing: it says so
         // in the direction it can move in, and has no received line at all --
-        // nothing is ever sent to such a payload, so a line for it would read
+        // nothing is ever sent to such a device, so a line for it would read
         // the same from the first packet to the last.
-        let quiet = payload_info_from(0, &handler("DH0"), &sim(1000, 1000, 12));
+        let quiet = device_info_from(0, &handler("DH0"), &sim(1000, 1000, 12));
         let (sent, recv, pkts) = shown(quiet.clone());
         assert_eq!(sent, vec![format!("Sent: {NO_TRANSFER_TIME}")]);
         assert!(
             recv.is_empty(),
-            "a payload that sends on its own has a received line: {recv:?}"
+            "a device that sends on its own has a received line: {recv:?}"
         );
         // And it counts only what it sends: a received count would be a
         // nought that nothing can change.
@@ -3872,22 +3865,22 @@ mod tests {
         asked.packet_interval = Duration::ZERO;
         asked.segment_interval = Duration::ZERO;
         let (sent, recv, pkts) =
-            shown(payload_info_from(0, &handler("DH0"), &asked));
+            shown(device_info_from(0, &handler("DH0"), &asked));
         assert_eq!(sent, vec![format!("Sent: {NO_TRANSFER_TIME}")]);
         assert_eq!(recv, vec![format!("Recv: {NO_TRANSFER_TIME}")]);
         assert_eq!(pkts, vec!["Pkts: 0 sent / 0 recv".to_string()]);
 
         // And one that has sent and been spoken to shows when each happened
         // and the head of what moved.
-        let mut moving = payload_info_from(0, &handler("DH0"), &asked);
+        let mut moving = device_info_from(0, &handler("DH0"), &asked);
         show_traffic(
             &mut moving,
-            &PayloadStats {
+            &DeviceStats {
                 packets_sent: 3,
                 packets_recv: 1,
                 last_sent: sample_of(3661, &[0xDE, 0xAD]),
                 last_recv: sample_of(7322, b"ASK"),
-                ..PayloadStats::default()
+                ..DeviceStats::default()
             },
             None,
         );
@@ -3908,7 +3901,7 @@ mod tests {
         // A heater sends nothing, and its first row says in words what it
         // is doing instead.
         for doing in ["heating", "off", "disabled, so off"] {
-            let mut heater = payload_info_from(0, &handler("DH0"), &asked);
+            let mut heater = device_info_from(0, &handler("DH0"), &asked);
             heater.driving = SharedString::from(format!("heater_1: {doing}"));
             let ui = MainWindow::new().unwrap();
             let _ = grid::settle(&ui);
@@ -3926,16 +3919,16 @@ mod tests {
         }
     }
 
-    /// Each panel says which payload of the configuration it is, beside the
+    /// Each panel says which device of the configuration it is, beside the
     /// name.
     ///
-    /// The number is the payload's place in the file, counted from nought,
+    /// The number is the device's place in the file, counted from nought,
     /// and nothing in the file states it: the order is what decides it. Both
-    /// windows count the same way, so a payload is the same number in each,
+    /// windows count the same way, so a device is the same number in each,
     /// which is the whole use of it -- two windows read side by side.
     ///
     /// Not a test of its own: one test per binary may start the backend.
-    fn each_panel_says_which_payload_of_the_set_it_is() {
+    fn each_panel_says_which_device_of_the_set_it_is() {
         use i_slint_backend_testing::ElementHandle;
 
         let first = handler("DH0");
@@ -3948,12 +3941,12 @@ mod tests {
         set_panels(
             &ui,
             &Rc::new(VecModel::from(vec![
-                payload_info_from(0, &first, &settings),
-                payload_info_from(1, &second, &settings),
+                device_info_from(0, &first, &settings),
+                device_info_from(1, &second, &settings),
             ])),
             &[String::new()],
         );
-        // Opened as main() opens it for two payloads, so both panels are laid
+        // Opened as main() opens it for two devices, so both panels are laid
         // out: a panel scrolled out of sight is never built at all.
         let shape = grid::grid_shape(&sizes, 2);
         ui.window().set_size(grid::window_size(&sizes, &shape, 2));
@@ -3974,10 +3967,10 @@ mod tests {
     }
 
     /// Pressing a panel's Configuration button shows what both files said about
-    /// that payload.
+    /// that device.
     ///
     /// Everything up to the window is checked elsewhere -- the text itself by
-    /// `tcsprotocol::payload_parameters`, and that a panel carries it by
+    /// `tcsprotocol::device_parameters`, and that a panel carries it by
     /// the model -- and none of that puts anything on screen if the button is
     /// not wired to the popup or the popup not to the text. This presses the
     /// button and reads what the window then laid out.
@@ -3993,7 +3986,7 @@ mod tests {
         let _ = grid::settle(&ui);
         set_panels(
             &ui,
-            &Rc::new(VecModel::from(vec![payload_info_from(0, &dh, &sim)])),
+            &Rc::new(VecModel::from(vec![device_info_from(0, &dh, &sim)])),
             &[String::new()],
         );
         ui.show().unwrap();
@@ -4034,16 +4027,16 @@ mod tests {
         let shown = on_screen(&ui);
         assert!(
             shown.iter().any(|line| line == "DH0 parameters"),
-            "the popup does not say which payload it is describing: {shown:?}"
+            "the popup does not say which device it is describing: {shown:?}"
         );
 
         // And what it shows is what the two files said, which is the one
         // description both programs use.
-        let wanted = payload_parameters(&dh, Some(&sim));
+        let wanted = device_parameters(&dh, Some(&sim));
         assert!(
             shown.contains(&wanted),
             "the popup shows something other than the parameters of this \
-             payload:\n{shown:?}"
+             device:\n{shown:?}"
         );
 
         // More lines than the popup has room for, and a wheel turned over
@@ -4056,8 +4049,8 @@ mod tests {
                 .next()
                 .unwrap_or_else(|| panic!("no {id}"))
         };
-        let area = find("PayloadPanel::parameters-scroll");
-        let text = find("PayloadPanel::parameters-text");
+        let area = find("DevicePanel::parameters-scroll");
+        let text = find("DevicePanel::parameters-text");
         assert!(
             text.size().height > area.size().height,
             "the parameters ({}) fit the popup ({}): nothing to scroll",
@@ -4069,7 +4062,7 @@ mod tests {
         // rather than the window's, and the popup hangs 4 pixels in from
         // the panel's.
         let panel =
-            ElementHandle::find_by_element_type_name(&ui, "PayloadPanel")
+            ElementHandle::find_by_element_type_name(&ui, "DevicePanel")
                 .next()
                 .expect("a panel")
                 .absolute_position();
@@ -4112,7 +4105,7 @@ mod tests {
             driven: false,
         };
 
-        let info = payload_info_from(0, &dh, &sim(500, 250, 5));
+        let info = device_info_from(0, &dh, &sim(500, 250, 5));
         assert_eq!(info.name, SharedString::from("DH3"));
         assert_eq!(info.config, SharedString::from("UDP localhost:5003"));
     }

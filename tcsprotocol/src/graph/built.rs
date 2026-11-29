@@ -1,9 +1,9 @@
-//! Which payload types a tcspecial contains, and the configurations it can
+//! Which device types a tcspecial contains, and the configurations it can
 //! therefore fly.
 //!
-//! A payload type is chosen when tcspecial is built, as a Cargo feature named
+//! A device type is chosen when tcspecial is built, as a Cargo feature named
 //! as the type is written in a configuration: see `tcspecial/Cargo.toml` and
-//! `tcspecial::node::payload::BUILT`. The rule about what a build can fly is
+//! `tcspecial::node::device::BUILT`. The rule about what a build can fly is
 //! here, beside the other rules about configurations, because two programs ask
 //! it: tcspecial of the configuration it is about to load, with the types it
 //! was built with, and tcs-verify of a configuration on the ground, with the
@@ -18,7 +18,7 @@ use super::Node;
 use crate::graph::check::Problem;
 use crate::types::{DHType, RAW};
 
-/// Every payload type a build may leave out, as a configuration writes it.
+/// Every device type a build may leave out, as a configuration writes it.
 ///
 /// The types of `DHType` but the network type, and the raw protocol of the
 /// network type. The network type over UDP, TCP and Unix-domain sockets is in
@@ -44,7 +44,7 @@ pub const OPTIONAL_TYPES: [&str; 14] = [
 
 /// Finds the optional type a node needs a build to contain, if it needs one.
 ///
-/// A node of a payload type needs that type, and a network node needs `raw`
+/// A node of a device type needs that type, and a network node needs `raw`
 /// where its protocol is raw and nothing otherwise. Every other node -- a
 /// gateway, a computation, a log, an app -- needs nothing.
 ///
@@ -150,7 +150,7 @@ pub fn types_from(list: &str) -> Result<Vec<&'static str>, String> {
             }
             None => {
                 return Err(format!(
-                    "\"{word}\" is not a payload type a build may leave out: \
+                    "\"{word}\" is not a device type a build may leave out: \
                      those are {}",
                     OPTIONAL_TYPES.join(", ")
                 ))
@@ -189,11 +189,11 @@ mod tests {
         }
     }
 
-    /// Every payload type but the network type may be left out, and nothing
+    /// Every device type but the network type may be left out, and nothing
     /// else may: a word here that named no type would be a feature nothing
     /// could need.
     #[test]
-    fn the_optional_types_are_the_payload_types_and_raw() {
+    fn the_optional_types_are_the_device_types_and_raw() {
         let mut expected: Vec<&str> = DHType::ALL
             .into_iter()
             .filter(|kind| *kind != DHType::Network)

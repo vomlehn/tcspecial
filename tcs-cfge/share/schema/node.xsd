@@ -85,10 +85,10 @@
         <xs:element name="sets" type="sets"/>
         <xs:element name="attributes" type="attribute"/>
         <!-- Which of the four terminals a node of this type has. The names
-             say whose data it is and whether it arrives or leaves: a payload
-             sink is where the payload's own data arrives, on its way to the
+             say whose data it is and whether it arrives or leaves: a device
+             sink is where the device's own data arrives, on its way to the
              ground, and a gateway source is where what the ground sends leaves,
-             on its way to a payload. -->
+             on its way to a device. -->
         <xs:element name="payload-sink" type="terminal"/>
         <xs:element name="payload-source" type="terminal"/>
         <xs:element name="gateway-sink" type="terminal"/>

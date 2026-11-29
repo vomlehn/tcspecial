@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../tcsprotocol/schema/tcspecial.schema.json
 
 # Stage 3 of "Building a Vehicle" (docs/building-a-vehicle.rst): a computation
-# between a payload and the ground: the regolith thermometer's readings made
+# between a device and the ground: the regolith thermometer's readings made
 # temperatures in kelvin. A computation's output goes only where a line takes
 # it, so this is also the stage that adds the gateway node, the ground's end of
 # the vehicle's data, and draws the seismometer into it too.
@@ -26,17 +26,17 @@ tcspecial:
   # link for every node, each command naming its node by its node id, and its
   # answer going back to source_base.
   #
-  # Simple payloads, such as these, do not use payload commands: what a simple
-  # payload is configured with is in this file, and it is not changed while
-  # tcspecial is running. At present only applications use the payload_command
+  # Simple devices, such as these, do not use device commands: what a simple
+  # device is configured with is in this file, and it is not changed while
+  # tcspecial is running. At present only applications use the device_command
   # values.
-  payload_command:
+  device_command:
     dest_base: "127.0.0.36:4200"
     source_base: "127.0.0.35:4300"
   # tcspecial sends telemetry from the network interface source_base names,
-  # plus the payload's node id, and the MOC receives it on the network
-  # interface dest_base names, plus the payload's node id.
-  payload_telemetry:
+  # plus the device's node id, and the MOC receives it on the network
+  # interface dest_base names, plus the device's node id.
+  device_telemetry:
     dest_base: "127.0.0.35:6100"
     source_base: "127.0.0.36:6000"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -72,7 +72,7 @@ vehicle:
       # The thermometer's two bytes made a temperature in kelvin: a reading of
       # 1 is a sixteenth of a degree, and nought is 273.15 K. The node states
       # what it takes, type-in, and what it makes, a kelvin, is its function's,
-      # so a line from a payload sending anything but an i16 to it is refused
+      # so a line from a device sending anything but an i16 to it is refused
       # when the configuration is read.
       - compute: regolith_kelvin
         function: "to_kelvin"
@@ -83,14 +83,14 @@ vehicle:
           - gateway.regolith_kelvin
         world-in: [regolith_thermometer]
 
-payloads:
+devices:
   - type network:
       # The seismometer: software on the deck's science computer that sends
       # each reading over UDP of its own accord, so nothing here says when to
       # read it. Its readings go to the gateway node, as everything for the
       # ground does once there is one, so that the ground has one place to
       # receive the vehicle's data from.
-      - payload: seismometer
+      - device: seismometer
         read_size: "16"
         address: "127.0.0.36:5401"
         protocol: "udp"
@@ -106,7 +106,7 @@ payloads:
               # its own trigger_interval. Its readings go to regolith_kelvin and
               # not to the ground, which is sent the temperature instead of the
               # bytes.
-              - payload: regolith_thermometer
+              - device: regolith_thermometer
                 byte_length: "8"
                 datarate: "9600"
                 max_length: "2"

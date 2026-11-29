@@ -78,9 +78,9 @@ fn every_thread_is_told_of_with_its_role_and_stack() {
   interface: \"{}\"
   beacon: {{ default_interval: \"100 ms\", reset_interval: \"100 ms\", \
   recv: \"127.0.0.1:{}\", send: \"{}\" }}
-  payload_command: {{ dest_base: \"127.0.0.1:{nodes_at}\", \
+  device_command: {{ dest_base: \"127.0.0.1:{nodes_at}\", \
   source_base: \"127.0.0.1:{}\" }}
-  payload_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
   state_file: \"{state}\"
   max_consolidator_inputs: \"32\"
   thread_stack: \"{NODE_STACK}\"

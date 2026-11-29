@@ -1,9 +1,9 @@
-//! The chips a register-mapped payload is simulated as.
+//! The chips a register-mapped device is simulated as.
 //!
 //! A chip model is the part's registers, what writing each one does, and
 //! how its results follow from the terminals of the physical model it
 //! measures. It knows nothing about how it is reached: the i2c-stub's bank,
-//! filled by [`crate::node::payload::i2c`], is one way. Which parts there
+//! filled by [`crate::node::device::i2c`], is one way. Which parts there
 //! are, and their registers, are `tcsprotocol::node::chip`'s; the
 //! arithmetic is here. See "Simulated Chips" in `docs/tcs-sim-design.rst`.
 
@@ -19,11 +19,11 @@ pub enum Chip {
 }
 
 impl Chip {
-    /// Makes the model of a payload's part, as it is when it powers on.
+    /// Makes the model of a device's part, as it is when it powers on.
     ///
     /// # Arguments
     ///
-    /// * `sim` - What the payload is as a chip, from the simulator file.
+    /// * `sim` - What the device is as a chip, from the simulator file.
     ///
     /// # Returns
     ///

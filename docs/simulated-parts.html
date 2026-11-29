@@ -398,8 +398,8 @@ relying on it.</p>
 <div class="section" id="why-real-parts">
 <h1><a class="toc-backref" href="#toc-entry-1">Why real parts</a></h1>
 <p>tcs-sim's physical world -- heaters, thermal masses, the sun, solar arrays,
-batteries, a power bus, an engine, a lander -- is joined to the payloads
-tcspecial runs. The parts listed here are the next payloads to simulate. Each
+batteries, a power bus, an engine, a lander -- is joined to the devices
+tcspecial runs. The parts listed here are the next devices to simulate. Each
 one is a part a field actually uses, by its maker and part number, rather than
 a part that merely would work:</p>
 <ol class="arabic simple">
@@ -411,7 +411,7 @@ written.</li>
 <li><strong>The protocol is the part's.</strong> A simulated part answers on the bus the
 real one uses, at its address, with its registers, commands or output
 format, and behaves as its datasheet says: its ranges, its resolution, its
-conversion times, its usual faults. A payload written against the
+conversion times, its usual faults. A device written against the
 simulation is then written against the part, and is real driver code.</li>
 <li><strong>The protocol is public.</strong> A simulator can only model what is published,
 so a part whose interface document is given only to customers is listed
@@ -439,7 +439,7 @@ Temperature is 9 to 12 bits, two's complement, 0.0625 °C at 12 bits,
 −55 to 125 °C, ±2 °C at most (verified). Evidence: OreSat's solar module
 reports TMP101 temperatures to the flight computer (<a class="reference external" href="https://hub.allspice.io/AllSpiceMirrors/oresat-solar-hardware">oresat-solar-hardware</a>).</dd>
 <dt>TI LM71</dt>
-<dd>SPI. Evidence: the LIGHT-1 cubesat measured its payload's temperature with
+<dd>SPI. Evidence: the LIGHT-1 cubesat measured its device's temperature with
 one on each readout board (<a class="reference external" href="https://arxiv.org/pdf/2305.05434">arXiv 2305.05434</a>). Datasheet unverified.</dd>
 </dl>
 </div>
@@ -539,13 +539,13 @@ protocol document gives (verified). Evidence: Blue Robotics' sensor for
 <div class="section" id="conductivity-temperature-and-depth-ctd">
 <h2><a class="toc-backref" href="#toc-entry-10">Conductivity, temperature and depth (CTD)</a></h2>
 <dl class="docutils">
-<dt>Sea-Bird GPCTD, the Glider Payload CTD</dt>
+<dt>Sea-Bird GPCTD, the Glider Device CTD</dt>
 <dd>RS-232, 9600 baud by default. Text commands, among them <tt class="docutils literal">PTS</tt> to take a
 sample and <tt class="docutils literal">OutputFormat=</tt>; with <tt class="docutils literal">OutputFormat=1</tt> each sample is a
 line of pressure in dbar, temperature in °C (ITS-90) and conductivity in
 S/m, comma-separated. −5 to 42 °C, 0 to 9 S/m (verified, from the GPCTD
 manual). Evidence: Sea-Bird makes a variant for the Slocum glider
-(<a class="reference external" href="https://www.seabird.com/products/slocum-glider-payload-ctd">seabird.com</a>).</dd>
+(<a class="reference external" href="https://www.seabird.com/products/slocum-glider-device-ctd">seabird.com</a>).</dd>
 <dt><a class="reference external" href="https://rbr-global.com/wp-content/uploads/2025/03/legato3-ctd-datasheet.pdf">RBR legato3</a></dt>
 <dd>RS-232, with RBR's published command set (<a class="reference external" href="https://docs.rbr-global.com/L3commandreference">L3 command reference</a>): <tt class="docutils literal">streamserial</tt>,
 <tt class="docutils literal">outputformat</tt>. Evidence: integrated on Slocum, Seaglider and

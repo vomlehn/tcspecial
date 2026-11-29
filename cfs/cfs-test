@@ -15,12 +15,12 @@
 # the address its table gives processor 1 and waits, since SBN on cFS
 # speaks first only to a peer on another spacecraft; then tcspecial, which
 # announces itself to it. tcs-sim is not needed: the test plays the
-# example's two payloads over UDP itself, as tests/cfs.rs does. Then the
+# example's two devices over UDP itself, as tests/cfs.rs does. Then the
 # test, tcspecial/tests/cfs_flight.rs, commands through CI_LAB and reads
 # through TO_LAB. Whatever was started is stopped however the run ends, so
 # that nothing is left holding the ports.
 #
-# Every port is fixed -- SBN's 2234 and tcspecial's 8634, the payloads'
+# Every port is fixed -- SBN's 2234 and tcspecial's 8634, the devices'
 # 8601 and 8602, CI_LAB's 1234 and TO_LAB's 1235 -- so a run is one at a
 # time: `make test` holds a lock while it runs this.
 
@@ -50,7 +50,7 @@ sed -e "s|/tmp/telemetry|$run/telemetry|" \
 	"$example" >"$configuration"
 # The copy has no simulator file beside it, so the example's is named: it
 # states the run's simulation mode, which tcspecial reads there.
-export PAYLOAD_SIM_YAML="${example%.ytcs}-sim.yaml"
+export DEVICE_SIM_YAML="${example%.ytcs}-sim.yaml"
 
 started=()
 

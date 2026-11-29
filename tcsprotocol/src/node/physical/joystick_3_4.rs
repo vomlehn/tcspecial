@@ -2,8 +2,8 @@
 //!
 //! It takes `set_x` and `set_y`, each a ratio from minus one to one, which
 //! nothing in the model drives: tcs-sim's window sets them as its joystick
-//! is moved, the way a simulated payload drives an input. It gives them out
-//! as `x` and `y`, for simulated payloads joined to them to report: a hand
+//! is moved, the way a simulated device drives an input. It gives them out
+//! as `x` and `y`, for simulated devices joined to them to report: a hand
 //! controller aboard, read by the vehicle like any other sensor. The
 //! arithmetic is tcs-sim's `physical::joystick`.
 
@@ -28,7 +28,7 @@ pub const SETTINGS: &[&str] = &[];
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Joystick34 {
-    /// What it is called, which is how a connection, a simulated payload or
+    /// What it is called, which is how a connection, a simulated device or
     /// tcs-sim's window names it.
     #[serde(rename = "component")]
     pub name: String,

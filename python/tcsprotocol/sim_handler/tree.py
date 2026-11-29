@@ -13,7 +13,7 @@ from typing import Dict, List, Optional
 
 @dataclass
 class Group:
-    """A group of settings several simulated payloads share."""
+    """A group of settings several simulated devices share."""
 
     #: Its name.
     name: str
@@ -22,12 +22,12 @@ class Group:
 
 
 @dataclass
-class Payload:
-    """A simulated payload."""
+class Device:
+    """A simulated device."""
 
-    #: The type it is written under: the kind of the payload it simulates.
-    payload_type: str
-    #: Its name: the payload's in the configuration.
+    #: The type it is written under: the kind of the device it simulates.
+    device_type: str
+    #: Its name: the device's in the configuration.
     name: str
     #: Each setting it states, as written: its ``group`` and its
     #: ``configuration`` among them.
@@ -112,13 +112,13 @@ class File:
     world: Optional[World] = None
     #: Its groups, in name order.
     groups: List[Group] = field(default_factory=list)
-    #: Its simulated payloads, of every type, in name order.
-    payloads: List[Payload] = field(default_factory=list)
+    #: Its simulated devices, of every type, in name order.
+    devices: List[Device] = field(default_factory=list)
     #: The editor's section, if it has one: never, in XML.
     editor: Optional[Editor] = None
 
 
-def file_of(description, sections, world, groups, payloads, editor):
+def file_of(description, sections, world, groups, devices, editor):
     """Makes the file, as either language's tree does.
 
     Args:
@@ -126,7 +126,7 @@ def file_of(description, sections, world, groups, payloads, editor):
         sections:    Each section of settings made: ``(name, settings)``.
         world:       Its world.
         groups:      Its groups.
-        payloads:    Each type's payloads.
+        devices:    Each type's devices.
         editor:      The editor's section.
 
     Returns:
@@ -134,7 +134,7 @@ def file_of(description, sections, world, groups, payloads, editor):
     """
     file = File(description=description, world=world,
                 groups=sorted(groups, key=lambda g: g.name),
-                payloads=sorted((p for typed in payloads for p in typed),
+                devices=sorted((p for typed in devices for p in typed),
                                 key=lambda p: p.name),
                 editor=editor)
     for name, settings in sections:

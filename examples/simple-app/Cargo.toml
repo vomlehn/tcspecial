@@ -4,14 +4,14 @@ version = "0.1.0"
 edition = "2021"
 license.workspace = true
 description = """\
-The ground end of the simple-app example, which prints the line its payload \
-sends; the payload itself is lorem_pl.py"""
+The ground end of the simple-app example, which prints the line its device \
+sends; the device itself is lorem_dev.py"""
 
 [dependencies]
-# How the ground gets the payload's words from the gateway node.
+# How the ground gets the device's words from the gateway node.
 tcsmoc = { path = "../../tcsmoc" }
 
-# The payload's tests run lorem_pl.py the way tcspecial does.
+# The device's tests run lorem_dev.py the way tcspecial does.
 [dev-dependencies]
 tcsapp = { path = "../../tcsapp" }
 tempfile = "3"

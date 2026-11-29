@@ -1681,7 +1681,7 @@ mod tests {
         assert!(!node_sends_a_decision("compute", &node(&[])));
         // And nothing else makes one, whatever it says.
         for node_type in
-            ["i2c", "gpio", "network", "log", "gateway_radio", "app_pl"]
+            ["i2c", "gpio", "network", "log", "gateway_radio", "app_dev"]
         {
             assert!(
                 !node_sends_a_value(node_type, &node(&[("function", "vote")])),

@@ -45,14 +45,14 @@ export component VisualWindow inherits Window {
     // The sheet and its panes, in sheet pixels: see tcs_diagram::pane.
     in property <length> working-width;
     in property <length> working-height;
-    in property <length> payload-divider;
+    in property <length> device-divider;
     in property <length> vehicle-divider;
-    in property <color> payload-ground;
+    in property <color> device-ground;
     in property <color> vehicle-ground;
     in property <color> gateway-ground;
 
     // The Physical pane, left of the sheet: the simulator file's components
-    // and the links between them and to the payloads, in the coordinates of
+    // and the links between them and to the devices, in the coordinates of
     // the whole canvas, the Physical pane's left edge at nought. Empty, and
     // the pane with them, where tcspecial found no simulator file. See
     // tcs_diagram::physical.
@@ -94,7 +94,7 @@ export component VisualWindow inherits Window {
             border-width: 1px;
             border-color: #d8d8d4;
 
-            // Right of the left margin, against the payloads it joins, as
+            // Right of the left margin, against the devices it joins, as
             // tcs-cfge draws it.
             PhysicalGround {
                 x: root.edge-width;
@@ -118,9 +118,9 @@ export component VisualWindow inherits Window {
 
             SheetGround {
                 working-width: root.working-width;
-                payload-divider: root.payload-divider;
+                device-divider: root.device-divider;
                 vehicle-divider: root.vehicle-divider;
-                payload-ground: root.payload-ground;
+                device-ground: root.device-ground;
                 vehicle-ground: root.vehicle-ground;
                 gateway-ground: root.gateway-ground;
             }
@@ -128,7 +128,7 @@ export component VisualWindow inherits Window {
             // The dividers, as lines. The editor's can be dragged; these are
             // where the editor's are, and stay there.
             Rectangle {
-                x: root.payload-divider;
+                x: root.device-divider;
                 width: 1px;
                 height: 100%;
                 background: #cbcdd1;
@@ -149,7 +149,7 @@ export component VisualWindow inherits Window {
             }
             }
 
-            // The line between the Physical pane and the payloads.
+            // The line between the Physical pane and the devices.
             Rectangle {
                 x: root.left;
                 width: 1px;

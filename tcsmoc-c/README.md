@@ -36,7 +36,7 @@ peer (see "A vehicle on a cFS software bus" in
   `tcs_xml_parse` read a configuration's text with tcsprotocol's own
   reader and call a handler of the station's own for each thing it holds,
   inner things first: an include, the exports, an entry of `tcspecial`, a
-  payload group, a node, a type's nodes, a command binding, the editor's
+  device group, a node, a type's nodes, a command binding, the editor's
   places and concerns, and the file. Each language has its own callbacks,
   shaped to it -- YAML's say keys and scalars, XML's elements, attributes
   and text, and where each element starts -- and each callback makes a
@@ -46,8 +46,8 @@ peer (see "A vehicle on a cFS software bus" in
   `examples/configuration-nodes.c` reads a configuration's nodes this way,
   and refuses one, built as C and as C++ by the tests. A simulator file is
   read the same way, with its own callbacks, by `tcs_sim_yaml_parse` and
-  `tcs_sim_xml_parse`: `examples/simulator-payloads.c` reads its simulated
-  payloads and physical components.
+  `tcs_sim_xml_parse`: `examples/simulator-devices.c` reads its simulated
+  devices and physical components.
 - **Beacons.** `tcs_beacons_listen` listens where the configuration says
   beacons arrive, and each `tcs_beacons_pass` says how long since the last
   one: the stage (Unheard, Heard, Aging or Waiting), whether an indicator
@@ -94,7 +94,7 @@ peer (see "A vehicle on a cFS software bus" in
   binds an address and port aboard, and each `tcs_uplink_send` sends one
   datum there, which leaves the node by its `moc-out` links for the
   nodes they reach: a heater driven, a line set. It is tcsmoc's
-  `ping::Uplink`, the way the ping goes up. What goes up drives a payload
+  `ping::Uplink`, the way the ping goes up. What goes up drives a device
   as a command does, so it goes only while the station is matched for
   commanding, and fails unsent before, saying the configurations are not
   yet matched.
@@ -162,7 +162,7 @@ c++ my_station.cpp $(pkg-config --cflags --libs tcsmoc-c)
 ### The ABI version
 
 `<ABI>` is the library's ABI version, the one whole number in `abi-version`, now
-5. It is the shared library's soname, `libtcsmoc-c.so.<ABI>`, which a
+6. It is the shared library's soname, `libtcsmoc-c.so.<ABI>`, which a
 station linked with the library asks for at run time; `build.rs` sets the soname
 from the file, and the Makefile installs the library under the same name, so the
 number is stated once. It is not the crate's version, and changes for another
@@ -198,6 +198,11 @@ It went from 4 to 5 when devices came to be written under their maker and
 part: `tcs_yaml_node`, `tcs_xml_node`, `tcs_sim_yaml_payload` and
 `tcs_sim_xml_payload` gained `manufacturer` and `part` after the type,
 which are NULL for a type that is not a device.
+
+It went from 5 to 6 when payloads became devices: `TCS_SECTION_PAYLOADS`
+is `TCS_SECTION_DEVICES`, `tcs_sim_yaml_payload` and its kin are
+`tcs_sim_yaml_device`, and the members and callbacks named for payloads
+are named for devices.
 
 `examples/ground.c` is a ground station in C, and `examples/ground.cpp` the
 same one in C++: each reads the configuration, waits for the first beacon,

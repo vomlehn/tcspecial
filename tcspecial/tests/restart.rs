@@ -192,8 +192,8 @@ fn an_armed_restart_runs_tcspecial_again_keeping_what_it_was_given() {
   interface: \"b03f49878bcc9c45e7b854c7da1bce47\"
   beacon: {{ default_interval: \"100 ms\", reset_interval: \"100 ms\", \
   recv: \"127.0.0.1:{}\", send: \"{}\" }}
-  payload_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
-  payload_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
   state_file: \"{state}\"
   max_consolidator_inputs: \"32\"
   tcs_cmd: {{ recv: \"127.0.0.1:{take_at}\", \
@@ -220,7 +220,7 @@ fn an_armed_restart_runs_tcspecial_again_keeping_what_it_was_given() {
             .arg(&configuration)
             .arg("--quiet")
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"
@@ -419,8 +419,8 @@ fn written(
   interface: \"{}\"
   beacon: {{ default_interval: \"100 ms\", reset_interval: \"100 ms\", \
   recv: \"127.0.0.1:{beacons_at}\", send: \"{}\" }}
-  payload_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
-  payload_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
+  device_telemetry: {{ dest_base: \"{}\", source_base: \"{}\" }}
   state_file: \"{}\"
   max_consolidator_inputs: \"32\"
   configurations: \"{}\"
@@ -503,7 +503,7 @@ fn a_restart_runs_the_configuration_it_names() {
             .arg(&first)
             .arg("--quiet")
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"
@@ -636,7 +636,7 @@ fn a_stop_during_a_restart_stops_the_vehicle() {
         .arg(&configuration)
         .arg("--quiet")
         .env(
-            "PAYLOAD_SIM_YAML",
+            "DEVICE_SIM_YAML",
             concat!(env!("CARGO_MANIFEST_DIR"), "/tests/simulate/all-sim.yaml"),
         )
         .arg("--no-memlock")
@@ -749,7 +749,7 @@ fn a_child_that_dies_is_given_up_for_what_is_beneath() {
             .arg(&first)
             .arg("--quiet")
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"

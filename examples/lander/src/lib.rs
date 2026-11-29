@@ -5,7 +5,7 @@
 //! which flies the Y: each reads its axis of the joystick in tcs-sim's
 //! lander pane and drives that axis's thrust with it, and sends its axis's
 //! position, velocity and acceleration down. One tcs-sim simulates the
-//! payloads of both, in one world. See docs/lander-design.rst.
+//! devices of both, in one world. See docs/lander-design.rst.
 //!
 //! This is the same station as `lander_yamcs.py`, without Yamcs, so that it
 //! runs where Yamcs cannot -- in a web page -- as well as on Linux:

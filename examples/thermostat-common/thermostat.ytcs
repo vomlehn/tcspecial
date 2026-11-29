@@ -15,7 +15,7 @@
 exports:
   world-out: [consensus_temp, gpio-out-tmass1, gpio-out-tmass2, to_k1, to_k2, to_k3]
 
-payload_groups:
+device_groups:
   - name: "zone_temps"
     interval: "1 s"
 
@@ -85,7 +85,7 @@ vehicle:
           - gateway.to_k3
         world-in: [temp_3]
 
-payloads:
+devices:
   # The heaters' switches, on the thermal mass: lines 4 and 5 of
   # /dev/gpiochip1. On a desk tcs-sim answers for them over UDP at their
   # sim_address, so that no dummy chip is needed; flown, the chip is
@@ -96,10 +96,10 @@ payloads:
               # Each a line the thermostat drives -- 1 for on, 0 for off -- and
               # tells the heater it switches, and every second the ground what
               # it was last told, so the ground follows the heaters on a beat
-              # and a lost report is made good by the next. One payload each, so
+              # and a lost report is made good by the next. One device each, so
               # that one can be stopped from the ground while the other goes on
               # warming the mass.
-              - payload: gpio-out-tmass1
+              - device: gpio-out-tmass1
                 lines: "4"
                 path: "/dev/gpiochip1"
                 sim_address: "127.0.0.4:5204"
@@ -108,7 +108,7 @@ payloads:
                 world-out:
                   - gateway.gpio-out-tmass1
           - part unk-14:
-              - payload: gpio-out-tmass2
+              - device: gpio-out-tmass2
                 lines: "5"
                 path: "/dev/gpiochip1"
                 sim_address: "127.0.0.4:5205"
@@ -127,7 +127,7 @@ payloads:
               # One of three sensors of the same place, a trio, so that the
               # temperature survives one of them going wrong. Two bytes, signed,
               # big endian.
-              - payload: temp_1
+              - device: temp_1
                 address: "0x48"
                 group: "zone_temps"
                 path: "/dev/i2c-1"
@@ -139,7 +139,7 @@ payloads:
           - part unk-16:
               # The second of the trio; the same part as temp_1, on the same
               # bus.
-              - payload: temp_2
+              - device: temp_2
                 address: "0x49"
                 group: "zone_temps"
                 path: "/dev/i2c-1"
@@ -154,7 +154,7 @@ payloads:
               # The third. A different part on a different bus: three bytes,
               # unsigned, its own scale and so its own conversion, so that no
               # one bus and no one part number can take the whole trio out.
-              - payload: temp_3
+              - device: temp_3
                 format: "u24_be"
                 group: "zone_temps"
                 max_speed: "1000000"

@@ -1,6 +1,6 @@
 //! The shape of the grid of panels
 //!
-//! The window has one panel per simulated payload, and how many there are is
+//! The window has one panel per simulated device, and how many there are is
 //! not known until the configuration files have been read, so the arrangement
 //! is worked out rather than written down.
 //!
@@ -50,13 +50,13 @@ impl Sizes {
     /// question and is answered without laying anything out. The window is
     /// told the panel size back, so that it lays the grid out by it.
     ///
-    /// A panel is as wide as the widest of the window's payloads wants: its
+    /// A panel is as wide as the widest of the window's devices wants: its
     /// heading, the name and number, is the one line a panel does not end
-    /// with an ellipsis, so each payload's is tried in turn.
+    /// with an ellipsis, so each device's is tried in turn.
     ///
     /// # Arguments
     ///
-    /// * `ui` - The main window, not yet sized, its payloads given.
+    /// * `ui` - The main window, not yet sized, its devices given.
     ///
     /// # Returns
     ///
@@ -74,9 +74,9 @@ impl Sizes {
         let probe =
             crate::PanelProbe::new().expect("a window to measure a panel in");
         let mut panel_width = probe.get_panel_width();
-        for payload in ui.get_payload_model().iter() {
-            probe.set_name(payload.name.clone());
-            probe.set_id(payload.dev_id);
+        for device in ui.get_device_model().iter() {
+            probe.set_name(device.name.clone());
+            probe.set_id(device.dev_id);
             panel_width = panel_width.max(probe.get_panel_width());
         }
         let sizes = Self {
@@ -129,8 +129,8 @@ pub const MIN_PANEL_ROWS: usize = 3;
 ///
 /// Never fewer than the grid has, so that nothing is cut off; never more than
 /// [`MIN_PANEL_ROWS`], which is as far ahead as the window looks; and never
-/// more rows than there are payloads to put in them, so a file of one or two
-/// payloads opens only as tall as those need rather than keeping room it
+/// more rows than there are devices to put in them, so a file of one or two
+/// devices opens only as tall as those need rather than keeping room it
 /// could not fill.
 pub fn rows_of_room(rows: usize, panels: usize) -> usize {
     rows.max(MIN_PANEL_ROWS.min(panels.max(1)))
@@ -168,7 +168,7 @@ pub fn window_size(
     )
 }
 
-/// How the grid of payload panels is shaped, and the window size that shape
+/// How the grid of device panels is shaped, and the window size that shape
 /// asks for.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GridShape {
@@ -179,20 +179,20 @@ pub struct GridShape {
 }
 
 /// The most panels tcs-sim puts in a row, and so the fewest columns a grid of
-/// that many payloads or more is given.
+/// that many devices or more is given.
 ///
 /// Three of them is a window most screens have the width for and a row an eye
 /// takes in at once. tcs-moc says the same number for the same reason.
 pub const MAX_COLUMNS: usize = 3;
 
-/// How many columns `panels` payloads are laid out in.
+/// How many columns `panels` devices are laid out in.
 ///
 /// A row is filled before another is started under it, up to [`MAX_COLUMNS`]
 /// across, which is the rule tcs-moc already followed.
 ///
 /// This replaced a rule that chose the shape nearest square among those at
 /// least as wide as they were tall. It read well and laid the panels out
-/// badly, and in the same way tcs-moc's did: five payloads came out two
+/// badly, and in the same way tcs-moc's did: five devices came out two
 /// columns by three rows, because a 680x620 window is squarer than a 1008x444
 /// one. Squareness was never the thing wanted -- it was a proxy for a window
 /// that fits a screen, and a column count says that directly.
@@ -205,12 +205,12 @@ pub fn columns_for(panels: usize) -> usize {
     panels.clamp(1, MAX_COLUMNS)
 }
 
-/// Chooses the grid shape for the simulated payloads.
+/// Chooses the grid shape for the simulated devices.
 ///
 /// # Arguments
 ///
 /// * `sizes`  - What the window says about a panel and its chrome.
-/// * `panels` - How many simulated payloads; none is laid out as one.
+/// * `panels` - How many simulated devices; none is laid out as one.
 ///
 /// # Returns
 ///
@@ -259,7 +259,7 @@ mod tests {
     /// all of them.
     #[test]
     fn the_window_keeps_room_for_the_rows_there_are_to_fill() {
-        // One and two payloads: as tall as they need and no taller.
+        // One and two devices: as tall as they need and no taller.
         assert_eq!(rows_of_room(1, 1), 1);
         assert_eq!(rows_of_room(2, 2), 2);
 
@@ -276,7 +276,7 @@ mod tests {
         assert_eq!(rows_of_room(1, 0), 1);
     }
 
-    /// The shape chosen for the shipped four payloads.
+    /// The shape chosen for the shipped four devices.
     #[test]
     fn four_panels_make_a_row_of_three_and_a_row_of_one() {
         let shape = grid_shape(&sizes(), 4);
@@ -291,7 +291,7 @@ mod tests {
     /// A row is filled before another is started under it, three across.
     ///
     /// This is the rule that replaced choosing the shape nearest square. The
-    /// old one put five payloads in two columns -- a 680x620 window being
+    /// old one put five devices in two columns -- a 680x620 window being
     /// squarer than a 1008x444 one -- which is a narrow window with the panels
     /// running down it, and is what was asked about.
     #[test]
@@ -307,9 +307,9 @@ mod tests {
         }
     }
 
-    /// Three payloads or more are three across, which is what was wanted.
+    /// Three devices or more are three across, which is what was wanted.
     #[test]
-    fn three_payloads_or_more_fill_the_row() {
+    fn three_devices_or_more_fill_the_row() {
         for panels in 3..=16 {
             assert_eq!(columns_for(panels), 3, "{panels} panels");
         }

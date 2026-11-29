@@ -24,7 +24,7 @@ pub mod constants {
     /// Maximum number of endpoint retries
     pub const ENDPOINT_MAX_RETRIES: u32 = 10;
 
-    /// How long a data handler keeps trying to reach a payload that refuses
+    /// How long a data handler keeps trying to reach a device that refuses
     /// the connection.
     ///
     /// Bounded, and well under the ground's command timeout, because StartDH
@@ -34,8 +34,8 @@ pub mod constants {
     /// the ground to time out rather than be told anything.
     ///
     /// Two seconds is enough for the case this exists for -- a simulated
-    /// payload started a moment after its handler -- and short enough that a
-    /// payload which is simply not there is reported promptly.
+    /// device started a moment after its handler -- and short enough that a
+    /// device which is simply not there is reported promptly.
     pub const ENDPOINT_CONNECT_BUDGET: Duration = Duration::from_secs(2);
 
     /// Stream endpoint delay for collecting bytes

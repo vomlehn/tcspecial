@@ -1,13 +1,13 @@
-//! The physical world the simulated payloads measure and act on.
+//! The physical world the simulated devices measure and act on.
 //!
 //! Where `node` holds the simulations of the hardware at the far end of each
 //! node, this holds what that hardware would sense and change: the components
 //! of the vehicle's physical model -- see `tcsprotocol::node::physical` --
 //! each a part simulated alone, joined into one [`world::World`] that is
-//! advanced from event to event as the simulated payloads ask about it. So what
+//! advanced from event to event as the simulated devices ask about it. So what
 //! a sensor reports follows from what the vehicle did.
 //!
-//! A simulated payload is joined to one terminal of the world, which is what
+//! A simulated device is joined to one terminal of the world, which is what
 //! its entry's `connects` names: it reports an output, or drives an input. That
 //! is its [`Attachment`].
 
@@ -41,10 +41,10 @@ use tcsprotocol::unit::Unit;
 use sensor::Sensor;
 use world::World;
 
-/// What one simulated payload is to the world.
+/// What one simulated device is to the world.
 ///
-/// Held by the payload rather than by the world, because it is the
-/// payload's business: a sensor's thread asks the world what its terminal
+/// Held by the device rather than by the world, because it is the
+/// device's business: a sensor's thread asks the world what its terminal
 /// is when a packet is due, and a heater's thread tells it when the vehicle
 /// drives it.
 #[derive(Debug, Clone)]
@@ -69,7 +69,7 @@ pub enum Attachment {
         world: Arc<World>,
         place: Place,
         /// What it last said, as the bits of the value: what a change is a
-        /// change from. Shared by the copies of its payload's configuration.
+        /// change from. Shared by the copies of its device's configuration.
         said: Arc<AtomicU64>,
     },
     /// It drives this input to what the vehicle sends it: a decision where
@@ -80,7 +80,7 @@ pub enum Attachment {
         place: Place,
         unit: Option<Unit>,
         /// Whether it is enabled, and what the vehicle last sent it.
-        /// Shared by the copies of its payload's configuration and by a
+        /// Shared by the copies of its device's configuration and by a
         /// thermostat tcs-sim simulates, so that all of them see the one
         /// panel.
         power: Arc<Power>,
@@ -91,10 +91,10 @@ pub enum Attachment {
         world: Arc<World>,
         place: Place,
         /// The record its next packet starts with. Shared by the copies of
-        /// its payload's configuration.
+        /// its device's configuration.
         next: Arc<tcsos::sync::atomic::AtomicUsize>,
     },
-    /// It pulls each of a GPIO payload's lines, in the order its node names
+    /// It pulls each of a GPIO device's lines, in the order its node names
     /// them, to one of these decision outputs: high while the output is on.
     Pulls {
         world: Arc<World>,
@@ -108,10 +108,10 @@ pub enum Attachment {
     },
 }
 
-/// Whether a driven part is enabled in its payload's panel, and what the
+/// Whether a driven part is enabled in its device's panel, and what the
 /// vehicle last sent it.
 ///
-/// The panel's button is the one control a payload has, and for a part the
+/// The panel's button is the one control a device has, and for a part the
 /// vehicle drives -- a heater -- it is the part's power: one that is not
 /// enabled is unpowered, or has failed, and stays off whatever the vehicle
 /// decides, its input held at nought. Nothing aboard changes, and the
@@ -125,8 +125,8 @@ pub enum Attachment {
 /// was never sent anything stays at nought.
 #[derive(Debug)]
 pub struct Power {
-    /// Whether it is enabled: the same flag as its payload's
-    /// `PayloadConfig::sending`, which the panel's button sets.
+    /// Whether it is enabled: the same flag as its device's
+    /// `DeviceConfig::sending`, which the panel's button sets.
     enabled: Arc<AtomicBool>,
     /// Whether what it drives is a heater, which its panel says is heating
     /// rather than on.
@@ -160,7 +160,7 @@ impl Power {
     ///
     /// # Arguments
     ///
-    /// * `enabled` - Whether it starts enabled: false for a payload whose
+    /// * `enabled` - Whether it starts enabled: false for a device whose
     ///               panel has not been pressed.
     /// * `heater`  - Whether what it drives is a heater.
     ///
@@ -175,7 +175,7 @@ impl Power {
         }
     }
 
-    /// The flag that says whether it is enabled, for its payload's
+    /// The flag that says whether it is enabled, for its device's
     /// configuration to share as its `sending`.
     pub fn enabled_flag(&self) -> Arc<AtomicBool> {
         self.enabled.clone()
@@ -206,7 +206,7 @@ impl Attachment {
         }
     }
 
-    /// What a panel shows of a packet this payload sent or was sent, as
+    /// What a panel shows of a packet this device sent or was sent, as
     /// what it is rather than its bytes: a reading as the number it is,
     /// with its unit; a signal as its state, `landed` or `not landed`, and
     /// records with words of their own, a lander's ratings, in those
@@ -215,14 +215,14 @@ impl Attachment {
     /// drives it to. Its time is shown as it always was, by the panel.
     ///
     /// `None` -- and the panel shows the bytes -- for a sky's records and a
-    /// GPIO payload's lines, which are not one value, and for any packet
+    /// GPIO device's lines, which are not one value, and for any packet
     /// that does not read as what the attachment sends or takes: bytes
     /// that are wrong are what says they are, and a number made of them
     /// would hide it.
     ///
     /// # Arguments
     ///
-    /// * `sent` - Whether the payload sent the packet, rather than was sent
+    /// * `sent` - Whether the device sent the packet, rather than was sent
     ///            it.
     /// * `data` - The packet's bytes.
     ///
@@ -381,7 +381,7 @@ impl Attachment {
         format!("{part}: {doing}")
     }
 
-    /// Says whether it drives an input, which a simulated payload that sends
+    /// Says whether it drives an input, which a simulated device that sends
     /// nothing asks.
     pub fn drives(&self) -> bool {
         matches!(self, Attachment::Drives { .. })
@@ -417,7 +417,7 @@ impl Attachment {
         Some(world.seconds(now))
     }
 
-    /// What a pulling payload's lines are to be now: each high where its
+    /// What a pulling device's lines are to be now: each high where its
     /// decision is on. Written into `levels`, which its caller made once,
     /// so that asking allocates nothing.
     ///
@@ -427,7 +427,7 @@ impl Attachment {
     ///
     /// # Returns
     ///
-    /// Whether this is a pulling payload: for one of any other kind,
+    /// Whether this is a pulling device: for one of any other kind,
     /// `levels` is left as it was.
     pub fn levels(&self, levels: &mut [bool]) -> bool {
         let Attachment::Pulls { world, places } = self else {
@@ -440,7 +440,7 @@ impl Attachment {
         true
     }
 
-    /// What a reporting, signalling or streaming payload sends now: its
+    /// What a reporting, signalling or streaming device sends now: its
     /// terminal, read by its sensor, in its encoding; a decision as the text
     /// `1` or `0`; or the next few of its records, whole, which are none
     /// while they are quenched.
@@ -489,18 +489,18 @@ impl Attachment {
         }
     }
 
-    /// Waits until a signalling payload's decision changes from what it last
+    /// Waits until a signalling device's decision changes from what it last
     /// said, or until a moment, whichever is first.
     ///
     /// What lets the vehicle hear of a change the moment it happens rather than
-    /// at the payload's next turn to send: see [`World::await_change`]. A
-    /// simulated payload of any other kind is not woken early, and waits out
+    /// at the device's next turn to send: see [`World::await_change`]. A
+    /// simulated device of any other kind is not woken early, and waits out
     /// the time.
     ///
     /// # Arguments
     ///
     /// * `until`   - The moment to stop waiting, on the wall clock.
-    /// * `running` - The payload's flag: cleared, the wait ends within a
+    /// * `running` - The device's flag: cleared, the wait ends within a
     ///               twentieth of a second.
     ///
     /// # Returns
@@ -512,7 +512,7 @@ impl Attachment {
         };
         let from = f64::from_bits(said.load(Ordering::Relaxed));
         while running.load(Ordering::SeqCst) {
-            // In slices, so that a payload told to stop does not wait out a
+            // In slices, so that a device told to stop does not wait out a
             // packet interval first.
             let slice = (Instant::now() + Duration::from_millis(50)).min(until);
             if world.await_change(*place, from, slice).is_some() {
@@ -591,7 +591,7 @@ fn driven_shown(unit: Option<Unit>, data: &[u8]) -> Option<String> {
     }
 }
 
-/// Tells the world what the vehicle just drove this payload to, if it
+/// Tells the world what the vehicle just drove this device to, if it
 /// drives an input.
 ///
 /// What arrives at a heater is a whole number, most significant byte first:
@@ -600,18 +600,18 @@ fn driven_shown(unit: Option<Unit>, data: &[u8]) -> Option<String> {
 /// what is driven reads it -- a thermal mass's heater is on when it is not
 /// nought. What arrives at an engine's throttle is a value, four bytes of a
 /// count of its unit's steps, as every value on a link is. Anything else is
-/// left alone rather than guessed at -- a simulated payload sent something that
+/// left alone rather than guessed at -- a simulated device sent something that
 /// is not what its input takes is a configuration pointing the wrong link at
 /// it, and a simulator that read it as "off" would hide that by behaving
 /// plausibly.
 ///
-/// Nothing at all for a payload that drives nothing: the caller does not
+/// Nothing at all for a device that drives nothing: the caller does not
 /// have to ask first.
 ///
 /// # Arguments
 ///
-/// * `attachment` - What the payload is to the world, if anything.
-/// * `which`      - The payload's name, for a complaint.
+/// * `attachment` - What the device is to the world, if anything.
+/// * `which`      - The device's name, for a complaint.
 /// * `data`       - What the vehicle sent it.
 pub fn driven(attachment: &Option<Attachment>, which: &str, data: &[u8]) {
     let Some(
@@ -705,7 +705,7 @@ pub fn encode(reading: &ToValueParams, value: f64) -> Vec<u8> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::payload::{PayloadConfig, PayloadProtocol, SimulatedPayload};
+    use crate::device::{DeviceConfig, DeviceProtocol, SimulatedDevice};
     use tcsos::sync::atomic::AtomicU32;
     use tcsos::time::Duration;
     use tcsprotocol::node::physical::terminal::At;
@@ -906,11 +906,11 @@ connections:
   - { from: engine.flow, to: lander.flow }
 ";
 
-    /// A simulated payload waiting on the lander's contact is woken at
+    /// A simulated device waiting on the lander's contact is woken at
     /// touchdown -- the moment the fall reaches the ground, with nothing else
     /// asking the world anything -- and not before.
     #[test]
-    fn a_waiting_simulated_payload_is_woken_at_touchdown() {
+    fn a_waiting_simulated_device_is_woken_at_touchdown() {
         let started = Instant::now();
         let (world, place) = world_of(LANDER);
         let contact = Attachment::Signals {
@@ -1053,8 +1053,8 @@ connections:
         assert_eq!(other.driving_said(), "heater_2: off");
     }
 
-    /// The payload's flag and the heater's power are one: the panel's
-    /// button, through `SimulatedPayload::send`, powers the heater, and a
+    /// The device's flag and the heater's power are one: the panel's
+    /// button, through `SimulatedDevice::send`, powers the heater, and a
     /// decision arriving over its socket is held off while it is disabled.
     #[test]
     fn a_heaters_panel_button_is_its_power() {
@@ -1070,7 +1070,7 @@ connections:
         let mut config =
             attached("heaters_1", a_free_port(), 1, 20, attachment.clone());
         config.sending = power.enabled_flag();
-        let payload = SimulatedPayload::new(config);
+        let device = SimulatedDevice::new(config);
         let attachment = Some(attachment);
 
         driven(&attachment, "heaters_1", &[1]);
@@ -1079,12 +1079,12 @@ connections:
             Some(Driving::Disabled)
         );
         assert_eq!(world.read(heat, Instant::now()), 0.0);
-        payload.send(true);
+        device.send(true);
         assert!(world.read(heat, Instant::now()) > 0.0, "on at once");
-        assert_eq!(payload.driving_said(), "heater_1: heating");
-        payload.send(false);
+        assert_eq!(device.driving_said(), "heater_1: heating");
+        device.send(false);
         assert_eq!(world.read(heat, Instant::now()), 0.0, "off at once");
-        assert_eq!(payload.driving_said(), "heater_1: disabled, so off");
+        assert_eq!(device.driving_said(), "heater_1: disabled, so off");
     }
 
     /// A heater switched on halfway through an interval warms its zone for
@@ -1164,7 +1164,7 @@ connections:
         assert_eq!(encode(&part, 1e9), vec![0xFF, 0xFF]);
     }
 
-    /// A free port, for a payload that is the end which waits.
+    /// A free port, for a device that is the end which waits.
     ///
     /// A heater binds the address the configuration gives, because a device
     /// the vehicle drives is the end that has to be findable, so the test
@@ -1186,12 +1186,12 @@ connections:
         port
     }
 
-    /// Configures a simulated payload of the thermostat example, joined to
+    /// Configures a simulated device of the thermostat example, joined to
     /// the world.
     ///
     /// # Arguments
     ///
-    /// * `name`       - The payload's name.
+    /// * `name`       - The device's name.
     /// * `at`         - The loopback UDP port it uses.
     /// * `bytes`      - Its packet size, and its segment size too.
     /// * `every`      - The packet interval in ms: for a sensor how often it
@@ -1208,13 +1208,13 @@ connections:
         bytes: u32,
         every: u32,
         attachment: Attachment,
-    ) -> PayloadConfig {
-        PayloadConfig {
+    ) -> DeviceConfig {
+        DeviceConfig {
             attachment: Some(attachment),
             chip: None,
             thermostats: Vec::new(),
             name: name.to_string(),
-            protocol: PayloadProtocol::Udp,
+            protocol: DeviceProtocol::Udp,
             address: "127.0.0.1".to_string(),
             port: at,
             bus_address: 0,
@@ -1286,7 +1286,7 @@ connections:
     /// vehicle decided, the band is held, and a lost decision is corrected.
     ///
     /// Everything here is the real thing but the vehicle: three simulated
-    /// sensors and two simulated heaters, each a payload thread of its own
+    /// sensors and two simulated heaters, each a device thread of its own
     /// sending and receiving over real sockets, joined to one world. The
     /// vehicle's part is [`decide`], which is what its `vote` and
     /// `thermostat` nodes come to.
@@ -1331,7 +1331,7 @@ connections:
             })
             .collect();
 
-        let mut payloads: Vec<SimulatedPayload> = Vec::new();
+        let mut devices: Vec<SimulatedDevice> = Vec::new();
         for (n, (socket, reading)) in waiting.iter().zip(readings).enumerate() {
             let at = socket.local_addr().expect("its address").port();
             let bytes = if reading.format == Format::U24Be {
@@ -1339,7 +1339,7 @@ connections:
             } else {
                 2
             };
-            let mut sensor = SimulatedPayload::new(attached(
+            let mut sensor = SimulatedDevice::new(attached(
                 &format!("temp_{}", n + 1),
                 at,
                 bytes,
@@ -1357,7 +1357,7 @@ connections:
                 },
             ));
             sensor.start().expect("a sensor starts");
-            payloads.push(sensor);
+            devices.push(sensor);
         }
 
         // And the heaters, which wait to be driven.
@@ -1376,9 +1376,9 @@ connections:
         let mut heaters = Vec::new();
         for attempt in 1..=10 {
             let ports: Vec<u16> = (0..2).map(|_| a_free_port()).collect();
-            let mut started: Vec<SimulatedPayload> = Vec::new();
+            let mut started: Vec<SimulatedDevice> = Vec::new();
             for (n, at) in ports.iter().enumerate() {
-                let mut heater = SimulatedPayload::new(attached(
+                let mut heater = SimulatedDevice::new(attached(
                     &format!("heaters_{}", n + 1),
                     *at,
                     1,
@@ -1405,7 +1405,7 @@ connections:
                 })
             });
             if listening {
-                payloads.extend(started);
+                devices.extend(started);
                 heaters = ports;
                 break;
             }
@@ -1506,8 +1506,8 @@ connections:
             tcsos::thread::sleep(Duration::from_millis(5));
         }
 
-        for payload in &mut payloads {
-            payload.stop();
+        for device in &mut devices {
+            device.stop();
         }
 
         // It started cold and the heaters brought it to the band. Six
@@ -1555,7 +1555,7 @@ connections:
         );
     }
 
-    /// A panel shows what a payload sent or was sent as what it is: a
+    /// A panel shows what a device sent or was sent as what it is: a
     /// reading as its value and unit, a signal as its state, what drives a
     /// part as its value or whole number; and the bytes, by `None`, for
     /// anything that does not read as one.

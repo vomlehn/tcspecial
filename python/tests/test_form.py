@@ -33,9 +33,9 @@ tcspecial:
             default_interval: "5 s", reset_interval: "1 s" }}
   log: {{ directory: "/tmp/telemetry", segment_size: "65536" }}
   max_consolidator_inputs: "32"
-  payload_command: {{ dest_base: "127.0.0.1:9600",
+  device_command: {{ dest_base: "127.0.0.1:9600",
                      source_base: "127.0.0.1:0" }}
-  payload_telemetry: {{ apid_base: "0x300", dest_base: "127.0.0.1:9200",
+  device_telemetry: {{ apid_base: "0x300", dest_base: "127.0.0.1:9200",
                        source_base: "0.0.0.0:9300" }}
   state_file: "/tmp/tcspecial-test-form.state"
   tcs_cmd: {{ apid: "0x101", recv: "127.0.0.1:4000", send: "127.0.0.1:0" }}
@@ -88,9 +88,9 @@ vehicle:
         world-out:
           - g.v
           - t.v
-payloads:
+devices:
   - type network:
-      - payload: s
+      - device: s
         address: "127.0.0.1:9401"
         protocol: "udp"
         world-out:

@@ -231,10 +231,10 @@ fn against_a_vehicle(program: &Path) -> String {
   log:
     directory: \"{}\"
     segment_size: \"65536\"
-  payload_command:
+  device_command:
     dest_base: \"127.0.0.1:{}\"
     source_base: \"127.0.0.1:{nodes_from}\"
-  payload_telemetry:
+  device_telemetry:
     dest_base: \"127.0.0.1:{}\"
     source_base: \"127.0.0.1:{}\"
   state_file: \"{state}\"
@@ -742,7 +742,7 @@ fn a_configuration_is_read_through_callbacks_from_c_and_cpp() {
     for (section, types) in [
         ("gateways", &graph.gateways),
         ("vehicle", &graph.vehicle),
-        ("payloads", &graph.payloads),
+        ("devices", &graph.devices),
     ] {
         for typed in types {
             for node in &typed.nodes {
@@ -764,7 +764,7 @@ fn a_configuration_is_read_through_callbacks_from_c_and_cpp() {
         assert_eq!(words[1], words[3], "everything made is freed: {last}");
         words[1].parse::<usize>().expect("a count")
     };
-    let refused = graph.payloads[0].nodes[0].node.name.clone();
+    let refused = graph.devices[0].nodes[0].node.name.clone();
     let mut said = Vec::new();
     for (compiler, standard) in [("gcc", "-std=c11"), ("g++", "-std=c++17")] {
         let Some(program) = compiled(
@@ -825,8 +825,8 @@ fn a_configuration_is_read_through_callbacks_from_c_and_cpp() {
 }
 
 /// A simulator file read through callbacks written in C, and in C++, is
-/// given every simulated payload and physical component the Rust tree
-/// holds, in YAML, and each XML payload with its line; and a payload the C
+/// given every simulated device and physical component the Rust tree
+/// holds, in YAML, and each XML device with its line; and a device the C
 /// refuses stops the reading there, with everything made freed.
 #[test]
 fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
@@ -836,16 +836,16 @@ fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
     let xml = dir.path().join("two-sim.xml");
     std::fs::write(
         &xml,
-        "<simulator>\n<simulated_payloads>\n<type name=\"network\">\n\
-         <payload name=\"a\"><protocol>udp</protocol></payload>\n\
-         <payload name=\"b\"><protocol>udp</protocol></payload>\n\
-         </type>\n</simulated_payloads>\n</simulator>\n",
+        "<simulator>\n<simulated_devices>\n<type name=\"network\">\n\
+         <device name=\"a\"><protocol>udp</protocol></device>\n\
+         <device name=\"b\"><protocol>udp</protocol></device>\n\
+         </type>\n</simulated_devices>\n</simulator>\n",
     )
     .expect("written");
     let tree = tcsprotocol::sim_config::SimConfigFile::load(&yaml)
         .expect("the example");
     let mut expected: Vec<String> = tree
-        .simulated_payloads
+        .simulated_devices
         .iter()
         .map(|p| {
             // A device is printed with the maker and part it is under.
@@ -853,7 +853,7 @@ fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
                 format!(" {}/{}", p.manufacturer, p.part)
             });
             format!(
-                "payload {}{part} {}",
+                "device {}{part} {}",
                 p.settings.dh_type.as_deref().unwrap_or(""),
                 p.name
             )
@@ -872,13 +872,13 @@ fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
         assert_eq!(words.len(), 4, "{last}");
         assert_eq!(words[1], words[3], "everything made is freed: {last}");
     };
-    let refused = tree.simulated_payloads[0].name.clone();
+    let refused = tree.simulated_devices[0].name.clone();
     let mut said = Vec::new();
     for (compiler, standard) in [("gcc", "-std=c11"), ("g++", "-std=c++17")] {
         let Some(program) = compiled(
             compiler,
             standard,
-            "simulator-payloads.c",
+            "simulator-devices.c",
             &library,
             &dir.path().join(format!("sim_{compiler}")),
         ) else {
@@ -888,9 +888,7 @@ fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
         counted(&from_yaml);
         let mut lines: Vec<String> = from_yaml
             .lines()
-            .filter(|l| {
-                l.starts_with("payload ") || l.starts_with("component ")
-            })
+            .filter(|l| l.starts_with("device ") || l.starts_with("component "))
             .map(str::to_string)
             .collect();
         lines.sort();
@@ -900,7 +898,7 @@ fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
         counted(&from_xml);
         assert!(
             from_xml.starts_with(
-                "payload network a line 4\npayload network b line 5\n"
+                "device network a line 4\ndevice network b line 5\n"
             ),
             "{compiler}: {from_xml}"
         );

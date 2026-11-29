@@ -8,7 +8,7 @@ Building a Vehicle: From the Examples to a Whole One
 
 What this guide is for
 ======================
-The shipped examples each show one idea: one payload, one computation, one
+The shipped examples each show one idea: one device, one computation, one
 gateway. A mission's vehicle has all of them at once, and the ways they
 combine -- names shared across the graph, ports and ids that move as nodes
 are added, files that include others, rates that add up on one link -- are
@@ -43,11 +43,11 @@ about what it adds.
 The vehicle
 ===========
 A lander's science deck, chosen so that each stage needs a different part of
-TCSpecial, and so that every payload has a simulated device tcs-sim already
+TCSpecial, and so that every device has a simulated device tcs-sim already
 provides:
 
 ==========================  =========================  =====
-Payload                     Interface                  Stage
+Device                      Interface                  Stage
 ==========================  =========================  =====
 ``seismometer``             network (UDP)              1
 ``regolith_thermometer``    serial, asked with ``T?``  2
@@ -82,9 +82,9 @@ tcs-sim itself:
    $ make run TCSPECIAL_CONFIG_FILE=docs/building-a-vehicle/stage-04/deck \
           TCSPECIAL_SIM_FILE=docs/building-a-vehicle/stage-04/deck-sim.yaml
 
-Stage 1: one payload to the ground
+Stage 1: one device to the ground
 ==================================
-*Starts from:* ``examples/minimal``, with the payload named for what it is.
+*Starts from:* ``examples/minimal``, with the device named for what it is.
 
 A configuration has a ``tcspecial`` section, which says where tcspecial takes
 its commands, where it sends its beacons and where it keeps its state, and
@@ -93,22 +93,22 @@ science computer that sends each reading over UDP of its own accord.
 
 .. include:: building-a-vehicle/stage-01/deck.ytcs
    :literal:
-   :start-after: payloads:
+   :start-after: devices:
    :end-before: tcs-cfge:
 
 Nothing is drawn from the seismometer to anywhere, so tcspecial sends what it
 reads straight to the ground over the ``tcspecial`` section's
-``payload_telemetry``: to its ``dest_base`` port plus the seismometer's
+``device_telemetry``: to its ``dest_base`` port plus the seismometer's
 *node id*. A node id is a node's place among the names of all the nodes,
 sorted, counting from nought. The seismometer is the only node, so it is 0,
 and the ground hears it on 127.0.0.35:6100.
 
 .. figure:: shots/vehicle-stage-01.png
    :width: 100%
-   :alt: tcs-cfge showing one network payload, seismometer, in the Payloads
+   :alt: tcs-cfge showing one network device, seismometer, in the Devices
          column, with no lines.
 
-   Stage 1 in tcs-cfge: one payload, nothing drawn from it.
+   Stage 1 in tcs-cfge: one device, nothing drawn from it.
 
 Check it, then run it:
 
@@ -120,9 +120,9 @@ Check it, then run it:
 tcs-moc shows the beacon, which says the vehicle is alive and which
 configuration it runs, and a panel for the seismometer.
 
-*See:* "A Network Payload" in the tcspecial manual.
+*See:* "A Network Device" in the tcspecial manual.
 
-Stage 2: a second payload, and where ports come from
+Stage 2: a second device, and where ports come from
 ====================================================
 The regolith thermometer is a probe on a serial line: asked ``T?``, it
 answers two bytes, a signed temperature in sixteenths of a degree Celsius.
@@ -154,34 +154,34 @@ vehicle`_) lists every port a configuration uses.
 
 .. figure:: shots/vehicle-stage-02.png
    :width: 100%
-   :alt: tcs-cfge showing two payloads, seismometer and regolith_thermometer,
+   :alt: tcs-cfge showing two devices, seismometer and regolith_thermometer,
          with no lines.
 
-   Stage 2: two payloads, each still reporting straight to the ground.
+   Stage 2: two devices, each still reporting straight to the ground.
 
-*See:* "A Serial Payload" in the tcspecial manual.
+*See:* "A Serial Device" in the tcspecial manual.
 
 Stage 3: a computation, and a gateway to reach the ground
 =========================================================
 The thermometer's two bytes mean nothing to the ground until they are a
 temperature. A ``to_kelvin`` computation, ``regolith_kelvin``, makes them
-one: it is a *vehicle node*, between a payload and the ground.
+one: it is a *vehicle node*, between a device and the ground.
 
 .. include:: building-a-vehicle/stage-03/deck.ytcs
    :literal:
    :start-after:   - type compute:
-   :end-before: payloads:
+   :end-before: devices:
 
 A node joins others through four *terminals*, one at each corner. Readings
 travel across the top, towards the ground; what the ground sends back travels
-across the bottom, towards a payload:
+across the bottom, towards a device:
 
 .. figure:: vehicle-terminals.svg
    :width: 80%
    :alt: A node with world-in at the upper left and world-out at the upper
          right, readings flowing left to right towards the ground, and
          moc-in at the lower right and moc-out at the lower left, commands
-         flowing right to left towards a payload.
+         flowing right to left towards a device.
 
    A node's four terminals. A line is written under its source as
    ``node.name`` -- ``regolith_kelvin.regolith_thermometer`` under the
@@ -261,7 +261,7 @@ configuration being read or flown, and these two are meant:
 Each can be set aside in the concerns window, as the window says, if it is
 what was meant.
 
-*See:* "A GPIO Payload" in the tcspecial manual, and the `tcs-moc manual
+*See:* "A GPIO Device" in the tcspecial manual, and the `tcs-moc manual
 <tcs-moc.html>`__ for sending the setpoint.
 
 Stage 5: rates and groups
@@ -272,14 +272,14 @@ shared by its members, so that readings to be compared are taken together:
 
 .. include:: building-a-vehicle/stage-05/deck.ytcs
    :literal:
-   :start-after: payload_groups:
+   :start-after: device_groups:
    :end-before: gateways:
 
 The seismometer and the thermometer join ``science_readings``, and the
-thermometer gives up its own ``trigger_interval``: a payload has one clock,
+thermometer gives up its own ``trigger_interval``: a device has one clock,
 its group's or its own, never both.
 
-A rate costs link. Each payload read on a schedule sends that many data a
+A rate costs link. Each device read on a schedule sends that many data a
 second, each node fed by it at most as many, and the beacon one every
 ``default_interval``; their sum is what the link must carry, with margin.
 ``tcs-verify --summary`` adds it up (`Checking the whole vehicle`_).
@@ -309,7 +309,7 @@ conversion, and a ``vote`` that takes the three and sends one value on:
 .. include:: building-a-vehicle/stage-06/deck.ytcs
    :literal:
    :start-after:   - type compute:
-   :end-before: payloads:
+   :end-before: devices:
 
 The vote takes the median, so one sensor that drifts or stops is outvoted
 rather than averaged in, and it produces a value on every arrival, so one
@@ -319,7 +319,7 @@ the failed sensor's own reading goes astray.
 
 .. figure:: shots/vehicle-stage-06.png
    :width: 100%
-   :alt: tcs-cfge showing three hull_temp payloads, each feeding a hull_kelvin
+   :alt: tcs-cfge showing three hull_temp devices, each feeding a hull_kelvin
          conversion, the three conversions feeding hull_temp, and everything
          reaching the gateway.
 
@@ -345,7 +345,7 @@ says which of its nodes a line from another file may reach, in its
 .. include:: building-a-vehicle/common/thermal.ytcs
    :literal:
    :start-after: exports:
-   :end-before: # Payloads read together
+   :end-before: # Devices read together
 
 A line that crosses into or out of a file anywhere else is refused, saying
 which list to add the node to. Node ids, and so ports, do not change: a
@@ -374,7 +374,7 @@ subsystem gains one, fed by the seismometer and the probe's temperature:
 .. include:: building-a-vehicle/common/science-logged.ytcs
    :literal:
    :start-after:   - type log:
-   :end-before: payloads:
+   :end-before: devices:
 
 Stage 7 must not change when stage 8 is written, so the logged subsystem is
 ``common/science-logged``, a copy of ``common/science`` with the log, and
@@ -394,7 +394,7 @@ log alone.
 *See:* "The logging node" in the `design <tcspecial-design.html>`__, and
 "Where the logs' segments go" in the tcspecial manual.
 
-Stage 9: a payload with code of its own
+Stage 9: a device with code of its own
 =======================================
 The camera's software exists already, and is not a device on a bus: it is a
 program. An *app node* runs it, and it takes part in the graph like any
@@ -402,7 +402,7 @@ other node:
 
 .. include:: building-a-vehicle/stage-09/deck.ytcs
    :literal:
-   :start-after:   - type app_pl:
+   :start-after:   - type app_dev:
    :end-before: tcs-cfge:
 
 The program is joined to tcspecial by three file interfaces it inherits, so
@@ -411,7 +411,7 @@ a program in any language that can read its standard input can take part:
 .. figure:: vehicle-app-node.svg
    :width: 80%
    :alt: tcspecial holding the app node on the left, the program on the
-         right, joined by descriptor 0, the payload interface, and
+         right, joined by descriptor 0, the device interface, and
          descriptor 1, the gateway interface, each both ways, and descriptor
          2, the error interface, from the program only.
 
@@ -471,7 +471,7 @@ Stage 10 is stage 9 answering to an F´ flight computer:
 .. include:: building-a-vehicle/stage-10/deck.ytcs
    :literal:
    :start-after:   - type gateway_fprime:
-   :end-before: payloads:
+   :end-before: devices:
 
 Beside it, ``stage-10-cfs`` answers to a cFS flight computer, and
 ``stage-10-yamcs`` to Yamcs on the ground. In each, the gateway node keeps
@@ -505,7 +505,7 @@ the vehicle is one more SBN peer:
 .. include:: building-a-vehicle/stage-10-cfs/deck.ytcs
    :literal:
    :start-after:   - type gateway_cfs:
-   :end-before: payloads:
+   :end-before: devices:
 
 The gateway node's ``cmd_msgid`` is there for the command binding: a
 command binding leaving a ``gateway_cfs`` node needs one, so that the
@@ -575,7 +575,7 @@ ground's agreeing to the configuration.
 
 Where to go next
 ================
-* The `tcspecial manual <tcspecial.html>`__, for every payload type and
+* The `tcspecial manual <tcspecial.html>`__, for every device type and
   attribute.
 * `Writing node types <node-types.html>`__, for what no shipped type does.
 * The `tcs-cfge manual <tcs-cfge.html>`__, for drawing and editing the

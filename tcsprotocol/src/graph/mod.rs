@@ -7,7 +7,7 @@
 //!
 //! Three sections of nodes, and they are the three working panes of the
 //! editor: `gateway` holds the ground links, `vehicle` holds what the vehicle
-//! itself runs, and `payloads` holds what it carries. A node's type says which
+//! itself runs, and `devices` holds what it carries. A node's type says which
 //! section it belongs in -- see [`Section`] -- and a node written in the wrong
 //! one is refused where the file is read, because a file and a drawing that
 //! disagree about what a node is are two statements of one fact.
@@ -184,8 +184,8 @@ pub struct GraphFile {
     /// read back is a file it has destroyed -- see `parameters.rs`, which has
     /// the argument.
     pub tcspecial: Option<BTreeMap<String, parameters::Parameter>>,
-    /// Sets of payloads read on one interval.
-    pub payload_groups: Vec<Group>,
+    /// Sets of devices read on one interval.
+    pub device_groups: Vec<Group>,
     /// The ground links: what the editor's gateway working pane holds, by
     /// type. See [`grouped`] for how a section is written.
     pub gateways: Vec<grouped::Typed>,
@@ -194,7 +194,7 @@ pub struct GraphFile {
     pub vehicle: Vec<grouped::Typed>,
     /// What the vehicle carries: a device on a bus, a line it drives, a link
     /// to something aboard.
-    pub payloads: Vec<grouped::Typed>,
+    pub devices: Vec<grouped::Typed>,
     /// Which commands from the ground may set which attribute of which node.
     pub commands: Vec<CommandBinding>,
     /// What the editor arranged: where each node was drawn.
@@ -231,7 +231,7 @@ pub struct TcsCfge {
     /// concern somebody looked at and left.
     ///
     /// A concern is a shape that might be a mistake and might be meant -- a
-    /// payload nothing reads yet, a vehicle node a stream stops at -- and the
+    /// device nothing reads yet, a vehicle node a stream stops at -- and the
     /// editor counts them on a button rather than refusing the file. This is
     /// the answer "that one is on purpose", written down so that two people
     /// editing one configuration do not each have to give it again.
@@ -275,7 +275,7 @@ pub struct Placed {
 pub enum Section {
     Gateway,
     Vehicle,
-    Payloads,
+    Devices,
 }
 
 impl Section {
@@ -283,12 +283,12 @@ impl Section {
     ///
     /// # Returns
     ///
-    /// `gateways`, `vehicle` or `payloads`.
+    /// `gateways`, `vehicle` or `devices`.
     pub fn name(self) -> &'static str {
         match self {
             Section::Gateway => "gateways",
             Section::Vehicle => "vehicle",
-            Section::Payloads => "payloads",
+            Section::Devices => "devices",
         }
     }
 
@@ -298,24 +298,24 @@ impl Section {
     /// # Returns
     ///
     /// `gateway`, `compute` -- every node of the vehicle's, whatever its
-    /// type -- or `payload`.
+    /// type -- or `device`.
     pub fn node_word(self) -> &'static str {
         match self {
             Section::Gateway => "gateway",
             Section::Vehicle => "compute",
-            Section::Payloads => "payload",
+            Section::Devices => "device",
         }
     }
 
     /// Every section, in the order a file is written in.
     pub const ALL: [Section; 3] =
-        [Section::Gateway, Section::Vehicle, Section::Payloads];
+        [Section::Gateway, Section::Vehicle, Section::Devices];
 }
 
 /// Says which section a node of this type belongs in.
 ///
 /// The one statement of the rule, read by the file reader and by the editor's
-/// panes: a payload is something the vehicle carries, `gateway` is the ground
+/// panes: a device is something the vehicle carries, `gateway` is the ground
 /// link, and everything else -- a computation, a log, a pass-through, a page of
 /// its own -- is the vehicle's own. A type this build does not know is the
 /// vehicle's: it is refused by name elsewhere, and the vehicle pane is the one
@@ -329,8 +329,8 @@ impl Section {
 ///
 /// The section.
 pub fn section_of(node_type: &str) -> Section {
-    if Node::is_payload_type(node_type) {
-        Section::Payloads
+    if Node::is_device_type(node_type) {
+        Section::Devices
     } else if crate::gateway::is_gateway(node_type) {
         Section::Gateway
     } else {
@@ -341,15 +341,15 @@ pub fn section_of(node_type: &str) -> Section {
 /// The vehicle's own node types that are not programs.
 ///
 /// The app kinds are the rest of the vehicle's, and which of those are the
-/// vehicle's and which are payloads is `crate::node::app`'s to say: see
+/// vehicle's and which are devices is `crate::node::app`'s to say: see
 /// [`types_in`], which puts the two together.
 const VEHICLE_TYPES: &[&str] = &[
     "compute",
     "log",
     "null-gateway",
-    "null-payload",
+    "null-device",
     "tee-gateway",
-    "tee-payload",
+    "tee-device",
     "ping",
 ];
 
@@ -372,10 +372,10 @@ const VEHICLE_TYPES: &[&str] = &[
 /// build has.
 pub fn types_in(section: Section) -> Vec<&'static str> {
     use crate::node::app::Kind;
-    let apps = |payload: bool| {
+    let apps = |device: bool| {
         Kind::ALL
             .into_iter()
-            .filter(move |kind| kind.is_payload() == payload)
+            .filter(move |kind| kind.is_device() == device)
             .map(|kind| kind.node_type())
     };
     match section {
@@ -387,7 +387,7 @@ pub fn types_in(section: Section) -> Vec<&'static str> {
         Section::Vehicle => {
             VEHICLE_TYPES.iter().copied().chain(apps(false)).collect()
         }
-        Section::Payloads => crate::types::DHType::ALL
+        Section::Devices => crate::types::DHType::ALL
             .iter()
             .map(|kind| kind.spelling())
             .chain(apps(true))
@@ -397,7 +397,7 @@ pub fn types_in(section: Section) -> Vec<&'static str> {
 
 /// Whether there is a node type of this name.
 pub fn is_node_type(node_type: &str) -> bool {
-    [Section::Gateway, Section::Vehicle, Section::Payloads]
+    [Section::Gateway, Section::Vehicle, Section::Devices]
         .into_iter()
         .any(|section| types_in(section).contains(&node_type))
 }
@@ -443,7 +443,7 @@ pub struct Recorded {
 /// and the editor's writers ask it.
 ///
 /// `setup` and `reads`, a register-mapped I2C device's: see
-/// `node::payload::i2c::registers_of`.
+/// `node::device::i2c::registers_of`.
 pub const RECORDS: &[Recorded] = &[
     Recorded {
         attribute: "setup",
@@ -759,7 +759,7 @@ pub struct Node {
 }
 
 impl Node {
-    /// Whether this node is a payload: something the vehicle carries.
+    /// Whether this node is a device: something the vehicle carries.
     ///
     /// A device on a bus, a line it drives, a link to something aboard. The
     /// rest of a graph is not -- a computation, a log and the ground link are
@@ -767,25 +767,25 @@ impl Node {
     /// bolted to the vehicle for a flight.
     ///
     /// Listed rather than taken as "everything else", so that a type nothing
-    /// recognises is not a payload: a misspelled type is already refused by
-    /// name, and counting it as a payload would pile a second complaint on
+    /// recognises is not a device: a misspelled type is already refused by
+    /// name, and counting it as a device would pile a second complaint on
     /// top of the one that says what is actually wrong.
     ///
-    /// A payload need not be a device. Two of the app node types are payloads
-    /// -- a payload that is a program rather than something on a bus -- and
+    /// A device need not be a device. Two of the app node types are devices
+    /// -- a device that is a program rather than something on a bus -- and
     /// which app kinds those are is `crate::node::app`'s to say rather than a
-    /// second list here: see [`crate::node::app::Kind::is_payload`].
-    pub fn is_payload(&self) -> bool {
-        Node::is_payload_type(&self.node_type)
+    /// second list here: see [`crate::node::app::Kind::is_device`].
+    pub fn is_device(&self) -> bool {
+        Node::is_device_type(&self.node_type)
     }
 
     /// The same question of a type rather than of a node.
     ///
     /// For [`section_of`], which is asked before there is a node to ask about.
-    pub fn is_payload_type(node_type: &str) -> bool {
+    pub fn is_device_type(node_type: &str) -> bool {
         crate::types::DHType::from_spelling(node_type).is_some()
             || crate::node::app::Kind::of(node_type)
-                .is_some_and(|kind| kind.is_payload())
+                .is_some_and(|kind| kind.is_device())
     }
 }
 
@@ -1304,7 +1304,7 @@ impl Graph {
         file: &GraphFile,
         mirror: &mut mirror::Mirror,
     ) -> TcsResult<()> {
-        for typed in [&file.gateways, &file.vehicle, &file.payloads]
+        for typed in [&file.gateways, &file.vehicle, &file.devices]
             .into_iter()
             .flatten()
         {
@@ -1337,7 +1337,7 @@ impl Graph {
             }
         }
 
-        self.groups.extend(file.payload_groups.iter().cloned());
+        self.groups.extend(file.device_groups.iter().cloned());
         self.commands.extend(file.commands.iter().cloned());
 
         // What the editor arranged, by node name. A node named here and
@@ -1625,7 +1625,7 @@ fn canonical(path: &Path) -> TcsResult<PathBuf> {
 /// other end of the same mistake. A fraction that rounds to nothing is nought
 /// by another spelling and is refused with it.
 ///
-/// This is the one reader of a length of time in a configuration, a payload's
+/// This is the one reader of a length of time in a configuration, a device's
 /// `timeout` included: see `crate::endpoint_config::parse_timeout`, which is
 /// this with the units it may use narrowed.
 ///
@@ -1849,7 +1849,7 @@ mod tests {
         // A device's node is written under a maker and a part, two layers
         // deeper than any other.
         let device = crate::types::DHType::from_spelling(node_type)
-            .is_some_and(|kind| kind.is_device());
+            .is_some_and(|kind| kind.is_hardware());
         let (layers, margin) = if device {
             (
                 "      - manufacturer unknown:\n          - part unk-1:\n",
@@ -1886,7 +1886,7 @@ mod tests {
     fn xml_node(node_type: &str, element: &str) -> Result<NodeFile, String> {
         let section = section_of(node_type).name();
         let device = crate::types::DHType::from_spelling(node_type)
-            .is_some_and(|kind| kind.is_device());
+            .is_some_and(|kind| kind.is_hardware());
         let element = if device {
             format!(
                 "<manufacturer name=\"unknown\"><part name=\"unk-1\">\
@@ -1918,7 +1918,7 @@ mod tests {
     ///
     /// A message for a file with no node.
     fn first_node(file: GraphFile) -> Result<NodeFile, String> {
-        [file.gateways, file.vehicle, file.payloads]
+        [file.gateways, file.vehicle, file.devices]
             .into_iter()
             .flatten()
             .flat_map(|typed| typed.nodes)
@@ -1946,23 +1946,23 @@ mod tests {
     }
 
     /// Each type is in one section, the one [`section_of`] says, and the
-    /// payloads' list is [`Node::is_payload_type`]'s.
+    /// devices' list is [`Node::is_device_type`]'s.
     #[test]
     fn each_type_is_in_the_section_it_belongs_in() {
         let mut seen = std::collections::BTreeSet::new();
-        for section in [Section::Gateway, Section::Vehicle, Section::Payloads] {
+        for section in [Section::Gateway, Section::Vehicle, Section::Devices] {
             for node_type in types_in(section) {
                 assert!(seen.insert(node_type), "{node_type} is listed twice");
                 assert_eq!(section_of(node_type), section, "{node_type}");
                 assert_eq!(
-                    Node::is_payload_type(node_type),
-                    section == Section::Payloads,
+                    Node::is_device_type(node_type),
+                    section == Section::Devices,
                     "{node_type}"
                 );
                 assert!(is_node_type(node_type));
             }
         }
-        assert!(seen.contains("ping") && seen.contains("app_pl"));
+        assert!(seen.contains("ping") && seen.contains("app_dev"));
         assert!(!is_node_type("bogus") && !is_node_type(""));
     }
 
@@ -2275,11 +2275,11 @@ tcspecial:
              recv: 0.0.0.0:4000
     send: 127.0.0.1:4100
   \
-             payload_command:
+             device_command:
     source_base: 127.0.0.1:4300
     dest_base: \
              0.0.0.0:4200
-  payload_telemetry:
+  device_telemetry:
     source_base: \
              0.0.0.0:6000
     dest_base: 127.0.0.1:6100
@@ -2299,17 +2299,17 @@ gateways:
 ",
         )
         .unwrap();
-        // And the included file's own payload, with the link that joins the
+        // And the included file's own device, with the link that joins the
         // two: a link is an attribute of the node it leaves, so a link across
         // the boundary between two files is written in the file the node is
         // in.
         tcsos::fs::write(
             where_.path().join("zone.ytcs"),
             "exports:\n  world-out: [zone_sensor]\n\
-             payloads:\n  \
+             devices:\n  \
              - type i2c:\n      - manufacturer unknown:\n          \
              - part unk-1:\n              \
-             - { payload: zone_sensor, path: \"/dev/i2c-1\", \
+             - { device: zone_sensor, path: \"/dev/i2c-1\", \
              address: \"0x48\", read_size: \"2\", \
              world-out: gateway.zone }\n",
         )
@@ -2348,7 +2348,7 @@ gateways:
         for version in ["1.0", "2.0"] {
             tcsos::fs::write(
                 &path,
-                format!("version: \"{version}\"\npayloads: []\n"),
+                format!("version: \"{version}\"\ndevices: []\n"),
             )
             .unwrap();
             let said = format!(
@@ -2359,7 +2359,7 @@ gateways:
         }
 
         // And the same file without the line reads.
-        tcsos::fs::write(&path, "payloads: []\n").unwrap();
+        tcsos::fs::write(&path, "devices: []\n").unwrap();
         Graph::load(&path).expect("no version, nothing wrong");
     }
 
@@ -2371,15 +2371,15 @@ gateways:
     fn a_subdiagram_is_named_and_its_name_is_its_own() {
         let where_ = tempfile::tempdir().expect("a directory");
         let dir = where_.path();
-        tcsos::fs::write(dir.join("zone.ytcs"), "payloads: []\n").unwrap();
+        tcsos::fs::write(dir.join("zone.ytcs"), "devices: []\n").unwrap();
         tcsos::fs::write(
             dir.join("zone.xtcs"),
-            "<configuration><payloads/></configuration>\n",
+            "<configuration><devices/></configuration>\n",
         )
         .unwrap();
         tcsos::fs::write(
             dir.join("room.ytcs"),
-            "payloads:\n  - type device-file:\n      - payload: probe\n",
+            "devices:\n  - type device-file:\n      - device: probe\n",
         )
         .unwrap();
 
@@ -2429,7 +2429,7 @@ gateways:
         let where_ = tempfile::tempdir().expect("a directory");
         let top = where_.path().join("vehicle.ytcs");
         tcsos::fs::write(&top, "include:\n  - subdiagram: zone\n    path: zone\n  - subdiagram: zone2\n    path: zone\n").unwrap();
-        tcsos::fs::write(where_.path().join("zone.ytcs"), "payloads: []\n")
+        tcsos::fs::write(where_.path().join("zone.ytcs"), "devices: []\n")
             .unwrap();
 
         let said =
@@ -2445,7 +2445,7 @@ gateways:
         let vehicle = where_.path().join("vehicle");
         tcsos::fs::create_dir(&vehicle).unwrap();
         let top = vehicle.join("top.ytcs");
-        tcsos::fs::write(vehicle.join("zone.ytcs"), "payloads: []\n").unwrap();
+        tcsos::fs::write(vehicle.join("zone.ytcs"), "devices: []\n").unwrap();
 
         for includes in [
             "  - subdiagram: one\n    path: zone\n  \
@@ -2499,7 +2499,7 @@ gateways:
     fn an_include_name_of_the_wrong_shape_is_refused() {
         let where_ = tempfile::tempdir().expect("a directory");
         let top = where_.path().join("vehicle.ytcs");
-        tcsos::fs::write(where_.path().join("zone.ytcs"), "payloads: []\n")
+        tcsos::fs::write(where_.path().join("zone.ytcs"), "devices: []\n")
             .unwrap();
         let absolute = where_.path().join("zone");
         for (name, why) in [
@@ -2556,7 +2556,7 @@ gateways:
         let heater = dir.join("parts/heater.ytcs");
         tcsos::fs::write(
             &heater,
-            "payloads:\n  - type device-file:\n      - payload: probe\n",
+            "devices:\n  - type device-file:\n      - device: probe\n",
         )
         .unwrap();
 
@@ -2615,7 +2615,7 @@ gateways:
         let said = zone("include:\n  - subdiagram: up\n    path: vehicle\n");
         assert!(said.contains("each file is read once"), "{said}");
 
-        tcsos::fs::write(dir.join("room.ytcs"), "payloads: []\n").unwrap();
+        tcsos::fs::write(dir.join("room.ytcs"), "devices: []\n").unwrap();
         let said = zone("include:\n  - subdiagram: zone\n    path: room\n");
         assert!(said.contains("named as one in the top file is"), "{said}");
     }
@@ -2639,7 +2639,7 @@ gateways:
             "include:\n  - subdiagram: zone\n    path: zone\n\
              gateways:\n  - type gateway_radio:\n      \
              - gateway: ground\n        world-in: [temp]\n\
-             payloads:\n  - type device-file:\n      - payload: sensor\n        \
+             devices:\n  - type device-file:\n      - device: sensor\n        \
              world-out:\n          - temp.sensor\n",
         )
         .unwrap();
@@ -2744,7 +2744,7 @@ gateways:
             "include:\n  - subdiagram: zone\n    path: zone\n\
              gateways:\n  - type gateway_radio:\n      \
              - gateway: ground\n        world-in: [temp]\n\
-             payloads:\n  - type device-file:\n      - payload: sensor\n        \
+             devices:\n  - type device-file:\n      - device: sensor\n        \
              world-out:\n          - temp.sensor\n",
         )
         .unwrap();
@@ -2834,7 +2834,7 @@ gateways:
             "include:\n  - subdiagram: zone\n    path: zone\n\
              gateways:\n  - type gateway_radio:\n      \
              - gateway: ground\n        world-in: [vote]\n\
-             payloads:\n  - type device-file:\n      - payload: sensor\n        \
+             devices:\n  - type device-file:\n      - device: sensor\n        \
              world-out:\n          - vote.in0\n",
         )
         .unwrap();
@@ -2957,13 +2957,13 @@ world-out:
     fn terminators_are_read_as_a_list_in_either_format() {
         let yaml = yaml_node(
             "serial",
-            "payload: a\nterminators:\n  - '\"\\r\\n\"'\n  - '[03]'\n",
+            "device: a\nterminators:\n  - '\"\\r\\n\"'\n  - '[03]'\n",
         )
         .expect("a list");
         let xml = xml_node(
             "serial",
-            "<payload name=\"a\"><terminators>\"\\r\\n\"\
-             </terminators><terminators>[03]</terminators></payload>",
+            "<device name=\"a\"><terminators>\"\\r\\n\"\
+             </terminators><terminators>[03]</terminators></device>",
         )
         .expect("repeated elements");
         let joined = |file: &NodeFile| {
@@ -2972,7 +2972,7 @@ world-out:
         assert_eq!(joined(&yaml), "\"\\r\\n\", [03]");
         assert_eq!(joined(&xml), joined(&yaml));
 
-        let one = yaml_node("serial", "payload: a\nterminators: '[0A]'\n")
+        let one = yaml_node("serial", "device: a\nterminators: '[0A]'\n")
             .expect("one");
         assert_eq!(joined(&one), "[0A]");
     }
@@ -2983,11 +2983,11 @@ world-out:
     #[test]
     fn terminators_written_as_one_value_are_refused() {
         let said =
-            yaml_node("serial", "payload: a\nterminators: '[0D], [0A]'\n")
+            yaml_node("serial", "device: a\nterminators: '[0D], [0A]'\n")
                 .expect_err("one value, two terminators");
         assert!(said.contains("entry of its own"), "{said}");
 
-        let comma = yaml_node("serial", "payload: a\nterminators: '\",\"'\n")
+        let comma = yaml_node("serial", "device: a\nterminators: '\",\"'\n")
             .expect("a comma in a string is a character");
         assert_eq!(comma.node.attributes["terminators"].as_str(), "\",\"");
     }

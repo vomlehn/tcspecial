@@ -68,16 +68,16 @@ class YamcsGatewayTest(unittest.TestCase):
                 "<log><directory>/tmp/telemetry</directory>"
                 "<segment_size>65536</segment_size></log>"
                 "<max_consolidator_inputs>32</max_consolidator_inputs>"
-                "<payload_telemetry><apid_base>0x300</apid_base>"
+                "<device_telemetry><apid_base>0x300</apid_base>"
                 "<dest_base>127.0.0.1:9200</dest_base>"
-                "<source_base>0.0.0.0:9300</source_base></payload_telemetry>"
+                "<source_base>0.0.0.0:9300</source_base></device_telemetry>"
                 "<state_file>/tmp/tcspecial-test-yamcs.state</state_file>"
                 f"<interface>{interface.of_this_tree().hex()}</interface>"
                 "<tcs_cmd><apid>0x101</apid><send>127.0.0.1:0</send>"
                 "<recv>127.0.0.1:4000</recv>"
-                "</tcs_cmd><payload_command><dest_base>127.0.0.1:9600"
+                "</tcs_cmd><device_command><dest_base>127.0.0.1:9600"
                 "</dest_base><source_base>127.0.0.1:0</source_base>"
-                "</payload_command></tcspecial><gateways><type name=\"gateway_yamcs\">"
+                "</device_command></tcspecial><gateways><type name=\"gateway_yamcs\">"
                 "<gateway name=\"m\"><ground_base>127.0.0.1:9000</ground_base>"
                 "<apid_base>0x200</apid_base><world-in>p</world-in>"
                 "</gateway></type></gateways>"
@@ -93,7 +93,7 @@ class YamcsGatewayTest(unittest.TestCase):
 
 #: A configuration that answers to Yamcs, in YAML, with a gateway_yamcs node
 #: ("m", node id 0) a ping node sends to ("p", node id 3), and two
-#: payloads: "n", which nothing touches (node id 1), and "o", which a
+#: devices: "n", which nothing touches (node id 1), and "o", which a
 #: command binding names (node id 2).
 YAMCS = """\
 tcspecial:
@@ -104,9 +104,9 @@ tcspecial:
   log: {{ directory: "/tmp/telemetry", segment_size: "65536" }}
   max_consolidator_inputs: "32"
   state_file: "/tmp/tcspecial-test-yamcs.state"
-  payload_command: {{ dest_base: "127.0.0.1:9600",
+  device_command: {{ dest_base: "127.0.0.1:9600",
                      source_base: "127.0.0.1:0" }}
-  payload_telemetry: {{ apid_base: "{base}", dest_base: "127.0.0.1:9200",
+  device_telemetry: {{ apid_base: "{base}", dest_base: "127.0.0.1:9200",
                        source_base: "0.0.0.0:9300" }}
   tcs_cmd: {{ apid: "0x101", recv: "127.0.0.1:4000", send: "127.0.0.1:0" }}
 gateways:
@@ -121,12 +121,12 @@ vehicle:
         moc-in: [m]
         world-out:
           - m.p
-payloads:
+devices:
   - type network:
-      - payload: n
+      - device: n
         address: "127.0.0.1:9401"
         protocol: "udp"
-      - payload: o
+      - device: o
         address: "127.0.0.1:9402"
         protocol: "udp"
 commands:
@@ -140,7 +140,7 @@ def yamcs(directory, base="0x300", gateway="yamcs", renamed=None,
 
     Args:
         directory:   Where to write it.
-        base:        Its ``payload_telemetry.apid_base``.
+        base:        Its ``device_telemetry.apid_base``.
         gateway:     Its ``tcspecial.gateway``.
         renamed:     Each node to rename, and its new name: the names a
                      test gives must keep the node ids' order.
@@ -179,36 +179,36 @@ class ApidTest(unittest.TestCase):
             self.assertEqual(config.uplink_apid("m"), 0x200)
             self.assertEqual(config.downlink_apid("m", "p"), 0x203)
 
-    def test_an_untouched_payloads_telemetry_is_counted_as_its_port(self):
+    def test_an_untouched_devices_telemetry_is_counted_as_its_port(self):
         with tempfile.TemporaryDirectory() as directory:
             config = yamcs(directory)
             # "o" is named by a command binding, so the drawing touches it.
-            self.assertEqual(config.untouched_payloads(), ["n"])
-            self.assertEqual(config.payload_telemetry_apid("n"), 0x301)
-            self.assertEqual(config.payload_telemetry_link("n"),
+            self.assertEqual(config.untouched_devices(), ["n"])
+            self.assertEqual(config.device_telemetry_apid("n"), 0x301)
+            self.assertEqual(config.device_telemetry_link("n"),
                              (HostPort("0.0.0.0", 9301),
                               HostPort("127.0.0.1", 9201)))
             for touched in ("o", "p"):
                 with self.assertRaisesRegex(ValueError, "nothing in the"):
-                    config.payload_telemetry_apid(touched)
+                    config.device_telemetry_apid(touched)
             with self.assertRaisesRegex(ValueError, "no node called"):
-                config.payload_telemetry_apid("q")
+                config.device_telemetry_apid("q")
 
     def test_what_is_wrong_with_an_apid_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             config = yamcs(directory, base="0x7FF")
             with self.assertRaisesRegex(ValueError, "eleven bits"):
-                config.payload_telemetry_apid("n")
+                config.device_telemetry_apid("n")
             config = yamcs(directory, base="0x800")
             with self.assertRaisesRegex(ValueError, "apid_base"):
-                config.payload_telemetry_apid("n")
+                config.device_telemetry_apid("n")
             config = yamcs(directory, base="")
             with self.assertRaisesRegex(ValueError, "not stated"):
-                config.payload_telemetry_apid("n")
+                config.device_telemetry_apid("n")
             config = yamcs(directory, gateway="radio")
             self.assertFalse(config.framed())
             with self.assertRaisesRegex(ValueError, "no CCSDS header"):
-                config.payload_telemetry_apid("n")
+                config.device_telemetry_apid("n")
             with self.assertRaisesRegex(ValueError, "no CCSDS header"):
                 config.beacon_apid()
 
@@ -221,11 +221,11 @@ class ApidTest(unittest.TestCase):
                               ("commands", 0x101, None, None),
                               ("uplink", 0x200, "m", None),
                               ("downlink", 0x203, "p", "m"),
-                              ("payload_telemetry", 0x301, "n", None)])
+                              ("device_telemetry", 0x301, "n", None)])
 
     def test_an_apid_used_twice_is_refused_naming_both(self):
         with tempfile.TemporaryDirectory() as directory:
-            # The payload's telemetry, 0x100 plus 1, lands on tcs_cmd's.
+            # The device's telemetry, 0x100 plus 1, lands on tcs_cmd's.
             config = yamcs(directory, base="0x100")
             with self.assertRaisesRegex(ValueError,
                                         "tcs_cmd.apid and the APID of "
@@ -339,8 +339,8 @@ class MdbTest(unittest.TestCase):
         path.write_text(path.read_text().replace(
             "          - p.m\n",
             "          - p.m\n          - n.m\n").replace(
-            "      - payload: n\n",
-            "      - payload: n\n        moc-in: [m]\n"))
+            "      - device: n\n",
+            "      - device: n\n        moc-in: [m]\n"))
         config = loaded(path)
         uplink, = generated.uplinks(config)
         self.assertEqual((uplink.command, uplink.document), ("m", None))

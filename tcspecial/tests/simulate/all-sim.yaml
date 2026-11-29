@@ -1,4 +1,4 @@
 # A simulator file stating only the simulation mode, all, for a test that
-# runs tcspecial so: named by PAYLOAD_SIM_YAML.
+# runs tcspecial so: named by DEVICE_SIM_YAML.
 tcspecial:
   simulate: all

@@ -15,8 +15,8 @@
 //! And the links to the ground, which are where what goes to the ground is
 //! actually delivered. A line drawn into a gateway node is delivered to that
 //! source's own link to the gateway node's `ground_base`, at the port plus the
-//! source's node id; and a payload nothing touches is delivered to its link
-//! over the `tcspecial` section's `payload_telemetry`. They are in the same
+//! source's node id; and a device nothing touches is delivered to its link
+//! over the `tcspecial` section's `device_telemetry`. They are in the same
 //! table because they are the same question -- where does this reading go --
 //! and each is named for what it carries: see
 //! `tcsprotocol::graph::telemetry`.
@@ -74,8 +74,8 @@ pub struct Delivery {
     /// one per destination, in the order the configuration holds them -- by
     /// the node each leaves, and then by where it goes -- which is the order
     /// tcs-cfge draws them in and tcspecial's visual window lights them by.
-    /// `None` for a delivery that is not a line anyone drew -- a payload
-    /// nothing touches, to its link over `payload_telemetry`.
+    /// `None` for a delivery that is not a line anyone drew -- a device
+    /// nothing touches, to its link over `device_telemetry`.
     pub line: Option<usize>,
     /// The type the node it goes to takes there, which every datum
     /// delivered is checked against: see "Typed links" in the design.
@@ -121,7 +121,7 @@ fn takes_at(
 ///   `n.world-out` is groundward and says so;
 /// * failing that, the terminal it arrives at, for a link written from a node
 ///   with one source into a node with several sinks;
-/// * and failing both, the only terminal the type at either end has. A payload
+/// * and failing both, the only terminal the type at either end has. A device
 ///   has one source and one sink, so a link from one is groundward whether or
 ///   not the word was written -- which is why most links in most files need
 ///   none of this.
@@ -276,7 +276,7 @@ impl Routes {
                     (link.source.clone(), gateway.clone()),
                     link.name.clone(),
                 )),
-                Via::PayloadTelemetry => None,
+                Via::DeviceTelemetry => None,
             })
             .collect();
 
@@ -328,11 +328,11 @@ impl Routes {
             }
         }
 
-        // A payload nothing touches, to its link over payload_telemetry.
+        // A device nothing touches, to its link over device_telemetry.
         for link in routes
             .ground_links
             .iter()
-            .filter(|link| link.via == Via::PayloadTelemetry)
+            .filter(|link| link.via == Via::DeviceTelemetry)
         {
             routes
                 .deliveries
@@ -341,7 +341,7 @@ impl Routes {
                 .push(Delivery {
                     to: link.name.clone(),
                     input: None,
-                    // What a payload reports, and only that: an app payload's
+                    // What a device reports, and only that: an app device's
                     // other stream is what the ground sent it.
                     stream: Some(Stream::Groundward),
                     line: None,
@@ -508,7 +508,7 @@ impl Routes {
         self.input_units.get(node).copied()
     }
 
-    /// Each payload's link to the ground, for the payloads that send one.
+    /// Each device's link to the ground, for the devices that send one.
     pub fn ground_links(&self) -> &[Telemetered] {
         &self.ground_links
     }
@@ -755,7 +755,7 @@ mod tests {
     }
 
     /// Every link of the configuration is in the table, and nothing else is
-    /// -- bar each payload's link to the ground, which the `tcspecial` section
+    /// -- bar each device's link to the ground, which the `tcspecial` section
     /// describes rather than a line.
     ///
     /// The table is what the running software believes about the graph, so a
@@ -769,7 +769,7 @@ mod tests {
         let untouched = routes
             .ground_links()
             .iter()
-            .filter(|l| l.via == Via::PayloadTelemetry)
+            .filter(|l| l.via == Via::DeviceTelemetry)
             .count();
         let expected = drawn + untouched;
         let held: usize =
@@ -777,11 +777,11 @@ mod tests {
         assert_eq!(held, expected, "the table and the file disagree");
     }
 
-    /// A payload nothing in the drawing touches reports to the ground over
+    /// A device nothing in the drawing touches reports to the ground over
     /// its own link, and one the drawing does touch goes only where it is
     /// drawn: see `tcsprotocol::graph::telemetry`.
     #[test]
-    fn only_an_undrawn_payload_reports_over_its_own_link() {
+    fn only_an_undrawn_device_reports_over_its_own_link() {
         let mut graph = thermostat();
         graph.links.retain(|link| link.origin().node != "temp_2");
         let routes = Routes::of(&graph);
@@ -791,20 +791,20 @@ mod tests {
             .iter()
             .map(|d| d.to.as_str())
             .collect();
-        assert_eq!(to, vec![telemetry::payload_link_name("temp_2").as_str()]);
+        assert_eq!(to, vec![telemetry::device_link_name("temp_2").as_str()]);
         for drawn in ["temp_1", "temp_3", "heaters"] {
             assert!(
                 !routes
                     .from(drawn)
                     .iter()
-                    .any(|d| d.to == telemetry::payload_link_name(drawn)),
+                    .any(|d| d.to == telemetry::device_link_name(drawn)),
                 "{drawn} is drawn and should go only where it is drawn"
             );
         }
         let linked: Vec<&str> = routes
             .ground_links()
             .iter()
-            .filter(|l| l.via == Via::PayloadTelemetry)
+            .filter(|l| l.via == Via::DeviceTelemetry)
             .map(|l| l.source.as_str())
             .collect();
         assert_eq!(linked, vec!["temp_2"]);

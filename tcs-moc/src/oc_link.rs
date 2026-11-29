@@ -1,21 +1,21 @@
-//! What arrives from a payload, as the ground receives it.
+//! What arrives from a device, as the ground receives it.
 //!
-//! The MOC commanded payloads and asked them what they had moved, and never
+//! The MOC commanded devices and asked them what they had moved, and never
 //! read a byte of what they sent. Every panel reading was therefore the
 //! spacecraft's own account: the statistics it counted and the samples it
 //! kept. Those are worth having -- they are what a handler saw -- but they
 //! are not evidence that anything reached the ground, and the one reading an
-//! operator wants from a payload that sends on its own is the data itself.
+//! operator wants from a device that sends on its own is the data itself.
 //!
-//! So each payload with a ground link gets a listener here, bound where the
+//! So each device with a ground link gets a listener here, bound where the
 //! configuration says the ground's end of that link is --
-//! `payload_telemetry.dest_base` counted on by the payload's id -- which reads
+//! `device_telemetry.dest_base` counted on by the device's id -- which reads
 //! what the handler sends and keeps the latest for the panel.
 //!
 //! It used to say hello first: an empty datagram once a second to the
 //! handler's own end, because a handler's OC endpoint learnt where to answer
 //! from what arrived there -- `recv_from`, then `send_to` -- and with nobody
-//! there it had no peer, so a payload's data went into a handler and no
+//! there it had no peer, so a device's data went into a handler and no
 //! further. Repeated once a second because START_DH and STOP_DH rebind that
 //! socket and the learnt peer went with it, which made a ground station that
 //! said hello once silently cut off.
@@ -29,23 +29,23 @@ use tcsos::sync::{Arc, Mutex};
 use tcsprotocol::unit::Unit;
 use tcsprotocol::{DHSample, Timestamp};
 
-/// What one payload last sent to the ground, as the ground received it.
+/// What one device last sent to the ground, as the ground received it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Arrival {
     /// When it arrived here. The ground's clock, and said so: the spacecraft
-    /// puts no time in a payload datagram, and the panel's other times are
+    /// puts no time in a device datagram, and the panel's other times are
     /// the spacecraft's.
     pub at: Timestamp,
     /// The head of what arrived, kept the way a handler's samples are so that
     /// the panel shows the three lines alike.
     pub data: DHSample,
-    /// How many have arrived from this payload since the MOC started.
+    /// How many have arrived from this device since the MOC started.
     ///
     /// Counted here because this is what counts them: the panel's other two
     /// lines are what the ground received, and so is this. The count the
     /// panel showed before was the spacecraft's own -- the bytes its handler
     /// had read from the ground, which is the other direction and reads
-    /// nought for a payload nobody sends to.
+    /// nought for a device nobody sends to.
     pub packets: u64,
     /// What unit the node this came from sends values in, so that a reading
     /// is shown as the number it is, with its unit, and not as four bytes of
@@ -99,7 +99,7 @@ impl Arrival {
     }
 }
 
-/// What every payload last sent to the ground, one slot per panel row.
+/// What every device last sent to the ground, one slot per panel row.
 pub type Arrivals = Arc<Mutex<Vec<Option<Arrival>>>>;
 
 #[cfg(test)]

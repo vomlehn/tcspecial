@@ -8,10 +8,10 @@
 //! which `make screenshots-tcs-sim` runs. Each picture is the program's own
 //! window, built by the code `main` builds it with and drawn by Slint's
 //! software renderer into memory: no window opens on the desktop, and no
-//! payload's device is made, so nothing is bound and nothing is sent. Where
-//! a payload's thread would send a packet, or a heater's would take what the
+//! device's device is made, so nothing is bound and nothing is sent. Where
+//! a device's thread would send a packet, or a heater's would take what the
 //! vehicle drove it to, the test does that turn itself, through the same
-//! functions the thread calls -- see `SimulatedPayload::take_a_turn` -- and
+//! functions the thread calls -- see `SimulatedDevice::take_a_turn` -- and
 //! what the panels then show is what the program would show.
 //!
 //! The content is the thermostat example, `examples/thermostat`, as it is
@@ -40,12 +40,12 @@ use tcsprotocol::node::physical::lander::Resolved;
 use tcsprotocol::simulate::Mode;
 use tcsprotocol::Timestamp;
 
+use crate::device::{DeviceConfig, SimulatedDevice};
 use crate::lander_flight;
 use crate::lander_view::{self, Frame};
-use crate::payload::{PayloadConfig, SimulatedPayload};
 use crate::{
-    grid, handle_transfer_button, load, payload_info_from, show_progress,
-    update_row, LanderScene, MainWindow, PayloadInfo, RUNNING_STATUS,
+    device_info_from, grid, handle_transfer_button, load, show_progress,
+    update_row, DeviceInfo, LanderScene, MainWindow, RUNNING_STATUS,
 };
 
 /// Where the pictures go, from the crate's directory.
@@ -140,8 +140,8 @@ impl Area {
     }
 }
 
-/// The tcs-sim window on a payload set, as `main` builds it, with the
-/// payloads made but none of their devices.
+/// The tcs-sim window on a device set, as `main` builds it, with the
+/// devices made but none of their devices.
 struct Scene {
     /// The window.
     ui: MainWindow,
@@ -151,9 +151,9 @@ struct Scene {
     /// pixels.
     size: LogicalSize,
     /// The panels' rows.
-    model: Rc<VecModel<PayloadInfo>>,
-    /// The simulated payloads, in the panels' order.
-    payloads: Arc<Mutex<Vec<SimulatedPayload>>>,
+    model: Rc<VecModel<DeviceInfo>>,
+    /// The simulated devices, in the panels' order.
+    devices: Arc<Mutex<Vec<SimulatedDevice>>>,
     /// The simulated time, in seconds from the start of the run.
     seconds: u64,
     /// Where the faults' chances come from: seeded, so that the pictures
@@ -162,26 +162,26 @@ struct Scene {
 }
 
 impl Scene {
-    /// Builds the window on a payload set, as `main` does, from the
+    /// Builds the window on a device set, as `main` does, from the
     /// reading of the two files to the panels' callbacks.
     ///
     /// # Arguments
     ///
     /// * `windows`      - The windows the platform has made.
-    /// * `payload_path` - The tcspecial configuration.
+    /// * `device_path` - The tcspecial configuration.
     /// * `sim_path`     - The simulator file.
     ///
     /// # Returns
     ///
-    /// The window, every payload stopped unless its file says otherwise.
+    /// The window, every device stopped unless its file says otherwise.
     ///
     /// # Panics
     ///
     /// If the files are refused, which a shipped set is not.
-    fn new(windows: &Windows, payload_path: &Path, sim_path: &Path) -> Self {
+    fn new(windows: &Windows, device_path: &Path, sim_path: &Path) -> Self {
         let mut startup = Startup::default();
         let (dh_configs, _, sims, configs, _) = load(
-            &[payload_path.to_str().expect("a path")],
+            &[device_path.to_str().expect("a path")],
             sim_path.to_str().expect("a path"),
             Mode::All,
             &mut startup,
@@ -191,38 +191,38 @@ impl Scene {
         let made = windows.borrow().len();
         let ui = MainWindow::new().unwrap();
         let window = windows.borrow()[made].clone();
-        let model: Rc<VecModel<PayloadInfo>> = Rc::new(VecModel::from(
+        let model: Rc<VecModel<DeviceInfo>> = Rc::new(VecModel::from(
             dh_configs
                 .iter()
                 .zip(&sims)
                 .enumerate()
-                .map(|(row, (dh, sim))| payload_info_from(row, dh, sim))
+                .map(|(row, (dh, sim))| device_info_from(row, dh, sim))
                 .collect::<Vec<_>>(),
         ));
         crate::set_panels(&ui, &model, &[String::new()]);
-        // After the payloads, as main() measures: see grid::Sizes::of.
+        // After the devices, as main() measures: see grid::Sizes::of.
         let sizes = grid::settle(&ui);
         let shape = grid::grid_shape(&sizes, configs.len());
         let size = grid::window_size(&sizes, &shape, configs.len());
         ui.window().set_size(size);
 
         // Made and never started: no thread, so no device and no socket.
-        let made: Vec<SimulatedPayload> = configs
+        let made: Vec<SimulatedDevice> = configs
             .into_iter()
-            .map(|config: PayloadConfig| SimulatedPayload::new(config))
+            .map(|config: DeviceConfig| SimulatedDevice::new(config))
             .collect();
-        for (row, payload) in made.iter().enumerate() {
+        for (row, device) in made.iter().enumerate() {
             if sims.get(row).is_some_and(|sim| sim.enabled) {
-                payload.send(true);
+                device.send(true);
                 update_row(&model, row, |info| {
                     info.status = RUNNING_STATUS.into();
                 });
             }
-            let driving = payload.driving_said().into();
+            let driving = device.driving_said().into();
             update_row(&model, row, |info| info.driving = driving);
         }
-        let payloads = Arc::new(Mutex::new(made));
-        handle_transfer_button(&ui, payloads.clone(), model.clone());
+        let devices = Arc::new(Mutex::new(made));
+        handle_transfer_button(&ui, devices.clone(), model.clone());
         ui.show().unwrap();
 
         Scene {
@@ -230,17 +230,17 @@ impl Scene {
             window,
             size,
             model,
-            payloads,
+            devices,
             seconds: 0,
             rng: StdRng::seed_from_u64(1),
         }
     }
 
-    /// Which panel shows a payload.
+    /// Which panel shows a device.
     ///
     /// # Arguments
     ///
-    /// * `name` - The payload.
+    /// * `name` - The device.
     ///
     /// # Returns
     ///
@@ -252,11 +252,11 @@ impl Scene {
             .unwrap_or_else(|| panic!("no panel for {name}"))
     }
 
-    /// Where a payload's panel is.
+    /// Where a device's panel is.
     ///
     /// # Arguments
     ///
-    /// * `name` - The payload.
+    /// * `name` - The device.
     ///
     /// # Returns
     ///
@@ -276,11 +276,11 @@ impl Scene {
         }
     }
 
-    /// Finds an element by its accessible label inside a payload's panel.
+    /// Finds an element by its accessible label inside a device's panel.
     ///
     /// # Arguments
     ///
-    /// * `name`  - The payload.
+    /// * `name`  - The device.
     /// * `label` - The element's label: a button's text.
     ///
     /// # Returns
@@ -299,25 +299,25 @@ impl Scene {
             .unwrap_or_else(|| panic!("no {label} in {name}'s panel"))
     }
 
-    /// Presses a button in a payload's panel, as a click on it does.
+    /// Presses a button in a device's panel, as a click on it does.
     ///
     /// # Arguments
     ///
-    /// * `name`  - The payload.
+    /// * `name`  - The device.
     /// * `label` - The button's text.
     fn press(&self, name: &str, label: &str) {
         self.in_panel(name, label)
             .invoke_accessible_default_action();
     }
 
-    /// Turns the mouse wheel over an element of a popup a payload's panel
+    /// Turns the mouse wheel over an element of a popup a device's panel
     /// has open, as a scroll does.
     ///
     /// # Arguments
     ///
-    /// * `name`   - The payload whose panel has the popup open.
+    /// * `name`   - The device whose panel has the popup open.
     /// * `id`     - The element, by its id as the testing backend names
-    ///              it: `PayloadPanel::parameters-scroll`.
+    ///              it: `DevicePanel::parameters-scroll`.
     /// * `pixels` - How far, in logical pixels; less than nought scrolls
     ///              towards the foot.
     fn wheel(&self, name: &str, id: &str, pixels: f32) {
@@ -340,9 +340,9 @@ impl Scene {
         });
     }
 
-    /// Lets simulated seconds pass: each second, every payload that sends
+    /// Lets simulated seconds pass: each second, every device that sends
     /// takes its turn, as its thread would once a packet interval -- every
-    /// payload of these examples has an interval of a second -- and the
+    /// device of these examples has an interval of a second -- and the
     /// window looks, as its timer does.
     ///
     /// # Arguments
@@ -354,23 +354,23 @@ impl Scene {
             let at = Timestamp {
                 micros: (START_OF_DAY + self.seconds) * 1_000_000,
             };
-            for payload in self.payloads.lock().unwrap().iter() {
-                payload.take_a_turn(at, &mut self.rng);
+            for device in self.devices.lock().unwrap().iter() {
+                device.take_a_turn(at, &mut self.rng);
             }
         }
-        show_progress(&self.payloads, &self.model);
+        show_progress(&self.devices, &self.model);
     }
 
-    /// Has the vehicle drive a payload's lines, as its datagram does.
+    /// Has the vehicle drive a device's lines, as its datagram does.
     ///
     /// # Arguments
     ///
-    /// * `name`  - The payload.
+    /// * `name`  - The device.
     /// * `lines` - What the lines are driven to: 1 for a heater's on.
     fn drive(&self, name: &str, lines: u64) {
         let row = self.row(name);
-        self.payloads.lock().unwrap()[row].take_a_drive(lines);
-        show_progress(&self.payloads, &self.model);
+        self.devices.lock().unwrap()[row].take_a_drive(lines);
+        show_progress(&self.devices, &self.model);
     }
 
     /// Draws the window and writes part of it as a PNG.
@@ -477,7 +477,7 @@ fn screenshots() {
     .expect("run this test alone: make screenshots-tcs-sim");
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let payload_path = root.join("examples/thermostat/thermostat.ytcs");
+    let device_path = root.join("examples/thermostat/thermostat.ytcs");
     let shipped = tcsos::fs::read_to_string(
         root.join("examples/thermostat/thermostat-sim.yaml"),
     )
@@ -493,7 +493,7 @@ fn screenshots() {
 
     // Starting: the window as it opens, a sensor enabled and sending, and a
     // heater that the vehicle switches on while it is disabled.
-    let mut scene = Scene::new(&windows, &payload_path, &sim_path);
+    let mut scene = Scene::new(&windows, &device_path, &sim_path);
     scene.shoot("tcs-sim-open.png", None, OVERVIEW_SCALE);
 
     let sensor = scene.panel("temp_1").grown(1.0);
@@ -517,14 +517,14 @@ fn screenshots() {
     // A fault: the same set, with temp_3 told to go quiet after three
     // packets, and what that looks like.
     let faulty = dir.path().join("faulty-sim.yaml");
-    let entry = "      - payload: temp_3\n";
+    let entry = "      - device: temp_3\n";
     assert!(seeded.contains(entry), "temp_3 has moved in {seeded}");
     tcsos::fs::write(
         &faulty,
         seeded.replace(entry, &format!("{entry}        silent_after: 3\n")),
     )
     .unwrap();
-    let mut scene = Scene::new(&windows, &payload_path, &faulty);
+    let mut scene = Scene::new(&windows, &device_path, &faulty);
     // Beside temp_2, which has no fault, to show the time going on.
     let pair = scene.panel("temp_2").and(scene.panel("temp_3")).grown(1.0);
     scene.press("temp_2", "Enable");
@@ -543,7 +543,7 @@ fn screenshots() {
         ..panel
     };
     scene.press("temp_3", "Configuration");
-    scene.wheel("temp_3", "PayloadPanel::parameters-scroll", -2000.0);
+    scene.wheel("temp_3", "DevicePanel::parameters-scroll", -2000.0);
     scene.shoot("tcs-sim-fault-3.png", Some(popup.grown(1.0)), 1.0);
 }
 

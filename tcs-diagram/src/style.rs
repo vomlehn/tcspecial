@@ -24,7 +24,7 @@
 
 /// The outline a node is drawn with.
 ///
-/// Three, one to a pane: a payload is a parallelogram, a part of the vehicle
+/// Three, one to a pane: a device is a parallelogram, a part of the vehicle
 /// a rectangle with rounded corners, and the ground the plain rectangle. So
 /// the outline alone says which of the three a node belongs to, and what
 /// tells two of one family apart is the line around it, the line's weight and
@@ -37,10 +37,10 @@ pub enum Outline {
     /// The external entity of a data-flow diagram, which is what the ground
     /// is: the far end of the link, not part of the vehicle.
     Square,
-    /// A parallelogram. Data arriving or leaving: a payload, every one.
+    /// A parallelogram. Data arriving or leaving: a device, every one.
     ///
     /// The flowchart symbol for input and output on an unspecified medium,
-    /// which is exactly what a payload is -- a bus, a socket, a channel, a
+    /// which is exactly what a device is -- a bus, a socket, a channel, a
     /// sample buffer, a file, lines driven, a program -- and the one symbol in
     /// the notation that means *data crossing a boundary* rather than a thing
     /// or a step.
@@ -143,16 +143,16 @@ pub enum Edge {
     DashedDouble,
     /// One line of dots: broken, and broken finely enough that it does not
     /// read as the dashed one. A fifth edge because one height for every node
-    /// took away the channel that told nine payload types apart, and four
+    /// took away the channel that told nine device types apart, and four
     /// edges by two weights is eight -- see `HEIGHT`.
     Dotted,
     /// Two lines of dots: the dotted line doubled, as the dashed one is. A
-    /// sixth edge because every payload is a parallelogram, and twelve
-    /// payload types need twelve lines between six edges and two weights.
+    /// sixth edge because every device is a parallelogram, and twelve
+    /// device types need twelve lines between six edges and two weights.
     DottedDouble,
     /// One line of dashes and dots by turns: broken as the dashed line is,
     /// and told from it by the dot between each pair of dashes. A seventh
-    /// edge for the fourteenth payload type, the six by two weights being
+    /// edge for the fourteenth device type, the six by two weights being
     /// all taken.
     DashDotted,
 }
@@ -263,7 +263,7 @@ pub struct Appearance {
 pub enum Ground {
     Gateway,
     Vehicle,
-    Payloads,
+    Devices,
     Physical,
 }
 
@@ -283,7 +283,7 @@ pub fn ground_of(pane: crate::pane::Pane) -> Ground {
     match pane {
         crate::pane::Pane::Gateway => Ground::Gateway,
         crate::pane::Pane::Vehicle => Ground::Vehicle,
-        crate::pane::Pane::Payloads => Ground::Payloads,
+        crate::pane::Pane::Devices => Ground::Devices,
         crate::pane::Pane::Physical => Ground::Physical,
     }
 }
@@ -307,7 +307,7 @@ pub const WIDTH: u32 = 152;
 ///
 /// Along the top of the node, between the terminals in its two top corners,
 /// which is less room than the name has: at the window's own size the longer
-/// types -- `subdiagram`, `tee-payload`, `app_all_veh` -- would not fit
+/// types -- `subdiagram`, `tee-device`, `app_all_veh` -- would not fit
 /// between two terminals on a node of [`WIDTH`], and a type cut short is a
 /// type that has stopped saying what the node is. So it is set in the
 /// diagram's own small size, as the names are, rather than the window's: the
@@ -377,13 +377,13 @@ impl Terminals {
 /// Where a terminal is drawn, and which way its arrow points.
 ///
 /// Two rows and two columns, and the arrangement is the two streams: the
-/// groundward one along the top, left to right, arriving from the payload at
+/// groundward one along the top, left to right, arriving from the device at
 /// `world-in` and leaving for the ground at `world-out`; the vehicleward
 /// one along the bottom, right to left, arriving from the ground at
-/// `moc-in` and leaving for the payload at `moc-out`.
+/// `moc-in` and leaving for the device at `moc-out`.
 ///
 /// Which means the arrows all point the way the data actually travels across
-/// the canvas, because the canvas is laid out the same way: the payloads are
+/// the canvas, because the canvas is laid out the same way: the devices are
 /// the leftmost pane and the ground the rightmost. A reader who has noticed
 /// that once does not have to read the names again.
 ///
@@ -400,8 +400,8 @@ impl Terminals {
 /// one of the four.
 pub fn corner_of(terminal: &str) -> Option<Corner> {
     match terminal {
-        // The payload's own data along the top, travelling rightwards: it
-        // arrives from a payload on the left and leaves for the ground on the
+        // The device's own data along the top, travelling rightwards: it
+        // arrives from a device on the left and leaves for the ground on the
         // right.
         "world-in" => Some(Corner {
             top: true,
@@ -414,7 +414,7 @@ pub fn corner_of(terminal: &str) -> Option<Corner> {
             rightward: true,
         }),
         // And what the ground sends along the bottom, travelling leftwards:
-        // it arrives from the ground on the right and leaves for a payload on
+        // it arrives from the ground on the right and leaves for a device on
         // the left.
         "moc-out" => Some(Corner {
             top: false,
@@ -439,8 +439,8 @@ pub struct Corner {
     /// Whether the arrow points right, which is to say towards the ground.
     ///
     /// The way the data on this terminal travels across the canvas, which is
-    /// the way the canvas is laid out: the payloads are the leftmost working
-    /// pane and the ground the rightmost. So the payload's own data --
+    /// the way the canvas is laid out: the devices are the leftmost working
+    /// pane and the ground the rightmost. So the device's own data --
     /// telemetry, on its way to the ground -- points right, and what the ground
     /// sends points left.
     ///
@@ -914,7 +914,7 @@ pub const TYPE_GAP: i32 = 2;
 /// the two top corners, or the shape's own sides where a corner has none.
 ///
 /// A leaning shape's side is followed at the top row, so the type of a
-/// payload, whose upper left corner the slant has given away, starts where
+/// device, whose upper left corner the slant has given away, starts where
 /// the shape does rather than in the notch beside it.
 ///
 /// # Arguments
@@ -1103,8 +1103,8 @@ pub fn terminal_box(
 /// or leaves by. See `tcsprotocol::graph::exports`.
 ///
 /// Outside the working panes rather than over them, because the panes are
-/// where nodes go, and an edge drawn over the payload pane's first column
-/// would be drawn over the payloads in it.
+/// where nodes go, and an edge drawn over the device pane's first column
+/// would be drawn over the devices in it.
 pub const EDGE: u32 = TERMINAL.0 + 2 * EDGE_GAP;
 
 /// The room either side of an edge terminal in its margin.
@@ -1131,7 +1131,7 @@ const EDGE_ROW: u32 = TERMINAL.1 + 18;
 ///                working panes' own coordinates: the left margin ends at
 ///                the first and the right one begins at the second. The
 ///                Physical pane is inside -- it is the page's, left of the
-///                payloads -- so the first is below nought by its width.
+///                devices -- so the first is below nought by its width.
 ///
 /// # Returns
 ///
@@ -1165,7 +1165,7 @@ pub struct EdgeTerminal {
     /// Its box's left and top: see [`edge_box`].
     pub x: f32,
     pub y: f32,
-    /// Whether its arrow points right, towards the payloads.
+    /// Whether its arrow points right, towards the devices.
     pub rightward: bool,
 }
 
@@ -1244,7 +1244,7 @@ pub enum NodeType {
     I2c,
     Spi,
     /// A temperature sensor on an I2C bus, fixed to a thermal mass: see
-    /// `tcsprotocol::node::payload::i2c_tmass`.
+    /// `tcsprotocol::node::device::i2c_tmass`.
     I2cTmass,
     /// And one that is a SPI peripheral.
     SpiTmass,
@@ -1257,21 +1257,21 @@ pub enum NodeType {
     Network,
     DeviceFile,
     /// Discrete lines watched, driven, and some of each: see
-    /// `tcsprotocol::node::payload::gpio::Kind`.
+    /// `tcsprotocol::node::device::gpio::Kind`.
     GpioIn,
     GpioOut,
     GpioInout,
     Compute,
     /// A vehicle node that takes what the ground sends and drops it.
     NullGateway,
-    /// A vehicle node that takes a payload's data and drops it.
-    NullPayload,
+    /// A vehicle node that takes a device's data and drops it.
+    NullDevice,
     /// A vehicle node that takes what the ground sends and sends it on both
-    /// ways: as gateway data, and again as payload data.
+    /// ways: as gateway data, and again as device data.
     TeeGateway,
-    /// A vehicle node that takes a payload's data and sends it on both ways:
-    /// as payload data, and again as gateway data.
-    TeePayload,
+    /// A vehicle node that takes a device's data and sends it on both ways:
+    /// as device data, and again as gateway data.
+    TeeDevice,
     /// A vehicle node that answers each ping from the ground with the
     /// vehicle's time. See `tcsprotocol::node::vehicle::ping`.
     Ping,
@@ -1280,15 +1280,15 @@ pub enum NodeType {
     /// interfaces `tcsapp` describes. Three of them, which differ in which of
     /// the two data interfaces the program is run with: see
     /// `tcsprotocol::node::app`.
-    AppPayloadVeh,
+    AppDeviceVeh,
     AppGatewayVeh,
     AppAllVeh,
-    /// And a payload that is a program rather than a device: one that is asked
+    /// And a device that is a program rather than a device: one that is asked
     /// for a reading and answers, and one that is never asked and reports of
     /// its own accord. The same file interfaces, on the other side of the
-    /// graph, so these two are placed on the payload pane.
-    AppPl,
-    AppAllPl,
+    /// graph, so these two are placed on the device pane.
+    AppDev,
+    AppAllDev,
     GatewayRadio,
     /// The ground station again, a Yamcs one: every packet a CCSDS Space
     /// Packet. See `tcsprotocol::gateway`.
@@ -1322,16 +1322,16 @@ impl NodeType {
         NodeType::GpioInout,
         NodeType::Compute,
         NodeType::TeeGateway,
-        NodeType::TeePayload,
+        NodeType::TeeDevice,
         NodeType::Ping,
         NodeType::Log,
         NodeType::NullGateway,
-        NodeType::NullPayload,
-        NodeType::AppPayloadVeh,
+        NodeType::NullDevice,
+        NodeType::AppDeviceVeh,
         NodeType::AppGatewayVeh,
         NodeType::AppAllVeh,
-        NodeType::AppPl,
-        NodeType::AppAllPl,
+        NodeType::AppDev,
+        NodeType::AppAllDev,
         NodeType::GatewayRadio,
         NodeType::GatewayYamcs,
         NodeType::GatewayFprime,
@@ -1364,16 +1364,16 @@ impl NodeType {
             NodeType::GpioInout => "gpio_inout",
             NodeType::Compute => "compute",
             NodeType::NullGateway => "null-gateway",
-            NodeType::NullPayload => "null-payload",
+            NodeType::NullDevice => "null-device",
             NodeType::TeeGateway => "tee-gateway",
-            NodeType::TeePayload => "tee-payload",
+            NodeType::TeeDevice => "tee-device",
             NodeType::Ping => "ping",
             NodeType::Log => "log",
-            NodeType::AppPayloadVeh => "app_payload_veh",
+            NodeType::AppDeviceVeh => "app_device_veh",
             NodeType::AppGatewayVeh => "app_gateway_veh",
             NodeType::AppAllVeh => "app_all_veh",
-            NodeType::AppPl => "app_pl",
-            NodeType::AppAllPl => "app_all_pl",
+            NodeType::AppDev => "app_dev",
+            NodeType::AppAllDev => "app_all_dev",
             NodeType::GatewayRadio => "gateway_radio",
             NodeType::GatewayYamcs => "gateway_yamcs",
             NodeType::GatewayFprime => "gateway_fprime",
@@ -1502,7 +1502,7 @@ impl NodeType {
                 ("format", false),
             ],
             // An interface, not a path: see
-            // tcsprotocol::node::payload::hdlc. The standard and the clock
+            // tcsprotocol::node::device::hdlc. The standard and the clock
             // are required because a line carries no negotiation; the rate is
             // required only where this end generates the clock, which the
             // palette cannot say, so it is shown as optional and the checking
@@ -1572,7 +1572,7 @@ impl NodeType {
                 ("address", true),
                 // Only with protocol raw, whose address is a host alone.
                 ("ip_protocol", false),
-                // Only on a udp or unix_dgram payload that speaks first.
+                // Only on a udp or unix_dgram device that speaks first.
                 ("sends_from", false),
                 // Only with protocol tcp or unix_stream, where max_length is
                 // then wanted; the checking has the rule.
@@ -1604,7 +1604,7 @@ impl NodeType {
             ],
             // A set of discrete lines is neither asked nor polled: it is
             // watched, by its edges or by a report of what it is, which is
-            // `state_interval`. So none of the words that drive a payload
+            // `state_interval`. So none of the words that drive a device
             // that is read -- a trigger, the rate it goes out at, the delay
             // before reading, the floor between reads -- is one of these.
             NodeType::GpioIn => &[
@@ -1671,12 +1671,10 @@ impl NodeType {
             // Nothing at all. A null node drops what arrives: a name and a
             // type are the whole of what there is to say, and the
             // configuration check refuses any attribute written on one.
-            NodeType::NullGateway | NodeType::NullPayload => &[],
+            NodeType::NullGateway | NodeType::NullDevice => &[],
             // A tee sends what arrives on both ways, and says only the type
             // it carries, which is bytes where it says nothing.
-            NodeType::TeeGateway | NodeType::TeePayload => {
-                &[("carries", false)]
-            }
+            NodeType::TeeGateway | NodeType::TeeDevice => &[("carries", false)],
             // Nothing either, for the same reason: what a ping node does is
             // fixed by the format of a ping, and the check refuses an
             // attribute on one as it does on a null node.
@@ -1688,11 +1686,11 @@ impl NodeType {
             // kinds that handle that stream -- so each of the five asks for its
             // own and an attribute added there appears in a node's window
             // without this file being touched.
-            NodeType::AppPayloadVeh
+            NodeType::AppDeviceVeh
             | NodeType::AppGatewayVeh
             | NodeType::AppAllVeh
-            | NodeType::AppPl
-            | NodeType::AppAllPl => {
+            | NodeType::AppDev
+            | NodeType::AppAllDev => {
                 tcsprotocol::node::app::attributes_of(self.spelling())
                     .expect("a type that is one of the app kinds")
             }
@@ -1718,10 +1716,10 @@ impl NodeType {
     ///
     /// The four names and what each one is belong to
     /// [`tcsprotocol::graph::terminals`], and for every type that module
-    /// has an answer for -- a payload kind, the ground link, a tee -- this
+    /// has an answer for -- a device kind, the ground link, a tee -- this
     /// reads it rather than repeating it: a terminal added there appears on the
     /// canvas without this file being touched, and the two cannot disagree
-    /// about what a payload has.
+    /// about what a device has.
     ///
     /// The rest are the types whose terminals that module calls their own
     /// business. The canvas has to draw something, because a terminal is the
@@ -1808,7 +1806,7 @@ impl NodeType {
     /// Which family this type belongs to.
     ///
     /// The families are what the types are for, within the three outlines: a
-    /// parallelogram is data crossing a boundary, a payload; a rounded box is
+    /// parallelogram is data crossing a boundary, a device; a rounded box is
     /// a process, a part of the vehicle; and a plain rectangle is something
     /// outside the system, the ground. The palette shows the types under these
     /// headings, which is how the grammar gets taught -- a flat list of twenty
@@ -1829,16 +1827,14 @@ impl NodeType {
             | NodeType::Iio
             | NodeType::Rpmsg
             | NodeType::Network
-            | NodeType::DeviceFile => "Devices",
+            | NodeType::DeviceFile => "Device files",
             NodeType::GpioIn | NodeType::GpioOut | NodeType::GpioInout => {
                 "Discrete lines"
             }
             NodeType::Compute => "Computation",
             // Where a stream goes both ways, and where one stops.
-            NodeType::TeeGateway | NodeType::TeePayload => "Pass-through",
-            NodeType::NullGateway | NodeType::NullPayload => {
-                "Ends of the graph"
-            }
+            NodeType::TeeGateway | NodeType::TeeDevice => "Pass-through",
+            NodeType::NullGateway | NodeType::NullDevice => "Ends of the graph",
             NodeType::Ping => "Link checks",
             // Two families of one, because they are two kinds of end and now
             // two shapes: the log is where the data stops on board and the
@@ -1849,17 +1845,17 @@ impl NodeType {
             // A family of three, and the heading says what they have in
             // common: the node is a program, and what it does is not in this
             // software at all.
-            NodeType::AppPayloadVeh
+            NodeType::AppDeviceVeh
             | NodeType::AppGatewayVeh
             | NodeType::AppAllVeh => "Programs of their own",
             // The same thing on the other side of the canvas, and a heading of
             // its own because it is a different sentence: these are not parts
             // of the system written elsewhere, they are what the vehicle
-            // carries -- a payload whose readings come from something the
+            // carries -- a device whose readings come from something the
             // mission wrote rather than from a bus. Which pane a family
-            // appears on is `is_payload`, and the two must agree: see
-            // `tests::a_payload_is_a_device_or_a_driven_line`.
-            NodeType::AppPl | NodeType::AppAllPl => "Payloads of their own",
+            // appears on is `is_device`, and the two must agree: see
+            // `tests::a_device_is_a_device_or_a_driven_line`.
+            NodeType::AppDev | NodeType::AppAllDev => "Devices of their own",
             NodeType::GatewayRadio => "The ground station",
             NodeType::GatewayYamcs => "A Yamcs ground station",
             NodeType::GatewayFprime => "An F´ flight computer",
@@ -1868,16 +1864,16 @@ impl NodeType {
         }
     }
 
-    /// Whether this type is a payload.
+    /// Whether this type is a device.
     ///
-    /// A payload is something the vehicle carries and reads: a device on a
+    /// A device is something the vehicle carries and reads: a device on a
     /// bus, a line it drives, a link to something aboard. The rest of the
     /// graph is not -- a computation, a log, the ground station, a page of its
     /// own are all parts of the telemetry and control system itself rather
     /// than things bolted to the vehicle.
     ///
-    /// The editor keeps the two apart on the canvas: payloads live in the
-    /// payload working pane and everything else in the vehicle working pane,
+    /// The editor keeps the two apart on the canvas: devices live in the
+    /// device working pane and everything else in the vehicle working pane,
     /// which is what makes a diagram readable as "here is the vehicle, and
     /// here is what it is carrying this flight". The flight is the thing that
     /// changes between missions, and a drawing that puts the changing part in
@@ -1888,8 +1884,8 @@ impl NodeType {
     ///
     /// # Returns
     ///
-    /// Whether the type belongs in the payload working pane.
-    pub fn is_payload(self) -> bool {
+    /// Whether the type belongs in the device working pane.
+    pub fn is_device(self) -> bool {
         match self {
             NodeType::I2c
             | NodeType::Spi
@@ -1905,20 +1901,20 @@ impl NodeType {
             | NodeType::GpioIn
             | NodeType::GpioOut
             | NodeType::GpioInout
-            // A payload need not be a device. These two are programs, and
-            // what makes them payloads is that they are what the vehicle
-            // carries this flight: they are written in the `payloads` section
+            // A device need not be a device. These two are programs, and
+            // what makes them devices is that they are what the vehicle
+            // carries this flight: they are written in the `devices` section
             // and read the way a sensor is read.
-            | NodeType::AppPl
-            | NodeType::AppAllPl => true,
+            | NodeType::AppDev
+            | NodeType::AppAllDev => true,
             NodeType::Compute
             | NodeType::NullGateway
-            | NodeType::NullPayload
+            | NodeType::NullDevice
             | NodeType::TeeGateway
-            | NodeType::TeePayload
+            | NodeType::TeeDevice
             | NodeType::Ping
             | NodeType::Log
-            | NodeType::AppPayloadVeh
+            | NodeType::AppDeviceVeh
             | NodeType::AppGatewayVeh
             | NodeType::AppAllVeh
             | NodeType::GatewayRadio
@@ -1932,7 +1928,7 @@ impl NodeType {
     /// How this type is drawn.
     ///
     /// One outline to a pane, so the outline says which pane a node belongs in:
-    /// a parallelogram is data crossing a boundary, a payload; rounded corners
+    /// a parallelogram is data crossing a boundary, a device; rounded corners
     /// are a process aboard, a part of the vehicle; and the plain rectangle is
     /// something outside the system altogether, the ground. Within an outline
     /// the types differ by the edge, the weight and the way the label is set
@@ -1946,7 +1942,7 @@ impl NodeType {
         use Outline::*;
         use Weight::*;
         match self {
-            // Buses and the rest of the payloads: the data symbol, and told
+            // Buses and the rest of the devices: the data symbol, and told
             // apart from each other by the line around them, its weight and
             // the label. Nine of them, which is more than four edges by two
             // weights: so the label differs for every one, and so does the
@@ -2067,7 +2063,7 @@ impl NodeType {
                 weight: Wide,
                 size: (WIDTH, HEIGHT),
             },
-            // Discrete lines: a payload, so a parallelogram, told from the
+            // Discrete lines: a device, so a parallelogram, told from the
             // others by a dotted line and a plain name. One look for the three
             // kinds, told apart by their colours and by the type written along
             // each one's top: see `look::came_later` and the test that holds
@@ -2085,13 +2081,13 @@ impl NodeType {
                 }
             }
             // Software aboard.
-            // The node that sends a payload's data on both ways and does
+            // The node that sends a device's data on both ways and does
             // nothing else to it: rounded, because it is software aboard, and
             // then open, narrow and set in the smallest type. A shape with
             // the least in it for a node with the least in it -- and the
             // narrow line and the small label are what tell it from the
             // computation without colour.
-            NodeType::TeePayload => Appearance {
+            NodeType::TeeDevice => Appearance {
                 face: Face::Plain,
                 label_size: 10,
                 label_weight: 400,
@@ -2117,7 +2113,7 @@ impl NodeType {
             // The nodes where a stream stops: the dotted line doubled, the
             // one rounded edge nothing else has, a line that runs out. The
             // one that takes the ground's data italic, as above, and narrow;
-            // the one that takes a payload's upright and wide.
+            // the one that takes a device's upright and wide.
             NodeType::NullGateway => Appearance {
                 face: Face::Plain,
                 label_size: 12,
@@ -2128,7 +2124,7 @@ impl NodeType {
                 weight: Narrow,
                 size: (WIDTH, HEIGHT),
             },
-            NodeType::NullPayload => Appearance {
+            NodeType::NullDevice => Appearance {
                 face: Face::Plain,
                 label_size: 10,
                 label_weight: 400,
@@ -2167,10 +2163,10 @@ impl NodeType {
             // and told from the vehicle's other nodes and from each other by
             // the line and the label -- the one with both interfaces is
             // doubled and bold, the one the ground drives is dashed and
-            // italic, and the payload's is doubled and broken. Which stream
+            // italic, and the device's is doubled and broken. Which stream
             // each carries is said by its terminals, that being what terminals
             // are for.
-            NodeType::AppPayloadVeh => Appearance {
+            NodeType::AppDeviceVeh => Appearance {
                 face: Face::Plain,
                 label_size: 12,
                 label_weight: 400,
@@ -2200,15 +2196,15 @@ impl NodeType {
                 weight: Wide,
                 size: (WIDTH, HEIGHT),
             },
-            // The two payloads that are programs: parallelograms, because they
-            // are payloads and every payload wears that shape, with the dotted
+            // The two devices that are programs: parallelograms, because they
+            // are devices and every device wears that shape, with the dotted
             // line doubled -- the one edge no other node has -- saying "a
             // program" among them.
             //
             // Told apart from each other by the weight and the label: the one
             // nothing arrives at is narrow and set small, the one that is
             // asked is wide.
-            NodeType::AppPl => Appearance {
+            NodeType::AppDev => Appearance {
                 face: Face::Plain,
                 label_size: 10,
                 label_weight: 400,
@@ -2218,7 +2214,7 @@ impl NodeType {
                 weight: Narrow,
                 size: (WIDTH, HEIGHT),
             },
-            NodeType::AppAllPl => Appearance {
+            NodeType::AppAllDev => Appearance {
                 face: Face::Plain,
                 label_size: 12,
                 label_weight: 400,
@@ -2257,7 +2253,7 @@ impl NodeType {
             // The ground station: a plain rectangle with square corners,
             // which is the external entity of a data-flow diagram -- the thing
             // outside the system that data comes from and goes to. That is
-            // what the ground is, and now that the payloads wear the data
+            // what the ground is, and now that the devices wear the data
             // symbol the rectangle belongs to the one node it is the standard
             // mark for.
             //
@@ -2662,10 +2658,10 @@ mod tests {
     /// Asked for, and worth a test rather than a glance down the table:
     /// Every terminal a type has is drawn somewhere, and in the right corner.
     ///
-    /// The arrangement is the argument: the payload's own data along the top
+    /// The arrangement is the argument: the device's own data along the top
     /// going right, what the ground sends along the bottom going left, so
     /// every arrow points the way the data travels across a canvas whose
-    /// leftmost pane is the payloads and whose rightmost is the ground. A
+    /// leftmost pane is the devices and whose rightmost is the ground. A
     /// terminal in the wrong corner would make the drawing say the opposite of
     /// the file.
     #[test]
@@ -2675,14 +2671,14 @@ mod tests {
                 let corner = corner_of(terminal).unwrap_or_else(|| {
                     panic!("{}: {terminal} has no corner", t.spelling())
                 });
-                // The top row is the payload's own data, on its way to the
+                // The top row is the device's own data, on its way to the
                 // ground, and the bottom row is what the ground sends back.
                 // Each row runs one way.
                 let world = terminal.starts_with("world-");
                 assert_eq!(corner.top, world, "{terminal}");
                 assert_eq!(corner.rightward, world, "{terminal}");
                 // Leaving on the side the data is going to, arriving on the
-                // side it comes from: the payloads are to the left of the
+                // side it comes from: the devices are to the left of the
                 // vehicle and the ground to its right.
                 let from_the_left =
                     *terminal == "world-in" || *terminal == "moc-out";
@@ -2775,21 +2771,21 @@ mod tests {
     /// The name says whose data a terminal carries and whether it arrives or
     /// leaves -- `world-in`, `moc-out` -- and the arrow says which way
     /// that is on the screen. One statement of it, derived from the stream
-    /// rather than written out per corner: the payload's own data is on its way
+    /// rather than written out per corner: the device's own data is on its way
     /// to the ground, which is rightwards, and what the ground sends is on its
-    /// way to a payload, which is leftwards.
+    /// way to a device, which is leftwards.
     #[test]
     fn every_terminal_carries_an_arrow_the_way_its_data_goes() {
         for terminal in ["world-in", "world-out"] {
             assert!(
                 corner_of(terminal).expect("a corner").rightward,
-                "{terminal}: the payload's own data is on its way to the ground"
+                "{terminal}: the device's own data is on its way to the ground"
             );
         }
         for terminal in ["moc-in", "moc-out"] {
             assert!(
                 !corner_of(terminal).expect("a corner").rightward,
-                "{terminal}: what the ground sends is on its way to a payload"
+                "{terminal}: what the ground sends is on its way to a device"
             );
         }
     }
@@ -2816,7 +2812,7 @@ mod tests {
             );
         }
 
-        // A payload is the left-hand end of both streams, so both of its
+        // A device is the left-hand end of both streams, so both of its
         // terminals are drawn on its right; the ground is the right-hand end,
         // and both of its are on its left. Spelled out here because it is
         // the thing a reader of the canvas sees first.
@@ -2825,10 +2821,10 @@ mod tests {
         // facing the physical pane: what a watched line senses arrives from
         // the world it is wired to, and what a driven line drives leaves for
         // it.
-        for t in NodeType::ALL.iter().filter(|t| t.is_payload()) {
+        for t in NodeType::ALL.iter().filter(|t| t.is_device()) {
             for terminal in t.terminals().each() {
                 let lines =
-                    tcsprotocol::node::payload::gpio::Kind::of(t.spelling());
+                    tcsprotocol::node::device::gpio::Kind::of(t.spelling());
                 let left = corner_of(terminal).unwrap().left;
                 match *terminal {
                     "world-in" | "moc-out" if lines.is_some() => {
@@ -2876,7 +2872,7 @@ mod tests {
     /// A terminal is written into a file only where it has to be.
     ///
     /// Which is where the type has two of that kind, so that the file says
-    /// which of them a link means. A payload and the ground link have one of
+    /// which of them a link means. A device and the ground link have one of
     /// each and their links name neither; a tee has two sources, and a
     /// computation and a page two of each, and theirs do.
     ///
@@ -2893,7 +2889,7 @@ mod tests {
         }
         // A tee has one sink, which needs no naming, and two sources, which
         // do.
-        for t in [NodeType::TeeGateway, NodeType::TeePayload] {
+        for t in [NodeType::TeeGateway, NodeType::TeeDevice] {
             assert!(!t.must_name(true), "{}", t.spelling());
             assert!(t.must_name(false), "{}", t.spelling());
         }
@@ -2902,11 +2898,11 @@ mod tests {
         // their links say which; one sink, which needs no naming.
         assert!(!NodeType::GpioInout.must_name(true));
         assert!(NodeType::GpioInout.must_name(false));
-        // Every other payload, one data sink and one data source: nothing to
+        // Every other device, one data sink and one data source: nothing to
         // say which.
         for t in NodeType::ALL
             .iter()
-            .filter(|t| t.is_payload() && **t != NodeType::GpioInout)
+            .filter(|t| t.is_device() && **t != NodeType::GpioInout)
         {
             assert!(!t.must_name(true), "{}", t.spelling());
             assert!(!t.must_name(false), "{}", t.spelling());
@@ -2949,7 +2945,7 @@ mod tests {
     /// A line joins a node at the outer edge of the terminal's own box.
     ///
     /// Which is the side of the node where the shape reaches it, and in from
-    /// the side where it does not: a payload leans, so the line to the
+    /// the side where it does not: a device leans, so the line to the
     /// terminal in its missing corner stops where the slant is rather than
     /// out in the notch beside it.
     #[test]
@@ -2958,16 +2954,16 @@ mod tests {
         let (width, height) = drawn.size;
         let at = (400, 200);
 
-        // A payload's pair, both on its right: its readings leave at the top
+        // A device's pair, both on its right: its readings leave at the top
         // going right, and what asks for them arrives at the bottom going
         // left.
         let ((x, y), rightward) =
-            attachment("i2c", at, "world-out").expect("a payload");
+            attachment("i2c", at, "world-out").expect("a device");
         let room =
             room_at(drawn.outline, drawn.size, corner_of("world-out").unwrap());
         assert!(
             room > 0,
-            "a payload leans, so its upper right is in from the side"
+            "a device leans, so its upper right is in from the side"
         );
         assert_eq!(
             x,
@@ -2978,7 +2974,7 @@ mod tests {
         assert!(y < at.1 as f32 + height as f32 / 2.0, "the upper corner");
 
         let ((_, lower), rightward) =
-            attachment("i2c", at, "moc-in").expect("a payload");
+            attachment("i2c", at, "moc-in").expect("a device");
         assert!(
             !rightward && lower > y,
             "what asks arrives at the lower corner"
@@ -3061,9 +3057,9 @@ mod tests {
         }
     }
 
-    /// What is a payload and what is not, said twice and agreeing.
+    /// What is a device and what is not, said twice and agreeing.
     ///
-    /// [`NodeType::is_payload`] is written out type by type so that a new type
+    /// [`NodeType::is_device`] is written out type by type so that a new type
     /// has to declare which side of the canvas it belongs on. That leaves two
     /// statements of the same fact, and two statements of one fact drift: this
     /// is what stops them. The families are the shape grammar, and the grammar
@@ -3071,31 +3067,31 @@ mod tests {
     /// of.
     ///
     /// Three families are what the vehicle carries now, the third being the
-    /// payloads that are programs. A family belongs to one pane or the other
+    /// devices that are programs. A family belongs to one pane or the other
     /// and never to both: that is why the apps are two families and not one
     /// heading over five types, the vehicle's three being on the vehicle pane
-    /// and the payload pair on the payload pane.
+    /// and the device pair on the device pane.
     #[test]
-    fn a_payload_is_a_device_or_a_driven_line() {
+    fn a_device_is_a_device_or_a_driven_line() {
         for t in NodeType::ALL {
             let by_family = matches!(
                 t.family(),
-                "Devices" | "Discrete lines" | "Payloads of their own"
+                "Device files" | "Discrete lines" | "Devices of their own"
             );
             assert_eq!(
-                t.is_payload(),
+                t.is_device(),
                 by_family,
-                "{} is in the {} family and says is_payload() is {}",
+                "{} is in the {} family and says is_device() is {}",
                 t.spelling(),
                 t.family(),
-                t.is_payload()
+                t.is_device()
             );
         }
 
         // And both panes have something to offer: an empty selection pane is
         // a pane nobody can tell the purpose of.
-        assert!(NodeType::ALL.iter().any(|t| t.is_payload()));
-        assert!(NodeType::ALL.iter().any(|t| !t.is_payload()));
+        assert!(NodeType::ALL.iter().any(|t| t.is_device()));
+        assert!(NodeType::ALL.iter().any(|t| !t.is_device()));
     }
 
     /// Every type says what it needs, and needs something.
@@ -3114,14 +3110,14 @@ mod tests {
             // that said nothing would be a node that means nothing.
             if matches!(
                 t,
-                NodeType::NullGateway | NodeType::NullPayload | NodeType::Ping
+                NodeType::NullGateway | NodeType::NullDevice | NodeType::Ping
             ) {
                 assert!(attributes.is_empty(), "{} says nothing", t.spelling());
                 continue;
             }
             // A tee says only the type it carries, which may be left to be
             // bytes: see "Typed links" in the design.
-            if matches!(t, NodeType::TeeGateway | NodeType::TeePayload) {
+            if matches!(t, NodeType::TeeGateway | NodeType::TeeDevice) {
                 assert_eq!(
                     attributes,
                     &[("carries", false)],

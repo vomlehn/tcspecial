@@ -368,7 +368,7 @@ impl Editor {
     ///
     /// `dividers` is where the three working panes meet, and it is here
     /// because what is read has to obey the rule the editor enforces: a
-    /// payload the file draws in the vehicle working pane is brought into its
+    /// device the file draws in the vehicle working pane is brought into its
     /// own. See [`Document::settle`], which says what that is and is not.
     ///
     /// # Arguments
@@ -440,34 +440,34 @@ impl Editor {
         let simulator = crate::sim::read(path).map_err(|trouble| {
             format!("{} cannot be read: {}", path.display(), trouble.why())
         })?;
-        // A file not there yet is begun with an entry for each payload: see
+        // A file not there yet is begun with an entry for each device: see
         // `crate::sim::Simulator::begun`.
         let simulator = if tcsos::fs::path_exists(path) {
             simulator
         } else {
             crate::sim::Simulator::begun(
                 path,
-                &self.document.simulated_payloads(),
+                &self.document.simulated_devices(),
             )
         };
 
-        // Every simulated payload has to name a payload of the
+        // Every simulated device has to name a device of the
         // configuration: that name is the whole of how the two files are
         // joined, so one that names nothing is a set of settings that drives
         // nothing -- which is what a misspelling looks like.
         //
-        // By each payload's own name, wherever it is drawn: the file names a
-        // payload in an included file as it names one in the top file, the
+        // By each device's own name, wherever it is drawn: the file names a
+        // device in an included file as it names one in the top file, the
         // reader allowing no two nodes one name across all of them. See
         // `crate::sim::Simulator::key_of`.
         //
         // A file shared by several configurations simulated together names
-        // each of the others' payloads with its `configuration`: those are
+        // each of the others' devices with its `configuration`: those are
         // theirs, kept and written back as they are, and not this one's to
         // lack.
         let ours = tcsprotocol::sim_config::configuration_name(&self.path);
         let stray: Vec<&String> = simulator
-            .payloads
+            .devices
             .iter()
             .filter(|(_, settings)| {
                 settings
@@ -477,15 +477,15 @@ impl Editor {
             .map(|(name, _)| name)
             .filter(|name| {
                 !self.document.nodes.iter().any(|node| {
-                    crate::pane::is_payload(&node.node_type)
+                    crate::pane::is_device(&node.node_type)
                         && &&node.name == name
                 })
             })
             .collect();
         if !stray.is_empty() {
             return Err(format!(
-                "{}: {} names no payload of {}; a simulated payload names the \
-                 payload it simulates, so the two files are joined by the \
+                "{}: {} names no device of {}; a simulated device names the \
+                 device it simulates, so the two files are joined by the \
                  name and this one joins nothing",
                 path.display(),
                 said_list(&stray),
@@ -1233,9 +1233,9 @@ mod tests {
     fn a_read_only_session_changes_nothing() {
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("vehicle.ytcs");
-        let by_hand = "\npayloads:\n  - type i2c:\n      - manufacturer \
+        let by_hand = "\ndevices:\n  - type i2c:\n      - manufacturer \
                        unknown:\n          - part unk-1:\n              \
-                       - payload: temp_1\n";
+                       - device: temp_1\n";
         std::fs::write(&path, by_hand).expect("a file");
         let journal = crate::history::journal_for(&path);
         let journal_before = journal.as_ref().map(|j| std::fs::read(j).ok());
@@ -1285,7 +1285,7 @@ mod tests {
 
     /// Opening a configuration settles its nodes and writes nothing.
     ///
-    /// Both halves matter. A payload the file draws in the vehicle working
+    /// Both halves matter. A device the file draws in the vehicle working
     /// pane comes up in its own pane, because that is the rule the editor
     /// enforces everywhere else. And the file is byte for byte what it was:
     /// opening a configuration to look at it is not editing it, and an editor
@@ -1299,7 +1299,7 @@ mod tests {
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("vehicle.ytcs");
 
-        // Written by hand, with the payload where a file from before the
+        // Written by hand, with the device where a file from before the
         // canvas was divided would have put it.
         let by_hand = "\
 gateways:
@@ -1309,11 +1309,11 @@ gateways:
         moc-out: temp_1.gateway
         world-in: [temp_1]
 
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-1:
-              - payload: temp_1
+              - device: temp_1
                 path: \"/dev/i2c-1\"
                 address: \"0x48\"
                 trigger: \"01\"
@@ -1330,11 +1330,11 @@ tcs-cfge:
         let mut editor = Editor::open(&path, dividers).expect("it opens");
         assert_eq!(editor.trouble(), None, "{:?}", editor.trouble());
 
-        // The payload is in the payload working pane.
+        // The device is in the device working pane.
         let sensor = editor.document().node("temp_1").expect("the sensor");
         assert!(
-            sensor.at.0 + crate::style::WIDTH as i32 <= dividers.payloads,
-            "the payload opened at {:?}, outside its pane",
+            sensor.at.0 + crate::style::WIDTH as i32 <= dividers.devices,
+            "the device opened at {:?}, outside its pane",
             sensor.at
         );
         // At the same height it was drawn at, to the grid: the smallest move
@@ -1374,8 +1374,8 @@ tcs-cfge:
         assert_eq!(
             written,
             by_hand.replace(
-                "              - payload: temp_1\n",
-                "              # the fore sensor\n              - payload: temp_1\n"
+                "              - device: temp_1\n",
+                "              # the fore sensor\n              - device: temp_1\n"
             )
         );
 
@@ -1477,9 +1477,9 @@ tcs-cfge:
         editor.open_simulator(&sim).expect("it opens");
         assert_eq!(editor.trouble(), None, "{:?}", editor.trouble());
 
-        editor.edit(add("payload", "network"));
-        editor.edit(Edit::SetSimPayload {
-            payload: "payload".into(),
+        editor.edit(add("device", "network"));
+        editor.edit(Edit::SetSimDevice {
+            device: "device".into(),
             setting: "packet_interval".into(),
             was: None,
             now: Some("1000".into()),
@@ -1488,10 +1488,10 @@ tcs-cfge:
         // Both files, from the one edit.
         let written =
             std::fs::read_to_string(&sim).expect("the simulator file");
-        assert!(written.contains("simulated_payloads"), "{written}");
-        assert!(written.contains("payload"), "{written}");
+        assert!(written.contains("simulated_devices"), "{written}");
+        assert!(written.contains("device"), "{written}");
         assert!(written.contains("1000"), "{written}");
-        assert!(std::fs::read_to_string(&path).unwrap().contains("payload"));
+        assert!(std::fs::read_to_string(&path).unwrap().contains("device"));
 
         // And read back: a second session on the same pair finds what the
         // first left.
@@ -1504,7 +1504,7 @@ tcs-cfge:
                 .simulator
                 .as_ref()
                 .expect("the simulator configuration")
-                .payloads["payload"]["packet_interval"],
+                .devices["device"]["packet_interval"],
             "1000"
         );
 
@@ -1596,7 +1596,7 @@ tcs-cfge:
             .expect("the simulator reads what the editor wrote");
     }
 
-    /// A physical component moved, a connection made and a simulated payload
+    /// A physical component moved, a connection made and a simulated device
     /// joined each reach the simulator file, are read back by a second
     /// session and by the simulator's own reader, and are each taken back by
     /// one undo:
@@ -1649,8 +1649,8 @@ tcs-cfge:
             from: "heater_1.heat".into(),
             to: "zone.heat".into(),
         });
-        editor.edit(Edit::SetSimPayload {
-            payload: "temp_1".into(),
+        editor.edit(Edit::SetSimDevice {
+            device: "temp_1".into(),
             setting: "connects".into(),
             was: None,
             now: Some("zone.temperature".into()),
@@ -1672,7 +1672,7 @@ tcs-cfge:
             .expect("the simulator reads what the editor wrote");
         assert_eq!(file.tcs_cfge.expect("positions").nodes.len(), 1);
 
-        // The zone removed takes its connection and its payload's join with
+        // The zone removed takes its connection and its device's join with
         // it, which would name nothing otherwise, and one undo puts all of
         // it back.
         let simulator = |editor: &Editor| {
@@ -1692,14 +1692,14 @@ tcs-cfge:
         });
         assert!(world(&editor).connections.is_empty());
         assert!(
-            !simulator(&editor).payloads["temp_1"].contains_key("connects"),
+            !simulator(&editor).devices["temp_1"].contains_key("connects"),
             "{:?}",
-            simulator(&editor).payloads
+            simulator(&editor).devices
         );
         assert!(!read().contains("zone.temperature"), "{}", read());
         editor.undo();
         assert_eq!(
-            simulator(&editor).payloads["temp_1"]["connects"],
+            simulator(&editor).devices["temp_1"]["connects"],
             "zone.temperature"
         );
 
@@ -1721,7 +1721,7 @@ tcs-cfge:
     fn a_damaged_simulator_file_is_refused() {
         let where_ = tempfile::tempdir().expect("a directory");
         let sim = where_.path().join("vehiclesim.yaml");
-        std::fs::write(&sim, "simulated_payloads: [[[\n").expect("a file");
+        std::fs::write(&sim, "simulated_devices: [[[\n").expect("a file");
 
         let mut editor = Editor::open(
             &where_.path().join("vehicle.ytcs"),
@@ -1734,12 +1734,12 @@ tcs-cfge:
         assert_eq!(editor.files().1, None, "the session took it on");
         assert_eq!(
             std::fs::read_to_string(&sim).unwrap(),
-            "simulated_payloads: [[[\n"
+            "simulated_devices: [[[\n"
         );
     }
 
     /// A simulator file with two entries of one name is refused, and so is
-    /// one naming a payload that is not there.
+    /// one naming a device that is not there.
     ///
     /// Both are files the editor could half-read and write back damaged: a
     /// duplicate collapses to whichever entry was read last, and a stray name
@@ -1752,7 +1752,7 @@ tcs-cfge:
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payloads:\n  - type network:\n      - payload: payload\n",
+            "devices:\n  - type network:\n      - device: device\n",
         )
         .expect("a configuration");
 
@@ -1760,16 +1760,16 @@ tcs-cfge:
         let twice = where_.path().join("twicesim.yaml");
         std::fs::write(
             &twice,
-            "simulated_payloads:\n  - type network:\n      \
-             - payload: payload\n        simulate: true\n        \
-             packet_interval: 500 ms\n      - payload: payload\n        \
+            "simulated_devices:\n  - type network:\n      \
+             - device: device\n        simulate: true\n        \
+             packet_interval: 500 ms\n      - device: device\n        \
              simulate: true\n        packet_interval: 900 ms\n",
         )
         .expect("a simulator file");
         let mut editor = Editor::open(&path, crate::pane::default_dividers())
             .expect("it opens");
         let said = editor.open_simulator(&twice).expect_err("it is refused");
-        assert!(said.contains("payload"), "{said}");
+        assert!(said.contains("device"), "{said}");
         assert!(
             editor.document().simulator.is_none(),
             "a file that cannot be read back is a file nothing should be \
@@ -1779,13 +1779,13 @@ tcs-cfge:
         // can be lost by the next edit.
         assert!(std::fs::read_to_string(&twice).unwrap().contains("900"));
 
-        // A name no payload has.
+        // A name no device has.
         let stray = where_.path().join("straysim.yaml");
         std::fs::write(
             &stray,
-            "simulated_payloads:\n  - type network:\n      \
-             - payload: payload\n        simulate: true\n      \
-             - payload: paylod\n        simulate: true\n",
+            "simulated_devices:\n  - type network:\n      \
+             - device: device\n        simulate: true\n      \
+             - device: paylod\n        simulate: true\n",
         )
         .expect("a simulator file");
         let mut editor = Editor::open(&path, crate::pane::default_dividers())
@@ -1798,8 +1798,8 @@ tcs-cfge:
         let good = where_.path().join("goodsim.yaml");
         std::fs::write(
             &good,
-            "simulated_payloads:\n  - type network:\n      \
-             - payload: payload\n        simulate: true\n        \
+            "simulated_devices:\n  - type network:\n      \
+             - device: device\n        simulate: true\n        \
              packet_interval: 500 ms\n",
         )
         .expect("a simulator file");
@@ -1809,16 +1809,16 @@ tcs-cfge:
         assert!(editor.trouble().is_none(), "{:?}", editor.trouble());
         assert!(editor.document().simulator.is_some());
 
-        // Renaming the payload takes its settings with it, so the pair still
+        // Renaming the device takes its settings with it, so the pair still
         // joins up: a rename that left them behind would make the next
         // session refuse the file the editor itself had written.
         editor.edit(Edit::RenameNode {
-            was: "payload".to_string(),
-            now: "payload-1".to_string(),
+            was: "device".to_string(),
+            now: "device-1".to_string(),
         });
         let written =
             std::fs::read_to_string(&good).expect("the simulator file");
-        assert!(written.contains("payload-1"), "{written}");
+        assert!(written.contains("device-1"), "{written}");
         let mut again = Editor::open(&path, crate::pane::default_dividers())
             .expect("it opens");
         again.open_simulator(&good).expect("it opens");
@@ -1987,10 +1987,10 @@ tcs-cfge:
     }
 
     /// The shipped thermostat opens with its simulator file, though every
-    /// payload the file names is in the included common file and drawn in
+    /// device the file names is in the included common file and drawn in
     /// its subdiagram.
     ///
-    /// The file names each payload by its own name, as tcs-sim does, and the
+    /// The file names each device by its own name, as tcs-sim does, and the
     /// editor holds a node in a subdiagram under the subdiagram's name too:
     /// joining the two by the editor's name refused the shipped example, and
     /// the Physical pane with it.
@@ -2011,22 +2011,22 @@ tcs-cfge:
             !simulator.world.components.is_empty(),
             "the world's components, for the Physical pane"
         );
-        assert!(simulator.payloads.contains_key("gpio-out-tmass1"));
+        assert!(simulator.devices.contains_key("gpio-out-tmass1"));
         let tmass = editor
             .document()
             .nodes
             .iter()
             .find(|node| node.name == "gpio-out-tmass1")
-            .expect("the payload");
+            .expect("the device");
         assert_eq!(
             tmass.home.as_deref(),
             Some("thermostat-common"),
-            "the payload this is about is in the included file"
+            "the device this is about is in the included file"
         );
     }
 
-    /// A simulated setting of a payload in an included file is written
-    /// under the payload's own name, and a rename of it carries its
+    /// A simulated setting of a device in an included file is written
+    /// under the device's own name, and a rename of it carries its
     /// settings, there too.
     ///
     /// The window a setting is typed into knows the node by the name the
@@ -2034,7 +2034,7 @@ tcs-cfge:
     /// here; the file knows it as `gpio-out-tmass1`, and an entry written
     /// under the other name joins nothing the next session can open.
     #[test]
-    fn an_included_payloads_simulated_settings_keep_its_own_name() {
+    fn an_included_devices_simulated_settings_keep_its_own_name() {
         let where_ = tempfile::tempdir().expect("a directory");
         let (path, sim) = thermostat_example(where_.path());
         let held = "thermostat-common/gpio-out-tmass1";
@@ -2045,8 +2045,8 @@ tcs-cfge:
         assert_eq!(editor.trouble(), None, "{:?}", editor.trouble());
         assert!(editor.document().node(held).is_some(), "held so");
 
-        editor.edit(Edit::SetSimPayload {
-            payload: crate::sim::Simulator::key_of(held),
+        editor.edit(Edit::SetSimDevice {
+            device: crate::sim::Simulator::key_of(held),
             setting: "drop_percent".to_string(),
             was: None,
             now: Some("7".to_string()),
@@ -2055,12 +2055,12 @@ tcs-cfge:
             std::fs::read_to_string(&sim).expect("the simulator file");
         assert!(
             !written.contains("thermostat/gpio-out-tmass1"),
-            "a qualified name is a payload nobody has: {written}"
+            "a qualified name is a device nobody has: {written}"
         );
         let entry = written
-            .split("- payload: ")
+            .split("- device: ")
             .find(|entry| entry.starts_with("gpio-out-tmass1\n"))
-            .expect("the payload's entry");
+            .expect("the device's entry");
         assert!(entry.contains("drop_percent: 7\n"), "{entry}");
 
         let mut again = Editor::open(&path, crate::pane::default_dividers())
@@ -2075,13 +2075,13 @@ tcs-cfge:
             .nodes
             .iter()
             .position(|node| node.name == "gpio-out-tmass1")
-            .expect("the payload");
+            .expect("the device");
         editor.settle_name(at, "gpio-out-mass1");
         let simulator =
             editor.document().simulator.as_ref().expect("still adopted");
-        assert!(!simulator.payloads.contains_key("gpio-out-tmass1"));
+        assert!(!simulator.devices.contains_key("gpio-out-tmass1"));
         assert_eq!(
-            simulator.payloads["gpio-out-mass1"]
+            simulator.devices["gpio-out-mass1"]
                 .get("drop_percent")
                 .map(String::as_str),
             Some("7")
@@ -2095,7 +2095,7 @@ tcs-cfge:
             .simulator
             .as_ref()
             .is_some_and(|simulator| simulator
-                .payloads
+                .devices
                 .contains_key("gpio-out-mass1")));
     }
 
@@ -2131,8 +2131,8 @@ tcs-cfge:
         let path = where_.path().join("vehicle.ytcs");
         std::fs::write(
             &path,
-            "payloads:\n  - type device-file:\n      - payload: i2c\n      \
-             - payload: i2c\n",
+            "devices:\n  - type device-file:\n      - device: i2c\n      \
+             - device: i2c\n",
         )
         .expect("a configuration naming a node twice");
 
@@ -2143,20 +2143,20 @@ tcs-cfge:
         assert!(trouble.contains("at line 4"), "{trouble}");
     }
 
-    /// A setting typed into a simulated payload reaches the simulator's file.
+    /// A setting typed into a simulated device reaches the simulator's file.
     ///
     /// The whole path, because every piece of it was in place and nothing came
     /// out the other end: the edit, the document, and the file the editor
     /// writes on every edit. A session that showed the fields and wrote a file
     /// with nothing in it is what this exists to catch.
     #[test]
-    fn a_simulated_payloads_setting_reaches_the_file() {
+    fn a_simulated_devices_setting_reaches_the_file() {
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("vehicle.ytcs");
         let sim = where_.path().join("vehiclesim.yaml");
         std::fs::write(
             &path,
-            "payloads:\n  - type network:\n      - payload: payload\n",
+            "devices:\n  - type network:\n      - device: device\n",
         )
         .expect("a configuration");
 
@@ -2165,8 +2165,8 @@ tcs-cfge:
         editor.open_simulator(&sim).expect("it opens");
         assert!(editor.document().simulator.is_some(), "the session has one");
 
-        editor.edit(Edit::SetSimPayload {
-            payload: "payload".to_string(),
+        editor.edit(Edit::SetSimDevice {
+            device: "device".to_string(),
             setting: "packet_interval".to_string(),
             was: None,
             now: Some("1 s".to_string()),
@@ -2180,28 +2180,28 @@ tcs-cfge:
         );
     }
 
-    /// A simulator configuration the session begins names each payload of
+    /// A simulator configuration the session begins names each device of
     /// the configuration under its type, and says nothing else.
     ///
-    /// It was a form once, every setting of every payload written with
+    /// It was a form once, every setting of every device written with
     /// nothing after it, so that the file said what there was to answer.
     /// That made every file the editor touched a form too: a file somebody
     /// wrote with three settings came back with fifteen empty keys apiece.
     /// A key with nothing after it says nothing to the simulator, and the
     /// windows are where the questions are asked. So a new file says which
-    /// payloads there are, and from then on holds what somebody says.
+    /// devices there are, and from then on holds what somebody says.
     #[test]
-    fn a_new_simulator_configuration_names_each_payload() {
+    fn a_new_simulator_configuration_names_each_device() {
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("vehicle.ytcs");
         let sim = where_.path().join("vehiclesim.yaml");
-        // Two payloads and something that is not one: a computation has
+        // Two devices and something that is not one: a computation has
         // nothing simulating it, so it has no entry.
         std::fs::write(
             &path,
-            "payloads:\n  - type i2c:\n      - manufacturer unknown:\n          \
-             - part unk-1:\n              - payload: sensor\n  \
-             - type network:\n      - payload: payload\nvehicle:\n  \
+            "devices:\n  - type i2c:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - device: sensor\n  \
+             - type network:\n      - device: device\nvehicle:\n  \
              - type compute:\n      - compute: mean\n",
         )
         .expect("a configuration");
@@ -2223,9 +2223,9 @@ tcs-cfge:
         let body = written.split_once('\n').expect("a schema line").1;
         assert_eq!(
             body,
-            "\nsimulated_payloads:\n  - type i2c:\n      - manufacturer \
-             unknown:\n          - part unk-1:\n              - payload: \
-             sensor\n\n  - type network:\n      - payload: payload\n",
+            "\nsimulated_devices:\n  - type i2c:\n      - manufacturer \
+             unknown:\n          - part unk-1:\n              - device: \
+             sensor\n\n  - type network:\n      - device: device\n",
             "{written}"
         );
 
@@ -2256,7 +2256,7 @@ tcs-cfge:
             // reading.
             std::fs::write(
                 &sim,
-                "simulated_payloads: []
+                "simulated_devices: []
 ",
             )
             .expect("a file");
@@ -2345,7 +2345,7 @@ tcs-cfge:
             Some("3 s"),
             "the group did not survive a round trip"
         );
-        assert_eq!(reopened.document().payloads_of("zone_temps").len(), 1);
+        assert_eq!(reopened.document().devices_of("zone_temps").len(), 1);
     }
 
     /// A session recovered after a crash has the work *and* the undo.
@@ -2402,16 +2402,16 @@ tcs-cfge:
         editor.undo();
 
         let saved = std::fs::read_to_string(&path).unwrap();
-        assert!(saved.contains("payload: a"), "{saved}");
+        assert!(saved.contains("device: a"), "{saved}");
         assert!(
-            !saved.contains("payload: b"),
+            !saved.contains("device: b"),
             "the undone node is still in the file: {saved}"
         );
 
         editor.redo();
         let saved = std::fs::read_to_string(&path).unwrap();
         assert!(
-            saved.contains("payload: b"),
+            saved.contains("device: b"),
             "the redo was not saved: {saved}"
         );
     }
@@ -2455,7 +2455,7 @@ tcs-cfge:
         editor.edit(add("c", "compute"));
         assert!(editor.trouble().is_none(), "{:?}", editor.trouble());
         let saved = std::fs::read_to_string(&path).unwrap();
-        for name in ["payload: a", "payload: b", "compute: c"] {
+        for name in ["device: a", "device: b", "compute: c"] {
             assert!(saved.contains(name), "{saved}");
         }
     }
@@ -2639,13 +2639,13 @@ tcs-cfge:
         );
         assert!(top.contains("gateway: gateway"), "{top}");
         assert!(
-            !top.contains("payload: temp_1"),
+            !top.contains("device: temp_1"),
             "the subdiagram's node is in the top file too: {top}"
         );
 
         // The subdiagram holds its node, and the crossing link is written
         // where its source lives -- qualified at the far end only.
-        assert!(inner.contains("payload: temp_1"), "{inner}");
+        assert!(inner.contains("device: temp_1"), "{inner}");
         // A link is an attribute of the node it leaves, so a link that
         // crosses the boundary is written in the file its *source* is in --
         // once, and with the far end plain, gateway having no subdiagram to
@@ -2688,7 +2688,7 @@ tcs-cfge:
             "{top}"
         );
         assert!(inner.starts_with("<?xml"), "{inner}");
-        assert!(inner.contains("<payload name=\"temp_1\""), "{inner}");
+        assert!(inner.contains("<device name=\"temp_1\""), "{inner}");
     }
 
     /// An XML name gets an XML file, and the history still works.
@@ -2870,7 +2870,7 @@ tcs-cfge:
     ///
     /// A save rewrote them all once, in the editor's own hand: comments
     /// broken again, quotes put round names, fifteen empty keys added to
-    /// every simulated payload and `simulate: true` made a string. A save
+    /// every simulated device and `simulate: true` made a string. A save
     /// writes what was edited, and here nothing was.
     #[test]
     fn saving_a_shipped_configuration_unedited_changes_no_file() {
@@ -3062,8 +3062,8 @@ tcs-cfge:
                    setting: &str,
                    was: Option<&str>,
                    now: Option<&str>| {
-            editor.edit(Edit::SetSimPayload {
-                payload: "temp_1".to_string(),
+            editor.edit(Edit::SetSimDevice {
+                device: "temp_1".to_string(),
                 setting: setting.to_string(),
                 was: was.map(str::to_string),
                 now: now.map(str::to_string),
@@ -3108,8 +3108,8 @@ tcs-cfge:
             root,
             &[(
                 common,
-                "- payload: temp_1\n                accuracy: 0.5 K\n",
-                "- payload: temp_1\n                accuracy: 0.4 K\n",
+                "- device: temp_1\n                accuracy: 0.5 K\n",
+                "- device: temp_1\n                accuracy: 0.4 K\n",
             )],
         );
 

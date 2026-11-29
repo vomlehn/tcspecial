@@ -10,7 +10,7 @@
              lander window and drives that axis's thrust with it, the pilot
              in the loop, and sends its axis's position, velocity and
              acceleration, and the joystick's value, down through Yamcs.
-             Their payloads are simulated by one tcs-sim, from the simulator
+             Their devices are simulated by one tcs-sim, from the simulator
              file they share, ../lander-common/lander-sim.yaml, whose world
              is the lander and its landscape. See docs/lander-design.rst. -->
         <beacon>
@@ -27,15 +27,15 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.24:20300</dest_base>
             <source_base>127.0.0.1:0</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <apid_base>0x500</apid_base>
             <dest_base>127.0.0.1:20410</dest_base>
             <source_base>127.0.0.24:20400</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <state_file>/tmp/tcspecial-lander-b.state</state_file>
         <tcs_cmd>
             <apid>0x111</apid>
@@ -101,63 +101,63 @@
             </compute>
         </type>
     </vehicle>
-    <payloads>
+    <devices>
         <type name="network">
-            <payload name="accel_y">
+            <device name="accel_y">
                 <address>127.0.0.24:20803</address>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_accel_y.accel_y</world-out>
-            </payload>
-            <payload name="crashed">
+            </device>
+            <device name="crashed">
                 <read_size>16</read_size>
                 <address>127.0.0.24:20807</address>
                 <protocol>udp</protocol>
                 <world-out-type>string(1)</world-out-type>
                 <world-out>gateway.crashed</world-out>
-            </payload>
-            <payload name="joystick_3_4_y">
+            </device>
+            <device name="joystick_3_4_y">
                 <address>127.0.0.24:20804</address>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_joystick_3_4_y.joystick_3_4_y</world-out>
-            </payload>
-            <payload name="landed">
+            </device>
+            <device name="landed">
                 <read_size>16</read_size>
                 <address>127.0.0.24:20806</address>
                 <protocol>udp</protocol>
                 <world-out-type>string(1)</world-out-type>
                 <world-out>gateway.landed</world-out>
-            </payload>
-            <payload name="ratings">
+            </device>
+            <device name="ratings">
                 <read_size>64</read_size>
                 <address>127.0.0.24:20809</address>
                 <protocol>udp</protocol>
                 <world-out>gateway.ratings</world-out>
-            </payload>
-            <payload name="restart">
+            </device>
+            <device name="restart">
                 <address>127.0.0.24:20808</address>
                 <protocol>udp</protocol>
                 <moc-in>gateway</moc-in>
-            </payload>
-            <payload name="thruster_y">
+            </device>
+            <device name="thruster_y">
                 <address>127.0.0.24:20805</address>
                 <moc-in-type>ratio</moc-in-type>
                 <protocol>udp</protocol>
                 <moc-in>to_joystick_3_4_y</moc-in>
-            </payload>
-            <payload name="velocity_y">
+            </device>
+            <device name="velocity_y">
                 <address>127.0.0.24:20802</address>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_velocity_y.velocity_y</world-out>
-            </payload>
-            <payload name="y">
+            </device>
+            <device name="y">
                 <address>127.0.0.24:20801</address>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_y.y</world-out>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
 </configuration>

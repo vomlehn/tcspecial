@@ -363,7 +363,7 @@ fn consolidators(out: &mut String, graph: &Graph) {
             .filter(|link| link.source == source)
             .filter_map(|link| match &link.via {
                 telemetry::Via::Gateway(gateway) => Some(gateway.clone()),
-                telemetry::Via::PayloadTelemetry => None,
+                telemetry::Via::DeviceTelemetry => None,
             })
             .collect()
     };

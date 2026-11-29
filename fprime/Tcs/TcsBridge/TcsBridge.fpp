@@ -109,7 +109,7 @@ module Tcs {
     @ Ask what a consolidator has sent, by trigger, and how often each of
     @ its inputs went into a datum held or as its default: the counts go to a
     @ ConsolidatorQueried event, and the input held most often -- the
-    @ payload likeliest to have gone quiet -- to a QuietestInput event. One
+    @ device likeliest to have gone quiet -- to a QuietestInput event. One
     @ event each, not one for each input, as QUERY_THREADS's are
     async command QUERY_CONSOLIDATOR(
       node: string size NODE_NAME_BYTES @< The consolidator's name
@@ -300,7 +300,7 @@ module Tcs {
       format "{} has sent {} datums, {} all new, {} by interval, {} for the ground; {} readings refused; {} inputs"
 
     @ Of a consolidator's inputs, the one that went into a datum held the
-    @ most often: the payload likeliest to have gone quiet
+    @ most often: the device likeliest to have gone quiet
     event QuietestInput(
       node: string size NODE_NAME_BYTES @< The consolidator
       position: U32 @< The input's position in its world-in, from nought

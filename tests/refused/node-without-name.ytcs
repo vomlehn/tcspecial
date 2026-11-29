@@ -1,5 +1,5 @@
 # Refused: a node with no name.
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-1:

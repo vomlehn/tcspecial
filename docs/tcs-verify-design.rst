@@ -160,7 +160,7 @@ Requirement
     thing, two sources on one port of the ground -- so that one mistake is
     one complaint. A wildcard and a host named otherwise are not compared:
     whether that host is this machine is the network's to say, and
-    refusing it would refuse a vehicle whose payload is a box at that
+    refusing it would refuse a vehicle whose device is a box at that
     address.
 
     The rates are an estimate, ``tcsprotocol::graph::rates``: a node read on
@@ -172,12 +172,12 @@ Requirement
 
 Requirement
     ``--types=<types>`` checks a configuration as a tcspecial built with only
-    those payload types would; see `Which Node Types Are Built <tcspecial-design.html#which-node-types-are-built>`__.
+    those device types would; see `Which Node Types Are Built <tcspecial-design.html#which-node-types-are-built>`__.
 
 Requirement
     The digest is taken of the configurations among the pathnames and of
     nothing else: the first of two and the first two of three, the last being
-    the payload simulator file. A simulator file has no digest of this kind.
+    the device simulator file. A simulator file has no digest of this kind.
     It is not a graph to take one over, and it does not fly, so there is
     nothing at the other end to compare one with.
 
@@ -223,7 +223,7 @@ Requirement
     starts, before anything else is read from them, and says what it says in its
     words: tcspecial, tcs-moc, tcs-sim and tcs-cfge report the same problems,
     each with its file and line, as ``tcs-verify`` does for the same files. What
-    a program then refuses for its own reasons -- tcs-sim a payload it has it
+    a program then refuses for its own reasons -- tcs-sim a device it has it
     cannot simulate, tcs-moc a configuration it does not control -- is said
     beside them. Where a rule is the simulator's rather than the file's, it is
     in ``tcsprotocol`` all the same (``simulable``), so that tcsverify
@@ -245,9 +245,9 @@ Requirement
 
 Requirement
     A configuration's simulator file is checked by name: that it
-    parses, and that every simulated payload is a payload of the graph, every
+    parses, and that every simulated device is a device of the graph, every
     group it names is declared and every group it declares is used, and every
-    setting is one. A payload with no entry is not a problem: the one a bench
+    setting is one. A device with no entry is not a problem: the one a bench
     has for real is left out on purpose.
 
 That tcs-verify states no rule of its own is what the library's ``verify::Problem`` type is for. A loader wants the
@@ -261,14 +261,14 @@ So the rules are stated once and collect their answers:
 **Where a line number comes from**
 
 Nothing in the library has seen the file. A parser hands up a document and the
-lines are gone by then, so a problem says which payload or group it is *about*
+lines are gone by then, so a problem says which device or group it is *about*
 and tcs-verify works out where that name is written -- the same thing a reader
 does with the error a program prints. The alternative, carrying a line number
 through every struct in the library, would put one file format's shape into
 the types that exist so that two formats can describe one thing.
 
 Requirement
-    A problem about a payload or a group is reported from the line its name is
+    A problem about a device or a group is reported from the line its name is
     written on. One about a section is reported from the line the section
     begins on, and one about the file as a whole from its first line.
 
@@ -283,7 +283,7 @@ Requirement
 Requirement
     The simulator file is checked against the tcspecial configuration only when
     that configuration has no problems of its own. There would be nothing to
-    check it against otherwise -- the payloads that did not settle are not
+    check it against otherwise -- the devices that did not settle are not
     handlers -- and a join against the rest reports every one of them as
     unsimulated, which is a page of problems the verifier caused rather than
     found. It says that it did not do it, rather than leaving it unsaid.

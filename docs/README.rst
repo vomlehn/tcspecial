@@ -25,7 +25,7 @@ How to use each program.
   example.
 - `tcs-cfge <tcs-cfge.html>`__: the configuration editor.
 - `tcs-moc <tcs-moc.html>`__: the simulated operations center.
-- `tcs-sim <tcs-sim.html>`__: the payload simulator.
+- `tcs-sim <tcs-sim.html>`__: the device simulator.
 - `tcs-verify <tcs-verify.html>`__: the configuration checker.
 - `tcs-conflict <tcs-conflict.html>`__: whether two configurations can be
   run at once.

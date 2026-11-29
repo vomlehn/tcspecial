@@ -12,7 +12,7 @@
 //! window is brought up to the world every [`REFRESH`].
 //!
 //! The window watches the world without starting it. The world's clock
-//! starts at the first question a simulated payload asks, so that a lander
+//! starts at the first question a simulated device asks, so that a lander
 //! does not fall before its vehicle is there to fly it; a window that asked
 //! would start it as soon as it opened. So it reads the world as it stands
 //! until then, and the joystick drives it the same way: see
@@ -28,11 +28,11 @@ use tcsprotocol::node::physical::lander::{Point, Resolved};
 use tcsprotocol::node::physical::{Place, Resolution};
 use tcsprotocol::sim_config::SimConfigFile;
 
+use crate::device::DeviceConfig;
 use crate::landing_rating as rating;
 use crate::node::physical::lander::throttles;
 use crate::node::physical::sky::{ground_at, stars};
 use crate::node::physical::world::World;
-use crate::payload::PayloadConfig;
 use crate::{LanderProbe, LanderScene, MainWindow};
 
 /// The lander's terminals' places, in
@@ -122,16 +122,16 @@ pub struct Scene {
 /// # Arguments
 ///
 /// * `sim_file` - The simulator file, whose model the world was made from.
-/// * `configs`  - The simulated payloads, one of which at least is joined to
+/// * `configs`  - The simulated devices, one of which at least is joined to
 ///                the world, which is how the world is reached.
 ///
 /// # Returns
 ///
 /// The scene, or `None` where there is no model, it has no lander, or no
-/// payload is joined to it.
+/// device is joined to it.
 pub fn scene(
     sim_file: &SimConfigFile,
-    configs: &[PayloadConfig],
+    configs: &[DeviceConfig],
 ) -> Option<Scene> {
     let model = sim_file.physical().ok().flatten()?;
     let world = configs
@@ -1366,7 +1366,7 @@ fn hold_stick(ui: &MainWindow, scene: &Scene, stick: usize, axes: (f64, f64)) {
 }
 
 /// Makes room in tcs-sim's window for the lander's pane, at the left of its
-/// payload panels: the pane measured, as a panel is, and the window told.
+/// device panels: the pane measured, as a panel is, and the window told.
 /// Before the window is measured itself, so that its chrome counts the pane.
 ///
 /// # Arguments
@@ -2482,7 +2482,7 @@ pub(crate) mod tests {
         -9,9 -13.5,2 | -15,0 -12,0 -13.5,2 -15,0 | 11,13 13.5,2 | 9,9 \
         13.5,2 | 15,0 12,0 13.5,2 15,0 m";
 
-    /// The window watches the world without starting it: before a payload
+    /// The window watches the world without starting it: before a device
     /// asks, what it reads is the world as it stands, and what the joystick
     /// drives is held there, both without the clock starting.
     #[test]
@@ -2493,7 +2493,7 @@ pub(crate) mod tests {
         tcsos::fs::write(
             &path,
             format!(
-                "simulated_payloads: []\nworld:\n  physical:\n    \
+                "simulated_devices: []\nworld:\n  physical:\n    \
                  components:\n      - type lander:\n          - \
                  component: lander\n            dry_mass: 6000 kg\n            \
                  fuel: 2000 kg\n            isp: 311 s\n            \
@@ -2586,7 +2586,7 @@ pub(crate) mod tests {
         tcsos::fs::write(
             &path,
             format!(
-                "simulated_payloads: []\nworld:\n  physical:\n    \
+                "simulated_devices: []\nworld:\n  physical:\n    \
                  components:\n      - type lander:\n          - \
                  component: lander\n            dry_mass: 6000 kg\n            \
                  fuel: 2000 kg\n            isp: 311 s\n            \

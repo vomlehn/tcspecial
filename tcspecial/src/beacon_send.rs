@@ -629,11 +629,11 @@ mod tests {
                 links: tcsprotocol::Links::Sockets(tcsprotocol::Sockets {
                     address: "127.0.0.1".to_string(),
                     port: 0,
-                    payload_command_source_base: tcsprotocol::HostPort {
+                    device_command_source_base: tcsprotocol::HostPort {
                         address: "127.0.0.1".to_string(),
                         port: 0,
                     },
-                    payload_command_dest_base: tcsprotocol::HostPort {
+                    device_command_dest_base: tcsprotocol::HostPort {
                         address: "127.0.0.1".to_string(),
                         port: 0,
                     },
@@ -641,11 +641,11 @@ mod tests {
                         address: "127.0.0.1".to_string(),
                         port: 4100,
                     },
-                    payload_source_base: tcsprotocol::HostPort {
+                    device_source_base: tcsprotocol::HostPort {
                         address: "0.0.0.0".to_string(),
                         port: 6000,
                     },
-                    payload_dest_base: tcsprotocol::HostPort {
+                    device_dest_base: tcsprotocol::HostPort {
                         address: "127.0.0.1".to_string(),
                         port: 6100,
                     },

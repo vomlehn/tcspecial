@@ -8,7 +8,7 @@
 //! unit. A switch is a node that sends decisions, a `thermostat`, or a
 //! `gpio_inout`'s report of what its lines were told -- a `boolean` or a
 //! whole number, drawn on where it is not nought; or one line of a GPIO
-//! payload that watches lines, read
+//! device that watches lines, read
 //! from the records its node sends -- a line sensing a heater is the
 //! heater's real state, where a thermostat's decision is what it was told.
 //! Nothing is guessed from a datum's width.
@@ -343,11 +343,11 @@ pub enum Plotted {
     Trace(usize, Unit),
     /// A switch's decision: the place in [`Plot::switches`].
     Switch(usize),
-    /// A GPIO payload's lines: the place in [`Plot::line_sets`].
+    /// A GPIO device's lines: the place in [`Plot::line_sets`].
     Lines(usize),
 }
 
-/// A GPIO payload whose lines reach the ground, each line a switch: a line
+/// A GPIO device whose lines reach the ground, each line a switch: a line
 /// sensing a heater is the heater's real state.
 #[derive(Debug)]
 struct LineSet {
@@ -435,7 +435,7 @@ impl Plot {
                 });
                 continue;
             }
-            // A GPIO payload's watched lines, each a switch whose state is
+            // A GPIO device's watched lines, each a switch whose state is
             // the line's: what a line sensing a heater says the heater is
             // doing. And a gpio_inout's report, what a heater was told. A
             // node whose reach does not settle is refused before the window
@@ -524,7 +524,7 @@ impl Plot {
     /// The plot with the simulated world's ambient temperature drawn as a
     /// rule on the panel in kelvin, which is where the zones' readings are:
     /// what they drift towards when nothing heats them. The vehicle sends
-    /// nothing of it, the surroundings not being a payload, so it is read
+    /// nothing of it, the surroundings not being a device, so it is read
     /// from the simulator file and is not on the configuration's diagram.
     /// Nothing is drawn where no reading in kelvin reaches the ground.
     ///
@@ -566,7 +566,7 @@ impl Plot {
             .map(Plotted::Switch)
     }
 
-    /// Keeps what a GPIO payload says its lines are, each where it is a
+    /// Keeps what a GPIO device says its lines are, each where it is a
     /// change. Allocates nothing.
     ///
     /// # Arguments
@@ -1174,12 +1174,12 @@ fn drives(graph: &Graph, switch: &str) -> Vec<String> {
         }
         for to in link.to.each() {
             let node = tcsprotocol::graph::Destination::parse(to).node;
-            let is_payload = graph.node(&node).is_some_and(|n| {
+            let is_device = graph.node(&node).is_some_and(|n| {
                 !tcsprotocol::gateway::is_gateway(&n.node_type)
                     && n.node_type != "log"
                     && n.node_type != "compute"
             });
-            if is_payload && !driven.contains(&node) {
+            if is_device && !driven.contains(&node) {
                 driven.push(node);
             }
         }
@@ -1636,7 +1636,7 @@ pub(crate) mod tests {
         assert!(drawn.panels[0].paths.iter().all(String::is_empty));
     }
 
-    /// A GPIO payload's lines, one number with a bit for each, set each
+    /// A GPIO device's lines, one number with a bit for each, set each
     /// line's strip; a datum longer than a whole number, or none, changes
     /// nothing. And a plot of switches alone, as the gpio example's is, is
     /// drawn once one has been heard.

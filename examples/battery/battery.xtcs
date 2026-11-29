@@ -17,14 +17,14 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.6:4200</dest_base>
             <source_base>127.0.0.5:4300</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <dest_base>127.0.0.5:6100</dest_base>
             <source_base>127.0.0.6:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -104,31 +104,31 @@
             </compute>
         </type>
     </vehicle>
-    <payloads>
+    <devices>
         <type name="network">
             <!-- The science instrument's power switch, driven by what shedding
                  decides: 1 to shed it, 0 to restore it. -->
-            <payload name="science">
+            <device name="science">
                 <address>127.0.0.6:5302</address>
                 <moc-in-type>u8</moc-in-type>
                 <protocol>udp</protocol>
                 <moc-in>shedding</moc-in>
-            </payload>
+            </device>
             <!-- The shunt in the battery's lead, which sends its current
                  twice a second of its own accord. -->
-            <payload name="shunt">
+            <device name="shunt">
                 <address>127.0.0.6:5301</address>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>battery_amps.shunt</world-out>
-            </payload>
+            </device>
         </type>
         <type name="serial">
             <manufacturer name="unknown">
                 <part name="unk-7">
                     <!-- The power monitor, on a serial line: asked for the
                          bus voltage twice a second, it answers two bytes. -->
-                    <payload name="monitor">
+                    <device name="monitor">
                         <byte_length>8</byte_length>
                         <datarate>9600</datarate>
                         <max_length>2</max_length>
@@ -139,11 +139,11 @@
                         <trigger_interval>500 ms</trigger_interval>
                         <world-out-type>u16</world-out-type>
                         <world-out>bus_volts.monitor</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
     <commands>
         <from>gateway</from>
         <sets>shedding.setpoint</sets>

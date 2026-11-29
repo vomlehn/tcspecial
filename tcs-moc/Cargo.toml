@@ -11,7 +11,7 @@ tcsmoc = { path = "../tcsmoc" }
 # The panels this window is made of, and what to show on them.
 tcs-ui = { path = "../tcs-ui" }
 tcsprotocol = { path = "../tcsprotocol" }
-# Asked about the payload set before anything opens: see main.
+# Asked about the device set before anything opens: see main.
 tcsverify = { path = "../tcsverify" }
 # What it found, said in the window that opens before the main one.
 tcs-verify = { path = "../tcs-verify" }

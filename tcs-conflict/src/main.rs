@@ -20,7 +20,7 @@ Usage: tcs-conflict [OPTION]... FIRST SECOND
        tcs-conflict -h | --help
 
 Checks whether two tcspecial configurations (.ytcs or .xtcs) can be run at
-once: each as tcs-verify checks it, with its payload simulator file where
+once: each as tcs-verify checks it, with its device simulator file where
 one is given, and then everything both want -- a socket, a device, an
 address on a bus, a GPIO line, a state file, a log directory, the
 directory configurations are kept in, and where tcs-sim answers. Each

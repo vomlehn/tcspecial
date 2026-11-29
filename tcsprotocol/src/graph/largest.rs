@@ -12,7 +12,7 @@
 
 use std::collections::BTreeSet;
 
-use super::link_types::{carries, is_device, Carries};
+use super::link_types::{carries, is_hardware, Carries};
 use super::{Graph, Node};
 use crate::gateway::GatewayKind;
 use crate::types::EndpointConfig;
@@ -153,10 +153,10 @@ fn one_read(node: &Node) -> Option<usize> {
     }
     match &reach.endpoint {
         EndpointConfig::Can(can) => {
-            Some(crate::node::payload::can::frame_bytes(can.fd))
+            Some(crate::node::device::can::frame_bytes(can.fd))
         }
         EndpointConfig::Rpmsg(rpmsg) => Some(
-            crate::node::payload::rpmsg::message_bytes(rpmsg.max_message_bytes)
+            crate::node::device::rpmsg::message_bytes(rpmsg.max_message_bytes)
                 as usize,
         ),
         _ => None,
@@ -237,7 +237,7 @@ fn largest_of(
     if node_type == "ping" {
         return bounded(crate::node::vehicle::ping::REPLY_BYTES);
     }
-    if node_type == "tee-gateway" || node_type == "tee-payload" {
+    if node_type == "tee-gateway" || node_type == "tee-device" {
         if !seen.insert(node.name.clone()) {
             return unbounded;
         }
@@ -263,7 +263,7 @@ fn largest_of(
             }
         });
     }
-    if is_device(node) {
+    if is_hardware(node) {
         if let Some(bytes) = one_read(node) {
             return bounded(bytes);
         }
@@ -335,7 +335,7 @@ pub fn unbounded_senders(graph: &Graph) -> Vec<String> {
         .filter(|node| {
             let stated = node.attributes.contains_key("world-out-type")
                 || node.attributes.contains_key("carries");
-            let producer = is_device(node)
+            let producer = is_hardware(node)
                 || crate::node::app::Kind::of(&node.node_type).is_some();
             // A device that is only driven -- a heater, a valve -- sends
             // nothing, and nothing need be sized by it.

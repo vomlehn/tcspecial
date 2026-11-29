@@ -1,8 +1,8 @@
 # A program of the vehicle's own that carries both streams.
 #
 # Run with both file interfaces, which makes it the one kind of app that can
-# carry a stream through: payload data read on the one interface can be written
-# as payload data on the other, and gateway data likewise the other way about.
+# carry a stream through: device data read on the one interface can be written
+# as device data on the other, and gateway data likewise the other way about.
 # So it is what a null node is when somebody wants something done to what passes
 # -- and it has all four terminals, as a null node does. The interfaces and the
 # packets they carry are tcsapp; its Rust is
@@ -26,18 +26,18 @@ attributes:
       and `$HOME` are expanded as a shell would expand them, against the home
       directory of whatever runs the application: so the value is kept as
       written and what it stands for is settled aboard.
-  - name: app-payload-arg
+  - name: app-device-arg
     required: true
     about: >
-      What the program is told about the payload stream, as the argument after
+      What the program is told about the device stream, as the argument after
       the node's name. Required: the arguments are a fixed list, so a node that
       said nothing would shift what the rest of the list means.
   - name: app-gateway-arg
     required: true
     about: >
       What the program is told about the gateway stream, as the argument after
-      the payload one where this kind has both. Required, for the reason the
-      payload argument is.
+      the device one where this kind has both. Required, for the reason the
+      device argument is.
   - name: restart
     required: false
     kind: boolean

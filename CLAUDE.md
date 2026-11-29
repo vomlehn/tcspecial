@@ -1,7 +1,7 @@
 # tcspecial
 
 tcspecial is "telemetry and control, special": flight software that runs a
-spacecraft's payloads as nodes in a configured graph, together with the ground
+spacecraft's devices as nodes in a configured graph, together with the ground
 software that commands it and the tools that write and check its
 configuration. Each program has a design document, its specification, and a
 manual, its user's guide: `docs/design.rst` and `docs/manual.rst` list them
@@ -32,7 +32,7 @@ argue from this order and say so.
   g++.
 - `tcspecial` -- the flight software.
 - `tcs-moc` -- the test ground station (GUI).
-- `tcs-sim` -- the payload simulator (GUI).
+- `tcs-sim` -- the device simulator (GUI).
 - `tcs-cfge` -- the graphical configuration editor.
 - `tcsverify` -- checks a configuration and gives every problem with its
   file and line. tcspecial, tcs-verify, tcs-moc, tcs-sim and tcs-cfge all
@@ -107,23 +107,33 @@ categories, for every TCS project.
   below, but never for a node.
 - **terminals**: `world-in` (upper left), `world-out` (upper right),
   `moc-out` (lower left), `moc-in` (lower right). `world-` carries a
-  payload's readings towards the ground, `moc-` what the ground sends back.
+  device's readings towards the ground, `moc-` what the ground sends back.
   A link is written under the source as `node.name`, and the node it
   reaches lists `name` under the sink -- `world-in: [readings]`; a vote's
   world-in names are its inputs. They were `payload-` and `gateway-`, and
   a file still saying so is refused, told the new word.
 - **device file**: a filesystem entry, `device_file` in code and `type:`.
-- App node types are named stream-then-side: `app_payload_veh`,
-  `app_gateway_veh` and `app_all_veh` on the vehicle; `app_pl` and
-  `app_all_pl` on the payload side.
-- Older code still says `payload`, `PayloadConfig`, `payloads:`. That rename
-  is held back on purpose until the configuration schema is complete, because
-  those names mirror configuration keys. Do not start it piecemeal.
+- App node types are named stream-then-side: `app_device_veh`,
+  `app_gateway_veh` and `app_all_veh` on the vehicle; `app_dev` and
+  `app_all_dev` on the device side.
+- **device**: a node of the `devices` section, something tcspecial reaches
+  over an interface: usually hardware, a sensor or an actuator, but it may
+  be a program or another computer at the far end of a link. It was
+  `payload`, and `payloads:`, `- payload:`, `simulated_payloads`,
+  `PayloadConfig` and the rest are `device` now; "payload" is kept only for
+  the bytes a frame or a segment carries.
+- **sensor** and **actuator**: a device known to be one, and only then. Say
+  "sensor/actuator" where either could be meant and a label must say so;
+  "device" otherwise. Windows say "sensor" or "actuator" where the program
+  can tell which.
+- **node id**: a node's position among the names, which commands name a
+  node by and a gateway counts ports and message IDs on. Every node has
+  one. It was also called a device id.
 
 ## Fixed facts
 
 - The link between the MOC and tcspecial is UDP, and will never be TCP.
-  (TCP payloads are a different thing and are supported.)
+  (TCP devices are a different thing and are supported.)
 - C support always means C and C++: every C interface must also work from
   C++ (headers includable from C++ as they stand, `extern "C"` guards), and
   is built, tested and documented as C/C++.
@@ -149,18 +159,18 @@ make html-check                 # every committed page made again, and current
 
 The run's simulator file states `simulate: none|some|all` in its `tcspecial`
 section, which tcspecial, tcs-sim, tcs-moc and the ground stations all read
-(the file `PAYLOAD_SIM_YAML` names, or `NAME-sim.yaml` beside the
+(the file `DEVICE_SIM_YAML` names, or `NAME-sim.yaml` beside the
 configuration); `--simulate` is refused. With no file, or none stated, it is
 `none`, the flight setting, under which tcspecial refuses every simulated
 and dummy device and tcs-sim will not start, so a run on a desk gives
 `simulate: all`, as every shipped example's simulator file does. The link's
 simulation -- a delay, bit errors -- is the ground's (`tcsmoc::loss`,
 `tcs-relay`), never tcspecial's, and refused under `none`. tcspecial judges each
-payload a simulated device (tcs-sim's: a pseudo-terminal, a socket), a dummy
+device a simulated device (tcs-sim's: a pseudo-terminal, a socket), a dummy
 device (the kernel's: i2c-stub, gpio-sim, vcan, iio_dummy) or a real device
 from what is at its endpoint (`tcsprotocol::simulate`), never from a file.
 `network` and `device-file` nodes are always real devices and not judged.
-Which payloads are meant to be simulated is the simulator file's `simulate`,
+Which devices are meant to be simulated is the simulator file's `simulate`,
 which tcs-sim holds to the same judgement; tcspecial never reads that file.
 An hdlc, spi, rpmsg, iio, i2c_tmass or spi_tmass node may give
 `sim_address`, a loopback UDP address it is reached at instead of its device
@@ -168,7 +178,7 @@ under `some` and `all`; the old name, `stand_in`, is refused.
 
 The GUIs and tcspecial may be launched when what is being checked can only be
 seen by running them, but `cargo test` comes first. They bind fixed ports:
-commands on 4000, payload commands on 4200, beacons on 5550 and 5650, payload
+commands on 4000, device commands on 4200, beacons on 5550 and 5650, device
 telemetry on 6000 and 6100. tcs-moc starts tcspecial and tcs-sim itself, and
 they are sent SIGTERM when it ends, however it ends, even by `kill -9`. Ones
 started some other way are not, so look for strays on those ports afterwards.

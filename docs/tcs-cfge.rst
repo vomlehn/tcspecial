@@ -95,7 +95,7 @@ It then reads the files. **A file that is there and cannot be read ends
 tcs-cfge**, with a message on the error output naming the file and saying why,
 and exit status 1. That covers a file that does not parse, one that cannot be
 opened, and a simulator file that parses but cannot be joined to the
-configuration -- two entries of one name, or an entry naming a payload the
+configuration -- two entries of one name, or an entry naming a device the
 configuration does not have. tcs-cfge writes every edit as it is made, so a
 session opened on a file it had not read would replace that file at the first
 edit; such a file is put right in a text editor instead.
@@ -149,10 +149,10 @@ side, the selection column on the left and the sheet on the right.
          them the bar: the Undo and Redo arrows, greyed, the Save button,
          Arrange, 2 concerns, 0 edits can be undone and saved (2). Down the
          left the selection column, its lists headed Physical node types,
-         Payload node types, Vehicle node types and Gateway node types (3).
+         Device node types, Vehicle node types and Gateway node types (3).
          The rest is the sheet, divided into the Physical pane, with the
          simulator's components such as battery and sun as hexagons (4);
-         the Payloads pane, with shunt, monitor and science as
+         the Devices pane, with shunt, monitor and science as
          parallelograms (5); the Vehicle pane, with battery_amps, bus_volts,
          charge and shedding as rounded rectangles (6); and the Gateway
          pane, with the gateway node as a plain rectangle (7). A divider
@@ -161,15 +161,15 @@ side, the selection column on the left and the sheet on the right.
 
    The battery example as it opens, with its simulator file: (1) the
    menus, (2) the bar, (3) the selection column, (4) to (7) the Physical,
-   Payloads, Vehicle and Gateway panes, (8) a divider's handle.
+   Devices, Vehicle and Gateway panes, (8) a divider's handle.
 
 The sheet and its panes
 -----------------------
 
 The sheet is divided into working panes, each with its name in light grey
-italic at its top: ``Payloads``, ``Vehicle`` and ``Gateway``, left to right.
+italic at its top: ``Devices``, ``Vehicle`` and ``Gateway``, left to right.
 What the vehicle carries -- devices, driven lines, programs it runs as
-payloads -- goes in the Payloads pane; the vehicle's own graph --
+devices -- goes in the Devices pane; the vehicle's own graph --
 computations, logs, tees, apps and subdiagram boxes -- in the Vehicle pane;
 the link to the ground in the Gateway pane. A node stays in its own pane: a
 drag that would carry it across a divider stops at the divider. A
@@ -177,7 +177,7 @@ configuration read from a file that draws a node in the wrong pane, or off
 the grid, or on top of another, is shown with the node moved into place;
 that is not an edit, and nothing is written until the node is moved by hand.
 
-Left of the Payloads pane is a fourth, labelled ``Physical``, which holds the
+Left of the Devices pane is a fourth, labelled ``Physical``, which holds the
 simulator file's physical model: see `The simulator file`_. It is drawn
 whether or not a simulator file was given.
 
@@ -195,7 +195,7 @@ The selection column
 --------------------
 
 Down the left of the window are the selection lists, one per pane and in the
-same order: the physical list at the top, then the payloads, the vehicle's
+same order: the physical list at the top, then the devices, the vehicle's
 nodes and the gateway's. Each list shows its types drawn as they will be
 drawn on the sheet, under headings, in alphabetical order within each
 heading. The lines between the lists can be dragged to share the column
@@ -234,8 +234,8 @@ The menus
 
 **File**
     **Open...** (Ctrl+O) and **Close** (Ctrl+W), **Save**, **Save as...**,
-    **Autosave** (a check box), **Edit payload groups**, **Edit simulated
-    payload groups** (greyed when no simulator file was given), **Print...**,
+    **Autosave** (a check box), **Edit device groups**, **Edit simulated
+    device groups** (greyed when no simulator file was given), **Print...**,
     and **Exit**. See `Opening and closing`_.
 
 **Edit**
@@ -263,26 +263,26 @@ How a configuration is drawn
 Every node is drawn the same size, its name in the middle and its type along
 the inside of its top -- for a compute node, its function instead, such as
 ``vote`` or ``to_kelvin``. Which pane a node belongs in is said by its
-outline: a payload is a parallelogram, a node of the vehicle's own graph a
+outline: a device is a parallelogram, a node of the vehicle's own graph a
 rectangle with rounded corners, and a gateway a plain rectangle. Within one
 outline the types are told apart by the line around them -- single, doubled,
 dashed, dotted -- its weight, and how the name is set. Every type also has a
 colour of its own, but no two types differ by colour alone.
 
 A node's **terminals** are small boxes in its corners, each with an arrow
-showing which way its data goes. Along the top, the payload's own data on its
+showing which way its data goes. Along the top, the device's own data on its
 way to the ground: it arrives at ``world-in`` on the left and leaves by
 ``world-out`` on the right, the arrows pointing right. Along the bottom, what
-the ground sends on its way to a payload: it arrives at ``moc-in`` on the
+the ground sends on its way to a device: it arrives at ``moc-in`` on the
 right and leaves by ``moc-out`` on the left, the arrows pointing left. A node
-shows only the terminals its type has, so a payload has two, on its right,
+shows only the terminals its type has, so a device has two, on its right,
 and a gateway two, on its left.
 
 A **line** is a link. It runs from a terminal to a terminal along a route
 that turns square corners and goes around nodes, with an arrowhead at the
 end it arrives at. The two streams' lines are drawn in different colours,
 and are also told apart by the row of terminals they leave and reach: the
-top row for the payload's own data, the bottom row for what the ground sends.
+top row for the device's own data, the bottom row for what the ground sends.
 A line's names are not written beside it: rest the pointer on it and a tip
 shows the node it leaves, the node it reaches and the input there where it
 names one, and under them any comment the file has for the link.
@@ -372,7 +372,7 @@ selected, in one edit, so one Undo takes the whole paste back.
   none of what is pasted lands exactly on a node already there, so a copy
   pasted beside its original is seen beside it.
 * A subdiagram's box cannot be copied: open it and select its nodes instead.
-  What the simulator's file says about a payload, the ground's command
+  What the simulator's file says about a device, the ground's command
   bindings and a page's exports are not copied with a node.
 
 What was copied stays until something else is copied, through **File ->
@@ -386,7 +386,7 @@ A node's window
 A node's window shows its name, as a field with a small ``x`` beside it that
 clears it, the attributes its type declares, its comment, and what is wrong
 with it, if anything. Where a simulator file was given and the node is a
-payload, the simulator's settings for it follow under a heading of their own,
+device, the simulator's settings for it follow under a heading of their own,
 in two columns below the node's own fields, their labels in italic, because
 they are written to the other file. A field
 the configuration requires is marked beside its name; while a field has the
@@ -434,8 +434,8 @@ Arranging
 ---------
 
 **Arrange**, on the bar or as **Edit -> Arrange the nodes**, lays out every
-node of the page afresh, the way its data flows: payloads in a column down
-their pane, the vehicle's nodes in columns by how many steps from a payload
+node of the page afresh, the way its data flows: devices in a column down
+their pane, the vehicle's nodes in columns by how many steps from a device
 each is, the ground in a column of its own, each node level with what feeds
 it where there is room. It is one edit, so one Undo puts a hand-made layout
 back, and nothing is recorded when there was nothing to move.
@@ -584,11 +584,11 @@ both files, and one Undo takes back whichever the last edit touched. Without
 one, the physical list is greyed and the Physical pane says to open a simulator
 file.
 
-**A payload's simulator settings** are in its own node window, under their
-heading. A file tcs-cfge begins names each payload of the configuration under
+**A device's simulator settings** are in its own node window, under their
+heading. A file tcs-cfge begins names each device of the configuration under
 its type and nothing else; a setting is written only when it holds a value.
 
-**Simulator groups** are edited from **File -> Edit simulated payload
+**Simulator groups** are edited from **File -> Edit simulated device
 groups**, which can also make a group with **New** and remove one with
 **Remove**.
 
@@ -603,13 +603,13 @@ component the reader would refuse is drawn red.
 A component is handled as a node is: dragged to move it, right-clicked for
 **Edit** and **Delete**, renamed in its window. A line from its output or
 input terminal to another component makes a physical connection; to a
-payload, or a subdiagram's box, it sets that payload's ``connects``. A line
-from a payload's terminal to a component does the same: from a ``moc``
+device, or a subdiagram's box, it sets that device's ``connects``. A line
+from a device's terminal to a component does the same: from a ``moc``
 terminal it offers the component's inputs, from a ``world`` terminal its
 outputs. Where a line could mean more than one terminal tcs-cfge asks, offering
 each, with Cancel; a join already made is offered greyed, saying so.
 Deleting a component removes its connections and takes it out of every
-payload's ``connects``, and one Undo puts all of it back. The world's
+device's ``connects``, and one Undo puts all of it back. The world's
 ``ambient_temp``, and taking away a connection or a join, are done in the
 simulator file by hand for now.
 
@@ -620,11 +620,11 @@ tcs-sim ignores; see the `tcs-sim manual <tcs-sim.html>`__.
 Groups and tcspecial parameters
 ===============================
 
-**File -> Edit payload groups** opens a window for the configuration's
-payload groups: choose a group, or make one with **New**, and set its name,
-its interval, and which payloads are in it. Below those are the attributes
-every payload of the group declares; a value typed there is written to every
-payload in the group as one edit, and a field whose payloads disagree says
+**File -> Edit device groups** opens a window for the configuration's
+device groups: choose a group, or make one with **New**, and set its name,
+its interval, and which devices are in it. Below those are the attributes
+every device of the group declares; a value typed there is written to every
+device in the group as one edit, and a field whose devices disagree says
 so. ``group`` and ``interval`` are never written to the members. Renaming a
 group renames it on every node in it. **Remove this group** removes it.
 
@@ -714,7 +714,7 @@ Here, in the battery example, a port that cannot be one is typed into the
 
       The ``shunt`` is drawn red (2), and the bar has a ``2 errors``
       button: the port, and the simulator's file, which cannot simulate a
-      payload on that port.
+      device on that port.
 
 #. .. figure:: shots/tcs-cfge-error-3.png
       :width: 100%
@@ -729,7 +729,7 @@ Here, in the battery example, a port that cannot be one is typed into the
       :alt: The shunt's window: its name, its type network, the same
             sentence about port 99999 in red italic, and its fields --
             protocol udp, address 127.0.0.1, port 99999 and the rest --
-            with, under them, the heading simulated payload and the
+            with, under them, the heading simulated device and the
             simulator's settings in two columns, in italic.
 
       Choose the first. The ``shunt`` is selected in the middle of the
@@ -740,7 +740,7 @@ Concerns
 --------
 
 A **concern** is a shape that might be a mistake and might be meant: a
-payload whose readings reach nothing, a vehicle node a stream arrives at and
+device whose readings reach nothing, a vehicle node a stream arrives at and
 nothing leaves, one something leaves and nothing arrives at. None of them
 stops a configuration being read, and all are normal while a diagram is being
 drawn, so they are counted rather than refused, and not at all while the
@@ -796,7 +796,7 @@ The setting is kept as ``<autosave>`` in ``$HOME/.tcs-cfge/preferences.xml``,
 .. figure:: shots/tcs-cfge-file-menu.png
    :alt: The File menu open: Open... with Ctrl+O and Close with Ctrl+W,
          then Save, Save as..., Autosave with a tick beside it, then Edit
-         payload groups and Edit simulated payload groups, then Print...,
+         device groups and Edit simulated device groups, then Print...,
          then Exit.
 
    The File menu, with Autosave on.
@@ -878,7 +878,7 @@ pages of one PDF. Each page is headed by which it is: the configuration's
 file name, or the subdiagram's name and the file it comes from. A page with
 nothing on it is left out.
 
-Each page is its working panes -- Physical, Payloads, Vehicle and Gateway --
+Each page is its working panes -- Physical, Devices, Vehicle and Gateway --
 as the window draws them, without the selection lists down the left, trimmed
 to the nodes and the lines between them, with a margin round them and the
 panes' names along the top. A subdiagram's page takes in the whole of its
@@ -956,7 +956,7 @@ Every change to the configuration or the simulator file is an edit, and
 **Undo** and **Redo** on the bar take it back and put it again, each naming
 the edit it would act on. A gesture is one edit however much it changes:
 deleting a node with its lines, arranging a page, writing a value to every
-payload of a group. Selecting, opening windows, moving a divider and zooming
+device of a group. Selecting, opening windows, moving a divider and zooming
 are not edits. Undo also covers placing the ground station a new
 configuration starts with.
 

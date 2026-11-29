@@ -1,0 +1,5 @@
+simulated_devices:
+  - type network:
+      - device: sensor
+        type: network
+        simulate: true

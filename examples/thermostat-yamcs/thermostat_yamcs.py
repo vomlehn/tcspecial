@@ -49,7 +49,7 @@ where neither does, the Yamcs release the examples are written for is
 fetched the first time and kept in ``~/.cache/tcspecial``.
 ``--no-vehicle``, ``--no-simulator`` and ``--no-yamcs`` leave tcspecial,
 tcs-sim and Yamcs to somebody else. tcs-sim draws a window of its own, so it
-wants a display; every payload of it sends from the start, as though its
+wants a display; every device of it sends from the start, as though its
 panel's button had been pressed.
 """
 
@@ -650,7 +650,7 @@ def main(argv):
             status(f"Yamcs is at http://localhost:{options.http_port}")
         if not options.no_simulator:
             tcs_sim = options.tcs_sim or built("tcs-sim", "say --no-simulator")
-            # Every payload sending from the start, as though each of its
+            # Every device sending from the start, as though each of its
             # panel's buttons had been pressed: the sensors report the zone
             # and the heaters take what they are driven to without anybody
             # at tcs-sim's window. Each can still be stopped there.

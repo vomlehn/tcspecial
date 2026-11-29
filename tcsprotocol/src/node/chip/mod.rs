@@ -280,7 +280,7 @@ pub const MAKERS: &[Maker] = &[
         called: "Sea-Bird Scientific",
         parts: &[Part {
             number: "gpctd",
-            what: "glider payload CTD",
+            what: "glider device CTD",
             kinds: &[DHType::Serial],
             i2c_addresses: &[],
             registers: &[],
@@ -667,7 +667,7 @@ mod tests {
                 assert_eq!(badly_named("part", part.number), None);
                 assert!(!part.number.starts_with(UNK_PREFIX));
                 assert!(!part.kinds.is_empty(), "{}", part.number);
-                assert!(part.kinds.iter().all(|kind| kind.is_device()));
+                assert!(part.kinds.iter().all(|kind| kind.is_hardware()));
                 if !part.i2c_addresses.is_empty() {
                     assert!(part
                         .kinds
@@ -727,10 +727,10 @@ mod tests {
         // Every kind but network and device-file is a device.
         let devices: Vec<DHType> = DHType::ALL
             .into_iter()
-            .filter(|kind| kind.is_device())
+            .filter(|kind| kind.is_hardware())
             .collect();
         assert_eq!(devices.len(), DHType::ALL.len() - 2);
-        assert!(!DHType::Network.is_device());
-        assert!(!DHType::DeviceFile.is_device());
+        assert!(!DHType::Network.is_hardware());
+        assert!(!DHType::DeviceFile.is_hardware());
     }
 }

@@ -105,12 +105,12 @@ fn a_print_of_nothing_is_refused() {
     assert!(said.contains("nothing to print"), "{said}");
 
     let config = out.path().join("kept.ytcs");
-    std::fs::write(&config, "payloads: []\n").expect("a configuration");
+    std::fs::write(&config, "devices: []\n").expect("a configuration");
     let done = tcs_cfge(&["--print".as_ref(), config.as_os_str()]);
     assert_eq!(done.status.code(), Some(2));
     assert_eq!(
         std::fs::read_to_string(&config).expect("still there"),
-        "payloads: []\n"
+        "devices: []\n"
     );
     let mut left: Vec<_> = std::fs::read_dir(out.path())
         .expect("the directory")

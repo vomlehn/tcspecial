@@ -5,7 +5,7 @@
 //! together in one shape: a mapping of sections; a section a sequence of
 //! entries, each a mapping of one key, `type i2c`, whose value is the
 //! sequence of its nodes; a node a mapping whose first key is the word for
-//! its section (`payload: temp_1`) and whose others are its attributes, its
+//! its section (`device: temp_1`) and whose others are its attributes, its
 //! links and its sinks' names. [`parse`] reads that shape with serde, which
 //! is YAML's own model of it, and calls a [`Handler`] for each thing it
 //! holds, bottom-up; [`Tree`] is the handler that makes the
@@ -29,8 +29,8 @@ use super::super::{
     LISTED,
 };
 use super::{
-    article, bare_include, coordinate, destination_entry, device_kind,
-    entry_twice, include_of, inputs_said, listed_entry, node_file,
+    article, bare_include, coordinate, destination_entry, entry_twice,
+    hardware_kind, include_of, inputs_said, listed_entry, node_file,
     not_a_terminal, own_type, section_twice, sink_name, tcspecial_of,
     type_twice, unknown_section, who, NodeSaid, NO_DESTINATION,
     POSITION_ON_NODE,
@@ -59,7 +59,7 @@ pub trait Handler {
     type Exports;
     /// What one entry of the `tcspecial` section is made into.
     type Setting;
-    /// What an entry of `payload_groups` is made into.
+    /// What an entry of `device_groups` is made into.
     type Group;
     /// What a node is made into.
     type Node;
@@ -122,7 +122,7 @@ pub trait Handler {
     /// Why the handler refuses the file.
     fn setting(&mut self, parts: SettingParts) -> Made<Self::Setting>;
 
-    /// Makes something of an entry of `payload_groups`.
+    /// Makes something of an entry of `device_groups`.
     ///
     /// # Arguments
     ///
@@ -286,7 +286,7 @@ pub struct SettingParts {
     pub value: Setting,
 }
 
-/// An entry of `payload_groups`: `- { name: zone_temps, interval: 1 s }`.
+/// An entry of `device_groups`: `- { name: zone_temps, interval: 1 s }`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GroupParts {
     /// The `name` scalar.
@@ -295,7 +295,7 @@ pub struct GroupParts {
     pub interval: String,
 }
 
-/// A node: a mapping under its type's entry, `- payload: temp_1` and the
+/// A node: a mapping under its type's entry, `- device: temp_1` and the
 /// rest of its keys.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NodeParts {
@@ -307,7 +307,7 @@ pub struct NodeParts {
     /// Its type, from the key of the entry it is written under.
     pub node_type: String,
     /// The scalar under the key that names it -- the section's word,
-    /// `payload`, `compute` or `gateway` -- trimmed.
+    /// `device`, `compute` or `gateway` -- trimmed.
     pub name: String,
     /// The `group` scalar, trimmed, if it has one.
     pub group: Option<String>,
@@ -388,14 +388,14 @@ pub struct FileParts<H: Handler + ?Sized> {
     /// What was made of each entry of `tcspecial`, where the file has the
     /// section.
     pub tcspecial: Option<Vec<H::Setting>>,
-    /// What was made of each entry of `payload_groups`.
-    pub payload_groups: Vec<H::Group>,
+    /// What was made of each entry of `device_groups`.
+    pub device_groups: Vec<H::Group>,
     /// What was made of each entry of `gateways`.
     pub gateways: Vec<H::Typed>,
     /// What was made of each entry of `vehicle`.
     pub vehicle: Vec<H::Typed>,
-    /// What was made of each entry of `payloads`.
-    pub payloads: Vec<H::Typed>,
+    /// What was made of each entry of `devices`.
+    pub devices: Vec<H::Typed>,
     /// What was made of each entry of `commands`.
     pub commands: Vec<H::Command>,
     /// What was made of `tcs-cfge`, where the file has it.
@@ -467,10 +467,10 @@ impl<H: Handler + ?Sized> FileParts<H> {
             include: self.include,
             exports: self.exports,
             tcspecial: self.tcspecial,
-            payload_groups: self.payload_groups,
+            device_groups: self.device_groups,
             gateways: self.gateways,
             vehicle: self.vehicle,
-            payloads: self.payloads,
+            devices: self.devices,
             commands: self.commands,
             editor: self.editor,
         }
@@ -545,7 +545,7 @@ impl Handler for Tree {
         Ok((parts.key, value))
     }
 
-    /// Makes a payload group.
+    /// Makes a device group.
     fn group(&mut self, parts: GroupParts) -> Made<Group> {
         Ok(Group {
             name: parts.name,
@@ -616,10 +616,10 @@ impl Handler for Tree {
             include: parts.include,
             exports: parts.exports,
             tcspecial: parts.tcspecial.map(tcspecial_of),
-            payload_groups: parts.payload_groups,
+            device_groups: parts.device_groups,
             gateways: parts.gateways,
             vehicle: parts.vehicle,
-            payloads: parts.payloads,
+            devices: parts.devices,
             commands: parts.commands,
             tcs_cfge: parts.editor,
         })
@@ -672,7 +672,7 @@ pub trait Observer {
         Ok(())
     }
 
-    /// Sees a payload group, just made.
+    /// Sees a device group, just made.
     ///
     /// # Arguments
     ///
@@ -828,7 +828,7 @@ impl<O: Observer> Handler for Observing<O> {
         Ok(v)
     }
 
-    /// Makes a payload group as [`Tree`] does, and shows it to the observer.
+    /// Makes a device group as [`Tree`] does, and shows it to the observer.
     fn group(&mut self, parts: GroupParts) -> Made<Group> {
         let v = Tree.group(parts)?;
         self.0.group(&v)?;
@@ -1403,10 +1403,10 @@ impl<'de, H: Handler> Visitor<'de> for FileSeed<'_, H> {
             include: Vec::new(),
             exports: None,
             tcspecial: None,
-            payload_groups: Vec::new(),
+            device_groups: Vec::new(),
             gateways: Vec::new(),
             vehicle: Vec::new(),
-            payloads: Vec::new(),
+            devices: Vec::new(),
             commands: Vec::new(),
             editor: None,
         })
@@ -1421,10 +1421,10 @@ impl<'de, H: Handler> Visitor<'de> for FileSeed<'_, H> {
             include: Vec::new(),
             exports: None,
             tcspecial: None,
-            payload_groups: Vec::new(),
+            device_groups: Vec::new(),
             gateways: Vec::new(),
             vehicle: Vec::new(),
-            payloads: Vec::new(),
+            devices: Vec::new(),
             commands: Vec::new(),
             editor: None,
         };
@@ -1457,8 +1457,8 @@ impl<'de, H: Handler> Visitor<'de> for FileSeed<'_, H> {
                     parts.tcspecial =
                         map.next_value_seed(SettingsSeed(&mut *h))?
                 }
-                "payload_groups" => {
-                    parts.payload_groups =
+                "device_groups" => {
+                    parts.device_groups =
                         map.next_value_seed(GroupsSeed(&mut *h))?
                 }
                 "gateways" => {
@@ -1473,10 +1473,10 @@ impl<'de, H: Handler> Visitor<'de> for FileSeed<'_, H> {
                         section: Section::Vehicle,
                     })?
                 }
-                "payloads" => {
-                    parts.payloads = map.next_value_seed(SectionSeed {
+                "devices" => {
+                    parts.devices = map.next_value_seed(SectionSeed {
                         h: &mut *h,
-                        section: Section::Payloads,
+                        section: Section::Devices,
                     })?
                 }
                 "commands" => {
@@ -1775,7 +1775,7 @@ impl<'de> Visitor<'de> for SettingValue<'_> {
     }
 }
 
-/// The `payload_groups` list.
+/// The `device_groups` list.
 struct GroupsSeed<'h, H>(&'h mut H);
 
 impl<'de, H: Handler> DeserializeSeed<'de> for GroupsSeed<'_, H> {
@@ -1793,7 +1793,7 @@ impl<'de, H: Handler> Visitor<'de> for GroupsSeed<'_, H> {
     type Value = Vec<H::Group>;
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str("a list of payload groups, each `- name: <name>`")
+        f.write_str("a list of device groups, each `- name: <name>`")
     }
 
     fn visit_unit<E: de::Error>(self) -> Result<Vec<H::Group>, E> {
@@ -1806,7 +1806,7 @@ impl<'de, H: Handler> Visitor<'de> for GroupsSeed<'_, H> {
     ) -> Result<Vec<H::Group>, A::Error> {
         let mut all = Vec::new();
         while let Some(parts) = seq.next_element_seed(Pair {
-            what: "a payload group",
+            what: "a device group",
             first: "name",
             second: "interval",
         })? {
@@ -1866,7 +1866,7 @@ impl<'de, H: Handler> Visitor<'de> for CommandsSeed<'_, H> {
     }
 }
 
-/// A mapping of exactly two keys, each with a scalar: a payload group's
+/// A mapping of exactly two keys, each with a scalar: a device group's
 /// `name` and `interval`, a command's `from` and `sets`.
 struct Pair {
     /// What the mapping is, for the messages.
@@ -1944,7 +1944,7 @@ impl<'de> Visitor<'de> for Pair {
     }
 }
 
-/// One section of nodes: `gateways`, `vehicle` or `payloads`.
+/// One section of nodes: `gateways`, `vehicle` or `devices`.
 struct SectionSeed<'h, H> {
     /// The handler.
     h: &'h mut H,
@@ -2184,7 +2184,7 @@ impl<'de, H: Handler> Visitor<'de> for NodesSeed<'_, '_, H> {
         // A device's nodes are under its makers, each maker's under its
         // parts: the layers are read here and the nodes come out of them
         // in one list, each knowing its part.
-        if let Some(kind) = device_kind(self.node_type) {
+        if let Some(kind) = hardware_kind(self.node_type) {
             let mut makers = BTreeSet::new();
             while let Some(()) = seq.next_element_seed(MakerSeed {
                 h: &mut *self.h,
@@ -2594,7 +2594,7 @@ impl<H> NodeSeed<'_, '_, H> {
     ///
     /// # Returns
     ///
-    /// `` `- payload: <name>` ``.
+    /// `` `- device: <name>` ``.
     fn spelled(&self) -> String {
         format!("`- {}: <name>`", self.section.node_word())
     }
@@ -2644,7 +2644,7 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
                 }
                 // The words that name a node in the other sections: a node
                 // written under the wrong word is told the right one.
-                "gateway" | "compute" | "payload" => {
+                "gateway" | "compute" | "device" => {
                     return Err(refuse(format!(
                         "a node of the {} section is written {}, and this \
                          one is written `{key}:`",
@@ -2759,7 +2759,7 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
 ///
 /// The message.
 fn layer_on_node(whom: &str, node_type: &str) -> String {
-    if device_kind(node_type).is_some() {
+    if hardware_kind(node_type).is_some() {
         format!(
             "{whom} has a maker or a part written among its own words: they \
              are the layers its type's nodes are written under, `- \

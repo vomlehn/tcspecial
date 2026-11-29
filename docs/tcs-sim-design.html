@@ -369,7 +369,7 @@ ul.auto-toc {
 <ul class="simple">
 <li><a class="reference internal" href="#simulator-configuration-files" id="toc-entry-1">Simulator Configuration Files</a><ul>
 <li><a class="reference internal" href="#file-structure" id="toc-entry-2">File Structure</a></li>
-<li><a class="reference internal" href="#what-a-simulated-payload-simulates" id="toc-entry-3">What a Simulated Payload Simulates</a></li>
+<li><a class="reference internal" href="#what-a-simulated-device-simulates" id="toc-entry-3">What a Simulated Device Simulates</a></li>
 <li><a class="reference internal" href="#the-physical-model" id="toc-entry-4">The Physical Model</a></li>
 <li><a class="reference internal" href="#fault-injection" id="toc-entry-5">Fault Injection</a></li>
 <li><a class="reference internal" href="#matching" id="toc-entry-6">Matching</a></li>
@@ -385,23 +385,23 @@ ul.auto-toc {
 <li><a class="reference internal" href="#see-also" id="toc-entry-12">See Also</a></li>
 </ul>
 </div>
-<p>How tcs-sim, the payload simulator, works and why: the simulator
-configuration it reads, and the program. How a simulated payload is told
+<p>How tcs-sim, the device simulator, works and why: the simulator
+configuration it reads, and the program. How a simulated device is told
 from a real one, and how tcspecial waits for tcs-sim, are in Testing, in
 <a class="reference external" href="tcspecial-design.html#testing">the tcspecial design</a>.</p>
 <div class="section" id="simulator-configuration-files">
 <h1><a class="toc-backref" href="#toc-entry-1">Simulator Configuration Files</a></h1>
-<p>The tcspecial configuration describes payloads. Simulating one takes more than
-that description holds, and the extra is not payload configuration: how often a
-payload produces a packet, and how it divides a packet into segments, are
+<p>The tcspecial configuration describes devices. Simulating one takes more than
+that description holds, and the extra is not device configuration: how often a
+device produces a packet, and how it divides a packet into segments, are
 choices about a simulation. They are stated in a separate file, which only
 tcs-sim acts on. A shipped pair is <tt class="docutils literal">examples/minimal/minimal.ytcs</tt> and
 <tt class="docutils literal"><span class="pre">minimal-sim.yaml</span></tt> beside it; the parser is <tt class="docutils literal"><span class="pre">tcsprotocol::sim_config</span></tt>.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>The parser lives with the other three configuration languages rather than
-inside tcs-sim. Both GUIs read this file now -- one to simulate payloads
-and one to show what a payload set says about them -- and a configuration
+inside tcs-sim. Both GUIs read this file now -- one to simulate devices
+and one to show what a device set says about them -- and a configuration
 language read by two programs cannot live inside one of them.</dd>
 </dl>
 <p>The format is chosen from the extension exactly as every other configuration
@@ -421,53 +421,53 @@ section, which is required, and two sections that are optional.</p>
 says whether it has made its simulated devices; see <a class="reference external" href="tcspecial-design.html#waiting-for-the-simulator">Waiting for the
 Simulator</a>. It is required, and every shipped simulator file states one.</p>
 </dd>
-<dt>simulated payload groups</dt>
+<dt>simulated device groups</dt>
 <dd>Named groups of settings, each named by <tt class="docutils literal">group</tt>. A group carries what
-several simulated payloads have in common, and may say whether they are
+several simulated devices have in common, and may say whether they are
 simulated, with <tt class="docutils literal">simulate</tt>.</dd>
-<dt>simulated payloads</dt>
-<dd>The simulated payloads themselves, grouped by type as a configuration's
-nodes are. Each names the data handler it simulates, by <tt class="docutils literal">payload</tt>,
+<dt>simulated devices</dt>
+<dd>The simulated devices themselves, grouped by type as a configuration's
+nodes are. Each names the data handler it simulates, by <tt class="docutils literal">device</tt>,
 may name a group, and may state settings of its own. Each
 has <tt class="docutils literal">simulate</tt>, from itself or from its group but not both: see
-<a class="reference external" href="tcspecial-design.html#saying-which-payloads-are-simulated">Saying Which Payloads Are Simulated</a>.</dd>
+<a class="reference external" href="tcspecial-design.html#saying-which-devices-are-simulated">Saying Which Devices Are Simulated</a>.</dd>
 </dl>
 <pre class="code yaml literal-block">
-<span class="name tag">simulated_payload_groups</span><span class="punctuation">:</span><span class="whitespace">
+<span class="name tag">simulated_device_groups</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone_temps</span><span class="whitespace">
     </span><span class="name tag">packet_interval</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">100 ms</span><span class="whitespace">
     </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
 
-</span><span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
+</span><span class="name tag">simulated_devices</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type network</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
         </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone_temps</span><span class="whitespace">
         </span><span class="name tag">protocol</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">udp</span>
 </pre>
 <p>In XML a group is <tt class="docutils literal">&lt;group <span class="pre">name=&quot;zone_temps&quot;&gt;</span></tt> in one
-<tt class="docutils literal">&lt;simulated_payload_groups&gt;</tt>, and a payload <tt class="docutils literal">&lt;payload <span class="pre">name=&quot;temp_1&quot;&gt;</span></tt> in
-a <tt class="docutils literal">&lt;type <span class="pre">name=&quot;network&quot;&gt;</span></tt> in one <tt class="docutils literal">&lt;simulated_payloads&gt;</tt>.</p>
+<tt class="docutils literal">&lt;simulated_device_groups&gt;</tt>, and a device <tt class="docutils literal">&lt;device <span class="pre">name=&quot;temp_1&quot;&gt;</span></tt> in
+a <tt class="docutils literal">&lt;type <span class="pre">name=&quot;network&quot;&gt;</span></tt> in one <tt class="docutils literal">&lt;simulated_devices&gt;</tt>.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulated payload's type is said once, by the entry it is written
+<dd>A simulated device's type is said once, by the entry it is written
 under: <tt class="docutils literal">- type network:</tt> in YAML, <tt class="docutils literal">&lt;type <span class="pre">name=&quot;network&quot;&gt;</span></tt> in XML. A
-payload that says a type of its own is refused, and so is a group that
-says one, a group's payloads each having the type they are written
-under. A type is written once in a file, with at least one payload
-under it, and a word that is no type of payload is refused, listing the
+device that says a type of its own is refused, and so is a group that
+says one, a group's devices each having the type they are written
+under. A type is written once in a file, with at least one device
+under it, and a word that is no type of device is refused, listing the
 types.</dd>
 <dt>Requirement</dt>
-<dd>An entry is named by its word -- <tt class="docutils literal">payload</tt> for a simulated payload,
+<dd>An entry is named by its word -- <tt class="docutils literal">device</tt> for a simulated device,
 <tt class="docutils literal">group</tt> for a group, the <tt class="docutils literal">name</tt> attribute of its element in XML --
 and one named by <tt class="docutils literal">name:</tt> is refused, saying how one is named.</dd>
 <dt>Requirement</dt>
 <dd>Nothing in a simulator file is in an order that means anything: not the
-types, not the payloads of one, not the groups, and not the settings of
+types, not the devices of one, not the groups, and not the settings of
 an entry. Each list is held in name order, whatever order the file
-wrote it in, and tcs-sim makes and shows its simulated payloads in the
+wrote it in, and tcs-sim makes and shows its simulated devices in the
 configuration's order, which is by name.</dd>
 <dt>Requirement</dt>
-<dd>A simulator file in the shape before this one, each payload an entry of
+<dd>A simulator file in the shape before this one, each device an entry of
 its own with <tt class="docutils literal">name:</tt> and <tt class="docutils literal">type:</tt> and each group named by <tt class="docutils literal">name:</tt>,
 is refused at the line of its first entry, shown that entry in the shape
 it has now and told that <tt class="docutils literal"><span class="pre">tools/convert-format.py</span></tt> rewrites the file,
@@ -489,10 +489,10 @@ keeping its comments.</dd>
 <tbody valign="top">
 <tr><td>simulate</td>
 <td>bool</td>
-<td>Whether the payload is simulated: <tt class="docutils literal">true</tt>
+<td>Whether the device is simulated: <tt class="docutils literal">true</tt>
 for tcs-sim to simulate it, <tt class="docutils literal">false</tt>
 for the real device. Required, from the
-payload or its group and not both</td>
+device or its group and not both</td>
 </tr>
 <tr><td>packet_interval</td>
 <td>length
@@ -500,7 +500,7 @@ of
 time</td>
 <td>How long between packets, as a length of
 time -- <tt class="docutils literal">1 s</tt>, <tt class="docutils literal">500 ms</tt> -- or
-<tt class="docutils literal">continuous</tt> for as fast as the payload
+<tt class="docutils literal">continuous</tt> for as fast as the device
 can be driven</td>
 </tr>
 <tr><td>segment_interval</td>
@@ -514,13 +514,13 @@ to the packet interval</td>
 <tr><td>segment_size</td>
 <td>number</td>
 <td>Bytes in one segment. Defaults to the whole
-packet, whose size the payload configuration
+packet, whose size the device configuration
 gives</td>
 </tr>
 </tbody>
 </table>
 <p><strong>What it simulates.</strong> Neither of these is a setting of the simulation.
-The payload configuration decides both, and they are stated here again only so
+The device configuration decides both, and they are stated here again only so
 that the two files can be checked against each other.</p>
 <table border="1" class="docutils">
 <colgroup>
@@ -537,8 +537,8 @@ that the two files can be checked against each other.</p>
 <tbody valign="top">
 <tr><td>type</td>
 <td>string</td>
-<td>The type of payload this simulates, in the
-payload configuration's own word:
+<td>The type of device this simulates, in the
+device configuration's own word:
 <tt class="docutils literal">network</tt>, <tt class="docutils literal"><span class="pre">device-file</span></tt>, <tt class="docutils literal">serial</tt>,
 <tt class="docutils literal">i2c</tt>, <tt class="docutils literal">spi</tt>, <tt class="docutils literal">can</tt>, <tt class="docutils literal">iio</tt>,
 <tt class="docutils literal">rpmsg</tt>, <tt class="docutils literal">gpio_in</tt>, <tt class="docutils literal">gpio_out</tt>,
@@ -548,12 +548,12 @@ written under</td>
 </tr>
 <tr><td>protocol</td>
 <td>string</td>
-<td>Which transport, for a network payload.
+<td>Which transport, for a network device.
 Refused for every other type</td>
 </tr>
 </tbody>
 </table>
-<p><strong>The payload's own end of the link</strong>, which nothing else states:</p>
+<p><strong>The device's own end of the link</strong>, which nothing else states:</p>
 <table border="1" class="docutils">
 <colgroup>
 <col width="28%" />
@@ -567,10 +567,10 @@ Refused for every other type</td>
 </tr>
 </thead>
 <tbody valign="top">
-<tr><td>payload_address</td>
+<tr><td>own_address</td>
 <td>string</td>
-<td>The socket the payload answers from: for a
-UDP payload host:port, the host alone for
+<td>The socket the device answers from: for a
+UDP device host:port, the host alone for
 any port, 0.0.0.0:port for any interface;
 for a Unix datagram one, a path. Optional,
 and only for those</td>
@@ -614,140 +614,140 @@ of time, chosen afresh for each one</td>
 </tr>
 <tr><td>silent_after</td>
 <td>number</td>
-<td>Packets after which the payload sends no
+<td>Packets after which the device sends no
 more, the link still open. 0 is never</td>
 </tr>
 <tr><td>close_after</td>
 <td>number</td>
-<td>Packets after which the payload hangs
+<td>Packets after which the device hangs
 up. 0 is never</td>
 </tr>
 <tr><td>ignore_trigger_percent</td>
 <td>number</td>
 <td>Requests in a hundred a triggered
-payload leaves unanswered</td>
+device leaves unanswered</td>
 </tr>
 </tbody>
 </table>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulated payload takes each setting it does not state from the group it
+<dd>A simulated device takes each setting it does not state from the group it
 names.</dd>
 <dt>Requirement</dt>
-<dd>A simulated periodic payload has a packet interval, from itself or from
-its group. One with none is an error rather than a payload driven at a
+<dd>A simulated periodic device has a packet interval, from itself or from
+its group. One with none is an error rather than a device driven at a
 rate nobody chose.</dd>
 <dt>Requirement</dt>
-<dd>A simulated triggered payload has no packet interval, and stating one is
+<dd>A simulated triggered device has no packet interval, and stating one is
 an error. It sends when tcspecial asks and at no rate of its own, so an
 interval here would govern nothing -- and a file that gave one has not
-understood which type of payload it is simulating. The segment settings
-still apply: how a payload divides an answer is its own business whichever
+understood which type of device it is simulating. The segment settings
+still apply: how a device divides an answer is its own business whichever
 way it was prompted.</dd>
 <dt>Requirement</dt>
-<dd>A simulated triggered payload sends one packet for each request it is
-sent, and nothing otherwise. A payload that answered on a clock as well
+<dd>A simulated triggered device sends one packet for each request it is
+sent, and nothing otherwise. A device that answered on a clock as well
 would be two types at once, and no file could say which rate was which.</dd>
 <dt>Requirement</dt>
-<dd>The simulator refuses a triggered payload it cannot hear a request on.
+<dd>The simulator refuses a triggered device it cannot hear a request on.
 Tcspecial opens a device and reads it, so there is nothing for the
 simulator to be written to; and an I2C master's own read is the trigger,
-which a second master on the bus cannot see. A payload that answered
+which a second master on the bus cannot see. A device that answered
 nothing would look exactly like a handler whose polling had stopped
 working.</dd>
 </dl>
 </div>
-<div class="section" id="what-a-simulated-payload-simulates">
-<h2><a class="toc-backref" href="#toc-entry-3">What a Simulated Payload Simulates</a></h2>
+<div class="section" id="what-a-simulated-device-simulates">
+<h2><a class="toc-backref" href="#toc-entry-3">What a Simulated Device Simulates</a></h2>
 <p>The two files are joined by handler name and by nothing else, and a name is
-exactly what survives a payload set copied from another one. Two sets that
-differ only in how their payload is reached -- one a datagram socket, one a
+exactly what survives a device set copied from another one. Two sets that
+differ only in how their device is reached -- one a datagram socket, one a
 stream -- therefore have simulator files that each parse perfectly well
-against the other's payloads, and the run that follows looks like a
-payload that never sends. So each simulated payload says what it simulates,
+against the other's devices, and the run that follows looks like a
+device that never sends. So each simulated device says what it simulates,
 and the statement is compared rather than used.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulated payload states the type of payload it simulates, by the type
-it is written under, and a network payload the transport as well.
-Neither is taken from this file: the payload configuration decides both,
-and a payload that stated neither could not be checked against anything.</dd>
+<dd>A simulated device states the type of device it simulates, by the type
+it is written under, and a network device the transport as well.
+Neither is taken from this file: the device configuration decides both,
+and a device that stated neither could not be checked against anything.</dd>
 <dt>Requirement</dt>
-<dd>The two files cannot disagree about a payload's type or its transport. A
-disagreement is an error naming the payload and what each file says of it,
-rather than one file overriding the other: both describe the one payload,
+<dd>The two files cannot disagree about a device's type or its transport. A
+disagreement is an error naming the device and what each file says of it,
+rather than one file overriding the other: both describe the one device,
 so a disagreement means one of them is not the file that was meant.</dd>
 <dt>Requirement</dt>
-<dd>A transport is stated by a network payload and refused for every other
+<dd>A transport is stated by a network device and refused for every other
 type. A line, a bus or a peripheral is not reached by a transport, so one
 stated for it would govern nothing.</dd>
 <dt>Requirement</dt>
-<dd>The type and the transport are written in the same words the payload
+<dd>The type and the transport are written in the same words the device
 configuration uses, and the error that refuses a word that is neither
 lists the words that would have worked. The spellings are one table read
 from both files, so the two cannot come to disagree about what a type is
 called.</dd>
 <dt>Requirement</dt>
-<dd>Where the payload is is not stated here. The simulator takes it from the
-payload configuration, which decides it, so this file stating it again
+<dd>Where the device is is not stated here. The simulator takes it from the
+device configuration, which decides it, so this file stating it again
 would be a second place to keep in step and nothing gained:
-<tt class="docutils literal">payload_interface</tt> written here -- or <tt class="docutils literal">address</tt> and <tt class="docutils literal">port</tt>, which
+<tt class="docutils literal">device_interface</tt> written here -- or <tt class="docutils literal">address</tt> and <tt class="docutils literal">port</tt>, which
 that file spelled it before -- is refused with the file it belongs in, and
 with the pair this file does have.</dd>
 </dl>
 <p>What this file may say about an address is the other end of the same link: the
-socket the simulated payload answers from.</p>
+socket the simulated device answers from.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulated payload may be given the socket it binds for itself, as
-<tt class="docutils literal">payload_address</tt>: the host and the port together, as every address
+<dd>A simulated device may be given the socket it binds for itself, as
+<tt class="docutils literal">own_address</tt>: the host and the port together, as every address
 is written, either of which may be left to the system -- the host alone
 for any port, <tt class="docutils literal"><span class="pre">0.0.0.0:&lt;port&gt;</span></tt> for any interface. A file that writes
-<tt class="docutils literal">payload_port</tt> beside it, as one did before the two were one, is
+<tt class="docutils literal">own_port</tt> beside it, as one did before the two were one, is
 refused and told to write them together. Nothing in the link needs it --
-a handler learns where its payload is from the first packet it gets -- but
+a handler learns where its device is from the first packet it gets -- but
 something outside the simulation may: a rule on a firewall, or a capture
 being read afterwards. Stated by neither file otherwise, so there is
 nothing for this to disagree with.</dd>
 <dt>Requirement</dt>
-<dd>Only a datagram payload has an address of its own to bind. A stream
-payload is the end that waits, so it binds the address the payload
+<dd>Only a datagram device has an address of its own to bind. A stream
+device is the end that waits, so it binds the address the device
 configuration gives it, and a second address stated here would be two
 answers to where it is; a device, a line, a bus or a peripheral has no
 address at all.</dd>
 <dt>Requirement</dt>
-<dd>A Unix datagram payload answers from a path, so its <tt class="docutils literal">payload_address</tt>
+<dd>A Unix datagram device answers from a path, so its <tt class="docutils literal">own_address</tt>
 is a path.</dd>
 <dt>Requirement</dt>
-<dd>Neither end may be the other. A payload told to bind its handler's own
+<dd>Neither end may be the other. A device told to bind its handler's own
 socket is refused here rather than left to fail at the bind, which says
 nothing about which file was wrong: two sockets cannot be one, and the two
 ends of a link are two sockets.</dd>
 <dt>Requirement</dt>
 <dd>A file that states neither gets what every simulator file asked for before
 this existed: any interface and a port the system chooses, or for a Unix
-datagram payload a path beside the handler's.</dd>
+datagram device a path beside the handler's.</dd>
 <dt>Requirement</dt>
-<dd>A group may carry the transport, like every other setting a payload does
-not state, and never the type, which is the one a payload is written
-under. A group whose payloads are not all reached the same way leaves the
-transport with the payloads: the thermostat's sensors share a rate and a
+<dd>A group may carry the transport, like every other setting a device does
+not state, and never the type, which is the one a device is written
+under. A group whose devices are not all reached the same way leaves the
+transport with the devices: the thermostat's sensors share a rate and a
 terminal, and two of the three are on a different kind of bus from the
 third.</dd>
 </dl>
 </div>
 <div class="section" id="the-physical-model">
 <h2><a class="toc-backref" href="#toc-entry-4">The Physical Model</a></h2>
-<p>Every other simulated payload makes its bytes up. A buffer filled from a
+<p>Every other simulated device makes its bytes up. A buffer filled from a
 random number generator exercises a link and nothing at all of a control loop:
 three sensors sending noise never agree, so the vote over them produces
 nothing anybody can check, and a thermostat downstream of it cannot be watched
 holding a band.</p>
 <p>A physical model is what makes them agree. It is the vehicle's physical parts --
 a zone, the heaters that warm it -- each simulated alone and joined to the
-others, and the simulated payloads are joined to it: the sensors report the
+others, and the simulated devices are joined to it: the sensors report the
 zone's temperature, each in its own encoding, and the heaters' simulated
-payloads switch the heaters -- so what the vehicle reads is a consequence of
+devices switch the heaters -- so what the vehicle reads is a consequence of
 what the vehicle drove, and the whole loop can be watched closing.</p>
 <p>The models the examples ship are small, each only what its example needs, but
 nothing in the layer limits a model to that. A component is simulated alone and
@@ -759,8 +759,8 @@ The requirements below hold for a model of any size.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>The model is in the simulator file, under <tt class="docutils literal">world: physical:</tt>, beside the
-simulated payloads joined to it, so that one file says the whole of what the
-simulator simulates and a simulated payload's <tt class="docutils literal">connects</tt> names a terminal
+simulated devices joined to it, so that one file says the whole of what the
+simulator simulates and a simulated device's <tt class="docutils literal">connects</tt> names a terminal
 the same file says is there. The world also states <tt class="docutils literal">ambient_temp</tt>, the one
 temperature every thermal mass's surroundings are about, required where
 there is a zone. The world is YAML only: a simulator file written in XML has
@@ -848,38 +848,38 @@ and states its time constant -- how long it takes to lose a given
 fraction of the difference between itself and its surroundings -- and
 its heat capacity, which turns a heater's watts into kelvin a second.</dd>
 <dt>Requirement</dt>
-<dd>A simulated payload is joined to one terminal by <tt class="docutils literal">connects</tt>, written
+<dd>A simulated device is joined to one terminal by <tt class="docutils literal">connects</tt>, written
 as a connection's end is: <tt class="docutils literal">connects: zone.temperature</tt>. Joined to an
 output, it reports it; joined to an input, it drives it. A terminal the
 model does not have is refused, naming what it has.</dd>
 <dt>Requirement</dt>
-<dd>A simulated payload reporting a value sends it in the encoding of the
+<dd>A simulated device reporting a value sends it in the encoding of the
 conversion its readings go to. One reporting a decision sends the text <tt class="docutils literal">1</tt>
 or <tt class="docutils literal">0</tt>, again every packet interval and at once when it changes: it waits
 on the world for the change, and the world advances itself to each event it
 foresees at that event's moment on the wall clock, so the vehicle hears of a
-touchdown when it happens and not at the simulated payload's next turn.</dd>
+touchdown when it happens and not at the simulated device's next turn.</dd>
 <dt>Requirement</dt>
-<dd>A simulated payload joined to records -- a lander's <tt class="docutils literal">sky</tt>, its stars,
+<dd>A simulated device joined to records -- a lander's <tt class="docutils literal">sky</tt>, its stars,
 made where its pane's are, in <tt class="docutils literal"><span class="pre">physical::sky</span></tt>, so that a ground station
 drawing what it is sent shows the pane's sky -- sends a few whole records
 a packet, round and round, every packet interval: none is split between
 packets, so a packet lost costs only its own. While the input that
 quenches them holds their generation, it sends nothing.</dd>
 <dt>Requirement</dt>
-<dd>A simulated payload driving a decision takes <tt class="docutils literal">1</tt> or <tt class="docutils literal">0</tt>, as a thermostat
+<dd>A simulated device driving a decision takes <tt class="docutils literal">1</tt> or <tt class="docutils literal">0</tt>, as a thermostat
 sends it. One driving a value takes four bytes of its unit's steps, as every
 value on a link is, and what reaches it must be values in that unit: a node
 sending another is refused, naming both units, since an engine reading
 newtons as a ratio would be at full throttle. The settings that joined a
-payload to a thermal mass, <tt class="docutils literal">reads</tt>, <tt class="docutils literal">heats</tt>, <tt class="docutils literal">output</tt>, <tt class="docutils literal">input</tt> and
+device to a thermal mass, <tt class="docutils literal">reads</tt>, <tt class="docutils literal">heats</tt>, <tt class="docutils literal">output</tt>, <tt class="docutils literal">input</tt> and
 <tt class="docutils literal">rate</tt>, are refused, told what says it now.</dd>
 <dt>Requirement</dt>
-<dd>An input is driven by one simulated payload, and not by a simulated payload
+<dd>An input is driven by one simulated device, and not by a simulated device
 and a connection. Two would each switch it over the other, and which was in
 force would depend on which the vehicle drove last.</dd>
 <dt>Requirement</dt>
-<dd>A component nothing is joined to -- no connection and no simulated payload
+<dd>A component nothing is joined to -- no connection and no simulated device
 -- is refused. It would be a state nothing reads and nothing changes, and
 the likeliest cause is a misspelled <tt class="docutils literal">connects</tt>.</dd>
 <dt>Requirement</dt>
@@ -889,18 +889,18 @@ the simulator file, a problem with the connections at the world's
 <tt class="docutils literal">ambient_temp</tt> line.</dd>
 </dl>
 <p><strong>How the world advances</strong></p>
-<p>The simulator makes one world of the model, which every simulated payload joined
+<p>The simulator makes one world of the model, which every simulated device joined
 to it shares, and nothing ticks.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>The world is brought up to a moment only when something needs it there: a
-simulated payload reading an output, or driving an input. A world nobody
+simulated device reading an output, or driving an input. A world nobody
 asks about costs nothing.</dd>
 <dt>Requirement</dt>
 <dd>Simulated time tracks the wall clock, a second for a second, because the
 vehicle at the other end of every link runs on the wall clock. It starts
-when the run begins -- the first time a running simulated payload asks the
-world anything -- and not when the world is made: the simulated payloads
+when the run begins -- the first time a running simulated device asks the
+world anything -- and not when the world is made: the simulated devices
 start stopped, and a world running on with nobody joined to it would have a
 lander on the ground before its radar was enabled. The mapping has a rate,
 so that a world can run faster than the wall clock where nothing at the
@@ -927,7 +927,7 @@ next one.</dd>
 <dt>Requirement</dt>
 <dd>A component that foresees its next event at the moment it is already at,
 time after time, is stopped after ten thousand and the log says so: the
-world falls behind rather than every simulated payload waiting on it for
+world falls behind rather than every simulated device waiting on it for
 ever.</dd>
 </dl>
 <p><strong>A thermal mass and its heaters</strong></p>
@@ -1074,8 +1074,8 @@ starts again where it started, at rest, with a full tank.</dd>
 <dd>A <tt class="docutils literal">joystick_3_4</tt>, the three-armed joystick, takes <tt class="docutils literal">set_x</tt> and
 <tt class="docutils literal">set_y</tt>, which nothing in the model
 drives: tcs-sim's window drives them as its joystick is moved, as a
-simulated payload drives an input. It gives them out as <tt class="docutils literal">x</tt> and
-<tt class="docutils literal">y</tt>, each held within minus one and one, for simulated payloads
+simulated device drives an input. It gives them out as <tt class="docutils literal">x</tt> and
+<tt class="docutils literal">y</tt>, each held within minus one and one, for simulated devices
 joined to them to report.</dd>
 <dt>Requirement</dt>
 <dd>Each landing is rated in the lander's pane, at its top right, as
@@ -1153,14 +1153,14 @@ temperature read back as volts.</dd>
 count is a sensor reporting the other end of its range, which is a fault
 the vehicle has no way to tell from a reading.</dd>
 </dl>
-<p><strong>What a heater's simulated payload is</strong></p>
+<p><strong>What a heater's simulated device is</strong></p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulated payload that drives sends nothing. Being driven is the whole of
+<dd>A simulated device that drives sends nothing. Being driven is the whole of
 what it is for, so a packet of its own would be bytes nothing reads.</dd>
 <dt>Requirement</dt>
 <dd>Its packet interval is how often it looks for what the vehicle decided.
-It is the one thing pacing still means for a payload that sends nothing,
+It is the one thing pacing still means for a device that sends nothing,
 and it is part of how promptly the loop responds: the vehicle cannot see
 a band crossed until its next sample, and the heaters cannot hear about
 it until they next look, so the overshoot is their heat over the sum of
@@ -1168,11 +1168,11 @@ the two.</dd>
 <dt>Requirement</dt>
 <dd>It acts on the last thing the vehicle said and not on the next thing in the
 queue. A decision is not a reading -- it says what the device should be now
--- so a vehicle deciding faster than the simulated payload looks must not
+-- so a vehicle deciding faster than the simulated device looks must not
 leave it acting on a decision that is older every pass.</dd>
 <dt>Requirement</dt>
-<dd>It must be a kind of payload the simulator can be driven through: a
-socket, or discrete lines on <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>, whose simulated payload
+<dd>It must be a kind of device the simulator can be driven through: a
+socket, or discrete lines on <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>, whose simulated device
 watches the lines the vehicle drives.</dd>
 </dl>
 <p><strong>Physically Realistic Noise</strong></p>
@@ -1211,7 +1211,7 @@ constant.</dd>
 <dt>Requirement</dt>
 <dd>Each component and each sensor draws from a generator of its own, seeded
 from the run's seed and its name, so that a run with the same seed
-varies the same way whatever order the payloads' threads ask in. The
+varies the same way whatever order the devices' threads ask in. The
 seed is the <tt class="docutils literal"><span class="pre">tcs-sim</span></tt> section's; without one tcs-sim chooses it, and
 says nothing of it at its start, so a run to be had again states one.</dd>
 <dt>Requirement</dt>
@@ -1231,12 +1231,12 @@ as it runs aboard.</p>
 the configuration. tcs-sim then simulates it, taking its <tt class="docutils literal">setpoint</tt>
 and <tt class="docutils literal">half_band</tt> from the configuration, which states them once.</dd>
 <dt>Requirement</dt>
-<dd>Its sensors are the simulated payloads reporting the world whose data
-reaches the node, and its heaters the simulated payloads driving it that
+<dd>Its sensors are the simulated devices reporting the world whose data
+reaches the node, and its heaters the simulated devices driving it that
 data from the node reaches. A node that is not a thermostat node, or
 that no such sensor reaches, or that reaches no such heater, is refused.</dd>
 <dt>Requirement</dt>
-<dd>It reads what each sensor's simulated payload sends, as it leaves: a dropped
+<dd>It reads what each sensor's simulated device sends, as it leaves: a dropped
 reading never arrives, and a truncated or corrupted one arrives as the
 vehicle would see it. The bytes are read as the conversion the sensor feeds
 reads them, <tt class="docutils literal"><span class="pre">Format::counts</span></tt> in tcsprotocol being the one reading both
@@ -1252,20 +1252,20 @@ the same heaters.</dd>
 </div>
 <div class="section" id="fault-injection">
 <h2><a class="toc-backref" href="#toc-entry-5">Fault Injection</a></h2>
-<p>A payload that always works exercises only the path where everything works.
-The settings above have a simulated payload misbehave in the ways a real one
+<p>A device that always works exercises only the path where everything works.
+The settings above have a simulated device misbehave in the ways a real one
 does, so that a handler's own counting, framing, timeouts and reconnection can
 be made to happen on purpose rather than waited for.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Fault injection settings appear in the simulator configuration file only.
-A tcspecial configuration file describes the payloads a mission flies, and
+A tcspecial configuration file describes the devices a mission flies, and
 nothing flying is configured to drop a tenth of its packets; a fault
 stated there would also be read by tcspecial, which must be told what the
-payload is meant to do rather than what the simulator is doing to it.</dd>
+device is meant to do rather than what the simulator is doing to it.</dd>
 <dt>Requirement</dt>
 <dd>A fault setting is inherited from a group exactly as every other setting
-is. A group of flaky payloads is as much a thing several payloads share as
+is. A group of flaky devices is as much a thing several devices share as
 a rate is.</dd>
 <dt>Requirement</dt>
 <dd>A percentage is nought to a hundred. A larger number is an error naming
@@ -1284,27 +1284,27 @@ truncation: there is no length both shorter than one and not empty, so it
 is sent whole, an empty packet being the dropping fault instead.</dd>
 <dt>Requirement</dt>
 <dd>Jitter is waited out before a packet is sent and inside its interval,
-never added to it. A payload told to send every second still sends every
+never added to it. A device told to send every second still sends every
 second, with the packet late within that second. Late and never early:
 early would be the simulator sending sooner than its own configuration
 asked for.</dd>
 <dt>Requirement</dt>
-<dd>A payload that has gone silent keeps its link open. That is what makes it
+<dd>A device that has gone silent keeps its link open. That is what makes it
 worth simulating separately from one that closed: a wedged instrument
 looks to the handler exactly like a healthy link carrying nothing.</dd>
 <dt>Requirement</dt>
-<dd>A payload that hangs up listens again. The handler has to reconnect, which
-is the path being exercised, and a payload gone for the rest of the run
+<dd>A device that hangs up listens again. The handler has to reconnect, which
+is the path being exercised, and a device gone for the rest of the run
 would exercise it once at most.</dd>
 <dt>Requirement</dt>
-<dd>The simulator refuses a fault the payload could not have. Only a stream
+<dd>The simulator refuses a fault the device could not have. Only a stream
 has a connection to close, so <tt class="docutils literal">close_after</tt> is refused for every other
-type; only a triggered payload is asked for anything, so
+type; only a triggered device is asked for anything, so
 <tt class="docutils literal">ignore_trigger_percent</tt> is refused for a periodic one. Either would
 otherwise sit in the file looking as though it governed something.</dd>
 <dt>Requirement</dt>
-<dd>A payload starting with any fault set says so once, in a line of log. A
-run whose payload was dropping a tenth of its packets should not have to
+<dd>A device starting with any fault set says so once, in a line of log. A
+run whose device was dropping a tenth of its packets should not have to
 be guessed at from the results afterwards.</dd>
 </dl>
 </div>
@@ -1314,35 +1314,35 @@ be guessed at from the results afterwards.</dd>
 bearing on the other, and a data handler's id is not a row number.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulated payload names a data handler of the tcspecial configuration
+<dd>A simulated device names a data handler of the tcspecial configuration
 file. A name matching no data handler is an error, because a line that
 matched nothing would otherwise be indistinguishable from a misspelled
 name.</dd>
 <dt>Requirement</dt>
 <dd>Every data handler of the tcspecial configuration file has a simulated
-payload naming it. A handler nothing names is an error, because the
-simulator would otherwise start with a payload that never produces
+device naming it. A handler nothing names is an error, because the
+simulator would otherwise start with a device that never produces
 anything.</dd>
 <dt>Requirement</dt>
-<dd>A name is defined once in a file. Two groups or two simulated payloads
+<dd>A name is defined once in a file. Two groups or two simulated devices
 sharing a name is an error rather than one silently shadowing the other,
-and as in the payload configuration the rule reaches no further than the
-file: a simulator file names the payloads of the set it belongs to, and
-two sets may name their payloads alike. Two configurations sharing one
+and as in the device configuration the rule reaches no further than the
+file: a simulator file names the devices of the set it belongs to, and
+two sets may name their devices alike. Two configurations sharing one
 simulator file are one set, and name theirs apart.</dd>
 <dt>Requirement</dt>
-<dd>A word that is not a setting is an error, in a payload, in a group, and in
+<dd>A word that is not a setting is an error, in a device, in a group, and in
 the file's own sections. A misspelled setting that was ignored would have
 the simulator do something other than what the file asked for and say
-nothing: a payload asked through a misspelling to drop a tenth of its
+nothing: a device asked through a misspelling to drop a tenth of its
 packets drops none, and looks exactly like one that was never asked. A
 group is where such a word hides best, being read once and applying to
-every payload that names it.</dd>
+every device that names it.</dd>
 <dt>Requirement</dt>
-<dd>A group is named by a simulated payload. A group no payload names is an
-error rather than a group with no effect, for the same reason a payload
+<dd>A group is named by a simulated device. A group no device names is an
+error rather than a group with no effect, for the same reason a device
 configuration's unnamed group is: it is also what a misspelled group name
-looks like. As there, the error is reported from the payload's end.</dd>
+looks like. As there, the error is reported from the device's end.</dd>
 </dl>
 </div>
 <div class="section" id="example">
@@ -1360,7 +1360,7 @@ that heater's power to the zone's heat while the vehicle has it on. Every one
 of them is reached over UDP at its <tt class="docutils literal">sim_address</tt>, where tcs-sim answers, so
 no dummy device is needed. Shortened:</p>
 <pre class="code yaml literal-block">
-<span class="name tag">description</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">Simulator settings for the payloads of thermostat.ytcs and</span><span class="whitespace">
+<span class="name tag">description</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">Simulator settings for the devices of thermostat.ytcs and</span><span class="whitespace">
   </span><span class="literal scalar plain">thermostat-yamcs.ytcs</span><span class="whitespace">
 
 </span><span class="name tag">world</span><span class="punctuation">:</span><span class="whitespace">
@@ -1374,40 +1374,40 @@ no dummy device is needed. Shortened:</p>
             </span><span class="name tag">heater_2_power</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;4</span><span class="name variable"> </span><span class="literal string">W&quot;</span><span class="whitespace">
             </span><span class="name tag">time_constant</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;50</span><span class="name variable"> </span><span class="literal string">s&quot;</span><span class="whitespace">
 
-</span><span class="name tag">simulated_payload_groups</span><span class="punctuation">:</span><span class="whitespace">
+</span><span class="name tag">simulated_device_groups</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone_temps</span><span class="whitespace">
     </span><span class="name tag">connects</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone.temperature</span><span class="whitespace">
     </span><span class="name tag">packet_interval</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">1 s</span><span class="whitespace">
     </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
 
-</span><span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
+</span><span class="name tag">simulated_devices</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type gpio_inout</span><span class="punctuation">:</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
           </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-1</span><span class="punctuation">:</span><span class="whitespace">
-              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">gpio-out-tmass1</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">gpio-out-tmass1</span><span class="whitespace">
                 </span><span class="name tag">connects</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone.heater_1</span><span class="whitespace">
                 </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
           </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-2</span><span class="punctuation">:</span><span class="whitespace">
 
-              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">gpio-out-tmass2</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">gpio-out-tmass2</span><span class="whitespace">
                 </span><span class="name tag">connects</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone.heater_2</span><span class="whitespace">
                 </span><span class="name tag">simulate</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">true</span><span class="whitespace">
 
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c_tmass</span><span class="punctuation">:</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
           </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-3</span><span class="punctuation">:</span><span class="whitespace">
-              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span><span class="whitespace">
                 </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone_temps</span><span class="whitespace">
           </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-4</span><span class="punctuation">:</span><span class="whitespace">
 
-              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_2</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_2</span><span class="whitespace">
                 </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone_temps</span><span class="whitespace">
                 </span><span class="name tag">offset</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">+0.2 K</span><span class="whitespace">
 
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type spi_tmass</span><span class="punctuation">:</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
           </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-5</span><span class="punctuation">:</span><span class="whitespace">
-              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_3</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_3</span><span class="whitespace">
                 </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone_temps</span><span class="whitespace">
                 </span><span class="name tag">offset</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">-0.3 K</span>
 </pre>
@@ -1415,29 +1415,29 @@ no dummy device is needed. Shortened:</p>
 </div>
 <div class="section" id="the-tcs-sim-program">
 <h1><a class="toc-backref" href="#toc-entry-8">The tcs-sim program</a></h1>
-<p>Tcs-sim is a GUI simulating the payloads. It reads two files. The payload
-definition comes from the configuration, named by the <tt class="docutils literal">SIM_PAYLOAD_CONFIG_PATH</tt>
-environment variable when that is set, and says which payloads exist, how each
+<p>Tcs-sim is a GUI simulating the devices. It reads two files. The device
+definition comes from the configuration, named by the <tt class="docutils literal">SIM_DEVICE_CONFIG_PATH</tt>
+environment variable when that is set, and says which devices exist, how each
 is reached, and how big its packets are. What simulating them takes comes from
-the simulator file beside it, named by <tt class="docutils literal">PAYLOAD_SIM_YAML</tt>; see <a class="reference internal" href="#simulator-configuration-files">Simulator Configuration
+the simulator file beside it, named by <tt class="docutils literal">DEVICE_SIM_YAML</tt>; see <a class="reference internal" href="#simulator-configuration-files">Simulator Configuration
 Files</a>.</p>
 <p>Several configurations can be simulated together, in one world: two
-tcspecials on one vehicle, each with its own configuration, whose payloads
+tcspecials on one vehicle, each with its own configuration, whose devices
 read one physical model. tcs-sim is then given every configuration, and one
 simulator file they share, named by <tt class="docutils literal"><span class="pre">--simulator=FILE</span></tt> or
-<tt class="docutils literal">PAYLOAD_SIM_YAML</tt>, since it is beside none of them:</p>
+<tt class="docutils literal">DEVICE_SIM_YAML</tt>, since it is beside none of them:</p>
 <pre class="code console literal-block">
 <span class="generic prompt">$ </span>tcs-sim<span class="whitespace"> </span>--simulator<span class="operator">=</span>lander-sim.yaml<span class="whitespace"> </span><span class="literal string escape">\
 </span><span class="whitespace">    </span>lander-a.ytcs<span class="whitespace"> </span>lander-b.ytcs
 </pre>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulator file shared by several configurations simulates each payload
-it names as a payload of exactly one of them. A name that is a payload of
-none, or of more than one, is refused: tcs-sim keeps each payload --
+<dd>A simulator file shared by several configurations simulates each device
+it names as a device of exactly one of them. A name that is a device of
+none, or of more than one, is refused: tcs-sim keeps each device --
 its panel, its settings, what it is to the world -- by its name, and two
-payloads of one name would be one. Each configuration is verified on its
-own, without the simulator file, which would find the others' payloads
+devices of one name would be one. Each configuration is verified on its
+own, without the simulator file, which would find the others' devices
 in it unknown; the file is held to the set of them as tcs-sim reads it.</dd>
 <dt>Requirement</dt>
 <dd>The configuration a simulator says it is set up for, in its readiness
@@ -1446,23 +1446,23 @@ always, or for several the digest of their digests in the order they
 were given. A harness waiting for it with <tt class="docutils literal"><span class="pre">--wait</span></tt> gives the same files
 in the same order.</dd>
 <dt>Requirement</dt>
-<dd>A tcspecial configuration file describes payloads and says nothing about
-simulating them. How often a payload produces a packet, and how a packet is
+<dd>A tcspecial configuration file describes devices and says nothing about
+simulating them. How often a device produces a packet, and how a packet is
 divided into segments, are properties of a simulation rather than of a
-payload, and are stated in the simulator configuration file.</dd>
+device, and are stated in the simulator configuration file.</dd>
 </dl>
-<p>The two are joined by name: a simulated payload names the data handler it stands
+<p>The two are joined by name: a simulated device names the data handler it stands
 in for. Neither file is read in the order of the other.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>Every simulated payload names a data handler of the tcspecial
+<dd>Every simulated device names a data handler of the tcspecial
 configuration. A name that matches none is reported rather than simulated
 around, because a misspelled name is otherwise indistinguishable from a
-payload deliberately left out.</dd>
+device deliberately left out.</dd>
 <dt>Requirement</dt>
 <dd>A data handler the simulator file does not name is not simulated, and
 whether a run may have one is for the simulation mode to say: under
-<tt class="docutils literal">all</tt> every payload must be a simulated or dummy device, and under
+<tt class="docutils literal">all</tt> every device must be a simulated or dummy device, and under
 <tt class="docutils literal">none</tt> tcs-sim does
 not run. See <a class="reference external" href="tcspecial-design.html#simulation-modes">Simulation Modes</a>. Every handler was once required to be
 named, which left no way to write a configuration that is part hardware
@@ -1470,8 +1470,8 @@ and part simulation.</dd>
 </dl>
 <div class="section" id="which-types-can-be-simulated">
 <h2><a class="toc-backref" href="#toc-entry-9">Which Types Can Be Simulated</a></h2>
-<p>A simulated payload has to be whatever is at the far end of its handler's
-payload endpoint, and the types of endpoint are not equally easy to be. The
+<p>A simulated device has to be whatever is at the far end of its handler's
+device endpoint, and the types of endpoint are not equally easy to be. The
 <tt class="docutils literal">can</tt>, <tt class="docutils literal">iio</tt>, <tt class="docutils literal">rpmsg</tt> and GPIO types are covered where each of them
 is: a CAN bus of peers, a sensor's buffer, a channel to another core and a set
 of discrete lines.</p>
@@ -1481,40 +1481,40 @@ of discrete lines.</p>
 endpoint. Every other type has a dummy device in the kernel to be --
 <tt class="docutils literal">vcan</tt>, <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>, <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>, <tt class="docutils literal">iio_dummy</tt> -- or a
 pseudo-terminal to be simulated on, and generic HDLC has nothing: there
-is no virtual HDLC interface, so such a payload needs a card. One whose
-node gives a <tt class="docutils literal">sim_address</tt> is simulated over UDP there (see <a class="reference external" href="tcspecial-design.html#saying-which-payloads-are-simulated">Saying
-Which Payloads Are Simulated</a>); one that gives none is refused where
+is no virtual HDLC interface, so such a device needs a card. One whose
+node gives a <tt class="docutils literal">sim_address</tt> is simulated over UDP there (see <a class="reference external" href="tcspecial-design.html#saying-which-devices-are-simulated">Saying
+Which Devices Are Simulated</a>); one that gives none is refused where
 the simulator is asked to simulate it, naming the interface and what a
-card would be, rather than becoming a payload that looks simulated and
+card would be, rather than becoming a device that looks simulated and
 is not.</dd>
 </dl>
-<p>Not implemented: how a payload of these types is reached is to move from the
-configuration's <tt class="docutils literal">sim_address</tt> into the simulator file, as <a class="reference external" href="tcspecial-design.html#how-a-simulated-payload-is-reached">How a Simulated
-Payload Is Reached</a>
+<p>Not implemented: how a device of these types is reached is to move from the
+configuration's <tt class="docutils literal">sim_address</tt> into the simulator file, as <a class="reference external" href="tcspecial-design.html#how-a-simulated-device-is-reached">How a Simulated
+Device Is Reached</a>
 says. When it does:</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>Tcs-sim makes each simulated payload's device the way its <tt class="docutils literal">reach</tt>
+<dd>Tcs-sim makes each simulated device's device the way its <tt class="docutils literal">reach</tt>
 says, from the settings under that way: it binds the <tt class="docutils literal">sim_address</tt>
 under <tt class="docutils literal">simulated</tt>, makes its pseudo-terminal and the link to it at the
 <tt class="docutils literal">path</tt> under <tt class="docutils literal">pty</tt>, or opens the dummy device at the <tt class="docutils literal">path</tt> under
 <tt class="docutils literal">dummy</tt>. It checks the settings of the ways not chosen but makes
-nothing for them, so a run never has two devices for one payload.</dd>
+nothing for them, so a run never has two devices for one device.</dd>
 </dl>
-<p>Not implemented: an <tt class="docutils literal">input</tt> payload, <a class="reference external" href="tcspecial-design.html#input-payloads-a-joystick">Input Payloads: a Joystick</a>, and its dummy device.</p>
+<p>Not implemented: an <tt class="docutils literal">input</tt> device, <a class="reference external" href="tcspecial-design.html#input-devices-a-joystick">Input Devices: a Joystick</a>, and its dummy device.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>The dummy device of an <tt class="docutils literal">input</tt> payload is an event device tcs-sim
+<dd>The dummy device of an <tt class="docutils literal">input</tt> device is an event device tcs-sim
 makes through the kernel's <tt class="docutils literal">uinput</tt>, one for each component of the
-physical model the payloads read, named <tt class="docutils literal"><span class="pre">tcs-sim</span></tt> and the
-component's name, with every axis and range those payloads' <tt class="docutils literal">axes</tt>
-give. Payloads that state one axis with two ranges are refused,
+physical model the devices read, named <tt class="docutils literal"><span class="pre">tcs-sim</span></tt> and the
+component's name, with every axis and range those devices' <tt class="docutils literal">axes</tt>
+give. Devices that state one axis with two ranges are refused,
 naming both.
 It lives while tcs-sim holds it open, so tcs-sim makes it as it starts,
-links the <tt class="docutils literal">path</tt> under the payload's <tt class="docutils literal">dummy</tt> to the event device
+links the <tt class="docutils literal">path</tt> under the device's <tt class="docutils literal">dummy</tt> to the event device
 the kernel gave it, as it links a pseudo-terminal, and removes the link
 as it ends. Each step it sets each axis to the value of the terminal
-its payload <tt class="docutils literal">connects</tt> to, scaled from minus one and one to the
+its device <tt class="docutils literal">connects</tt> to, scaled from minus one and one to the
 axis's range.</dd>
 <dt>Requirement</dt>
 <dd>An event device is judged a dummy device where its sysfs entry is under
@@ -1528,22 +1528,22 @@ boot: it lets that user write <tt class="docutils literal">/dev/uinput</tt>, and
 under <tt class="docutils literal">/run/udev</tt>, giving that user the event devices named
 <tt class="docutils literal"><span class="pre">tcs-sim</span></tt>. <tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt> runs it with the others, and
 <tt class="docutils literal">bin/rmuinput</tt> takes it away. Where it has not been run, tcs-sim
-refuses the payload, naming the script.</dd>
+refuses the device, naming the script.</dd>
 </dl>
 <p>Two lander tcspecials read one joystick: <tt class="docutils literal"><span class="pre">lander-a</span></tt> its <tt class="docutils literal">ABS_X</tt> and
 <tt class="docutils literal"><span class="pre">lander-b</span></tt> its <tt class="docutils literal">ABS_Y</tt>. An event device may be opened by any number of
-readers, so both payloads' <tt class="docutils literal">dummy</tt> paths name one device, <tt class="docutils literal"><span class="pre">tcs-sim</span>
+readers, so both devices' <tt class="docutils literal">dummy</tt> paths name one device, <tt class="docutils literal"><span class="pre">tcs-sim</span>
 joystick_3_4</tt>, which tcs-sim makes once for the two.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulated payload of a network endpoint is a socket of the configured
-protocol, for all four of them. A stream payload listens; a datagram
-payload sends to where the handler waits.</dd>
+<dd>A simulated device of a network endpoint is a socket of the configured
+protocol, for all four of them. A stream device listens; a datagram
+device sends to where the handler waits.</dd>
 </dl>
 <p>The four divide in two, and which end binds divides with them. A TCP or
-Unix-stream payload listens at the configured address and the handler connects
-to it. A UDP or Unix-datagram payload that is read and not asked sends first,
-so the handler binds that address and the payload reaches out to it; one that
+Unix-stream device listens at the configured address and the handler connects
+to it. A UDP or Unix-datagram device that is read and not asked sends first,
+so the handler binds that address and the device reaches out to it; one that
 is asked or driven is spoken to first, so it binds the address and the
 handler reaches out.</p>
 <dl class="docutils">
@@ -1555,18 +1555,18 @@ stopped and is replaced; a socket something answers belongs to something
 running and is left alone, with what is there reported; anything that is
 not a socket is left alone too.</dd>
 <dt>Requirement</dt>
-<dd>A simulated Unix-datagram payload binds a path of its own, beside the
+<dd>A simulated Unix-datagram device binds a path of its own, beside the
 handler's, so that the handler can answer it. A datagram socket with no
 path of its own cannot be sent to, where a UDP one gets an address for
 nothing from its port. The path is derived from the handler's rather than
 configured, since nothing need name it: the handler learns where its
-payload is from the first datagram, as it does over UDP.</dd>
+device is from the first datagram, as it does over UDP.</dd>
 <dt>Requirement</dt>
-<dd>A simulated payload of a device endpoint produces data and counts it.
+<dd>A simulated device of a device endpoint produces data and counts it.
 Tcspecial opens and reads the device itself, so there is nothing for the
 simulator to write to and the pacing is the whole of the behaviour.</dd>
 <dt>Requirement</dt>
-<dd>A simulated payload of a serial endpoint is a pseudo-terminal. Its slave
+<dd>A simulated device of a serial endpoint is a pseudo-terminal. Its slave
 is a device file with a line discipline behind it, so the handler opens it,
 sets it to the rate and framing its configuration gives, and reads and
 writes it as it would a real port; the simulator holds the master.</dd>
@@ -1579,8 +1579,8 @@ one the cable would carry.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>The path the handler was told to open is made a symbolic link to the pty's
-slave for as long as the simulated payload runs, the slave's own name being
-the kernel's to choose. The link is removed when the payload stops.</dd>
+slave for as long as the simulated device runs, the slave's own name being
+the kernel's to choose. The link is removed when the device stops.</dd>
 <dt>Requirement</dt>
 <dd>A path that is anything other than a link the simulator itself made is left
 alone, and what is there is reported. A simulator that unlinked
@@ -1588,20 +1588,20 @@ alone, and what is there is reported. A simulator that unlinked
 and a tcspecial configuration meant for simulation can name a path the
 simulator may create.</dd>
 <dt>Requirement</dt>
-<dd>A simulated payload of an I2C endpoint is a chip of the kernel's
+<dd>A simulated device of an I2C endpoint is a chip of the kernel's
 <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>. That adapter's chips are a bank of registers in memory and
 every master on the bus reads and writes the same bank, so the bank is the
-payload: the simulator writes packets into it and the handler reads them
+device: the simulator writes packets into it and the handler reads them
 out.</dd>
 </dl>
 <p>Nothing in user space can answer an address on a bus, which is why this is the
-one type of simulated payload that is not the far end of anything. It has two
+one type of simulated device that is not the far end of anything. It has two
 consequences worth stating.</p>
 <p>The first is that a bus is a register and not a stream. Bytes do not queue: a
 handler reads whatever is in the register now, so it may read one packet twice
 or miss one altogether, depending on how its reading falls against the packet
 interval. That is also true of a real sensor read over a bus, and is why a
-payload link over a bus is a different thing from one over a line.</p>
+device link over a bus is a different thing from one over a line.</p>
 <p>The second is that the simulator does not create the bus. <tt class="docutils literal"><span class="pre">i2c-stub</span></tt> is a
 kernel module, loading it needs root, and the addresses its chips answer at are
 fixed when it is loaded.</p>
@@ -1620,12 +1620,12 @@ plain read of it fails -- so a handler that assumed raw transfers could
 talk to real hardware and never to a simulated bus.</dd>
 </dl>
 <p>A block transfer carries at most thirty-two bytes, so a segment of a packet on
-a bus is capped at that: the packet size is a property of the payload and the
+a bus is capped at that: the packet size is a property of the device and the
 thirty-two is a property of SMBus, and the smaller of the two wins without the
 file being refused.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A simulated payload of a SPI endpoint is a pseudo-terminal, as a serial
+<dd>A simulated device of a SPI endpoint is a pseudo-terminal, as a serial
 one is, and carries a peripheral's bytes and none of its clocking.</dd>
 </dl>
 <p>This is the weakest of the simulated devices and the one place the simulator is
@@ -1645,7 +1645,7 @@ handler
 that accepted any node it could open would open a wrongly configured path
 confidently -- which is the fault the types were separated to prevent.</p>
 <p>What such a link tests is a handler's reading and writing of a peripheral and
-the pacing of a payload that produces data in blocks. What it cannot test is
+the pacing of a device that produces data in blocks. What it cannot test is
 whether the peripheral would stand being clocked that way, which is a question
 for the peripheral.</p>
 <p>So every type of endpoint, and every protocol of the network type, can be
@@ -1656,43 +1656,43 @@ shares and a SPI peripheral is a pty with no clock behind it. Each type's own
 file says which it is.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A handler opens a payload device with <tt class="docutils literal">O_NOCTTY</tt>. A device that is a
+<dd>A handler opens a device device with <tt class="docutils literal">O_NOCTTY</tt>. A device that is a
 terminal -- a real serial port, or a pty simulating one -- otherwise
 becomes the controlling terminal of the process that opened it, and then a
 read from a background process group stops the handler with <tt class="docutils literal">SIGTTIN</tt>
 and a hangup kills it with <tt class="docutils literal">SIGHUP</tt>, for reasons that have nothing to do
-with the payload.</dd>
+with the device.</dd>
 </dl>
-<p>The window is built from the two files. Nothing in the GUI names a payload or
-fixes how many there are, so a payload added to or removed from the files adds
+<p>The window is built from the two files. Nothing in the GUI names a device or
+fixes how many there are, so a device added to or removed from the files adds
 or removes a panel.</p>
-<p>Each payload occupies a portion of the window, displaying its name, configuration,
+<p>Each device occupies a portion of the window, displaying its name, configuration,
 and statistics. It also displays when a packet last went each way.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A panel shows the time of the last packet sent and the time of the last
 packet received, and the head of each. A count says how much has moved
-since the payload started, and only a time says whether any of it is
-moving now: a payload stopped ten minutes ago and one sending every
+since the device started, and only a time says whether any of it is
+moving now: a device stopped ten minutes ago and one sending every
 second look identical by their counts a moment after either is looked at.
 The bytes are what say the traffic is the traffic that was expected
 rather than merely traffic.</dd>
 <dt>Requirement</dt>
 <dd>The time is taken when the packet moves, not when the window next looks.
-A time stamped by the refresh would creep forward on a payload that had
+A time stamped by the refresh would creep forward on a device that had
 stopped sending, which is the fault tcs-moc's samples avoid for the same
 reason.</dd>
 <dt>Requirement</dt>
-<dd>A payload counts a packet and times it in one operation, so a count
+<dd>A device counts a packet and times it in one operation, so a count
 cannot move without the time moving with it.</dd>
 <dt>Requirement</dt>
 <dd>A direction nothing has gone in shows <tt class="docutils literal"><span class="pre">--:--:--</span></tt>, as tcs-moc's panels do.
-A payload that has sent nothing has no time to show, which is a different
+A device that has sent nothing has no time to show, which is a different
 thing from one that sent something at midnight.</dd>
 <dt>Requirement</dt>
 <dd>A panel shows a line for a direction only where that direction can carry
-something. A simulated payload that sends of its own accord is never
-spoken to, so tcs-sim shows it no received line; a handler whose payload
+something. A simulated device that sends of its own accord is never
+spoken to, so tcs-sim shows it no received line; a handler whose device
 sends of its own accord is never asked anything, so tcs-moc shows it no
 sent line. Either would otherwise read the same from the first packet of
 a run to the last, which is a row of a panel spent saying that nothing
@@ -1703,23 +1703,23 @@ and the rows below do not move from one panel to the next -- a grid of
 ragged panels is harder to read across than a grid with a blank line in
 it.</dd>
 <dt>Requirement</dt>
-<dd>Every panel of a row is the same width, whatever type of payload it is
+<dd>Every panel of a row is the same width, whatever type of device it is
 for.</dd>
 </dl>
 <p>The items go by their text going empty rather than by each of them being
 conditional, and that is the whole of why. A layout whose children come and go
 is measured differently from one whose children are always there: with the
-three texts of tcs-moc's sent line behind an <tt class="docutils literal">if</tt>, the two payloads of set 2
+three texts of tcs-moc's sent line behind an <tt class="docutils literal">if</tt>, the two devices of set 2
 came out 196 and 458 pixels wide -- the triggered one taking every pixel of
 slack in the row and the other sitting at its minimum, which says nothing
-about either payload and reads as a window that has gone wrong. Empty text
+about either device and reads as a window that has gone wrong. Empty text
 draws nothing, so the line still shows no label and no reading. A test
 measures the widths of a mixed row and of a row of each type alone.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A payload keeps the same sample of a transfer that a data handler keeps:
+<dd>A device keeps the same sample of a transfer that a data handler keeps:
 the time, the head of the data, and the whole length. The two programs
-show the one transfer from opposite ends of a link, so a payload keeping
+show the one transfer from opposite ends of a link, so a device keeping
 something else would have the two panels disagree about what moved.</dd>
 <dt>Requirement</dt>
 <dd>Both programs show a time and a sample the same way: the time of day, in
@@ -1730,38 +1730,38 @@ watched, so one of them showing local time would make a transfer look an
 hour old, and a byte written differently would look like a difference in
 the data. The formatting is one function both call.</dd>
 </dl>
-<p>A payload's packet and segment sizes and its two intervals are not shown on
+<p>A device's packet and segment sizes and its two intervals are not shown on
 its panel, nor changed there: they are the simulator configuration's, read
 once.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>The panel shows what a payload is doing, not how it is set up. The four
+<dd>The panel shows what a device is doing, not how it is set up. The four
 boxes it had, for the packet and segment sizes and intervals, made each
 panel half as wide again and two rows taller, and were changed so seldom
 while a run went on that the file was the place for them.</dd>
 <dt>Requirement</dt>
 <dd>A segment is a piece of a packet, so a simulator configuration stating a
 segment larger than the packet it is given is refused as it is read, by
-the one rule tcs-sim and tcs-verify both read it by, naming the payload.
+the one rule tcs-sim and tcs-verify both read it by, naming the device.
 Equal is the ordinary case -- a packet sent in one segment, which is
 what a simulator file stating no segment size asks for.</dd>
 </dl>
-<p>Each panel has two buttons: one that starts and stops the payload, and one
+<p>Each panel has two buttons: one that starts and stops the device, and one
 that shows the whole of what the two files said about it.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>The button that starts and stops a payload is labelled with what pressing
-it will do. A payload that is sending offers <tt class="docutils literal">Disable</tt>, which stops it;
-a payload that is not offers <tt class="docutils literal">Enable</tt>, which starts it. There were two
-buttons, Start and Stop, and either was pressable whatever the payload was
-doing: a Stop on a payload that was not sending did nothing and read as
+<dd>The button that starts and stops a device is labelled with what pressing
+it will do. A device that is sending offers <tt class="docutils literal">Disable</tt>, which stops it;
+a device that is not offers <tt class="docutils literal">Enable</tt>, which starts it. There were two
+buttons, Start and Stop, and either was pressable whatever the device was
+doing: a Stop on a device that was not sending did nothing and read as
 though it had.</dd>
 <dt>Requirement</dt>
 <dd>One button here where the MOC's panels have two, because a press in this
-window is the act itself: it starts or stops a payload in this same
+window is the act itself: it starts or stops a device in this same
 program, so it cannot be lost and there is never a reason to make it
 twice. The status the label is built from is this program's own knowledge
-of its own payload, so the press it offers is the press that is wanted.
+of its own device, so the press it offers is the press that is wanted.
 The MOC presses across a link to a spacecraft, where a command may not
 arrive and may have to be sent again; see the MOC's panels for why that
 takes two buttons.</dd>
@@ -1769,8 +1769,8 @@ takes two buttons.</dd>
 <dd>Both windows label those two presses the same way. <tt class="docutils literal">Enable</tt> and
 <tt class="docutils literal">Disable</tt> in the MOC's panels and in the simulator's, so that one state
 is said one way in the two windows an operator reads side by side. The
-simulator said <tt class="docutils literal">Send</tt> and <tt class="docutils literal">Silent</tt> -- the payload's own words, the
-payload being the thing that sends -- which read well in one window alone
+simulator said <tt class="docutils literal">Send</tt> and <tt class="docutils literal">Silent</tt> -- the device's own words, the
+device being the thing that sends -- which read well in one window alone
 and left the reader of both translating.</dd>
 <dt>Requirement</dt>
 <dd>Which way a press goes is decided by the status the label was made from.
@@ -1778,18 +1778,18 @@ The window builds the label and the program decides what to do, so the two
 are checked against each other: a button that offered one thing and did
 the other would be worse than either button alone.</dd>
 <dt>Requirement</dt>
-<dd>A payload starts disabled unless its simulator file's <tt class="docutils literal">enable</tt> is
-<tt class="docutils literal">true</tt>, its own or its group's, a payload's own overriding the group's:
+<dd>A device starts disabled unless its simulator file's <tt class="docutils literal">enable</tt> is
+<tt class="docutils literal">true</tt>, its own or its group's, a device's own overriding the group's:
 <tt class="docutils literal">enable: true</tt> in YAML and <tt class="docutils literal">&lt;enable <span class="pre">value=&quot;true&quot;/&gt;</span></tt> in XML. Then it
 starts as though its <tt class="docutils literal">Enable</tt> had been pressed. Disabled is the
 default, so that a simulator never starts sending what nobody asked for,
-and a run that wants a payload sending from the start says which in the
-file it is run with rather than in a flag for every payload at once.
-<tt class="docutils literal"><span class="pre">--sending</span></tt> still starts every payload. <tt class="docutils literal">enable</tt> is the simulator's
+and a run that wants a device sending from the start says which in the
+file it is run with rather than in a flag for every device at once.
+<tt class="docutils literal"><span class="pre">--sending</span></tt> still starts every device. <tt class="docutils literal">enable</tt> is the simulator's
 alone: tcspecial never reads the simulator file, and a configuration
 that flies says nothing of what a simulator does.</dd>
 <dt>Requirement</dt>
-<dd>A payload that failed to start offers <tt class="docutils literal">Enable</tt> again. It is not
+<dd>A device that failed to start offers <tt class="docutils literal">Enable</tt> again. It is not
 sending, which is what its status says, and the useful thing to offer is
 the start that failed rather than a stop of something that never began.</dd>
 <dt>Requirement</dt>
@@ -1806,7 +1806,7 @@ only through the temperature, which is the point of being able to
 disable one.</dd>
 <dt>Requirement</dt>
 <dd>A heater's panel says what it is doing in words -- <tt class="docutils literal">heating</tt>,
-<tt class="docutils literal">off</tt>, or <tt class="docutils literal">disabled, so off</tt> -- on the line where another payload's
+<tt class="docutils literal">off</tt>, or <tt class="docutils literal">disabled, so off</tt> -- on the line where another device's
 says what it last sent, a heater sending nothing. Words, so that the
 state is never told by a colour alone.</dd>
 <dt>Requirement</dt>
@@ -1826,14 +1826,14 @@ type of twelve points, cut off every descender and underscore --
 next row of panels.</dd>
 <dt>Requirement</dt>
 <dd>Each panel has a button that shows every parameter read from the two
-configuration files for that payload, in both programs. What a panel has
-room for is a name, a size and what has moved; a payload set says a good
+configuration files for that device, in both programs. What a panel has
+room for is a name, a size and what has moved; a device set says a good
 deal more than that -- a trigger, a line rate, a slave address, a clock
 mode, a fault -- and until this there was nowhere to see it but the files
 themselves, which is no use for telling what the program actually read.</dd>
 <dt>Requirement</dt>
 <dd>That button is labelled <tt class="docutils literal">Configuration</tt> in both programs and sits to the
-right of the button that starts and stops the payload. The press a panel
+right of the button that starts and stops the device. The press a panel
 is opened to make comes first, and one word for one button means an
 operator reading the two windows side by side is not told that a <tt class="docutils literal">Config</tt>
 and a <tt class="docutils literal">Configuration</tt> are the same thing. The MOC's was abbreviated while
@@ -1842,39 +1842,39 @@ what that cost.</dd>
 <dt>Requirement</dt>
 <dd>Both halves are shown and each is said to come from the file it came from.
 One is flight configuration, which tcspecial serves and the ground
-controls; the other is how a simulated payload behaves and reaches no
+controls; the other is how a simulated device behaves and reaches no
 spacecraft at
 all. A list that mixed them would have someone reading a drop percentage
-as something a payload does.</dd>
+as something a device does.</dd>
 <dt>Requirement</dt>
-<dd>Nothing shown is a measurement. What a payload has done is on the panel
+<dd>Nothing shown is a measurement. What a device has done is on the panel
 itself, and a list that mixed the two would leave no way to tell a
 configured value from an observed one.</dd>
 <dt>Requirement</dt>
 <dd>What it shows scrolls, so the foot of a list longer than the popup --
 where the faults are -- can be reached.</dd>
 <dt>Requirement</dt>
-<dd>Only the attributes of the payload's own type are shown, and only the
+<dd>Only the attributes of the device's own type are shown, and only the
 faults that were asked for. A device has no protocol and a bus no port;
-six faults of nought say less about a payload than the one that was set.</dd>
+six faults of nought say less about a device than the one that was set.</dd>
 <dt>Requirement</dt>
 <dd>A value the files did not state is shown as what the program will use
 instead, said to be that rather than passed off as a statement. A handler
 with no OC address says it cannot be started, since that is what the
 absence means.</dd>
 <dt>Requirement</dt>
-<dd>Both programs describe a payload with one function. They show the same
-payload set from opposite ends of a link, so two descriptions would be two
+<dd>Both programs describe a device with one function. They show the same
+device set from opposite ends of a link, so two descriptions would be two
 things to keep in step and a difference between them would read as a
 difference in the configuration.</dd>
 <dt>Requirement</dt>
 <dd>Tcs-moc reads the simulator configuration to show it, and does not require
-it. The MOC controls payloads and simulates nothing, so a simulator file
+it. The MOC controls devices and simulates nothing, so a simulator file
 that is missing, unreadable, or written for another tcspecial configuration
 costs it that half of what a panel can show and nothing else; it says so
 once on the way past, and the panel says so where the parameters are shown.
 It also reads it to say what a source arrives with as tcs-sim says it
-was sent: where the source's simulated payload is joined to a terminal
+was sent: where the source's simulated device is joined to a terminal
 with words of its own -- a decision, said <tt class="docutils literal">landed</tt> or <tt class="docutils literal">not landed</tt>,
 and a lander's ratings -- both programs say it by that terminal's
 <tt class="docutils literal"><span class="pre">Terminal::said</span></tt>, in <tt class="docutils literal">tcsprotocol</tt>, the one place it is decided.</dd>
@@ -1885,19 +1885,19 @@ is the rule tcs-moc follows and for the same reasons given there.</p>
 <p>It replaced one that kept the window wider than tall and chose the shape
 nearest square among those that were. The claim here used to be that the two
 rules came to the same thing for the counts the shipped sets have. They did
-not: five payloads went into two columns and three rows, because a 680x620
+not: five devices went into two columns and three rows, because a 680x620
 window is squarer than a 1062x476 one, so the set went down the window instead
 of across it. Squareness was never the thing wanted either -- it was a proxy
 for a window that fits a screen, and a column count says that directly.</p>
 <p>How many columns there are is worked out in the window rather than handed over
 by Rust, from the width the window has at the time, so dragging a window wider
 reflows the grid into the room that appeared. Rust opens the window wide enough
-for the columns the payload count calls for, and because it opens it at exactly
+for the columns the device count calls for, and because it opens it at exactly
 that many panels' width plus the chrome, the window arrives at the same count.</p>
-<p>A panel is as wide as the widest of the window's payloads wants: its heading,
-the payload's name and number, is the one line it does not end with an
+<p>A panel is as wide as the widest of the window's devices wants: its heading,
+the device's name and number, is the one line it does not end with an
 ellipsis. With panels at their narrowest, as wide as their buttons, four
-payloads give a row of three and a row of one in a 584x478 window; their names
+devices give a row of three and a row of one in a 584x478 window; their names
 make it wider. The size is the one <tt class="docutils literal">window_size</tt> gives, which a test reads out
 of this document so that the number here cannot quietly stop being the one the
 program opens at.</p>
@@ -1906,7 +1906,7 @@ program opens at.</p>
 <div class="section" id="more-simulated-and-dummy-devices">
 <h1><a class="toc-backref" href="#toc-entry-10">More Simulated and Dummy Devices</a></h1>
 <p>Not implemented: this is the design, for review. tcspecial's side of each
-type is in <a class="reference external" href="tcspecial-design.html#audio-camera-clock-and-radio-payloads">Audio, Camera, Clock and Radio Payloads</a>.</p>
+type is in <a class="reference external" href="tcspecial-design.html#audio-camera-clock-and-radio-devices">Audio, Camera, Clock and Radio Devices</a>.</p>
 <p>Five types have both a simulated device, where tcs-sim answers over UDP,
 and a dummy device, where tcspecial opens the kernel's device as it opens
 the hardware and tcs-sim works its other side. As for every type, the
@@ -1927,12 +1927,12 @@ it, given for each type below, and never by its path or number.</dd>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Over UDP, each datagram is one period of frames: tcs-sim sends what a
-capturing payload captures, and takes what a playing one plays.</dd>
+capturing device captures, and takes what a playing one plays.</dd>
 <dt>Requirement</dt>
 <dd>The dummy device is a card of <tt class="docutils literal"><span class="pre">snd-aloop</span></tt>, which <tt class="docutils literal">bin/mkaloop</tt>
 loads. Its two devices are joined: what is played on one is captured
 from the other, at the same subdevice. tcspecial opens one device and
-tcs-sim the other, so tcs-sim plays what a capturing payload hears and
+tcs-sim the other, so tcs-sim plays what a capturing device hears and
 captures what a playing one sends. The card is judged a dummy device
 where its driver is <tt class="docutils literal">snd_aloop</tt>.</dd>
 </dl>
@@ -1955,7 +1955,7 @@ is judged a dummy device where <tt class="docutils literal">VIDIOC_QUERYCAP</tt>
 </dl>
 <p>Without its loop, <tt class="docutils literal">vivid</tt> makes test patterns of its own, which no
 simulator file can decide and no physical model drive. With it, tcs-sim
-chooses every frame, as it chooses every other payload's bytes.</p>
+chooses every frame, as it chooses every other device's bytes.</p>
 <p><strong>A clock</strong></p>
 <dl class="docutils">
 <dt>Requirement</dt>
@@ -1976,7 +1976,7 @@ clock is judged a dummy device where its driver is <tt class="docutils literal">
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Over UDP, tcs-sim sends each reading, joined or not, signal and rate,
-from the terminals of the physical model the payload <tt class="docutils literal">connects</tt>.</dd>
+from the terminals of the physical model the device <tt class="docutils literal">connects</tt>.</dd>
 <dt>Requirement</dt>
 <dd>The dummy device is a pair of <tt class="docutils literal">mac80211_hwsim</tt> radios, which
 <tt class="docutils literal">bin/mkhwsim</tt> loads: one is the vehicle's interface, and the other an
@@ -1993,7 +1993,7 @@ The interface is judged a dummy device where its driver is
 <dt>Requirement</dt>
 <dd>Over UDP, a read is <tt class="docutils literal">1</tt> and is answered with the attribute's value;
 a write is <tt class="docutils literal">0</tt> and the value; and tcs-sim sends a notification of
-its own accord at the payload's packet interval, where <tt class="docutils literal">notify</tt> is
+its own accord at the device's packet interval, where <tt class="docutils literal">notify</tt> is
 set.</dd>
 <dt>Requirement</dt>
 <dd>The dummy device is a controller tcs-sim makes through <tt class="docutils literal">hci_vhci</tt>,
@@ -2020,7 +2020,7 @@ can be filled, worn or made to fail, <tt class="docutils literal">nandsim</tt> w
 <tt class="docutils literal">null_blk</tt> with errors and delays.</li>
 <li><tt class="docutils literal">dummy_hcd</tt> with <tt class="docutils literal">raw_gadget</tt>, a USB host and a device behind it:
 a USB serial sensor then appears as <tt class="docutils literal">/dev/ttyACM0</tt> through the
-kernel's real driver, which a <tt class="docutils literal">serial</tt> payload opens as it would the
+kernel's real driver, which a <tt class="docutils literal">serial</tt> device opens as it would the
 hardware.</li>
 </ul>
 </div>
@@ -2032,7 +2032,7 @@ settings -- <tt class="docutils literal">connects</tt> as a mapping, <tt class="
 <tt class="docutils literal">sim_config</tt>'s <tt class="docutils literal">chipped</tt>, and reaching the chip through <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>,
 stepped every packet interval. Not yet: <tt class="docutils literal">reach</tt> and the UDP simulated
 device, read-once registers, and every chip but the INA226. A simulated
-I2C payload that is not register-mapped writes packets of made-up bytes
+I2C device that is not register-mapped writes packets of made-up bytes
 into register <tt class="docutils literal">0</tt> of an <tt class="docutils literal"><span class="pre">i2c-stub</span></tt> chip, as before. <tt class="docutils literal">i2c_tmass</tt>
 answers with one temperature, over UDP or through the stub.</p>
 <p>A mapping <tt class="docutils literal">connects</tt> is held, as every setting is, as one text:
@@ -2042,7 +2042,7 @@ takes apart.</p>
 <p>A real chip on a bus is a set of registers. The vehicle sets some of them
 up, then reads others, and what it reads depends both on the world and on
 how it set the chip up. tcspecial's side of that, register-mapped
-payloads, is in <a class="reference external" href="tcspecial-design.html#i2c-payloads-a-bus">I2C Payloads: a Bus</a>. This is tcs-sim's side: a
+devices, is in <a class="reference external" href="tcspecial-design.html#i2c-devices-a-bus">I2C Devices: a Bus</a>. This is tcs-sim's side: a
 simulated device that is a particular part, by maker and part number,
 answering as that part does, as <a class="reference external" href="simulated-parts.html">Parts to Simulate</a> asks.</p>
 <p>A simulated chip has two parts, kept apart:</p>
@@ -2057,31 +2057,31 @@ an <tt class="docutils literal"><span class="pre">i2c-stub</span></tt> chip up t
 kernel, as it would read the real part.</li>
 </ul>
 <p>One model serves both, so a chip is written once. The simulator file keeps
-the settings of both ways, and its <tt class="docutils literal">reach</tt> chooses one, as <a class="reference external" href="tcspecial-design.html#how-a-simulated-payload-is-reached">How a
-Simulated Payload Is Reached</a> says, so a
+the settings of both ways, and its <tt class="docutils literal">reach</tt> chooses one, as <a class="reference external" href="tcspecial-design.html#how-a-simulated-device-is-reached">How a
+Simulated Device Is Reached</a> says, so a
 run moves from one to the other by changing <tt class="docutils literal">reach</tt> alone, and the
 tcspecial configuration does not change at all.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>Which part a payload is, is said by the maker and part it sits under,
+<dd>Which part a device is, is said by the maker and part it sits under,
 in the configuration and in the simulator file alike, which must agree,
 as <a class="reference external" href="tcspecial-design.html#devices-by-maker-and-part">Devices by Maker and Part</a> says. A simulated
-payload under a part is simulated as that chip. The parts are stated
+device under a part is simulated as that chip. The parts are stated
 once, in <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt>: each part's number and maker, its
 registers and their sizes, which may be written, its commands, its
 settings and the terminals it measures. tcs-verify checks the
 configuration against that statement with the configuration alone, so
 a mistake there is found before the simulator is involved. A simulated
-register-mapped payload under a part TCS has no statement for, such as
+register-mapped device under a part TCS has no statement for, such as
 an <tt class="docutils literal">unk-</tt> part, is refused, told which parts tcs-sim can simulate:
-it has nothing to answer as. A simulated <tt class="docutils literal">i2c</tt> payload that is not
-register-mapped is a stream payload, and is simulated as now.</dd>
+it has nothing to answer as. A simulated <tt class="docutils literal">i2c</tt> device that is not
+register-mapped is a stream device, and is simulated as now.</dd>
 <dt>Requirement</dt>
 <dd>The simulator file gives the part's settings, the things about it that
 are the board's and not the part's, such as the INA226's shunt
 resistance, and the terminals it measures. A setting the part does not
 have is refused, and so is one it needs and is not given, naming the
-payload and the setting.</dd>
+device and the setting.</dd>
 <dt>Requirement</dt>
 <dd>A chip's measured terminals are named in <tt class="docutils literal">connects</tt> as a mapping, a
 terminal of the physical model for each thing the chip measures, such
@@ -2105,14 +2105,14 @@ every register back to the part's power-on value. The part's identity
 registers, if it has them, read the maker's values, so that a driver
 that checks them before it trusts the part is run as it flies.</dd>
 <dt>Requirement</dt>
-<dd>Over UDP, tcs-sim binds the <tt class="docutils literal">sim_address</tt> under the payload's
+<dd>Over UDP, tcs-sim binds the <tt class="docutils literal">sim_address</tt> under the device's
 <tt class="docutils literal">simulated</tt> and answers each read with the register's number and
-its bytes, in the order the chip sends them, as <a class="reference external" href="tcspecial-design.html#i2c-payloads-a-bus">I2C Payloads: a Bus</a> says. It applies each
+its bytes, in the order the chip sends them, as <a class="reference external" href="tcspecial-design.html#i2c-devices-a-bus">I2C Devices: a Bus</a> says. It applies each
 write and each command to the model as it arrives, so the next read
 sees it.</dd>
 <dt>Requirement</dt>
 <dd>Through <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>, tcs-sim opens the bus at the <tt class="docutils literal">path</tt> under the
-payload's <tt class="docutils literal">dummy</tt> and writes each of the chip's registers into the
+device's <tt class="docutils literal">dummy</tt> and writes each of the chip's registers into the
 stub chip's bank after each step, by the transfer tcspecial will read
 it with: a register of one byte as a byte, of two as a word, swapped so
 that tcspecial, which puts a word back in the part's order, reads the
@@ -2160,7 +2160,7 @@ tried.</dd>
 <dd>The stub is still loaded by <tt class="docutils literal">bin/mki2c</tt>, which needs root, at the
 addresses the configuration's chips use. A chip whose address is not
 one the stub was loaded with is refused, giving the command that would
-load it, as a stream payload's is now.</dd>
+load it, as a stream device's is now.</dd>
 </dl>
 <p><strong>The INA226</strong></p>
 <p>The first chip is TI's INA226, a current and power monitor across a
@@ -2204,11 +2204,11 @@ the camera's line, under the same maker and part as in the configuration,
 and keeps both ways, reaching it through the stub:</p>
 <pre class="code yaml literal-block">
 <span class="comment single"># Not built yet: the design, for review.</span><span class="whitespace">
-</span><span class="name tag">simulated_payloads</span><span class="punctuation">:</span><span class="whitespace">
+</span><span class="name tag">simulated_devices</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type i2c</span><span class="punctuation">:</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer ti</span><span class="punctuation">:</span><span class="whitespace">
           </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part ina226</span><span class="punctuation">:</span><span class="whitespace">
-              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">payload</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">eps_monitor</span><span class="whitespace">
                 </span><span class="name tag">shunt</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;2</span><span class="name variable"> </span><span class="literal string">mohm&quot;</span><span class="whitespace">
                 </span><span class="name tag">connects</span><span class="punctuation">:</span><span class="whitespace">
                   </span><span class="name tag">bus_voltage</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">battery.voltage</span><span class="whitespace">

@@ -2,7 +2,7 @@
 <configuration
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../tcsprotocol/schema/tcspecial.xsd">
-    <description>One payload nothing is drawn from, its telemetry going to the ground over payload_telemetry</description>
+    <description>One device nothing is drawn from, its telemetry going to the ground over device_telemetry</description>
     <tcspecial>
         <!-- tcspecial sends beacons from the interface the send attribute
              names, and the MOC receives them on the address the recv
@@ -24,22 +24,22 @@
              dest_base: one link for every node, each command naming its node by
              its node id, and its answer going back to source_base.
 
-             Simple payloads, such as this sensor, do not use payload
-             commands: what a simple payload is configured with is in this
+             Simple devices, such as this sensor, do not use device
+             commands: what a simple device is configured with is in this
              file, and it is not changed while tcspecial is running. At
-             present only applications use the payload_command values. -->
-        <payload_command>
+             present only applications use the device_command values. -->
+        <device_command>
             <dest_base>127.0.0.28:4200</dest_base>
             <source_base>127.0.0.27:4300</source_base>
-        </payload_command>
+        </device_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's node id, and the MOC
+             source_base names, plus the device's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's node id. -->
-        <payload_telemetry>
+             device's node id. -->
+        <device_telemetry>
             <dest_base>127.0.0.27:6100</dest_base>
             <source_base>127.0.0.28:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -53,15 +53,15 @@
             <send>127.0.0.27:4100</send>
         </tcs_cmd>
     </tcspecial>
-    <payloads>
+    <devices>
         <type name="network">
             <!-- Software on this host that sends its readings over UDP. -->
-            <payload name="sensor">
+            <device name="sensor">
                 <address>127.0.0.28:5001</address>
                 <protocol>udp</protocol>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="sensor" x="34" y="34"/>

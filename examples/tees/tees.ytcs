@@ -17,10 +17,10 @@ tcspecial:
     directory: "/tmp/telemetry/tees"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.34:8300"
     source_base: "127.0.0.33:8310"
-  payload_telemetry:
+  device_telemetry:
     dest_base: "127.0.0.33:8410"
     source_base: "127.0.0.34:8400"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -45,22 +45,22 @@ gateways:
           - echo.moc
         world-in: [echo, readings]
 
-payloads:
+devices:
   - type network:
       # A heater, driven by what the ground sends: the far end of a UDP socket.
-      - payload: heater
+      - device: heater
         address: "127.0.0.34:8001"
         protocol: "udp"
         moc-in: [echo]
       # A sensor whose readings go to the ground and are copied aboard.
-      - payload: sensor
+      - device: sensor
         read_size: "16"
         address: "127.0.0.34:8002"
         protocol: "udp"
         world-out:
           - readings.sensor
-      # A payload whose data nobody wants yet.
-      - payload: spare
+      # A device whose data nobody wants yet.
+      - device: spare
         read_size: "16"
         address: "127.0.0.34:8003"
         protocol: "udp"
@@ -72,13 +72,13 @@ vehicle:
       # Takes what arrives from the ground's side and drops it.
       - compute: dropped
         moc-in: [readings]
-  - type null-payload:
-      # Takes the spare payload's data and drops it.
+  - type null-device:
+      # Takes the spare device's data and drops it.
       - compute: unheard
         world-in: [spare]
   - type tee-gateway:
       # Each command the ground sends goes on to the heater, as it was going,
-      # and back down to the ground as payload data, so that the ground sees
+      # and back down to the ground as device data, so that the ground sees
       # what the vehicle was told. A tee has two data sources, so each link
       # names its own.
       - compute: echo
@@ -87,7 +87,7 @@ vehicle:
         world-out:
           - moc.echo
         moc-in: [moc]
-  - type tee-payload:
+  - type tee-device:
       # Each reading goes on to the ground, as it was going, and again
       # vehicleward -- here to a node that drops it, standing where something
       # aboard that took readings as commands would be.

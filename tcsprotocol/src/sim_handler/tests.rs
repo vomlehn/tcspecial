@@ -1,6 +1,6 @@
 //! The simulator file readers' own tests: that every file of an old or a
 //! wrong shape is refused at its line, that the documents' simulator files
-//! read, that a handler of a program's own is given every payload, and that
+//! read, that a handler of a program's own is given every device, and that
 //! a refusal stops the reading where it is.
 use std::path::{Path, PathBuf};
 
@@ -79,8 +79,8 @@ fn the_documents_simulator_files_and_models_read() {
                 block.lines().any(|l| l.trim_end() == format!("{key}:"))
             };
             let said = if keys("world")
-                || keys("simulated_payloads")
-                || keys("simulated_payload_groups")
+                || keys("simulated_devices")
+                || keys("simulated_device_groups")
             {
                 SimConfigFile::parse(&block, crate::ConfigFormat::Yaml)
                     .map(|_| ())
@@ -155,21 +155,21 @@ fn shipped() -> Vec<PathBuf> {
     found
 }
 
-/// A handler that makes the names of the simulated payloads, and nothing
-/// else, and refuses the payload of one name.
+/// A handler that makes the names of the simulated devices, and nothing
+/// else, and refuses the device of one name.
 struct Names {
     /// The name it refuses, if any.
     refuse: Option<&'static str>,
-    /// The line each XML payload starts on, in the order made.
+    /// The line each XML device starts on, in the order made.
     lines: Vec<usize>,
 }
 
 impl Names {
-    /// Makes a payload's name, or refuses it.
+    /// Makes a device's name, or refuses it.
     ///
     /// # Arguments
     ///
-    /// * `name` - The payload's name.
+    /// * `name` - The device's name.
     ///
     /// # Returns
     ///
@@ -177,7 +177,7 @@ impl Names {
     ///
     /// # Errors
     ///
-    /// The payload is the one this refuses.
+    /// The device is the one this refuses.
     fn named(&self, name: String) -> yaml::Made<String> {
         if self.refuse == Some(name.as_str()) {
             return Err(format!("{name} is not wanted here"));
@@ -189,8 +189,8 @@ impl Names {
 impl yaml::Handler for Names {
     type Settings = ();
     type Group = ();
-    type Payload = String;
-    type PayloadType = Vec<String>;
+    type Device = String;
+    type DeviceType = Vec<String>;
     type Component = ();
     type ComponentType = ();
     type Connection = ();
@@ -208,15 +208,15 @@ impl yaml::Handler for Names {
         Ok(())
     }
 
-    fn payload(&mut self, parts: yaml::PayloadParts) -> yaml::Made<String> {
+    fn device(&mut self, parts: yaml::DeviceParts) -> yaml::Made<String> {
         self.named(parts.name)
     }
 
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: yaml::PayloadTypeParts<Self>,
+        parts: yaml::DeviceTypeParts<Self>,
     ) -> yaml::Made<Vec<String>> {
-        Ok(parts.payloads)
+        Ok(parts.devices)
     }
 
     fn component(&mut self, _: yaml::ComponentParts) -> yaml::Made<()> {
@@ -254,15 +254,15 @@ impl yaml::Handler for Names {
         &mut self,
         parts: yaml::FileParts<Self>,
     ) -> yaml::Made<Vec<String>> {
-        Ok(parts.payloads.into_iter().flatten().collect())
+        Ok(parts.devices.into_iter().flatten().collect())
     }
 }
 
 impl xml::Handler for Names {
     type Settings = ();
     type Group = ();
-    type Payload = String;
-    type PayloadType = Vec<String>;
+    type Device = String;
+    type DeviceType = Vec<String>;
     type File = Vec<String>;
 
     fn settings(&mut self, _: xml::SettingsParts) -> xml::Made<()> {
@@ -273,39 +273,39 @@ impl xml::Handler for Names {
         Ok(())
     }
 
-    fn payload(&mut self, parts: xml::PayloadParts) -> xml::Made<String> {
+    fn device(&mut self, parts: xml::DeviceParts) -> xml::Made<String> {
         self.lines.push(parts.at.line);
         self.named(parts.name)
     }
 
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: xml::PayloadTypeParts<Self>,
+        parts: xml::DeviceTypeParts<Self>,
     ) -> xml::Made<Vec<String>> {
-        Ok(parts.payloads)
+        Ok(parts.devices)
     }
 
     fn file(&mut self, parts: xml::FileParts<Self>) -> xml::Made<Vec<String>> {
-        Ok(parts.payloads.into_iter().flatten().collect())
+        Ok(parts.devices.into_iter().flatten().collect())
     }
 }
 
-/// A file of two payloads, in YAML.
-const TWO_YAML: &str = "simulated_payloads:\n  - type network:\n      \
-                        - payload: a\n        protocol: udp\n      \
-                        - payload: b\n        protocol: udp\n";
+/// A file of two devices, in YAML.
+const TWO_YAML: &str = "simulated_devices:\n  - type network:\n      \
+                        - device: a\n        protocol: udp\n      \
+                        - device: b\n        protocol: udp\n";
 
 /// The same, in XML.
-const TWO_XML: &str = "<simulator>\n<simulated_payloads>\n\
+const TWO_XML: &str = "<simulator>\n<simulated_devices>\n\
                        <type name=\"network\">\n\
-                       <payload name=\"a\"><protocol>udp</protocol></payload>\n\
-                       <payload name=\"b\"><protocol>udp</protocol></payload>\n\
-                       </type>\n</simulated_payloads>\n</simulator>\n";
+                       <device name=\"a\"><protocol>udp</protocol></device>\n\
+                       <device name=\"b\"><protocol>udp</protocol></device>\n\
+                       </type>\n</simulated_devices>\n</simulator>\n";
 
-/// A handler of a program's own is given every payload the tree holds, in
-/// either language, and each XML payload says where it is.
+/// A handler of a program's own is given every device the tree holds, in
+/// either language, and each XML device says where it is.
 #[test]
-fn a_handler_of_its_own_is_given_every_payload() {
+fn a_handler_of_its_own_is_given_every_device() {
     for path in shipped() {
         let text = tcsos::fs::read_to_string(&path).expect("the file");
         let tree = super::parse(crate::ConfigFormat::Yaml, &text)
@@ -317,7 +317,7 @@ fn a_handler_of_its_own_is_given_every_payload() {
         let mut said = yaml::parse(&text, &mut names).expect("read");
         said.sort();
         let held: Vec<String> = tree
-            .simulated_payloads
+            .simulated_devices
             .iter()
             .map(|p| p.name.clone())
             .collect();
@@ -345,7 +345,7 @@ fn a_handlers_refusal_stops_the_reading_where_it_is() {
     assert!(said.to_string().contains("b is not wanted here"), "{said}");
     assert!(
         said.to_string()
-            .contains("simulated_payloads[0].type network[1]"),
+            .contains("simulated_devices[0].type network[1]"),
         "{said}"
     );
     assert_eq!(error.location().map(|at| at.line()), Some(5), "{said}");
@@ -357,7 +357,7 @@ fn a_handlers_refusal_stops_the_reading_where_it_is() {
     assert_eq!((*line, *column), (5, 1), "{said}");
 }
 
-/// An observer that keeps each payload's name as it is made.
+/// An observer that keeps each device's name as it is made.
 #[derive(Default)]
 struct Seen {
     /// The names, in the order made.
@@ -365,16 +365,16 @@ struct Seen {
 }
 
 impl yaml::Observer for Seen {
-    fn payload(&mut self, v: &crate::sim_config::SimPayload) -> yaml::Made<()> {
+    fn device(&mut self, v: &crate::sim_config::SimDevice) -> yaml::Made<()> {
         self.names.push(v.name.clone());
         Ok(())
     }
 }
 
 impl xml::Observer for Seen {
-    fn payload(
+    fn device(
         &mut self,
-        v: &crate::sim_config::SimPayload,
+        v: &crate::sim_config::SimDevice,
         _: xml::Position,
     ) -> xml::Made<()> {
         self.names.push(v.name.clone());
@@ -382,7 +382,7 @@ impl xml::Observer for Seen {
     }
 }
 
-/// An observer is shown every payload as the tree is made, and the tree it
+/// An observer is shown every device as the tree is made, and the tree it
 /// is handed back is the one [`super::parse`] makes, in either language;
 /// and the two languages make one tree of one file.
 #[test]
@@ -396,7 +396,7 @@ fn an_observer_sees_the_tree_being_made() {
         let mut names = seen.0.names;
         names.sort();
         let held: Vec<String> = tree
-            .simulated_payloads
+            .simulated_devices
             .iter()
             .map(|p| p.name.clone())
             .collect();
@@ -443,9 +443,9 @@ fn a_section_there_is_none_of_is_refused_by_name() {
         ),
         (
             crate::ConfigFormat::Xml,
-            "<simulator><simulated_payload_groups><group name=\"g\">\
+            "<simulator><simulated_device_groups><group name=\"g\">\
              <simulate value=\"true\"/></group>\
-             </simulated_payload_groups></simulator>",
+             </simulated_device_groups></simulator>",
             "the attribute value",
         ),
         (
@@ -466,20 +466,20 @@ fn a_section_there_is_none_of_is_refused_by_name() {
 #[test]
 fn a_chips_connects_reads_the_same_in_both_languages() {
     use crate::format::ConfigFormat;
-    let yaml = "simulated_payloads:\n  - type i2c:\n      - manufacturer ti:\n\
-                \x20         - part ina226:\n              - payload: eps\n\
+    let yaml = "simulated_devices:\n  - type i2c:\n      - manufacturer ti:\n\
+                \x20         - part ina226:\n              - device: eps\n\
                 \x20               connects: { current: load.current, \
                 bus_voltage: battery.voltage }\n";
-    let xml = "<simulator><simulated_payloads><type name=\"i2c\">\
+    let xml = "<simulator><simulated_devices><type name=\"i2c\">\
                <manufacturer name=\"ti\"><part name=\"ina226\">\
-               <payload name=\"eps\"><connects><current>load.current</current>\
-               <bus_voltage>battery.voltage</bus_voltage></connects></payload>\
-               </part></manufacturer></type></simulated_payloads></simulator>";
+               <device name=\"eps\"><connects><current>load.current</current>\
+               <bus_voltage>battery.voltage</bus_voltage></connects></device>\
+               </part></manufacturer></type></simulated_devices></simulator>";
     for (format, text) in [(ConfigFormat::Yaml, yaml), (ConfigFormat::Xml, xml)]
     {
         let file = crate::sim_handler::parse(format, text).expect("it reads");
         assert_eq!(
-            file.simulated_payloads[0].settings.connects.as_deref(),
+            file.simulated_devices[0].settings.connects.as_deref(),
             Some("current=load.current, bus_voltage=battery.voltage"),
             "{format:?}"
         );

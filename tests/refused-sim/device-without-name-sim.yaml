@@ -1,0 +1,3 @@
+simulated_devices:
+  - type spi:
+      - simulate: true

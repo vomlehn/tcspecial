@@ -42,7 +42,7 @@ An *entry* is a node, a link, a group or a command binding. The file's
 structure carries comments too, and those are kept the same way, written back
 where they were read:
 
-* a comment above a node section's line, ``payloads:`` or ``<payloads>``,
+* a comment above a node section's line, ``devices:`` or ``<devices>``,
   with no blank line between, is that section's;
 * a comment under it, above the section's first ``- type`` line, is the
   section's as well -- the paragraph about the section as a whole that the
@@ -245,8 +245,8 @@ Files that cannot be opened
 The simulator's file is joined to the configuration by name, and is held to that
 from both ends. Two entries of one name are refused outright -- a name is the
 whole of how the two files are joined, so two of them are two sets of settings
-for one payload and the file does not say which applies -- and so is an entry
-naming a payload the configuration does not have. Both are refused rather than
+for one device and the file does not say which applies -- and so is an entry
+naming a device the configuration does not have. Both are refused rather than
 half-read: the file parses, so adopting part of it would mean writing the rest
 of it away at the next edit.
 
@@ -336,7 +336,7 @@ diagram -- two people reading one configuration should see one drawing -- in a
    tcs-cfge:
      nodes:
        - { node: gateway, x: 784, y: 40 }
-       - { node: payload, x: 40, y: 160 }
+       - { node: device, x: 40, y: 160 }
 
 Last, and in a section of its own, because it is a different kind of thing.
 The sections above say what the vehicle carries and what it is told; this says
@@ -437,7 +437,7 @@ Undo and redo on the bar
 Undo and redo are a drawn arrow apiece beside the name of the edit they would
 take back or put again. The arrow is what the button does and the name is what
 it will do it to, which is the half worth keeping: "Undo" on a button is a word
-anybody could have guessed, where ``move "payload"`` is something only this
+anybody could have guessed, where ``move "device"`` is something only this
 session knows. Save is a floppy disk and no word at all -- the mark every
 program uses for it, where the other two need their names because what they
 would undo is a thing only this session knows. The three icons are the
@@ -455,7 +455,7 @@ The working panes
 -----------------
 
 The canvas is divided in three, and each part says in its top left corner what
-it is for. Left to right: the *payload working pane*, labelled ``Payloads``,
+it is for. Left to right: the *device working pane*, labelled ``Devices``,
 which holds everything the vehicle carries: a device on a bus, a line it
 drives, a link to something aboard; the *vehicle working pane*, labelled
 ``Vehicle``, which holds the vehicle's own graph -- the computations, the log,
@@ -476,7 +476,7 @@ parts change on different schedules -- the ground is the other end of the link
 and not the vehicle at all, the vehicle's own graph persists, and what it
 carries changes between flights -- so a diagram that puts each in its own
 column shows at a glance what is different. Links cross the dividers freely --
-that is what a payload is for -- and only positions are confined.
+that is what a device is for -- and only positions are confined.
 
 Each divider is drawn, and each can be moved: it carries a handle halfway down
 it, and dragging that handle moves the line and resizes the two panes either
@@ -498,7 +498,7 @@ such node cannot freeze the control.
 
 Where the dividers sit is kept in ``$HOME/.tcs-cfge/preferences.xml``, as the
 percentages of the working pane the gateway and vehicle working panes take, the
-payload pane taking what is left. Each is kept by the pane it is about rather
+device pane taking what is left. Each is kept by the pane it is about rather
 than by its place on the screen, so a file written when the gateway pane was the
 leftmost still means the same widths now that it is the rightmost. The file is
 read when the editor starts and is what places the dividers; it is written
@@ -510,7 +510,7 @@ leaves the defaults in place and says so on the error output: an editor that
 refused to start because it could not remember a pane width would be an editor
 traded for a preference. A file written before there was a gateway working pane
 states only the vehicle's share, and the new pane's share is taken out of that
-one rather than out of the payload column somebody had arranged. The file was
+one rather than out of the device column somebody had arranged. The file was
 called ``config.xml`` in one build and is still read under that name when the
 current one is absent, so the rename forgets nothing; the old file is left for
 its owner to delete.
@@ -525,18 +525,18 @@ person chose, where a pixel count is how this build happens to lay a canvas out.
 Within a session the divider is one position in the document's own
 coordinates, shared by every window, and not three quarters of whatever window
 it is drawn in. Which pane a node is in says what it is allowed to be, so a
-divider that moved with the window would make a payload into a vehicle node by
+divider that moved with the window would make a device into a vehicle node by
 being looked at on a smaller screen.
 
 Reading a configuration puts every node in the pane its type belongs to. A
-payload the file draws in the vehicle working pane is a drawing that
+device the file draws in the vehicle working pane is a drawing that
 contradicts the rule the editor enforces everywhere else, and a reader has to
 be told which of the two to believe; the commonest source of one is a file
 written before the canvas was divided at all. A node that has to move keeps its
 height and takes the near edge of its own pane, which is the smallest move that
 obeys the rule, and steps down the grid from there if that would land it on top
-of another -- a file with its payloads in a row would otherwise come up as one
-payload with the rest hidden behind it. A node off the grid is brought to the
+of another -- a file with its devices in a row would otherwise come up as one
+device with the rest hidden behind it. A node off the grid is brought to the
 nearest grid point in the same way. A node already in its pane and on the grid
 moves too if it covers one before it in the order of their names: the first
 keeps its place and the later one steps down the grid until it is clear, so a
@@ -557,9 +557,9 @@ The selection panes
 -------------------
 
 There is a selection pane for each, one above another in the same order the
-working panes are in -- payloads at the top, then the vehicle's, then the
+working panes are in -- devices at the top, then the vehicle's, then the
 gateway's -- and which one a shape was pressed in is what decides where it
-lands. A node stays in its pane: a drag that would carry a payload rightwards
+lands. A node stays in its pane: a drag that would carry a device rightwards
 across a divider stops at it.
 
 A type is placed from its list in either of two ways. A click places it where
@@ -581,7 +581,7 @@ same arrangement as the working panes, turned on its side, and kept in the same
 settings file as percentages. A line moves the boundary between its own two
 neighbours and leaves the third alone, which is what a person dragging it
 expects: the list above grows by what the list below gives up. The upper line
-is between the payload list and the vehicle's, the lower one between the
+is between the device list and the vehicle's, the lower one between the
 vehicle's and the gateway's. The arithmetic
 is ``tcs_cfge::list_shares_after``, in Rust where it can be tested, and the
 markup reports a drag as how far it went and how tall the column is -- what a
@@ -651,14 +651,14 @@ than every node -- and narrower still in a pane too narrow for it and the
 lanes its lines run down, so that it stays in its pane -- in the pane's own
 reddish purple, with its type written along its top and its name in its
 middle, as every node's are. It has at most two
-terminals, both on its right, towards the payloads: an output at the top,
+terminals, both on its right, towards the devices: an output at the top,
 which every value it gives out leaves by, and an input under it, which
 everything it takes in arrives at, each shown only where its type has a
 terminal that way. A component's terminals are many and named, but which one
 a line is joined to is written in the file, and a box for each would leave no
 room for the name. A physical connection is drawn between the two components
-it joins, and each simulated payload's ``connects`` between its component and
-the payload node, each from or to a terminal, the arrow the way
+it joins, and each simulated device's ``connects`` between its component and
+the device node, each from or to a terminal, the arrow the way
 the value goes: both dashed and in that purple, where a configuration's links
 are solid. Neither is labelled, the lanes they run in being narrow; a pointer
 resting on one is told the terminal it is joined to in a tip, which is what
@@ -681,22 +681,22 @@ A component is then handled as a node is. Dragged, it moves, on the grid and
 inside its pane; a left click selects it, and a right click offers a menu of
 Edit, which opens the physical window on it, and Delete. A line taken from its
 output or its input terminal, as a node's is, and clicked on another component
-is a connection between them, and over a payload, or the box of a subdiagram,
-which is all of one the top page shows, it joins that simulated payload to the
-component: its ``connects`` is set to the terminal, or, for a GPIO payload
+is a connection between them, and over a device, or the box of a subdiagram,
+which is all of one the top page shows, it joins that simulated device to the
+component: its ``connects`` is set to the terminal, or, for a GPIO device
 watching lines, given the terminal after those it names already, one decision a
 line. The line says only which two things, the component being drawn with one
 output and one input whatever its type has, so the terminals come from the rules
 a file is held to -- ``tcsprotocol::node::physical::connectable`` for a
 connection, an output to an input of one kind, and
-``tcsprotocol::sim_config::may_join`` for a simulated payload -- and each is
+``tcsprotocol::sim_config::may_join`` for a simulated device -- and each is
 offered where the line was clicked, with Cancel, one join or several -- a
 heater's heat, current and heating to a sensor -- rather than one guessed at: a
 line to the wrong terminal is a simulator that reads something other than was
 meant. A join already made is offered greyed, saying so. Moving, connecting and
 joining, like placing, setting and removing, are edits like any other, each
 taken back by one undo. Removing a component removes the connections that join
-it and takes it out of every simulated payload's ``connects``, as removing a
+it and takes it out of every simulated device's ``connects``, as removing a
 node removes its links, and all of it comes back with one undo. Without a
 simulator file the list is greyed and says to open one, and so does the Physical
 pane, which is drawn all the same: some of every pane is always to be seen, and
@@ -750,10 +750,10 @@ distance apart. Two nodes level on the grid have their terminals level too, and
 a line between them runs straight across rather than stepping by the
 difference between two heights. Height used to be one of the channels that
 told two types apart, running from 40 to 96 pixels; without it, and with every
-payload a parallelogram, four edges by two weights could no longer keep the
-twelve payload types two channels apart. So there are six edges -- one line,
-two, dashed, dashed and doubled, dotted, and dotted and doubled -- each payload
-has a line and a weight no other payload has and a typeface of its own, and the
+device a parallelogram, four edges by two weights could no longer keep the
+twelve device types two channels apart. So there are six edges -- one line,
+two, dashed, dashed and doubled, dotted, and dotted and doubled -- each device
+has a line and a weight no other device has and a typeface of its own, and the
 other types that leaned on height were given an edge, a weight or a typeface
 instead. The rule that no two types differ by colour alone is unchanged, and
 the test that holds it is unchanged.
@@ -807,7 +807,7 @@ Outlines and edges
 ~~~~~~~~~~~~~~~~~~
 
 There are three outlines, one to a pane, so the outline says which pane a node
-belongs in before anything else is read: a payload is a parallelogram, a part
+belongs in before anything else is read: a device is a parallelogram, a part
 of the vehicle a rectangle with rounded corners, and the ground the plain
 rectangle. Within an outline the types are told apart by the line around them,
 its weight and the way the name is set.
@@ -824,19 +824,19 @@ told apart by. Nine pixels is tight enough that a terminal three pixels in from
 the border is inside the curve, so a rounded node's terminals sit where every
 other node's do.
 
-A payload is a **parallelogram**, every one of them, the flowchart symbol for
-input and output on an unspecified medium -- which is what a payload is: a bus,
+A device is a **parallelogram**, every one of them, the flowchart symbol for
+input and output on an unspecified medium -- which is what a device is: a bus,
 a socket, a channel, a sample buffer, a file, lines driven, a program. The
 outline alone then says which nodes are what the vehicle carries; ``gpio``, as
 the discrete lines were one type then, was a keyed rectangle and the two
-payloads that are programs wore the bars of a predefined process, and each of
-those said something about the node at the cost of saying it is a payload. It is
+devices that are programs wore the bars of a predefined process, and each of
+those said something about the node at the cost of saying it is a device. It is
 the one symbol in the notation that means *data crossing a boundary* rather than
-a thing or a step, and a payload is exactly that boundary. It leans right, as
+a thing or a step, and a device is exactly that boundary. It leans right, as
 the symbol is drawn, so the corners it gives away are the top left and the
 bottom right.
 
-The top left is where a payload's ``world-out`` terminal is, so this is the
+The top left is where a device's ``world-out`` terminal is, so this is the
 first shape whose slant had to be paid for rather than dodged. Three things
 move with it, all of them from ``style::room_at``, which says how far in the
 shape is at the row a given terminal sits in: the terminal box itself, so the
@@ -860,7 +860,7 @@ plain rectangle is something outside the system.
 The ground station has worn a pill and a five-sided point before this. Both
 said "not like the others" by being unlike anything; the rectangle says it by
 being the one shape a reader of these notations already knows the meaning of,
-and it is free to say it now that the payloads wear the data symbol. It is the
+and it is free to say it now that the devices wear the data symbol. It is the
 same size as everything else, 152 by 64, and it is wide, solid, azure and
 set in the largest italic, so it catches the eye without being the node shaped
 oddly.
@@ -889,7 +889,7 @@ the line around the outside, which may be **doubled**, **broken**, both or
 neither -- two independent facts, so four values out of one channel.
 
 Only four pairs of types ever leaned on the old pattern channel, all of them
-payload kinds drawn at the same shape, width and height, and the new one
+device kinds drawn at the same shape, width and height, and the new one
 carries all four: a dashed serial against a plain I2C, and HDLC doubled,
 Network dashed and IIO both, which separates the three of them from each
 other.
@@ -915,9 +915,9 @@ Terminals
 A node is drawn with its terminals on it: a rectangle of 36 by 14 pixels in
 each corner it has one in, with an arrow in it pointing the way the data on it
 travels across the canvas. Two rows, which are the two streams. Along the top,
-left to right, the payload's own data on its way to the ground: it arrives at
+left to right, the device's own data on its way to the ground: it arrives at
 ``world-in`` and leaves at ``world-out``. Along the bottom, right to left,
-what the ground sends on its way to a payload: it arrives at ``moc-in`` and
+what the ground sends on its way to a device: it arrives at ``moc-in`` and
 leaves at ``moc-out``. Each box's upper left corner is on one of the lines
 five millimetres apart, so the terminals of nodes line up with each other and
 with those lines, and a line between two level terminals runs along one: worked
@@ -927,7 +927,7 @@ the right -- so a box never leaves its node or crosses its slant. The two rows
 are ten millimetres apart.
 
 So the arrows along the top point right and the arrows along the bottom point
-left, because that is the way the canvas itself is laid out -- the payloads
+left, because that is the way the canvas itself is laid out -- the devices
 are the leftmost working pane and the ground the rightmost. A reader who has
 worked that out once need not read the names again; and a reader who reads them
 is told whose data it is and whether it arrives or leaves, which is the
@@ -943,7 +943,7 @@ their insets have to fit inside that height with daylight between them, and two
 columns inside the width. A name never collides with them however they grow,
 being padded away from whichever side carries terminals.
 
-Only the terminals the type actually has. A payload carries its two on its
+Only the terminals the type actually has. A device carries its two on its
 right, a gateway link its two on its left, an ``app_all_veh`` all four, a tee
 its three, a null node its one, a log the one it receives on, and a computation
 and a page of its own all four -- a computation may be on either stream in
@@ -991,9 +991,9 @@ Colour
 
 Each working pane is painted, and every node type has its own colour inside its
 pane's family. The gateway pane is a pale blue, the vehicle pane a pale green
-and the payload pane a pale teal: all three light and neutral -- no chroma
+and the device pane a pale teal: all three light and neutral -- no chroma
 above 14 -- so that a pane reads as tinted paper rather than as a coloured
-panel. The nodes drawn on one are darker members of its family: a payload is
+panel. The nodes drawn on one are darker members of its family: a device is
 a dark teal, a vehicle node a green or an olive, the ground link a blue. The
 colours are written down in ``tcs_diagram::look``, which tcspecial's visual
 window paints with too.
@@ -1025,7 +1025,7 @@ three units are the price of the families: a palette free to put its colours
 anywhere spreads them further than one whose reds must stay red. What the
 families buy is a colour that says which pane a node belongs in, which no
 amount of separation would have told anybody. The families are told apart by
-more than hue as well, because hue is what a dichromacy takes: the payload
+more than hue as well, because hue is what a dichromacy takes: the device
 family is dark, the vehicle family light, and the ground link's one tint sits
 where nothing else does. Lightness is the one channel every kind of colour
 blindness keeps, the total ones included.
@@ -1066,7 +1066,7 @@ These three sit at 90, 90 and 82 with chromas of 13.5, 13.5 and 8.6, and their
 closest pair is 14.5 against the 15.2 of the three that came before. Half a
 unit, for a canvas that holds together.
 
-A pane no longer carries its family's hue; the payload pane and what it
+A pane no longer carries its family's hue; the device pane and what it
 holds happen to share one, teal, and the other two need not. Which pane a node
 belongs in is said by the family's own hue -- ``family_hue`` -- and a pane's
 job is to be a quiet ground that the other two are not. What a pane is still
@@ -1092,7 +1092,7 @@ vehicle panel below both lines, having none of its own -- and steps three and a
 half units darker for each node, taking the panel's nodes in alphabetical order.
 The ground station takes one rung, the vehicle's four, and what the vehicle
 carries ten, from 46.2 of lightness down to 15.0 -- the first twelve below the
-payload line, which is the same family's hue, so that the lightest payload body
+device line, which is the same family's hue, so that the lightest device body
 is a darker teal than the line and plainly not it. A reader finds a node in a
 panel by how dark it is, and a panel reads as one family instead of as a set of
 unrelated colours.
@@ -1105,7 +1105,7 @@ families stop being told apart -- below it a dark blue, a dark green and a
 dark teal converge under deuteranopia. A panel with more nodes than its
 ramp has rungs starts again at its first colour, so two of its nodes share
 one. The apps are the ones that wrap: a panel's other types are walked first
-and the apps after them, so the two payload apps take the first two payload
+and the apps after them, so the two device apps take the first two device
 colours again and the three vehicle apps the first three vehicle colours,
 and no type that had a colour before the apps came lost it.
 
@@ -1121,15 +1121,15 @@ is which panel it belongs to and how far down the panel it sits.
 A body is painted in its own tint now rather than washed with a fifth of it,
 and what is written on it -- the outline, the name, the terminals, the marks
 in its corners -- is white. The pane's own shade was the first thing tried for
-that and is not light enough: the payload pane is the darkest of the three at
+that and is not light enough: the device pane is the darkest of the three at
 84 of lightness, and its shade on its own lightest body is 3.4 to one, under
 the floor for text somebody has to read. White clears 4.5 to one against every
 body, and a test says so.
 
 Each link line is a **darker shade of the pane its data comes from**. The
-payload's own readings start in the payload pane and generally end at the
+device's own readings start in the device pane and generally end at the
 ground, so that line is a teal taken from the teal pane they leave; what the
-ground sends starts in the gateway pane and ends at a payload, so that line is
+ground sends starts in the gateway pane and ends at a device, so that line is
 a darker blue. A reader can then see where a line's data started without
 following it back, and the hue is held within twenty degrees of its own pane's
 by a test.
@@ -1145,7 +1145,7 @@ as a line can be here -- and the panes they are shades of are simply much
 paler than they are.
 
 A link line also has to be unmistakable from the fault red, which is the one
-colour that means something on its own. The payload line was once a dusty red at
+colour that means something on its own. The device line was once a dusty red at
 hue 23 -- the fault's own side of the colour space, 27 CIE units from it, which
 is "another colour" to measure and "something is wrong with that line" to look
 at. It is a teal now, 42 units away, and the ground's line is a blue at 80.
@@ -1167,7 +1167,7 @@ colour in two printings".
 What was asked for and is not there is a rung per body: each body a step
 darker than the last, down the panel. It does not exist. Under protanopia and
 deuteranopia a single hue family is very nearly a lightness scale, so ten
-payload bodies each far enough from the rest would want ten steps of fourteen
+device bodies each far enough from the rest would want ten steps of fourteen
 -- a hundred and forty units of lightness out of the eighty-seven there are.
 Forcing a ladder drops the floor to about ten, and re-fitting the family to
 win it back leaves each colour's name describing a colour it no longer is. The
@@ -1180,7 +1180,7 @@ reader of a diagram follows, and a grey one two pixels wide left the two
 streams to be told apart by which corner each line left -- which is reading a
 diagram by its arithmetic.
 
-So a line carrying the payload's own data is of the payload family and one
+So a line carrying the device's own data is of the device family and one
 carrying what the ground sends is of the ground's, each lighter than every
 node body of its family -- at least eight CIE units above the lightest, as the
 tiers above say. Lighter so that a line is not taken for a node's outline, and
@@ -1215,7 +1215,7 @@ of a node whose terminal is on its left, and the arrowhead at the end points
 the way the line is actually travelling when it arrives. Before there were
 terminals a link left every node by the middle of its right edge and arrived at
 the middle of the next one's left edge, which made a command from the ground to
-a payload drawn to its left run out to the right and all the way back. A line
+a device drawn to its left run out to the right and all the way back. A line
 that runs through a node says there is a connection where there is none, which
 is worse than a line that is hard to follow: a reader tracing it arrives at the
 wrong node and has no way of knowing. So a route is chosen rather than
@@ -1399,7 +1399,7 @@ copy to the original, or to a node that is not on the page, and a line nobody
 drew from the copy is not one to draw for them. A subdiagram's box is refused,
 saying so: its nodes are a file of their own, and copying the box would be a
 second include of the same file. So are left behind the simulator's settings
-for a payload, the ground's command bindings and a page's exports, which are
+for a device, the ground's command bindings and a page's exports, which are
 about the configuration the node was in rather than about the node.
 
 A pasted node keeps its own name where no node in any file of the
@@ -1439,7 +1439,7 @@ function, because a name the editor chose should look the same whichever of its
 hands chose it.
 
 Nothing the editor places itself covers a pane's own name. The three names are
-written across the top of the sheet -- "Gateway", "Vehicle", "Payloads", one per
+written across the top of the sheet -- "Gateway", "Vehicle", "Devices", one per
 pane at the same height -- and they are what a pane has to say when it is empty
 or when somebody has lost their bearings. A node somebody *drags* over one is
 their own business, the sheet being their drawing; a node the editor put there
@@ -1520,9 +1520,9 @@ of the same name -- a ``world-in`` taken off one node goes on another node's
 ``world-in`` and nowhere else -- the far end staying where it is, in one
 edit, so one undo puts it back. Beside that, the same menu offers the new line
 the terminal could draw instead, because a terminal with one link on it is
-ambiguous: the gateway node already feeding one payload, its ``moc-out``
-clicked and then a second payload, is offered a second line to that payload,
-the payload having no ``moc-out`` for the picked-up end to move to. Clicked
+ambiguous: the gateway node already feeding one device, its ``moc-out``
+clicked and then a second device, is offered a second line to that device,
+the device having no ``moc-out`` for the picked-up end to move to. Clicked
 back on the node it was picked up from, the menu offers to take the line out,
 and so does the Delete key while it is in hand. Those are the two ways to
 remove a line by hand; letting go of it over empty canvas was the way when a
@@ -1620,8 +1620,8 @@ exports that nothing outside joins yet is drawn joined to the edge all the
 same, its line labelled *not joined outside*, because the edge shows what may
 be joined at it and a node shown there with no line would look like one that
 is not. In the margins rather than over the panes, which are where nodes go:
-an edge drawn over the payload pane's first column would be drawn over the
-payloads in it. A line is drawn on every page its two ends are drawn apart on:
+an edge drawn over the device pane's first column would be drawn over the
+devices in it. A line is drawn on every page its two ends are drawn apart on:
 between two boxes, between a box and the page's edge, or to a node of the
 page; not between two nodes inside one box, nor wholly outside the page. A
 line crossing several edges is held to every one, as the reader holds it: it
@@ -1629,10 +1629,10 @@ is offered to a node inside other subdiagrams only where each it would enter
 exports that node, and drawing one out from deep inside shows its node at
 every edge it leaves by, in the same edit.
 
-The Physical pane is inside the edge, left of the payloads, as it is on the top
+The Physical pane is inside the edge, left of the devices, as it is on the top
 page: the left margin is at the page's far left, then the Physical pane, then
 the working panes. It holds nothing of the subdiagram's file -- the physical
-model is the simulator file's -- but it is drawn against the payloads it joins,
+model is the simulator file's -- but it is drawn against the devices it joins,
 and put past the edge a line from a sensor to the zone it reads would cross the
 edge without leaving the page. A line from outside runs from the left margin
 across the Physical pane to its node, its end at the Physical pane's left edge
@@ -1674,7 +1674,7 @@ leave out. The world is one, the simulator file's, and each of its components
 is drawn on one page: the page it was placed from, which the simulator file's
 ``tcs-cfge`` section records under ``pages`` -- ``thermostat-common: [zone]`` --
 and the top page for one it names under none. A component belongs with the
-payloads it stands beside, and a zone made for a subdiagram's sensors drawn on
+devices it stands beside, and a zone made for a subdiagram's sensors drawn on
 every page would be a box on the top page that nothing there is joined to. A
 connection or join to a component on another page is drawn on neither, as one
 to a component the world has not; names are the file's, whatever the page, so
@@ -1704,7 +1704,7 @@ by. The node is drawn under its new name at once, and the window stays where it
 is, the renamed node's from then on. A name any other node has is refused, in
 any file of the configuration -- the reader allows no two nodes one name across
 the top file and its includes, and a line names a node by its name alone -- and
-so is a physical component's, the simulator file joining payloads to components
+so is a physical component's, the simulator file joining devices to components
 by name, and so is no name, or one with a dot or a slash in it, which a line and
 a page read as separators. What is refused is said under the field and nothing
 changes, and the window will not close on it until the name is put right or
@@ -1718,9 +1718,9 @@ leaves its file where its ``path`` says.
 
 A physical component is renamed as a node is, in the physical window, by a name
 field over its settings, and held to the same rules: no name any node or other
-component has, and no dot, which a simulated payload's ``connects`` reads as
+component has, and no dot, which a simulated device's ``connects`` reads as
 separating a component's name from a terminal's. The rename is one edit, and
-every connection, every simulated payload's and group's ``connects``, and its
+every connection, every simulated device's and group's ``connects``, and its
 place in the Physical pane say the new name.
 
 The links stay with whoever keeps the name. A link names a name: while two
@@ -1729,7 +1729,7 @@ does not make the link mean the other. When the last holder of a name is
 renamed there is no ambiguity left and the links follow, as they do for any
 other rename.
 
-And renaming a payload node carries its simulated entry with it, so the editor
+And renaming a device node carries its simulated entry with it, so the editor
 cannot be the thing that breaks the join.
 
 Arranging the nodes
@@ -1737,9 +1737,9 @@ Arranging the nodes
 
 **Arrange**, on the bar and as **Edit -> Arrange the nodes**, lays every node
 out afresh, the way its data flows, each page on its own and each node in its
-own pane. The payloads stand in a column down the left of theirs; the
+own pane. The devices stand in a column down the left of theirs; the
 vehicle's nodes in columns by how many steps of readings lie between each and a
-payload, so what a conversion feeds stands to the right of the conversion; the
+device, so what a conversion feeds stands to the right of the conversion; the
 ground in a column of its own. A vehicle pane too narrow for every step holds
 the later ones in its last column. Within a column the nodes are in the order
 of what feeds them, so the lines between two columns cross as little as they
@@ -1776,7 +1776,7 @@ Concerns
 
 Things that might be wrong are counted on a button rather than refused.
 
-A **concern** is a shape that might be a mistake and might be meant: a payload
+A **concern** is a shape that might be a mistake and might be meant: a device
 whose readings reach nothing, a vehicle node a stream arrives at and nothing
 leaves, one something leaves and nothing arrives at. None of those stops a
 configuration being read, and every one of them is the ordinary state of a
@@ -1793,9 +1793,9 @@ I decide to leave" -- a decision nobody can find again is a decision nobody can
 change.
 
 Which rules apply to a node depends on which pane it is in, because that is
-what the data flow is: a payload is where the payload's own data begins and a
+what the data flow is: a device is where the device's own data begins and a
 gateway link is where it ends, and the other stream runs the other way. A
-payload's ``world-out`` with nothing on it is a concern -- those readings
+device's ``world-out`` with nothing on it is a concern -- those readings
 reach nobody -- where a computation's is not, a computation being free to send
 its result the other way or to be read by nothing yet. What is asked of a
 vehicle node is that a stream passing through it comes out somewhere, which is
@@ -1804,7 +1804,7 @@ all: it is where a stream stops on purpose.
 
 Setting one aside is an edit, so undo takes it back, and it is written in the
 file's own ``tcs-cfge`` section beside where the nodes were drawn: two people
-editing one configuration should not each have to decide again that a payload
+editing one configuration should not each have to decide again that a device
 nobody reads yet is on purpose. It is remembered by node and kind, so a concern
 that stops applying leaves both lists by itself and comes back if the line it
 was about is deleted -- nothing has to be tidied up after drawing. The list,
@@ -1957,8 +1957,8 @@ The menu bar and the title
 The menu bar holds what belongs to the configuration as a whole rather than to
 anything on the canvas -- there is nothing to press on a diagram that would mean
 "the configuration", or "the groups", or "the way out". **File** holds Open
-and Close, Save, Save as, Autosave, the two kinds of group -- **Edit payload
-groups** and **Edit simulated payload groups** -- Print and Exit; **Edit**
+and Close, Save, Save as, Autosave, the two kinds of group -- **Edit device
+groups** and **Edit simulated device groups** -- Print and Exit; **Edit**
 holds Cut, Copy, Paste and Select all, which act on what is selected on the
 canvas but are where every program has them, then **Edit tcspecial
 parameters** and **Arrange the nodes**; **View** holds how large the sheet is
@@ -2113,23 +2113,23 @@ one press and is taken at once.
 Groups
 ------
 
-Groups are edited in a window of their own, reached from **File -> Edit payload
+Groups are edited in a window of their own, reached from **File -> Edit device
 groups**. A group is not on the canvas and should not be: it is a set of
-payloads read together, and which payloads those are is written on the nodes
+devices read together, and which devices those are is written on the nodes
 rather than drawn between them. The window chooses which group, states its
-name, how often it is read, and which payloads are in it -- and below those,
-the attributes that *all* of those payloads declare. The chooser is in the
+name, how often it is read, and which devices are in it -- and below those,
+the attributes that *all* of those devices declare. The chooser is in the
 window rather than in the bar, where it was: a list of what a configuration
 happens to contain is data, and a control holding data belongs with the form
 that edits it.
 
-Typing a value into one of those writes it to every payload in the group, as a
+Typing a value into one of those writes it to every device in the group, as a
 single edit. That is what a group is for beyond the schedule: a dozen sensors
 on one bus are told the bus once. One edit and not a dozen, because undo has to
 take back the gesture rather than the first of its consequences, and the edit
-carries what each payload had so that undoing it puts back exactly what was
-there -- including the payloads that had nothing, which have the attribute
-taken off again rather than emptied. A field whose payloads disagree says so,
+carries what each device had so that undoing it puts back exactly what was
+there -- including the devices that had nothing, which have the attribute
+taken off again rather than emptied. A field whose devices disagree says so,
 because typing into it will overwrite several different values with one.
 
 Two attributes are never propagated. ``group`` is the group itself, and
@@ -2175,13 +2175,13 @@ node's attributes, and on the way in as well as the way out: a hand-written
 is ``address: ""`` -- and saved as neither, the line simply not being there.
 
 The simulator's file follows the same rule: a setting nobody has answered is
-not written, and a file the editor begins names each payload and nothing more.
+not written, and a file the editor begins names each device and nothing more.
 
 The simulator's file
 --------------------
 
 The simulator's own configuration is edited from the menu too, where the editor
-was given one: tcs-cfge takes a second file name, and **Edit simulated payload
+was given one: tcs-cfge takes a second file name, and **Edit simulated device
 groups**, in the File menu, opens the groups of settings it declares. The entry
 is greyed when there is no second file rather than hidden -- a menu whose
 entries come and go is a menu nobody learns.
@@ -2189,18 +2189,18 @@ entries come and go is a menu nobody learns.
 Requirement
     The simulator configuration is written with every key that holds a value
     and no key that does not: a setting emptied leaves the file. A file the
-    editor begins names each payload of the configuration under its type and
-    nothing else, so that it says which payloads there are to configure; the
+    editor begins names each device of the configuration under its type and
+    nothing else, so that it says which devices there are to configure; the
     windows are where what can be said about them is asked. It was a form
-    once, every setting of every payload written empty, and that made every
+    once, every setting of every device written empty, and that made every
     file the editor saved a form too.
 
-    Which payloads there are is the configuration's to say, so the entries are
-    its payload nodes, by name -- a computation, a log and the ground
+    Which devices there are is the configuration's to say, so the entries are
+    its device nodes, by name -- a computation, a log and the ground
     link are not simulated and get none. An entry the file already held for a
-    name that is not a payload is written out after them: it is somebody's
-    typing, and ``tcs-verify`` is what says a simulated payload names no
-    payload.
+    name that is not a device is written out after them: it is somebody's
+    typing, and ``tcs-verify`` is what says a simulated device names no
+    device.
 
 Requirement
     The simulator's own reader takes a setting written empty as a setting not
@@ -2223,40 +2223,40 @@ Requirement
     refused with the rest, being the same language under a second name.
 
 Nothing of it is on the canvas, and that is not a shortcut. The simulator file
-adds settings to payloads that are already drawn and declares groups of
+adds settings to devices that are already drawn and declares groups of
 settings for them to share; it introduces no nodes and no connections, so a
 drawing of it would be the same drawing with numbers on it. What it is, is two
 lists of settings.
 
-One of those lists needs no window of its own. A simulated payload's settings
-are about a payload that is already on the canvas, so they are in that node's
+One of those lists needs no window of its own. A simulated device's settings
+are about a device that is already on the canvas, so they are in that node's
 own window, below a rule: a window of its own would be a second place to look
 for what one node says about itself. The rule is there because the fields above
 it and the fields below go to different files, and nothing else would say so.
-The settings appear only for a payload and only where the session was given the
+The settings appear only for a device and only where the session was given the
 simulator's file -- a computation, a log and the ground link have nothing
 simulated in their place.
 
 The names are the configuration's and are never invented here: the two files
-are joined by name, every payload needs settings in the simulator's file, and a
-name there that no payload has is an error rather than a line with no effect.
-So a file whose payloads were renamed shows the new names with nothing in them,
+are joined by name, every device needs settings in the simulator's file, and a
+name there that no device has is an error rather than a line with no effect.
+So a file whose devices were renamed shows the new names with nothing in them,
 which is the truth about it. The groups window offers what the simulator file
 declares and can make and remove one, a group being that file's own.
 
-Not implemented: a simulated payload's ways of being reached, from `How a
-Simulated Payload Is Reached
-<tcspecial-design.html#how-a-simulated-payload-is-reached>`__.
+Not implemented: a simulated device's ways of being reached, from `How a
+Simulated Device Is Reached
+<tcspecial-design.html#how-a-simulated-device-is-reached>`__.
 
 Requirement
-    A simulated payload of a type that can be reached more than one way
+    A simulated device of a type that can be reached more than one way
     shows, in its node's window below the rule, a radio button for each way
     its type has -- ``simulated``, ``pty``, ``dummy`` -- labelled with the way and
     what it is, such as "UDP (simulated device)" and "i2c-stub (dummy
     device)". Choosing one sets ``reach``. The settings of every way are
     shown, each under its button, and the ones not chosen stay editable and
     are kept in the file, so switching back finds them as they were. A type
-    with one way, ``hdlc``, shows its settings and no buttons. A payload
+    with one way, ``hdlc``, shows its settings and no buttons. A device
     with ``simulate: false`` shows neither, since it is reached at its
     hardware.
 
@@ -2271,13 +2271,13 @@ Requirement
 Requirement
     Switching ``reach`` is one edit, undone as one, and changes only the
     simulator file. The configuration's own fields are not touched, since
-    the way a desk run reaches a payload is not something the flight file
+    the way a desk run reaches a device is not something the flight file
     says.
 
 Partly implemented: a device's maker and part, from `Devices by Maker and
 Part <tcspecial-design.html#devices-by-maker-and-part>`__. The editor reads
 them, keeps them through undo, writes each device's node under them in both
-spellings and its simulated payload under the same in the simulator file,
+spellings and its simulated device under the same in the simulator file,
 and writes a device's node that has none -- one just placed -- under
 ``unknown`` and the next ``unk-`` number. Not yet: the window's lists below,
 so a part is changed in the file.
@@ -2296,7 +2296,7 @@ Requirement
 
 Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the
-last edit touched. Every setting is optional -- what a payload does not state
+last edit touched. Every setting is optional -- what a device does not state
 it takes from the group it names -- so nothing in either place is marked.
 
 ``make runsimguiy`` and ``make runsimguix`` open a configuration and the
@@ -2353,7 +2353,7 @@ arrives as two files: Rust in tcspecial, and a description tcs-cfge reads
    tcs-cfge/share/nodes/
      gateway_cfs.yaml  gateway_fprime.yaml  gateway_radio.yaml
      gateway_yamcs.yaml
-     payload/          app_all_pl.yaml  app_pl.yaml  can.yaml ...
+     device/          app_all_dev.yaml  app_dev.yaml  can.yaml ...
                        gpio_in.yaml  gpio_inout.yaml  gpio_out.yaml ...
      vehicle/          app_all_veh.yaml  log.yaml  ping.yaml ...
        compute/        process.xml  thermostat.yaml  to_kelvin.yaml
@@ -2361,15 +2361,15 @@ arrives as two files: Rust in tcspecial, and a description tcs-cfge reads
 
 Two trees with one structure, family by family. A description at
 ``vehicle/compute/vote.yaml`` has its Rust at
-``tcspecial/src/node/vehicle/compute/vote.rs``; one at ``payload/i2c.yaml``
-has ``tcspecial/src/node/payload/i2c/``, a directory with as many files under
+``tcspecial/src/node/vehicle/compute/vote.rs``; one at ``device/i2c.yaml``
+has ``tcspecial/src/node/device/i2c/``, a directory with as many files under
 it as it takes. The three kinds of discrete lines, ``gpio_in``, ``gpio_out``
 and ``gpio_inout``, are described apiece and are one module,
-``node/payload/gpio/``. The four gateways -- ``gateway_radio.yaml``,
+``node/device/gpio/``. The four gateways -- ``gateway_radio.yaml``,
 ``gateway_cfs.yaml``, ``gateway_fprime.yaml`` and ``gateway_yamcs.yaml`` --
 sit at the root of the tree because a gateway node has no Rust of its own: it
 is the vehicle's end of the link to what it answers to rather than part of the
-vehicle, and the code that serves one is the network payload's.
+vehicle, and the code that serves one is the network device's.
 
 The correspondence is checked both ways by
 ``tcs_cfge::nodes::tests::every_description_has_its_rust``: a description with
@@ -2414,7 +2414,7 @@ twice is two statements of what its terminals are. What it says:
    sets:                      # attributes the editor fills in and does not ask
      function: vote
    payload-sink: true         # which of the four terminals a node of this
-   payload-source: true       # type has: the payload's own data in and out,
+   payload-source: true       # type has: the device's own data in and out,
    gateway-sink: true         # and what the ground sends in and out
    gateway-source: true
    attributes:                # what a node of this kind says for itself
@@ -2451,7 +2451,7 @@ its values.
 Which is also the rule for the selection panes: **a type the tree describes is
 offered as its descriptions; a type the tree says nothing about is offered as
 itself.** A page of its own is described by nothing -- what a page holds is
-what has terminals -- so it is still offered as itself. A payload, a gateway
+what has terminals -- so it is still offered as itself. A device, a gateway
 and every vehicle node but a computation are each described once, by their own
 type's name, so each is offered under that name as before. An editor that
 cannot find the tree at all offers every type as itself, which is exactly what
@@ -2491,14 +2491,14 @@ descriptions stay with it, in ``tcs-cfge/share/schema``.
 
 What they are for is the one thing an editor cannot do for a file somebody is
 writing by hand or with another tool: tell them, in their own editor, that
-``payloads`` is a section and ``payload`` is not. A JSON Schema is what an
+``devices`` is a section and ``device`` is not. A JSON Schema is what an
 editor's YAML language server actually reads, and a YAML document is a JSON
 document in another spelling, so the pair covers both.
 
 What they check is shape: which sections there are, what an entry may say, and
 which words are words. What they do not check is whether a configuration can be
 flown -- which attributes a node of a given type must state, whether two
-payloads claim one socket, whether a vote's inputs are the ones its links bind.
+devices claim one socket, whether a vote's inputs are the ones its links bind.
 Those are rules about meaning, they are tested against real buses, and
 ``tcs-verify`` is the one place they live. A file a schema accepts may still be
 refused, and the refusal will say why; the README beside the schemas says this
@@ -2513,7 +2513,7 @@ destinations being several elements, and XSD 1.0 allows neither repeats nor a
 mixture inside ``xs:all``. A node that says a word twice is refused where the
 file is read instead, and so is a type written twice in a section. A node's
 name is an attribute of its element, which the XSD does require exactly once.
-The same holds for a configuration's sections: ``include``, ``payload_groups``
+The same holds for a configuration's sections: ``include``, ``device_groups``
 and ``commands`` are lists, repeated, so the ``tcspecial``, node and
 ``tcs-cfge`` sections written twice are refused where the file is read. The
 ``description`` is held to once by the XSD as well, through an identity

@@ -158,7 +158,7 @@ fn a_tee_sends_each_datum_both_ways() {
             .arg(&configuration)
             .arg("--quiet")
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"
@@ -184,11 +184,11 @@ fn a_tee_sends_each_datum_both_ways() {
         format!("127.0.0.1:{uplink}").parse().expect("an address");
     assert_eq!(until_heard(&ground, up, b"on", &heater), b"on");
     // To the ground the tee's bytes go after the count of them, in groups
-    // of seven bits; to the heater, a payload, as they are.
+    // of seven bits; to the heater, a device, as they are.
     assert_eq!(
         heard(&echoed).as_deref(),
         Some(&b"\x02on"[..]),
-        "the command should come back to the ground as payload data"
+        "the command should come back to the ground as device data"
     );
 
     // A reading: to the ground, as it was going. Its copy vehicleward goes

@@ -55,10 +55,10 @@ fn each_ping_is_answered_and_timed_and_the_beacon_is_heard() {
         .set_read_timeout(Some(Duration::from_secs(20)))
         .expect("a timeout");
     let (answers, beacons, ground_commands) = (free(), free(), free());
-    // Where nodes take commands and where untouched payloads report: this
+    // Where nodes take commands and where untouched devices report: this
     // configuration has none of either, but every one says where they
     // would be, as tcspecial reads it.
-    let (node_commands, payload_telemetry, payload_sources) =
+    let (node_commands, device_telemetry, device_sources) =
         (free(), free(), free());
 
     let dir = tempfile::tempdir().expect("a directory");
@@ -81,14 +81,14 @@ fn each_ping_is_answered_and_timed_and_the_beacon_is_heard() {
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.1:{node_commands}</dest_base>
             <source_base>127.0.0.1:0</source_base>
-        </payload_command>
-        <payload_telemetry>
-            <dest_base>127.0.0.1:{payload_telemetry}</dest_base>
-            <source_base>0.0.0.0:{payload_sources}</source_base>
-        </payload_telemetry>
+        </device_command>
+        <device_telemetry>
+            <dest_base>127.0.0.1:{device_telemetry}</dest_base>
+            <source_base>0.0.0.0:{device_sources}</source_base>
+        </device_telemetry>
         <state_file>/tmp/tcspecial-ping-example-test.state</state_file>
         <tcs_cmd>
             <recv>127.0.0.1:{}</recv>

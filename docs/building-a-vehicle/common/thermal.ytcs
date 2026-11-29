@@ -11,10 +11,10 @@
 exports:
   world-out: [hull_kelvin_1, hull_kelvin_2, hull_kelvin_3, hull_temp]
 
-# Payloads read together, once each interval. A group is a clock shared by its
+# Devices read together, once each interval. A group is a clock shared by its
 # members, so that readings to be compared are taken as close together as the
 # hardware allows rather than each on a clock of its own.
-payload_groups:
+device_groups:
   # The hull's three sensors, read together so that the vote compares readings
   # of one moment. Every five seconds, because a hull's temperature changes
   # over minutes and a reading more often would be bytes on the link that say
@@ -68,7 +68,7 @@ vehicle:
           - gateway.hull_temp
         world-in: [in0, in1, in2]
 
-payloads:
+devices:
   # Three temperature sensors on the hull, I2C parts on one bus. Three, so that
   # one gone wrong is outvoted by the other two.
   - type i2c_tmass:
@@ -80,7 +80,7 @@ payloads:
               # Celsius. On a desk it is reached over UDP at its sim_address,
               # where tcs-sim answers with the hull's temperature, so that no
               # bus and no dummy device is needed; flown, the bus is opened.
-              - payload: hull_temp_1
+              - device: hull_temp_1
                 address: "0x48"
                 group: "hull_readings"
                 path: "/dev/i2c-1"
@@ -92,7 +92,7 @@ payloads:
           - part unk-4:
               # The second of the three: the same part as hull_temp_1, at the
               # next address on the bus.
-              - payload: hull_temp_2
+              - device: hull_temp_2
                 address: "0x49"
                 group: "hull_readings"
                 path: "/dev/i2c-1"
@@ -103,7 +103,7 @@ payloads:
                   - hull_kelvin_2.hull_temp_2
           - part unk-5:
               # The third, at the next address again.
-              - payload: hull_temp_3
+              - device: hull_temp_3
                 address: "0x4a"
                 group: "hull_readings"
                 path: "/dev/i2c-1"

@@ -13,7 +13,7 @@ tcs-moc simulates a mission operations center: it reads the same tcspecial
 configuration the vehicle flies, receives what the vehicle sends the ground,
 shows it panel by panel, and sends the vehicle commands, over UDP datagrams.
 It is how a configuration is tried on a desk, against tcspecial running the
-vehicle and tcs-sim simulating its payloads. How to start the three together
+vehicle and tcs-sim simulating its devices. How to start the three together
 is in Running the Programs, in `the tcspecial manual
 <tcspecial.html#running-the-programs>`__.
 
@@ -21,7 +21,7 @@ is in Running the Programs, in `the tcspecial manual
 
    $ tcs-moc examples/thermostat/thermostat.ytcs
 
-The simulation mode is the simulator file's -- the one ``PAYLOAD_SIM_YAML``
+The simulation mode is the simulator file's -- the one ``DEVICE_SIM_YAML``
 names, or the one beside the configuration -- which the tcspecial and the
 tcs-sim it starts read too; the example's states ``all``. Bit errors the
 file's ``gateway`` section asks for are lost in tcs-moc's own links, and
@@ -162,9 +162,9 @@ byte`` for a heater's switch -- or, for a string or bytes, whose length is
 each datum's own, the node's ``read_size`` where it states one. Where the
 configuration fixes neither, the panel says ``Packet Size: not fixed``. The
 number is
-the payload's node id, its place among the names of the configuration's
+the device's node id, its place among the names of the configuration's
 nodes, counted from nought -- ``auto-send (dev id 0)`` -- and nothing in the
-file states it. Both windows count the same way, so a payload is the same
+file states it. Both windows count the same way, so a device is the same
 number in each. The status is ``Active``,
 ``Stopped``, ``Stale`` or ``Unknown``, and where each comes from is under
 `Beaconing`_: the spacecraft's answer to the last ``Enable`` or ``Disable``,
@@ -186,22 +186,22 @@ handler nobody can speak for.
   arrived yet ends the line at its time.
 
 ``Recv``
-  How many packets have arrived from that payload, counted from the moment
+  How many packets have arrived from that device, counted from the moment
   the MOC started: ``3 recv``.
 
 Both are the ground's end of it, counted and timed by the end that
 received them. The spacecraft's account of what it last sent and last
-received, and its count of the bytes it sent to its payload, were shown beside
+received, and its count of the bytes it sent to its device, were shown beside
 them and are gone: a panel is watched for what reached the ground, and the
 claim about it cost a third of the panel to say nearly the same thing. The
 count was the spacecraft's too, and the wrong half of its statistics -- the
 bytes its handler had read from the ground, a direction nobody sends in, so
-the line read ``0 bytes`` beside a payload that was sending steadily. The
+the line read ``0 bytes`` beside a device that was sending steadily. The
 panels refresh themselves about once a second; nothing has to be pressed to
 see traffic, and nothing is asked of the spacecraft to show it.
 
 Each panel has three buttons. ``Enable`` and ``Disable`` are described under
-`Starting and stopping a payload <tcspecial.html#starting-and-stopping-a-payload>`__; ``Configuration`` shows what the files
+`Starting and stopping a device <tcspecial.html#starting-and-stopping-a-device>`__; ``Configuration`` shows what the files
 said about that handler: see `Seeing what was read <tcspecial.html#seeing-what-was-read>`__.
 
 Step by step
@@ -718,7 +718,7 @@ pop-up a refused command brings comes up in the main window.
 What each end read
 ==================
 When a link comes up, tcs-moc sends its software version and an MD5 of the
-payload configuration it read, and tcspecial answers with its own. Each
+device configuration it read, and tcspecial answers with its own. Each
 prints what it read on the terminal it was
 started from before it makes the socket, so they are there to read even
 when the link never comes up -- the MOC's first, then tcspecial's, then what
@@ -731,7 +731,7 @@ the answer said:
    CONNECT answer: tcspecial v0.1.0 md5 36999e46a4bf436854442d8f97a2248d
 
 The first two lines are written the same way by the two programs, each naming
-itself, so two ends reading one payload set print the same version and
+itself, so two ends reading one device set print the same version and
 digest -- which is what makes a difference in any
 part of it worth reading. The third says what came back over
 the link.
@@ -743,7 +743,7 @@ the link.
    tcspecial agrees: v0.1.0 md5 36999e46a4bf436854442d8f97a2248d
 
 The verdict is reached on the software version and the digest. They are the
-same payload
+same device
 set if the digests match: the digest is of what a file says rather than of its
 bytes, so the YAML and the XML of one set digest alike, and so do two files
 differing only in comments, spacing or order -- of their sections, types,
@@ -1017,7 +1017,7 @@ TCSpecial sends a beacon every ``beacon.reset_interval`` from when it starts,
 or from when a restart is initiated, until it takes a ``Connect`` carrying
 its configuration's checksum, and every
 ``beacon.default_interval`` after that (see Initiate restart, above), from the
-address the payload set's ``tcspecial`` section names to the address beside it,
+address the device set's ``tcspecial`` section names to the address beside it,
 or ``tcspecial.ytcs``'s pair for a set with no section. Tcs-moc binds that same
 receiving address, having read the same files. Tcs-moc displays the
 following beacon colors:
@@ -1093,9 +1093,9 @@ Panels start at ``Unknown``: a MOC that has just come up has been told
 nothing, and the tcspecial it attached to may have been running handlers for
 hours. They are filled in by asking the spacecraft what each handler is
 doing, and until then the panels' ``Last recv`` lines are what say whether a
-payload is delivering.
+device is delivering.
 
-The indicator leaving green is also what the payload panels go by. A panel's
+The indicator leaving green is also what the device panels go by. A panel's
 status is what the spacecraft answered the last ``Enable`` or ``Disable``, and
 that answer is worth as much as the ground's hearing from the spacecraft: a
 handler may since have stopped, or gone with a process that restarted. So when
@@ -1110,11 +1110,11 @@ beacon arrives, and when a beacon outage ends. The panels then say what it
 answers: ``Active`` for one that is running, ``Stopped`` for one that is
 not, and ``Unknown`` for a handler this tcspecial has not got -- which is
 what an operator sees when the MOC has attached to a tcspecial left running
-for another payload set. A payload whose last press was ``Disable`` is left
+for another device set. A device whose last press was ``Disable`` is left
 out: the operator said to stop that one, so there is nothing to ask. It is
 not a poll -- nothing is asked while contact simply holds -- and the asking
 is done off the window's thread, so the window keeps repainting while the
-answers come. ``Query`` asks about every payload whenever it is chosen.
+answers come. ``Query`` asks about every device whenever it is chosen.
 
 Neither moment can always ask at once, because nothing but ``Connect``,
 ``ARM Restart`` and ``Initiate restart`` is sent until the window is matched
@@ -1145,7 +1145,7 @@ See Also
     running the programs.
 
 `The tcs-sim manual <tcs-sim.html>`__
-    The payload simulator tcs-moc starts and shows.
+    The device simulator tcs-moc starts and shows.
 
 `The tcs-verify manual <tcs-verify.html>`__
     Checking a configuration without running it.

@@ -1,5 +1,5 @@
 //! A component's terminals: the places it is joined to other components and to
-//! the simulator's simulated payloads.
+//! the simulator's simulated devices.
 //!
 //! Each component type has a fixed list of them, stated in its module and
 //! nowhere else. A terminal has a direction, an input or an output, and a
@@ -31,7 +31,7 @@ pub enum Kind {
     /// On or off, which is what a thermostat node sends to drive a set of
     /// discrete lines.
     Decision,
-    /// Records, which a simulated payload sends a few at a time, each whole
+    /// Records, which a simulated device sends a few at a time, each whole
     /// in its packet, round and round: a lander's sky. What it reads as a
     /// number is which generation of records it is sending.
     Records,

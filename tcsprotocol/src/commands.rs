@@ -22,7 +22,7 @@ pub enum CommandType {
     ///
     /// About the link to the vehicle and not about anything the vehicle
     /// carries, which is why it belongs on the spacecraft's own link: a
-    /// ground station with no connection has nothing to ask a payload.
+    /// ground station with no connection has nothing to ask a device.
     Connect,
     RestartArm,
     Restart,
@@ -57,17 +57,17 @@ pub enum CommandType {
 ///
 /// There are two because what the ground needs in a hurry must never be
 /// queued behind what it asked for at leisure: a RESTART waiting behind a
-/// payload's statistics is a spacecraft that cannot be rescued while it is
+/// device's statistics is a spacecraft that cannot be rescued while it is
 /// busy. On a space link the two become two virtual channels, which is where
 /// the priority between them is really decided; over IP they are two
-/// sockets -- `tcs_cmd.recv` and `payload_command.dest_base`; see
+/// sockets -- `tcs_cmd.recv` and `device_command.dest_base`; see
 /// [`crate::CIConfigJson`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandLink {
     /// The spacecraft's own link: ping it, arm it, restart it, configure it.
     Spacecraft,
-    /// A payload's link: start one, stop one, ask one what it has moved.
-    Payload,
+    /// A device's link: start one, stop one, ask one what it has moved.
+    Device,
 }
 
 impl CommandLink {
@@ -75,11 +75,11 @@ impl CommandLink {
     ///
     /// # Returns
     ///
-    /// "spacecraft command" or "payload command".
+    /// "spacecraft command" or "device command".
     pub fn spelling(&self) -> &'static str {
         match self {
             CommandLink::Spacecraft => "spacecraft command",
-            CommandLink::Payload => "payload command",
+            CommandLink::Device => "device command",
         }
     }
 }
@@ -99,7 +99,7 @@ impl CommandType {
     /// CONNECT is the spacecraft's. It is about having a connection to the
     /// vehicle at all -- what the end that answers read, asked as a link comes
     /// up -- and a ground station with no connection has nothing to ask a
-    /// payload. A CONNECT that arrives on a payload's link is refused like any
+    /// device. A CONNECT that arrives on a device's link is refused like any
     /// other command on the wrong one.
     ///
     /// # Returns
@@ -117,10 +117,10 @@ impl CommandType {
             | CommandType::SetNode
             | CommandType::QueryNode
             | CommandType::QueryNodeSample
-            // About the vehicle, not a payload, but asked at leisure, and
+            // About the vehicle, not a device, but asked at leisure, and
             // nothing that cannot wait should wait behind it.
             | CommandType::QueryThreads
-            | CommandType::QueryConsolidator => CommandLink::Payload,
+            | CommandType::QueryConsolidator => CommandLink::Device,
         }
     }
 
@@ -393,8 +393,8 @@ impl RestartCommand {
 /// Sent when a link is opened. It carries the checksum of the configuration
 /// the ground end read, and the answer carries the running configuration's
 /// and the vehicle's build: nothing else in the protocol makes the two ends
-/// prove they are talking about the same payload set, and when they were
-/// not, the only sign was a command answered `NotFound` for a payload the
+/// prove they are talking about the same device set, and when they were
+/// not, the only sign was a command answered `NotFound` for a device the
 /// operator could see on the screen.
 ///
 /// It carries no build version of the ground's: the vehicle acts on the
@@ -1008,7 +1008,7 @@ mod tests {
             CommandType::RestartArm,
             CommandType::Restart,
         ];
-        let payload = [
+        let device = [
             // A node's commands go on this link because what the ground
             // needs in a hurry must not be queued behind what it asked for at
             // leisure.
@@ -1027,17 +1027,17 @@ mod tests {
             assert_eq!(kind.link(), CommandLink::Spacecraft, "{kind:?}");
             assert!(kind.may_arrive_on(CommandLink::Spacecraft), "{kind:?}");
             assert!(
-                !kind.may_arrive_on(CommandLink::Payload),
-                "{kind:?} is not a payload's business"
+                !kind.may_arrive_on(CommandLink::Device),
+                "{kind:?} is not a device's business"
             );
         }
 
-        for kind in payload {
-            assert_eq!(kind.link(), CommandLink::Payload, "{kind:?}");
-            assert!(kind.may_arrive_on(CommandLink::Payload), "{kind:?}");
+        for kind in device {
+            assert_eq!(kind.link(), CommandLink::Device, "{kind:?}");
+            assert!(kind.may_arrive_on(CommandLink::Device), "{kind:?}");
             assert!(
                 !kind.may_arrive_on(CommandLink::Spacecraft),
-                "{kind:?} is a payload's, and the spacecraft link is for what \
+                "{kind:?} is a device's, and the spacecraft link is for what \
                  cannot wait behind one"
             );
         }
@@ -1046,7 +1046,7 @@ mod tests {
         // whole of the enumeration, which is what makes the table total.
         let mut all: Vec<u8> = spacecraft
             .iter()
-            .chain(payload.iter())
+            .chain(device.iter())
             .map(|kind| kind.to_u8())
             .collect();
         all.sort_unstable();
@@ -1076,16 +1076,16 @@ mod tests {
         );
     }
 
-    /// A CONNECT is the spacecraft's link's, and no payload's.
+    /// A CONNECT is the spacecraft's link's, and no device's.
     ///
     /// It is about having a connection to the vehicle, which is what the
     /// spacecraft's link is; a ground station with none has nothing to ask a
-    /// payload.
+    /// device.
     #[test]
     fn what_each_end_read_is_asked_of_the_spacecraft() {
         assert_eq!(CommandType::Connect.link(), CommandLink::Spacecraft);
         assert!(CommandType::Connect.may_arrive_on(CommandLink::Spacecraft));
-        assert!(!CommandType::Connect.may_arrive_on(CommandLink::Payload));
+        assert!(!CommandType::Connect.may_arrive_on(CommandLink::Device));
     }
 
     /// The fixed commands take opcodes from the fixed range, and no other

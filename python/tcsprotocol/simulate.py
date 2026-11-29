@@ -19,7 +19,7 @@ FLIGHT = "none"
 
 #: The environment variable naming the run's simulator file, looked at
 #: before the file beside the configuration.
-SIM_PATH_VAR = "PAYLOAD_SIM_YAML"
+SIM_PATH_VAR = "DEVICE_SIM_YAML"
 
 
 def sim_path_beside(config):

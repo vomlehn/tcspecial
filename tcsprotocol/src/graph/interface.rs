@@ -1,8 +1,8 @@
-//! Which kind of interface a payload has: one it sends on by itself, or one
+//! Which kind of interface a device has: one it sends on by itself, or one
 //! that has nothing on it until the vehicle reads.
 //!
 //! The one table that says which, as the design asks: it is a property of the
-//! node's type and not a thing for a file to state, since a payload that said
+//! node's type and not a thing for a file to state, since a device that said
 //! it originated nothing while sitting on a socket would be a file disagreeing
 //! with the interface it names.
 //!
@@ -14,13 +14,13 @@
 //! data arrives when it arrives and is taken as it does; a timer drives at
 //! most the asking.
 
-/// Whether a payload of this type puts data on its interface by itself.
+/// Whether a device of this type puts data on its interface by itself.
 ///
 /// `false` for the types whose data is there only because the vehicle read
 /// it: `i2c` and `spi`, where the vehicle clocks the bus, and the
 /// temperature sensors that are reached as they are, and `device-file`,
 /// where a read is what produces the bytes. `true` for everything else a
-/// payload can be: a socket, a serial or HDLC line, a CAN bus, an rpmsg
+/// device can be: a socket, a serial or HDLC line, a CAN bus, an rpmsg
 /// channel, an IIO buffer, GPIO lines, and a program.
 ///
 /// A type this table does not know is taken to send: data that arrives is
@@ -29,7 +29,7 @@
 ///
 /// # Arguments
 ///
-/// * `node_type` - The payload's type, as a configuration spells it.
+/// * `node_type` - The device's type, as a configuration spells it.
 ///
 /// # Returns
 ///
@@ -41,22 +41,22 @@ pub fn sends(node_type: &str) -> bool {
     )
 }
 
-/// Whether a datagram payload is the end that speaks first, and so the end
+/// Whether a datagram device is the end that speaks first, and so the end
 /// that reaches out to the address its node states rather than the end
 /// that waits there.
 ///
 /// A datagram connect sends nothing, so one end has to speak before the
 /// other knows where it is, and the end that speaks first is the one that
-/// is not found. A payload that is read and not asked produces data because
+/// is not found. A device that is read and not asked produces data because
 /// it is running, so it speaks first: the vehicle waits at the address and
-/// learns where the payload is from what arrives. Any other payload is
+/// learns where the device is from what arrives. Any other device is
 /// spoken to first -- one that is asked hears its trigger, one that is only
 /// driven hears what the vehicle decided -- so it waits at the address and
 /// the vehicle sends there from a socket of its own, which is where any
 /// answer comes back to.
 ///
 /// The one statement of the rule, read aboard to open the socket, by the
-/// simulator to simulate the payload, and by the check that refuses an init
+/// simulator to simulate the device, and by the check that refuses an init
 /// with nowhere to go.
 pub fn speaks_first(read: bool, asked: bool) -> bool {
     read && !asked
@@ -66,9 +66,9 @@ pub fn speaks_first(read: bool, asked: bool) -> bool {
 mod tests {
     use super::*;
 
-    /// Only a payload that is read and nothing asks speaks first.
+    /// Only a device that is read and nothing asks speaks first.
     #[test]
-    fn a_payload_speaks_first_only_where_nothing_speaks_to_it() {
+    fn a_device_speaks_first_only_where_nothing_speaks_to_it() {
         assert!(speaks_first(true, false), "a sensor that sends");
         assert!(!speaks_first(true, true), "a sensor that is asked");
         assert!(!speaks_first(false, false), "a heater");
@@ -90,8 +90,8 @@ mod tests {
             "gpio_in",
             "gpio_out",
             "gpio_inout",
-            "app_pl",
-            "app_all_pl",
+            "app_dev",
+            "app_all_dev",
         ] {
             assert!(sends(talking), "{talking}");
         }

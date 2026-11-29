@@ -1,5 +1,5 @@
 """Reading a simulator file through handlers, from Python: that the tree
-holds every simulated payload and component the Rust reads, that the two
+holds every simulated device and component the Rust reads, that the two
 languages make one tree of one file, and that a refusal -- the reader's, a
 handler's or an observer's -- stops the reading where it is.
 
@@ -20,31 +20,31 @@ from tcsprotocol.sim_handler import xml, yaml  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 THERMOSTAT = ROOT / "examples" / "thermostat-common" / "thermostat-sim.yaml"
 
-#: A file of two payloads, in each language.
-TWO_YAML = ("simulated_payloads:\n  - type network:\n"
-            "      - payload: a\n        protocol: udp\n"
-            "      - payload: b\n        protocol: udp\n")
-TWO_XML = ("<simulator>\n<simulated_payloads>\n<type name=\"network\">\n"
-           "<payload name=\"a\"><protocol>udp</protocol></payload>\n"
-           "<payload name=\"b\"><protocol>udp</protocol></payload>\n"
-           "</type>\n</simulated_payloads>\n</simulator>\n")
+#: A file of two devices, in each language.
+TWO_YAML = ("simulated_devices:\n  - type network:\n"
+            "      - device: a\n        protocol: udp\n"
+            "      - device: b\n        protocol: udp\n")
+TWO_XML = ("<simulator>\n<simulated_devices>\n<type name=\"network\">\n"
+           "<device name=\"a\"><protocol>udp</protocol></device>\n"
+           "<device name=\"b\"><protocol>udp</protocol></device>\n"
+           "</type>\n</simulated_devices>\n</simulator>\n")
 
 
 class Names(yaml.Handler, xml.Handler):
-    """A handler that makes the simulated payloads' names, and refuses the
-    payload of one name."""
+    """A handler that makes the simulated devices' names, and refuses the
+    device of one name."""
 
     def __init__(self, refused=None):
         """Makes the handler.
 
         Args:
-            refused: The name of the payload to refuse, if any.
+            refused: The name of the device to refuse, if any.
         """
-        #: The name of the payload to refuse.
+        #: The name of the device to refuse.
         self.refused = refused
 
-    def payload(self, parts):
-        """Makes a payload's name, or refuses it.
+    def device(self, parts):
+        """Makes a device's name, or refuses it.
 
         Args:
             parts: Its parts, in either language.
@@ -53,14 +53,14 @@ class Names(yaml.Handler, xml.Handler):
             Its name.
 
         Raises:
-            Refused: It is the payload to refuse.
+            Refused: It is the device to refuse.
         """
         if parts.name == self.refused:
             raise Refused(f"{parts.name} is not wanted here")
         return parts.name
 
-    def payload_type(self, parts):
-        """Gives a type's payloads' names.
+    def device_type(self, parts):
+        """Gives a type's devices' names.
 
         Args:
             parts: Its parts.
@@ -68,10 +68,10 @@ class Names(yaml.Handler, xml.Handler):
         Returns:
             The names.
         """
-        return parts.payloads
+        return parts.devices
 
     def file(self, parts):
-        """Gives every payload's name.
+        """Gives every device's name.
 
         Args:
             parts: Its parts.
@@ -79,22 +79,22 @@ class Names(yaml.Handler, xml.Handler):
         Returns:
             The names, in the order written.
         """
-        return [name for names in parts.payloads for name in names]
+        return [name for names in parts.devices for name in names]
 
 
 class Seen:
-    """An observer that keeps each payload's name as it is made."""
+    """An observer that keeps each device's name as it is made."""
 
     def __init__(self):
         """Makes the observer."""
         #: The names, in the order made.
         self.names = []
 
-    def payload(self, made, at=None):
-        """Sees a payload, just made.
+    def device(self, made, at=None):
+        """Sees a device, just made.
 
         Args:
-            made: The payload.
+            made: The device.
             at:   Where its element starts, in XML.
         """
         del at
@@ -102,11 +102,11 @@ class Seen:
 
 
 class SimHandlerTest(unittest.TestCase):
-    def test_the_tree_holds_every_payload_and_component(self):
+    def test_the_tree_holds_every_device_and_component(self):
         file = sim_handler.parse(THERMOSTAT.read_text(), "yaml")
-        self.assertEqual([p.name for p in file.payloads],
-                         sorted(p.name for p in file.payloads))
-        self.assertTrue(file.payloads)
+        self.assertEqual([p.name for p in file.devices],
+                         sorted(p.name for p in file.devices))
+        self.assertTrue(file.devices)
         self.assertEqual(file.tcspecial, {"simulate": "all"})
         self.assertTrue(file.world.components)
         self.assertEqual(file.editor.pages, {"thermostat-common": ["zone"]})
@@ -115,21 +115,21 @@ class SimHandlerTest(unittest.TestCase):
         text = THERMOSTAT.read_text()
         file = sim_handler.parse(text, "yaml")
         self.assertEqual(
-            sorted({p.part for p in file.payloads if p.part}),
+            sorted({p.part for p in file.devices if p.part}),
             sorted(set(re.findall(r"- part ([a-z0-9-]+):", text))))
         self.assertEqual(
-            {p.manufacturer for p in file.payloads if p.part}, {"unknown"})
-        # A network payload is under no part.
+            {p.manufacturer for p in file.devices if p.part}, {"unknown"})
+        # A network device is under no part.
         self.assertEqual(
             [(p.manufacturer, p.part)
-             for p in sim_handler.parse(TWO_XML, "xml").payloads],
+             for p in sim_handler.parse(TWO_XML, "xml").devices],
             [(None, None), (None, None)])
 
     def test_the_two_languages_make_one_tree(self):
         self.assertEqual(sim_handler.parse(TWO_YAML, "yaml"),
                          sim_handler.parse(TWO_XML, "xml"))
 
-    def test_a_handler_of_its_own_is_given_every_payload(self):
+    def test_a_handler_of_its_own_is_given_every_device(self):
         self.assertEqual(yaml.parse(TWO_YAML, Names()), ["a", "b"])
         self.assertEqual(xml.parse(TWO_XML, Names()), ["a", "b"])
 

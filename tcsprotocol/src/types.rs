@@ -2,9 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::node::payload::hdlc::{ClockType, Encoding, FrameCheck};
-use crate::node::payload::serial::{Parity, StopBits};
-use crate::node::payload::spi::{BitOrder, CsActive, SpiMode};
+use crate::node::device::hdlc::{ClockType, Encoding, FrameCheck};
+use crate::node::device::serial::{Parity, StopBits};
+use crate::node::device::spi::{BitOrder, CsActive, SpiMode};
 use tcsos::net::SocketAddr;
 use tcsos::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -24,7 +24,7 @@ use tcsos::time::{Duration, SystemTime, UNIX_EPOCH};
 /// written. Eight reach 586524-01-19, which is long enough for anything that
 /// flies.
 ///
-/// Microseconds rather than the milliseconds this was. A payload that is
+/// Microseconds rather than the milliseconds this was. A device that is
 /// triggered and read a fraction of a millisecond later is two transfers a
 /// millisecond clock stamps with one time, and the ground cannot then tell
 /// which happened first; microseconds are finer than any interval here is
@@ -239,53 +239,53 @@ impl Timestamp {
 /// Data handler type
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum DHType {
-    /// A handler whose payload is at a network address.
+    /// A handler whose device is at a network address.
     Network,
-    /// A handler whose payload is a device file, read as it comes.
+    /// A handler whose device is a device file, read as it comes.
     DeviceFile,
-    /// A handler whose payload is on a serial line.
+    /// A handler whose device is on a serial line.
     Serial,
-    /// A handler whose payload is a device on an I2C bus.
+    /// A handler whose device is a device on an I2C bus.
     I2c,
-    /// A handler whose payload is a SPI peripheral.
+    /// A handler whose device is a SPI peripheral.
     Spi,
-    /// A handler whose payload is a temperature sensor on an I2C bus, fixed to
+    /// A handler whose device is a temperature sensor on an I2C bus, fixed to
     /// a thermal mass: an `i2c` device that a simulated run may reach over UDP
-    /// instead. See [`crate::node::payload::i2c_tmass`].
+    /// instead. See [`crate::node::device::i2c_tmass`].
     I2cTmass,
     /// And one that is a SPI peripheral: see
-    /// [`crate::node::payload::spi_tmass`].
+    /// [`crate::node::device::spi_tmass`].
     SpiTmass,
-    /// A handler whose payload is on a CAN bus.
+    /// A handler whose device is on a CAN bus.
     ///
-    /// See [`crate::node::payload::can`].
+    /// See [`crate::node::device::can`].
     Can,
-    /// A handler whose payload is a sensor's buffered samples.
+    /// A handler whose device is a sensor's buffered samples.
     ///
-    /// Experimental; see [`crate::node::payload::iio`].
+    /// Experimental; see [`crate::node::device::iio`].
     Iio,
-    /// A handler whose payload is software on another core, reached over an
+    /// A handler whose device is software on another core, reached over an
     /// rpmsg channel.
     ///
-    /// Experimental; see [`crate::node::payload::rpmsg`].
+    /// Experimental; see [`crate::node::device::rpmsg`].
     Rpmsg,
-    /// A handler whose payload is a set of discrete lines, watched.
+    /// A handler whose device is a set of discrete lines, watched.
     ///
-    /// See [`crate::node::payload::gpio`].
+    /// See [`crate::node::device::gpio`].
     GpioIn,
     /// The same, driven.
     GpioOut,
     /// The same, some watched and some driven.
     GpioInout,
-    /// A handler whose payload is on a synchronous serial line, which Linux
+    /// A handler whose device is on a synchronous serial line, which Linux
     /// drives as a network interface.
     ///
-    /// Experimental; see [`crate::node::payload::hdlc`].
+    /// Experimental; see [`crate::node::device::hdlc`].
     Hdlc,
 }
 
 // The rule about two nodes wanting one thing is `graph::check`'s. It was here
-// as well, over the handlers a payload section produced: a `Claim`, a
+// as well, over the handlers a device section produced: a `Claim`, a
 // `claims_of` and a `no_two_handlers_claim_one_thing`, which nothing called
 // once the rule moved to the graph. One copy, in the one place a configuration
 // is checked -- two would be two answers to the question of what a bus shares.
@@ -300,7 +300,7 @@ pub enum DHType {
 ///
 /// Public because two files naming one host differently is the same question as
 /// two handlers doing so: a simulator configuration stating `localhost` for a
-/// payload the tcspecial configuration put at `127.0.0.1` has not disagreed
+/// device the tcspecial configuration put at `127.0.0.1` has not disagreed
 /// with it.
 ///
 /// # Arguments
@@ -322,7 +322,7 @@ pub fn one_host(address: &str) -> String {
 ///
 /// Every link in the `tcspecial` section is written down at both ends, which
 /// is what makes this possible at all: a beacon, a command, a response and a
-/// payload's telemetry each have one place they are supposed to come from, and
+/// device's telemetry each have one place they are supposed to come from, and
 /// anything else arriving at that socket is somebody else's traffic or
 /// somebody's mistake. Acting on it would be acting on what the configuration
 /// did not describe.
@@ -430,7 +430,7 @@ pub(crate) fn binds_every_interface(address: &str) -> bool {
 
 impl DHType {
     /// Every kind, in the order [`DHType::spellings`] lists them: the
-    /// interfaces a payload node may be reached over, and the kinds a simulator
+    /// interfaces a device node may be reached over, and the kinds a simulator
     /// file may simulate.
     pub const ALL: [DHType; 14] = [
         DHType::Network,
@@ -492,7 +492,7 @@ impl DHType {
     /// The kind this one is reached as: its own, but for a kind that is
     /// another kind's device under a name of its own -- an `i2c_tmass` is
     /// reached as an `i2c` device is, and a `spi_tmass` as a `spi`
-    /// peripheral. See [`crate::node::payload::i2c_tmass`].
+    /// peripheral. See [`crate::node::device::i2c_tmass`].
     ///
     /// The one place that says so, so that locating, opening, judging and
     /// checking a node ask the same question and a rule written for `i2c` is
@@ -513,7 +513,7 @@ impl DHType {
     /// by a particular maker, which a configuration writes under its maker
     /// and part number (see [`crate::node::chip`]).
     ///
-    /// Every kind but two. A `network` payload is a socket at an address,
+    /// Every kind but two. A `network` device is a socket at an address,
     /// the same to tcspecial whatever answers it, and a `device-file` one is
     /// a file; neither is a part. The one statement of which kinds are
     /// devices, so that the readers, the writers and the checks cannot
@@ -522,13 +522,13 @@ impl DHType {
     /// # Returns
     ///
     /// `true` for every kind but `network` and `device-file`.
-    pub fn is_device(self) -> bool {
+    pub fn is_hardware(self) -> bool {
         !matches!(self, DHType::Network | DHType::DeviceFile)
     }
 
     /// "a" or "an", for a sentence naming this kind.
     ///
-    /// `i2c` is the reason this exists: "a i2c payload" is not a thing anyone
+    /// `i2c` is the reason this exists: "a i2c device" is not a thing anyone
     /// writes, and these words appear in errors people read.
     ///
     /// # Returns
@@ -731,7 +731,7 @@ pub struct ArmKey(pub u64);
 ///
 /// Since the vehicle started, and not since the node was last enabled: a node
 /// that was stopped and started again has moved what it moved before, and an
-/// operator asking what a payload has done wants the answer for the flight
+/// operator asking what a device has done wants the answer for the flight
 /// rather than for the latest spell of it.
 ///
 /// Not the same thing as what a pass reports. `Moved` says what one pass did,
@@ -752,7 +752,7 @@ pub struct NodeCounts {
     ///
     /// A read of nought bytes is not counted: it is the ordinary answer from
     /// a device with nothing to say, and counting it would make a silent
-    /// payload the busiest thing in the telemetry.
+    /// device the busiest thing in the telemetry.
     pub reads: u64,
     /// Reads that failed.
     pub reads_failed: u64,
@@ -772,22 +772,22 @@ pub struct NodeCounts {
     ///
     /// Counted on its own because nothing else counts it: a trigger is a
     /// write with no read behind it, so without this it would appear in no
-    /// count at all, and a payload that had stopped answering would look
+    /// count at all, and a device that had stopped answering would look
     /// exactly like a vehicle that had stopped asking.
     pub asks: u64,
     /// Triggers the node would not take.
     ///
-    /// Apart from `asks` because the two say different things: a payload that
+    /// Apart from `asks` because the two say different things: a device that
     /// is answering, one that has gone away, and a vehicle that has given up
     /// asking are three states, and one count of attempts could not tell them
     /// apart.
     pub asks_failed: u64,
     /// Datagrams turned away from this node's socket because they came from
-    /// somewhere other than its payload.
+    /// somewhere other than its device.
     ///
-    /// A datagram socket that knows where its payload is reads only what
+    /// A datagram socket that knows where its device is reads only what
     /// comes from there; anything else would be a reading nobody could tell
-    /// from the payload's own. Counted rather than named, so that a flood of
+    /// from the device's own. Counted rather than named, so that a flood of
     /// them is one number climbing and not a log filling: a count that moves
     /// at all is something on the vehicle's network that should not be
     /// talking to this node.
@@ -845,8 +845,8 @@ pub fn bytes_to_hex(bytes: &[u8], max_len: usize) -> String {
 /// The time and the first few bytes of one transfer.
 ///
 /// Fixed size and `Copy`, so that recording one costs no allocation on the
-/// path that moves payload data, and so that telemetry carrying one has a
-/// layout that does not depend on what the payload sent.
+/// path that moves device data, and so that telemetry carrying one has a
+/// layout that does not depend on what the device sent.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DHSample {
     /// When the transfer happened, or `None` if none has.
@@ -998,8 +998,8 @@ pub enum NetworkProtocol {
     UnixStream,
     UnixDgram,
     /// IP datagrams of one protocol number, carried on a raw socket:
-    /// `SOCK_RAW` with the number the payload's `ip_protocol` states, from
-    /// IANA's list of protocol numbers. The payload's own bytes are what the
+    /// `SOCK_RAW` with the number the device's `ip_protocol` states, from
+    /// IANA's list of protocol numbers. The device's own bytes are what the
     /// datagram carries; the IP header is the kernel's, on the way out and on
     /// the way in.
     Raw(IpProtocol),
@@ -1009,8 +1009,8 @@ pub enum NetworkProtocol {
 ///
 /// Not 0, which on a raw socket is no protocol at all -- `IPPROTO_IP` is a
 /// level for socket options, and a raw socket opened with it is refused by
-/// the kernel -- and not 255, `IPPROTO_RAW`, which can only send: a payload
-/// that could never be read would be a payload nobody could tell was there.
+/// the kernel -- and not 255, `IPPROTO_RAW`, which can only send: a device
+/// that could never be read would be a device nobody could tell was there.
 #[derive(
     Debug,
     Clone,
@@ -1069,7 +1069,7 @@ pub struct BeaconLink {
 impl BeaconLink {
     /// The beacon link a command interpreter's configuration states.
     ///
-    /// What a configuration with no payload set's `tcspecial` section to
+    /// What a configuration with no device set's `tcspecial` section to
     /// prefer comes to; see `tcspecial::config::beacon` for the pair of
     /// files.
     ///
@@ -1098,18 +1098,18 @@ pub struct NetworkConfig {
     pub port: u16,
 }
 
-/// Where a datagram payload that speaks first sends from, where its node
+/// Where a datagram device that speaks first sends from, where its node
 /// says: its `sends_from`.
 ///
-/// A payload that speaks first is learnt from what arrives, so without this
-/// the vehicle reads the first sender it hears as the payload, whoever that
+/// A device that speaks first is learnt from what arrives, so without this
+/// the vehicle reads the first sender it hears as the device, whoever that
 /// is. With it, the vehicle reads that address and nothing else, as it reads
-/// a payload it reaches at a stated address.
+/// a device it reaches at a stated address.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum SendsFrom {
-    /// A UDP payload's host and port.
+    /// A UDP device's host and port.
     Socket(tcsos::net::SocketAddr),
-    /// A Unix datagram payload's path.
+    /// A Unix datagram device's path.
     Path(String),
 }
 
@@ -1147,7 +1147,7 @@ pub struct SerialConfig {
     /// Applied rather than recorded, unlike the synchronous terms above: the
     /// kernel takes it through an ioctl on the same device file, which is the
     /// file a handler has open. Experimental; see
-    /// [`crate::node::payload::serial::rs485`].
+    /// [`crate::node::device::serial::rs485`].
     #[serde(default)]
     pub rs485: Option<crate::Rs485Params>,
 }
@@ -1237,15 +1237,15 @@ pub struct SpiConfig {
 
 /// Configuration for an endpoint that is a set of discrete lines
 ///
-/// See [`crate::node::payload::gpio`].
+/// See [`crate::node::device::gpio`].
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GpioConfig {
     /// Which of the three types it is.
-    pub kind: crate::node::payload::gpio::Kind,
+    pub kind: crate::node::device::gpio::Kind,
     /// The chip's character device: `/dev/gpiochip0`.
     pub path: String,
     /// The offsets of the lines watched, lowest first: see
-    /// [`crate::node::payload::gpio::lines_of`]. None but for a `gpio_in`.
+    /// [`crate::node::device::gpio::lines_of`]. None but for a `gpio_in`.
     pub inputs: Vec<u32>,
     /// And of the lines driven. None for a `gpio_in`.
     pub outputs: Vec<u32>,
@@ -1284,7 +1284,7 @@ impl GpioConfig {
 
 /// Configuration for an endpoint that is an rpmsg channel
 ///
-/// Experimental; see [`crate::node::payload::rpmsg`].
+/// Experimental; see [`crate::node::device::rpmsg`].
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RpmsgConfig {
     /// The character device the channel is: `/dev/rpmsg0`.
@@ -1295,40 +1295,40 @@ pub struct RpmsgConfig {
     pub service: String,
     /// The greatest number of bytes one message carries, where the platform
     /// is not the usual one; see
-    /// [`crate::node::payload::rpmsg::USUAL_MESSAGE_BYTES`].
+    /// [`crate::node::device::rpmsg::USUAL_MESSAGE_BYTES`].
     pub max_message_bytes: Option<u32>,
 }
 
 /// Configuration for an endpoint that is a sensor's sample buffer
 ///
-/// Experimental; see [`crate::node::payload::iio`].
+/// Experimental; see [`crate::node::device::iio`].
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct IioConfig {
     /// The character device the buffer is read from: `/dev/iio:device0`.
     ///
     /// All there is. Which channels are enabled and how fast the device
     /// samples are set through `sysfs` by whoever brought the sensor up, so a
-    /// payload says neither: see [`crate::node::payload::iio`].
+    /// device says neither: see [`crate::node::device::iio`].
     pub path: String,
 }
 
 /// Configuration for an endpoint on a CAN bus
 ///
-/// See [`crate::node::payload::can`] for what each term means
+/// See [`crate::node::device::can`] for what each term means
 /// and which of them are applied.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CanConfig {
     /// The network interface the controller is: `can0`, or `vcan0` for the
     /// kernel's virtual bus.
     pub interface: String,
-    /// The identifier this payload's frames carry, which the handler filters
+    /// The identifier this device's frames carry, which the handler filters
     /// on and sends its triggers with.
     pub can_id: u32,
     /// Whether frames are CAN FD, which is also what lets a packet be longer
     /// than eight bytes.
     pub fd: bool,
     /// Whether the controller loops frames back to other sockets on this host,
-    /// which is what lets tcs-sim simulate the payload.
+    /// which is what lets tcs-sim simulate the device.
     pub loopback: bool,
 }
 
@@ -1337,13 +1337,13 @@ pub struct CanConfig {
 /// An interface rather than a path: the kernel drives such a line as a network
 /// interface, and the terms of the line are set with an ioctl on it rather
 /// than with termios on a file descriptor. Experimental; see
-/// [`crate::node::payload::hdlc`].
+/// [`crate::node::device::hdlc`].
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct HdlcConfig {
     /// The network interface the card presents: `hdlc0`.
     pub interface: String,
     /// Which electrical standard the port is wired as.
-    pub standard: crate::node::payload::hdlc::Standard,
+    pub standard: crate::node::device::hdlc::Standard,
     /// Whose clock the bits are on.
     pub clock_type: ClockType,
     /// The clock rate in bits per second where this end generates the clock,
@@ -1357,7 +1357,7 @@ pub struct HdlcConfig {
     pub frame_check: FrameCheck,
 }
 
-/// What a data handler does its payload I/O on, and so what kind it is.
+/// What a data handler does its device I/O on, and so what kind it is.
 ///
 /// One variant per kind of endpoint, each carrying what that kind needs to be
 /// opened and operated. A kind is not a protocol: `Network` carries the
@@ -1441,35 +1441,35 @@ impl EndpointConfig {
             EndpointConfig::Iio(_) => DHType::Iio,
             EndpointConfig::Rpmsg(_) => DHType::Rpmsg,
             EndpointConfig::Gpio(gpio) => match gpio.kind {
-                crate::node::payload::gpio::Kind::In => DHType::GpioIn,
-                crate::node::payload::gpio::Kind::Out => DHType::GpioOut,
-                crate::node::payload::gpio::Kind::Inout => DHType::GpioInout,
+                crate::node::device::gpio::Kind::In => DHType::GpioIn,
+                crate::node::device::gpio::Kind::Out => DHType::GpioOut,
+                crate::node::device::gpio::Kind::Inout => DHType::GpioInout,
             },
             EndpointConfig::Hdlc(_) => DHType::Hdlc,
         }
     }
 }
 
-/// How a payload is made to send: on its own, or when asked.
+/// How a device is made to send: on its own, or when asked.
 ///
-/// Payloads are generally one of two kinds, and which one a payload is decides
-/// where the timing of it is written down. A payload that sends on its own
+/// Devices are generally one of two kinds, and which one a device is decides
+/// where the timing of it is written down. A device that sends on its own
 /// needs nothing from tcspecial, and how fast it sends is a property of the
-/// payload rather than of the handler -- so a tcspecial configuration says
+/// device rather than of the handler -- so a tcspecial configuration says
 /// nothing about it, and a simulated one takes its rate from the simulator
-/// file. A payload that answers a request needs tcspecial to send one, at some
-/// rate, and both are flight behaviour: what to send comes from the payload's
+/// file. A device that answers a request needs tcspecial to send one, at some
+/// rate, and both are flight behaviour: what to send comes from the device's
 /// interface document and so belongs in the tcspecial configuration.
 ///
 /// The two are exclusive by construction here: a periodic handler cannot be
 /// given a trigger, because the variant has nowhere to put one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DHMode {
-    /// The payload sends on its own. Tcspecial reads what arrives.
+    /// The device sends on its own. Tcspecial reads what arrives.
     Periodic,
-    /// The payload answers a request, which tcspecial sends at an interval.
+    /// The device answers a request, which tcspecial sends at an interval.
     Triggered {
-        /// What to send, as bytes: a trigger is what a payload's interface
+        /// What to send, as bytes: a trigger is what a device's interface
         /// document asks for, which is as likely to be `0x55AA` as `READ\r`.
         /// A file may write it either way; see [`crate::trigger`].
         trigger: Vec<u8>,
@@ -1513,14 +1513,14 @@ impl DHMode {
 /// Data handler configuration
 ///
 /// Compared as a value so that one file's handlers can be held against
-/// another's: a payload set written in YAML and in XML must produce the same
+/// another's: a device set written in YAML and in XML must produce the same
 /// handlers, and that is a comparison rather than an inspection.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DHConfig {
     pub name: DHName,
     pub endpoint: EndpointConfig,
     pub packet_size: usize,
-    /// Where this handler exchanges payload data with the OC.
+    /// Where this handler exchanges device data with the OC.
     ///
     /// Always UDP: that is the link between the OC and a data handler. Each
     /// handler has its own address, because the OC addresses a handler rather
@@ -1528,73 +1528,73 @@ pub struct DHConfig {
     ///
     /// `None` for a configuration that assigns none. A handler cannot be
     /// started without one -- it would have nowhere to send what it reads --
-    /// but a file describing payloads is complete without it.
+    /// but a file describing devices is complete without it.
     pub oc: Option<NetworkConfig>,
-    /// The *ground's* end of this payload's data link.
+    /// The *ground's* end of this device's data link.
     ///
     /// The MOC binds this and says hello to [`DHConfig::oc`]; tcspecial binds
     /// that and answers where the hello came from. Two ends, two bases, one
-    /// arithmetic rule -- `payload_telemetry.dest_base` counted on by the
-    /// payload's own id --
+    /// arithmetic rule -- `device_telemetry.dest_base` counted on by the
+    /// device's own id --
     /// so both ends compute the same pair of ports from the same file and
     /// neither has to be told the other's.
     ///
     /// `None` for a set with no `tcspecial` section, as `oc` is: there is
     /// nothing for either end to bind.
     pub ground: Option<NetworkConfig>,
-    /// How this payload is made to send; see [`DHMode`].
+    /// How this device is made to send; see [`DHMode`].
     ///
     /// Defaulted rather than required, so that a tcspecial configuration
     /// written before there was a mode describes what it always described: a
-    /// payload that sends on its own.
+    /// device that sends on its own.
     #[serde(default)]
     pub mode: DHMode,
-    /// How long the ground waits for this payload's data before calling it
+    /// How long the ground waits for this device's data before calling it
     /// stale, in milliseconds.
     ///
-    /// Read by the ground and by nothing aboard: an enabled payload that has
-    /// sent nothing for this long is a payload whose panel says so. It is a
-    /// property of the payload rather than of the display -- how often a
+    /// Read by the ground and by nothing aboard: an enabled device that has
+    /// sent nothing for this long is a device whose panel says so. It is a
+    /// property of the device rather than of the display -- how often a
     /// particular instrument has something to say is what decides it, and the
     /// same figure is right for whoever is watching.
     ///
-    /// `None` for a payload that does not say. The ground then has nothing to
+    /// `None` for a device that does not say. The ground then has nothing to
     /// judge by and says that rather than guessing: a figure nobody chose
-    /// would make a quiet payload look late, or a late one look well.
+    /// would make a quiet device look late, or a late one look well.
     ///
     /// **Needs examination.** It is the one attribute here that only the
     /// ground reads, which is a shape this schema has not had before, and
-    /// what a sensible interval is for a payload that answers requests -- its
+    /// what a sensible interval is for a device that answers requests -- its
     /// data arriving only when tcspecial asks -- has not been worked through.
     #[serde(default)]
     pub stale_interval: Option<Duration>,
-    /// Where this payload sends from, where its node says: see [`SendsFrom`].
+    /// Where this device sends from, where its node says: see [`SendsFrom`].
     ///
     /// Read by the simulator, whose simulated device sends from there; aboard
     /// it is [`crate::graph::reach::Reach::sends_from`] that is read.
     #[serde(default)]
     pub sends_from: Option<SendsFrom>,
-    /// Where this payload is reached over UDP when it is simulated, where its
+    /// Where this device is reached over UDP when it is simulated, where its
     /// node says: see [`crate::graph::reach::Reach::sim_address`].
     ///
     /// Read by the simulator, whose simulated device is then a UDP socket there
     /// rather than anything at [`DHConfig::endpoint`], which is still what the
-    /// payload is and what its simulator entry is held to.
+    /// device is and what its simulator entry is held to.
     #[serde(default)]
     pub sim_address: Option<tcsos::net::SocketAddr>,
-    /// Whether the payload is only driven: written to by the vehicle and
+    /// Whether the device is only driven: written to by the vehicle and
     /// never read, as a heater or a valve is.
     ///
     /// A simulated one sends nothing and watches what arrives, counting it, so
-    /// that tcs-sim shows a driven payload as it shows every other. Its
+    /// that tcs-sim shows a driven device as it shows every other. Its
     /// simulator entry then needs no packet interval, there being nothing to
     /// send.
     #[serde(default)]
     pub driven: bool,
-    /// The maker and part this payload's node is written under, for a
+    /// The maker and part this device's node is written under, for a
     /// device's: see [`crate::graph::PartOf`]. Not part of what is sent or
-    /// stored, but what the simulator file's entry for the payload is held
-    /// to: the two files say what one payload is, and must agree.
+    /// stored, but what the simulator file's entry for the device is held
+    /// to: the two files say what one device is, and must agree.
     #[serde(skip)]
     pub part: Option<crate::graph::PartOf>,
 }
@@ -1626,25 +1626,25 @@ pub(crate) fn kind_of_terms(
 ) -> Result<crate::endpoint_config::GroupKind, String> {
     match kind {
         DHType::Serial => {
-            crate::node::payload::serial::group_kind_of(name, wire)
+            crate::node::device::serial::group_kind_of(name, wire)
         }
-        DHType::I2c => crate::node::payload::i2c::group_kind_of(name, wire),
-        DHType::Spi => crate::node::payload::spi::group_kind_of(name, wire),
+        DHType::I2c => crate::node::device::i2c::group_kind_of(name, wire),
+        DHType::Spi => crate::node::device::spi::group_kind_of(name, wire),
         DHType::I2cTmass => {
-            crate::node::payload::i2c_tmass::group_kind_of(name, wire)
+            crate::node::device::i2c_tmass::group_kind_of(name, wire)
         }
         DHType::SpiTmass => {
-            crate::node::payload::spi_tmass::group_kind_of(name, wire)
+            crate::node::device::spi_tmass::group_kind_of(name, wire)
         }
-        DHType::Can => crate::node::payload::can::group_kind_of(name, wire),
-        DHType::Iio => crate::node::payload::iio::group_kind_of(name, wire),
-        DHType::Rpmsg => crate::node::payload::rpmsg::group_kind_of(name, wire),
+        DHType::Can => crate::node::device::can::group_kind_of(name, wire),
+        DHType::Iio => crate::node::device::iio::group_kind_of(name, wire),
+        DHType::Rpmsg => crate::node::device::rpmsg::group_kind_of(name, wire),
         DHType::GpioIn | DHType::GpioOut | DHType::GpioInout => {
-            let kind = crate::node::payload::gpio::Kind::of(kind.spelling())
+            let kind = crate::node::device::gpio::Kind::of(kind.spelling())
                 .expect("a GPIO kind's spelling is a GPIO type");
-            crate::node::payload::gpio::group_kind_of(name, kind, wire)
+            crate::node::device::gpio::group_kind_of(name, kind, wire)
         }
-        DHType::Hdlc => crate::node::payload::hdlc::group_kind_of(name, wire),
+        DHType::Hdlc => crate::node::device::hdlc::group_kind_of(name, wire),
         other => {
             return Err(format!(
                 "{} is not a kind of link this describes",
@@ -1669,7 +1669,7 @@ pub fn default_log_segment_bytes() -> u32 {
 /// A host and a port, as one attribute writes them.
 ///
 /// Four of the tcspecial section's attributes are one of these: where tcspecial
-/// takes commands, where the MOC takes them, and the two bases the per-payload
+/// takes commands, where the MOC takes them, and the two bases the per-device
 /// data links are counted from. One attribute apiece rather than two, as a
 /// beacon address is: an address and a port only ever used together are one
 /// fact about a configuration, and writing them apart invites a file that
@@ -1687,21 +1687,21 @@ pub struct HostPort {
 }
 
 impl HostPort {
-    /// This base, counted on by a payload's own id.
+    /// This base, counted on by a device's own id.
     ///
     /// The one place the sum is taken, so that both ends of a link compute the
-    /// same port from the same file: a payload's data link is the base port
-    /// plus the payload's id, and the id is the position the payload's name
+    /// same port from the same file: a device's data link is the base port
+    /// plus the device's id, and the id is the position the device's name
     /// has among the configuration's -- see [`crate::graph::telemetry::ids`].
     ///
     /// Refused rather than wrapped where the sum leaves the range a port has:
-    /// a configuration of three hundred payloads based at 65400 describes
+    /// a configuration of three hundred devices based at 65400 describes
     /// something no socket can be, and the useful moment to say so is while
     /// somebody is reading the file.
     ///
     /// # Arguments
     ///
-    /// * `id` - The payload's id: its position in the configuration.
+    /// * `id` - The device's id: its position in the configuration.
     ///
     /// # Returns
     ///
@@ -1717,7 +1717,7 @@ impl HostPort {
         if port > u16::MAX as usize {
             return Err(format!(
                 "{}:{} plus {id} is port {port}, and a port is at most 65535: \
-                 a base this high leaves no room for the payloads counted from \
+                 a base this high leaves no room for the devices counted from \
                  it",
                 self.address, self.port
             ));
@@ -1765,7 +1765,7 @@ pub fn host_port_of(attribute: &str, stated: &str) -> Result<HostPort, String> {
 /// Where a ground sends from, as `address:port`: [`host_port_of`], with port
 /// 0 allowed to mean any port from that host.
 ///
-/// For `tcs_cmd.send` and `payload_command.source_base`, which the vehicle
+/// For `tcs_cmd.send` and `device_command.source_base`, which the vehicle
 /// never binds: it only asks where each command came from, with
 /// [`came_from`]. A ground that sends from whatever port the system gives
 /// it, as Yamcs does, is written with port 0; the vehicle's answer goes back
@@ -1895,7 +1895,7 @@ pub struct TcsCmdJson {
 /// Required of every command interpreter configuration, with no defaults:
 /// beacons are how the ground knows the spacecraft is alive, so where they
 /// come from, where they go and how often is not something to be left to a
-/// default that a file silently takes. A payload set's `tcspecial` section
+/// default that a file silently takes. A device set's `tcspecial` section
 /// states them for the set, and the command interpreter's own file states
 /// them for a set that has no section.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -1958,23 +1958,23 @@ pub struct BeaconJson {
     pub apid: Option<String>,
 }
 
-/// Where a payload's telemetry goes, as a file states it.
+/// Where a device's telemetry goes, as a file states it.
 ///
-/// Bases and one arithmetic rule. Over UDP each payload has a link of its own
+/// Bases and one arithmetic rule. Over UDP each device has a link of its own
 /// for its data, and its port on each side is that side's base plus the
-/// payload's own id -- the position it has in the configuration. Over a
+/// device's own id -- the position it has in the configuration. Over a
 /// software bus it has a message ID of its own, counted from `tlm_base` the
 /// same way. One base and a rule rather than an address and a port written on
-/// every payload: forty payloads were forty chances to repeat a port, and a
-/// repeated port is two payloads whose data arrives interleaved.
+/// every device: forty devices were forty chances to repeat a port, and a
+/// repeated port is two devices whose data arrives interleaved.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct PayloadTelemetryJson {
+pub struct DeviceTelemetryJson {
     /// Where the telemetry comes from: the base for the vehicle's side of
     /// those links, as `address:port`.
     #[serde(default)]
     pub source_base: Option<String>,
     /// And where it goes: the base for the MOC's side, counted the same way by
-    /// the payload's id.
+    /// the device's id.
     #[serde(default)]
     pub dest_base: Option<String>,
     /// The first of the message IDs it is published under, on a software
@@ -2022,12 +2022,12 @@ impl Default for LogJson {
 /// message ID per node, counted from `cmd_base` by the node's id, and its
 /// answers' from `response_base` the same way.
 ///
-/// It was one socket for all of them -- `payload_interface` -- which worked
+/// It was one socket for all of them -- `device_interface` -- which worked
 /// and left one thing undone: nothing said which socket the ground sent from,
-/// so tcspecial could not be told what a payload command should come from the
+/// so tcspecial could not be told what a device command should come from the
 /// way it is told about every other link.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct PayloadCommandJson {
+pub struct DeviceCommandJson {
     /// Where node commands come from, as `address:port`: the ground's end,
     /// which the MOC binds.
     #[serde(default)]
@@ -2091,7 +2091,7 @@ pub struct CfeTimeJson {
 
 /// The file-level form of the command interpreter's configuration
 ///
-/// Most of its entries are subsections -- `tcs_cmd`, `payload_telemetry`,
+/// Most of its entries are subsections -- `tcs_cmd`, `device_telemetry`,
 /// `beacon`, `log` and, on a software bus, `sbn`, `msgid_range` and
 /// `cfe_time` -- because each is one thing with more than one attribute to
 /// it, and a prefix repeated on two or three flat names is a subsection
@@ -2112,8 +2112,8 @@ pub struct CIConfigJson {
     pub interface: crate::InterfaceDigest,
     /// The spacecraft command link: both ends of it.
     pub tcs_cmd: TcsCmdJson,
-    /// Where each payload's telemetry comes from and goes to.
-    pub payload_telemetry: PayloadTelemetryJson,
+    /// Where each device's telemetry comes from and goes to.
+    pub device_telemetry: DeviceTelemetryJson,
     /// Where commands about a node are taken, which is not the link above.
     ///
     /// A command about a node -- start it, stop it, set an attribute, ask what
@@ -2133,7 +2133,7 @@ pub struct CIConfigJson {
     /// Required, with no default, for the reason the beacon attributes are:
     /// where commands are taken is not a question to be answered by whatever
     /// a file was silently given.
-    pub payload_command: PayloadCommandJson,
+    pub device_command: DeviceCommandJson,
     /// The beacon link and how often it carries one.
     pub beacon: BeaconJson,
     /// The SBN peer, for a configuration that answers to cFS.
@@ -2251,15 +2251,15 @@ pub struct Sockets {
     /// Where the MOC sends commands from and receives responses, from
     /// `tcs_cmd.send`.
     pub moc_cmd_send: HostPort,
-    /// The bases the per-payload data links are counted from: the vehicle's
+    /// The bases the per-device data links are counted from: the vehicle's
     /// side, which the telemetry comes from, and the MOC's, which it goes to.
-    /// From [`PayloadTelemetryJson`]; see [`HostPort::at`].
-    pub payload_source_base: HostPort,
-    pub payload_dest_base: HostPort,
+    /// From [`DeviceTelemetryJson`]; see [`HostPort::at`].
+    pub device_source_base: HostPort,
+    pub device_dest_base: HostPort,
     /// Where node commands come from, and where they go: the ground's end
-    /// and the vehicle's. From [`PayloadCommandJson`].
-    pub payload_command_source_base: HostPort,
-    pub payload_command_dest_base: HostPort,
+    /// and the vehicle's. From [`DeviceCommandJson`].
+    pub device_command_source_base: HostPort,
+    pub device_command_dest_base: HostPort,
     /// Where beacons originate: tcspecial binds this and sends from it.
     ///
     /// Settled when the file is read rather than where the beacon is sent,
@@ -2279,8 +2279,8 @@ pub struct Sockets {
 /// The APIDs of the links the `tcspecial` section states, for a
 /// configuration whose packets are CCSDS Space Packets: see
 /// [`crate::ccsds`]. What goes through a gateway node is counted from the
-/// node's own `apid_base`, and a payload's telemetry from
-/// `payload_telemetry.apid_base`: see [`crate::graph::telemetry`].
+/// node's own `apid_base`, and a device's telemetry from
+/// `device_telemetry.apid_base`: see [`crate::graph::telemetry`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CcsdsFraming {
     /// What the beacon carries, as telemetry: `beacon.apid`.
@@ -2288,9 +2288,9 @@ pub struct CcsdsFraming {
     /// What commands on both command links carry, as telecommands, and
     /// their answers, as telemetry: `tcs_cmd.apid`.
     pub cmd_apid: u16,
-    /// What the telemetry of a payload nothing touches is counted from by
-    /// the payload's node id, as its port is: `payload_telemetry.apid_base`.
-    pub payload_apid_base: u16,
+    /// What the telemetry of a device nothing touches is counted from by
+    /// the device's node id, as its port is: `device_telemetry.apid_base`.
+    pub device_apid_base: u16,
 }
 
 /// The SBN peer, settled: see [`crate::sbn`].
@@ -2329,7 +2329,7 @@ pub struct Bus {
     /// id.
     pub cmd_base: u16,
     pub response_base: u16,
-    /// Where the telemetry of a payload nothing touches is counted from.
+    /// Where the telemetry of a device nothing touches is counted from.
     pub tlm_base: u16,
     /// The beacon's.
     pub beacon_msgid: u16,
@@ -2491,7 +2491,7 @@ impl CIConfigJson {
     /// `address:port`, a message ID is not one, a beacon interval is written
     /// with a retired name, is not a length of time or is out of range,
     /// `restart_arm_valid` is not a length of time or is nought, `state_file`
-    /// is empty, `tcs_cmd.recv` and `payload_command.dest_base` are one
+    /// is empty, `tcs_cmd.recv` and `device_command.dest_base` are one
     /// socket, or what the SBN peer, the allotment or cFE's time say is not
     /// sound.
     pub fn to_ci_config(&self) -> Result<CIConfig, String> {
@@ -2576,7 +2576,7 @@ impl CIConfigJson {
     ///
     /// A message naming the attribute, for one not stated or not an
     /// `address:port`, and for `tcs_cmd.recv` and
-    /// `payload_command.dest_base` being one socket.
+    /// `device_command.dest_base` being one socket.
     fn sockets(&self) -> Result<Sockets, String> {
         let socket = |name: &str, said: &Option<String>| {
             let said = said.as_deref().ok_or_else(|| {
@@ -2602,22 +2602,20 @@ impl CIConfigJson {
         };
         let command = socket("tcs_cmd.recv", &self.tcs_cmd.recv)?;
         let (address, port) = (command.address, command.port);
-        let payload_command_source_base = sender(
-            "payload_command.source_base",
-            &self.payload_command.source_base,
+        let device_command_source_base = sender(
+            "device_command.source_base",
+            &self.device_command.source_base,
         )?;
-        let payload_command_dest_base = socket(
-            "payload_command.dest_base",
-            &self.payload_command.dest_base,
-        )?;
+        let device_command_dest_base =
+            socket("device_command.dest_base", &self.device_command.dest_base)?;
         let moc_cmd_send = sender("tcs_cmd.send", &self.tcs_cmd.send)?;
-        let payload_source_base = socket(
-            "payload_telemetry.source_base",
-            &self.payload_telemetry.source_base,
+        let device_source_base = socket(
+            "device_telemetry.source_base",
+            &self.device_telemetry.source_base,
         )?;
-        let payload_dest_base = socket(
-            "payload_telemetry.dest_base",
-            &self.payload_telemetry.dest_base,
+        let device_dest_base = socket(
+            "device_telemetry.dest_base",
+            &self.device_telemetry.dest_base,
         )?;
         let beacon_send = socket("beacon.send", &self.beacon.send)?;
         let beacon_recv = socket("beacon.recv", &self.beacon.recv)?;
@@ -2630,11 +2628,11 @@ impl CIConfigJson {
         // The whole interface and not only the port, now that each says where
         // it is: two links may share a port on different interfaces, which is
         // a configuration somebody may mean.
-        if payload_command_dest_base.address == address
-            && payload_command_dest_base.port == port
+        if device_command_dest_base.address == address
+            && device_command_dest_base.port == port
         {
             return Err(format!(
-                "tcs_cmd.recv and payload_command.dest_base are both \
+                "tcs_cmd.recv and device_command.dest_base are both \
                  {address}:{port}, and the two links cannot be one socket: \
                  spacecraft commands are taken on the one and node commands \
                  on the other"
@@ -2645,10 +2643,10 @@ impl CIConfigJson {
             address,
             port,
             moc_cmd_send,
-            payload_source_base,
-            payload_dest_base,
-            payload_command_source_base,
-            payload_command_dest_base,
+            device_source_base,
+            device_dest_base,
+            device_command_source_base,
+            device_command_dest_base,
             beacon_send,
             beacon_recv,
             framing,
@@ -2660,7 +2658,7 @@ impl CIConfigJson {
     ///
     /// # Returns
     ///
-    /// The beacon's and the command links' APIDs, and the base a payload's
+    /// The beacon's and the command links' APIDs, and the base a device's
     /// telemetry's is counted from, where the gateway frames its packets;
     /// `None` where it does not.
     ///
@@ -2674,8 +2672,8 @@ impl CIConfigJson {
             ("beacon.apid", &self.beacon.apid),
             ("tcs_cmd.apid", &self.tcs_cmd.apid),
             (
-                "payload_telemetry.apid_base",
-                &self.payload_telemetry.apid_base,
+                "device_telemetry.apid_base",
+                &self.device_telemetry.apid_base,
             ),
         ];
         if !self.gateway.framed() {
@@ -2706,12 +2704,12 @@ impl CIConfigJson {
         };
         let beacon_apid = apid("beacon.apid", &self.beacon.apid)?;
         let cmd_apid = apid("tcs_cmd.apid", &self.tcs_cmd.apid)?;
-        // A base, which each payload's node id counts on from: whether
+        // A base, which each device's node id counts on from: whether
         // what is counted is an APID, and used once, is a question for when
         // the nodes are known -- crate::graph::telemetry::apids.
-        let payload_apid_base = apid(
-            "payload_telemetry.apid_base",
-            &self.payload_telemetry.apid_base,
+        let device_apid_base = apid(
+            "device_telemetry.apid_base",
+            &self.device_telemetry.apid_base,
         )?;
         // The beacon is telemetry and so are the answers, so a ground
         // station reading both under one APID could not tell a beacon from
@@ -2726,7 +2724,7 @@ impl CIConfigJson {
         Ok(Some(CcsdsFraming {
             beacon_apid,
             cmd_apid,
-            payload_apid_base,
+            device_apid_base,
         }))
     }
 
@@ -2820,18 +2818,18 @@ impl CIConfigJson {
             false,
         )?;
         let cmd_base = stated(
-            "payload_command.cmd_base",
-            &self.payload_command.cmd_base,
+            "device_command.cmd_base",
+            &self.device_command.cmd_base,
             true,
         )?;
         let response_base = stated(
-            "payload_command.response_base",
-            &self.payload_command.response_base,
+            "device_command.response_base",
+            &self.device_command.response_base,
             false,
         )?;
         let tlm_base = stated(
-            "payload_telemetry.tlm_base",
-            &self.payload_telemetry.tlm_base,
+            "device_telemetry.tlm_base",
+            &self.device_telemetry.tlm_base,
             false,
         )?;
         let beacon_msgid =
@@ -3134,7 +3132,7 @@ mod tests {
     /// A datagram is taken only from the socket the configuration names.
     ///
     /// Four programs ask this of four links -- a beacon, a command, a
-    /// response, a payload's telemetry -- so the rule is here and not in any
+    /// response, a device's telemetry -- so the rule is here and not in any
     /// of them. What it has to get right is the wildcard: a link bound to
     /// every interface sends from whichever one the route chose, so there is
     /// nothing written down to compare the address with and only the port can
@@ -3364,7 +3362,7 @@ mod tests {
     /// A sample reads as a time and the head of what moved.
     ///
     /// Both programs' panels show it this way: the one at the spacecraft's
-    /// end of a link and the one at the payload's end are read side by side,
+    /// end of a link and the one at the device's end are read side by side,
     /// so a byte that read differently in the two would look like a
     /// difference in the data.
     #[test]

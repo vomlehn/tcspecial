@@ -22,9 +22,9 @@ TCS Design and Documentation
 .. tip::
    **A complete example, worked step by step:** `Building a vehicle
    <building-a-vehicle.html>`__ is a document of its own that builds a small
-   lunar lander's science deck in ten stages, from one payload to a whole
-   vehicle -- payloads, computations, commands, rates, a vote, included
-   files, a log aboard, a payload program and the gateway. Each stage is a
+   lunar lander's science deck in ten stages, from one device to a whole
+   vehicle -- devices, computations, commands, rates, a vote, included
+   files, a log aboard, a device program and the gateway. Each stage is a
    configuration that tcs-verify passes and that runs on a desk, and a test
    keeps it so. Start there to see how the pieces fit together.
 
@@ -54,7 +54,7 @@ In flight
 ---------
 
 .. figure:: tcs-flight.svg
-   :alt: A vehicle runs tcspecial. Its payloads -- temperature sensors on an
+   :alt: A vehicle runs tcspecial. Its devices -- temperature sensors on an
          I2C bus, a battery monitor on SPI, an altimeter on a serial line, a
          motor controller on CAN, heaters on GPIO lines and a science
          program on a socket -- are each read and driven by a device node.
@@ -68,7 +68,7 @@ In flight
    A vehicle running tcspecial, and the ground station that commands it.
 
 Aboard the vehicle, the TCSpecial Flight Executive, **tcspecial**, runs the
-payloads. Each payload is
+devices. Each device is
 reached through an interface of its own -- I\ :superscript:`2`\ C, SPI, a
 serial line, CAN, GPIO lines, a socket to a program aboard, and others --
 and is a device node in the configuration's graph. Compute nodes vote
@@ -105,13 +105,13 @@ On a desktop
    The same software, every connection made on one desktop.
 
 None of it needs a vehicle. On one desktop, **tcs-sim** stands in for the
-payloads, on a physical model of the world they act on, and **tcs-moc** for
+devices, on a physical model of the world they act on, and **tcs-moc** for
 the mission operations center, and between them runs the same tcspecial that
 flies. ``make runmocy`` starts all three on one
 configuration, and every connection in the figure above is made on the
 desktop: commands, telemetry and beacons over sockets on the loopback
 interface, and the devices as pseudo-terminals and loopback addresses that
-tcs-sim answers on a physical model of the payloads. A configuration can be
+tcs-sim answers on a physical model of the devices. A configuration can be
 developed, run and watched this way long before there is hardware to run it
 on, and parts of it moved to real devices one at a time.
 
@@ -147,7 +147,7 @@ Operational code
 
 `The tcspecial manual <tcspecial.html>`__
     The TCSpecial Flight Executive, and what is common to all the programs:
-    the configuration files and what each payload, computation and gateway
+    the configuration files and what each device, computation and gateway
     in them says, the shipped examples, installing, running the programs
     together, the commands the vehicle answers to, the crates used and the
     license.
@@ -203,7 +203,7 @@ Verification tools
 ------------------
 
 `The tcs-sim manual <tcs-sim.html>`__
-    The payload simulator. tcs-sim answers for a vehicle's payloads as their
+    The device simulator. tcs-sim answers for a vehicle's devices as their
     devices would; its manual also describes the simulator configuration
     that says how.
 
@@ -278,7 +278,7 @@ Verification tools
 ------------------
 
 `The tcs-sim design <tcs-sim-design.html>`__
-    The payload simulator: its configuration files, the physical model,
+    The device simulator: its configuration files, the physical model,
     fault injection, and the program.
 
 `The tcs-moc design <tcs-moc-design.html>`__
@@ -295,7 +295,7 @@ Other documents
 
 `Building a vehicle <building-a-vehicle.html>`__
     The complete example, worked step by step: from the shipped examples
-    to a whole vehicle in ten stages, the payloads, computations, files
+    to a whole vehicle in ten stages, the devices, computations, files
     and gateway of a lander's science deck.
 
 `From the desk to flight <desk-to-flight.html>`__
@@ -339,7 +339,7 @@ one of six categories, and says which in a ``categories.toml`` at its top:
     in what they make or pass reaches a vehicle with no fault in the
     operational code.
 **Verification tools**
-    What is used only to test: tcs-sim, which stands in for the payloads,
+    What is used only to test: tcs-sim, which stands in for the devices,
     tcs-moc, which stands in for the MOC, the test apps, the test
     container, and every test.
 **Infrastructure**

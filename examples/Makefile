@@ -80,7 +80,7 @@ help:
 	@echo "  make run-iio         - Run tcs-moc on the iio example, on" \
 		"the kernel's iio_dummy sensor"
 	@echo "  make check-python3   - Check for the Python 3 simple-app's" \
-		"payload needs"
+		"device needs"
 	@echo "  make check-tkinter   - Check for the tkinter the ping" \
 		"example's window needs"
 
@@ -110,7 +110,7 @@ endef
 # $(1) is the example's directory, whose configuration is named for it. tcs-moc
 # starts tcspecial on the same file, and tcs-sim where the simulator file
 # beside it -- $(1)-sim.yaml, found by name -- simulates anything; its panels
-# show what each source sends to the ground. A payload on a device -- the
+# show what each source sends to the ground. A device on a device -- the
 # thermostat's I2C, SPI and GPIO -- needs that device. `make mkstubs` in the
 # top-level directory makes dummy devices for I2C, GPIO, IIO and CAN where
 # there is no hardware; the kernel has no dummy for SPI, so the thermostat's SPI
@@ -119,7 +119,7 @@ define runexample_on
 	$(call tcsx,$(1),tcspecial tcs-sim tcs-moc segsend)
 endef
 
-# Run tcs-moc on the minimal example: one payload, simulated by tcs-sim, its
+# Run tcs-moc on the minimal example: one device, simulated by tcs-sim, its
 # telemetry going to the ground.
 .PHONY: run-simple
 run-simple: docs
@@ -180,12 +180,12 @@ run-fprime:
 run-cfs:
 	$(call runexample_on,cfs)
 
-# Run tcs-moc on the examples whose payloads are the kernel's dummy devices:
+# Run tcs-moc on the examples whose devices are the kernel's dummy devices:
 # a virtual CAN bus, a gpio-sim chip and an iio_dummy sensor. Each
 # device has to be there first, and making one needs root, so these do not:
 # `sudo bin/mk-kernel-dummies can gpio iio`, in the top-level directory,
 # makes all three, where the kernel allows, and gives them to the user who
-# ran it. See "Payloads on the kernel's dummy devices" in README.md.
+# ran it. See "Devices on the kernel's dummy devices" in README.md.
 .PHONY: run-can
 run-can:
 	$(call runexample_on,can)
@@ -198,15 +198,15 @@ run-gpio:
 run-iio:
 	$(call runexample_on,iio)
 
-# Run tcspecial on the simple-app example: a payload that is a program,
+# Run tcspecial on the simple-app example: a device that is a program,
 # sending a line of text a word at a time.
 #
 # Both ends are run, by tcsx. The vehicle goes in the background, and the
 # ground station, lorem_gateway, in the foreground: it is what prints the
 # line, and it stops at the end of it, or after a time several times what
 # the line takes, so that a vehicle that never answers is a failed run and
-# not a hang. Then the vehicle is stopped, with the payload it started. The
-# payload, lorem_pl.py, is the `executable` the configuration names, a
+# not a hang. Then the vehicle is stopped, with the device it started. The
+# device, lorem_dev.py, is the `executable` the configuration names, a
 # Python 3 script beside it, and tcspecial starts it -- so Python 3 is
 # checked for first.
 
@@ -218,7 +218,7 @@ run-simple-app: check-python3
 # starts tcspecial and stops it.
 #
 # Both ends again, and no simulator: a beacon comes from tcspecial itself, so
-# nothing has to simulate a payload for one to arrive. Only the
+# nothing has to simulate a device for one to arrive. Only the
 # watcher is started here. tcspecial is not running until its button is
 # pressed, and the window starts it from the binary built beside it -- not
 # through cargo, so that stopping it with kill() stops tcspecial and not a
@@ -337,7 +337,7 @@ check-tkinter: check-python3
 		exit 1; \
 	}
 
-# Whether there is a Python 3 to run simple-app's payload with.
+# Whether there is a Python 3 to run simple-app's device with.
 #
 # Asked for by name, as `python3`, because that is what the script's own
 # first line asks the system for: a Python found any other way would not be
@@ -346,13 +346,13 @@ check-tkinter: check-python3
 .PHONY: check-python3
 check-python3:
 	@command -v python3 >/dev/null 2>&1 || { \
-		echo "simple-app's payload, lorem_pl.py, is a Python 3" \
+		echo "simple-app's device, lorem_dev.py, is a Python 3" \
 			"program, and there is no python3 on the PATH:" \
 			"install Python 3.6 or later" >&2; \
 		exit 1; \
 	}
 	@python3 -c 'import sys; sys.exit(sys.version_info < (3, 6))' || { \
-		echo "simple-app's payload, lorem_pl.py, needs Python 3.6 or" \
+		echo "simple-app's device, lorem_dev.py, needs Python 3.6 or" \
 			"later, and python3 is" \
 			"$$(python3 --version 2>&1)" >&2; \
 		exit 1; \

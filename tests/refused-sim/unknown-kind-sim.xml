@@ -1,7 +1,7 @@
 <simulator>
-    <simulated_payloads>
+    <simulated_devices>
         <type name="netwrok">
-            <payload name="sensor"/>
+            <device name="sensor"/>
         </type>
-    </simulated_payloads>
+    </simulated_devices>
 </simulator>

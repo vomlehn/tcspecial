@@ -70,7 +70,7 @@ impl ConfigFormat {
     }
 
     /// Finds the format a path's extension names, for a file that is YAML
-    /// or XML but not a configuration: a payload simulator file, or one of
+    /// or XML but not a configuration: a device simulator file, or one of
     /// tcs-cfge's node descriptions, which keep their languages' extensions.
     ///
     /// # Arguments
@@ -382,7 +382,7 @@ pub fn load_config_file<T: DeserializeOwned, P: AsRef<Path>>(
 }
 
 /// Reads and parses a file that is YAML or XML but not a configuration,
-/// choosing the parser from its extension: a payload simulator file, or one
+/// choosing the parser from its extension: a device simulator file, or one
 /// of tcs-cfge's node descriptions.
 ///
 /// Those keep the extensions of their languages, `.yaml` or `.yml` and
@@ -523,7 +523,7 @@ mod tests {
     /// a configuration file is called.
     ///
     /// It used to be read as JSON, which is how a file named `.yam` became a
-    /// file that "describes no payloads" rather than one whose name was
+    /// file that "describes no devices" rather than one whose name was
     /// misspelled.
     #[test]
     fn an_extension_that_is_not_one_of_these_is_refused() {

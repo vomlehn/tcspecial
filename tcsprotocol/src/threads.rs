@@ -38,7 +38,7 @@ pub enum ThreadRole {
     Segsend,
     /// A node's thread: the node is the one its id names.
     Node,
-    /// The thread of a payload's link to the ground: the payload is the
+    /// The thread of a device's link to the ground: the device is the
     /// node its id names.
     GroundLink,
     /// A role this build does not know, by its number on the link, which a

@@ -44,13 +44,13 @@ tcspecial:
   # Node k's commands are published as 0x4290 plus k, and their answers as
   # 0x4210 plus k: the ground's setpoint for probe_thermostat, node id 10,
   # as 0x429A.
-  payload_command:
+  device_command:
     cmd_base: "0x4290"
     response_base: "0x4210"
-  # A payload nothing in the drawing touches would be published as 0x4220 plus
-  # its node id. Every payload here is drawn into the gateway node, so none
+  # A device nothing in the drawing touches would be published as 0x4220 plus
+  # its node id. Every device here is drawn into the gateway node, so none
   # is, but the base is said all the same.
-  payload_telemetry:
+  device_telemetry:
     tlm_base: "0x4220"
   # The far end: SBN v7.0.1 on processor 1, listening on SBN's own port. The
   # ident is the hash SBN prints in its start-up event.
@@ -105,19 +105,19 @@ gateways:
           - regolith_kelvin
           - seismometer
 
-payloads:
-  # A payload that is a program rather than a device: tcspecial starts it, and
+devices:
+  # A device that is a program rather than a device: tcspecial starts it, and
   # it writes its readings to tcspecial over the file interfaces an app node is
   # run with (see tcsapp). It is never asked, so nothing here says when it
   # sends.
-  - type app_pl:
+  - type app_dev:
       # The camera. ../camera.py stands in for the camera's own software: it
-      # sends a small made-up frame every app-payload-arg seconds, so that the
+      # sends a small made-up frame every app-device-arg seconds, so that the
       # stage runs on a desk with no camera. The path is from the repository's
       # root, which is where tcspecial is run from.
-      - payload: camera
+      - device: camera
         world-out-type: "bytes(64)"
-        app-payload-arg: "10"
+        app-device-arg: "10"
         executable: "docs/building-a-vehicle/camera.py"
         world-out:
           - gateway.camera

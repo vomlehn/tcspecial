@@ -6,7 +6,7 @@
 //! ground sends has to reach a `world-in` as well, a tee is what does it. A
 //! `tee-gateway` takes each datum the ground sends at its `moc-in` and
 //! sends it on by its `moc-out`, as it was going, and again by its
-//! `world-out`. Its mirror is the `tee-payload`, in `super::tee_payload`,
+//! `world-out`. Its mirror is the `tee-device`, in `super::tee_device`,
 //! which holds what arrives in the same [`Through`].
 //!
 //! What a tee is told is nothing. It has no attributes, and the

@@ -57,7 +57,7 @@ Requirement
       ``directory``, each compared as it really is where it can be found,
       links followed, and as written otherwise;
     * with a simulator file, where tcs-sim answers: its ``tcs_sim.ready``
-      address and each simulated payload's ``payload_address``.
+      address and each simulated device's ``own_address``.
 
 Requirement
     Everything both hold is reported against the second configuration, at

@@ -4,14 +4,14 @@
 //! and its type beside what it is told, and a section was a list of them:
 //!
 //! ```yaml
-//! payloads:
+//! devices:
 //!   - name: temp_1
 //!     type: i2c
 //!     address: "0x48"
 //! ```
 //!
-//! In XML each node was an element named for its section, `<payloads>`
-//! repeated once for each payload. The nodes are grouped by type now -- see
+//! In XML each node was an element named for its section, `<devices>`
+//! repeated once for each device. The nodes are grouped by type now -- see
 //! [`super::grouped`] -- and the gateway section is `gateways`, so a file in
 //! the old shape is refused here, at the line of its first node, and shown
 //! how that node is written now. Here rather than in serde's words, because
@@ -90,7 +90,7 @@ fn now_of(old: &str) -> Option<(&'static str, &'static str)> {
     match old {
         "gateway" => Some(("gateways", "gateway")),
         "vehicle" => Some(("vehicle", "compute")),
-        "payloads" => Some(("payloads", "payload")),
+        "devices" => Some(("devices", "device")),
         _ => None,
     }
 }
@@ -459,14 +459,14 @@ mod tests {
     #[test]
     fn a_yaml_node_of_the_old_shape_is_refused_at_its_line() {
         let text = "description: d\n\
-                    payloads:\n  \
+                    devices:\n  \
                     # a sensor\n  \
                     - name: temp_1\n    \
                     type: i2c\n";
         let why = refused(text, ConfigFormat::Yaml).expect("refused");
-        assert!(why.starts_with("at line 4, in payloads,"), "{why}");
+        assert!(why.starts_with("at line 4, in devices,"), "{why}");
         assert!(why.contains("type i2c:"), "{why}");
-        assert!(why.contains("payload: temp_1"), "{why}");
+        assert!(why.contains("device: temp_1"), "{why}");
         assert!(why.contains("convert-format.py"), "{why}");
     }
 
@@ -535,17 +535,17 @@ mod tests {
                     description: \"name: type:\"\n\
                     gateways:\n  - type gateway_radio:\n      \
                     - gateway: g\n\
-                    payloads:\n  - type i2c:\n      - payload: a\n\
+                    devices:\n  - type i2c:\n      - device: a\n\
                     tcs-cfge:\n  nodes:\n    - { node: a, x: 1, y: 2 }\n  \
                     set-aside:\n    - { node: a, concern: c }\n";
         assert_eq!(refused(yaml, ConfigFormat::Yaml), None);
 
         let xml = "<configuration>\n\
-                   <!-- <payloads><name>a</name></payloads> -->\n\
+                   <!-- <devices><name>a</name></devices> -->\n\
                    <gateways><type name=\"gateway_radio\">\
                    <gateway name=\"g\"/></type></gateways>\n\
-                   <payloads><type name=\"i2c\"><payload name=\"a\">\
-                   <address>0x48</address></payload></type></payloads>\n\
+                   <devices><type name=\"i2c\"><device name=\"a\">\
+                   <address>0x48</address></device></type></devices>\n\
                    <tcs-cfge><nodes><node name=\"a\" x=\"1\" y=\"2\"/></nodes>\
                    <set-aside><node name=\"a\" concern=\"c\"/></set-aside>\
                    </tcs-cfge>\n</configuration>\n";

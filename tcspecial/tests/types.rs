@@ -1,4 +1,4 @@
-//! `--types` says which payload types this build contains, and the startup
+//! `--types` says which device types this build contains, and the startup
 //! summary says them too.
 //!
 //! The answer is read off the binary that will fly rather than recalled from
@@ -19,11 +19,11 @@ fn types_prints_what_was_built_in_the_words_tcs_verify_takes() {
     let said = String::from_utf8_lossy(&ran.stdout);
     let said = said.trim_end();
 
-    assert_eq!(said, tcspecial::node::payload::BUILT.join(","));
+    assert_eq!(said, tcspecial::node::device::BUILT.join(","));
     // What tcs-verify reads it as is what was built.
     assert_eq!(
         types_from(said).as_deref(),
-        Ok(tcspecial::node::payload::BUILT)
+        Ok(tcspecial::node::device::BUILT)
     );
     // A test is built with the defaults, which are every type.
     assert_eq!(said, OPTIONAL_TYPES.join(","));
@@ -45,8 +45,8 @@ fn the_summary_says_which_types_were_built() {
     let said = String::from_utf8_lossy(&ran.stderr);
     assert!(
         said.contains(&format!(
-            "payload types built: {}",
-            tcspecial::node::payload::BUILT.join(", ")
+            "device types built: {}",
+            tcspecial::node::device::BUILT.join(", ")
         )),
         "{said}"
     );

@@ -36,22 +36,22 @@
              dest_base: one link for every node, each command naming its node by
              its node id, and its answer going back to source_base.
 
-             Simple payloads, such as these, do not use payload commands:
-             what a simple payload is configured with is in this file, and
+             Simple devices, such as these, do not use device commands:
+             what a simple device is configured with is in this file, and
              it is not changed while tcspecial is running. At present only
-             applications use the payload_command values. -->
-        <payload_command>
+             applications use the device_command values. -->
+        <device_command>
             <dest_base>127.0.0.36:4200</dest_base>
             <source_base>127.0.0.35:4300</source_base>
-        </payload_command>
+        </device_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's node id, and the MOC
+             source_base names, plus the device's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's node id. -->
-        <payload_telemetry>
+             device's node id. -->
+        <device_telemetry>
             <dest_base>127.0.0.35:6100</dest_base>
             <source_base>127.0.0.36:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -67,25 +67,25 @@
             <send>127.0.0.35:4100</send>
         </tcs_cmd>
     </tcspecial>
-    <!-- Payloads read together, once each interval. A group is a clock
+    <!-- Devices read together, once each interval. A group is a clock
          shared by its members, so that readings to be compared are taken
          as close together as the hardware allows rather than each on a
          clock of its own. -->
     <!-- Thermal moonquakes: the regolith cracks as it warms and cools, so
          the seismometer's readings mean most beside the temperature taken
          at the same moment. -->
-    <payload_groups>
+    <device_groups>
         <name>science_readings</name>
         <interval>1 s</interval>
-    </payload_groups>
+    </device_groups>
     <!-- The hull's three sensors, read together so that the vote compares
          readings of one moment. Every five seconds, because a hull's
          temperature changes over minutes and a reading more often would be
          bytes on the link that say nothing new. -->
-    <payload_groups>
+    <device_groups>
         <name>hull_readings</name>
         <interval>5 s</interval>
-    </payload_groups>
+    </device_groups>
     <gateways>
         <type name="gateway_radio">
             <!-- The ground's end of the vehicle's data. tcspecial sends
@@ -163,7 +163,7 @@
                  regolith around it, and how fast the warmth leaves it says
                  how well the regolith conducts heat, which is what the
                  experiment is for. What it decides leaves by its moc-out
-                 for the heater's moc-in: a decision for a payload to act
+                 for the heater's moc-in: a decision for a device to act
                  on, travelling towards it as a command from the ground
                  would. -->
             <compute name="probe_thermostat">
@@ -179,7 +179,7 @@
                  a reading of 1 is a sixteenth of a degree, and nought is
                  273.15 K. The node states what it takes, type-in, and what
                  it makes, a kelvin, is its function's, so a line from a
-                 payload sending anything but an i16 to it is refused when
+                 device sending anything but an i16 to it is refused when
                  the configuration is read. The temperature goes to the
                  thermostat as well as to the ground. -->
             <compute name="regolith_kelvin">
@@ -193,7 +193,7 @@
             </compute>
         </type>
     </vehicle>
-    <payloads>
+    <devices>
         <type name="gpio_inout">
             <manufacturer name="unknown">
                 <part name="unk-1">
@@ -205,14 +205,14 @@
                          is made good by the next. On a desk tcs-sim answers
                          for it over UDP at its sim_address, so that no
                          dummy chip is needed; flown, the chip is opened. -->
-                    <payload name="probe_heater">
+                    <device name="probe_heater">
                         <lines>4</lines>
                         <path>/dev/gpiochip1</path>
                         <sim_address>127.0.0.36:5402</sim_address>
                         <state_interval>1 s</state_interval>
                         <moc-in>probe_thermostat</moc-in>
                         <world-out>gateway.probe_heater</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
@@ -229,7 +229,7 @@
                          tcs-sim answers with the hull's temperature, so
                          that no bus and no dummy device is needed; flown,
                          the bus is opened. -->
-                    <payload name="hull_temp_1">
+                    <device name="hull_temp_1">
                         <address>0x48</address>
                         <group>hull_readings</group>
                         <path>/dev/i2c-1</path>
@@ -237,12 +237,12 @@
                         <sim_address>127.0.0.36:5403</sim_address>
                         <world-out-type>i16</world-out-type>
                         <world-out>hull_kelvin_1.hull_temp_1</world-out>
-                    </payload>
+                    </device>
                 </part>
                 <part name="unk-4">
                     <!-- The second of the three: the same part as
                          hull_temp_1, at the next address on the bus. -->
-                    <payload name="hull_temp_2">
+                    <device name="hull_temp_2">
                         <address>0x49</address>
                         <group>hull_readings</group>
                         <path>/dev/i2c-1</path>
@@ -250,11 +250,11 @@
                         <sim_address>127.0.0.36:5404</sim_address>
                         <world-out-type>i16</world-out-type>
                         <world-out>hull_kelvin_2.hull_temp_2</world-out>
-                    </payload>
+                    </device>
                 </part>
                 <part name="unk-5">
                     <!-- The third, at the next address again. -->
-                    <payload name="hull_temp_3">
+                    <device name="hull_temp_3">
                         <address>0x4a</address>
                         <group>hull_readings</group>
                         <path>/dev/i2c-1</path>
@@ -262,7 +262,7 @@
                         <sim_address>127.0.0.36:5405</sim_address>
                         <world-out-type>i16</world-out-type>
                         <world-out>hull_kelvin_3.hull_temp_3</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
@@ -274,13 +274,13 @@
                  readings go to the gateway node, as everything for the
                  ground does once there is one, so that the ground has one
                  place to receive the vehicle's data from. -->
-            <payload name="seismometer">
+            <device name="seismometer">
                 <read_size>16</read_size>
                 <address>127.0.0.36:5401</address>
                 <group>science_readings</group>
                 <protocol>udp</protocol>
                 <world-out>gateway.seismometer</world-out>
-            </payload>
+            </device>
         </type>
         <type name="serial">
             <manufacturer name="unknown">
@@ -291,11 +291,11 @@
                          signed, most significant first, in sixteenths of a
                          degree Celsius. It is asked each time the
                          science_readings group is read, rather than by a
-                         trigger_interval of its own: a payload has one
+                         trigger_interval of its own: a device has one
                          clock or the other, never both. Its readings go to
                          regolith_kelvin and not to the ground, which is
                          sent the temperature instead of the bytes. -->
-                    <payload name="regolith_thermometer">
+                    <device name="regolith_thermometer">
                         <byte_length>8</byte_length>
                         <datarate>9600</datarate>
                         <group>science_readings</group>
@@ -306,11 +306,11 @@
                         <trigger>"T?\r"</trigger>
                         <world-out-type>i16</world-out-type>
                         <world-out>regolith_kelvin.regolith_thermometer</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
     <!-- The temperature, in kelvin, the probe is held at, which the ground
          may set while the vehicle runs: SET_NODE naming probe_thermostat
          and setpoint. An attribute no binding names is refused. -->

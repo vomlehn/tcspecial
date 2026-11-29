@@ -1,15 +1,15 @@
 //! What the two ends say to each other about the configuration they read.
 //!
-//! Both ends of a link read a payload set: tcs-moc builds its panels from one
+//! Both ends of a link read a device set: tcs-moc builds its panels from one
 //! and tcspecial serves the handlers of one. Nothing made them prove it was
 //! the same one, and when it was not, the only sign was a command answered
-//! `NotFound` for a payload the operator could see on the screen -- a
+//! `NotFound` for a device the operator could see on the screen -- a
 //! tcspecial left running from an earlier set, attached to rather than
 //! replaced. So a connection says which version of the software is speaking
 //! and carries a digest of the configuration behind it, and the answer carries
 //! the same two from the other end.
 //!
-//! The digest is of what a file *says*, not of its bytes. A payload set is
+//! The digest is of what a file *says*, not of its bytes. A device set is
 //! shipped in YAML and XML, and the two are one configuration written two
 //! ways: two ends reading different spellings of one set have read the same
 //! set and must agree. Comments, indentation and order are all spelling too:
@@ -210,7 +210,7 @@ pub fn digest_of_files<P: AsRef<Path>>(paths: &[P]) -> TcsResult<ConfigDigest> {
 /// Taken over the configuration as loaded rather than over a file's text, so
 /// that its included files are in it and so that the YAML and the XML
 /// spellings of one configuration digest alike. In it: the `tcspecial`
-/// section, the payload groups, the nodes with their attributes and, for a
+/// section, the device groups, the nodes with their attributes and, for a
 /// device's, the maker and part it is written under, the links,
 /// the names each node lists under its `world-in` and its `moc-in`, the
 /// command bindings, and the names its include list gives its other files. Not in it: the editor's own section, where the nodes are drawn,
@@ -237,7 +237,7 @@ pub fn digest_of_graph(graph: &crate::graph::Graph) -> TcsResult<ConfigDigest> {
 /// What it is for is a harness telling whether a simulator already running
 /// read the file the harness did, and the file, its physical model with it,
 /// is what that simulator acts on. So the digest is of the file as read, in
-/// one order, rather than of its bytes: a comment added, or the payloads or
+/// one order, rather than of its bytes: a comment added, or the devices or
 /// the components written in another order, is the same simulator file,
 /// and a figure of the model changed is not. See
 /// [`interpretation_of_simulator`].
@@ -264,7 +264,7 @@ pub fn digest_of_simulator_file<P: AsRef<Path>>(
 /// taken over.
 ///
 /// The `tcs-sim` section; the groups of settings, by name, each with every
-/// setting it states; the simulated payloads, by name, each with its type,
+/// setting it states; the simulated devices, by name, each with its type,
 /// the group it names and every setting it states; and the world, as read:
 /// its ambient temperature, and its physical model's components by name,
 /// each with its type and figures, and its connections in the order of what
@@ -302,7 +302,7 @@ pub fn interpretation_of_simulator(
         })
     });
     let mut groups: Vec<&crate::sim_config::SimGroup> =
-        file.simulated_payload_groups.iter().collect();
+        file.simulated_device_groups.iter().collect();
     groups.sort_by(|a, b| a.name.cmp(&b.name));
     let groups: Vec<Value> = groups
         .into_iter()
@@ -310,19 +310,19 @@ pub fn interpretation_of_simulator(
             json!({ "name": group.name, "settings": settings(&group.settings) })
         })
         .collect();
-    let mut payloads: Vec<&crate::sim_config::SimPayload> =
-        file.simulated_payloads.iter().collect();
-    payloads.sort_by(|a, b| a.name.cmp(&b.name));
-    let payloads: Vec<Value> = payloads
+    let mut devices: Vec<&crate::sim_config::SimDevice> =
+        file.simulated_devices.iter().collect();
+    devices.sort_by(|a, b| a.name.cmp(&b.name));
+    let devices: Vec<Value> = devices
         .into_iter()
-        .map(|payload| {
+        .map(|device| {
             let mut said = json!({
-                "name": payload.name,
-                "type": payload.settings.dh_type,
-                "group": payload.group,
-                "settings": settings(&payload.settings),
+                "name": device.name,
+                "type": device.settings.dh_type,
+                "group": device.group,
+                "settings": settings(&device.settings),
             });
-            if let Some(part) = &payload.settings.part {
+            if let Some(part) = &device.settings.part {
                 said["part"] = part_value(part);
             }
             said
@@ -352,8 +352,8 @@ pub fn interpretation_of_simulator(
     });
     let mut interpreted = json!({
         "tcs-sim": tcs_sim,
-        "simulated_payload_groups": groups,
-        "simulated_payloads": payloads,
+        "simulated_device_groups": groups,
+        "simulated_devices": devices,
         "world": world,
     });
     // Only where the file has the section, so that a file without one
@@ -495,7 +495,7 @@ pub fn interpretation_of_graph(
     let mut interpretation = json!({
         "version": crate::graph::VERSION,
         "tcspecial": tcspecial,
-        "payload_groups": groups,
+        "device_groups": groups,
         "nodes": nodes,
         "links": links,
         "sinks": sinks,
@@ -530,7 +530,7 @@ pub fn interpretation_of_graph(
 /// Writes an attribute whose value is a set of entries in its one spelling.
 ///
 /// Some attributes list things whose order means nothing: a vote's `inputs`,
-/// the `lines` of a GPIO chip a payload watches or drives, and the
+/// the `lines` of a GPIO chip a device watches or drives, and the
 /// `terminators` any of which ends a read. Written in another order, or
 /// with other spaces or commas between the entries, they say the same thing,
 /// and are digested as the same thing: the entries split as the attribute's
@@ -557,7 +557,7 @@ pub fn unordered(
     let mut entries: Vec<&str> = match (node_type, attribute) {
         // As `node::vehicle::compute` reads a vote's inputs.
         ("compute", "inputs") => value.split([',', ' ']).collect(),
-        // As `node::payload::gpio::lines_of` reads them.
+        // As `node::device::gpio::lines_of` reads them.
         ("gpio_in" | "gpio_out" | "gpio_inout", "lines") => {
             value.split([',', ' ', '\t']).collect()
         }
@@ -605,7 +605,7 @@ fn digest_of_value<T: Serialize>(document: &T) -> TcsResult<ConfigDigest> {
 /// One rule, which is three rules to read:
 ///
 /// * A map is written with its keys in order, so the sections of a file may
-///   be given in any order, and so may the attributes of one payload.
+///   be given in any order, and so may the attributes of one device.
 /// * A list is written in the order it was given. Nothing in a configuration
 ///   is in an order that means anything, and [`interpretation_of_graph`]
 ///   has already put every list in one order, by name, so "the order it was
@@ -867,18 +867,18 @@ mod tests {
             dir.path(),
             "one.ytcs",
             "include:\n  - subdiagram: a\n    path: a\n  - subdiagram: b\n    path: b\n\
-             payload_groups:\n  - { name: g1, interval: 1 s }\n  \
+             device_groups:\n  - { name: g1, interval: 1 s }\n  \
              - { name: g2, interval: 2 s }\n\
              vehicle:\n  - type compute:\n      - compute: v\n        \
              function: vote\n        world-in: [in0, in1, in2]\n        \
              world-out:\n          - x.v\n          - y.v\n  \
              - type log:\n      - { compute: x, world-in: [v] }\n      \
              - { compute: y, world-in: [v] }\n\
-             payloads:\n  - type gpio_in:\n      - manufacturer unknown:\n          \
-             - part unk-1:\n              - payload: p\n                \
+             devices:\n  - type gpio_in:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - device: p\n                \
              lines: \"0, 1\"\n                chip: c\n  \
              - type serial:\n      - manufacturer unknown:\n          \
-             - part unk-2:\n              - payload: s\n                \
+             - part unk-2:\n              - device: s\n                \
              terminators:\n                  - '[0A]'\n                  \
              - '[0D]'\n\
              commands:\n  - { from: x, sets: v.a }\n  \
@@ -889,12 +889,12 @@ mod tests {
             "two.ytcs",
             "commands:\n  - { from: y, sets: v.b }\n  \
              - { from: x, sets: v.a }\n\
-             payloads:\n  - type serial:\n      - manufacturer unknown:\n          \
-             - part unk-2:\n              - payload: s\n                \
+             devices:\n  - type serial:\n      - manufacturer unknown:\n          \
+             - part unk-2:\n              - device: s\n                \
              terminators:\n                  - '[0D]'\n                  \
              - '[0A]'\n  \
              - type gpio_in:\n      - manufacturer unknown:\n          \
-             - part unk-1:\n              - payload: p\n                \
+             - part unk-1:\n              - device: p\n                \
              chip: c\n                lines: \"1 0\"\n\
              vehicle:\n  - type log:\n      \
              - { compute: y, world-in: [v] }\n      \
@@ -903,19 +903,19 @@ mod tests {
              world-out:\n          - x.v\n          \
              - y.v\n        world-in: [in0, in1, in2]\n        \
              function: vote\n\
-             payload_groups:\n  - { name: g2, interval: 2 s }\n  \
+             device_groups:\n  - { name: g2, interval: 2 s }\n  \
              - { name: g1, interval: 1 s }\n\
              include:\n  - subdiagram: b\n    path: b\n  - subdiagram: a\n    path: a\n",
         );
         written(
             dir.path(),
             "a.ytcs",
-            "payloads:\n  - type device-file:\n      - payload: pa\n",
+            "devices:\n  - type device-file:\n      - device: pa\n",
         );
         written(
             dir.path(),
             "b.ytcs",
-            "payloads:\n  - type device-file:\n      - payload: pb\n",
+            "devices:\n  - type device-file:\n      - device: pb\n",
         );
         let first = digest_of_file(&one).expect("one digests");
         assert_eq!(digest_of_file(&two).expect("two digests"), first);
@@ -1022,24 +1022,24 @@ mod tests {
             &format!(
                 "description: one\ntcs-sim:\n  ready: 127.0.0.1:7999\n\
                  {model}\
-                 simulated_payload_groups:\n  - group: g\n    \
+                 simulated_device_groups:\n  - group: g\n    \
                  simulate: true\n  - group: f\n    packet_interval: 1 s\n    \
                  simulate: true\n\
-                 simulated_payloads:\n  - type network:\n      \
-                 - payload: a\n        protocol: udp\n        group: f\n  \
+                 simulated_devices:\n  - type network:\n      \
+                 - device: a\n        protocol: udp\n        group: f\n  \
                  - type spi:\n      - manufacturer unknown:\n          \
-                 - part unk-3:\n              - payload: b\n                \
+                 - part unk-3:\n              - device: b\n                \
                  group: g\n                packet_interval: 2 s\n"
             ),
         );
         let text = format!(
             "# The same, written otherwise.\n\
-             simulated_payloads:\n  - type spi:\n      \
+             simulated_devices:\n  - type spi:\n      \
              - manufacturer unknown:\n          - part unk-3:\n              \
-             - payload: b\n                packet_interval: 2 s\n                \
-             group: g\n  - type network:\n      - payload: a\n        \
+             - device: b\n                packet_interval: 2 s\n                \
+             group: g\n  - type network:\n      - device: a\n        \
              group: f\n        protocol: udp\n\
-             simulated_payload_groups:\n  - group: f\n    simulate: true\n    \
+             simulated_device_groups:\n  - group: f\n    simulate: true\n    \
              packet_interval: 1 s\n  - group: g\n    simulate: true\n\
              {reordered}\
              tcs-sim:\n  ready: 127.0.0.1:7999\ndescription: two\n"
@@ -1101,7 +1101,7 @@ mod tests {
             "vehicle:\n  - type ping:\n      - { compute: h }\n",
         )
         .unwrap();
-        tcsos::fs::write(at("zone.ytcs"), "payloads: []\n").unwrap();
+        tcsos::fs::write(at("zone.ytcs"), "devices: []\n").unwrap();
         tcsos::fs::write(
             at("flat.ytcs"),
             "include:\n  - subdiagram: zone\n    path: zone\n  \

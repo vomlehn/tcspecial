@@ -1,4 +1,4 @@
-//! The simulation mode: how many of a run's payloads may be simulated or
+//! The simulation mode: how many of a run's devices may be simulated or
 //! dummy devices.
 //!
 //! Stated in the run's simulator file, as `simulate` in its `tcspecial`
@@ -12,17 +12,17 @@
 //! finds the same file the same way and refuses the same mistakes in the
 //! same words. See "Simulation Modes" in `docs/tcspecial-design.rst`.
 //!
-//! What the mode is checked against is here too: whether each payload is a
+//! What the mode is checked against is here too: whether each device is a
 //! real device, a dummy device or a simulated device, [`judge`], found from
 //! what is at the end of its endpoint and not from what any file says, and
-//! whether a run's payloads are what its mode allows, [`refusals`].
+//! whether a run's devices are what its mode allows, [`refusals`].
 //!
 //! A simulated device is one tcs-sim makes: a pseudo-terminal, a socket. A
 //! dummy device is one the kernel makes under a real device's name: the
 //! i2c-stub's adapter, a gpio-sim chip, a vcan interface, an iio_dummy
 //! sensor, which the scripts in `bin/` make. How each type's are told apart
 //! is that type's own rule, beside its other rules in
-//! `crate::node::payload`; this says which of them a node is asked, and what
+//! `crate::node::device`; this says which of them a node is asked, and what
 //! the answers come to.
 
 use std::fmt;
@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 use crate::gateway::is_gateway;
 use crate::graph::reach::reach_of;
 use crate::graph::Node;
-use crate::node::payload;
+use crate::node::device;
 use crate::types::{DHType, EndpointConfig};
 
 /// The flag the mode was once given by, refused now: see [`refuse_flag`].
@@ -39,19 +39,19 @@ pub const FLAG: &str = "--simulate";
 
 /// The environment variable naming the run's simulator file, which every
 /// program of the run looks at before the file beside the configuration.
-pub const SIM_PATH_VAR: &str = "PAYLOAD_SIM_YAML";
+pub const SIM_PATH_VAR: &str = "DEVICE_SIM_YAML";
 
-/// How many of a run's payloads may be simulated or dummy devices.
+/// How many of a run's devices may be simulated or dummy devices.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
-    /// Every payload must be a real device: the flight setting, and the
+    /// Every device must be a real device: the flight setting, and the
     /// setting a run gets when its simulator file states none, or there is
     /// no simulator file.
     None,
-    /// At least one payload is a simulated or dummy device and at least one
+    /// At least one device is a simulated or dummy device and at least one
     /// is not.
     Some,
-    /// Every payload is a simulated or dummy device, so that no hardware is
+    /// Every device is a simulated or dummy device, so that no hardware is
     /// exercised at all.
     All,
 }
@@ -218,7 +218,7 @@ pub fn stated(mode: Mode) -> String {
     format!("simulate: {mode}")
 }
 
-/// What a payload was found to be.
+/// What a device was found to be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
     /// A simulated device: one tcs-sim makes, a pseudo-terminal or a socket.
@@ -241,7 +241,7 @@ pub enum Verdict {
     Absent,
 }
 
-/// What one payload was found to be, and how to make it simulated.
+/// What one device was found to be, and how to make it simulated.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Judged {
     pub verdict: Verdict,
@@ -251,20 +251,20 @@ pub struct Judged {
     /// The attribute that says what the node reaches: `path`, `interface` or
     /// `address`. What a refusal says to change.
     pub attribute: &'static str,
-    /// What would make the payload simulated, in the configuration's terms:
+    /// What would make the device simulated, in the configuration's terms:
     /// `point path at the i2c-stub bus, which bin/mki2c makes`.
     pub to_simulate: &'static str,
 }
 
 impl Judged {
-    /// Judges a payload a simulated device.
+    /// Judges a device a simulated device.
     ///
     /// # Arguments
     ///
     /// * `found`       - What was found, as a clause about what the node
     ///                   reaches.
     /// * `attribute`   - The attribute that says what the node reaches.
-    /// * `to_simulate` - What would make the payload simulated.
+    /// * `to_simulate` - What would make the device simulated.
     ///
     /// # Returns
     ///
@@ -282,14 +282,14 @@ impl Judged {
         }
     }
 
-    /// Judges a payload a dummy device.
+    /// Judges a device a dummy device.
     ///
     /// # Arguments
     ///
     /// * `found`       - What was found, as a clause about what the node
     ///                   reaches.
     /// * `attribute`   - The attribute that says what the node reaches.
-    /// * `to_simulate` - What would make the payload simulated.
+    /// * `to_simulate` - What would make the device simulated.
     ///
     /// # Returns
     ///
@@ -307,14 +307,14 @@ impl Judged {
         }
     }
 
-    /// Judges a payload hardware.
+    /// Judges a device hardware.
     ///
     /// # Arguments
     ///
     /// * `found`       - What was found, as a clause about what the node
     ///                   reaches.
     /// * `attribute`   - The attribute that says what the node reaches.
-    /// * `to_simulate` - What would make the payload simulated.
+    /// * `to_simulate` - What would make the device simulated.
     ///
     /// # Returns
     ///
@@ -332,14 +332,14 @@ impl Judged {
         }
     }
 
-    /// Judges a payload one about which nothing could be told.
+    /// Judges a device one about which nothing could be told.
     ///
     /// # Arguments
     ///
     /// * `found`       - What was found, as a clause about what the node
     ///                   reaches.
     /// * `attribute`   - The attribute that says what the node reaches.
-    /// * `to_simulate` - What would make the payload simulated.
+    /// * `to_simulate` - What would make the device simulated.
     ///
     /// # Returns
     ///
@@ -357,14 +357,14 @@ impl Judged {
         }
     }
 
-    /// Judges a payload one with nothing where it should be.
+    /// Judges a device one with nothing where it should be.
     ///
     /// # Arguments
     ///
     /// * `found`       - What was found, as a clause about what the node
     ///                   reaches.
     /// * `attribute`   - The attribute that says what the node reaches.
-    /// * `to_simulate` - What would make the payload simulated.
+    /// * `to_simulate` - What would make the device simulated.
     ///
     /// # Returns
     ///
@@ -382,17 +382,17 @@ impl Judged {
         }
     }
 
-    /// Whether the payload was found to be a simulated device.
+    /// Whether the device was found to be a simulated device.
     pub fn is_simulated(&self) -> bool {
         self.verdict == Verdict::Simulated
     }
 
-    /// Whether the payload was found to be a dummy device.
+    /// Whether the device was found to be a dummy device.
     pub fn is_dummy(&self) -> bool {
         self.verdict == Verdict::Dummy
     }
 
-    /// Whether the payload was found to be a simulated or a dummy device:
+    /// Whether the device was found to be a simulated or a dummy device:
     /// anything but the real device, which is what the mode counts.
     pub fn is_simulated_or_dummy(&self) -> bool {
         self.is_simulated() || self.is_dummy()
@@ -487,12 +487,12 @@ pub struct Unseen {
 }
 
 impl Unseen {
-    /// Makes what was seen the judgement of a payload.
+    /// Makes what was seen the judgement of a device.
     ///
     /// # Arguments
     ///
     /// * `attribute`   - The attribute that says what the node reaches.
-    /// * `to_simulate` - What would make the payload simulated.
+    /// * `to_simulate` - What would make the device simulated.
     ///
     /// # Returns
     ///
@@ -581,19 +581,19 @@ fn split_device(device: u64) -> (u64, u64) {
 const PTY_SLAVE_MAJORS: std::ops::RangeInclusive<u64> = 136..=143;
 
 /// Judges whether a path resolves to a pseudo-terminal's slave, which is what
-/// tcs-sim makes for a payload reached through a device node: the one
-/// judgement of serial, spi, rpmsg and device-file payloads, and the second
+/// tcs-sim makes for a device reached through a device node: the one
+/// judgement of serial, spi, rpmsg and device-file devices, and the second
 /// of an iio one.
 ///
 /// By the device's numbers, after following every link: tcs-sim links the
-/// payload's path to the slave it made, and a name under `/dev/pts` is only a
+/// device's path to the slave it made, and a name under `/dev/pts` is only a
 /// name.
 ///
 /// # Arguments
 ///
 /// * `path`        - The device node's path.
 /// * `attribute`   - The attribute that names it.
-/// * `to_simulate` - What would make the payload simulated.
+/// * `to_simulate` - What would make the device simulated.
 ///
 /// # Returns
 ///
@@ -689,7 +689,7 @@ pub fn judge(host: &Host, node: &Node, mode: Mode) -> Option<Judged> {
     // A node reached at its sim_address, the only network endpoint a counted
     // node opens -- a GPIO node too, whose lines are then tcs-sim's.
     let judged = match reach.simulated_at(mode) {
-        Some(at) => payload::network::judged(&at),
+        Some(at) => device::network::judged(&at),
         None => judged_at(host, &reach.endpoint),
     };
     // Reached at its sim_address, which is what to change, where it is.
@@ -717,49 +717,49 @@ pub fn judge(host: &Host, node: &Node, mode: Mode) -> Option<Judged> {
 /// The judgement.
 fn judged_at(host: &Host, endpoint: &EndpointConfig) -> Judged {
     match endpoint {
-        EndpointConfig::Network(at) => payload::network::judged(at),
+        EndpointConfig::Network(at) => device::network::judged(at),
         // Never opened by a counted node: see `counted`.
         EndpointConfig::DeviceFile(at) => Judged::hardware(
             format!("{} is a device file, which is a real device", at.path),
             "path",
             "nothing: a device-file node is a real device",
         ),
-        EndpointConfig::Serial(at) => payload::serial::judged(&at.path),
-        EndpointConfig::I2c(at) => payload::i2c::judged(host, &at.bus),
-        EndpointConfig::Spi(at) => payload::spi::judged(&at.path),
+        EndpointConfig::Serial(at) => device::serial::judged(&at.path),
+        EndpointConfig::I2c(at) => device::i2c::judged(host, &at.bus),
+        EndpointConfig::Spi(at) => device::spi::judged(&at.path),
         EndpointConfig::I2cTmass(at) => {
-            payload::i2c_tmass::judged(host, &at.bus)
+            device::i2c_tmass::judged(host, &at.bus)
         }
-        EndpointConfig::SpiTmass(at) => payload::spi_tmass::judged(&at.path),
-        EndpointConfig::Can(at) => payload::can::judged(host, &at.interface),
-        EndpointConfig::Iio(at) => payload::iio::judged(host, &at.path),
-        EndpointConfig::Rpmsg(at) => payload::rpmsg::judged(&at.path),
-        EndpointConfig::Gpio(at) => payload::gpio::judged(host, &at.path),
-        EndpointConfig::Hdlc(at) => payload::hdlc::judged(&at.interface),
+        EndpointConfig::SpiTmass(at) => device::spi_tmass::judged(&at.path),
+        EndpointConfig::Can(at) => device::can::judged(host, &at.interface),
+        EndpointConfig::Iio(at) => device::iio::judged(host, &at.path),
+        EndpointConfig::Rpmsg(at) => device::rpmsg::judged(&at.path),
+        EndpointConfig::Gpio(at) => device::gpio::judged(host, &at.path),
+        EndpointConfig::Hdlc(at) => device::hdlc::judged(&at.interface),
     }
 }
 
-/// Lists everything about a run's payloads that a mode forbids.
+/// Lists everything about a run's devices that a mode forbids.
 ///
 /// Every refusal rather than the first, as every other check here gives
-/// them: a run with three payloads on the wrong bus is one trip to a desk.
+/// them: a run with three devices on the wrong bus is one trip to a desk.
 ///
 /// # Arguments
 ///
 /// * `mode`     - The run's mode.
-/// * `payloads` - Each payload's name and judgement.
+/// * `devices` - Each device's name and judgement.
 ///
 /// # Returns
 ///
 /// The refusals, each naming the node, what it reaches, what was found
 /// there and the mode, and saying what would satisfy the mode. Empty where
 /// the run may go ahead.
-pub fn refusals(mode: Mode, payloads: &[(&str, &Judged)]) -> Vec<String> {
+pub fn refusals(mode: Mode, devices: &[(&str, &Judged)]) -> Vec<String> {
     let flag = stated(mode);
     let (none, some, all) =
         (stated(Mode::None), stated(Mode::Some), stated(Mode::All));
     match mode {
-        Mode::None => payloads
+        Mode::None => devices
             .iter()
             .filter(|(_, judged)| judged.is_simulated_or_dummy())
             .map(|(name, judged)| {
@@ -774,7 +774,7 @@ pub fn refusals(mode: Mode, payloads: &[(&str, &Judged)]) -> Vec<String> {
                 )
             })
             .collect(),
-        Mode::All => payloads
+        Mode::All => devices
             .iter()
             .filter(|(_, judged)| !judged.is_simulated_or_dummy())
             .map(|(name, judged)| {
@@ -793,33 +793,33 @@ pub fn refusals(mode: Mode, payloads: &[(&str, &Judged)]) -> Vec<String> {
             })
             .collect(),
         Mode::Some => {
-            let unreal = payloads
+            let unreal = devices
                 .iter()
                 .filter(|(_, j)| j.is_simulated_or_dummy())
                 .count();
-            if payloads.is_empty() {
+            if devices.is_empty() {
                 vec![format!(
-                    "{flag} wants at least one payload that is a real device \
+                    "{flag} wants at least one device that is a real device \
                      and one that is not, and this configuration has no \
-                     payloads the mode counts (network and device-file \
-                     payloads are real devices, and not counted): state \
+                     devices the mode counts (network and device-file \
+                     devices are real devices, and not counted): state \
                      {all} or {none}"
                 )]
             } else if unreal == 0 {
                 vec![format!(
-                    "{flag} wants at least one payload that is a simulated or \
+                    "{flag} wants at least one device that is a simulated or \
                      dummy device, and none of the {} is one ({}): state \
                      {none} for a run on hardware alone, or simulate one of \
                      them",
-                    payloads.len(),
-                    names(payloads)
+                    devices.len(),
+                    names(devices)
                 )]
-            } else if unreal == payloads.len() {
+            } else if unreal == devices.len() {
                 vec![format!(
-                    "{flag} wants at least one payload that is a real device, \
+                    "{flag} wants at least one device that is a real device, \
                      and none is ({}): state {all} for a run on simulated \
                      and dummy devices alone",
-                    names(payloads)
+                    names(devices)
                 )]
             } else {
                 Vec::new()
@@ -838,11 +838,11 @@ pub fn refusals(mode: Mode, payloads: &[(&str, &Judged)]) -> Vec<String> {
 ///
 /// # Arguments
 ///
-/// * `node_type` - The payload's type.
+/// * `node_type` - The device's type.
 ///
 /// # Returns
 ///
-/// Whether tcs-sim makes what it simulates the payload at.
+/// Whether tcs-sim makes what it simulates the device at.
 pub fn tcs_sim_makes(node_type: &str) -> bool {
     !matches!(
         node_type,
@@ -850,25 +850,25 @@ pub fn tcs_sim_makes(node_type: &str) -> bool {
     )
 }
 
-/// Says what is wrong, if anything, with a payload's `simulate` against what
+/// Says what is wrong, if anything, with a device's `simulate` against what
 /// is at its endpoint: for tcs-sim, which compares the two before it
-/// simulates anything. See "Saying Which Payloads Are Simulated" in
+/// simulates anything. See "Saying Which Devices Are Simulated" in
 /// docs/tcspecial-design.rst.
 ///
 /// `simulate: true` where the endpoint is real hardware is a configuration
 /// pointing at hardware in a file that says it is simulated; `simulate:
-/// false` where it is a simulated or dummy device is a payload meant to be
+/// false` where it is a simulated or dummy device is a device meant to be
 /// real that the run would in fact simulate. Nothing at the path is a
 /// disagreement only for a dummy device, which the kernel has to have made
 /// before tcs-sim starts.
 ///
-/// A payload the simulator file does not name is the real device; one whose
+/// A device the simulator file does not name is the real device; one whose
 /// endpoint is a simulated or dummy device all the same is refused, so that
-/// every payload simulated is one tcs-sim controls and shows.
+/// every device simulated is one tcs-sim controls and shows.
 ///
 /// # Arguments
 ///
-/// * `name`      - The payload's name.
+/// * `name`      - The device's name.
 /// * `node_type` - Its node type, which says whether tcs-sim makes a
 ///                 simulated device for it or finds a dummy device.
 /// * `simulate`  - Its `simulate`, or `None` where the simulator file does
@@ -890,7 +890,7 @@ pub fn disagreement(
             format!(
                 "{name}: {found}, {}, and the simulator file does not name \
                  it: name it with simulate: true, for tcs-sim to control it \
-                 and show it as every other simulated payload is, or point {} \
+                 and show it as every other simulated device is, or point {} \
                  at the real device",
                 judged.kind(),
                 judged.attribute
@@ -916,17 +916,17 @@ pub fn disagreement(
     }
 }
 
-/// Lists payloads' names for a message.
+/// Lists devices' names for a message.
 ///
 /// # Arguments
 ///
-/// * `payloads` - Each payload's name and judgement.
+/// * `devices` - Each device's name and judgement.
 ///
 /// # Returns
 ///
 /// The names, joined with commas.
-fn names(payloads: &[(&str, &Judged)]) -> String {
-    payloads
+fn names(devices: &[(&str, &Judged)]) -> String {
+    devices
         .iter()
         .map(|(name, _)| *name)
         .collect::<Vec<_>>()
@@ -1035,7 +1035,7 @@ mod tests {
         assert_eq!(run.sim, Some(sim.to_string_lossy().into_owned()));
     }
 
-    /// Makes the judgement of an I2C payload on the stub's adapter.
+    /// Makes the judgement of an I2C device on the stub's adapter.
     ///
     /// # Returns
     ///
@@ -1048,7 +1048,7 @@ mod tests {
         )
     }
 
-    /// Makes the judgement of a serial payload on tcs-sim's pseudo-terminal.
+    /// Makes the judgement of a serial device on tcs-sim's pseudo-terminal.
     ///
     /// # Returns
     ///
@@ -1061,7 +1061,7 @@ mod tests {
         )
     }
 
-    /// Makes the judgement of an I2C payload on a real adapter.
+    /// Makes the judgement of an I2C device on a real adapter.
     ///
     /// # Returns
     ///
@@ -1168,7 +1168,7 @@ mod tests {
         assert_eq!(disagreement("a", "gpio_in", None, &h), None);
     }
 
-    /// What the mode counts: the payloads reached over an interface, and not
+    /// What the mode counts: the devices reached over an interface, and not
     /// a network or device-file node, the gateway, a computation, a log or an
     /// app.
     #[test]
@@ -1190,7 +1190,7 @@ mod tests {
             "gateway_radio",
             "compute",
             "log",
-            "app_pl",
+            "app_dev",
             "tee-gateway",
             "ping",
         ] {

@@ -10,7 +10,7 @@ use tcsos::process::Command;
 ///
 /// # Arguments
 ///
-/// * `sim`  - The simulator file `PAYLOAD_SIM_YAML` names, from the top of
+/// * `sim`  - The simulator file `DEVICE_SIM_YAML` names, from the top of
 ///            the tree; `None` for none named.
 /// * `args` - Its command-line arguments.
 ///
@@ -24,9 +24,9 @@ use tcsos::process::Command;
 fn tcs_sim(sim: Option<&str>, args: &[&str]) -> (bool, String) {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
     let mut command = Command::new(env!("CARGO_BIN_EXE_tcs-sim"));
-    command.env_remove("PAYLOAD_SIM_YAML");
+    command.env_remove("DEVICE_SIM_YAML");
     if let Some(sim) = sim {
-        command.env("PAYLOAD_SIM_YAML", sim);
+        command.env("DEVICE_SIM_YAML", sim);
     }
     let ran = command
         .args(args)

@@ -1,7 +1,7 @@
 """The programs a ground station starts, each killed when it exits.
 
 A ground station on a desk often starts what it talks to: tcspecial on its
-configuration, tcs-sim simulating the payloads, Yamcs between the two.
+configuration, tcs-sim simulating the devices, Yamcs between the two.
 Each is started here told to die with the station -- however it exits, the
 kernel being asked to see to it where the station is killed or crashes, so
 that nothing is left beaconing, or holding an example's ports, with no
@@ -158,7 +158,7 @@ class Vehicle(Child):
             program:  The tcspecial to run, or ``None`` for the build's.
             verbose:  Whether to let tcspecial print its startup summary.
             sim:      The run's simulator file, named to it by
-                      ``PAYLOAD_SIM_YAML``, which states the run's
+                      ``DEVICE_SIM_YAML``, which states the run's
                       simulation mode; ``None`` for it to find its own, the
                       one beside the configuration, or none, which is the
                       flight setting.

@@ -1,6 +1,6 @@
 //! It answers what arrives, and cannot reach the interface it has not got.
 //!
-//! The mirror of `app_payload_veh`'s tests: gateway data in, payload data out.
+//! The mirror of `app_device_veh`'s tests: gateway data in, device data out.
 //! Driven through `tcsapp::parent`, which is how tcspecial runs an app.
 
 use std::path::PathBuf;
@@ -18,9 +18,9 @@ fn arguments() -> Vec<String> {
     vec!["back".to_string(), "--commands".to_string()]
 }
 
-/// Gateway data in, the same bytes out as payload data.
+/// Gateway data in, the same bytes out as device data.
 #[test]
-fn a_packet_of_gateway_data_comes_back_as_payload_data() {
+fn a_packet_of_gateway_data_comes_back_as_device_data() {
     let mut running = parent::start(&app(), &arguments(), Supports::GATEWAY)
         .expect("it starts");
 
@@ -28,29 +28,29 @@ fn a_packet_of_gateway_data_comes_back_as_payload_data() {
         .write_gateway(b"SET 300")
         .expect("it takes a packet");
     assert_eq!(
-        running.read_payload().expect("an answer"),
+        running.read_device().expect("an answer"),
         Some(b"SET 300".to_vec())
     );
 
     running
         .write_gateway(b"")
         .expect("an empty packet is a packet");
-    assert_eq!(running.read_payload().expect("an answer"), Some(Vec::new()));
+    assert_eq!(running.read_device().expect("an answer"), Some(Vec::new()));
 
     running.no_more().expect("the interfaces end");
     assert!(running.waited_for().expect("it stops").success());
 }
 
-/// The payload interface is not this kind of app's.
+/// The device interface is not this kind of app's.
 #[test]
 fn the_interface_it_has_not_got_cannot_be_reached() {
     let mut running = parent::start(&app(), &arguments(), Supports::GATEWAY)
         .expect("it starts");
 
     let said = running
-        .write_payload(b"293.15")
+        .write_device(b"293.15")
         .expect_err("an interface it has not got");
-    assert!(said.contains("the payload interface"), "{said}");
+    assert!(said.contains("the device interface"), "{said}");
     assert!(said.contains("descriptor 0"), "{said}");
 
     running.no_more().expect("the interfaces end");
@@ -68,7 +68,7 @@ fn run_as_a_kind_it_is_not_it_refuses_and_says_why() {
         .expect("it complains")
         .expect("a message");
     assert!(said.contains("app_gateway_veh"), "{said}");
-    assert!(said.contains("the payload interface"), "{said}");
+    assert!(said.contains("the device interface"), "{said}");
 
     assert!(!running.waited_for().expect("it stops").success());
 }

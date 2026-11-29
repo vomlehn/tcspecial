@@ -2,7 +2,7 @@
 
 The Python spelling of ``tcsprotocol::sim_handler::yaml``, and a call into
 it through libtcsmoc-c. Each thing the file holds is handed to a
-:class:`Handler`'s method as its parts, inner things first -- a payload's
+:class:`Handler`'s method as its parts, inner things first -- a device's
 before its type's, a component's before its type's, the types' before the
 world's, everything before the file's -- and what a method returns is
 handed to the method of the thing that holds it. :class:`Tree` makes a
@@ -33,7 +33,7 @@ class SettingsParts:
 
 @dataclass
 class GroupParts:
-    """An entry of ``simulated_payload_groups``: ``- group: zone_temps``."""
+    """An entry of ``simulated_device_groups``: ``- group: zone_temps``."""
 
     #: The scalar under ``group``.
     name: str
@@ -42,12 +42,12 @@ class GroupParts:
 
 
 @dataclass
-class PayloadParts:
-    """A simulated payload: ``- payload: temp_1`` under its type."""
+class DeviceParts:
+    """A simulated device: ``- device: temp_1`` under its type."""
 
     #: Its type, from its entry's key.
-    payload_type: str
-    #: The scalar under ``payload``.
+    device_type: str
+    #: The scalar under ``device``.
     name: str
     #: Every other key and its scalar, in the order written.
     settings: List[Tuple[str, str]]
@@ -60,16 +60,16 @@ class PayloadParts:
 
 
 @dataclass
-class PayloadTypeParts:
-    """An entry of ``simulated_payloads``: ``type network`` and its
-    payloads."""
+class DeviceTypeParts:
+    """An entry of ``simulated_devices``: ``type network`` and its
+    devices."""
 
     #: The key, as written.
     key: str
     #: The type it names.
-    payload_type: str
-    #: What was made of each payload.
-    payloads: List[Any]
+    device_type: str
+    #: What was made of each device.
+    devices: List[Any]
 
 
 @dataclass
@@ -166,8 +166,8 @@ class FileParts:
     world: Any
     #: What was made of each group.
     groups: List[Any]
-    #: What was made of each entry of ``simulated_payloads``.
-    payloads: List[Any]
+    #: What was made of each entry of ``simulated_devices``.
+    devices: List[Any]
     #: What was made of ``tcs-cfge``, or None.
     editor: Any
 
@@ -199,22 +199,22 @@ class Handler:
         """
         del parts
 
-    def payload(self, parts):
-        """Makes something of a simulated payload.
+    def device(self, parts):
+        """Makes something of a simulated device.
 
         Args:
-            parts: A :class:`PayloadParts`.
+            parts: A :class:`DeviceParts`.
 
         Returns:
-            What it makes, handed to :meth:`payload_type`.
+            What it makes, handed to :meth:`device_type`.
         """
         del parts
 
-    def payload_type(self, parts):
-        """Makes something of a type's payloads.
+    def device_type(self, parts):
+        """Makes something of a type's devices.
 
         Args:
-            parts: A :class:`PayloadTypeParts`.
+            parts: A :class:`DeviceTypeParts`.
 
         Returns:
             What it makes, handed to :meth:`file`.
@@ -336,29 +336,29 @@ class Tree(Handler):
         """
         return _tree.Group(parts.name, dict(parts.settings))
 
-    def payload(self, parts):
-        """Makes a simulated payload.
+    def device(self, parts):
+        """Makes a simulated device.
 
         Args:
-            parts: A :class:`PayloadParts`.
+            parts: A :class:`DeviceParts`.
 
         Returns:
-            The payload.
+            The device.
         """
-        return _tree.Payload(parts.payload_type, parts.name,
+        return _tree.Device(parts.device_type, parts.name,
                              dict(parts.settings),
                              manufacturer=parts.manufacturer, part=parts.part)
 
-    def payload_type(self, parts):
-        """Gives a type's payloads.
+    def device_type(self, parts):
+        """Gives a type's devices.
 
         Args:
-            parts: A :class:`PayloadTypeParts`.
+            parts: A :class:`DeviceTypeParts`.
 
         Returns:
-            The payloads.
+            The devices.
         """
-        return parts.payloads
+        return parts.devices
 
     def component(self, parts):
         """Makes a physical component.
@@ -452,7 +452,7 @@ class Tree(Handler):
         sections = [s for s in (parts.tcspecial, parts.tcs_sim, parts.gateway)
                     if s is not None]
         return _tree.file_of(parts.description, sections, parts.world,
-                             parts.groups, parts.payloads, parts.editor)
+                             parts.groups, parts.devices, parts.editor)
 
 
 class Observing(Tree):
@@ -521,11 +521,11 @@ _Settings = _structure("tcs_sim_yaml_settings", [
     ("section", ctypes.c_int), ("settings", _c.Pairs)])
 _Group = _structure("tcs_sim_yaml_group", [
     ("name", _text), ("settings", _c.Pairs)])
-_Payload = _structure("tcs_sim_yaml_payload", [
-    ("payload_type", _text), ("manufacturer", _text), ("part", _text),
+_Device = _structure("tcs_sim_yaml_device", [
+    ("device_type", _text), ("manufacturer", _text), ("part", _text),
     ("name", _text), ("settings", _c.Pairs)])
-_PayloadType = _structure("tcs_sim_yaml_payload_type", [
-    ("key", _text), ("payload_type", _text), ("payloads", _c.Handles)])
+_DeviceType = _structure("tcs_sim_yaml_device_type", [
+    ("key", _text), ("device_type", _text), ("devices", _c.Handles)])
 _Component = _structure("tcs_sim_yaml_component", [
     ("component_type", _text), ("name", _text), ("settings", _c.Pairs)])
 _ComponentType = _structure("tcs_sim_yaml_component_type", [
@@ -545,7 +545,7 @@ _File = _structure("tcs_sim_yaml_file", [
     ("description", _text), ("tcspecial", ctypes.c_void_p),
     ("tcs_sim", ctypes.c_void_p), ("gateway", ctypes.c_void_p),
     ("world", ctypes.c_void_p), ("groups", _c.Handles),
-    ("payloads", _c.Handles), ("editor", ctypes.c_void_p)])
+    ("devices", _c.Handles), ("editor", ctypes.c_void_p)])
 
 #: Each slot of the handler table: its name, its parts' structure, and what
 #: makes the method's parts from them, in the header's order.
@@ -555,14 +555,14 @@ _SLOTS = (
                                 _c.pairs(s.settings))),
     ("group", _Group,
      lambda r, s: GroupParts(_c.text(s.name), _c.pairs(s.settings))),
-    ("payload", _Payload,
-     lambda r, s: PayloadParts(_c.text(s.payload_type), _c.text(s.name),
+    ("device", _Device,
+     lambda r, s: DeviceParts(_c.text(s.device_type), _c.text(s.name),
                                _c.pairs(s.settings),
                                manufacturer=_c.text(s.manufacturer),
                                part=_c.text(s.part))),
-    ("payload_type", _PayloadType,
-     lambda r, s: PayloadTypeParts(_c.text(s.key), _c.text(s.payload_type),
-                                   r.handles(s.payloads))),
+    ("device_type", _DeviceType,
+     lambda r, s: DeviceTypeParts(_c.text(s.key), _c.text(s.device_type),
+                                   r.handles(s.devices))),
     ("component", _Component,
      lambda r, s: ComponentParts(_c.text(s.component_type), _c.text(s.name),
                                  _c.pairs(s.settings))),
@@ -585,7 +585,7 @@ _SLOTS = (
      lambda r, s: FileParts(_c.text(s.description), r.take(s.tcspecial),
                             r.take(s.tcs_sim), r.take(s.gateway),
                             r.take(s.world), r.handles(s.groups),
-                            r.handles(s.payloads), r.take(s.editor))),
+                            r.handles(s.devices), r.take(s.editor))),
 )
 
 for _name, _, _ in _SLOTS:

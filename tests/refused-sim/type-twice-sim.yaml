@@ -1,7 +1,7 @@
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: a
+      - device: a
         simulate: true
   - type network:
-      - payload: b
+      - device: b
         simulate: true

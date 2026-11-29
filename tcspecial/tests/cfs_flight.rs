@@ -37,7 +37,7 @@ const THERMOMETER: u16 = 0x4242;
 const NODE_COMMANDS: u16 = 0x4290;
 const NODE_ANSWERS: u16 = 0x4210;
 
-/// Where the example's payloads are: the heater, which tcspecial sends to
+/// Where the example's devices are: the heater, which tcspecial sends to
 /// and the test listens as, and the thermometer, which tcspecial listens on
 /// and the test sends readings to.
 const HEATER: &str = "127.0.0.12:8601";
@@ -54,7 +54,7 @@ const TO_LAB_COMMANDS: u16 = 0x1980;
 
 /// TO_LAB's function code that starts it sending to an address
 /// (`TO_LAB_OUTPUT_ENABLE_CC`), and the room that address has
-/// (`TO_LAB_EnableOutput_Payload_t`).
+/// (`TO_LAB_EnableOutput_Device_t`).
 const TO_LAB_OUTPUT_ENABLE: u8 = 6;
 const TO_LAB_ADDRESS_BYTES: usize = 16;
 

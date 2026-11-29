@@ -37,11 +37,11 @@ use tcsos::process::ExitCode;
 /// are bad" would be reporting a configuration error that nobody wrote.
 const USAGE: &str = "\
 usage: tcs-verify [options] <tcspecial configuration file> \
-[payload simulator file]
+[device simulator file]
        tcs-verify [options] <configuration> <configuration> \
-<payload simulator file>
+<device simulator file>
        tcs-verify --interface-digest
-       tcs-verify --ambient <payload simulator file | configuration>
+       tcs-verify --ambient <device simulator file | configuration>
        tcs-verify --set-interface <configuration>...
        tcs-verify --xtce <configuration>...
        tcs-verify --xtce-check <configuration>...
@@ -53,11 +53,11 @@ file:line: what is wrong, in the order it finds them. Given a limit, it
 stops as soon as it has printed that many errors.
 
 With one file, checks that tcspecial configuration. With two, checks the
-configuration and the payload simulator file, and that the two agree.
+configuration and the device simulator file, and that the two agree.
 
 With three, the first two are one configuration written twice -- one an
 XML file and one a YAML file, in either order -- and the third is their
-payload simulator file. Each configuration is checked with the simulator
+device simulator file. Each configuration is checked with the simulator
 file, the first first, and then the two are compared: every section,
 attribute and value, which must be the same for the two to be read as one
 configuration.
@@ -65,7 +65,7 @@ configuration.
   --digest           print each configuration's digest as well, one line
                      per file, before the problems. With two files that is
                      the first of them and with three it is the first two:
-                     a payload simulator file has none. The digest is of
+                     a device simulator file has none. The digest is of
                      what a file says and not of its bytes, so the two
                      spellings of one configuration have the same digest
                      and `md5sum` of the file does not. It is the digest
@@ -84,11 +84,11 @@ configuration.
                      that states no most among it. Not with
                      --warnings=off, which would hide what failed it
   --types=<types>    check the configuration for a tcspecial built with
-                     only these payload types, separated by commas --
+                     only these device types, separated by commas --
                      what `tcspecial --types` prints -- reporting each
                      node of another type as that tcspecial would refuse
                      it. Without it, every type is taken to be built
-  --keep=<directory> with one configuration, and its payload simulator
+  --keep=<directory> with one configuration, and its device simulator
                      file if it has one: once it is checked and nothing is
                      wrong with it, keep it in <directory>, the directory a
                      tcspecial section's configurations attribute names,
@@ -103,7 +103,7 @@ configuration.
                      provisioning and for testing: making the directory
                      read-only afterwards is the provisioner's
   --fprime-model=<directory>
-                     with one configuration, and its payload simulator
+                     with one configuration, and its device simulator
                      file if it has one: once it is checked and nothing is
                      wrong with it, write the F´ model of the bridge at
                      the far end of its one gateway_fprime node into
@@ -114,7 +114,7 @@ configuration.
                      were written. A file that already says what would be
                      written is left alone. See \"F´: gateway_fprime\" in
                      docs/tcs-verify-design.rst
-  --summary          with one configuration, and its payload simulator
+  --summary          with one configuration, and its device simulator
                      file if it has one: once it is checked, print what
                      it uses of what must not clash or overflow -- every
                      address and port it states or implies and who binds
@@ -132,7 +132,7 @@ configuration.
                      types.xtce the build was made from, which every beacon carries, and
                      a configuration naming another is refused by this
                      build's tcs-verify, tcspecial and ground programs
-  --ambient          with one payload simulator file and nothing else:
+  --ambient          with one device simulator file and nothing else:
                      print its world's ambient_temp in kelvin, a number
                      alone, as 288.15, and exit. Given a configuration
                      instead, a .ytcs or .xtcs, the simulator file is the
@@ -180,7 +180,7 @@ under --fatal-warnings -- 1 an error was printed, or a warning under
 the file could not be read to give it, 2 the command line was not one of
 these.";
 
-/// Which payload types the tcspecial being checked for contains: every one
+/// Which device types the tcspecial being checked for contains: every one
 /// unless asked.
 const TYPES_FLAG: &str = "--types=";
 
@@ -276,7 +276,7 @@ fn main() -> ExitCode {
             [flag, file] if flag == AMBIENT_FLAG => ambient(Path::new(file)),
             _ => {
                 eprintln!(
-                    "tcs-verify: {AMBIENT_FLAG} is given with one payload \
+                    "tcs-verify: {AMBIENT_FLAG} is given with one device \
                      simulator file and nothing else\n\n{USAGE}"
                 );
                 ExitCode::from(2)
@@ -349,7 +349,7 @@ fn main() -> ExitCode {
     if keep.is_some() && !matches!(files.len(), 1 | 2) {
         eprintln!(
             "tcs-verify: {KEEP_FLAG} keeps one configuration, given with its \
-             payload simulator file or alone\n\n{USAGE}"
+             device simulator file or alone\n\n{USAGE}"
         );
         return ExitCode::from(2);
     }
@@ -358,7 +358,7 @@ fn main() -> ExitCode {
     if fprime_model.is_some() && !matches!(files.len(), 1 | 2) {
         eprintln!(
             "tcs-verify: {FPRIME_MODEL_FLAG} writes the model of one \
-             configuration, given with its payload simulator file or \
+             configuration, given with its device simulator file or \
              alone\n\n{USAGE}"
         );
         return ExitCode::from(2);
@@ -369,15 +369,15 @@ fn main() -> ExitCode {
     if summary && !matches!(files.len(), 1 | 2) {
         eprintln!(
             "tcs-verify: {SUMMARY_FLAG} summarises one configuration, given \
-             with its payload simulator file or alone\n\n{USAGE}"
+             with its device simulator file or alone\n\n{USAGE}"
         );
         return ExitCode::from(2);
     }
 
     let report = match files.as_slice() {
-        [payload] => tcsverify::verify_built(payload, None, limits, &built),
-        [payload, sim] => {
-            tcsverify::verify_built(payload, Some(sim), limits, &built)
+        [device] => tcsverify::verify_built(device, None, limits, &built),
+        [device, sim] => {
+            tcsverify::verify_built(device, Some(sim), limits, &built)
         }
         [first, second, sim] => {
             if let Err(why) = one_of_each(first, second) {
@@ -395,7 +395,7 @@ fn main() -> ExitCode {
         [_, sim] | [_, _, sim] => Some(sim),
         _ => None,
     };
-    let payload = &files[0];
+    let device = &files[0];
 
     // To stdout, because they are what was asked for. A run with nothing to
     // say says nothing: this is a program that is run from a Makefile and
@@ -452,7 +452,7 @@ fn main() -> ExitCode {
                 second.display()
             ),
             _ => {
-                format!("{}, which has problems of its own", payload.display())
+                format!("{}, which has problems of its own", device.display())
             }
         };
         eprintln!(
@@ -464,7 +464,7 @@ fn main() -> ExitCode {
     // After the problems, which say what is wrong with what it lists:
     // a clash is said there, and the summary shows where it is.
     if summary {
-        match tcs_verify::summary::of(payload) {
+        match tcs_verify::summary::of(device) {
             Ok(text) => {
                 if let Err(e) = write!(out, "{text}") {
                     eprintln!("tcs-verify: cannot write the summary: {e}");
@@ -491,12 +491,12 @@ fn main() -> ExitCode {
         if report.fails() {
             eprintln!(
                 "tcs-verify: {} has errors, so it is not kept in {}",
-                payload.display(),
+                device.display(),
                 dir.display()
             );
             return ExitCode::from(1);
         }
-        match tcsprotocol::store::Store::at(&dir).keep(payload) {
+        match tcsprotocol::store::Store::at(&dir).keep(device) {
             Ok((checksum, kept)) => {
                 let how = match kept {
                     tcsprotocol::store::Kept::Written(_) => "kept as",
@@ -505,7 +505,7 @@ fn main() -> ExitCode {
                 if let Err(e) = writeln!(
                     out,
                     "{}: md5 {checksum}, {how} {}",
-                    payload.display(),
+                    device.display(),
                     kept.path().display()
                 ) {
                     eprintln!("tcs-verify: cannot write where it is kept: {e}");
@@ -525,18 +525,18 @@ fn main() -> ExitCode {
         if report.fails() {
             eprintln!(
                 "tcs-verify: {} has errors, so no F´ model is written from it",
-                payload.display()
+                device.display()
             );
             return ExitCode::from(1);
         }
-        match tcs_verify::fprime_model::write(payload, &dir) {
+        match tcs_verify::fprime_model::write(device, &dir) {
             Ok((gateway, written)) => {
                 let said = if written.is_empty() {
                     writeln!(
                         out,
                         "{}: the F´ model of {gateway} in {} says this \
                          already",
-                        payload.display(),
+                        device.display(),
                         dir.display()
                     )
                 } else {
@@ -544,7 +544,7 @@ fn main() -> ExitCode {
                         writeln!(
                             out,
                             "{}: the F´ model of {gateway} written to {}",
-                            payload.display(),
+                            device.display(),
                             path.display()
                         )
                     })
@@ -567,7 +567,7 @@ fn main() -> ExitCode {
 ///
 /// # Arguments
 ///
-/// * `file` - The payload simulator file, or a configuration beside one.
+/// * `file` - The device simulator file, or a configuration beside one.
 ///
 /// # Returns
 ///
@@ -585,7 +585,7 @@ fn ambient(file: &Path) -> ExitCode {
         (true, Some(beside)) => Path::new(beside),
         (true, None) => {
             eprintln!(
-                "tcs-verify: {said}: no payload simulator file beside it, \
+                "tcs-verify: {said}: no device simulator file beside it, \
                  so no simulated world: name the simulator file instead"
             );
             return ExitCode::from(1);

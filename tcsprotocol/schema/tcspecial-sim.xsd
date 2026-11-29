@@ -2,21 +2,21 @@
 <!--
   A tcspecial simulator configuration, written in XML.
 
-  What tcs-sim needs in order to simulate the payloads of a configuration:
+  What tcs-sim needs in order to simulate the devices of a configuration:
   how fast each one sends, and what it does wrong. Nothing here describes a
-  payload; the configuration does that, and the two are joined by name.
+  device; the configuration does that, and the two are joined by name.
 
   As with the configuration schema, this checks the shape of the file and not
-  whether it can be run: which settings a given kind of payload may state is
+  whether it can be run: which settings a given kind of device may state is
   that kind's own rule, and tcs-verify is where those live.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
            elementFormDefault="qualified">
 
-  <!-- What kind of payload the simulated payloads of a <type> are:
-       one of the interfaces a payload is reached over, as DHType spells
-       them, which is the type the configuration writes the payload under. A
-       payload that is a program is the program itself and is not
+  <!-- What kind of device the simulated devices of a <type> are:
+       one of the interfaces a device is reached over, as DHType spells
+       them, which is the type the configuration writes the device under. A
+       device that is a program is the program itself and is not
        simulated. xs:token, so that the whitespace around a word is not part
        of it. -->
   <xs:simpleType name="kind">
@@ -38,16 +38,16 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- The settings a group or a simulated payload may state. A choice
+  <!-- The settings a group or a simulated device may state. A choice
        repeated rather than xs:all, so that the order is free. -->
   <xs:group name="settings">
     <xs:choice>
-      <!-- Whether the payload is simulated, true or false: from the payload
+      <!-- Whether the device is simulated, true or false: from the device
            or its group, never both. -->
       <xs:element name="simulate" type="xs:string"/>
-      <!-- Whether the payload starts enabled, as though its panel's Enable
+      <!-- Whether the device starts enabled, as though its panel's Enable
            button had been pressed: <enable value="true"/>. Left out, or
-           false, it starts disabled; a payload's own overrides its
+           false, it starts disabled; a device's own overrides its
            group's. -->
       <xs:element name="enable">
         <xs:complexType>
@@ -62,9 +62,9 @@
         </xs:complexType>
       </xs:element>
       <xs:element name="protocol" type="xs:string"/>
-      <!-- Where the payload answers from: host:port, a host alone for
+      <!-- Where the device answers from: host:port, a host alone for
            any port, 0.0.0.0:port for any interface, or a path. -->
-      <xs:element name="payload_address" type="xs:string"/>
+      <xs:element name="own_address" type="xs:string"/>
       <xs:element name="packet_interval" type="xs:string"/>
       <xs:element name="segment_interval" type="xs:string"/>
       <xs:element name="segment_size" type="xs:string"/>
@@ -75,7 +75,7 @@
       <xs:element name="silent_after" type="xs:string"/>
       <xs:element name="close_after" type="xs:string"/>
       <xs:element name="ignore_trigger_percent" type="xs:string"/>
-      <!-- What a payload is joined to: the terminal of the physical model
+      <!-- What a device is joined to: the terminal of the physical model
            it reports or drives, and where on it a sensor sits. -->
       <!-- A chip simulated as its part instead holds an element for each
            thing it measures, its text the terminal:
@@ -101,7 +101,7 @@
   </xs:group>
 
   <!-- A group of settings, named by its attribute. It says no type: a
-       payload's type is the type it is written under. -->
+       device's type is the type it is written under. -->
   <xs:complexType name="group">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:group ref="settings"/>
@@ -109,10 +109,10 @@
     <xs:attribute name="name" type="xs:string" use="required"/>
   </xs:complexType>
 
-  <!-- A simulated payload, named by its attribute: the payload of the
+  <!-- A simulated device, named by its attribute: the device of the
        configuration it simulates. It may name a group to take the
        settings it does not state from. -->
-  <xs:complexType name="payload">
+  <xs:complexType name="device">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="group" type="xs:string"/>
       <xs:group ref="settings"/>
@@ -128,13 +128,13 @@
     </xs:sequence>
   </xs:complexType>
 
-  <!-- One type's simulated payloads, the type named by its attribute. -->
+  <!-- One type's simulated devices, the type named by its attribute. -->
   <!-- Or, for a device's type, its makers, each holding its parts, each
-       holding its payloads, as the configuration writes its nodes; which a
+       holding its devices, as the configuration writes its nodes; which a
        type holds is the reader's to say, as in tcspecial.xsd. -->
   <xs:complexType name="typed">
     <xs:choice>
-      <xs:element name="payload" type="payload" maxOccurs="unbounded"/>
+      <xs:element name="device" type="device" maxOccurs="unbounded"/>
       <xs:element name="manufacturer" type="maker" maxOccurs="unbounded"/>
     </xs:choice>
     <xs:attribute name="name" type="kind" use="required"/>
@@ -155,16 +155,16 @@
     <xs:attribute name="name" type="partName" use="required"/>
   </xs:complexType>
 
-  <!-- One part of a maker, and its payloads. -->
+  <!-- One part of a maker, and its devices. -->
   <xs:complexType name="part">
     <xs:sequence>
-      <xs:element name="payload" type="payload" maxOccurs="unbounded"/>
+      <xs:element name="device" type="device" maxOccurs="unbounded"/>
     </xs:sequence>
     <xs:attribute name="name" type="partName" use="required"/>
   </xs:complexType>
 
-  <!-- The simulated payloads, grouped by type, in any order. -->
-  <xs:complexType name="payloads">
+  <!-- The simulated devices, grouped by type, in any order. -->
+  <xs:complexType name="devices">
     <xs:sequence>
       <xs:element name="type" type="typed"
                   minOccurs="0" maxOccurs="unbounded"/>
@@ -211,12 +211,12 @@
         <xs:element name="description" type="xs:string" minOccurs="0"/>
         <xs:element name="tcspecial" type="tcspecial" minOccurs="0"/>
         <xs:element name="tcs-sim" type="tcs-sim" minOccurs="0"/>
-        <xs:element name="simulated_payload_groups" type="groups"
+        <xs:element name="simulated_device_groups" type="groups"
                     minOccurs="0"/>
-        <!-- No world: the world the payloads are joined to, its ambient
+        <!-- No world: the world the devices are joined to, its ambient
              temperature and its physical model, is written only in a
              simulator file in YAML. -->
-        <xs:element name="simulated_payloads" type="payloads"
+        <xs:element name="simulated_devices" type="devices"
                     minOccurs="0"/>
       </xs:all>
     </xs:complexType>

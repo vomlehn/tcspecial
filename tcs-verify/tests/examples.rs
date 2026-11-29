@@ -389,11 +389,11 @@ fn every_example_is_in_the_manual() {
 ///
 /// An example in the manual is copied as often as one in `examples/`, and a
 /// rule that changes leaves it behind without anything saying so: the manual
-/// once showed TCP payloads by attributes the reader had retired, which
+/// once showed TCP devices by attributes the reader had retired, which
 /// tcs-verify refused. So every YAML block of the manual that is a node --
 /// a section of them, a type and its nodes, or a node in the shape before
 /// nodes were grouped by type, which is refused -- or a set of them under
-/// `payload_groups`, is put in a file with the worked example's `tcspecial`
+/// `device_groups`, is put in a file with the worked example's `tcspecial`
 /// section and checked, warnings counting.
 ///
 /// Except a block that draws a link. It is a piece of a graph shown for the
@@ -416,7 +416,7 @@ fn every_node_in_the_manual_verifies() {
         for (line, block) in yaml_blocks(&text) {
             let first = block.lines().next().unwrap_or_default();
             let sections = tcsprotocol::graph::Section::ALL;
-            let file = if first.starts_with("payload_groups:")
+            let file = if first.starts_with("device_groups:")
                 || sections
                     .iter()
                     .any(|s| first.starts_with(&format!("{}:", s.name())))

@@ -105,8 +105,8 @@ class ConfigurationTest(unittest.TestCase):
         # Whatever section each is in, and whatever order the file writes
         # them in: the id is the place among every node's name.
         directory, path = written(
-            '<payloads><type name="device-file"><payload name="b"/><payload name="a"/>'
-            '</type></payloads><gateways><type name="gateway_radio"><gateway '
+            '<devices><type name="device-file"><device name="b"/><device name="a"/>'
+            '</type></devices><gateways><type name="gateway_radio"><gateway '
             'name="m"><ground_base>127.0.0.1:9000</ground_base>'
             '<world-in>p</world-in></gateway></type></gateways>'
             '<vehicle><type name="ping"><compute name="p"><world-out>'
@@ -145,11 +145,11 @@ class ConfigurationTest(unittest.TestCase):
             top = here / "vehicle" / "top.xtcs"
             top.write_text(
                 '<configuration><include name="s" path="../common/zone"/>'
-                '<payloads><type name="device-file"><payload name="b"/></type>'
-                "</payloads></configuration>")
+                '<devices><type name="device-file"><device name="b"/></type>'
+                "</devices></configuration>")
             (here / "common" / "zone.xtcs").write_text(
-                '<configuration><payloads><type name="device-file"><payload name="a"/>'
-                '<payload name="c"/></type></payloads></configuration>')
+                '<configuration><devices><type name="device-file"><device name="a"/>'
+                '<device name="c"/></type></devices></configuration>')
             config = configuration.load(top)
             self.assertEqual(config.included,
                              [configuration.Include("s", "../common/zone")])
@@ -188,8 +188,8 @@ class ConfigurationTest(unittest.TestCase):
             "<exports><world-in>a</world-in></exports>":
                 "only an included file may have an exports section",
             include("zone")
-            + '<payloads><type name="device-file"><payload name="a"/></type>'
-            "</payloads>": 'node called "a" here and in',
+            + '<devices><type name="device-file"><device name="a"/></type>'
+            "</devices>": 'node called "a" here and in',
             # Written as includes once were: a bare path.
             "<include>zone</include>": "is a bare path",
             '<include name="s"/>': "has no path",
@@ -197,8 +197,8 @@ class ConfigurationTest(unittest.TestCase):
             include("zone", "a.b"): "a dot or a slash",
             include("zone") + include("section", "s"): "named twice",
             include("zone", "b")
-            + '<payloads><type name="device-file"><payload name="b"/></type>'
-            "</payloads>": "has the name of a node",
+            + '<devices><type name="device-file"><device name="b"/></type>'
+            "</devices>": "has the name of a node",
         }
         for text, why in refused.items():
             with self.subTest(text=text):
@@ -206,8 +206,8 @@ class ConfigurationTest(unittest.TestCase):
                 with directory:
                     here = path.parent
                     (here / "zone.xtcs").write_text(
-                        '<configuration><payloads><type name="device-file">'
-                        '<payload name="a"/></type></payloads>'
+                        '<configuration><devices><type name="device-file">'
+                        '<device name="a"/></type></devices>'
                         "</configuration>")
                     (here / "section.xtcs").write_text(
                         "<configuration><tcspecial/></configuration>")
@@ -222,7 +222,7 @@ class ConfigurationTest(unittest.TestCase):
         # name; a bare path is refused, saying how to write it now.
         with tempfile.TemporaryDirectory() as directory:
             here = Path(directory)
-            (here / "zone.ytcs").write_text("payloads: []\n")
+            (here / "zone.ytcs").write_text("devices: []\n")
             top = here / "top.ytcs"
             top.write_text("include:\n  - subdiagram: inside\n"
                            "    path: zone\n")
@@ -242,7 +242,7 @@ class ConfigurationTest(unittest.TestCase):
             (here / "parts" / "zone.ytcs").write_text(
                 "include:\n  - subdiagram: heater\n    path: heater\n")
             (here / "parts" / "heater.ytcs").write_text(
-                "payloads:\n  - type device-file:\n      - payload: probe\n")
+                "devices:\n  - type device-file:\n      - device: probe\n")
             top = here / "top.ytcs"
             top.write_text("include:\n  - subdiagram: zone\n"
                            "    path: parts/zone\n")

@@ -14,7 +14,7 @@ the reading too, and is raised again once the reading has stopped.
 import ctypes
 
 #: Each section's name, by the number C gives it (``TCS_SECTION_``).
-SECTIONS = ("gateways", "vehicle", "payloads")
+SECTIONS = ("gateways", "vehicle", "devices")
 
 #: Each section of a simulator file's settings, by the number C gives it
 #: (``TCS_SETTINGS_``).

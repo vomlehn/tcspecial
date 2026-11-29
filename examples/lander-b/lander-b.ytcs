@@ -5,7 +5,7 @@
 # reads its axis of a joystick in tcs-sim's lander window and drives that
 # axis's thrust with it, the pilot in the loop, and sends its axis's
 # position, velocity and acceleration, and the joystick's value, down
-# through Yamcs. Their payloads are simulated by one tcs-sim, from the
+# through Yamcs. Their devices are simulated by one tcs-sim, from the
 # simulator file they share, ../lander-common/lander-sim.yaml, whose world
 # is the lander and its landscape. See docs/lander-design.rst.
 
@@ -26,10 +26,10 @@ tcspecial:
     directory: "/tmp/telemetry/lander-b"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.24:20300"
     source_base: "127.0.0.1:0"
-  payload_telemetry:
+  device_telemetry:
     apid_base: "0x500"
     dest_base: "127.0.0.1:20410"
     source_base: "127.0.0.24:20400"
@@ -91,56 +91,56 @@ vehicle:
           - gateway.to_y
         world-in: [y]
 
-payloads:
+devices:
   - type network:
-      - payload: accel_y
+      - device: accel_y
         address: "127.0.0.24:20803"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_accel_y.accel_y
-      - payload: crashed
+      - device: crashed
         read_size: "16"
         world-out-type: "string(1)"
         address: "127.0.0.24:20807"
         protocol: "udp"
         world-out:
           - gateway.crashed
-      - payload: joystick_3_4_y
+      - device: joystick_3_4_y
         address: "127.0.0.24:20804"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_joystick_3_4_y.joystick_3_4_y
-      - payload: landed
+      - device: landed
         read_size: "16"
         world-out-type: "string(1)"
         address: "127.0.0.24:20806"
         protocol: "udp"
         world-out:
           - gateway.landed
-      - payload: ratings
+      - device: ratings
         read_size: "64"
         address: "127.0.0.24:20809"
         protocol: "udp"
         world-out:
           - gateway.ratings
-      - payload: restart
+      - device: restart
         address: "127.0.0.24:20808"
         protocol: "udp"
         moc-in: [gateway]
-      - payload: thruster_y
+      - device: thruster_y
         address: "127.0.0.24:20805"
         moc-in-type: "ratio"
         protocol: "udp"
         moc-in: [to_joystick_3_4_y]
-      - payload: velocity_y
+      - device: velocity_y
         address: "127.0.0.24:20802"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_velocity_y.velocity_y
-      - payload: y
+      - device: y
         address: "127.0.0.24:20801"
         protocol: "udp"
         world-out-type: "i16"

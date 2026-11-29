@@ -1,14 +1,14 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
 
-# How tcs-sim simulates the one payload of beacon.ytcs.
+# How tcs-sim simulates the one device of beacon.ytcs.
 #
 # Nothing here is about beacons: a beacon comes from tcspecial itself and no
-# simulator has a part in one. The payload is simulated so that the example
+# simulator has a part in one. The device is simulated so that the example
 # can be run with tcs-sim as any other is.
-description: Simulator settings for the payload of beacon.ytcs
+description: Simulator settings for the device of beacon.ytcs
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
-# here: all, every payload a simulated or dummy device, as on a desk with no
+# here: all, every device a simulated or dummy device, as on a desk with no
 # hardware. See "Simulation Modes" in docs/tcspecial-design.rst.
 tcspecial:
   simulate: all
@@ -19,10 +19,10 @@ tcspecial:
 tcs-sim:
   ready: "127.0.0.8:7901"
 
-simulated_payloads:
+simulated_devices:
   - type network:
       # One packet a second, sent whole.
-      - payload: sensor
+      - device: sensor
         packet_interval: 1 s
         protocol: udp
         simulate: true

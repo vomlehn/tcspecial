@@ -26,18 +26,18 @@
 //!   that node is written in, which is not always the file named on the
 //!   command line.
 //! * The simulator file, if one is given: that it parses, and that every name
-//!   in it is one the graph and the file itself agree on -- a simulated payload
+//!   in it is one the graph and the file itself agree on -- a simulated device
 //!   the graph has, a group the file declares and uses, no setting that is not
 //!   one; see `tcsprotocol::SimConfigFile::problems_by_name`. And, where
 //!   those are all right, that the simulator would simulate what it names --
-//!   not for a payload that is only driven, nor for one that is a program --
+//!   not for a device that is only driven, nor for one that is a program --
 //!   which is `tcsprotocol::graph::simulated::handlers`, the question
 //!   tcs-sim and tcs-moc ask before they start one.
 //!
 //! The simulator file is checked against the configuration only when the
-//! configuration reads. One that does not read has no payloads to join to,
-//! and a join against payloads nobody could name would report every simulated
-//! payload as unknown: a page of problems caused by this program rather than
+//! configuration reads. One that does not read has no devices to join to,
+//! and a join against devices nobody could name would report every simulated
+//! device as unknown: a page of problems caused by this program rather than
 //! by the files.
 
 use std::fmt;
@@ -153,7 +153,7 @@ pub struct Report {
     /// Whether the simulator file was checked against the tcspecial
     /// configuration.
     ///
-    /// False when no simulator file was given, and false when the payload
+    /// False when no simulator file was given, and false when the device
     /// file had problems of its own -- in which case the simulator file was
     /// still read and reported on for what it says by itself.
     pub joined: bool,
@@ -350,11 +350,11 @@ impl Report {
 ///
 /// A configuration is a graph of nodes, and is checked as one -- with the
 /// rules tcspecial runs again aboard -- and the simulator file against the
-/// graph's payloads by name.
+/// graph's devices by name.
 ///
 /// # Arguments
 ///
-/// * `payload_path` - The configuration.
+/// * `device_path` - The configuration.
 /// * `sim_path`     - The simulator file, if there is one.
 /// * `limits`       - tcs-verify's `--error-limit` and `--warnings`, and the
 ///                    report passes or fails -- [`Report::status`] -- as
@@ -365,12 +365,12 @@ impl Report {
 ///
 /// Everything found, with its file and line.
 pub fn verify(
-    payload_path: &Path,
+    device_path: &Path,
     sim_path: Option<&Path>,
     limits: Limits,
 ) -> Report {
     verify_built(
-        payload_path,
+        device_path,
         sim_path,
         limits,
         &tcsprotocol::graph::built::OPTIONAL_TYPES,
@@ -378,7 +378,7 @@ pub fn verify(
 }
 
 /// Checks a configuration as [`verify`] does, for a tcspecial containing only
-/// the optional payload types `built` names.
+/// the optional device types `built` names.
 ///
 /// Each node of a type `built` leaves out is reported as that tcspecial would
 /// refuse it, in the same words: see [`tcsprotocol::graph::built`].
@@ -388,25 +388,25 @@ pub fn verify(
 ///
 /// # Arguments
 ///
-/// * `payload_path` - The configuration.
+/// * `device_path` - The configuration.
 /// * `sim_path`     - The simulator file, if there is one.
 /// * `limits`       - The run's limits, as for [`verify`].
-/// * `built`        - The optional payload types the tcspecial has.
+/// * `built`        - The optional device types the tcspecial has.
 ///
 /// # Returns
 ///
 /// Everything found, with its file and line.
 pub fn verify_built(
-    payload_path: &Path,
+    device_path: &Path,
     sim_path: Option<&Path>,
     limits: Limits,
     built: &[&str],
 ) -> Report {
     let mut report = Report::under(limits);
 
-    let graph = check_graph(payload_path, built, &mut report);
+    let graph = check_graph(device_path, built, &mut report);
     if let Some(sim_path) = sim_path {
-        // Against the graph's payloads, and only when the graph read: see the
+        // Against the graph's devices, and only when the graph read: see the
         // module comment.
         report.joined = graph.is_some();
         check_graph_simulator(sim_path, graph.as_ref(), &mut report);
@@ -439,7 +439,7 @@ pub fn verify_built(
 /// * `limits`   - The whole run's, both files and the comparison together:
 ///                a run that reaches its limit on the first file looks no
 ///                further.
-/// * `built`    - The optional payload types of the tcspecial the two are
+/// * `built`    - The optional device types of the tcspecial the two are
 ///                checked for, as in [`verify_built`].
 ///
 /// # Returns
@@ -934,7 +934,7 @@ fn outside_comments(text: &str) -> Vec<String> {
 /// # Arguments
 ///
 /// * `path`   - The configuration's top file.
-/// * `built`  - The optional payload types of the tcspecial it is checked for.
+/// * `built`  - The optional device types of the tcspecial it is checked for.
 /// * `report` - Where each problem is added, at its own file and line.
 ///
 /// # Returns
@@ -1015,12 +1015,12 @@ fn check_graph(
 }
 
 /// Checks a configuration's simulator file, against the configuration's
-/// payloads if the configuration read.
+/// devices if the configuration read.
 ///
 /// By name first: see `tcsprotocol::SimConfigFile::problems_by_name`. Then,
 /// where the names are all right, what tcs-sim and tcs-moc ask before starting
 /// a simulator, `tcsprotocol::graph::simulated::handlers`, and what tcs-sim
-/// asks of each payload's settings against its handler,
+/// asks of each device's settings against its handler,
 /// `tcsprotocol::SimConfigFile::problems`: a file that passed here and was
 /// refused there would be a verifier saying yes to a run that fails.
 ///
@@ -1050,7 +1050,7 @@ fn check_graph_simulator(
 
     let Some(graph) = graph else { return };
     // A file shared by several configurations is read with this one's
-    // payloads alone, the others' named theirs by their `configuration`.
+    // devices alone, the others' named theirs by their `configuration`.
     let sim = match graph.files.first() {
         Some(top) => sim.for_configuration(
             &tcsprotocol::sim_config::configuration_name(top),
@@ -1060,7 +1060,7 @@ fn check_graph_simulator(
     let names: Vec<&str> = graph
         .nodes
         .iter()
-        .filter(|node| node.is_payload())
+        .filter(|node| node.is_device())
         .map(|node| node.name.as_str())
         .collect();
 
@@ -1073,19 +1073,19 @@ fn check_graph_simulator(
         report.add(path, found.line_of(&problem.about()), problem.to_string());
     }
 
-    // One answer and not all of them: the simulator stops at the first payload
+    // One answer and not all of them: the simulator stops at the first device
     // it will not simulate, and says which, as the start would.
     if named_well && report.room() {
         match tcsprotocol::graph::simulated::handlers(graph, &sim) {
             Err(why) => {
-                // The complaint names the payload first, in quotes, which is
+                // The complaint names the device first, in quotes, which is
                 // the entry to point at.
                 let line = why
                     .strip_prefix('"')
                     .and_then(|rest| rest.split_once('"'))
-                    .map_or(THE_FILE_ITSELF, |(payload, _)| {
-                        found.line_of(&tcsprotocol::About::SimPayload(
-                            payload.to_string(),
+                    .map_or(THE_FILE_ITSELF, |(device, _)| {
+                        found.line_of(&tcsprotocol::About::SimDevice(
+                            device.to_string(),
                         ))
                     });
                 report.add(path, line, why);
@@ -1106,9 +1106,9 @@ fn check_graph_simulator(
     }
 
     // The model itself, in its words and at its lines: everything wrong with it
-    // alone, and where it stands alone, how the simulated payloads join it -- a
+    // alone, and where it stands alone, how the simulated devices join it -- a
     // component nothing is joined to is refused there, and a misspelled
-    // connects would read as one, so only where the payloads are named well.
+    // connects would read as one, so only where the devices are named well.
     if let Some(model) = &sim.world {
         let alone = model.problems();
         for problem in &alone {
@@ -1135,7 +1135,7 @@ fn check_graph_simulator(
 }
 
 /// Checks that each sensor joined to the world feeds one conversion, in the
-/// unit of what it reports, and that what reaches each simulated payload
+/// unit of what it reports, and that what reaches each simulated device
 /// driving a value is in that value's unit, which is what tcs-sim asks of them
 /// as it starts: see `tcsprotocol::graph::simulated::reading_of` and
 /// `driving_of`.
@@ -1159,7 +1159,7 @@ fn sensors_read_as_they_report(
         return;
     };
     // Whether or not the model's joins are right, which is reported at the
-    // model's lines: a simulated payload joined to an output it cannot report
+    // model's lines: a simulated device joined to an output it cannot report
     // is a fault of its own.
     let Some(resolved) = sim.settled(&handlers) else {
         return;
@@ -1183,7 +1183,7 @@ fn sensors_read_as_they_report(
             if !report.room() {
                 return;
             }
-            let about = tcsprotocol::About::SimPayload(dh.name.0.clone());
+            let about = tcsprotocol::About::SimDevice(dh.name.0.clone());
             report.add(path, found.line_of(&about), why);
         }
     }
@@ -1334,7 +1334,7 @@ mod tests {
     /// words tcspecial uses to refuse it -- and nothing else.
     #[test]
     fn a_node_of_a_type_not_built_is_reported_where_it_is_written() {
-        // The manual's fixture, whose payloads are on I2C, SPI and GPIO,
+        // The manual's fixture, whose devices are on I2C, SPI and GPIO,
         // where the example's are sockets, which every build has.
         let yaml = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../tests/manual/thermostat.ytcs");
@@ -1349,7 +1349,7 @@ mod tests {
         let line_of = |name: &str| {
             1 + text
                 .lines()
-                .position(|line| line.trim() == format!("- payload: {name}"))
+                .position(|line| line.trim() == format!("- device: {name}"))
                 .expect("the node is in the example")
         };
         assert_eq!(
@@ -1379,7 +1379,7 @@ mod tests {
     }
 
     /// What is wrong with the physical model is reported at its lines, every
-    /// component's, and a simulated payload joined to an output its readings
+    /// component's, and a simulated device joined to an output its readings
     /// are not converted from is reported at its entry, whatever else is wrong
     /// with the model's joins.
     #[test]
@@ -1416,7 +1416,7 @@ mod tests {
         edit(&model, "_power: \"4\"", "_power: \"4 W\"");
 
         // A heater's switch joined to the zone's temperature, an output: the
-        // payload then reports kelvin nothing converts, at the payload.
+        // device then reports kelvin nothing converts, at the device.
         edit(
             &sim,
             "connects: zone.heater_2",
@@ -1428,12 +1428,12 @@ mod tests {
         assert_eq!(report.findings[0].file, sim);
         assert_eq!(
             report.findings[0].line,
-            line_in(&sim, "- payload: gpio-out-tmass2")
+            line_in(&sim, "- device: gpio-out-tmass2")
         );
         assert!(report.findings[0].message.contains("nothing converts"));
     }
 
-    /// A payload driven with a value of another type than it takes is
+    /// A device driven with a value of another type than it takes is
     /// reported at the link: guidance answering newtons to an engine whose
     /// throttle is a ratio. The two ends of the link state their types, so it
     /// is the configuration that is wrong, and the simulator file is not
@@ -1545,8 +1545,8 @@ mod tests {
         // Compared and not verified, so the simulator file is not wanted.
         let (_dir, xml, yaml, _) = thermostat_pair(|xml| {
             xml.replace(
-                "<payload name=\"gpio-out-tmass1\">",
-                "<payload name=\"heater\">",
+                "<device name=\"gpio-out-tmass1\">",
+                "<device name=\"heater\">",
             )
             .replace(
                 "<moc-out>gpio-out-tmass1.thermostat</moc-out>",
@@ -1671,7 +1671,7 @@ mod tests {
     /// A file in a temporary directory, so the findings name a real path.
     struct Set {
         _dir: tempfile::TempDir,
-        payload: PathBuf,
+        device: PathBuf,
         sim: PathBuf,
     }
 
@@ -1679,21 +1679,21 @@ mod tests {
     ///
     /// # Arguments
     ///
-    /// * `payload_ext` - The configuration's extension, with its dot, which
+    /// * `device_ext` - The configuration's extension, with its dot, which
     ///                   says its format.
-    /// * `payload`     - The configuration's text.
+    /// * `device`     - The configuration's text.
     /// * `sim`         - The simulator file's text, written as YAML.
     ///
     /// # Returns
     ///
     /// The two paths, and the directory they are in.
-    fn written(payload_ext: &str, payload: &str, sim: &str) -> Set {
+    fn written(device_ext: &str, device: &str, sim: &str) -> Set {
         let dir = tempfile::tempdir().expect("a directory");
-        let payload_path = dir.path().join(format!("set{payload_ext}"));
+        let device_path = dir.path().join(format!("set{device_ext}"));
         let sim_path = dir.path().join("setsim.yaml");
-        tcsos::fs::File::create(&payload_path)
+        tcsos::fs::File::create(&device_path)
             .expect("the tcspecial configuration")
-            .write_all(payload.as_bytes())
+            .write_all(device.as_bytes())
             .expect("written");
         tcsos::fs::File::create(&sim_path)
             .expect("the simulator file")
@@ -1701,7 +1701,7 @@ mod tests {
             .expect("written");
         Set {
             _dir: dir,
-            payload: payload_path,
+            device: device_path,
             sim: sim_path,
         }
     }
@@ -1735,10 +1735,10 @@ mod tests {
   tcs_cmd:
     recv: 0.0.0.0:4000
     send: 127.0.0.1:4100
-  payload_command:
+  device_command:
     source_base: 127.0.0.1:4300
     dest_base: 0.0.0.0:4200
-  payload_telemetry:
+  device_telemetry:
     source_base: 0.0.0.0:6000
     dest_base: 127.0.0.1:6100
   beacon:
@@ -1746,14 +1746,14 @@ mod tests {
     reset_interval: 5 s
     send: \"0.0.0.0:5550\"
     recv: \"127.0.0.1:5650\"
-payload_groups:
+device_groups:
   - name: temps
     interval: \"3 s\"
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-5:
-              - payload: sensor
+              - device: sensor
                 address: \"0x48\"
                 group: temps
                 path: \"/dev/i2c-1\"
@@ -1767,14 +1767,14 @@ gateways:
         world-in: [sensor]
 ";
 
-    /// A simulator file that names a payload the simulator will not simulate is
+    /// A simulator file that names a device the simulator will not simulate is
     /// refused here, as tcs-sim and tcs-moc refuse it, on its line.
     ///
     /// A heater is driven and never read, so its simulation sends nothing, and
     /// a packet interval given it governs nothing: the simulator refuses it,
     /// and a verifier that said nothing would pass a run that fails.
     #[test]
-    fn a_simulated_payload_the_simulator_refuses_is_an_error() {
+    fn a_simulated_device_the_simulator_refuses_is_an_error() {
         // The sound graph with a heater the ground drives through a tee.
         let configuration = format!(
             "{SOUND_GRAPH}vehicle:
@@ -1785,7 +1785,7 @@ gateways:
         .replace(
             "        world-out: [gateway.sensor]\ngateways:\n",
             "        world-out: [gateway.sensor]\n  - type network:\n      \
-             - { payload: heater, protocol: udp, \
+             - { device: heater, protocol: udp, \
              address: \"127.0.0.1:8001\", moc-in: [echo] }\ngateways:\n",
         )
         .replace(
@@ -1793,20 +1793,20 @@ gateways:
             "        address: \"10.0.0.1:5000\"\n        \
              moc-out: [echo.gateway]\n",
         );
-        let sim = "simulated_payloads:\n  \
+        let sim = "simulated_devices:\n  \
                    - type i2c:\n      \
                    - manufacturer unknown:\n          \
                    - part unk-5:\n              \
-                   - payload: sensor\n                \
+                   - device: sensor\n                \
                    packet_interval: 1 s\n                \
                    simulate: true\n  \
                    - type network:\n      \
-                   - payload: heater\n        \
+                   - device: heater\n        \
                    packet_interval: 1 s\n        \
                    protocol: udp\n        \
                    simulate: true\n";
         let set = written(".ytcs", &configuration, sim);
-        let report = verify(&set.payload, Some(&set.sim), Limits::EVERYTHING);
+        let report = verify(&set.device, Some(&set.sim), Limits::EVERYTHING);
         let said: Vec<&Finding> = report
             .findings
             .iter()
@@ -1820,14 +1820,14 @@ gateways:
         );
         assert_eq!(said[0].line, 9, "the heater's entry");
 
-        // And without the interval, nothing: a driven payload is simulated,
+        // And without the interval, nothing: a driven device is simulated,
         // tcs-sim counting what the vehicle sends it.
         let set = written(
             ".ytcs",
             &configuration,
             &sim.replace("heater\n        packet_interval: 1 s\n", "heater\n"),
         );
-        let report = verify(&set.payload, Some(&set.sim), Limits::EVERYTHING);
+        let report = verify(&set.device, Some(&set.sim), Limits::EVERYTHING);
         assert!(
             !report.findings.iter().any(|f| f.file == set.sim),
             "{:?}",
@@ -1861,7 +1861,7 @@ gateways:
         assert!(!report.found_errors());
 
         let set = written(".ytcs", GOOD, GOOD_SIM);
-        let report = verify(&set.payload, Some(&set.sim), Limits::EVERYTHING);
+        let report = verify(&set.device, Some(&set.sim), Limits::EVERYTHING);
         assert!(!report.found_errors(), "{:?}", report.findings);
     }
 
@@ -1870,14 +1870,14 @@ gateways:
     fn a_graphs_problems_are_reported_with_their_lines() {
         let (_dir, path) = graph_written(
             ".ytcs",
-            "payload_groups:
+            "device_groups:
   - name: temps
     interval: soon
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-6:
-              - payload: a
+              - device: a
                 group: temps
                 path: \"/dev/i2c-1\"
                 world-out: [nowhere.a]
@@ -1956,11 +1956,11 @@ gateways:
         // The included file holds a node nothing links to.
         tcsos::fs::write(
             dir.path().join("zone.ytcs"),
-            "payloads:
+            "devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-7:
-              - payload: lonely
+              - device: lonely
 ",
         )
         .unwrap();
@@ -1982,20 +1982,20 @@ gateways:
     /// A configuration's simulator file is joined to it by name.
     ///
     /// The rule the editor holds a simulator file to as it opens one, asked
-    /// here of the same pair: an entry for a payload the graph does not have
+    /// here of the same pair: an entry for a device the graph does not have
     /// is somebody's misspelling, and drives nothing.
     #[test]
-    fn a_graphs_simulator_file_names_its_payloads() {
+    fn a_graphs_simulator_file_names_its_devices() {
         let (dir, path) = graph_written(".ytcs", SOUND_GRAPH);
         let sim = dir.path().join("vehiclesim.yaml");
 
         tcsos::fs::write(
             &sim,
-            "simulated_payloads:\n  \
+            "simulated_devices:\n  \
              - type i2c:\n      \
              - manufacturer unknown:\n          \
              - part unk-5:\n              \
-             - payload: sensor\n                \
+             - device: sensor\n                \
              packet_interval: 1 s\n                \
              simulate: true\n",
         )
@@ -2006,10 +2006,10 @@ gateways:
 
         tcsos::fs::write(
             &sim,
-            "simulated_payloads:\n  - type i2c:\n      \
+            "simulated_devices:\n  - type i2c:\n      \
              - manufacturer unknown:\n          - part unk-5:\n              \
-             - payload: sensor\n                simulate: true\n              \
-             - payload: sensr\n                group: none\n",
+             - device: sensor\n                simulate: true\n              \
+             - device: sensr\n                group: none\n",
         )
         .unwrap();
         let report = verify(&path, Some(&sim), Limits::EVERYTHING);
@@ -2024,7 +2024,7 @@ gateways:
         }
     }
 
-    /// The example's simulator file names only payloads the example has.
+    /// The example's simulator file names only devices the example has.
     ///
     /// The example itself is asked nothing here: it is a drawing somebody is
     /// working on, and what is unfinished in it is not this test's business.
@@ -2051,18 +2051,18 @@ gateways:
             ".xtcs",
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <configuration>
-    <payloads>
+    <devices>
         <type name=\"i2c\">
             <manufacturer name=\"unknown\">
                 <part name=\"unk-1\">
-                    <payload name=\"a\">
+                    <device name=\"a\">
                         <path>/dev/i2c-1</path>
                         <world-out>nowhere.a</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
 </configuration>
 ",
         );
@@ -2086,13 +2086,13 @@ gateways:
     }
 
     /// A configuration with nothing wrong with it, and nothing in it but what
-    /// every configuration must have: the `tcspecial` section and a payload.
+    /// every configuration must have: the `tcspecial` section and a device.
     ///
-    /// Two payloads, neither touched by a link, which report to the ground
-    /// over `payload_telemetry` -- the shape of `examples/minimal`. The tests
+    /// Two devices, neither touched by a link, which report to the ground
+    /// over `device_telemetry` -- the shape of `examples/minimal`. The tests
     /// below are about the reporting rather than about any one kind of node,
     /// so what they are given is the simplest thing that reads.
-    const GOOD: &str = "description: two payloads
+    const GOOD: &str = "description: two devices
 tcspecial:
   gateway: radio
   interface: \"b03f49878bcc9c45e7b854c7da1bce47\"
@@ -2106,34 +2106,34 @@ tcspecial:
   log:
     directory: \"/tmp/telemetry\"
     segment_size: \"65536\"
-  payload_command:
+  device_command:
     dest_base: \"0.0.0.0:4200\"
     source_base: \"127.0.0.1:4300\"
-  payload_telemetry:
+  device_telemetry:
     dest_base: \"127.0.0.1:6100\"
     source_base: \"0.0.0.0:6000\"
   tcs_cmd:
     recv: \"0.0.0.0:4000\"
     send: \"127.0.0.1:4100\"
-payloads:
+devices:
   - type device-file:
-      - payload: DH0
+      - device: DH0
         path: /dev/zero
         read_size: \"4\"
   - type network:
-      - payload: DH1
+      - device: DH1
         address: \"127.0.0.1:5000\"
         protocol: udp
 ";
 
     const GOOD_SIM: &str = "description: settings\n\
-                            simulated_payloads:\n  \
+                            simulated_devices:\n  \
                             - type device-file:\n      \
-                            - payload: DH0\n        \
+                            - device: DH0\n        \
                             packet_interval: 1 s\n        \
                             simulate: true\n  \
                             - type network:\n      \
-                            - payload: DH1\n        \
+                            - device: DH1\n        \
                             packet_interval: 1 s\n        \
                             protocol: udp\n        \
                             simulate: true\n";
@@ -2141,7 +2141,7 @@ payloads:
     #[test]
     fn a_good_set_has_nothing_to_say() {
         let set = written(".ytcs", GOOD, GOOD_SIM);
-        let report = verify(&set.payload, Some(&set.sim), Limits::EVERYTHING);
+        let report = verify(&set.device, Some(&set.sim), Limits::EVERYTHING);
         assert!(
             report.findings.is_empty(),
             "a good set was faulted: {:?}",
@@ -2154,30 +2154,30 @@ payloads:
         );
     }
 
-    /// Every payload is reported, not only the first.
+    /// Every device is reported, not only the first.
     ///
     /// This is the whole point of the program: a program that loads the file
     /// stops at the first of these, so a set with three mistakes took three
     /// runs to find them.
     #[test]
-    fn every_payload_with_something_wrong_is_reported() {
+    fn every_device_with_something_wrong_is_reported() {
         // Three links to nodes that are not there, which is an error apiece.
-        // It was three payloads each missing something its kind needs, which
+        // It was three devices each missing something its kind needs, which
         // in a graph is a warning rather than an error: an unfinished node is
         // a drawing somebody is working on. What the file is wrong about has
         // changed; that every one of them is reported has not.
         let text = GOOD.replace(
             "  - type device-file:\n",
             "  - type device-file:
-      - payload: first
+      - device: first
         path: /dev/urandom
         read_size: \"4\"
         world-out: [nowhere.first]
-      - payload: second
+      - device: second
         path: /dev/full
         read_size: \"4\"
         world-out: [elsewhere.second]
-      - payload: third
+      - device: third
         path: /dev/random
         read_size: \"4\"
         world-out: [anywhere.third]
@@ -2185,7 +2185,7 @@ payloads:
 ",
         );
         let set = written(".ytcs", &text, GOOD_SIM);
-        let report = verify(&set.payload, None, Limits::EVERYTHING);
+        let report = verify(&set.device, None, Limits::EVERYTHING);
 
         assert_eq!(report.findings.len(), 3, "{:?}", report.findings);
         assert_eq!(report.status(), 1);
@@ -2218,13 +2218,13 @@ payloads:
         let finding = Finding {
             file: PathBuf::from("tests/manual/tcspecial2.ytcs"),
             line: 7,
-            message: "payload \"DH0\" has no packet_size".to_string(),
+            message: "device \"DH0\" has no packet_size".to_string(),
             severity: Severity::Error,
             problem: None,
         };
         assert_eq!(
             finding.to_string(),
-            "tests/manual/tcspecial2.ytcs:7: error: payload \"DH0\" has no \
+            "tests/manual/tcspecial2.ytcs:7: error: device \"DH0\" has no \
              packet_size"
         );
 
@@ -2245,13 +2245,13 @@ payloads:
             &GOOD.replace("    path: /dev/zero\n", ""),
             GOOD_SIM,
         );
-        let report = verify(&set.payload, None, Limits::EVERYTHING);
+        let report = verify(&set.device, None, Limits::EVERYTHING);
         let first =
             report.findings.first().expect("something is wrong with it");
         assert!(
             first.to_string().starts_with(&format!(
                 "{}:{}: {}: ",
-                set.payload.display(),
+                set.device.display(),
                 first.line,
                 first.severity.label()
             )),
@@ -2259,7 +2259,7 @@ payloads:
         );
         assert!(
             first.line > 1,
-            "it must name the payload's own line: {first}"
+            "it must name the device's own line: {first}"
         );
     }
 
@@ -2268,11 +2268,11 @@ payloads:
     fn a_file_that_does_not_parse_says_where_it_stopped() {
         // The node's second key out of line with its first.
         let text = GOOD.replace(
-            "payloads:",
-            "payloads:\n  - type i2c:\n      - payload: bad\n     path: oops",
+            "devices:",
+            "devices:\n  - type i2c:\n      - device: bad\n     path: oops",
         );
         let set = written(".ytcs", &text, GOOD_SIM);
-        let report = verify(&set.payload, None, Limits::EVERYTHING);
+        let report = verify(&set.device, None, Limits::EVERYTHING);
         assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
         assert!(
             report.findings[0].line > 1,
@@ -2326,7 +2326,7 @@ payloads:
                     address: localhost\n    \
                     port: 5000\n";
         let set = written(".ytcs", text, GOOD_SIM);
-        let report = verify(&set.payload, None, Limits::EVERYTHING);
+        let report = verify(&set.device, None, Limits::EVERYTHING);
         assert_eq!(report.findings.len(), 1);
         assert!(
             report.findings[0].message.contains("endpoints"),
@@ -2379,7 +2379,7 @@ payloads:
     #[test]
     fn a_file_that_is_not_a_configuration_file_is_refused() {
         let set = written(".conf", GOOD, GOOD_SIM);
-        let report = verify(&set.payload, None, Limits::EVERYTHING);
+        let report = verify(&set.device, None, Limits::EVERYTHING);
         assert_eq!(report.findings.len(), 1);
         assert!(
             report.findings[0].message.contains(".ytcs"),
@@ -2390,23 +2390,23 @@ payloads:
 
     /// The simulator file's problems are its own, reported from its lines.
     #[test]
-    fn the_simulator_file_is_checked_against_the_payload_file() {
+    fn the_simulator_file_is_checked_against_the_device_file() {
         let sim = "description: settings\n\
-                   simulated_payloads:\n  \
+                   simulated_devices:\n  \
                    - type device-file:\n      \
-                   - payload: DH0\n        \
+                   - device: DH0\n        \
                    packet_interval: 1 s\n        \
                    simulate: true\n      \
-                   - payload: nobody\n        \
+                   - device: nobody\n        \
                    packet_interval: 1 s\n        \
                    simulate: true\n";
         let set = written(".ytcs", GOOD, sim);
-        let report = verify(&set.payload, Some(&set.sim), Limits::EVERYTHING);
+        let report = verify(&set.device, Some(&set.sim), Limits::EVERYTHING);
 
-        // "nobody" is no payload of the other file, which is the end of the
-        // join this asks about. A payload simulated by nothing is the other
+        // "nobody" is no device of the other file, which is the end of the
+        // join this asks about. A device simulated by nothing is the other
         // end, and in a graph it is no fault at all: a configuration may
-        // leave a payload unsimulated on purpose -- one that is a program, or
+        // leave a device unsimulated on purpose -- one that is a program, or
         // one on real hardware -- so only the names that match nothing are
         // reported.
         assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
@@ -2423,32 +2423,32 @@ payloads:
     /// A simulator file is not joined to a tcspecial configuration that did not
     /// settle.
     ///
-    /// Every payload of the one is named in the other, so a join against the
-    /// payloads that did settle reports the rest as unsimulated: a page of
+    /// Every device of the one is named in the other, so a join against the
+    /// devices that did settle reports the rest as unsimulated: a page of
     /// problems this program caused rather than found.
     #[test]
-    fn a_broken_payload_file_is_not_joined_to() {
+    fn a_broken_device_file_is_not_joined_to() {
         // A configuration that does not parse, which is the case there is
-        // nothing to join to: its payloads are not known, and a simulator
+        // nothing to join to: its devices are not known, and a simulator
         // file is joined to them by name.
         //
         // Not merely a configuration with an error in it. A graph that reads
-        // and fails a check still says which payloads it has, so the two
+        // and fails a check still says which devices it has, so the two
         // files are still read against each other.
-        let text = GOOD.replace("payloads:", "payloads: [oh dear");
+        let text = GOOD.replace("devices:", "devices: [oh dear");
         let set = written(".ytcs", &text, GOOD_SIM);
-        let report = verify(&set.payload, Some(&set.sim), Limits::EVERYTHING);
+        let report = verify(&set.device, Some(&set.sim), Limits::EVERYTHING);
 
         assert!(!report.joined);
         assert!(
-            report.findings.iter().all(|f| f.file == set.payload),
+            report.findings.iter().all(|f| f.file == set.device),
             "the simulator file was faulted for the tcspecial \
              configuration's problems: {:?}",
             report.findings
         );
     }
 
-    /// A simulator file that does not parse is reported whatever the payload
+    /// A simulator file that does not parse is reported whatever the device
     /// file is like.
     #[test]
     fn a_simulator_file_is_read_even_when_the_other_one_is_broken() {
@@ -2461,10 +2461,10 @@ payloads:
         let set = written(
             ".ytcs",
             &text,
-            "simulated_payloads:\n  - name: DH0\n   simulate: true\n   \
+            "simulated_devices:\n  - name: DH0\n   simulate: true\n   \
              type: device-file\n",
         );
-        let report = verify(&set.payload, Some(&set.sim), Limits::EVERYTHING);
+        let report = verify(&set.device, Some(&set.sim), Limits::EVERYTHING);
         assert!(
             report.findings.iter().any(|f| f.file == set.sim),
             "the simulator file was not read: {:?}",
@@ -2472,7 +2472,7 @@ payloads:
         );
     }
 
-    /// Writes a configuration with this many errors in it, one per payload:
+    /// Writes a configuration with this many errors in it, one per device:
     /// each links to a node that is not there.
     ///
     /// # Arguments
@@ -2484,28 +2484,28 @@ payloads:
     /// The configuration and a good simulator file, in a directory of their
     /// own.
     fn with_errors(count: usize) -> Set {
-        let mut payloads = "payloads:\n  - type device-file:\n".to_string();
+        let mut devices = "devices:\n  - type device-file:\n".to_string();
         for id in 0..count {
             // A link to a node that is not there, which is one error each.
-            payloads.push_str(&format!(
-                "      - payload: DH{id}\n        path: /dev/null{id}\n        \
+            devices.push_str(&format!(
+                "      - device: DH{id}\n        path: /dev/null{id}\n        \
                  read_size: \"4\"\n        \
                  world-out: [nowhere{id}.DH{id}]\n"
             ));
         }
         let head = GOOD
-            .split("payloads:")
+            .split("devices:")
             .next()
-            .expect("GOOD states its payloads");
-        written(".ytcs", &format!("{head}{payloads}"), GOOD_SIM)
+            .expect("GOOD states its devices");
+        written(".ytcs", &format!("{head}{devices}"), GOOD_SIM)
     }
 
-    /// Writes a sound graph with unfinished payloads added: warnings, and no
+    /// Writes a sound graph with unfinished devices added: warnings, and no
     /// errors.
     ///
     /// # Arguments
     ///
-    /// * `spares` - How many unfinished payloads, one warning each.
+    /// * `spares` - How many unfinished devices, one warning each.
     ///
     /// # Returns
     ///
@@ -2517,10 +2517,10 @@ payloads:
             // node the moment it is dropped: see
             // an_unfinished_graph_warns_and_passes.
             extra.push_str(&format!(
-                "              - {{ payload: spare{id} }}\n"
+                "              - {{ device: spare{id} }}\n"
             ));
         }
-        // Beside the sound graph's own i2c payload, as more of its part.
+        // Beside the sound graph's own i2c device, as more of its part.
         graph_written(
             ".ytcs",
             &SOUND_GRAPH.replace(
@@ -2562,7 +2562,7 @@ payloads:
         let set = with_errors(12);
         for limit in [1, 3, 12] {
             let report =
-                verify(&set.payload, None, limited(Some(limit), Warnings::On));
+                verify(&set.device, None, limited(Some(limit), Warnings::On));
             assert!(report.halted, "the run did not stop at {limit}");
             assert_eq!(report.findings.len(), limit, "{:?}", report.findings);
             assert_eq!(printed(&report).lines().count(), limit);
@@ -2575,7 +2575,7 @@ payloads:
     #[test]
     fn a_limit_of_nought_prints_nothing_and_passes() {
         let set = with_errors(12);
-        let report = verify(&set.payload, None, limited(Some(0), Warnings::On));
+        let report = verify(&set.device, None, limited(Some(0), Warnings::On));
         assert!(report.findings.is_empty(), "{:?}", report.findings);
         assert_eq!(printed(&report), "");
         assert_eq!(report.status(), 0);
@@ -2585,7 +2585,7 @@ payloads:
     #[test]
     fn no_limit_looks_at_everything() {
         let set = with_errors(150);
-        let report = verify(&set.payload, None, Limits::EVERYTHING);
+        let report = verify(&set.device, None, Limits::EVERYTHING);
         assert!(!report.halted);
         assert_eq!(report.findings.len(), 150);
         assert_eq!(report.status(), 1);
@@ -2693,7 +2693,7 @@ payloads:
         // And errors are not touched by what is done with warnings.
         let set = with_errors(3);
         for warnings in [Warnings::On, Warnings::Off, Warnings::Errors] {
-            let report = verify(&set.payload, None, limited(None, warnings));
+            let report = verify(&set.device, None, limited(None, warnings));
             assert_eq!(report.findings.len(), 3, "{warnings:?}");
             assert_eq!(report.status(), 1, "{warnings:?}");
         }
@@ -2773,7 +2773,7 @@ payloads:
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("half_drawn.ytcs");
 
-        // The shipped example with one more payload on it, placed and not yet
+        // The shipped example with one more device on it, placed and not yet
         // told which device it is on or linked to anything -- which is what
         // the editor writes the moment somebody drops a node on the canvas.
         let said = tcsos::fs::read_to_string(
@@ -2787,7 +2787,7 @@ payloads:
                 "  - type i2c:
       - manufacturer unknown:
           - part unk-999:
-              - payload: temp_new
+              - device: temp_new
 ",
                 1,
             ),

@@ -17,7 +17,7 @@
 //! virtual channels, which is where the priority between them is really
 //! decided; over IP they are two ports.
 //!
-//! The second link is one socket, at `payload_command.dest_base` with nothing
+//! The second link is one socket, at `device_command.dest_base` with nothing
 //! added to it. The node id in the message says which node a command is about
 //! -- see [`tcsprotocol::NodeId`] -- so the socket need not. A socket per
 //! node would spend ports on computations and logs that nothing addresses from
@@ -92,8 +92,8 @@ const COMMAND_BYTES: usize = 65535;
 
 /// Says what this vehicle calls each of the two links.
 ///
-/// [`CommandLink::spelling`] says "payload command", after the link's name in
-/// the protocol and the configuration. A graph has no payloads to command: the
+/// [`CommandLink::spelling`] says "device command", after the link's name in
+/// the protocol and the configuration. A graph has no devices to command: the
 /// link carries commands about nodes, so a message from this vehicle says so.
 /// The wire is unaffected -- this is the word in a log line somebody reads.
 ///
@@ -107,7 +107,7 @@ const COMMAND_BYTES: usize = 65535;
 fn spelling(which: CommandLink) -> &'static str {
     match which {
         CommandLink::Spacecraft => "spacecraft command",
-        CommandLink::Payload => "node command",
+        CommandLink::Device => "node command",
     }
 }
 
@@ -329,10 +329,10 @@ impl Commands {
         let nodes = Link {
             socket: bound(
                 "the node command link",
-                &ci.payload_command_dest_base,
+                &ci.device_command_dest_base,
             )?,
-            which: CommandLink::Payload,
-            from: ci.payload_command_source_base.clone(),
+            which: CommandLink::Device,
+            from: ci.device_command_source_base.clone(),
             framing: framing()?,
         };
 
@@ -754,7 +754,7 @@ impl Serving {
                 Took::Empty => break,
                 Took::Done => {}
                 Took::Command(arrival)
-                    if arrival.link == CommandLink::Payload =>
+                    if arrival.link == CommandLink::Device =>
                 {
                     dropped = dropped.saturating_add(1)
                 }
@@ -900,12 +900,12 @@ impl Serving {
         let socket = &link.socket;
         let framing = &mut link.framing;
         let nodes = match which {
-            CommandLink::Payload => &link.socket,
+            CommandLink::Device => &link.socket,
             CommandLink::Spacecraft => &other.socket,
         };
         let (answer, matched_now) = self.serve(which, &command);
         if matched_now {
-            drop_queued(nodes, CommandLink::Payload);
+            drop_queued(nodes, CommandLink::Device);
         }
         self.send_answer(&answer, |data| match framing {
             None => {
@@ -1495,7 +1495,7 @@ impl Serving {
     /// node is running on the new value.
     ///
     /// Applied whether or not the node is disabled: what it sets is the
-    /// node's configuration rather than its traffic, so a payload the ground
+    /// node's configuration rather than its traffic, so a device the ground
     /// stopped can be reconfigured before it is started again.
     ///
     /// `InvalidParameter` for an attribute no binding mentions and for a
@@ -1588,10 +1588,10 @@ mod tests {
                 // Both links take commands from the one socket this test
                 // sends from, which is what a ground station is here.
                 moc_cmd_send: here(at.port()),
-                payload_command_source_base: here(at.port()),
-                payload_command_dest_base: here(0),
-                payload_source_base: here(0),
-                payload_dest_base: here(0),
+                device_command_source_base: here(at.port()),
+                device_command_dest_base: here(0),
+                device_source_base: here(0),
+                device_dest_base: here(0),
                 beacon_send: here(0),
                 beacon_recv: here(0),
                 framing: None,
@@ -1646,7 +1646,7 @@ mod tests {
     ///
     /// # Returns
     ///
-    /// The graph: an I2C payload, `inside`, feeding a computation,
+    /// The graph: an I2C device, `inside`, feeding a computation,
     /// `average`.
     ///
     /// # Panics
@@ -1658,11 +1658,11 @@ mod tests {
         let path = where_.path().join("two.ytcs");
         tcsos::fs::write(
             &path,
-            "payloads:
+            "devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-2:
-              - payload: inside
+              - device: inside
                 address: \"0x48\"
                 path: /dev/i2c-1
                 poll_interval: \"1 s\"
@@ -1864,7 +1864,7 @@ vehicle:
             sockets.framing = Some(tcsprotocol::CcsdsFraming {
                 beacon_apid: 0x100,
                 cmd_apid: 0x101,
-                payload_apid_base: 0x300,
+                device_apid_base: 0x300,
             });
         }
         let commands = Commands::start(
@@ -2011,7 +2011,7 @@ vehicle:
         // On loopback a datagram is queued at the receiver by the time its
         // send returns, so all three are waiting now.
 
-        drop_queued(&link, CommandLink::Payload);
+        drop_queued(&link, CommandLink::Device);
 
         // Nothing left of what was queued, and the link blocks again: a read
         // with a short timeout times out rather than failing at once.

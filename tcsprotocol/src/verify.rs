@@ -13,7 +13,7 @@
 //!
 //! A problem says what it is about rather than where it is. Nothing here has
 //! seen the file: a parser hands up a document, and by then the lines are
-//! gone. Naming the payload or the group is enough, because a name is what a
+//! gone. Naming the device or the group is enough, because a name is what a
 //! reader looks for in the file, and it is what `tcs-verify` looks for too.
 
 /// What a problem is about, which is how the line it belongs to is found.
@@ -24,9 +24,9 @@ pub enum About {
     File,
     /// One of the file's sections, by the name the file calls it.
     Section(&'static str),
-    /// A simulated payload, by name.
-    SimPayload(String),
-    /// A group of simulated payloads, by name.
+    /// A simulated device, by name.
+    SimDevice(String),
+    /// A group of simulated devices, by name.
     SimGroup(String),
     /// A node, by name.
     ///
@@ -34,7 +34,7 @@ pub enum About {
     /// *locating* a thing in a file, which is the same question whatever the
     /// section means: the scanner that answers it looks for a name under a
     /// section. The two entries above it are the simulator file's, which has
-    /// payloads and groups of them whatever the configuration beside it
+    /// devices and groups of them whatever the configuration beside it
     /// calls its nodes.
     Node(String),
     /// A group of nodes, by name.

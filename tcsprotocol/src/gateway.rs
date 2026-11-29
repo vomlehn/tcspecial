@@ -4,8 +4,8 @@
 //! radio, a Yamcs ground station, a cFS flight computer on its software bus,
 //! an F´ flight computer through a bridge component. A configuration answers to one kind, and says
 //! which as the `tcspecial` section's `gateway`, because the kind decides how
-//! every other link in that section is written: commands, payload commands,
-//! payload telemetry and the beacon all go the one way. See "Gateways: what the
+//! every other link in that section is written: commands, device commands,
+//! device telemetry and the beacon all go the one way. See "Gateways: what the
 //! vehicle answers to" in `docs/tcspecial-design.rst`.
 //!
 //! All four are built. The radio, Yamcs and F´ are reached over UDP sockets,

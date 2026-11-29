@@ -183,7 +183,7 @@ static int gather(struct context *c, const tcs_handles *nodes, void **made)
 static void print(struct context *c, const tcs_handles *types)
 {
 	static const char *const sections[] = {"gateways", "vehicle",
-	                                       "payloads"};
+	                                       "devices"};
 	size_t i, j;
 
 	for (i = 0; i < types->count; i++) {
@@ -239,7 +239,7 @@ static int yaml_file(void *context, const tcs_yaml_file *parts, void **made)
 
 	print(c, &parts->gateways);
 	print(c, &parts->vehicle);
-	print(c, &parts->payloads);
+	print(c, &parts->devices);
 	*made = NULL;
 	return 0;
 }
@@ -283,7 +283,7 @@ static int xml_file(void *context, const tcs_xml_file *parts, void **made)
 
 	print(c, &parts->gateways);
 	print(c, &parts->vehicle);
-	print(c, &parts->payloads);
+	print(c, &parts->devices);
 	*made = NULL;
 	return 0;
 }

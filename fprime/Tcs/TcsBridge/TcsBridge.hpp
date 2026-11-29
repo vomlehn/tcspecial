@@ -59,7 +59,7 @@ public:
 	void stop();
 
 private:
-	/* How many data one tick takes at most, so that a payload sending
+	/* How many data one tick takes at most, so that a device sending
 	 * faster than the deployment ticks cannot hold the bridge's thread
 	 * for ever: what is left waits in the socket for the next tick. */
 	static const int DATA_PER_TICK = 64;

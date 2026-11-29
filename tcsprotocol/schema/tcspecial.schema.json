@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/vomlehn/tcspecial/schema/tcspecial.schema.json",
   "title": "tcspecial configuration",
-  "description": "The shape of a configuration: which sections there are, what an entry may say, and which words are words. Not whether it can be flown -- which attributes a node of a given type must state, whether two payloads claim one socket, whether a link arrives by a name its far end lists are rules about meaning, tested against real buses, and tcs-verify is the one place they live. A file this accepts may still be refused, and the refusal will say why.",
+  "description": "The shape of a configuration: which sections there are, what an entry may say, and which words are words. Not whether it can be flown -- which attributes a node of a given type must state, whether two devices claim one socket, whether a link arrives by a name its far end lists are rules about meaning, tested against real buses, and tcs-verify is the one place they live. A file this accepts may still be refused, and the refusal will say why.",
   "$defs": {
     "destination": {
       "description": "One line out of a node: the node it reaches and the name it arrives there by, separated by a dot, `gateway.readings`. The name is one the node it reaches lists under the sink the line arrives at.",
@@ -81,7 +81,7 @@
           "minLength": 1
         },
         "group": {
-          "description": "The payload group that reads it, where it is in one. Optional, though a payload that states a trigger needs one: the interval of its group is how often it is asked.",
+          "description": "The device group that reads it, where it is in one. Optional, though a device that states a trigger needs one: the interval of its group is how often it is asked.",
           "type": "string"
         },
         "world-out": {
@@ -233,11 +233,11 @@
           ]
         },
         "sends_from": {
-          "description": "Where a datagram payload that speaks first sends from -- a host and a port over udp, as 10.0.0.7:7001, or a path over unix_dgram -- and so the one address it is read from: anything else that reaches the vehicle's socket is turned away and counted. Optional; without it the payload is learnt from the first datagram that arrives. Not on a payload that is asked or only driven, which is reached at its address.",
+          "description": "Where a datagram device that speaks first sends from -- a host and a port over udp, as 10.0.0.7:7001, or a path over unix_dgram -- and so the one address it is read from: anything else that reaches the vehicle's socket is turned away and counted. Optional; without it the device is learnt from the first datagram that arrives. Not on a device that is asked or only driven, which is reached at its address.",
           "type": "string"
         },
         "sim_address": {
-          "description": "Where an hdlc, spi, rpmsg, iio, i2c_tmass, spi_tmass, gpio_in, gpio_out or gpio_inout payload is reached over UDP when it is simulated, as a loopback address and port: 127.0.0.1:7950. Used under simulate: some or all, and not under none, the flight setting, when the device is opened.",
+          "description": "Where an hdlc, spi, rpmsg, iio, i2c_tmass, spi_tmass, gpio_in, gpio_out or gpio_inout device is reached over UDP when it is simulated, as a loopback address and port: 127.0.0.1:7950. Used under simulate: some or all, and not under none, the flight setting, when the device is opened.",
           "type": "string"
         },
         "interface": {
@@ -265,7 +265,7 @@
           ]
         },
         "trigger_interval": {
-          "description": "How often the trigger goes out, as a length of time: how often this payload is asked. For a payload that states a trigger and is in no group -- a payload in one is asked when its group is read. A payload with no trigger has nothing to send, and states `poll_interval` instead.",
+          "description": "How often the trigger goes out, as a length of time: how often this device is asked. For a device that states a trigger and is in no group -- a device in one is asked when its group is read. A device with no trigger has nothing to send, and states `poll_interval` instead.",
           "type": [
             "string",
             "number",
@@ -292,7 +292,7 @@
           ]
         },
         "init": {
-          "description": "What to write to this payload as the vehicle opens it -- at startup, and whenever the ground starts it again -- written as a trigger is: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A write that fails stops the node from starting. Not on lines that are watched, a sensor's sample buffer, or a datagram payload that speaks first.",
+          "description": "What to write to this device as the vehicle opens it -- at startup, and whenever the ground starts it again -- written as a trigger is: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A write that fails stops the node from starting. Not on lines that are watched, a sensor's sample buffer, or a datagram device that speaks first.",
           "type": [
             "string",
             "number",
@@ -301,7 +301,7 @@
           ]
         },
         "trigger": {
-          "description": "What to write to make this payload answer: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A payload that states one is asked and is read at the interval of the payload group it is in; one that states none is only read, and a line delivering into it is refused. A payload says what asks it or that it sends on its own, never both, and there is no mode attribute: which it is follows from whether it has a trigger.",
+          "description": "What to write to make this device answer: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A device that states one is asked and is read at the interval of the device group it is in; one that states none is only read, and a line delivering into it is refused. A device says what asks it or that it sends on its own, never both, and there is no mode attribute: which it is follows from whether it has a trigger.",
           "type": [
             "string",
             "number",
@@ -819,7 +819,7 @@
           "minLength": 1
         },
         "group": {
-          "description": "The payload group that reads it, where it is in one. Optional, though a payload that states a trigger needs one: the interval of its group is how often it is asked.",
+          "description": "The device group that reads it, where it is in one. Optional, though a device that states a trigger needs one: the interval of its group is how often it is asked.",
           "type": "string"
         },
         "world-out": {
@@ -917,11 +917,11 @@
           ]
         },
         "sends_from": {
-          "description": "Where a datagram payload that speaks first sends from -- a host and a port over udp, as 10.0.0.7:7001, or a path over unix_dgram -- and so the one address it is read from: anything else that reaches the vehicle's socket is turned away and counted. Optional; without it the payload is learnt from the first datagram that arrives. Not on a payload that is asked or only driven, which is reached at its address.",
+          "description": "Where a datagram device that speaks first sends from -- a host and a port over udp, as 10.0.0.7:7001, or a path over unix_dgram -- and so the one address it is read from: anything else that reaches the vehicle's socket is turned away and counted. Optional; without it the device is learnt from the first datagram that arrives. Not on a device that is asked or only driven, which is reached at its address.",
           "type": "string"
         },
         "sim_address": {
-          "description": "Where an hdlc, spi, rpmsg, iio, i2c_tmass, spi_tmass, gpio_in, gpio_out or gpio_inout payload is reached over UDP when it is simulated, as a loopback address and port: 127.0.0.1:7950. Used under simulate: some or all, and not under none, the flight setting, when the device is opened.",
+          "description": "Where an hdlc, spi, rpmsg, iio, i2c_tmass, spi_tmass, gpio_in, gpio_out or gpio_inout device is reached over UDP when it is simulated, as a loopback address and port: 127.0.0.1:7950. Used under simulate: some or all, and not under none, the flight setting, when the device is opened.",
           "type": "string"
         },
         "interface": {
@@ -949,7 +949,7 @@
           ]
         },
         "trigger_interval": {
-          "description": "How often the trigger goes out, as a length of time: how often this payload is asked. For a payload that states a trigger and is in no group -- a payload in one is asked when its group is read. A payload with no trigger has nothing to send, and states `poll_interval` instead.",
+          "description": "How often the trigger goes out, as a length of time: how often this device is asked. For a device that states a trigger and is in no group -- a device in one is asked when its group is read. A device with no trigger has nothing to send, and states `poll_interval` instead.",
           "type": [
             "string",
             "number",
@@ -976,7 +976,7 @@
           ]
         },
         "init": {
-          "description": "What to write to this payload as the vehicle opens it -- at startup, and whenever the ground starts it again -- written as a trigger is: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A write that fails stops the node from starting. Not on lines that are watched, a sensor's sample buffer, or a datagram payload that speaks first.",
+          "description": "What to write to this device as the vehicle opens it -- at startup, and whenever the ground starts it again -- written as a trigger is: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A write that fails stops the node from starting. Not on lines that are watched, a sensor's sample buffer, or a datagram device that speaks first.",
           "type": [
             "string",
             "number",
@@ -985,7 +985,7 @@
           ]
         },
         "trigger": {
-          "description": "What to write to make this payload answer: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A payload that states one is asked and is read at the interval of the payload group it is in; one that states none is only read, and a line delivering into it is refused. A payload says what asks it or that it sends on its own, never both, and there is no mode attribute: which it is follows from whether it has a trigger.",
+          "description": "What to write to make this device answer: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A device that states one is asked and is read at the interval of the device group it is in; one that states none is only read, and a line delivering into it is refused. A device says what asks it or that it sends on its own, never both, and there is no mode attribute: which it is follows from whether it has a trigger.",
           "type": [
             "string",
             "number",
@@ -1446,8 +1446,8 @@
             "null"
           ]
         },
-        "app-payload-arg": {
-          "description": "What an app node's program is told about the payload stream, as the argument after the node's name. Said by the kinds that handle payload data -- app_payload_veh, app_all_veh, app_pl, app_all_pl -- and required of them, the arguments being a fixed list.",
+        "app-device-arg": {
+          "description": "What an app node's program is told about the device stream, as the argument after the node's name. Said by the kinds that handle device data -- app_device_veh, app_all_veh, app_dev, app_all_dev -- and required of them, the arguments being a fixed list.",
           "type": [
             "string",
             "number",
@@ -1456,7 +1456,7 @@
           ]
         },
         "app-gateway-arg": {
-          "description": "And what it is told about the gateway stream, as the argument after the payload one where a kind has both. Said by the kinds that handle gateway data -- app_gateway_veh, app_all_veh, app_all_pl -- and required of them.",
+          "description": "And what it is told about the gateway stream, as the argument after the device one where a kind has both. Said by the kinds that handle gateway data -- app_gateway_veh, app_all_veh, app_all_dev -- and required of them.",
           "type": [
             "string",
             "number",
@@ -1509,25 +1509,25 @@
         "type compute",
         "type log",
         "type null-gateway",
-        "type null-payload",
+        "type null-device",
         "type tee-gateway",
-        "type tee-payload",
+        "type tee-device",
         "type ping",
-        "type app_payload_veh",
+        "type app_device_veh",
         "type app_gateway_veh",
         "type app_all_veh"
       ]
     },
-    "payloadNode": {
+    "deviceNode": {
       "type": "object",
       "properties": {
-        "payload": {
+        "device": {
           "description": "What this node is called, unique across the configuration: the first key of the node, the word for a node of the section and the name after it.",
           "type": "string",
           "minLength": 1
         },
         "group": {
-          "description": "The payload group that reads it, where it is in one. Optional, though a payload that states a trigger needs one: the interval of its group is how often it is asked.",
+          "description": "The device group that reads it, where it is in one. Optional, though a device that states a trigger needs one: the interval of its group is how often it is asked.",
           "type": "string"
         },
         "world-out": {
@@ -1599,7 +1599,7 @@
           ]
         },
         "address": {
-          "description": "Where the payload is. A network payload over tcp or udp writes the host and the port together as address:port, an IPv6 host in brackets ([::1]:5000); over unix_stream or unix_dgram, the socket's path; on a raw socket (ip_protocol), the host alone, which has no port. An I2C device writes its address on the bus, 0x48.",
+          "description": "Where the device is. A network device over tcp or udp writes the host and the port together as address:port, an IPv6 host in brackets ([::1]:5000); over unix_stream or unix_dgram, the socket's path; on a raw socket (ip_protocol), the host alone, which has no port. An I2C device writes its address on the bus, 0x48.",
           "type": [
             "string",
             "number",
@@ -1625,11 +1625,11 @@
           ]
         },
         "sends_from": {
-          "description": "Where a datagram payload that speaks first sends from -- a host and a port over udp, as 10.0.0.7:7001, or a path over unix_dgram -- and so the one address it is read from: anything else that reaches the vehicle's socket is turned away and counted. Optional; without it the payload is learnt from the first datagram that arrives. Not on a payload that is asked or only driven, which is reached at its address.",
+          "description": "Where a datagram device that speaks first sends from -- a host and a port over udp, as 10.0.0.7:7001, or a path over unix_dgram -- and so the one address it is read from: anything else that reaches the vehicle's socket is turned away and counted. Optional; without it the device is learnt from the first datagram that arrives. Not on a device that is asked or only driven, which is reached at its address.",
           "type": "string"
         },
         "sim_address": {
-          "description": "Where an hdlc, spi, rpmsg, iio, i2c_tmass, spi_tmass, gpio_in, gpio_out or gpio_inout payload is reached over UDP when it is simulated, as a loopback address and port: 127.0.0.1:7950. Used under simulate: some or all, and not under none, the flight setting, when the device is opened.",
+          "description": "Where an hdlc, spi, rpmsg, iio, i2c_tmass, spi_tmass, gpio_in, gpio_out or gpio_inout device is reached over UDP when it is simulated, as a loopback address and port: 127.0.0.1:7950. Used under simulate: some or all, and not under none, the flight setting, when the device is opened.",
           "type": "string"
         },
         "interface": {
@@ -1671,7 +1671,7 @@
           }
         },
         "trigger_interval": {
-          "description": "How often the trigger goes out, as a length of time: how often this payload is asked. For a payload that states a trigger and is in no group -- a payload in one is asked when its group is read. A payload with no trigger has nothing to send, and states `poll_interval` instead.",
+          "description": "How often the trigger goes out, as a length of time: how often this device is asked. For a device that states a trigger and is in no group -- a device in one is asked when its group is read. A device with no trigger has nothing to send, and states `poll_interval` instead.",
           "type": [
             "string",
             "number",
@@ -1698,7 +1698,7 @@
           ]
         },
         "init": {
-          "description": "What to write to this payload as the vehicle opens it -- at startup, and whenever the ground starts it again -- written as a trigger is: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A write that fails stops the node from starting. Not on lines that are watched, a sensor's sample buffer, or a datagram payload that speaks first.",
+          "description": "What to write to this device as the vehicle opens it -- at startup, and whenever the ground starts it again -- written as a trigger is: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A write that fails stops the node from starting. Not on lines that are watched, a sensor's sample buffer, or a datagram device that speaks first.",
           "type": [
             "string",
             "number",
@@ -1707,7 +1707,7 @@
           ]
         },
         "trigger": {
-          "description": "What to write to make this payload answer: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A payload that states one is asked and is read at the interval of the payload group it is in; one that states none is only read, and a line delivering into it is refused. A payload says what asks it or that it sends on its own, never both, and there is no mode attribute: which it is follows from whether it has a trigger.",
+          "description": "What to write to make this device answer: parts one after another, each a C string in quotes or bytes in hexadecimal in square brackets: '\"READ\\r\"', '[55]', '\"AT\" [0D 0A]'. A device that states one is asked and is read at the interval of the device group it is in; one that states none is only read, and a line delivering into it is refused. A device says what asks it or that it sends on its own, never both, and there is no mode attribute: which it is follows from whether it has a trigger.",
           "type": [
             "string",
             "number",
@@ -2168,8 +2168,8 @@
             "null"
           ]
         },
-        "app-payload-arg": {
-          "description": "What an app node's program is told about the payload stream, as the argument after the node's name. Said by the kinds that handle payload data -- app_payload_veh, app_all_veh, app_pl, app_all_pl -- and required of them, the arguments being a fixed list.",
+        "app-device-arg": {
+          "description": "What an app node's program is told about the device stream, as the argument after the node's name. Said by the kinds that handle device data -- app_device_veh, app_all_veh, app_dev, app_all_dev -- and required of them, the arguments being a fixed list.",
           "type": [
             "string",
             "number",
@@ -2178,7 +2178,7 @@
           ]
         },
         "app-gateway-arg": {
-          "description": "And what it is told about the gateway stream, as the argument after the payload one where a kind has both. Said by the kinds that handle gateway data -- app_gateway_veh, app_all_veh, app_all_pl -- and required of them.",
+          "description": "And what it is told about the gateway stream, as the argument after the device one where a kind has both. Said by the kinds that handle gateway data -- app_gateway_veh, app_all_veh, app_all_dev -- and required of them.",
           "type": [
             "string",
             "number",
@@ -2220,12 +2220,12 @@
         }
       },
       "required": [
-        "payload"
+        "device"
       ],
       "additionalProperties": false
     },
-    "payloadsType": {
-      "description": "The key an entry of the section groups its nodes by: the word type, one space, and the configuration's own word for the type, which is every node's under it. One of the interfaces a payload is reached over, or a payload that is a program. The order of the entries, and of the nodes under each, means nothing.",
+    "devicesType": {
+      "description": "The key an entry of the section groups its nodes by: the word type, one space, and the configuration's own word for the type, which is every node's under it. One of the interfaces a device is reached over, or a device that is a program. The order of the entries, and of the nodes under each, means nothing.",
       "type": "string",
       "enum": [
         "type network",
@@ -2242,8 +2242,8 @@
         "type gpio_out",
         "type gpio_inout",
         "type hdlc",
-        "type app_pl",
-        "type app_all_pl"
+        "type app_dev",
+        "type app_all_dev"
       ]
     },
     "makerEntry": {
@@ -2276,7 +2276,7 @@
         "type": "array",
         "minItems": 1,
         "items": {
-          "$ref": "#/$defs/payloadNode"
+          "$ref": "#/$defs/deviceNode"
         }
       }
     }
@@ -2400,16 +2400,16 @@
           },
           "additionalProperties": false
         },
-        "payload_command": {
+        "device_command": {
           "type": "object",
           "properties": {
             "source_base": {
-              "description": "The MOC's end, counted on by the payload's id.",
+              "description": "The MOC's end, counted on by the device's id.",
               "type": "string",
               "pattern": "^[^:]+:[0-9]+$"
             },
             "dest_base": {
-              "description": "tcspecial's end, counted on by the payload's id.",
+              "description": "tcspecial's end, counted on by the device's id.",
               "type": "string",
               "pattern": "^[^:]+:[0-9]+$"
             },
@@ -2430,11 +2430,11 @@
           },
           "additionalProperties": false
         },
-        "payload_telemetry": {
+        "device_telemetry": {
           "type": "object",
           "properties": {
             "source_base": {
-              "description": "Where a payload's telemetry leaves tcspecial, counted on by its id.",
+              "description": "Where a device's telemetry leaves tcspecial, counted on by its id.",
               "type": "string",
               "pattern": "^[^:]+:[0-9]+$"
             },
@@ -2444,14 +2444,14 @@
               "pattern": "^[^:]+:[0-9]+$"
             },
             "tlm_base": {
-              "description": "On a cFS software bus, the first of the message IDs a payload nothing touches is published under: payload k's is this plus k. A cFS message ID, decimal or hexadecimal with 0x, inside msgid_range.",
+              "description": "On a cFS software bus, the first of the message IDs a device nothing touches is published under: device k's is this plus k. A cFS message ID, decimal or hexadecimal with 0x, inside msgid_range.",
               "type": [
                 "string",
                 "integer"
               ]
             },
             "apid_base": {
-              "description": "Where the gateway is yamcs, the first of the APIDs the telemetry of a payload nothing touches carries as CCSDS telemetry: payload k's is this plus k, at most 0x7FF. Decimal or hexadecimal with 0x. Required there, and refused for any other gateway.",
+              "description": "Where the gateway is yamcs, the first of the APIDs the telemetry of a device nothing touches carries as CCSDS telemetry: device k's is this plus k, at most 0x7FF. Decimal or hexadecimal with 0x. Required there, and refused for any other gateway.",
               "type": [
                 "string",
                 "integer"
@@ -2675,8 +2675,8 @@
       },
       "additionalProperties": false
     },
-    "payload_groups": {
-      "description": "Sets of payloads read on one interval, so that readings which will be compared are taken as close to together as the hardware allows.",
+    "device_groups": {
+      "description": "Sets of devices read on one interval, so that readings which will be compared are taken as close to together as the hardware allows.",
       "type": "array",
       "items": {
         "type": "object",
@@ -2739,21 +2739,21 @@
         }
       }
     },
-    "payloads": {
-      "description": "What the vehicle carries this flight. Grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's nodes, each named by its first key, `payload: <name>`. A device's nodes -- every type but network, device-file and the programs -- are under its maker and then its part number, `- manufacturer ti:` and `- part ina226:`.",
+    "devices": {
+      "description": "What the vehicle carries this flight. Grouped by type: each entry is one key, `type` and the type, whose value is the list of that type's nodes, each named by its first key, `device: <name>`. A device's nodes -- every type but network, device-file and the programs -- are under its maker and then its part number, `- manufacturer ti:` and `- part ina226:`.",
       "type": "array",
       "items": {
         "type": "object",
         "minProperties": 1,
         "maxProperties": 1,
         "propertyNames": {
-          "$ref": "#/$defs/payloadsType"
+          "$ref": "#/$defs/devicesType"
         },
         "additionalProperties": {
           "type": "array",
           "minItems": 1,
           "items": {
-            "$ref": "#/$defs/payloadNode"
+            "$ref": "#/$defs/deviceNode"
           }
         },
         "properties": {

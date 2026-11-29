@@ -1,13 +1,13 @@
 //! The simulation's clock: how a moment of the wall clock maps to a moment
 //! of simulated time.
 //!
-//! The world is advanced to whatever moment a simulated payload asks about, and
-//! a payload asks at the wall clock's time, because the vehicle at the other
+//! The world is advanced to whatever moment a simulated device asks about, and
+//! a device asks at the wall clock's time, because the vehicle at the other
 //! end of its link runs on the wall clock. So simulated time tracks it: a
 //! second of simulated time for a second of the wall clock.
 //!
-//! From when the run begins, which is when a simulated payload first asks the
-//! world anything, and not from when the world was made. The simulated payloads
+//! From when the run begins, which is when a simulated device first asks the
+//! world anything, and not from when the world was made. The simulated devices
 //! start stopped, and are started from tcs-sim's window, so a world counting
 //! from its making would have run on with nobody joined to it: a lander would
 //! be on the ground before its radar was switched on.
@@ -131,7 +131,7 @@ impl Clock {
     /// has started, without starting it.
     ///
     /// What a window watching the world asks: a window looking is not a
-    /// payload asking, and a world started by being looked at would run on
+    /// device asking, and a world started by being looked at would run on
     /// before anything was joined to it.
     ///
     /// # Arguments

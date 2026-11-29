@@ -3,10 +3,10 @@
 //! A simulator file's XML is a `<simulator>` element of sections: three of
 //! them -- `<tcspecial>`, `<tcs-sim>` and `<gateway>` -- each an element of
 //! settings, each setting an element with its value as its text; the groups
-//! a `<simulated_payload_groups>` of `<group name="...">` elements; and the
-//! simulated payloads a `<simulated_payloads>` of `<type name="...">`
-//! elements, each holding its `<payload name="...">` elements, a group's
-//! and a payload's settings written as a section's are. `<enable>` may give
+//! a `<simulated_device_groups>` of `<group name="...">` elements; and the
+//! simulated devices a `<simulated_devices>` of `<type name="...">`
+//! elements, each holding its `<device name="...">` elements, a group's
+//! and a device's settings written as a section's are. `<enable>` may give
 //! its value as an attribute instead, `<enable value="true"/>`. There is no
 //! world in XML, nor an editor's section, which places a world's
 //! components. [`parse`] reads that shape from the parser's events and
@@ -20,10 +20,10 @@
 use std::collections::BTreeSet;
 
 use super::yaml::{
-    file_made, group_made, payload_made, settings_made, MadeSettings,
+    device_made, file_made, group_made, settings_made, MadeSettings,
 };
 use super::{
-    kind_of, no_payloads, not_a_setting, payload_type_twice, section_twice,
+    device_type_twice, kind_of, no_devices, not_a_setting, section_twice,
     setting_twice, unknown_section, unnamed, Entry, Said, Settings, SECTIONS,
     VALUED,
 };
@@ -31,7 +31,7 @@ pub use crate::graph::handler::xml::Position;
 use crate::graph::handler::xml::{failed, Content, Element, Reader, Step};
 use crate::graph::PartOf;
 use crate::node::chip;
-use crate::sim_config::{SimConfigFile, SimGroup, SimPayload};
+use crate::sim_config::{SimConfigFile, SimDevice, SimGroup};
 use crate::types::DHType;
 use crate::{Scalar, TcsResult};
 
@@ -52,10 +52,10 @@ pub trait Handler {
     type Settings;
     /// What a group of settings is made into.
     type Group;
-    /// What a simulated payload is made into.
-    type Payload;
-    /// What a `<type>` of simulated payloads is made into.
-    type PayloadType;
+    /// What a simulated device is made into.
+    type Device;
+    /// What a `<type>` of simulated devices is made into.
+    type DeviceType;
     /// What the file is made into.
     type File;
 
@@ -90,7 +90,7 @@ pub trait Handler {
     /// The handler's refusal, which stops the reading.
     fn group(&mut self, parts: GroupParts) -> Made<Self::Group>;
 
-    /// Makes something of a `<payload>`.
+    /// Makes something of a `<device>`.
     ///
     /// # Arguments
     ///
@@ -103,13 +103,13 @@ pub trait Handler {
     /// # Errors
     ///
     /// The handler's refusal, which stops the reading.
-    fn payload(&mut self, parts: PayloadParts) -> Made<Self::Payload>;
+    fn device(&mut self, parts: DeviceParts) -> Made<Self::Device>;
 
-    /// Makes something of a `<type>` of simulated payloads.
+    /// Makes something of a `<type>` of simulated devices.
     ///
     /// # Arguments
     ///
-    /// * `parts` - The type, what was made of its payloads, and where it
+    /// * `parts` - The type, what was made of its devices, and where it
     ///             starts.
     ///
     /// # Returns
@@ -119,10 +119,10 @@ pub trait Handler {
     /// # Errors
     ///
     /// The handler's refusal, which stops the reading.
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: PayloadTypeParts<Self>,
-    ) -> Made<Self::PayloadType>;
+        parts: DeviceTypeParts<Self>,
+    ) -> Made<Self::DeviceType>;
 
     /// Makes something of the file.
     ///
@@ -163,12 +163,12 @@ pub struct GroupParts {
     pub at: Position,
 }
 
-/// A `<payload name="temp_1">` and its settings, in a `<type>`.
+/// A `<device name="temp_1">` and its settings, in a `<type>`.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PayloadParts {
+pub struct DeviceParts {
     /// Its type, from the `<type>` it is in.
-    pub payload_type: String,
-    /// The maker and part it is in, for a device's payload.
+    pub device_type: String,
+    /// The maker and part it is in, for a device's device.
     pub part: Option<PartOf>,
     /// The `name` attribute.
     pub name: String,
@@ -179,12 +179,12 @@ pub struct PayloadParts {
     pub at: Position,
 }
 
-/// A `<type name="network">` of `<simulated_payloads>`, and its payloads.
-pub struct PayloadTypeParts<H: Handler + ?Sized> {
+/// A `<type name="network">` of `<simulated_devices>`, and its devices.
+pub struct DeviceTypeParts<H: Handler + ?Sized> {
     /// The `name` attribute: the type.
     pub name: String,
-    /// What was made of each payload, in the order written.
-    pub payloads: Vec<H::Payload>,
+    /// What was made of each device, in the order written.
+    pub devices: Vec<H::Device>,
     /// Where it starts.
     pub at: Position,
 }
@@ -205,21 +205,21 @@ pub struct FileParts<H: Handler + ?Sized> {
     pub gateway: Option<H::Settings>,
     /// What was made of each `<group>`.
     pub groups: Vec<H::Group>,
-    /// What was made of each `<type>` of `<simulated_payloads>`.
-    pub payloads: Vec<H::PayloadType>,
+    /// What was made of each `<type>` of `<simulated_devices>`.
+    pub devices: Vec<H::DeviceType>,
     /// Where `<simulator>` starts.
     pub at: Position,
 }
 
-/// Reads one simulated payload.
+/// Reads one simulated device.
 ///
 /// # Arguments
 ///
 /// * `r`       - The reader.
 /// * `h`       - The handler.
-/// * `payload` - The `<payload>` element.
+/// * `device` - The `<device>` element.
 /// * `named`   - Its type.
-/// * `part`    - Its maker and part, for a device's payload.
+/// * `part`    - Its maker and part, for a device's device.
 ///
 /// # Returns
 ///
@@ -228,27 +228,27 @@ pub struct FileParts<H: Handler + ?Sized> {
 /// # Errors
 ///
 /// What [`entry_of`] refuses, and the handler's refusal.
-fn sim_payload<H: Handler>(
+fn sim_device<H: Handler>(
     r: &mut Reader,
     h: &mut H,
-    payload: &Element,
+    device: &Element,
     named: &str,
     part: Option<&PartOf>,
-) -> Step<H::Payload> {
-    let (name, settings) = entry_of(r, payload, Entry::Payload, Some(named))?;
-    let at = r.at(payload.offset);
-    h.payload(PayloadParts {
-        payload_type: named.to_string(),
+) -> Step<H::Device> {
+    let (name, settings) = entry_of(r, device, Entry::Device, Some(named))?;
+    let at = r.at(device.offset);
+    h.device(DeviceParts {
+        device_type: named.to_string(),
         part: part.cloned(),
         name,
         settings,
         at,
     })
-    .map_err(|why| payload.fail(why))
+    .map_err(|why| device.fail(why))
 }
 
-/// Reads one maker of a device type's simulated payloads, `<manufacturer
-/// name="ti">`, and its parts' payloads.
+/// Reads one maker of a device type's simulated devices, `<manufacturer
+/// name="ti">`, and its parts' devices.
 ///
 /// # Arguments
 ///
@@ -258,16 +258,16 @@ fn sim_payload<H: Handler>(
 /// * `named`    - The type.
 /// * `kind`     - Its kind.
 /// * `makers`   - The type's makers so far, to refuse one said twice.
-/// * `payloads` - The type's payloads so far, which this maker's join.
+/// * `devices` - The type's devices so far, which this maker's join.
 ///
 /// # Returns
 ///
-/// `Ok(())` once its payloads are read.
+/// `Ok(())` once its devices are read.
 ///
 /// # Errors
 ///
 /// Anything but a maker, a maker or part with no name or said twice or
-/// empty, a refused part, and a payload's refusal.
+/// empty, a refused part, and a device's refusal.
 fn sim_maker<H: Handler>(
     r: &mut Reader,
     h: &mut H,
@@ -275,15 +275,15 @@ fn sim_maker<H: Handler>(
     named: &str,
     kind: DHType,
     makers: &mut BTreeSet<String>,
-    payloads: &mut Vec<H::Payload>,
+    devices: &mut Vec<H::Device>,
 ) -> Step<()> {
     if element.name != "manufacturer" {
-        let why = if element.name == Entry::Payload.word() {
+        let why = if element.name == Entry::Device.word() {
             format!(
-                "{} {named} payload is a device's, and is written inside the \
+                "{} {named} device is a device's, and is written inside the \
                  maker and part its node is inside in the configuration: \
                  <manufacturer name=\"ti\">, then <part name=\"ina226\">, \
-                 then the payload",
+                 then the device",
                 kind.article()
             )
         } else {
@@ -311,7 +311,7 @@ fn sim_maker<H: Handler>(
              parts in one"
         )));
     }
-    let before = payloads.len();
+    let before = devices.len();
     let mut parts = BTreeSet::new();
     r.children(element, |r, child| {
         if child.name != "part" {
@@ -331,34 +331,34 @@ fn sim_maker<H: Handler>(
         if !parts.insert(number.clone()) {
             return Err(child.fail(format!(
                 "part {number} is written twice in manufacturer {maker}: put \
-                 its payloads in one"
+                 its devices in one"
             )));
         }
         let part = PartOf {
             manufacturer: maker.clone(),
             part: number.clone(),
         };
-        let had = payloads.len();
-        r.children(&child, |r, payload| {
-            if payload.name != Entry::Payload.word() {
-                return Err(payload.fail(format!(
-                    "a <part> holds <payload name=\"...\"> elements, and \
+        let had = devices.len();
+        r.children(&child, |r, device| {
+            if device.name != Entry::Device.word() {
+                return Err(device.fail(format!(
+                    "a <part> holds <device name=\"...\"> elements, and \
                      this one has <{}>",
-                    payload.name
+                    device.name
                 )));
             }
-            payloads.push(sim_payload(r, h, &payload, named, Some(&part))?);
+            devices.push(sim_device(r, h, &device, named, Some(&part))?);
             Ok(())
         })?;
-        if payloads.len() == had {
+        if devices.len() == had {
             return Err(child.fail(format!(
-                "part {number} in manufacturer {maker} has no payloads in it: \
-                 write its payloads, or leave it out"
+                "part {number} in manufacturer {maker} has no devices in it: \
+                 write its devices, or leave it out"
             )));
         }
         Ok(())
     })?;
-    if payloads.len() == before {
+    if devices.len() == before {
         return Err(element.fail(format!(
             "manufacturer {maker} in type {named} has no parts in it: write \
              its parts, or leave it out"
@@ -395,8 +395,8 @@ pub struct Tree;
 impl Handler for Tree {
     type Settings = MadeSettings;
     type Group = SimGroup;
-    type Payload = SimPayload;
-    type PayloadType = Vec<SimPayload>;
+    type Device = SimDevice;
+    type DeviceType = Vec<SimDevice>;
     type File = SimConfigFile;
 
     /// Reads the section with its own reader.
@@ -409,17 +409,17 @@ impl Handler for Tree {
         group_made(parts.name, parts.settings)
     }
 
-    /// Reads the payload with a payload's reader.
-    fn payload(&mut self, parts: PayloadParts) -> Made<SimPayload> {
-        payload_made(parts.payload_type, parts.part, parts.name, parts.settings)
+    /// Reads the device with a device's reader.
+    fn device(&mut self, parts: DeviceParts) -> Made<SimDevice> {
+        device_made(parts.device_type, parts.part, parts.name, parts.settings)
     }
 
-    /// Gives the type's payloads.
-    fn payload_type(
+    /// Gives the type's devices.
+    fn device_type(
         &mut self,
-        parts: PayloadTypeParts<Self>,
-    ) -> Made<Vec<SimPayload>> {
-        Ok(parts.payloads)
+        parts: DeviceTypeParts<Self>,
+    ) -> Made<Vec<SimDevice>> {
+        Ok(parts.devices)
     }
 
     /// Makes the file, which has no world and no editor's section.
@@ -431,26 +431,26 @@ impl Handler for Tree {
                 .flatten(),
             None,
             parts.groups,
-            parts.payloads,
+            parts.devices,
             None,
         ))
     }
 }
 
-impl<H: Handler + ?Sized> PayloadTypeParts<H> {
+impl<H: Handler + ?Sized> DeviceTypeParts<H> {
     /// Gives the same parts as another handler's, one that makes a type's
-    /// simulated payloads as this one does: so a handler can hand its parts on
+    /// simulated devices as this one does: so a handler can hand its parts on
     /// to another, as [`Observing`] hands them to [`Tree`].
     ///
     /// # Returns
     ///
     /// The parts, unchanged.
-    pub fn retyped<G: Handler<Payload = H::Payload> + ?Sized>(
+    pub fn retyped<G: Handler<Device = H::Device> + ?Sized>(
         self,
-    ) -> PayloadTypeParts<G> {
-        PayloadTypeParts {
+    ) -> DeviceTypeParts<G> {
+        DeviceTypeParts {
             name: self.name,
-            payloads: self.payloads,
+            devices: self.devices,
             at: self.at,
         }
     }
@@ -468,7 +468,7 @@ impl<H: Handler + ?Sized> FileParts<H> {
         G: Handler<
                 Settings = H::Settings,
                 Group = H::Group,
-                PayloadType = H::PayloadType,
+                DeviceType = H::DeviceType,
             > + ?Sized,
     >(
         self,
@@ -481,7 +481,7 @@ impl<H: Handler + ?Sized> FileParts<H> {
             tcs_sim: self.tcs_sim,
             gateway: self.gateway,
             groups: self.groups,
-            payloads: self.payloads,
+            devices: self.devices,
             at: self.at,
         }
     }
@@ -529,7 +529,7 @@ pub trait Observer {
         Ok(())
     }
 
-    /// Sees a simulated payload, just made.
+    /// Sees a simulated device, just made.
     ///
     /// # Arguments
     ///
@@ -543,12 +543,12 @@ pub trait Observer {
     /// # Errors
     ///
     /// A refusal the observer gives; reading the file stops with it.
-    fn payload(&mut self, v: &SimPayload, at: Position) -> Made<()> {
+    fn device(&mut self, v: &SimDevice, at: Position) -> Made<()> {
         let _ = (v, at);
         Ok(())
     }
 
-    /// Sees a type's simulated payloads, just made.
+    /// Sees a type's simulated devices, just made.
     ///
     /// # Arguments
     ///
@@ -562,7 +562,7 @@ pub trait Observer {
     /// # Errors
     ///
     /// A refusal the observer gives; reading the file stops with it.
-    fn payload_type(&mut self, v: &Vec<SimPayload>, at: Position) -> Made<()> {
+    fn device_type(&mut self, v: &Vec<SimDevice>, at: Position) -> Made<()> {
         let _ = (v, at);
         Ok(())
     }
@@ -598,8 +598,8 @@ pub struct Observing<O: Observer>(
 impl<O: Observer> Handler for Observing<O> {
     type Settings = MadeSettings;
     type Group = SimGroup;
-    type Payload = SimPayload;
-    type PayloadType = Vec<SimPayload>;
+    type Device = SimDevice;
+    type DeviceType = Vec<SimDevice>;
     type File = SimConfigFile;
 
     /// Makes a section of settings as [`Tree`] does, and shows it to the
@@ -620,24 +620,24 @@ impl<O: Observer> Handler for Observing<O> {
         Ok(v)
     }
 
-    /// Makes a simulated payload as [`Tree`] does, and shows it to the
+    /// Makes a simulated device as [`Tree`] does, and shows it to the
     /// observer.
-    fn payload(&mut self, parts: PayloadParts) -> Made<SimPayload> {
+    fn device(&mut self, parts: DeviceParts) -> Made<SimDevice> {
         let at = parts.at;
-        let v = Tree.payload(parts)?;
-        self.0.payload(&v, at)?;
+        let v = Tree.device(parts)?;
+        self.0.device(&v, at)?;
         Ok(v)
     }
 
-    /// Makes a type's simulated payloads as [`Tree`] does, and shows it to the
+    /// Makes a type's simulated devices as [`Tree`] does, and shows it to the
     /// observer.
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: PayloadTypeParts<Self>,
-    ) -> Made<Vec<SimPayload>> {
+        parts: DeviceTypeParts<Self>,
+    ) -> Made<Vec<SimDevice>> {
         let at = parts.at;
-        let v = Tree.payload_type(parts.retyped())?;
-        self.0.payload_type(&v, at)?;
+        let v = Tree.device_type(parts.retyped())?;
+        self.0.device_type(&v, at)?;
         Ok(v)
     }
 
@@ -683,7 +683,7 @@ fn file<H: Handler>(r: &mut Reader, h: &mut H) -> Step<H::File> {
         tcs_sim: None,
         gateway: None,
         groups: Vec::new(),
-        payloads: Vec::new(),
+        devices: Vec::new(),
         at: r.at(root.offset),
     };
     let mut seen = BTreeSet::new();
@@ -716,13 +716,13 @@ fn file<H: Handler>(r: &mut Reader, h: &mut H) -> Step<H::File> {
                 section.only(&[])?;
                 parts.description = Some(r.text_of(&section)?);
             }
-            "simulated_payload_groups" => {
+            "simulated_device_groups" => {
                 section.only(&[])?;
                 parts.groups = groups(r, h, &section)?;
             }
             _ => {
                 section.only(&[])?;
-                parts.payloads = payload_types(r, h, &section)?;
+                parts.devices = device_types(r, h, &section)?;
             }
         }
         Ok(())
@@ -833,14 +833,14 @@ fn settings<H: Handler>(
     .map_err(|why| element.fail(why))
 }
 
-/// Reads an entry of the payloads or the groups: its name and settings.
+/// Reads an entry of the devices or the groups: its name and settings.
 ///
 /// # Arguments
 ///
 /// * `r`       - The reader, inside the entry.
 /// * `element` - The entry's element.
 /// * `entry`   - Which kind of entry.
-/// * `kind`    - A payload's type; `None` for a group.
+/// * `kind`    - A device's type; `None` for a group.
 ///
 /// # Returns
 ///
@@ -881,7 +881,7 @@ fn entry_of(
     Ok((name, settings))
 }
 
-/// Reads `<simulated_payload_groups>`.
+/// Reads `<simulated_device_groups>`.
 ///
 /// # Arguments
 ///
@@ -923,7 +923,7 @@ fn groups<H: Handler>(
     Ok(all)
 }
 
-/// Reads `<simulated_payloads>`.
+/// Reads `<simulated_devices>`.
 ///
 /// # Arguments
 ///
@@ -938,13 +938,13 @@ fn groups<H: Handler>(
 /// # Errors
 ///
 /// Anything in it but `<type>` elements, a type there is none of, written
-/// twice or with no payloads, what [`entry_of`] refuses, and the handler's
+/// twice or with no devices, what [`entry_of`] refuses, and the handler's
 /// refusal.
-fn payload_types<H: Handler>(
+fn device_types<H: Handler>(
     r: &mut Reader,
     h: &mut H,
     element: &Element,
-) -> Step<Vec<H::PayloadType>> {
+) -> Step<Vec<H::DeviceType>> {
     let mut all = Vec::new();
     let mut types: Vec<String> = Vec::new();
     r.children(element, |r, typed| {
@@ -952,61 +952,53 @@ fn payload_types<H: Handler>(
             return Err(typed.fail(format!(
                 "<{}> holds <type name=\"...\"> elements and nothing else, \
                  and this one holds <{}>",
-                Entry::Payload.list(),
+                Entry::Device.list(),
                 typed.name
             )));
         }
         typed.only(&["name"])?;
         let named = typed.attribute("name").ok_or_else(|| {
             typed.fail(
-                "a <type> in <simulated_payloads> has no name: write it as \
+                "a <type> in <simulated_devices> has no name: write it as \
                  <type name=\"...\">",
             )
         })?;
         kind_of(&named).map_err(|why| typed.fail(why))?;
         if types.contains(&named) {
-            return Err(typed.fail(payload_type_twice(&named, true)));
+            return Err(typed.fail(device_type_twice(&named, true)));
         }
         types.push(named.clone());
-        let mut payloads = Vec::new();
-        let device = DHType::from_spelling(&named).filter(|k| k.is_device());
+        let mut devices = Vec::new();
+        let device = DHType::from_spelling(&named).filter(|k| k.is_hardware());
         if let Some(kind) = device {
-            // A device's payloads are inside its makers and parts, as its
+            // A device's devices are inside its makers and parts, as its
             // nodes are in the configuration.
             let mut makers = BTreeSet::new();
             r.children(&typed, |r, maker| {
-                sim_maker(
-                    r,
-                    h,
-                    &maker,
-                    &named,
-                    kind,
-                    &mut makers,
-                    &mut payloads,
-                )
+                sim_maker(r, h, &maker, &named, kind, &mut makers, &mut devices)
             })?;
         } else {
-            r.children(&typed, |r, payload| {
-                if payload.name != Entry::Payload.word() {
-                    return Err(payload.fail(format!(
-                        "a <type> in <simulated_payloads> holds <payload \
+            r.children(&typed, |r, device| {
+                if device.name != Entry::Device.word() {
+                    return Err(device.fail(format!(
+                        "a <type> in <simulated_devices> holds <device \
                          name=\"...\"> elements and has a name attribute, \
                          and nothing else: this one has <{}>",
-                        payload.name
+                        device.name
                     )));
                 }
-                payloads.push(sim_payload(r, h, &payload, &named, None)?);
+                devices.push(sim_device(r, h, &device, &named, None)?);
                 Ok(())
             })?;
         }
-        if payloads.is_empty() {
-            return Err(typed.fail(no_payloads(&named, true)));
+        if devices.is_empty() {
+            return Err(typed.fail(no_devices(&named, true)));
         }
         let at = r.at(typed.offset);
         all.push(
-            h.payload_type(PayloadTypeParts {
+            h.device_type(DeviceTypeParts {
                 name: named,
-                payloads,
+                devices,
                 at,
             })
             .map_err(|why| typed.fail(why))?,

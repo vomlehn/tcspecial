@@ -23,7 +23,7 @@
 //! ```
 //!
 //! which is what this advances by. Exact rather than integrated: the world is
-//! advanced whenever a simulated payload asks or a heater is switched, so the
+//! advanced whenever a simulated device asks or a heater is switched, so the
 //! intervals are whatever length the traffic makes them, and a method whose
 //! error grew with the interval would make the simulated temperature depend on
 //! how often somebody looked at it.

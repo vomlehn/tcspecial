@@ -88,7 +88,7 @@ pub enum State {
     /// packet.
     Ready,
     /// It could not make a simulated device, or one has stopped: the reason
-    /// says which payload and why.
+    /// says which device and why.
     Failed,
 }
 

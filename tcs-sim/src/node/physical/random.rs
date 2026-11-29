@@ -9,7 +9,7 @@ use tcsprotocol::node::physical::Wander;
 ///
 /// So that each component and each sensor draws from a generator of its own:
 /// one shared generator would hand out its numbers in whatever order the
-/// payloads' threads happened to ask, and a run would not vary the same way
+/// devices' threads happened to ask, and a run would not vary the same way
 /// twice.
 ///
 /// # Arguments

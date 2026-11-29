@@ -3,8 +3,8 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../tcsprotocol/schema/tcspecial.xsd">
     <!-- Stage 9 of "Building a Vehicle" (docs/building-a-vehicle.rst): a
-         payload with code of its own. The deck's camera has software
-         already, so it is run as a program by an app_pl node rather than
+         device with code of its own. The deck's camera has software
+         already, so it is run as a program by an app_dev node rather than
          written as a node type. -->
 
     <description>A lunar lander's science deck</description>
@@ -36,22 +36,22 @@
              dest_base: one link for every node, each command naming its node by
              its node id, and its answer going back to source_base.
 
-             Simple payloads, such as these, do not use payload commands:
-             what a simple payload is configured with is in this file, and
+             Simple devices, such as these, do not use device commands:
+             what a simple device is configured with is in this file, and
              it is not changed while tcspecial is running. At present only
-             applications use the payload_command values. -->
-        <payload_command>
+             applications use the device_command values. -->
+        <device_command>
             <dest_base>127.0.0.36:4200</dest_base>
             <source_base>127.0.0.35:4300</source_base>
-        </payload_command>
+        </device_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's node id, and the MOC
+             source_base names, plus the device's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's node id. -->
-        <payload_telemetry>
+             device's node id. -->
+        <device_telemetry>
             <dest_base>127.0.0.35:6100</dest_base>
             <source_base>127.0.0.36:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -95,25 +95,25 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
-        <!-- A payload that is a program rather than a device: tcspecial
+    <devices>
+        <!-- A device that is a program rather than a device: tcspecial
              starts it, and it writes its readings to tcspecial over the
              file interfaces an app node is run with (see tcsapp). It is
              never asked, so nothing here says when it sends. -->
-        <type name="app_pl">
+        <type name="app_dev">
             <!-- The camera. ../camera.py stands in for the camera's own
                  software: it sends a small made-up frame every
-                 app-payload-arg seconds, so that the stage runs on a desk
+                 app-device-arg seconds, so that the stage runs on a desk
                  with no camera. The path is from the repository's root,
                  which is where tcspecial is run from. -->
-            <payload name="camera">
+            <device name="camera">
                 <world-out-type>bytes(64)</world-out-type>
-                <app-payload-arg>10</app-payload-arg>
+                <app-device-arg>10</app-device-arg>
                 <executable>docs/building-a-vehicle/camera.py</executable>
                 <world-out>gateway.camera</world-out>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="camera" x="34" y="600"/>

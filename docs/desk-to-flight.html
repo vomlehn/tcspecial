@@ -390,16 +390,16 @@ here for the first time.</p>
 <div class="section" id="fly-with-the-flight-setting-simulate-none">
 <h1><a class="toc-backref" href="#toc-entry-1">1. Fly with the flight setting, <tt class="docutils literal">simulate: none</tt></a></h1>
 <p><em>Do:</em> keep no simulator file beside the flight configuration
-(<tt class="docutils literal"><span class="pre">NAME-sim.yaml</span></tt>) and leave <tt class="docutils literal">PAYLOAD_SIM_YAML</tt> unset, or have the one
+(<tt class="docutils literal"><span class="pre">NAME-sim.yaml</span></tt>) and leave <tt class="docutils literal">DEVICE_SIM_YAML</tt> unset, or have the one
 there state <tt class="docutils literal">simulate: none</tt> in its <tt class="docutils literal">tcspecial</tt> section, which is the
 same. The simulator file a desk ran with states <tt class="docutils literal">all</tt>; it does not go to
 the vehicle.</p>
-<p><em>Why:</em> under <tt class="docutils literal">none</tt> every payload must be a real device, and tcspecial
+<p><em>Why:</em> under <tt class="docutils literal">none</tt> every device must be a real device, and tcspecial
 refuses to start at the first one that is a simulated or a dummy device,
 naming it. A configuration whose bus number is wrong then fails on the
 ground instead of driving the wrong hardware. The mode is not part of the
 configuration, so the checksum is the same under every mode.</p>
-<p><em>Check:</em> the startup summary says the mode and how each payload was judged.</p>
+<p><em>Check:</em> the startup summary says the mode and how each device was judged.</p>
 <p><em>See:</em> &quot;Simulation Modes&quot; in the <a class="reference external" href="tcspecial-design.html#simulation-modes">tcspecial design</a>.</p>
 </div>
 <div class="section" id="leave-sim-address-where-it-is">
@@ -482,7 +482,7 @@ check it there (item 6), and enable the systemd unit the package installs.</p>
 after a restart or a crash; the unit is that supervisor. It is installed
 disabled, and does nothing until a configuration is in place, because no
 package ships one: a vehicle that flew an example would fly the wrong
-payloads.</p>
+devices.</p>
 <p><em>See:</em> &quot;Running tcspecial under a supervisor&quot; in the <a class="reference external" href="tcspecial.html#running-tcspecial-under-a-supervisor">tcspecial manual</a>.</p>
 </div>
 <div class="section" id="keep-the-configurations-the-vehicle-must-never-lose">

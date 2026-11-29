@@ -1,12 +1,12 @@
 tcs-sim:
   ready: "127.0.0.1:7999"
-simulated_payload_groups:
+simulated_device_groups:
   - name: steady
     simulate: true
     type: network
     packet_interval: 1 s
-simulated_payloads:
+simulated_devices:
   - type network:
-      - payload: sensor
+      - device: sensor
         protocol: udp
         group: steady

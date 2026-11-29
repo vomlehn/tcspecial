@@ -7,7 +7,7 @@
 //! node that is not there, or the original of a copy, and a line nobody drew
 //! from the copy is not one to make for them. A subdiagram's box is not
 //! copied, its contents being a file of their own; nor is what the
-//! simulator's file says about a payload, nor a command binding, nor what a
+//! simulator's file says about a device, nor a command binding, nor what a
 //! page exports, which are about the configuration the node was in rather
 //! than about the node.
 //!
@@ -368,11 +368,11 @@ mod tests {
     fn chain(home: &Home) -> Document {
         let mut document = Document::new();
         let vehicle = dividers().vehicle;
-        let payloads = dividers().payloads;
+        let devices = dividers().devices;
         for (name, node_type, at) in [
             ("ground", "gateway_radio", (16, 120)),
             ("mean", "compute", (vehicle - 200, 120)),
-            ("scale", "compute", (payloads + 40, 120)),
+            ("scale", "compute", (devices + 40, 120)),
             ("sensor", "i2c", (vehicle + 24, 120)),
         ] {
             let whole = Qualified::of(name, home).absolute();

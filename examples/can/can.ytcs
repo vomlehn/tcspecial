@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial.schema.json
 
-description: "A payload on a CAN bus: its frames to the ground, and the
+description: "A device on a CAN bus: its frames to the ground, and the
   ground's commands to it as frames"
 
 tcspecial:
@@ -18,10 +18,10 @@ tcspecial:
     directory: "/tmp/telemetry/can"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.10:3300"
     source_base: "127.0.0.9:3310"
-  payload_telemetry:
+  device_telemetry:
     dest_base: "127.0.0.9:3410"
     source_base: "127.0.0.10:3400"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -47,10 +47,10 @@ gateways:
           - motor_command.moc
         world-in: [motor_status]
 
-payloads:
+devices:
   # A motor controller on the CAN bus vcan0, which sends its status in frames
   # carrying the identifier 0x123 and takes commands in frames carrying 0x124:
-  # two identifiers, so two payloads, each of whose sockets hears its own
+  # two identifiers, so two devices, each of whose sockets hears its own
   # identifier and nothing else on the bus. vcan0 is the kernel's virtual
   # bus, which bin/mk-kernel-dummies makes; on a vehicle it is the
   # controller's interface, such as can0.
@@ -60,13 +60,13 @@ payloads:
               # Each command the ground sends goes to the motor as one frame, so
               # a command is at most eight bytes, which is all a classic frame
               # carries.
-              - payload: motor_command
+              - device: motor_command
                 can_id: "0x124"
                 interface: "vcan0"
                 moc-in: [moc]
           - part unk-9:
               # Each status frame goes to the ground as it arrives.
-              - payload: motor_status
+              - device: motor_status
                 can_id: "0x123"
                 interface: "vcan0"
                 world-out:

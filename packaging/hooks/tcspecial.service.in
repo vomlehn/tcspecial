@@ -10,13 +10,13 @@
 #
 # No simulator file: the simulation mode is the one a simulator file
 # states, as simulate: in its tcspecial section, and with none -- nothing
-# named by PAYLOAD_SIM_YAML, and no NAME-sim.yaml beside the configuration --
+# named by DEVICE_SIM_YAML, and no NAME-sim.yaml beside the configuration --
 # it is none, the flight setting, under which tcspecial refuses every
 # simulated and dummy device. Put no simulator file beside a flight
 # configuration.
 
 [Unit]
-Description=tcspecial flight software: the vehicle's payloads as a graph
+Description=tcspecial flight software: the vehicle's devices as a graph
 Documentation=file://@PREFIX@/share/doc/tcspecial/docs/tcspecial.html
 ConditionPathExists=@SYSCONFDIR@/tcspecial/tcspecial.ytcs
 Wants=network-online.target

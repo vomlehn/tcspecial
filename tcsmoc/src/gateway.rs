@@ -36,8 +36,8 @@ use tcsprotocol::link_type::{uncounted, Count};
 
 use crate::matched::Matched;
 
-/// What the ground's end of the `payload_telemetry` links is called.
-pub const PAYLOAD_TELEMETRY: &str = "payload_telemetry";
+/// What the ground's end of the `device_telemetry` links is called.
+pub const DEVICE_TELEMETRY: &str = "device_telemetry";
 
 /// Room for any datagram there is: the size of a buffer that
 /// [`GatewayReceiver::receive_into`] can always fill, whatever node it is.
@@ -174,8 +174,8 @@ impl GatewayReceiver {
         GatewayReceiver::binding(graph, gateway, ours)
     }
 
-    /// Open the ground's end of every payload that reports over the
-    /// `tcspecial` section's `payload_telemetry`: the payloads nothing in the
+    /// Open the ground's end of every device that reports over the
+    /// `tcspecial` section's `device_telemetry`: the devices nothing in the
     /// drawing touches, each at `dest_base` plus its node id.
     ///
     /// Gathered as one, named for the section, because it is the same thing to
@@ -187,25 +187,25 @@ impl GatewayReceiver {
     ///
     /// # Returns
     ///
-    /// The ports gathered as one node, or `None` where no payload reports
+    /// The ports gathered as one node, or `None` where no device reports
     /// that way.
     ///
     /// # Errors
     ///
     /// A message saying what is wrong with the telemetry links, or which
     /// port cannot be bound.
-    pub fn open_payload_telemetry(
+    pub fn open_device_telemetry(
         graph: &Graph,
     ) -> Result<Option<GatewayReceiver>, String> {
         let links = telemetry::of(graph).map_err(|refused| refused.why)?;
         let ours: Vec<Telemetered> = links
             .into_iter()
-            .filter(|l| l.via == Via::PayloadTelemetry)
+            .filter(|l| l.via == Via::DeviceTelemetry)
             .collect();
         if ours.is_empty() {
             return Ok(None);
         }
-        GatewayReceiver::binding(graph, PAYLOAD_TELEMETRY, ours).map(Some)
+        GatewayReceiver::binding(graph, DEVICE_TELEMETRY, ours).map(Some)
     }
 
     /// Binds each link's ground end, as one node.
@@ -705,13 +705,13 @@ mod tests {
       - gateway: ground
         ground_base: \"127.0.0.1:{}\"
         world-in: [a, b]
-payloads:
+devices:
   - type network:
-      - payload: a
+      - device: a
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out: [ground.a]
-      - payload: b
+      - device: b
         address: \"127.0.0.1:7002\"
         protocol: udp
         world-out: [ground.b]
@@ -777,19 +777,19 @@ payloads:
       - gateway: ground
         ground_base: \"127.0.0.1:{port}\"
         world-in: [pack, label]
-payloads:
+devices:
   - type network:
-      - payload: temp
+      - device: temp
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out-type: \"u16\"
         world-out: [pack.temp]
-      - payload: valve
+      - device: valve
         address: \"127.0.0.1:7002\"
         protocol: udp
         world-out-type: \"boolean\"
         world-out: [pack.valve]
-      - payload: label
+      - device: label
         address: \"127.0.0.1:7003\"
         protocol: udp
         world-out-type: \"string(8)\"
@@ -873,9 +873,9 @@ vehicle:
         bridge_base: \"127.0.0.1:{}\"
         fprime_id_base: \"0x3000\"
         world-in: [a]
-payloads:
+devices:
   - type network:
-      - payload: a
+      - device: a
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out: [fsw.a]
@@ -967,11 +967,11 @@ payloads:
         assert_eq!(gateway.receive(Some(Duration::from_millis(50))), Ok(None));
     }
 
-    /// The payloads nothing touches are received too, named for the section.
+    /// The devices nothing touches are received too, named for the section.
     #[test]
-    fn untouched_payloads_are_received_over_payload_telemetry() {
+    fn untouched_devices_are_received_over_device_telemetry() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        // The fixture of a payload nothing is drawn from: the minimal
+        // The fixture of a device nothing is drawn from: the minimal
         // example as it was before it had a gateway.
         let mut graph = Graph::load(root.join("tests/undrawn/undrawn.ytcs"))
             .expect("it reads");
@@ -980,15 +980,15 @@ payloads:
         let section = graph.tcspecial.as_mut().expect("a section");
         let mut flat = tcsprotocol::graph::parameters::flatten(section);
         flat.insert(
-            "payload_telemetry.dest_base".to_string(),
+            "device_telemetry.dest_base".to_string(),
             tcsprotocol::Scalar::of(format!("127.0.0.1:{port}")),
         );
         *section = tcsprotocol::graph::parameters::nest(&flat);
 
-        let mut ground = GatewayReceiver::open_payload_telemetry(&graph)
+        let mut ground = GatewayReceiver::open_device_telemetry(&graph)
             .expect("it opens")
             .expect("the sensor reports that way");
-        assert_eq!(ground.name(), PAYLOAD_TELEMETRY);
+        assert_eq!(ground.name(), DEVICE_TELEMETRY);
         assert_eq!(ground.sources(), vec!["sensor"]);
 
         let vehicle =
@@ -1008,7 +1008,7 @@ payloads:
     #[test]
     fn what_cannot_be_opened_says_why() {
         let graph = graph(a_free_port());
-        let said = GatewayReceiver::open(&graph, "a").expect_err("a payload");
+        let said = GatewayReceiver::open(&graph, "a").expect_err("a device");
         assert!(said.contains("not a gateway node"), "{said}");
         let said =
             GatewayReceiver::open(&graph, "nowhere").expect_err("no such node");

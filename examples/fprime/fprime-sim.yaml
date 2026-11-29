@@ -1,15 +1,15 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
 
-# How tcs-sim simulates the payloads of fprime.ytcs.
+# How tcs-sim simulates the devices of fprime.ytcs.
 #
 # The thermometer reads the zone and the heater warms it, so what the
 # flight computer sends the heater shows in the temperature it reads back:
 # the bridge's test drives the heater on from F´ and watches zone_temp's
 # channel climb.
-description: Simulator settings for the payloads of fprime.ytcs
+description: Simulator settings for the devices of fprime.ytcs
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
-# here: all, every payload a simulated or dummy device, as on a desk with no
+# here: all, every device a simulated or dummy device, as on a desk with no
 # hardware. See "Simulation Modes" in docs/tcspecial-design.rst.
 tcspecial:
   simulate: all
@@ -21,7 +21,7 @@ tcs-sim:
   ready: "127.0.0.18:7902"
 
 # The physical of the fprime example's vehicle: the zone its thermometer
-# reads and its heater warms. The simulated payloads below are joined to
+# reads and its heater warms. The simulated devices below are joined to
 # its terminals by name, with connects.
 world:
   # The temperature the zone's surroundings are, ten degrees: one for the
@@ -49,19 +49,19 @@ world:
       - from: heater.heat
         to: zone.heat
 
-simulated_payloads:
+simulated_devices:
   - type network:
       # Driven and never read: tcs-sim sends nothing, counts what the
       # vehicle sends it, and switches the heater, which while it is on warms
       # the zone by a kelvin a second.
-      - payload: heater
+      - device: heater
         connects: heater.on
         protocol: udp
         simulate: true
 
       # One reading a second of the zone, in the encoding zone_temp reads:
       # this file says nothing of the format, which is the conversion's.
-      - payload: thermometer
+      - device: thermometer
         connects: zone.temperature
         packet_interval: 1 s
         protocol: udp

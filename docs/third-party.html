@@ -419,7 +419,7 @@ decisions under <a class="reference internal" href="#decisions-to-make-first">De
 <h2><a class="toc-backref" href="#toc-entry-2">The Projects</a></h2>
 <dl class="docutils">
 <dt><tt class="docutils literal">tcspecial</tt></dt>
-<dd>Flight software. It runs a vehicle's payloads as nodes in a graph that a
+<dd>Flight software. It runs a vehicle's devices as nodes in a graph that a
 configuration file describes, takes commands from the ground and sends
 beacons. See <tt class="docutils literal">tcspecial.rst</tt> and <tt class="docutils literal"><span class="pre">tcspecial-design.rst</span></tt>.</dd>
 <dt><tt class="docutils literal">tcslog</tt></dt>
@@ -475,7 +475,7 @@ rule tcspecial and tcslog already follow, and both have flown.</p>
 tables change how they behave rather than which devices there are. An F´
 topology is fixed when it is built. tcspecial's device graph is data: a
 device swapped, added or reconfigured is a new configuration file, not a
-new build, and the same software serves a vehicle whose payload set
+new build, and the same software serves a vehicle whose device set
 changes.</dd>
 <dt>A configuration is refused when it is loaded, saying where</dt>
 <dd>Every rule about what a configuration may say is checked in one place,
@@ -489,7 +489,7 @@ answers only yes or no.</dd>
 the answer to every CONNECT, so the ground knows which configuration is
 running without having to ask.</dd>
 <dt>The simulator is built from the same file</dt>
-<dd>tcs-sim reads the configuration and simulates its payloads, so a
+<dd>tcs-sim reads the configuration and simulates its devices, so a
 device change can be tried on the ground, against the ground station,
 before it is uplinked.</dd>
 <dt>The device interfaces are in one place</dt>
@@ -497,7 +497,7 @@ before it is uplinked.</dd>
 and device files are each a node type rather than an application per
 device.</dd>
 <dt>Programs in any language</dt>
-<dd>An app node runs a program over file interfaces, so existing payload code
+<dd>An app node runs a program over file interfaces, so existing device code
 can be wrapped rather than ported.</dd>
 <dt>Reliability</dt>
 <dd>The main loop allocates nothing, and the ground's input is parsed in
@@ -636,7 +636,7 @@ is refused when it is loaded, saying why.</p>
 <p>In either framework, tcspecial's log messages become events (EVS in cFS,
 events in F´) and its timestamps become cFE TIME or <tt class="docutils literal"><span class="pre">Fw::Time</span></tt>. A Rust
 panic must not cross into C: abort on panic, or catch it at the boundary.</p>
-<p>The renaming of <tt class="docutils literal">payload</tt> to <tt class="docutils literal">node</tt>, held back until the configuration
+<p>The renaming of <tt class="docutils literal">device</tt> to <tt class="docutils literal">node</tt>, held back until the configuration
 schema is complete, would be best done here if this or section 1 reshapes
 the schema anyway.</p>
 </li>

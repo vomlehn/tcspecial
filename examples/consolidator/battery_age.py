@@ -14,10 +14,10 @@ configuration and talks to it over the file interfaces an app node is run
 with -- see ``tcsapp`` for the whole of that interface, which this program
 speaks without the Rust library that describes it:
 
-* It is run as ``battery_age.py <node name> <app-payload-arg>
+* It is run as ``battery_age.py <node name> <app-device-arg>
   <app-gateway-arg>``.
-* An ``app_all_veh`` reads payload data -- here, the battery's readings -- on
-  descriptor 0, and writes payload data, groundward, on descriptor 1, one end
+* An ``app_all_veh`` reads device data -- here, the battery's readings -- on
+  descriptor 0, and writes device data, groundward, on descriptor 1, one end
   of each of two socket pairs tcspecial made.
 * What goes wrong is written on descriptor 2.
 * Every interface carries packets: four bytes of length in this machine's own
@@ -26,7 +26,7 @@ speaks without the Rust library that describes it:
 What it sends is a ``u16``, most significant byte first, as a link carries
 one: the whole seconds since the last reading, up to 65534, and 65535 until
 the first, which the configuration gives as its default too, so "never read"
-is one value whether the program has spoken yet or not. ``app-payload-arg``
+is one value whether the program has spoken yet or not. ``app-device-arg``
 is how many seconds between reports. Nothing is linked to its ``moc-in``, so
 ``app-gateway-arg``, which every ``app_all_veh`` states, says nothing here.
 
@@ -42,7 +42,7 @@ import sys
 import time
 
 # The descriptors an app is run with.
-PAYLOAD_INTERFACE = 0
+DEVICE_INTERFACE = 0
 GATEWAY_INTERFACE = 1
 ERROR_INTERFACE = 2
 
@@ -179,12 +179,12 @@ def age(last, now):
 
 
 def main(argv):
-    """Send the battery's age every ``app-payload-arg`` seconds, taking each
+    """Send the battery's age every ``app-device-arg`` seconds, taking each
     of its readings as it arrives, until its interface ends.
 
     Args:
         argv: The command line: the program, the node's name,
-              app-payload-arg, the seconds between reports, and
+              app-device-arg, the seconds between reports, and
               app-gateway-arg, which says nothing here.
 
     Returns:
@@ -193,7 +193,7 @@ def main(argv):
     """
     # Run the way an app_all_veh is run: both interfaces handed over. Said at
     # once rather than discovered as a read of a terminal.
-    for fd, which in ((PAYLOAD_INTERFACE, "payload"),
+    for fd, which in ((DEVICE_INTERFACE, "device"),
                       (GATEWAY_INTERFACE, "gateway")):
         if not is_handed_over(fd):
             complain(
@@ -205,19 +205,19 @@ def main(argv):
     if len(argv) != 4:
         complain(
             "battery_age: this app is run with 3 arguments, the node's name, "
-            "app-payload-arg and app-gateway-arg, and it was given %d: the "
+            "app-device-arg and app-gateway-arg, and it was given %d: the "
             "list is fixed by the kind of app it is" % (len(argv) - 1)
         )
         return 1
-    name, payload_arg = argv[1], argv[2]
+    name, device_arg = argv[1], argv[2]
     try:
-        every = float(payload_arg.strip())
+        every = float(device_arg.strip())
     except ValueError:
         every = 0.0
     if every <= 0.0:
         complain(
-            'battery_age %s: app-payload-arg is "%s", and it is the seconds '
-            "between reports, more than nought" % (name, payload_arg)
+            'battery_age %s: app-device-arg is "%s", and it is the seconds '
+            "between reports, more than nought" % (name, device_arg)
         )
         return 1
 
@@ -240,11 +240,11 @@ def main(argv):
                 due = now + every
             continue
         # A reading, or the next report, whichever comes first.
-        ready, _, _ = select.select([PAYLOAD_INTERFACE], [], [], due - now)
+        ready, _, _ = select.select([DEVICE_INTERFACE], [], [], due - now)
         if not ready:
             continue
         try:
-            reading = read_packet(PAYLOAD_INTERFACE)
+            reading = read_packet(DEVICE_INTERFACE)
         except OSError as why:
             complain("battery_age %s: a reading could not be read: %s"
                      % (name, why))

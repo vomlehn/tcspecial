@@ -1,4 +1,4 @@
-//! The node that is a program reading gateway data and writing payload data.
+//! The node that is a program reading gateway data and writing device data.
 //!
 //! An app node is a program of the vehicle's own, run by tcspecial, that takes
 //! part in the graph. What a file may say about one, and what is wrong with
@@ -8,10 +8,10 @@
 //! way each of them carries data.
 //!
 //! One interface, at descriptor 1 of the program: it reads gateway data there
-//! and writes payload data there. So this end writes gateway data and reads
-//! payload data. Descriptor 0 is not opened for it at all.
+//! and writes device data there. So this end writes gateway data and reads
+//! device data. Descriptor 0 is not opened for it at all.
 //!
-//! Which makes a node of this kind the shape a payload has: it is asked for
+//! Which makes a node of this kind the shape a device has: it is asked for
 //! something and answers with it.
 //!
 //! # Where it sits
@@ -82,24 +82,24 @@ impl AppGatewayVeh {
         self.running.write_gateway(data)
     }
 
-    /// Whatever payload data it has written, without waiting.
+    /// Whatever device data it has written, without waiting.
     ///
     /// What the fabric calls, every pass.
-    pub fn take_payload_data_now(&mut self) -> Result<Arrived, String> {
-        self.running.read_payload_now()
+    pub fn take_device_data_now(&mut self) -> Result<Arrived, String> {
+        self.running.read_device_now()
     }
 
     /// The same, into the fabric's buffer, allocating nothing.
-    pub fn take_payload_data_now_into(
+    pub fn take_device_data_now_into(
         &mut self,
         out: &mut [u8],
     ) -> Result<ReadInto, String> {
-        self.running.read_payload_now_into(out)
+        self.running.read_device_now_into(out)
     }
 
-    /// Take a packet of payload data from it, or `None` once it has ended.
-    pub fn take_payload_data(&mut self) -> Result<Option<Vec<u8>>, String> {
-        self.running.read_payload()
+    /// Take a packet of device data from it, or `None` once it has ended.
+    pub fn take_device_data(&mut self) -> Result<Option<Vec<u8>>, String> {
+        self.running.read_device()
     }
 
     /// What it said went wrong, or `None` once it has said all it will.
@@ -136,7 +136,7 @@ mod tests {
     ///
     /// `cat`, reading and writing the one interface this kind is given:
     /// gateway data arrives at descriptor 1 and what it reads goes back to the
-    /// same descriptor, which is payload data there.
+    /// same descriptor, which is device data there.
     ///
     /// # Arguments
     ///
@@ -172,7 +172,7 @@ mod tests {
             name: "back".to_string(),
             kind: Kind::GatewayVeh,
             executable: executable.display().to_string(),
-            payload_arg: None,
+            device_arg: None,
             gateway_arg: Some("--commands".to_string()),
             restart: Restart::Never,
         }
@@ -194,14 +194,14 @@ mod tests {
         node.give_gateway_data(b"SET 300")
             .expect("it takes a packet");
         assert_eq!(
-            node.take_payload_data().expect("an answer"),
+            node.take_device_data().expect("an answer"),
             Some(b"SET 300".to_vec())
         );
 
         node.give_gateway_data(b"")
             .expect("it takes an empty packet");
         assert_eq!(
-            node.take_payload_data().expect("an answer"),
+            node.take_device_data().expect("an answer"),
             Some(Vec::new())
         );
 
@@ -236,11 +236,11 @@ mod tests {
     fn a_node_of_another_kind_is_not_opened_as_this_one() {
         let where_ = tempfile::tempdir().expect("a directory");
         let mut params = says(&simulated_app(where_.path()));
-        params.kind = Kind::PayloadVeh;
+        params.kind = Kind::DeviceVeh;
 
         let said =
             AppGatewayVeh::of(&params).expect_err("a node of another kind");
-        assert!(said.contains(Kind::PayloadVeh.node_type()), "{said}");
+        assert!(said.contains(Kind::DeviceVeh.node_type()), "{said}");
         assert!(said.contains(Kind::GatewayVeh.node_type()), "{said}");
     }
 }

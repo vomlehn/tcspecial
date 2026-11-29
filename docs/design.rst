@@ -17,7 +17,7 @@ Operational code
     node architecture and typed links, gateways and what the vehicle answers
     to, compute elements and app nodes, how a graph runs, what is checked
     before anything runs, the interface and the link, fault resiliency and
-    restarts, payloads and their link terms, platforms and porting, testing
+    restarts, devices and their link terms, platforms and porting, testing
     with simulated devices, and the requirements.
 
 Software tools
@@ -38,7 +38,7 @@ Verification tools
 ==================
 
 `The tcs-sim design <tcs-sim-design.html>`__
-    The payload simulator: its configuration files, the physical model,
+    The device simulator: its configuration files, the physical model,
     fault injection, and the program.
 
 `The tcs-moc design <tcs-moc-design.html>`__

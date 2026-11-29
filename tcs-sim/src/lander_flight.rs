@@ -1,6 +1,6 @@
 //! The lander flown offline, against its own physical model, a step at a time,
 //! and watched as tcs-sim's window watches it: no world, no clock and no
-//! payload. For pictures of the windows that show the lander -- tcs-sim's
+//! device. For pictures of the windows that show the lander -- tcs-sim's
 //! pane, and the lander example's ground station, which draws it with
 //! tcs-sim's own drawing -- made from flights as they really go: see
 //! `make screenshots-lander`.

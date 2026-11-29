@@ -14,7 +14,7 @@
      the configuration, every APID it counts: the restrictions that put the
      beacon in BeaconPacket and the answers in AnswerPacket, CONNECT's APID, a
      container for each source drawn into a gateway_yamcs node and for each
-     payload nothing touches, and a command for each gateway_yamcs node. A node
+     device nothing touches, and a command for each gateway_yamcs node. A node
      whose type has an interface document of its own, as the ping node has
      tcsprotocol/xtce/ping.xtce, is given what that states, copied in from
      it; any other node's data is a parameter of the type the configuration's

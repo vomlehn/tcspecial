@@ -8,13 +8,13 @@ tcs-moc Design
 
 How tcs-moc, the simulated operations center, works and why.
 
-The tcs-moc is a GUI program used to control simulated payloads interacting with
+The tcs-moc is a GUI program used to control simulated devices interacting with
 tcspecial using the TCSpecial MOC Correspondent (tcsmoc) over a datagram
 connection to tcspecial.
-For testing purposes, tcs-moc uses tcsmoc, along with simulated payloads, to
+For testing purposes, tcs-moc uses tcsmoc, along with simulated devices, to
 support a simple GUI.
 
-Tcs-moc gets the payload definition from a file named on its command line, and
+Tcs-moc gets the device definition from a file named on its command line, and
 reads the shipped fixture when the command line names none. It takes an argument
 rather than an environment variable because it starts tcspecial and tcs-sim as
 subprocesses and they inherit its environment: a variable naming tcs-moc's file
@@ -145,7 +145,7 @@ Requirement
     The spacecraft is asked what its handlers are doing at two moments, and
     only two: when the first beacon arrives, and when a beacon outage ends.
     Both are a MOC that has just learnt the spacecraft is there and knows
-    nothing about its payloads -- it may have been serving them for hours, or
+    nothing about its devices -- it may have been serving them for hours, or
     have restarted during the silence with none of them running.
 
 Requirement
@@ -177,11 +177,11 @@ Requirement
     leave every panel Stale until somebody thought to press them.
 
 Requirement
-    A payload whose last press was Disable is not asked about. The operator
+    A device whose last press was Disable is not asked about. The operator
     said to stop it; asking the spacecraft would spend a command to be told
     what the ground already knows, and a panel saying Stopped because
     somebody stopped it is not a panel with a question hanging over it. An
-    Enable clears that, a Disable sets it, and a payload nobody has pressed
+    Enable clears that, a Disable sets it, and a device nobody has pressed
     anything about is asked.
 
 Requirement
@@ -200,21 +200,21 @@ so a question is never owed indefinitely, to go out at a moment nobody
 chose.
 
 Requirement
-    The ground does not ask about its payloads on a timer. It asks at the two
+    The ground does not ask about its devices on a timer. It asks at the two
     moments above and when somebody chooses Query, and otherwise watches
     what arrives.
 
-    An enabled payload sends on its own -- that is what enabling it does --
-    and every datagram it sends arrives on that payload's own telemetry
+    An enabled device sends on its own -- that is what enabling it does --
+    and every datagram it sends arrives on that device's own telemetry
     socket, where the ground times it. So the ground has what it needs to say
-    whether a payload is still delivering without asking anybody.
+    whether a device is still delivering without asking anybody.
 
-    There was a poller: a thread that asked every payload what it had moved
+    There was a poller: a thread that asked every device what it had moved
     once a second and painted the panels from the answers. It cost a command
-    and a response per payload per second -- for forty payloads, eighty
+    and a response per device per second -- for forty devices, eighty
     datagrams a second of housekeeping on the link the spacecraft is also
     commanded over -- and most of what it learnt the arrivals had already
-    said. It was also the MOC's second sender of payload commands, which is
+    said. It was also the MOC's second sender of device commands, which is
     why the ground's end of that link could not be a socket the configuration
     names.
 
@@ -251,10 +251,10 @@ Requirement
 
 Every program is pointed at its tcspecial configuration the same way: as a
 command line argument, failing that the program's own environment variable --
-``PAYLOAD_CONFIG_PATH`` for tcspecial and ``SIM_PAYLOAD_CONFIG_PATH`` for
+``DEVICE_CONFIG_PATH`` for tcspecial and ``SIM_DEVICE_CONFIG_PATH`` for
 tcs-sim, while tcs-moc has none for the reason below -- and failing that
 the shipped fixture. Tcs-sim names its simulator configuration separately again,
-through ``PAYLOAD_SIM_YAML``.
+through ``DEVICE_SIM_YAML``.
 
 Requirement
     An argument naming the tcspecial configuration takes precedence over any
@@ -289,7 +289,7 @@ Requirement
     ``PING``, ``RESTART_ARM``, ``RESTART``, ``CONFIGURE`` -- arrives on
     ``tcs_cmd.recv``; a command about a node -- ``START_NODE``, ``STOP_NODE``,
     ``SET_NODE``, ``QUERY_NODE``, ``QUERY_NODE_SAMPLE`` -- arrives on
-    ``payload_command.dest_base``, with nothing added to it, and is answered
+    ``device_command.dest_base``, with nothing added to it, and is answered
     there, as ``QUERY_THREADS``, about the vehicle's threads, does. ``CONNECT`` is the spacecraft's: it asks whether there is a
     connection to the vehicle, which is what that link is, and a ground
     station without one has nothing to ask a node. A ``CONNECT`` that arrives
@@ -299,26 +299,26 @@ Requirement
     socket does not have to say which node a command is about.
 
 Requirement
-    Each payload's link is served by a loop in a thread of its own, and every
+    Each device's link is served by a loop in a thread of its own, and every
     socket is bound before any loop runs -- so a port already in use is
-    reported at startup, naming the payload whose link wanted it.
+    reported at startup, naming the device whose link wanted it.
 
 Separate links because what the ground needs in a hurry must never be queued
-behind what it asked for at leisure. A ``RESTART`` waiting behind a payload's
+behind what it asked for at leisure. A ``RESTART`` waiting behind a device's
 statistics is a spacecraft that cannot be rescued while it is busy, and the
 two types of command are unlike in every way that matters: one is rare,
 urgent, and about the vehicle, the other routine, bulky, and about an
 instrument. Missions divide them for the same reason, often between different
-operators with different authority. One link per payload divides them again,
-for a smaller version of the same reason: a payload that takes a second to
+operators with different authority. One link per device divides them again,
+for a smaller version of the same reason: a device that takes a second to
 start should not hold up a question about one that would answer at once.
 
 On a space link the division is by virtual channel, which is where the
 priority between them is really decided and where a command link gets COP-1's
 sequence control. Over IP there is no such thing, so it is two ports -- what
-an IP network has to divide traffic with. A payload set that is flown rather
+an IP network has to divide traffic with. A device set that is flown rather
 than tested would map ``tcs_cmd.recv`` to the command virtual channel and the
-payload links to payload ones.
+device links to device ones.
 
 Requirement
     One table says which link a command belongs on, read by the ground when
@@ -343,17 +343,17 @@ Requirement
     would fail at startup with the other half's address.
 
 Requirement
-    No payload may bind a port a command link binds. It is the one collision
-    that does not stop a payload from working -- it stops the commanding that
+    No device may bind a port a command link binds. It is the one collision
+    that does not stop a device from working -- it stops the commanding that
     would have started it -- and which of the two fails depends on the order
     the programs happened to start in. A command link bound to every
     interface, which ``0.0.0.0`` is, takes its port on every address, so a
-    payload at ``localhost:4000`` collides with a link at ``0.0.0.0:4000``
+    device at ``localhost:4000`` collides with a link at ``0.0.0.0:4000``
     without either naming the other's host.
 
 Requirement
     Each link is served by a loop of its own, in a thread of its own. Two
-    sockets read by one loop are two queues into one bottleneck: a payload
+    sockets read by one loop are two queues into one bottleneck: a device
     command that takes its time -- a ``START_NODE`` opens the node, which may
     be a device -- would still be ahead of whatever the ground sent next. The split is only worth having if what it separates
     cannot wait for the other.
@@ -370,8 +370,8 @@ Requirement
     only from ``tcs_cmd.send``, which is the socket the MOC binds to send
     them; the MOC takes a response only from the socket its command went to,
     which is ``tcs_cmd.recv``; it takes a beacon only from ``beacon.send``;
-    and it takes a payload's telemetry only from
-    ``payload_telemetry.source_base`` counted on by that payload's id. Where
+    and it takes a device's telemetry only from
+    ``device_telemetry.source_base`` counted on by that device's id. Where
     the configuration names every interface -- ``0.0.0.0``, which the vehicle's
     side of every link usually is -- the port is all there is to compare, the
     address a datagram carries then being whichever interface the route chose.
@@ -415,20 +415,20 @@ Requirement
 Requirement
     The ground asks ``CONNECT`` on the spacecraft's link alone. It is the
     question "is there a connection to the vehicle", and the vehicle's own
-    link is where that is asked; a payload's link carries what is asked of a
-    payload.
+    link is where that is asked; a device's link carries what is asked of a
+    device.
 
     What this gives up is a check: two links pointed at two spacecraft is the
     one way this arrangement can be wrong that nothing else catches -- each
-    link works, each answer looks right, and the payloads being commanded are
+    link works, each answer looks right, and the devices being commanded are
     not the ones being restarted. It was caught by asking both links and
-    comparing the answers. Catching it again means a payload command's answer
+    comparing the answers. Catching it again means a device command's answer
     carrying what that end read, which is where to put it if it is wanted:
     on the link whose correctness is in question, in an answer the ground
     already waits for.
 
 Requirement
-    The MOC takes the payload port from the command interpreter's own
+    The MOC takes the device port from the command interpreter's own
     configuration file, which is where tcspecial takes it from. The host is
     the operator's -- it is what the address box says, and a bind address of
     ``0.0.0.0`` is no destination -- so moving the link moves both of them by
@@ -504,7 +504,7 @@ That is what makes the earlier drift impossible rather than merely unlikely.
 The MOC used to bind a compiled-in address and read neither file, so a mission
 that moved the beacon moved it for tcspecial alone and the MOC said only that
 nothing was arriving. A MOC that cannot work out where to listen says so and
-runs without beacons, as it does without a simulator file: controlling payloads
+runs without beacons, as it does without a simulator file: controlling devices
 does not depend on it.
 
 Requirement
@@ -540,7 +540,7 @@ asking the operating system.
 Requirement
     Tcs-moc passes its own configuration file to each program it starts, as that
     program's argument. Tcs-moc builds its panels from that file, so a child
-    reading a different one would serve or simulate payloads the panels do not
+    reading a different one would serve or simulate devices the panels do not
     describe: handlers that never connect, with nothing on screen to say why.
 
 Requirement
@@ -573,7 +573,7 @@ Requirement
     ``dies_with_the_moc`` in ``tcs-moc/src/main.rs``.
 
 A child left behind holds the command ports, the beacon socket and every
-payload's port, and the next tcs-moc on that configuration fails to bind them
+device's port, and the next tcs-moc on that configuration fails to bind them
 -- or, worse, attaches to the stale tcspecial and runs against it.
 
 Requirement
@@ -582,10 +582,10 @@ Requirement
     reading different configurations.
 
 Attaching is what makes this worth saying. A tcspecial left running from an
-earlier payload set is attached to rather than replaced, and it goes on serving
+earlier device set is attached to rather than replaced, and it goes on serving
 the set it was started with while the panels in front of the operator are the
-new set's -- so a payload the configuration plainly contains is answered
-``NotFound``. The command carries the payload's name, which put the name in the
+new set's -- so a device the configuration plainly contains is answered
+``NotFound``. The command carries the device's name, which put the name in the
 answer and made it read as a name that had been looked up and missed; nothing
 is looked up by name, the id is what addresses a handler, and the file tcspecial
 read twenty hours ago is the fact that explains it. A status cannot carry that,
@@ -596,7 +596,7 @@ because its children inherit its environment: a variable naming tcs-moc's file
 would name theirs as well, and could not point one at a different file from
 the other. An argument reaches exactly the program it is given to, and beats
 anything that program would otherwise have taken from the environment, so for
-the run of a payload set tcs-moc's file is the one that counts.
+the run of a device set tcs-moc's file is the one that counts.
 
 Tcs-moc builds each child's command without running it, so what a child would
 be started with is checked by a test rather than by starting it: the programs
@@ -604,7 +604,7 @@ open windows and bind fixed ports, which makes running them a poor way to test
 anything.
 
 The one file tcs-moc does not pass on is tcs-sim's simulator configuration.
-Tcs-sim takes it from ``PAYLOAD_SIM_YAML``, inherited from tcs-moc's environment
+Tcs-sim takes it from ``DEVICE_SIM_YAML``, inherited from tcs-moc's environment
 like any other variable, and so is already looking at the file tcs-moc was
 pointed at. Tcs-moc reads that file as well, but only to show what it says; it
 acts on none of it and so has nothing to say about which one is right.
@@ -628,7 +628,7 @@ Requirement
     The two files of a set are named by one variable rather than two. Naming
     one of a pair is how the two come to describe different sets, which is
     reported rather than run -- every data handler of the tcspecial
-    configuration must have a simulated payload naming it -- but it is reported
+    configuration must have a simulated device naming it -- but it is reported
     by tcs-sim, after tcs-moc has already come up, which makes it a confusing
     way to find out.
 
@@ -672,25 +672,25 @@ Requirement
     three to a row, and a fourth starts a row under the first.
 
 Requirement
-    The MOC opens the payload data path of every payload that has a ground
-    link: one socket per payload, bound where
-    ``payload_telemetry.dest_base`` counted on by that payload's id says the
+    The MOC opens the device data path of every device that has a ground
+    link: one socket per device, bound where
+    ``device_telemetry.dest_base`` counted on by that device's id says the
     ground's end is, which reads what arrives and shows the latest in the
     panel with the time it arrived. It sends nothing.
 
 Requirement
-    tcspecial sends a payload's telemetry to the end the configuration names
-    -- ``payload_telemetry.dest_base`` counted on by the payload's id -- and
-    not to wherever that socket was last spoken to from. A payload's own
-    socket still learns its peer, because the payload is the end that speaks
+    tcspecial sends a device's telemetry to the end the configuration names
+    -- ``device_telemetry.dest_base`` counted on by the device's id -- and
+    not to wherever that socket was last spoken to from. A device's own
+    socket still learns its peer, because the device is the end that speaks
     first over UDP and no configuration says where it will speak from; the
     ground link is the one whose far end is written down.
 
 Before the ground's end was named there was a hello: an empty datagram from
-the MOC to every payload's handler, once a second, because the handler learnt
+the MOC to every device's handler, once a second, because the handler learnt
 where to answer from what arrived and with nobody there it had no peer at all
--- every write to the ground failed, and a payload's data went into a handler
-and no further. Once a second because starting or stopping a payload rebound
+-- every write to the ground failed, and a device's data went into a handler
+and no further. Once a second because starting or stopping a device rebound
 that socket and the learnt peer went with it, so a ground station that said
 hello once was silently cut off by the next Enable, with nothing anywhere to
 say so.
@@ -704,7 +704,7 @@ evidence that anything reached the ground.
 Requirement
     The window asks to be put against the top of the display, and tcs-sim's
     against the bottom. The two are read together -- what the ground sees of
-    a payload and what the payload is doing about it -- and left where a
+    a device and what the device is doing about it -- and left where a
     window manager puts them they land on top of each other.
 
 Requirement
@@ -805,13 +805,13 @@ What a panel shows is what reached the ground, which is the thing an operator
 is watching the window for.
 
 Requirement
-    A panel says which payload of the configuration it is, beside the name:
-    ``auto-send (dev id 0)``. The number is the payload's node id, its
+    A panel says which device of the configuration it is, beside the name:
+    ``auto-send (dev id 0)``. The number is the device's node id, its
     place among the names of the configuration's nodes, counted from nought,
-    and nothing in the file states it -- a payload stated a ``dh_id`` once and
+    and nothing in the file states it -- a device stated a ``dh_id`` once and
     that was a second identity to keep consistent by hand. Both windows count
     the same way, which is the use of it: the two are read side by side, and a
-    payload is then the same number in each.
+    device is then the same number in each.
 
 Each panel has three buttons: ``Enable``, ``Disable``, and ``Configuration``,
 which shows what the configuration files said about the handler and is
@@ -846,7 +846,7 @@ handler into the state that offers it.
 Requirement
     The MOC has a button per command where the simulator has one button for
     both, and the difference is the link each press crosses. Pressing a button
-    in tcs-sim starts or stops a payload in that same program: the press is the
+    in tcs-sim starts or stops a device in that same program: the press is the
     act, it cannot be lost, and one button labelled with what it will do says
     everything there is to say. A press in the MOC sends a datagram to a
     spacecraft, which may not arrive -- so the same ``START_NODE`` or
@@ -870,10 +870,10 @@ Requirement
     answer is a worse fault than a panel a second out of date.
 
 Requirement
-    A panel shows what arrived from its payload, the time it arrived, and how
+    A panel shows what arrived from its device, the time it arrived, and how
     many packets have arrived -- and not the spacecraft's account of what it
     last sent and last received, nor its count of the bytes it sent to the
-    payload. Three rows and a counter carried that account and are gone: a
+    device. Three rows and a counter carried that account and are gone: a
     panel is watched for what reached the ground, and the claim about it took
     a third of the panel's height to say nearly the same thing.
     The spacecraft's own sample is not asked for any more either -- a command
@@ -884,7 +884,7 @@ Requirement
     is the ground. The count was taken from the spacecraft's statistics
     instead, and from the wrong half of them: what a handler had *received*
     was what it read from the ground, which is the direction nobody sends in,
-    so a panel beside a payload sending steadily read ``0 bytes``. The listener that
+    so a panel beside a device sending steadily read ``0 bytes``. The listener that
     already kept the time and the data counts the packets as it receives
     them.
 

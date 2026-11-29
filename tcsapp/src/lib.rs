@@ -5,7 +5,7 @@
 //! to wherever the configuration says. What a built-in node cannot be -- a
 //! part of the arrangement written in something else, or changed without
 //! rebuilding the flight software. Most are the vehicle's own; two kinds are
-//! payloads, a payload that is a program rather than a device on a bus.
+//! devices, a device that is a program rather than a device on a bus.
 //!
 //! This crate is the one statement of how such a program is talked to. Both
 //! ends of it are here: [`app`], which is what the program itself holds, and
@@ -23,12 +23,12 @@
 //!
 //! | Interface | Descriptor | The program reads | The program writes |
 //! |---|---|---|---|
-//! | [`Interface::Payload`] | 0 | payload data | gateway data |
-//! | [`Interface::Gateway`] | 1 | gateway data | payload data |
+//! | [`Interface::Device`] | 0 | device data | gateway data |
+//! | [`Interface::Gateway`] | 1 | gateway data | device data |
 //! | [`Interface::Errors`] | 2 | -- | what went wrong |
 //!
 //! Each of the first two is read *and* written, which is why each is one
-//! interface and not two: an app that is handed payload data answers with
+//! interface and not two: an app that is handed device data answers with
 //! gateway data on the same interface, and the pairing is the point. A
 //! descriptor like that is one end of a socket pair rather than a pipe -- see
 //! [`parent`].
@@ -39,7 +39,7 @@
 //! an interface, and a panic is said on the error interface as a packet. See
 //! [`app`].
 //!
-//! Payload data is what travels groundward, from what the vehicle carries
+//! Device data is what travels groundward, from what the vehicle carries
 //! towards the ground; gateway data is what travels vehicleward, from the
 //! ground towards what it carries. The names are the graph's own: see
 //! `tcsprotocol::graph::terminals`.
@@ -49,21 +49,21 @@
 //! Five kinds of app, and the kind is the node type a configuration names.
 //! Three of them are nodes of the vehicle's own:
 //!
-//! * [`app::AppPayloadVeh`] reads payload data and writes gateway data.
+//! * [`app::AppDeviceVeh`] reads device data and writes gateway data.
 //!   Descriptor 1 is not open at all.
-//! * [`app::AppGatewayVeh`] reads gateway data and writes payload data.
+//! * [`app::AppGatewayVeh`] reads gateway data and writes device data.
 //!   Descriptor 0 is not open at all.
 //! * [`app::AppAllVeh`] does both.
 //!
-//! And two are payloads, which send readings and are sent what asks for them.
-//! Payload data is what a payload *writes*, and the interface payload data is
+//! And two are devices, which send readings and are sent what asks for them.
+//! Device data is what a device *writes*, and the interface device data is
 //! written on is the gateway one -- so both of these are run with descriptor 1
 //! and neither has descriptor 0 open:
 //!
-//! * [`app::AppPl`] writes payload data and reads nothing: a payload that is
+//! * [`app::AppDev`] writes device data and reads nothing: a device that is
 //!   never asked, and reports of its own accord. Its handle has no read on it.
-//! * [`app::AppAllPl`] reads gateway data and writes payload data, which is the
-//!   shape every other payload has: asked for a reading, and answering with
+//! * [`app::AppAllDev`] reads gateway data and writes device data, which is the
+//!   shape every other device has: asked for a reading, and answering with
 //!   one.
 //!
 //! Every one of the five has the error interface.
@@ -93,10 +93,10 @@
 //!
 //! A short, fixed list of arguments: the name of the node the program is, and
 //! then the argument the configuration states for each stream the kind handles
-//! -- `app-payload-arg` before `app-gateway-arg`. So an `app_all_veh` named
-//! `through` is run as `program through <payload> <gateway>`, an
-//! `app_gateway_veh` as `program back <gateway>`, and an `app_pl` as
-//! `program bay <payload>`.
+//! -- `app-device-arg` before `app-gateway-arg`. So an `app_all_veh` named
+//! `through` is run as `program through <device> <gateway>`, an
+//! `app_gateway_veh` as `program back <gateway>`, and an `app_dev` as
+//! `program bay <device>`.
 //!
 //! The order is fixed by the kind and not by what a file happened to state,
 //! which is why both attributes are required of the kinds that take them:
@@ -126,9 +126,9 @@ pub mod parent;
 /// descriptors is the errors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Interface {
-    /// Payload data in, gateway data out.
-    Payload,
-    /// Gateway data in, payload data out.
+    /// Device data in, gateway data out.
+    Device,
+    /// Gateway data in, device data out.
     Gateway,
     /// What went wrong, out.
     Errors,
@@ -140,10 +140,10 @@ impl Interface {
     ///
     /// # Returns
     ///
-    /// 0 for the payload interface, 1 for the gateway one, 2 for the errors.
+    /// 0 for the device interface, 1 for the gateway one, 2 for the errors.
     pub fn fd(self) -> i32 {
         match self {
-            Interface::Payload => 0,
+            Interface::Device => 0,
             Interface::Gateway => 1,
             Interface::Errors => 2,
         }
@@ -153,10 +153,10 @@ impl Interface {
     ///
     /// # Returns
     ///
-    /// Its name, such as "the payload interface".
+    /// Its name, such as "the device interface".
     pub fn name(self) -> &'static str {
         match self {
-            Interface::Payload => "the payload interface",
+            Interface::Device => "the device interface",
             Interface::Gateway => "the gateway interface",
             Interface::Errors => "the error interface",
         }
@@ -166,14 +166,12 @@ impl Interface {
     ///
     /// # Returns
     ///
-    /// A clause such as "payload data is read and gateway data written".
+    /// A clause such as "device data is read and gateway data written".
     pub fn carries(self) -> &'static str {
         match self {
-            Interface::Payload => {
-                "payload data is read and gateway data written"
-            }
+            Interface::Device => "device data is read and gateway data written",
             Interface::Gateway => {
-                "gateway data is read and payload data written"
+                "gateway data is read and device data written"
             }
             Interface::Errors => "error messages are written",
         }

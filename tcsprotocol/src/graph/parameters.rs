@@ -34,8 +34,8 @@ use crate::endpoint_config::Scalar;
 use crate::gateway::GatewayKind;
 use crate::graph::Graph;
 use crate::types::{
-    default_log_segment_bytes, BeaconJson, CIConfigJson, CfeTimeJson, LogJson,
-    MsgIdRangeJson, PayloadCommandJson, PayloadTelemetryJson, SbnJson,
+    default_log_segment_bytes, BeaconJson, CIConfigJson, CfeTimeJson,
+    DeviceCommandJson, DeviceTelemetryJson, LogJson, MsgIdRangeJson, SbnJson,
     TcsCmdJson,
 };
 
@@ -43,7 +43,7 @@ use crate::types::{
 ///
 /// The section has subsections because four of the things in it are one thing
 /// apiece with more than one attribute to it -- the spacecraft command link,
-/// where a payload's telemetry goes, the beacon, the log -- and a prefix
+/// where a device's telemetry goes, the beacon, the log -- and a prefix
 /// repeated on two or three flat names is a subsection somebody declined to
 /// write. `beacon.send` says what `beacon_send` said, and says it where the
 /// reader is already looking at the beacon.
@@ -284,15 +284,15 @@ pub const ATTRIBUTES: &[(&str, Needed)] = &[
     ("max_consolidator_inputs", Needed::Always),
     ("tcs_cmd.recv", Needed::Sockets),
     ("tcs_cmd.send", Needed::Sockets),
-    ("payload_command.source_base", Needed::Sockets),
-    ("payload_command.dest_base", Needed::Sockets),
-    ("payload_telemetry.source_base", Needed::Sockets),
-    ("payload_telemetry.dest_base", Needed::Sockets),
+    ("device_command.source_base", Needed::Sockets),
+    ("device_command.dest_base", Needed::Sockets),
+    ("device_telemetry.source_base", Needed::Sockets),
+    ("device_telemetry.dest_base", Needed::Sockets),
     ("beacon.send", Needed::Sockets),
     ("beacon.recv", Needed::Sockets),
     ("beacon.apid", Needed::Framed),
     ("tcs_cmd.apid", Needed::Framed),
-    ("payload_telemetry.apid_base", Needed::Framed),
+    ("device_telemetry.apid_base", Needed::Framed),
     ("sbn.release", Needed::Bus),
     ("sbn.ident", Needed::Bus),
     ("sbn.spacecraft_id", Needed::Bus),
@@ -305,9 +305,9 @@ pub const ATTRIBUTES: &[(&str, Needed)] = &[
     ("msgid_range.last", Needed::Bus),
     ("tcs_cmd.cmd_msgid", Needed::Bus),
     ("tcs_cmd.response_msgid", Needed::Bus),
-    ("payload_command.cmd_base", Needed::Bus),
-    ("payload_command.response_base", Needed::Bus),
-    ("payload_telemetry.tlm_base", Needed::Bus),
+    ("device_command.cmd_base", Needed::Bus),
+    ("device_command.response_base", Needed::Bus),
+    ("device_telemetry.tlm_base", Needed::Bus),
     ("beacon.tlm_msgid", Needed::Bus),
     ("cfe_time.epoch", Needed::Bus),
     ("cfe_time.scale", Needed::Bus),
@@ -533,17 +533,17 @@ pub fn ci_config_of(
             response_msgid: link("tcs_cmd.response_msgid")?,
             apid: link("tcs_cmd.apid")?,
         },
-        payload_command: PayloadCommandJson {
-            source_base: link("payload_command.source_base")?,
-            dest_base: link("payload_command.dest_base")?,
-            cmd_base: link("payload_command.cmd_base")?,
-            response_base: link("payload_command.response_base")?,
+        device_command: DeviceCommandJson {
+            source_base: link("device_command.source_base")?,
+            dest_base: link("device_command.dest_base")?,
+            cmd_base: link("device_command.cmd_base")?,
+            response_base: link("device_command.response_base")?,
         },
-        payload_telemetry: PayloadTelemetryJson {
-            source_base: link("payload_telemetry.source_base")?,
-            dest_base: link("payload_telemetry.dest_base")?,
-            tlm_base: link("payload_telemetry.tlm_base")?,
-            apid_base: link("payload_telemetry.apid_base")?,
+        device_telemetry: DeviceTelemetryJson {
+            source_base: link("device_telemetry.source_base")?,
+            dest_base: link("device_telemetry.dest_base")?,
+            tlm_base: link("device_telemetry.tlm_base")?,
+            apid_base: link("device_telemetry.apid_base")?,
         },
         // The peer, the allotment and the clock, which only a configuration
         // that answers to cFS has, and which it must state whole.
@@ -960,10 +960,10 @@ mod tests {
             ("interface", "b03f49878bcc9c45e7b854c7da1bce47"),
             ("tcs_cmd.recv", "0.0.0.0:4000"),
             ("tcs_cmd.send", "127.0.0.1:4100"),
-            ("payload_command.source_base", "127.0.0.1:4300"),
-            ("payload_command.dest_base", "0.0.0.0:4200"),
-            ("payload_telemetry.source_base", "0.0.0.0:6000"),
-            ("payload_telemetry.dest_base", "127.0.0.1:6100"),
+            ("device_command.source_base", "127.0.0.1:4300"),
+            ("device_command.dest_base", "0.0.0.0:4200"),
+            ("device_telemetry.source_base", "0.0.0.0:6000"),
+            ("device_telemetry.dest_base", "127.0.0.1:6100"),
             ("beacon.default_interval", "5 s"),
             ("beacon.reset_interval", "1 s"),
             ("state_file", "/var/lib/tcspecial/state"),
@@ -997,9 +997,9 @@ mod tests {
             ("msgid_range.last", "0x42FF"),
             ("tcs_cmd.cmd_msgid", "0x4280"),
             ("tcs_cmd.response_msgid", "0x4200"),
-            ("payload_command.cmd_base", "0x4290"),
-            ("payload_command.response_base", "0x4210"),
-            ("payload_telemetry.tlm_base", "0x4220"),
+            ("device_command.cmd_base", "0x4290"),
+            ("device_command.response_base", "0x4210"),
+            ("device_telemetry.tlm_base", "0x4220"),
             ("beacon.default_interval", "5 s"),
             ("beacon.reset_interval", "1 s"),
             ("beacon.tlm_msgid", "0x4201"),
@@ -1138,8 +1138,8 @@ mod tests {
                 &["tcs_cmd.response_msgid", "a command"],
             ),
             (
-                ("payload_telemetry.tlm_base", "0x42A0"),
-                &["payload_telemetry.tlm_base", "a command"],
+                ("device_telemetry.tlm_base", "0x42A0"),
+                &["device_telemetry.tlm_base", "a command"],
             ),
             (
                 ("beacon.tlm_msgid", "0x4100"),
@@ -1228,7 +1228,7 @@ mod tests {
                 ("gateway", "yamcs"),
                 ("beacon.apid", "0x100"),
                 ("tcs_cmd.apid", "257"),
-                ("payload_telemetry.apid_base", "0x300"),
+                ("device_telemetry.apid_base", "0x300"),
             ])
             .filter(|(name, _)| !change.iter().any(|(n, _)| n == name))
             .collect();
@@ -1237,7 +1237,7 @@ mod tests {
     }
 
     /// A section that answers to Yamcs is the radio's sockets, the two
-    /// APIDs, and the base payload telemetry's are counted from.
+    /// APIDs, and the base device telemetry's are counted from.
     #[test]
     fn a_section_answering_to_yamcs_carries_its_apids() {
         let settled = yamcs_with(&[]).expect("the whole section");
@@ -1248,7 +1248,7 @@ mod tests {
             Some(crate::CcsdsFraming {
                 beacon_apid: 0x100,
                 cmd_apid: 0x101,
-                payload_apid_base: 0x300,
+                device_apid_base: 0x300,
             })
         );
         assert_eq!(sockets.beacon_recv.to_string(), "127.0.0.1:5650");
@@ -1267,12 +1267,12 @@ mod tests {
         // as a Yamcs station sends: the vehicle binds neither.
         let settled = yamcs_with(&[
             ("tcs_cmd.send", "127.0.0.1:0"),
-            ("payload_command.source_base", "127.0.0.1:0"),
+            ("device_command.source_base", "127.0.0.1:0"),
         ])
         .expect("senders at port 0");
         let sockets = settled.sockets().expect("on sockets");
         assert_eq!(sockets.moc_cmd_send.port, 0);
-        assert_eq!(sockets.payload_command_source_base.port, 0);
+        assert_eq!(sockets.device_command_source_base.port, 0);
         // But not where the vehicle listens.
         let why = yamcs_with(&[("tcs_cmd.recv", "127.0.0.1:0")])
             .expect_err("port 0 bound");
@@ -1290,12 +1290,12 @@ mod tests {
             (("tcs_cmd.apid", "2048"), &["tcs_cmd.apid", "2048", "0x7ff"]),
             (("tcs_cmd.apid", "many"), &["tcs_cmd.apid"]),
             (
-                ("payload_telemetry.apid_base", ""),
-                &["payload_telemetry.apid_base", "not stated"],
+                ("device_telemetry.apid_base", ""),
+                &["device_telemetry.apid_base", "not stated"],
             ),
             (
-                ("payload_telemetry.apid_base", "0x800"),
-                &["payload_telemetry.apid_base", "0x800", "0x7ff"],
+                ("device_telemetry.apid_base", "0x800"),
+                &["device_telemetry.apid_base", "0x800", "0x7ff"],
             ),
             (
                 ("tcs_cmd.apid", "0x100"),
@@ -1317,7 +1317,7 @@ mod tests {
     #[test]
     fn an_apid_is_refused_where_the_gateway_is_not_yamcs() {
         for name in
-            ["beacon.apid", "tcs_cmd.apid", "payload_telemetry.apid_base"]
+            ["beacon.apid", "tcs_cmd.apid", "device_telemetry.apid_base"]
         {
             let mut all = whole();
             all.push((name, "0x100"));
@@ -1341,11 +1341,11 @@ mod tests {
         assert_eq!(config.tcs_cmd.recv.as_deref(), Some("0.0.0.0:4000"));
         assert_eq!(config.tcs_cmd.send.as_deref(), Some("127.0.0.1:4100"));
         assert_eq!(
-            config.payload_command.source_base.as_deref(),
+            config.device_command.source_base.as_deref(),
             Some("127.0.0.1:4300")
         );
         assert_eq!(
-            config.payload_command.dest_base.as_deref(),
+            config.device_command.dest_base.as_deref(),
             Some("0.0.0.0:4200")
         );
         assert_eq!(config.beacon.default_interval, "5 s");
@@ -1361,9 +1361,9 @@ mod tests {
         assert_eq!(settled.address, "0.0.0.0");
         assert_eq!(settled.port, 4000);
         assert_eq!(settled.moc_cmd_send.to_string(), "127.0.0.1:4100");
-        // And the bases, which are counted on by a payload's own id.
-        assert_eq!(settled.payload_source_base.at(0).unwrap().port, 6000);
-        assert_eq!(settled.payload_dest_base.at(3).unwrap().port, 6103);
+        // And the bases, which are counted on by a device's own id.
+        assert_eq!(settled.device_source_base.at(0).unwrap().port, 6000);
+        assert_eq!(settled.device_dest_base.at(3).unwrap().port, 6103);
     }
 
     /// How often beacons go across a restart is `beacon.reset_interval`: a
@@ -1622,7 +1622,7 @@ mod tests {
         );
 
         // A base counted on by an id, which is the one arithmetic in the
-        // section: a payload's own port is the base plus its position.
+        // section: a device's own port is the base plus its position.
         assert_eq!(one.at(0).unwrap().port, 4000);
         assert_eq!(one.at(7).unwrap().port, 4007);
         assert_eq!(one.at(7).unwrap().address, "0.0.0.0");
@@ -1673,19 +1673,15 @@ mod tests {
         // And the links, each of which is a host and a port.
         for (name, value, expected) in [
             (
-                "payload_command.dest_base",
+                "device_command.dest_base",
                 "0.0.0.0:four thousand",
                 "not a port",
             ),
-            ("payload_command.dest_base", "0.0.0.0:0", "port 0"),
-            ("payload_command.source_base", "0.0.0.0:70000", "not a port"),
-            ("payload_command.source_base", "0.0.0.0", "address:port"),
+            ("device_command.dest_base", "0.0.0.0:0", "port 0"),
+            ("device_command.source_base", "0.0.0.0:70000", "not a port"),
+            ("device_command.source_base", "0.0.0.0", "address:port"),
             ("tcs_cmd.send", "nowhere", "address:port"),
-            (
-                "payload_telemetry.source_base",
-                ":6000",
-                "states no address",
-            ),
+            ("device_telemetry.source_base", ":6000", "states no address"),
         ] {
             let mut wrong = whole();
             wrong.retain(|(had, _)| *had != name);

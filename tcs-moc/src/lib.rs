@@ -12,7 +12,7 @@ use tcsos::thread;
 use tcsos::time::Duration;
 
 use tcs_verify::startup::Startup;
-use tcsprotocol::config::payload_path_from_args;
+use tcsprotocol::config::device_path_from_args;
 use tcsprotocol::{Edge, NO_TRANSFER_TIME};
 
 use crate::oc_link::Arrivals;
@@ -49,7 +49,7 @@ pub(crate) const ERROR_STATUS: &str = "Error";
 /// their file the same way.
 ///
 /// The simulator file is not passed on: each finds it as the MOC does, from
-/// `PAYLOAD_SIM_YAML`, inherited from the MOC's environment like any other
+/// `DEVICE_SIM_YAML`, inherited from the MOC's environment like any other
 /// variable, or beside the configuration, and so is looking at the file the
 /// MOC was pointed at -- and reads the run's simulation mode there, as the
 /// MOC does. See `tcsprotocol::simulate::run_for`.
@@ -243,7 +243,7 @@ fn window_size(sizes: &Sizes, shape: &GridShape, panels: usize) -> LogicalSize {
 /// side by side at any width now -- a grid is never taller in panels than it is
 /// wide -- so the four-panel case is what the floor holds up.) Anything that
 /// changes the panel or chrome heights has to be weighed the same way, against
-/// `the_shipped_payload_config_opens_a_nearly_square_window`.
+/// `the_shipped_device_config_opens_a_nearly_square_window`.
 const CONTROLS_WIDTH: f32 = 700.0;
 
 /// The least the window is ever opened at, across.
@@ -344,7 +344,7 @@ fn grid_shape(sizes: &Sizes, panels: usize) -> GridShape {
 /// Says what was found as tcs-moc started, in a window of its own, and waits
 /// for it to be closed.
 ///
-/// Before the main window is shown, so that nobody is commanding payloads
+/// Before the main window is shown, so that nobody is commanding devices
 /// from panels for a set with something wrong with it without having been
 /// told -- and on stderr as well, for a run from a terminal and for one with
 /// no display to open a window on.
@@ -443,7 +443,7 @@ pub(crate) fn shown_time(at: Option<tcsprotocol::Timestamp>) -> String {
 /// taken, because it is the last thing that arrived rather than a queue of
 /// events -- a panel shows the latest, as it does for the times beside it.
 ///
-/// All three of a panel's readings of its payload come from here, and that is
+/// All three of a panel's readings of its device come from here, and that is
 /// the point of them coming from one place: when the data arrived, what it
 /// was, and how much of it there has been are one account, kept by the end
 /// that received it.
@@ -495,10 +495,10 @@ fn update_row(
 ///
 /// The child is told which tcspecial configuration to read, as an argument.
 /// Tcs-moc builds its panels from that file, so a child reading a different one
-/// would serve or simulate payloads the panels do not describe -- handlers that
+/// would serve or simulate devices the panels do not describe -- handlers that
 /// never connect, with nothing on screen to say why. An argument also beats
 /// anything the child would have taken from the environment, so for the run of
-/// a payload set the MOC's own file is the one that counts.
+/// a device set the MOC's own file is the one that counts.
 ///
 /// The tcspecial configuration is the whole of what a child is told. Where
 /// tcspecial takes commands and where it sends beacons are both in its own
@@ -527,7 +527,7 @@ fn update_row(
 /// # Arguments
 ///
 /// * `name`         - The binary to run, `tcspecial` or `tcs-sim`.
-/// * `payload_path` - The tcspecial configuration the child is to read.
+/// * `device_path` - The tcspecial configuration the child is to read.
 /// * `installed`    - The directory an installed MOC is in, or `None` for
 ///                    one run out of a source tree.
 ///
@@ -542,12 +542,12 @@ fn update_row(
 /// it.
 fn child_command(
     name: &str,
-    payload_path: &str,
+    device_path: &str,
     installed: Option<&Path>,
 ) -> Result<Command, String> {
     let args = child_args(
         name,
-        payload_path,
+        device_path,
         NO_MEMLOCK.get().copied().unwrap_or(false),
     );
     if let Some(program) = child_program(name, installed)? {
@@ -572,14 +572,14 @@ static NO_MEMLOCK: tcsos::sync::OnceLock<bool> = tcsos::sync::OnceLock::new();
 /// # Arguments
 ///
 /// * `name`         - The binary, `tcspecial` or `tcs-sim`.
-/// * `payload_path` - The tcspecial configuration it is to read.
+/// * `device_path` - The tcspecial configuration it is to read.
 /// * `no_memlock`   - Whether tcspecial is to run without locking its
 ///                    memory; tcs-sim locks nothing, and is not told.
 ///
 /// # Returns
 ///
 /// The arguments, the configuration last.
-fn child_args(name: &str, payload_path: &str, no_memlock: bool) -> Vec<String> {
+fn child_args(name: &str, device_path: &str, no_memlock: bool) -> Vec<String> {
     let mut args = Vec::new();
     if name == "tcspecial" {
         // Its startup summary and its log's chatter are for somebody
@@ -590,7 +590,7 @@ fn child_args(name: &str, payload_path: &str, no_memlock: bool) -> Vec<String> {
             args.push("--no-memlock".to_string());
         }
     }
-    args.push(payload_path.to_string());
+    args.push(device_path.to_string());
     args
 }
 
@@ -599,7 +599,7 @@ fn child_args(name: &str, payload_path: &str, no_memlock: bool) -> Vec<String> {
 /// Quit, the close box and a signal stop the children already, but a MOC
 /// that ends without running that code -- killed with SIGKILL, or a panic on
 /// a thread of its own -- left tcspecial and tcs-sim running, holding the
-/// command ports, the beacon socket and every payload's port, which the next
+/// command ports, the beacon socket and every device's port, which the next
 /// MOC on that configuration then failed to bind. The kernel's parent-death
 /// signal stops them whatever happened to the MOC.
 ///
@@ -729,14 +729,14 @@ impl ProcessManager {
     /// # Arguments
     ///
     /// * `name`         - The binary to start, `tcspecial` or `tcs-sim`.
-    /// * `payload_path` - The tcspecial configuration the child is to read.
+    /// * `device_path` - The tcspecial configuration the child is to read.
     ///
     /// # Panics
     ///
     /// If the child cannot be started, or a lock on it is poisoned.
-    fn start_child(&self, name: &str, payload_path: &str) {
+    fn start_child(&self, name: &str, device_path: &str) {
         let installed = installed_directory();
-        let child = child_command(name, payload_path, installed.as_deref())
+        let child = child_command(name, device_path, installed.as_deref())
             .unwrap_or_else(|e| panic!("{e}"))
             .spawn()
             .unwrap_or_else(|e| panic!("Failed to start {name}: {e}"));
@@ -817,7 +817,7 @@ const USAGE: &str = "\
 usage: tcs-moc [options] configuration
 
   configuration      the .ytcs or .xtcs file of the vehicle to command; the
-                     simulator file PAYLOAD_SIM_YAML names, or else the one
+                     simulator file DEVICE_SIM_YAML names, or else the one
                      beside it, NAME-sim.yaml, is read too
   --no-memlock       have the tcspecial it starts run without locking its
                      memory into RAM
@@ -846,7 +846,7 @@ pub fn main() {
     }
     eprintln!("Tcs-moc running");
 
-    // Read the payload configuration before anything else, so a file the MOC
+    // Read the device configuration before anything else, so a file the MOC
     // cannot read is reported before subprocesses are started and a window
     // appears. The window is built from what this file says: the number of
     // panels, the grid they sit in, and the size the window opens at all follow
@@ -864,8 +864,8 @@ pub fn main() {
     let (no_memlock, args): (Vec<String>, Vec<String>) =
         args.into_iter().partition(|arg| arg == "--no-memlock");
     let _ = NO_MEMLOCK.set(!no_memlock.is_empty());
-    let payload_path = match payload_path_from_args(args.into_iter(), None) {
-        Ok(payload_path) => payload_path,
+    let device_path = match device_path_from_args(args.into_iter(), None) {
+        Ok(device_path) => device_path,
         Err(e) => {
             eprintln!("{}", e);
             exit(1);
@@ -876,7 +876,7 @@ pub fn main() {
     // and tcs-sim this starts find and read the same way: see
     // `tcsprotocol::simulate`. Under the flight setting, which is what a run
     // without a simulator file gets, tcs-sim is not started at all.
-    let run = match tcsprotocol::simulate::run_for(&payload_path) {
+    let run = match tcsprotocol::simulate::run_for(&device_path) {
         Ok(run) => run,
         Err(e) => {
             eprintln!("tcs-moc: {e}");
@@ -897,7 +897,7 @@ pub fn main() {
         }
     }
 
-    // Everything wrong with the payload set, in tcs-verify's words: every
+    // Everything wrong with the device set, in tcs-verify's words: every
     // problem at once, each with its file and line, which is what tcs-verify,
     // tcspecial, tcs-sim and tcs-cfge say about the same files. The simulator
     // file is read loosely, as it is below: what is wrong with it is said,
@@ -910,18 +910,18 @@ pub fn main() {
     let mut startup = Startup::default();
     startup.report_loosely(
         &tcsverify::verify(
-            Path::new(&payload_path),
+            Path::new(&device_path),
             sim_path.as_deref().map(Path::new),
             tcsverify::Limits::EVERYTHING,
         ),
         // Where a set has no simulator file, the configuration itself is what
         // every problem is reported against: there is no second file for one
         // to belong to.
-        Path::new(sim_path.as_deref().unwrap_or(&payload_path)),
+        Path::new(sim_path.as_deref().unwrap_or(&device_path)),
     );
     present_and_stop_if_fatal(&startup);
 
-    vehicle::run(&payload_path, sim_path.as_deref(), mode, startup);
+    vehicle::run(&device_path, sim_path.as_deref(), mode, startup);
 }
 
 /// Asks for this window to be put against one edge of the display.
@@ -966,12 +966,12 @@ fn ask_for_the_edge(ui: &MainWindow, edge: Edge) {
 /// what has arrived, which the ground has without asking anybody.
 const PANEL_REFRESH_INTERVAL: Duration = Duration::from_millis(1000);
 
-/// Which payloads the operator has turned off, one flag per panel.
+/// Which devices the operator has turned off, one flag per panel.
 ///
 /// Set when Disable is pressed and cleared when Enable is, so it says
-/// whether the operator's last word about that payload was to stop it. What
-/// reads it is the asking done when contact returns: a payload somebody
-/// stopped is not a payload to go asking the spacecraft about.
+/// whether the operator's last word about that device was to stop it. What
+/// reads it is the asking done when contact returns: a device somebody
+/// stopped is not a device to go asking the spacecraft about.
 pub type Declined = Arc<Mutex<Vec<bool>>>;
 
 /// Closes the MOC's windows when its Quit button is pressed, which ends
@@ -1103,7 +1103,7 @@ static STOPPING: tcsos::sync::atomic::AtomicBool =
 /// Quit and the close box stop what the MOC started; a signal did not, so a
 /// MOC killed from a terminal or by a service manager left its tcspecial and
 /// its tcs-sim running -- holding the command ports, the beacon socket and
-/// every payload's telemetry port, which is what the next MOC on that
+/// every device's telemetry port, which is what the next MOC on that
 /// configuration then fails to bind.
 ///
 /// Both signals, because the two ways a program is stopped are a person at a
@@ -1178,7 +1178,7 @@ mod tests {
 
     use std::ffi::OsStr;
     use std::path::Path;
-    use tcsprotocol::config::DEFAULT_PAYLOAD_CONFIG_PATH;
+    use tcsprotocol::config::DEFAULT_DEVICE_CONFIG_PATH;
 
     /// A panel for a source called `name`, in row `row`.
     ///
@@ -1266,12 +1266,12 @@ mod tests {
     /// font metrics, so what this measures is what the window does. A panel
     /// that is scrolled out of sight is not merely off-screen, it is never
     /// built, so the count of panels found is itself part of the check.
-    /// Every panel of a row is the same width, whatever its payload is.
+    /// Every panel of a row is the same width, whatever its device is.
     ///
     /// Measured, because it was not: the three texts of the sent line used to
     /// be behind `if triggered`, a layout whose children come and go is
     /// measured differently from one whose children are always there, and the
-    /// two payloads of set 2 came out 196 and 458 wide -- the triggered one
+    /// two devices of set 2 came out 196 and 458 wide -- the triggered one
     /// taking every pixel of slack in the row. The widths are the one thing a
     /// panel's kind must not change.
     ///
@@ -1439,7 +1439,7 @@ mod tests {
         // the panels have to be real ones.
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("..")
-            .join(DEFAULT_PAYLOAD_CONFIG_PATH);
+            .join(DEFAULT_DEVICE_CONFIG_PATH);
         let graph =
             tcsprotocol::graph::Graph::load(&path).unwrap_or_else(|e| {
                 panic!("{} failed to load: {e}", path.display())
@@ -1792,7 +1792,7 @@ mod tests {
         // The backend is up and this thread owns its windows, so the other
         // checks that need one run from here.
         the_window_shows_when_the_last_beacon_arrived();
-        every_panel_shows_what_arrived_from_its_payload();
+        every_panel_shows_what_arrived_from_its_device();
         panels_fill_left_to_right();
         every_panel_in_a_row_is_the_same_width();
         the_question_is_asked_in_front_of_the_greyed_panels();
@@ -1886,13 +1886,13 @@ mod tests {
     #[test]
     fn the_moc_listens_where_tcspecial_sends() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let payload_path = root.join(DEFAULT_PAYLOAD_CONFIG_PATH);
+        let device_path = root.join(DEFAULT_DEVICE_CONFIG_PATH);
 
         // One file says it, and one function reads it, which is what both
         // ends call: tcspecial resolves the pair the same way.
-        let graph = tcsprotocol::graph::Graph::load(&payload_path)
+        let graph = tcsprotocol::graph::Graph::load(&device_path)
             .unwrap_or_else(|e| {
-                panic!("{} failed to load: {e}", payload_path.display())
+                panic!("{} failed to load: {e}", device_path.display())
             });
         let mine = tcsprotocol::graph::parameters::beacon_of(&graph)
             .expect("its tcspecial section reads")
@@ -1916,7 +1916,7 @@ mod tests {
         );
     }
 
-    /// Every panel shows what arrived from its payload, and nothing the
+    /// Every panel shows what arrived from its device, and nothing the
     /// spacecraft merely claims.
     ///
     /// Two lines, read for two things: whether anything is still coming, and
@@ -1926,7 +1926,7 @@ mod tests {
     ///
     /// Not a test of its own: one test per binary may start the testing
     /// backend, and its windows belong to the thread that made them.
-    fn every_panel_shows_what_arrived_from_its_payload() {
+    fn every_panel_shows_what_arrived_from_its_device() {
         use i_slint_backend_testing::ElementHandle;
 
         let shown = |info: DHInfo| {
@@ -1954,12 +1954,12 @@ mod tests {
             assert_eq!(
                 count("Last recv:"),
                 1,
-                "a payload that {kind} has no Last recv: line: {lines:?}"
+                "a device that {kind} has no Last recv: line: {lines:?}"
             );
             assert_eq!(
-                count("From payload:"),
+                count("From device:"),
                 0,
-                "a payload that {kind} still has a From payload: line: \
+                "a device that {kind} still has a From device: line: \
                  {lines:?}"
             );
 
@@ -1974,7 +1974,7 @@ mod tests {
                 assert_eq!(
                     count(elsewhere),
                     outside,
-                    "a payload that {kind} shows {elsewhere} in its panel, or \
+                    "a device that {kind} shows {elsewhere} in its panel, or \
                      the window has lost its own: {lines:?}"
                 );
             }
@@ -1982,13 +1982,13 @@ mod tests {
             // The count beside them, which is how many packets arrived
             // rather than how many bytes the spacecraft read from the ground:
             // that was the other direction, and read nought for every
-            // payload nobody sends to.
+            // device nobody sends to.
             let mut counted = a_panel(0, "DH0");
             counted.packets_recv = 3;
             let shown_counted = shown(counted);
             assert!(
                 shown_counted.iter().any(|line| line == "Recv: 3 recv"),
-                "a payload that {kind} does not show what arrived: \
+                "a device that {kind} does not show what arrived: \
                  {shown_counted:?}"
             );
             assert!(
@@ -2004,7 +2004,7 @@ mod tests {
             // nothing: the count is a count from the moment the MOC started.
             assert!(
                 lines.iter().any(|line| line == "Recv: 0 recv"),
-                "a payload that {kind} has no count at all: {lines:?}"
+                "a device that {kind} has no count at all: {lines:?}"
             );
         }
     }
@@ -2313,20 +2313,20 @@ mod tests {
             shown.oc_data
         );
 
-        // The payload nothing has arrived from keeps its placeholders and its
-        // nought: a slot with nothing in it is a payload that has sent
+        // The device nothing has arrived from keeps its placeholders and its
+        // nought: a slot with nothing in it is a device that has sent
         // nothing, not a reading to be guessed at.
         let quiet = model.row_data(0).unwrap();
         assert_eq!(quiet.packets_recv, 0);
         assert_eq!(quiet.oc_time, SharedString::from(NO_TRANSFER_TIME));
     }
 
-    /// A fresh panel says nothing has arrived from its payload yet.
+    /// A fresh panel says nothing has arrived from its device yet.
     ///
     /// The placeholder every other time in the window uses, so a panel that
     /// has heard nothing and one whose clock read zero do not look alike.
     #[test]
-    fn a_fresh_panel_has_heard_nothing_from_its_payload() {
+    fn a_fresh_panel_has_heard_nothing_from_its_device() {
         let info = a_panel(0, "DH0");
         assert_eq!(info.oc_time, SharedString::from(NO_TRANSFER_TIME));
         assert!(info.oc_data.is_empty());
@@ -2359,7 +2359,7 @@ mod tests {
     /// This is what was previously only ever confirmed by running the MOC and
     /// reading what its children printed.
     #[test]
-    fn each_child_is_started_on_the_mocs_payload_file() {
+    fn each_child_is_started_on_the_mocs_device_file() {
         for name in CHILDREN {
             let command = child_command(name, "tcspecial2.ytcs", None).unwrap();
 
@@ -2409,11 +2409,11 @@ mod tests {
     /// command line.
     #[test]
     fn the_children_get_the_file_the_command_line_named() {
-        let payload_path =
-            payload_path_from_args(args(&["tcspecial2.ytcs"]), None).unwrap();
+        let device_path =
+            device_path_from_args(args(&["tcspecial2.ytcs"]), None).unwrap();
 
         for name in CHILDREN {
-            let command = child_command(name, &payload_path, None).unwrap();
+            let command = child_command(name, &device_path, None).unwrap();
             let args: Vec<&OsStr> = command.get_args().collect();
             assert_eq!(
                 args.last(),
@@ -2424,18 +2424,18 @@ mod tests {
     }
 
     /// With no argument, the children are started on the same default the MOC
-    /// itself reads, so an unconfigured run has all three on one payload set.
+    /// itself reads, so an unconfigured run has all three on one device set.
     #[test]
     fn with_no_argument_every_program_is_on_the_same_default() {
-        let payload_path = payload_path_from_args(args(&[]), None).unwrap();
-        assert_eq!(payload_path, DEFAULT_PAYLOAD_CONFIG_PATH);
+        let device_path = device_path_from_args(args(&[]), None).unwrap();
+        assert_eq!(device_path, DEFAULT_DEVICE_CONFIG_PATH);
 
         for name in CHILDREN {
-            let command = child_command(name, &payload_path, None).unwrap();
+            let command = child_command(name, &device_path, None).unwrap();
             let args: Vec<&OsStr> = command.get_args().collect();
             assert_eq!(
                 args.last(),
-                Some(&OsStr::new(DEFAULT_PAYLOAD_CONFIG_PATH)),
+                Some(&OsStr::new(DEFAULT_DEVICE_CONFIG_PATH)),
                 "{name}"
             );
         }
@@ -2514,7 +2514,7 @@ mod tests {
         // are counted by.
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("..")
-            .join(DEFAULT_PAYLOAD_CONFIG_PATH);
+            .join(DEFAULT_DEVICE_CONFIG_PATH);
         let graph =
             tcsprotocol::graph::Graph::load(&path).unwrap_or_else(|e| {
                 panic!("{} failed to load: {e}", path.display())
@@ -2551,7 +2551,7 @@ mod tests {
     }
 
     /// How many panel counts to check the grid rules against. Well past any
-    /// plausible payload configuration, so a rule that holds only for small
+    /// plausible device configuration, so a rule that holds only for small
     /// counts does not pass.
     const COUNTS: usize = 64;
 

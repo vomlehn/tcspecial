@@ -3,13 +3,13 @@
 "Building a Vehicle" (docs/building-a-vehicle.rst).
 
 It is not a camera. A mission's camera comes with software of its own, and
-an ``app_pl`` node is how tcspecial runs such software unchanged; this
+an ``app_dev`` node is how tcspecial runs such software unchanged; this
 program is there so that the stages run on a desk with no camera, and it is
 as small as an app can be:
 
-* It is run as ``camera.py <node name> <app-payload-arg>``, the argument
+* It is run as ``camera.py <node name> <app-device-arg>``, the argument
   being how many seconds apart its frames are.
-* An ``app_pl`` writes its readings on descriptor 1, one end of a socket
+* An ``app_dev`` writes its readings on descriptor 1, one end of a socket
   pair tcspecial made, and has no descriptor 0.
 * What goes wrong is written on descriptor 2.
 * Every interface carries packets: four bytes of length in this machine's
@@ -33,7 +33,7 @@ import sys
 import time
 
 # The descriptors an app is run with.
-PAYLOAD_INTERFACE = 0
+DEVICE_INTERFACE = 0
 GATEWAY_INTERFACE = 1
 ERROR_INTERFACE = 2
 
@@ -105,34 +105,34 @@ def is_handed_over(fd):
 
 
 def main(argv):
-    """Sends a frame every app-payload-arg seconds until stopped.
+    """Sends a frame every app-device-arg seconds until stopped.
 
     Args:
         argv: The command line: the program, the node's name and
-              app-payload-arg, the seconds between frames.
+              app-device-arg, the seconds between frames.
 
     Returns:
         The exit status: nought once nobody is reading any more, one for a
         failure, which has been said on the error interface.
     """
     if not is_handed_over(GATEWAY_INTERFACE) or is_handed_over(
-            PAYLOAD_INTERFACE):
-        complain("camera: run as an app_pl by tcspecial, which hands over "
+            DEVICE_INTERFACE):
+        complain("camera: run as an app_dev by tcspecial, which hands over "
                  "descriptor 1 and not descriptor 0")
         return 1
     if len(argv) != 3:
         complain("camera: run with 2 arguments, the node's name then "
-                 "app-payload-arg, and given %d" % (len(argv) - 1))
+                 "app-device-arg, and given %d" % (len(argv) - 1))
         return 1
-    name, payload_arg = argv[1], argv[2]
+    name, device_arg = argv[1], argv[2]
     try:
-        every = float(payload_arg.strip())
+        every = float(device_arg.strip())
     except ValueError:
         every = 0.0
     if every <= 0.0:
-        complain('camera %s: app-payload-arg is "%s", and this app is run '
+        complain('camera %s: app-device-arg is "%s", and this app is run '
                  "with the seconds between frames, more than nought"
-                 % (name, payload_arg))
+                 % (name, device_arg))
         return 1
 
     # The one packet, rewritten for each frame.

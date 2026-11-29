@@ -2,7 +2,7 @@
 //! and data handler manager
 //!
 //! The Flight Executive is flight software: it runs on the spacecraft and
-//! manages communication between ground operations and payloads.
+//! manages communication between ground operations and devices.
 
 pub mod beacon_send;
 // What the binary is: see command_line::main.
@@ -25,20 +25,20 @@ pub use beacon_send::*;
 pub use config::*;
 pub use endpoint::*;
 #[cfg(feature = "device-file")]
-pub use node::payload::device_file::*;
+pub use node::device::device_file::*;
 #[cfg(feature = "i2c")]
-pub use node::payload::i2c::*;
+pub use node::device::i2c::*;
 #[cfg(feature = "raw")]
-pub use node::payload::network::raw::*;
-pub use node::payload::network::tcp::*;
-pub use node::payload::network::udp::*;
+pub use node::device::network::raw::*;
+pub use node::device::network::tcp::*;
+pub use node::device::network::udp::*;
 #[cfg(target_os = "linux")]
-pub use node::payload::network::unix::*;
-pub use node::payload::network::*;
+pub use node::device::network::unix::*;
+pub use node::device::network::*;
 #[cfg(feature = "serial")]
-pub use node::payload::serial::*;
+pub use node::device::serial::*;
 #[cfg(feature = "spi")]
-pub use node::payload::spi::*;
+pub use node::device::spi::*;
 pub use telemetry_log::*;
 
 /// Starts something, waiting out a program that is still being written.

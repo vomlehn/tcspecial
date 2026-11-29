@@ -5,7 +5,7 @@
 # Space Packet: a six-byte primary header and no secondary header, under the
 # APID the configuration gives the link. It is at the root of this tree, as
 # gateway_radio.yaml is, because it has no Rust of its own: a ground link is
-# served by the network payload code, tcspecial/src/node/payload/network/.
+# served by the network device code, tcspecial/src/node/device/network/.
 node: gateway_yamcs
 type: gateway_yamcs
 about: >

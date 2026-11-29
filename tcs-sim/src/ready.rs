@@ -5,7 +5,7 @@
 //! runs, so that a harness asking while it is still starting is told so, and so
 //! that a simulator left running from an earlier run is found: it holds the
 //! address, and a second one started beside it is refused rather than left to
-//! fight it for the payloads' paths. The messages are `tcsprotocol::ready`,
+//! fight it for the devices' paths. The messages are `tcsprotocol::ready`,
 //! and a harness waits through `tcsmoc::simulator`. See "Waiting for the
 //! Simulator" in `docs/tcspecial-design.rst`.
 
@@ -21,12 +21,12 @@ const MAKING: u8 = 0;
 const MADE: u8 = 1;
 const FAILED: u8 = 2;
 
-/// Whether one payload's simulation has been made: told by the payload's own
+/// Whether one device's simulation has been made: told by the device's own
 /// thread, which is the one that makes it.
 #[derive(Debug, Default)]
 pub struct Standing {
     state: AtomicU8,
-    /// Why it failed, for a payload that did. Fixed in size, so that
+    /// Why it failed, for a device that did. Fixed in size, so that
     /// answering copies it and allocates nothing.
     reason: Mutex<Option<Reason>>,
 }
@@ -80,9 +80,9 @@ impl Standing {
     }
 }
 
-/// Every payload's standing, and what this simulator is set up for.
+/// Every device's standing, and what this simulator is set up for.
 pub struct Readiness {
-    pub payloads: Vec<Arc<Standing>>,
+    pub devices: Vec<Arc<Standing>>,
     pub set_up_for: SetUpFor,
 }
 
@@ -95,11 +95,11 @@ impl Readiness {
     /// The state, and the first failed simulation's reason, or
     /// `Reason::EMPTY` if none failed.
     fn now(&self) -> (State, Reason) {
-        if let Some(failed) = self.payloads.iter().find(|p| p.state() == FAILED)
+        if let Some(failed) = self.devices.iter().find(|p| p.state() == FAILED)
         {
             return (State::Failed, failed.reason());
         }
-        if self.payloads.iter().all(|p| p.state() == MADE) {
+        if self.devices.iter().all(|p| p.state() == MADE) {
             (State::Ready, Reason::EMPTY)
         } else {
             (State::Starting, Reason::EMPTY)
@@ -145,7 +145,7 @@ pub fn bind(at: SocketAddr) -> Result<UdpSocket, String> {
 /// # Arguments
 ///
 /// * `socket`    - The readiness socket, from [`bind`].
-/// * `readiness` - The payloads' standing and the set-up it answers with.
+/// * `readiness` - The devices' standing and the set-up it answers with.
 ///
 /// # Panics
 ///
@@ -183,18 +183,18 @@ mod tests {
     use tcsprotocol::config_digest::ConfigDigest;
     use tcsprotocol::simulate::Mode;
 
-    /// Makes a readiness for payloads none of which is made yet.
+    /// Makes a readiness for devices none of which is made yet.
     ///
     /// # Arguments
     ///
-    /// * `n` - How many payloads.
+    /// * `n` - How many devices.
     ///
     /// # Returns
     ///
     /// The readiness, set up for all-zero digests and `Mode::All`.
     fn readiness(n: usize) -> Readiness {
         Readiness {
-            payloads: (0..n).map(|_| Arc::new(Standing::default())).collect(),
+            devices: (0..n).map(|_| Arc::new(Standing::default())).collect(),
             set_up_for: SetUpFor {
                 configuration: ConfigDigest([0; 16]),
                 simulator: ConfigDigest([0; 16]),
@@ -207,16 +207,16 @@ mod tests {
     fn ready_once_every_simulation_is_made_and_failed_once_any_fails() {
         let r = readiness(2);
         assert_eq!(r.now().0, State::Starting);
-        r.payloads[0].made();
+        r.devices[0].made();
         assert_eq!(r.now().0, State::Starting);
-        r.payloads[1].made();
+        r.devices[1].made();
         assert_eq!(r.now().0, State::Ready);
-        r.payloads[1].failed("b: its pty went away");
+        r.devices[1].failed("b: its pty went away");
         let (state, reason) = r.now();
         assert_eq!(state, State::Failed);
         assert_eq!(reason.as_str(), "b: its pty went away");
         // And it stays failed.
-        r.payloads[1].made();
+        r.devices[1].made();
         assert_eq!(r.now().0, State::Failed);
     }
 

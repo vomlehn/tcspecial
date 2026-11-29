@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!-- Refused: a node that says one attribute twice. -->
 <configuration>
-    <payloads><type name="i2c"><manufacturer name="unknown"><part name="unk-1"><payload name="a">
+    <devices><type name="i2c"><manufacturer name="unknown"><part name="unk-1"><device name="a">
         <address>0x48</address><address>0x49</address>
-    </payload></part></manufacturer></type></payloads>
+    </device></part></manufacturer></type></devices>
 </configuration>

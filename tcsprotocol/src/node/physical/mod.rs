@@ -1,13 +1,13 @@
 //! The physical model: the vehicle's physical components, which the simulator's
-//! simulated payloads measure and act on.
+//! simulated devices measure and act on.
 //!
 //! The `physical` of the simulator file's `world` section, beside the simulated
-//! payloads that are joined to it; the world also states its `ambient_temp`,
+//! devices that are joined to it; the world also states its `ambient_temp`,
 //! the one temperature every thermal mass's surroundings are about: see
 //! [`WorldSection`]. It was once a file of its own, named by the simulator
 //! file, so that one vehicle could be shared by several configurations of its
-//! payloads; but a model in another file is a second file to find, to keep and
-//! to send with the first, and a simulated payload's `connects` names a
+//! devices; but a model in another file is a second file to find, to keep and
+//! to send with the first, and a simulated device's `connects` names a
 //! terminal that only the other file says is there. One file says the whole of
 //! what tcs-sim simulates. A simulator file that still names a model, and a
 //! model written as a file of its own, are refused, told where it goes now: see
@@ -52,9 +52,9 @@
 //! a connection joins an output to an input of the same kind: see
 //! [`terminal`].
 //!
-//! A simulated payload elsewhere in the simulator file is joined to a terminal
+//! A simulated device elsewhere in the simulator file is joined to a terminal
 //! by naming it, `connects: zone.temperature`: a sensor reports an output, and
-//! a payload the vehicle drives drives an input. This section says only what
+//! a device the vehicle drives drives an input. This section says only what
 //! the world is.
 //!
 //! # Its figures
@@ -643,7 +643,7 @@ impl WorldSection {
     /// inputs, joins a value in one unit to an input in another, or is a
     /// second output on an input that takes one.
     ///
-    /// What the simulated payloads are joined to is the rest of the simulator
+    /// What the simulated devices are joined to is the rest of the simulator
     /// file's, and checked there: see
     /// `crate::sim_config::SimConfigFile::physical`.
     ///
@@ -728,7 +728,7 @@ impl WorldSection {
                 problems.push(PhysicalProblem::of(
                     name,
                     "two components have this name, and a connection or a \
-                     simulated payload names one",
+                     simulated device names one",
                 ));
                 continue;
             }

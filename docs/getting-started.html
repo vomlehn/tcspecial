@@ -381,10 +381,10 @@ install the released packages, run one command, and watch a vehicle, a
 simulator of its hardware and a ground station talk to one another. No
 hardware, no build and no root, beyond installing.</p>
 <p>TCSpecial is flight software. It runs aboard a vehicle and relays data
-between the vehicle's payloads -- its sensors, switches and instruments --
+between the vehicle's devices -- its sensors, switches and instruments --
 and the ground. What a vehicle carries and does is a configuration file,
 checked when it is loaded. On a desk, <tt class="docutils literal"><span class="pre">tcs-sim</span></tt> stands in for the
-payloads and <tt class="docutils literal"><span class="pre">tcs-moc</span></tt> for the ground, so all of it runs on one machine.</p>
+devices and <tt class="docutils literal"><span class="pre">tcs-moc</span></tt> for the ground, so all of it runs on one machine.</p>
 <div class="section" id="what-you-need">
 <h1><a class="toc-backref" href="#toc-entry-1">What you need</a></h1>
 <ul class="simple">
@@ -438,7 +438,7 @@ can install the same way; they are also on the web, beside this page.</p>
 <span class="generic prompt">$ </span>tcsx<span class="whitespace"> </span>--no-memlock<span class="whitespace"> </span>simple-app<span class="whitespace">
 </span><span class="generic output">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do</span>
 </pre>
-<p>In a few seconds that is a vehicle, tcspecial, starting a payload that is
+<p>In a few seconds that is a vehicle, tcspecial, starting a device that is
 a program, which sends a line of text a word at a time, and a ground
 station that prints the words as they reach it.</p>
 <p><tt class="docutils literal"><span class="pre">--no-memlock</span></tt> is there because of your desk, not the vehicle. Aboard,
@@ -470,7 +470,7 @@ configuration against the simulated hardware.</li>
 vehicle sends nothing down until a ground station has connected with the
 configuration it is running. Then the readings come down, panel by panel:
 each sensor in kelvin, the vote, and what each heater switch was told.
-In tcs-sim's window, each payload has a panel of its own, and the
+In tcs-sim's window, each device has a panel of its own, and the
 temperature moves as the heaters go on and off.</p>
 <p>Closing tcs-moc's window stops all three.</p>
 </div>
@@ -526,10 +526,10 @@ more, including how to use the Fedora image and the RPMs instead.</p>
 <h1><a class="toc-backref" href="#toc-entry-7">Where next</a></h1>
 <ul class="simple">
 <li><a class="reference external" href="building-a-vehicle.html">Building a vehicle</a> builds a small lunar
-lander's science deck in ten stages, from one payload to a whole
+lander's science deck in ten stages, from one device to a whole
 vehicle, each stage a configuration that runs on your desk.</li>
 <li><a class="reference external" href="tcspecial.html">The tcspecial manual</a> is the reference: every kind
-of payload and node, the configuration's every attribute, and each
+of device and node, the configuration's every attribute, and each
 example, the thermostat and the lander among them.</li>
 <li><a class="reference external" href="manual.html">The TCS documentation</a> lists the manuals of tcs-moc,
 tcs-sim, tcs-cfge -- the configuration editor -- and the rest, and the

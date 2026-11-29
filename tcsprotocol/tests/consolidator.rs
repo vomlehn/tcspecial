@@ -6,7 +6,7 @@
 
 use tcsprotocol::graph::Graph;
 
-/// A configuration of two payloads, a u32 and a boolean, consolidated and
+/// A configuration of two devices, a u32 and a boolean, consolidated and
 /// sent to the ground, with `edit` applied to its text first.
 ///
 /// # Arguments
@@ -33,24 +33,24 @@ fn checked(edit: &[(&str, &str)]) -> (Graph, Vec<String>) {
   gateway: \"radio\"
   interface: \"{}\"
   max_consolidator_inputs: \"32\"
-  payload_command:
+  device_command:
     dest_base: \"0.0.0.0:7300\"
     source_base: \"127.0.0.1:7310\"
-  payload_telemetry:
+  device_telemetry:
     dest_base: \"127.0.0.1:7410\"
     source_base: \"0.0.0.0:7400\"
   state_file: \"/tmp/tcspecial-consolidator.state\"
   tcs_cmd:
     recv: \"0.0.0.0:7200\"
     send: \"127.0.0.1:7210\"
-payloads:
+devices:
   - type network:
-      - payload: temp
+      - device: temp
         address: \"127.0.0.1:7801\"
         protocol: \"udp\"
         world-out-type: \"u32\"
         world-out: [pack.temp]
-      - payload: valve
+      - device: valve
         address: \"127.0.0.1:7803\"
         protocol: \"udp\"
         world-out-type: \"boolean\"

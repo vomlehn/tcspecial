@@ -64,7 +64,7 @@ pub struct Reach {
     pub read_delay: Option<tcsos::time::Duration>,
     /// What to write to this node when the vehicle opens it, where anything.
     ///
-    /// For a payload whose state matters before the vehicle's first word to
+    /// For a device whose state matters before the vehicle's first word to
     /// it: a heater that must start off rather than in whatever state the
     /// hardware came up in, a sensor with a register to set before it reads
     /// sensibly. Written as the node is opened -- as the vehicle starts, and
@@ -87,7 +87,7 @@ pub struct Reach {
     /// of these says a read is done. Every other interface's read is already
     /// a frame -- a datagram, a bus transfer, a CAN frame, a line event.
     pub stream: Option<StreamParams>,
-    /// Where a datagram payload that speaks first sends from, where its node
+    /// Where a datagram device that speaks first sends from, where its node
     /// says: the one address its datagrams are read from. See
     /// [`crate::SendsFrom`], and [`sends_from_of`] for what a node may say.
     pub sends_from: Option<crate::SendsFrom>,
@@ -109,7 +109,7 @@ pub struct Reach {
 /// could follow. And the three GPIO types, whose lines tcs-sim answers for
 /// over UDP where the kernel's gpio-sim chip is not wanted -- a run that
 /// should need no root to set up -- with every line tcspecial drives or
-/// watches kept as it is: see [`crate::node::payload::gpio`].
+/// watches kept as it is: see [`crate::node::device::gpio`].
 ///
 /// Every other type has a dummy device the kernel makes, or a simulated device
 /// tcs-sim makes, at the endpoint tcspecial opens, which is the better test:
@@ -144,7 +144,7 @@ impl Reach {
     /// The one statement of the rule. Under the flight setting `sim_address` is
     /// never used, so the configuration that flies is the one that was tested
     /// and the device is what is opened; under `some` and `all` a node with one
-    /// is reached there, and tcs-sim answers. See "Saying Which Payloads Are
+    /// is reached there, and tcs-sim answers. See "Saying Which Devices Are
     /// Simulated" in docs/tcspecial-design.rst.
     ///
     /// # Arguments
@@ -409,7 +409,7 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
                 })
             }
         }
-        // A file, opened: see tcspecial::node::payload::device_file for why
+        // A file, opened: see tcspecial::node::device::device_file for why
         // that is a type of its own and not every other type as well.
         DHType::DeviceFile => EndpointConfig::DeviceFile(DeviceFileConfig {
             path: required(
@@ -511,7 +511,7 @@ fn registers(
     bus: &mut crate::types::I2cConfig,
     read_size: &mut Option<u32>,
 ) -> Result<(), String> {
-    use crate::node::payload::i2c::{reads_of, setup_of};
+    use crate::node::device::i2c::{reads_of, setup_of};
     if let Some(reads) = node.attributes.get("reads") {
         bus.reads = reads_of(what, reads.as_str())?;
     }
@@ -538,16 +538,16 @@ fn registers(
     Ok(())
 }
 
-/// Where a node says its payload sends from, or what is wrong with it.
+/// Where a node says its device sends from, or what is wrong with it.
 ///
 /// A datagram socket's, and only one's: a stream is connected, so the
 /// connection says who is at the other end, and a raw socket is connected to
-/// its payload's host already. A host and a port over UDP, written together
+/// its device's host already. A host and a port over UDP, written together
 /// as one address, and over a Unix datagram socket a path. Never the node's
-/// own address, which is the vehicle's end of the link: the payload sending
+/// own address, which is the vehicle's end of the link: the device sending
 /// from where the vehicle waits would be one socket at both ends.
 ///
-/// Whether the payload is one that speaks first, the only kind this is for,
+/// Whether the device is one that speaks first, the only kind this is for,
 /// is a question of its links, and `Graph::check` asks it.
 ///
 /// # Arguments
@@ -558,7 +558,7 @@ fn registers(
 ///
 /// # Returns
 ///
-/// Where its payload sends from: a socket address over UDP, a path over a
+/// Where its device sends from: a socket address over UDP, a path over a
 /// Unix datagram socket.
 ///
 /// # Errors
@@ -576,7 +576,7 @@ fn sends_from_of(
         _ => {
             return Err(format!(
                 "\"{what}\" states sends_from, which says where a datagram \
-                 payload sends from: only a network node over udp or \
+                 device sends from: only a network node over udp or \
                  unix_dgram has one"
             ))
         }
@@ -587,14 +587,14 @@ fn sends_from_of(
                 written.trim().parse().map_err(|_| {
                     format!(
                     "\"{what}\": sends_from {written:?} is not a host and a \
-                     port: write the payload's IP address and the port it \
+                     port: write the device's IP address and the port it \
                      sends from, as 10.0.0.7:7001"
                 )
                 })?;
             if at.port() == 0 {
                 return Err(format!(
                     "\"{what}\": sends_from {written:?} names port 0, which is \
-                     any port at all: write the port the payload sends from"
+                     any port at all: write the port the device sends from"
                 ));
             }
             let own = format!("{}:{}", net.address, net.port)
@@ -603,7 +603,7 @@ fn sends_from_of(
                 return Err(format!(
                     "\"{what}\": sends_from {written:?} is the node's own \
                      address and port, which is where the vehicle waits for \
-                     it: write where the payload sends from"
+                     it: write where the device sends from"
                 ));
             }
             Ok(crate::SendsFrom::Socket(at))
@@ -613,21 +613,21 @@ fn sends_from_of(
             if path.is_empty() {
                 return Err(format!(
                     "\"{what}\": sends_from is empty: write the path the \
-                     payload's socket is bound to"
+                     device's socket is bound to"
                 ));
             }
             if path == net.address {
                 return Err(format!(
                     "\"{what}\": sends_from {written:?} is the node's own \
                      address, which is where the vehicle waits for it: write \
-                     the path the payload's socket is bound to"
+                     the path the device's socket is bound to"
                 ));
             }
             Ok(crate::SendsFrom::Path(path.to_string()))
         }
         other => Err(format!(
             "\"{what}\" is reached over {}, and sends_from says where a \
-             datagram payload sends from: a stream is connected, and so is a \
+             datagram device sends from: a stream is connected, and so is a \
              raw socket, so the other end is known already. Take sends_from \
              out",
             other.spelling()
@@ -810,7 +810,7 @@ fn take(
         }
         // A register-mapped device's registers, which only an i2c node has:
         // read below, once its endpoint is made. See
-        // `node::payload::i2c::reads_of`.
+        // `node::device::i2c::reads_of`.
         listed if crate::graph::recorded(listed).is_some() => {
             let record = crate::graph::recorded(listed).expect("a record");
             if node.node_type != record.node_type {
@@ -847,7 +847,7 @@ fn take(
         "init" if is_gateway(&node.node_type) => {
             return Err(format!(
                 "\"{what}\" is a link to the ground, and init is what a \
-                 payload is set to as the vehicle opens it: a ground link has \
+                 device is set to as the vehicle opens it: a ground link has \
                  no state to start in"
             ))
         }
@@ -876,7 +876,7 @@ fn take(
         // The types a device sends and is driven with, and how its part lays
         // its bytes out, which `crate::graph::link_types` reads and checks.
         "world-out-type" | "moc-in-type" | "format" => {}
-        // Where a datagram payload that speaks first sends from, which is
+        // Where a datagram device that speaks first sends from, which is
         // checked once the protocol is known: see `sends_from_of`.
         "sends_from" => said.sends_from = Some(value.clone()),
         // Where it is reached when simulated, for the types the operating
@@ -1069,11 +1069,11 @@ fn fits_one_read(
     }
     let (room, carries) = match endpoint {
         EndpointConfig::Can(can) => (
-            crate::node::payload::can::frame_bytes(can.fd) as u32,
+            crate::node::device::can::frame_bytes(can.fd) as u32,
             if can.fd { "an FD frame" } else { "a frame" },
         ),
         EndpointConfig::Rpmsg(rpmsg) => (
-            crate::node::payload::rpmsg::message_bytes(rpmsg.max_message_bytes),
+            crate::node::device::rpmsg::message_bytes(rpmsg.max_message_bytes),
             "a message",
         ),
         _ => return Ok(()),
@@ -1331,7 +1331,7 @@ fn kind_of(node: &Node) -> Result<DHType, String> {
              are i2c, spi, serial, hdlc, can, iio, rpmsg, gpio, device-file \
              and network; a gateway is gateway_radio, gateway_yamcs, \
              gateway_fprime or gateway_cfs; and compute, log, \
-             null-gateway, null-payload, tee-gateway, tee-payload, ping and \
+             null-gateway, null-device, tee-gateway, tee-device, ping and \
              the app nodes are the rest",
             node.name
         )),
@@ -1360,7 +1360,7 @@ fn location_of(
     kind: DHType,
 ) -> Result<EndpointLocation, String> {
     // A CAN controller is a network interface and not a device file, and a
-    // payload on it is told apart from the others by the identifier its
+    // device on it is told apart from the others by the identifier its
     // frames carry -- as a device on a bus is told apart by its address.
     if kind == DHType::Can {
         let interface = required(
@@ -1378,7 +1378,7 @@ fn location_of(
             "the identifier its frames carry",
         )?;
         let can_id = parse_u32(what, "can_id", can_id)
-            .and_then(|id| crate::node::payload::can::check_can_id(what, id))
+            .and_then(|id| crate::node::device::can::check_can_id(what, id))
             .map_err(|e| format!("{e}"))?;
         return Ok(EndpointLocation::Can {
             interface: interface.as_str().to_string(),
@@ -1431,7 +1431,7 @@ fn location_of(
 
     Ok(EndpointLocation::I2c {
         bus: path,
-        address: crate::node::payload::i2c::parse_i2c_address(
+        address: crate::node::device::i2c::parse_i2c_address(
             what,
             address.as_str(),
             ten_bit,
@@ -1563,7 +1563,7 @@ fn network_address_of(
         NetworkProtocol::UnixStream | NetworkProtocol::UnixDgram => {
             Ok((stated.to_string(), 0))
         }
-        // An IP datagram has no port: what tells one payload's datagrams
+        // An IP datagram has no port: what tells one device's datagrams
         // from another's is the protocol number and the host. An address
         // with a colon that is not an IPv6 address names a port.
         NetworkProtocol::Raw(_) => {
@@ -1692,7 +1692,7 @@ mod tests {
     use super::*;
     use crate::endpoint_config::LengthPrefix;
     use crate::graph::Graph;
-    use crate::node::payload::spi::SpiMode;
+    use crate::node::device::spi::SpiMode;
     use std::collections::BTreeMap;
     use std::path::Path;
     use tcsos::time::Duration;
@@ -2102,7 +2102,7 @@ mod tests {
     /// start in. Driven lines take one: a heater that starts off is what it is
     /// for.
     #[test]
-    fn an_init_is_taken_where_the_payload_can_be_written() {
+    fn an_init_is_taken_where_the_device_can_be_written() {
         let heaters = reach_of(&node(
             "heaters",
             "gpio_out",
@@ -2218,7 +2218,7 @@ mod tests {
         assert!(said.contains("65") && said.contains("64"), "{said}");
 
         let message = |terms: &[(&str, &str)]| {
-            let mut all = vec![("path", "/dev/rpmsg0"), ("service", "payload")];
+            let mut all = vec![("path", "/dev/rpmsg0"), ("service", "device")];
             all.extend_from_slice(terms);
             reach_of(&node("big_message", "rpmsg", &all))
         };
@@ -2343,7 +2343,7 @@ mod tests {
     #[test]
     fn a_network_node_says_its_protocol() {
         let said = reach_of(&node(
-            "payload",
+            "device",
             "network",
             &[("address", "127.0.0.1:5000")],
         ))
@@ -2351,7 +2351,7 @@ mod tests {
         assert!(said.contains("protocol"), "{said}");
 
         let reach = reach_of(&node(
-            "payload",
+            "device",
             "network",
             &[
                 ("address", "127.0.0.1:5000"),
@@ -2360,7 +2360,7 @@ mod tests {
                 ("read_timeout", "250 ms"),
             ],
         ))
-        .expect("a TCP payload");
+        .expect("a TCP device");
         match reach.endpoint {
             EndpointConfig::Network(net) => {
                 assert_eq!(net.protocol, NetworkProtocol::Tcp)
@@ -2369,7 +2369,7 @@ mod tests {
         }
 
         let said = reach_of(&node(
-            "payload",
+            "device",
             "network",
             &[("address", "127.0.0.1:5000"), ("protocol", "smoke")],
         ))
@@ -2732,7 +2732,7 @@ mod tests {
             "rpmsg",
             &[
                 ("path", "/dev/rpmsg0"),
-                ("service", "payload-telemetry"),
+                ("service", "device-telemetry"),
                 ("sim_address", "127.0.0.1:7950"),
             ],
         );
@@ -3033,13 +3033,13 @@ mod tests {
     fn an_rpmsg_node_is_a_channel_and_the_service_it_should_be() {
         let opened = endpoint(
             "rpmsg",
-            &[("path", "/dev/rpmsg0"), ("service", "payload-telemetry")],
+            &[("path", "/dev/rpmsg0"), ("service", "device-telemetry")],
         )
         .expect("it opens");
         match &opened {
             EndpointConfig::Rpmsg(rpmsg) => {
                 assert_eq!(rpmsg.path, "/dev/rpmsg0");
-                assert_eq!(rpmsg.service, "payload-telemetry");
+                assert_eq!(rpmsg.service, "device-telemetry");
                 assert_eq!(
                     rpmsg.max_message_bytes, None,
                     "the usual transport"
@@ -3059,7 +3059,7 @@ mod tests {
         );
     }
 
-    /// Where a datagram payload sends from is a host and port over UDP and a
+    /// Where a datagram device sends from is a host and port over UDP and a
     /// path over a Unix datagram socket, and is refused on anything else and
     /// in any shape that names no one sender.
     #[test]
@@ -3174,7 +3174,7 @@ mod tests {
             "rpmsg",
             &[
                 ("path", "/dev/rpmsg0"),
-                ("service", "payload"),
+                ("service", "device"),
                 ("trigger", "\"READ\""),
             ],
         )
@@ -3718,7 +3718,7 @@ mod tests {
     /// If the rules settle something other than an I2C device.
     fn bus(
         extra: &[(&str, &str)],
-    ) -> Result<crate::node::payload::i2c::I2cParams, String> {
+    ) -> Result<crate::node::device::i2c::I2cParams, String> {
         let mut device: Vec<(&str, &str)> = vec![("path", "/dev/i2c-1")];
         device.extend_from_slice(extra);
         match settled("i2c", &device)? {
@@ -3893,7 +3893,7 @@ mod tests {
     /// If the rules settle something other than a SPI peripheral.
     fn peripheral(
         extra: &[(&str, &str)],
-    ) -> Result<crate::node::payload::spi::SpiParams, String> {
+    ) -> Result<crate::node::device::spi::SpiParams, String> {
         let mut device: Vec<(&str, &str)> = vec![("path", "/dev/spidev0.0")];
         device.extend_from_slice(extra);
         match settled("spi", &device)? {

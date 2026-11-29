@@ -127,10 +127,10 @@ fn held_elsewhere(what: &str, whose: &str) -> TcsError {
 /// `TcsError::Endpoint`, naming the node and the device, if another
 /// process holds it.
 pub fn device(what: &str, path: &str, file: &File) -> TcsResult<()> {
-    let is_device = file
+    let is_hardware = file
         .metadata()
         .is_ok_and(|meta| tcsos::fs::is_device(&meta));
-    if !is_device {
+    if !is_hardware {
         return Ok(());
     }
     held(what, path, file)

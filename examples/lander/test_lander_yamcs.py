@@ -78,7 +78,7 @@ class Landscape(unittest.TestCase):
 
     def test_the_run_file_keeps_the_rest(self):
         """Only the ground and the pad are replaced: the comments, the
-        lander and the payloads are as shipped, and the file says its
+        lander and the devices are as shipped, and the file says its
         seed."""
         with tempfile.TemporaryDirectory() as run:
             path, lander = lander_yamcs.write_run(Path(run), 11)
@@ -86,7 +86,7 @@ class Landscape(unittest.TestCase):
         self.assertIn("seed 11", text.splitlines()[1])
         shipped = lander_yamcs.SHIPPED_SIM.read_text()
         kept = [line for line in shipped.splitlines()
-                if line.lstrip().startswith(("#", "- payload:",
+                if line.lstrip().startswith(("#", "- device:",
                                              "configuration:", "outline"))]
         for line in kept:
             self.assertIn(line, text)
@@ -133,7 +133,7 @@ class Panels(unittest.TestCase):
 
     def test_a_panel_says_what_arrived_and_what_was_sent(self):
         """A value that came down is said with its time of day, in words
-        where it is a decision or a rating; a payload the ground commands
+        where it is a decision or a rating; a device the ground commands
         says what was last sent to it; and nothing yet is dashes."""
         crafts = [lander_yamcs.Craft(name) for name in lander_yamcs.VEHICLES]
         readings = lander_yamcs.Readings([(None, craft) for craft in crafts])

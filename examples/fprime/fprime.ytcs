@@ -23,10 +23,10 @@ tcspecial:
     directory: "/tmp/telemetry/fprime"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.18:9300"
     source_base: "127.0.0.17:9310"
-  payload_telemetry:
+  device_telemetry:
     dest_base: "127.0.0.17:9410"
     source_base: "127.0.0.18:9400"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -56,18 +56,18 @@ gateways:
           - heater.fsw
         world-in: [heater_wanted, thermometer, zone_temp]
 
-payloads:
+devices:
   - type network:
       # A heater, driven by what the flight computer sends -- 1 for on, 0 for
       # off -- the far end of a UDP socket.
-      - payload: heater
+      - device: heater
         address: "127.0.0.18:9001"
         protocol: "udp"
         moc-in: [fsw]
       # A thermometer, two bytes, signed, big endian, in sixteenths of a degree,
       # whose readings go to the flight computer as they are, and to zone_temp
       # to be made a temperature.
-      - payload: thermometer
+      - device: thermometer
         address: "127.0.0.18:9002"
         protocol: "udp"
         world-out-type: "i16"

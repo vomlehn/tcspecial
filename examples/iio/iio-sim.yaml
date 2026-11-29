@@ -1,10 +1,10 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
 
-# How tcs-sim simulates the payload of iio.ytcs.
-description: Simulator settings for the payload of iio.ytcs
+# How tcs-sim simulates the device of iio.ytcs.
+description: Simulator settings for the device of iio.ytcs
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
-# here: all, every payload a simulated or dummy device, as on a desk with no
+# here: all, every device a simulated or dummy device, as on a desk with no
 # hardware. See "Simulation Modes" in docs/tcspecial-design.rst.
 tcspecial:
   simulate: all
@@ -15,7 +15,7 @@ tcspecial:
 tcs-sim:
   ready: "127.0.0.22:7911"
 
-simulated_payloads:
+simulated_devices:
   - type iio:
       - manufacturer unknown:
           - part unk-12:
@@ -24,6 +24,6 @@ simulated_payloads:
               # timer and tcs-sim makes nothing; anywhere else, tcs-sim puts a
               # simulated device, a pseudo-terminal, at the path and writes a
               # sample set a second to it.
-              - payload: sensor
+              - device: sensor
                 packet_interval: 1 s
                 simulate: true

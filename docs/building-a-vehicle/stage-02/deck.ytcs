@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../../tcsprotocol/schema/tcspecial.schema.json
 
 # Stage 2 of "Building a Vehicle" (docs/building-a-vehicle.rst): a second
-# payload, the regolith thermometer, on a serial line. Nothing is drawn from
-# either payload, so each reports to the ground over payload_telemetry, on a
+# device, the regolith thermometer, on a serial line. Nothing is drawn from
+# either device, so each reports to the ground over device_telemetry, on a
 # port of its own.
 
 description: "A lunar lander's science deck"
@@ -25,17 +25,17 @@ tcspecial:
   # link for every node, each command naming its node by its node id, and its
   # answer going back to source_base.
   #
-  # Simple payloads, such as these, do not use payload commands: what a simple
-  # payload is configured with is in this file, and it is not changed while
-  # tcspecial is running. At present only applications use the payload_command
+  # Simple devices, such as these, do not use device commands: what a simple
+  # device is configured with is in this file, and it is not changed while
+  # tcspecial is running. At present only applications use the device_command
   # values.
-  payload_command:
+  device_command:
     dest_base: "127.0.0.36:4200"
     source_base: "127.0.0.35:4300"
   # tcspecial sends telemetry from the network interface source_base names,
-  # plus the payload's node id, and the MOC receives it on the network
-  # interface dest_base names, plus the payload's node id.
-  payload_telemetry:
+  # plus the device's node id, and the MOC receives it on the network
+  # interface dest_base names, plus the device's node id.
+  device_telemetry:
     dest_base: "127.0.0.35:6100"
     source_base: "127.0.0.36:6000"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -51,18 +51,18 @@ tcspecial:
     recv: "127.0.0.36:4000"
     send: "127.0.0.35:4100"
 
-payloads:
+devices:
   - type network:
       # The seismometer: software on the deck's science computer that sends
       # each reading over UDP of its own accord, so nothing here says when to
       # read it. No line is drawn from it, so tcspecial sends what it reads to
-      # the ground over the tcspecial section's payload_telemetry: from
+      # the ground over the tcspecial section's device_telemetry: from
       # source_base plus the seismometer's node id to dest_base plus the same
       # id. A node id is a node's place among the names of all the nodes,
       # sorted, counting from nought. regolith_thermometer sorts before
       # seismometer, so adding it made the seismometer 1, and the ground now
       # hears it on 127.0.0.35:6101 where in stage 1 it heard it on 6100.
-      - payload: seismometer
+      - device: seismometer
         read_size: "16"
         address: "127.0.0.36:5401"
         protocol: "udp"
@@ -75,7 +75,7 @@ payloads:
               # sixteenths of a degree Celsius. It is asked once a second, by
               # its own trigger_interval. It is device 0, the first name sorted,
               # so the ground hears it on 127.0.0.35:6100.
-              - payload: regolith_thermometer
+              - device: regolith_thermometer
                 byte_length: "8"
                 datarate: "9600"
                 max_length: "2"

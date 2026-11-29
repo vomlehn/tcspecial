@@ -145,7 +145,7 @@ pub fn problems_of(path: &Path, graph: &Graph) -> Vec<String> {
         .chain(
             tcsprotocol::graph::built::not_built(
                 &graph.nodes,
-                crate::node::payload::BUILT,
+                crate::node::device::BUILT,
             )
             .iter(),
         )
@@ -480,9 +480,9 @@ tcspecial:
   gateway: radio
   interface: \"{}\"
   tcs_cmd: {{ recv: \"127.0.0.1:1\", send: \"127.0.0.1:2\" }}
-  payload_command: {{ source_base: \"127.0.0.1:3\", dest_base: \
+  device_command: {{ source_base: \"127.0.0.1:3\", dest_base: \
             \"127.0.0.1:4\" }}
-  payload_telemetry: {{ source_base: \"127.0.0.1:5\", dest_base: \
+  device_telemetry: {{ source_base: \"127.0.0.1:5\", dest_base: \
             \"127.0.0.1:6\" }}
   beacon: {{ default_interval: \"1 s\", reset_interval: \"1 s\", send: \
             \"127.0.0.1:7\", recv: \"127.0.0.1:8\" }}

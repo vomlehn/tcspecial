@@ -47,9 +47,9 @@ pub struct CommandLinks {
     /// Where the vehicle's command interpreter takes it: the section's
     /// address and port.
     pub interpreter: String,
-    /// Where node commands are sent from: `payload_command.source_base`.
+    /// Where node commands are sent from: `device_command.source_base`.
     pub nodes_from: tcsprotocol::HostPort,
-    /// And where they go: `payload_command.dest_base`, one socket for every
+    /// And where they go: `device_command.dest_base`, one socket for every
     /// node, a command carrying the node's id.
     pub nodes_to: tcsprotocol::HostPort,
     /// The spacecraft link's APID, `tcs_cmd.apid`, where the vehicle answers
@@ -111,8 +111,8 @@ pub fn command_links_of(
     Ok(Some(CommandLinks {
         from: ci.moc_cmd_send.to_string(),
         interpreter: format!("{}:{}", ci.address, ci.port),
-        nodes_from: ci.payload_command_source_base.clone(),
-        nodes_to: ci.payload_command_dest_base.clone(),
+        nodes_from: ci.device_command_source_base.clone(),
+        nodes_to: ci.device_command_dest_base.clone(),
         framing: ci.framing.as_ref().map(|framing| framing.cmd_apid),
     }))
 }
@@ -126,7 +126,7 @@ pub struct TcsClient {
     /// One socket and not one per node: a node command carries the node's id
     /// -- see [`Command::node_id`] -- so the message says which node and a
     /// socket apiece would only say it again. A graph also has nodes that are
-    /// not payloads, so a socket each would spend ports on computations and
+    /// not devices, so a socket each would spend ports on computations and
     /// logs that nothing addresses from the ground.
     ///
     /// `None` for a client that has not been given one, which can command the
@@ -166,13 +166,13 @@ impl TcsClient {
     ///
     /// Two links, because what the ground needs in a hurry must never be
     /// queued behind what it asked for at leisure. The second is one socket
-    /// for every node, at `payload_command.dest_base` with nothing added to
+    /// for every node, at `device_command.dest_base` with nothing added to
     /// it, because a command carries the node's id.
     ///
-    /// It was a link per payload, and there was a constructor apiece: version
-    /// 1 bound one socket for each payload, that being how a command said
-    /// which payload it was about, so a client without a payload's link
-    /// could not send anything about that payload.
+    /// It was a link per device, and there was a constructor apiece: version
+    /// 1 bound one socket for each device, that being how a command said
+    /// which device it was about, so a client without a device's link
+    /// could not send anything about that device.
     ///
     /// # Arguments
     ///
@@ -332,7 +332,7 @@ impl TcsClient {
         match command.link() {
             // Every node command on the one link, the id in the message
             // saying which node it is about.
-            CommandLink::Payload => self.nodes.as_mut().ok_or_else(|| {
+            CommandLink::Device => self.nodes.as_mut().ok_or_else(|| {
                 TcsError::Config(format!(
                     "{:?} is about a node and this client has no link for one: \
                      it was given the spacecraft's link and nothing else",
@@ -565,7 +565,7 @@ impl TcsClient {
 
         // The spacecraft's own link, and only that one. A CONNECT is about
         // having a connection to the vehicle, which is what this link is; a
-        // payload's link carries what is asked of a payload, and a ground
+        // device's link carries what is asked of a device, and a ground
         // station with no connection has nothing to ask one. See
         // `tcsprotocol::CommandType::link`.
         self.connection.send(&command)?;

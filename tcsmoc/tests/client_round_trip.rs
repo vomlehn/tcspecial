@@ -215,7 +215,7 @@ fn stub_spacecraft(count: usize) -> (String, thread::JoinHandle<()>) {
 /// The stub answers whatever arrives, so one socket takes the place of every
 /// link here. What the links are for is tested where they are served; this is
 /// about every operation reaching the far end and coming back. The one
-/// payload is DH2, which is the payload the operations below ask about.
+/// device is DH2, which is the device the operations below ask about.
 ///
 /// # Arguments
 ///

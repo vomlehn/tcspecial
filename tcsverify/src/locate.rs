@@ -1,8 +1,8 @@
 //! Which line of a file an entry was written on.
 //!
 //! The rules in `tcsprotocol` have never seen a file. A parser hands up a
-//! document and the lines are gone by then, so a problem says which payload
-//! or group it is about and this works out where that payload or group is
+//! document and the lines are gone by then, so a problem says which device
+//! or group it is about and this works out where that device or group is
 //! written. It is the same thing a reader does with the error a program
 //! prints: search the file for the name.
 //!
@@ -23,7 +23,7 @@ use tcsprotocol::{About, ConfigFormat};
 /// Where each named entry of a file is, and where each of its sections is.
 ///
 /// Keyed by the section an entry is in as well as by its name, because a
-/// payload and a group of them may share a name without being the same thing.
+/// device and a group of them may share a name without being the same thing.
 #[derive(Debug, Default)]
 pub struct Where {
     entries: BTreeMap<(String, String), usize>,
@@ -82,10 +82,10 @@ impl Where {
                     .copied()
                     .unwrap_or(THE_FILE_ITSELF)
             }
-            About::SimPayload(name) => (&["simulated_payloads"], name),
-            About::SimGroup(name) => (&["simulated_payload_groups"], name),
-            About::Node(name) => (&["gateways", "vehicle", "payloads"], name),
-            About::NodeGroup(name) => (&["payload_groups"], name),
+            About::SimDevice(name) => (&["simulated_devices"], name),
+            About::SimGroup(name) => (&["simulated_device_groups"], name),
+            About::Node(name) => (&["gateways", "vehicle", "devices"], name),
+            About::NodeGroup(name) => (&["device_groups"], name),
             About::PhysicalComponent(name) => (&["world"], name),
         };
 
@@ -97,8 +97,8 @@ impl Where {
                     .copied()
             })
             // The section it belongs to, if the entry itself cannot be found:
-            // a problem about a payload a reader cannot be pointed at is
-            // still a problem about the payloads.
+            // a problem about a device a reader cannot be pointed at is
+            // still a problem about the devices.
             .or_else(|| {
                 sections
                     .iter()
@@ -131,8 +131,8 @@ impl Where {
 
 /// The key an entry of a section is named by in YAML.
 ///
-/// A node is named by the word for its section -- `- payload: temp_1` --
-/// a simulated payload by `payload`, a group of their settings by `group`,
+/// A node is named by the word for its section -- `- device: temp_1` --
+/// a simulated device by `device`, a group of their settings by `group`,
 /// a physical component by `component`, and everything else by `name`.
 ///
 /// # Arguments
@@ -144,8 +144,8 @@ impl Where {
 /// The key, with its colon.
 fn name_key(section: &str) -> String {
     let word = match section {
-        "simulated_payloads" => "payload",
-        "simulated_payload_groups" => "group",
+        "simulated_devices" => "device",
+        "simulated_device_groups" => "group",
         "world" => "component",
         _ => tcsprotocol::graph::Section::ALL
             .into_iter()
@@ -183,8 +183,8 @@ fn flow_name<'a>(inside: &'a str, key: &str) -> Option<&'a str> {
 /// Finds what a YAML file says where.
 ///
 /// A section is a key at the left margin; an entry is a `name:` under one,
-/// or in a section of nodes the word for its nodes, `payload:` under
-/// `payloads`. That is the whole of the shape these files have -- every
+/// or in a section of nodes the word for its nodes, `device:` under
+/// `devices`. That is the whole of the shape these files have -- every
 /// section is a list of named things, grouped by type where they are nodes,
 /// or the `tcspecial` mapping -- so nothing here has to know what any of them
 /// mean.
@@ -208,7 +208,7 @@ fn yaml(text: &str) -> Where {
         }
 
         // A key at the left margin opens a section, whether or not it has a
-        // value of its own: `payloads:` opens one and `description: ...`
+        // value of its own: `devices:` opens one and `description: ...`
         // opens one nothing ever asks about.
         if !line.starts_with(' ') && !line.starts_with('\t') {
             if let Some(key) = trimmed.split(':').next() {
@@ -242,7 +242,7 @@ fn yaml(text: &str) -> Where {
         }
 
         // Or a name inside a flow mapping, which is how a file is commonly
-        // written: `- { payload: temp_1, address: "0x48" }` on one line.
+        // written: `- { device: temp_1, address: "0x48" }` on one line.
         // Without this such an entry is never found and a problem about it
         // is reported from its section's line, which sends a reader to the
         // top of a list rather than to the thing.
@@ -259,7 +259,7 @@ fn yaml(text: &str) -> Where {
 /// Finds what an XML file says where.
 ///
 /// The sections are the elements under the root and the entries are named
-/// in them: a node, a simulated payload and a group of their settings by
+/// in them: a node, a simulated device and a group of their settings by
 /// the `name` attribute of its element, under the `<type>` it is written in
 /// where it is one, and the rest by a `name` child. The `name` of a `<type>`
 /// is a type and not an entry, and is passed over.
@@ -317,7 +317,7 @@ fn xml(text: &str) -> Where {
         let element = body.split_whitespace().next().unwrap_or("");
 
         // An element under the root is a section. One with no children --
-        // a payload written entirely as attributes -- is its own section
+        // a device written entirely as attributes -- is its own section
         // as well as its own entry.
         if depth == 1 {
             section = element.to_string();
@@ -339,7 +339,7 @@ fn xml(text: &str) -> Where {
         depth += 1;
 
         // `<name>DH0</name>`, which is how a tcspecial configuration written in
-        // XML says which payload this is.
+        // XML says which device this is.
         if element == "name" {
             if let Some(close) = rest.find("</") {
                 found.note(&section, rest[..close].trim(), opened_on);
@@ -416,23 +416,23 @@ tcspecial:
   address: 0.0.0.0
   port: 4000
 
-payload_groups:
+device_groups:
   - name: shared
     type: device-file
 
-payloads:
+devices:
   - type device-file:
-      - payload: DH0
+      - device: DH0
         group: shared
         packet_size: 1
 
-      - payload: \"DH1\"
+      - device: \"DH1\"
         path: /dev/zero
         packet_size: 1
 ";
 
     #[test]
-    fn a_yaml_file_says_where_each_payload_is() {
+    fn a_yaml_file_says_where_each_device_is() {
         let found = Where::of(YAML, ConfigFormat::Yaml);
 
         assert_eq!(found.line_of(&About::Node("DH0".to_string())), 14);
@@ -442,12 +442,12 @@ payloads:
         assert_eq!(found.line_of(&About::Section("tcspecial")), 4);
     }
 
-    /// A payload and a group of them may share a name, and the two are not
+    /// A device and a group of them may share a name, and the two are not
     /// the same line.
     #[test]
     fn a_name_is_looked_for_in_the_section_it_belongs_to() {
-        let text = "payload_groups:\n  - name: alike\npayloads:\n  \
-                    - type i2c:\n      - payload: alike\n";
+        let text = "device_groups:\n  - name: alike\ndevices:\n  \
+                    - type i2c:\n      - device: alike\n";
         let found = Where::of(text, ConfigFormat::Yaml);
         assert_eq!(found.line_of(&About::NodeGroup("alike".to_string())), 2);
         assert_eq!(found.line_of(&About::Node("alike".to_string())), 5);
@@ -465,34 +465,34 @@ payloads:
         assert_eq!(
             found.line_of(&About::Node("nobody".to_string())),
             12,
-            "the payloads section is where a payload would be"
+            "the devices section is where a device would be"
         );
-        assert_eq!(found.line_of(&About::SimPayload("nobody".to_string())), 1);
+        assert_eq!(found.line_of(&About::SimDevice("nobody".to_string())), 1);
         assert_eq!(found.line_of(&About::File), 1);
     }
 
     #[test]
-    fn a_simulator_file_says_where_each_payload_is() {
+    fn a_simulator_file_says_where_each_device_is() {
         let text = "\
 version: \"1.0\"
 description: settings
 
-simulated_payload_groups:
+simulated_device_groups:
   - group: steady
     packet_interval: 1 s
 
-simulated_payloads:
+simulated_devices:
   - type device-file:
-      - payload: DH0
+      - device: DH0
         group: steady
 ";
         let found = Where::of(text, ConfigFormat::Yaml);
         assert_eq!(found.line_of(&About::SimGroup("steady".to_string())), 5);
-        assert_eq!(found.line_of(&About::SimPayload("DH0".to_string())), 10);
-        // A type's name is not a payload's, and a payload's group is not
+        assert_eq!(found.line_of(&About::SimDevice("DH0".to_string())), 10);
+        // A type's name is not a device's, and a device's group is not
         // the group.
         assert_eq!(
-            found.line_of(&About::SimPayload("device-file".to_string())),
+            found.line_of(&About::SimDevice("device-file".to_string())),
             8
         );
     }
@@ -501,14 +501,14 @@ simulated_payloads:
     /// is by the word that names it.
     #[test]
     fn a_simulator_file_in_xml_and_a_model_say_where_each_entry_is() {
-        let text = "<simulator>\n  <simulated_payload_groups>\n    \
-                    <group name=\"steady\"/>\n  </simulated_payload_groups>\n  \
-                    <simulated_payloads>\n    <type name=\"spi\">\n      \
-                    <payload name=\"DH0\"/>\n    </type>\n  \
-                    </simulated_payloads>\n</simulator>\n";
+        let text = "<simulator>\n  <simulated_device_groups>\n    \
+                    <group name=\"steady\"/>\n  </simulated_device_groups>\n  \
+                    <simulated_devices>\n    <type name=\"spi\">\n      \
+                    <device name=\"DH0\"/>\n    </type>\n  \
+                    </simulated_devices>\n</simulator>\n";
         let found = Where::of(text, ConfigFormat::Xml);
         assert_eq!(found.line_of(&About::SimGroup("steady".to_string())), 3);
-        assert_eq!(found.line_of(&About::SimPayload("DH0".to_string())), 7);
+        assert_eq!(found.line_of(&About::SimDevice("DH0".to_string())), 7);
 
         let model = "world:\n  ambient_temp: \"1 K\"\n  physical:\n    \
                      components:\n      - type heater:\n          \
@@ -533,23 +533,23 @@ simulated_payloads:
     }
 
     #[test]
-    fn an_xml_file_says_where_each_payload_is() {
+    fn an_xml_file_says_where_each_device_is() {
         let text = "\
-<payload-configuration>
+<device-configuration>
   <version>1.0</version>
-  <payload_groups>
+  <device_groups>
     <name>shared</name>
     <type>device</type>
-  </payload_groups>
-  <payloads>
+  </device_groups>
+  <devices>
     <type name=\"device-file\">
-      <payload name=\"DH0\">
+      <device name=\"DH0\">
         <group>shared</group>
-      </payload>
-      <payload name=\"DH1\"/>
+      </device>
+      <device name=\"DH1\"/>
     </type>
-  </payloads>
-</payload-configuration>
+  </devices>
+</device-configuration>
 ";
         let found = Where::of(text, ConfigFormat::Xml);
         assert_eq!(found.line_of(&About::NodeGroup("shared".to_string())), 4);
@@ -559,7 +559,7 @@ simulated_payloads:
         assert_eq!(
             found.line_of(&About::Node("device-file".to_string())),
             7,
-            "the payloads section, where a node of that name would be"
+            "the devices section, where a node of that name would be"
         );
     }
 
@@ -567,8 +567,8 @@ simulated_payloads:
     /// line or several.
     #[test]
     fn an_xml_name_may_be_an_attribute() {
-        let text = "<doc>\n  <payloads><payload name=\"DH0\"/>\n  \
-                    <payload\n name='DH1'/></payloads>\n</doc>\n";
+        let text = "<doc>\n  <devices><device name=\"DH0\"/>\n  \
+                    <device\n name='DH1'/></devices>\n</doc>\n";
         let found = Where::of(text, ConfigFormat::Xml);
         assert_eq!(found.line_of(&About::Node("DH0".to_string())), 2);
         assert_eq!(found.line_of(&About::Node("DH1".to_string())), 3);
@@ -601,13 +601,13 @@ simulated_payloads:
             <gateway name=\"gateway-1\"/>
         </type>
     </gateways>
-    <payloads>
+    <devices>
         <type name=\"i2c\">
-            <payload
+            <device
                 name=\"sensor\">
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
 </configuration>
 ";
         let found = Where::of(text, ConfigFormat::Xml);
@@ -620,13 +620,13 @@ simulated_payloads:
     /// for an opening one.
     ///
     /// Both are how a depth count goes wrong, and a wrong depth puts every
-    /// entry in the wrong section -- which reads as a file whose payloads are
+    /// entry in the wrong section -- which reads as a file whose devices are
     /// nowhere.
     #[test]
     fn the_root_is_not_a_section() {
-        let text = "<payload-configuration><payloads><type name=\"i2c\">\
-                    <payload name=\"DH0\"/></type></payloads>\
-                    </payload-configuration>\n";
+        let text = "<device-configuration><devices><type name=\"i2c\">\
+                    <device name=\"DH0\"/></type></devices>\
+                    </device-configuration>\n";
         let found = Where::of(text, ConfigFormat::Xml);
         assert_eq!(found.line_of(&About::Node("DH0".to_string())), 1);
     }

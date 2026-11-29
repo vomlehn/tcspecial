@@ -3,9 +3,9 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../tcsprotocol/schema/tcspecial.xsd">
     <!-- Stage 2 of "Building a Vehicle" (docs/building-a-vehicle.rst): a
-         second payload, the regolith thermometer, on a serial line.
-         Nothing is drawn from either payload, so each reports to the
-         ground over payload_telemetry, on a port of its own. -->
+         second device, the regolith thermometer, on a serial line.
+         Nothing is drawn from either device, so each reports to the
+         ground over device_telemetry, on a port of its own. -->
 
     <description>A lunar lander's science deck</description>
     <tcspecial>
@@ -29,22 +29,22 @@
              dest_base: one link for every node, each command naming its node by
              its node id, and its answer going back to source_base.
 
-             Simple payloads, such as these, do not use payload commands:
-             what a simple payload is configured with is in this file, and
+             Simple devices, such as these, do not use device commands:
+             what a simple device is configured with is in this file, and
              it is not changed while tcspecial is running. At present only
-             applications use the payload_command values. -->
-        <payload_command>
+             applications use the device_command values. -->
+        <device_command>
             <dest_base>127.0.0.36:4200</dest_base>
             <source_base>127.0.0.35:4300</source_base>
-        </payload_command>
+        </device_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's node id, and the MOC
+             source_base names, plus the device's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's node id. -->
-        <payload_telemetry>
+             device's node id. -->
+        <device_telemetry>
             <dest_base>127.0.0.35:6100</dest_base>
             <source_base>127.0.0.36:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -60,24 +60,24 @@
             <send>127.0.0.35:4100</send>
         </tcs_cmd>
     </tcspecial>
-    <payloads>
+    <devices>
         <type name="network">
             <!-- The seismometer: software on the deck's science computer
                  that sends each reading over UDP of its own accord, so
                  nothing here says when to read it. No line is drawn from
                  it, so tcspecial sends what it reads to the ground over
-                 the tcspecial section's payload_telemetry: from
+                 the tcspecial section's device_telemetry: from
                  source_base plus the seismometer's node id to dest_base
                  plus the same id. A node id is a node's place among the
                  names of all the nodes, sorted, counting from nought.
                  regolith_thermometer sorts before seismometer, so adding
                  it made the seismometer 1, and the ground now hears it on
                  127.0.0.35:6101 where in stage 1 it heard it on 6100. -->
-            <payload name="seismometer">
+            <device name="seismometer">
                 <read_size>16</read_size>
                 <address>127.0.0.36:5401</address>
                 <protocol>udp</protocol>
-            </payload>
+            </device>
         </type>
         <type name="serial">
             <manufacturer name="unknown">
@@ -90,7 +90,7 @@
                          own trigger_interval. It is device 0, the first
                          name sorted, so the ground hears it on
                          127.0.0.35:6100. -->
-                    <payload name="regolith_thermometer">
+                    <device name="regolith_thermometer">
                         <byte_length>8</byte_length>
                         <datarate>9600</datarate>
                         <max_length>2</max_length>
@@ -100,11 +100,11 @@
                         <trigger>"T?\r"</trigger>
                         <trigger_interval>1 s</trigger_interval>
                         <world-out-type>i16</world-out-type>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="regolith_thermometer" x="34" y="129"/>

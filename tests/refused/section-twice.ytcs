@@ -1,11 +1,11 @@
 # Refused: a section written twice.
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-1:
-              - payload: a
-payloads:
+              - device: a
+devices:
   - type spi:
       - manufacturer unknown:
           - part unk-3:
-              - payload: b
+              - device: b

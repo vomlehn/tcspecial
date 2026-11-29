@@ -140,7 +140,7 @@ fn section_number(section: Section) -> c_int {
     match section {
         Section::Gateway => 0,
         Section::Vehicle => 1,
-        Section::Payloads => 2,
+        Section::Devices => 2,
     }
 }
 
@@ -647,13 +647,13 @@ pub struct tcs_yaml_file {
     /// Its entries' handles.
     tcspecial: tcs_handles,
     /// The groups' handles.
-    payload_groups: tcs_handles,
+    device_groups: tcs_handles,
     /// The `gateways` types' handles.
     gateways: tcs_handles,
     /// The `vehicle` types' handles.
     vehicle: tcs_handles,
-    /// The `payloads` types' handles.
-    payloads: tcs_handles,
+    /// The `devices` types' handles.
+    devices: tcs_handles,
     /// The commands' handles.
     commands: tcs_handles,
     /// The editor's handle, or NULL.
@@ -669,7 +669,7 @@ pub struct tcs_yaml_handler {
     exports: Callback<tcs_yaml_exports>,
     /// An entry of `tcspecial`.
     setting: Callback<tcs_yaml_setting>,
-    /// A payload group.
+    /// A device group.
     group: Callback<tcs_yaml_group>,
     /// A node.
     node: Callback<tcs_yaml_node>,
@@ -828,10 +828,10 @@ impl yaml::Handler for Calling<'_, tcs_yaml_handler> {
                 exports: handed(parts.exports),
                 has_tcspecial,
                 tcspecial: said.handles(parts.tcspecial.unwrap_or_default()),
-                payload_groups: said.handles(parts.payload_groups),
+                device_groups: said.handles(parts.device_groups),
                 gateways: said.handles(parts.gateways),
                 vehicle: said.handles(parts.vehicle),
-                payloads: said.handles(parts.payloads),
+                devices: said.handles(parts.devices),
                 commands: said.handles(parts.commands),
                 editor: handed(parts.editor),
             })
@@ -1075,13 +1075,13 @@ pub struct tcs_xml_file {
     /// Its elements' handles.
     tcspecial: tcs_handles,
     /// The groups' handles.
-    payload_groups: tcs_handles,
+    device_groups: tcs_handles,
     /// The `<gateways>` types' handles.
     gateways: tcs_handles,
     /// The `<vehicle>` types' handles.
     vehicle: tcs_handles,
-    /// The `<payloads>` types' handles.
-    payloads: tcs_handles,
+    /// The `<devices>` types' handles.
+    devices: tcs_handles,
     /// The commands' handles.
     commands: tcs_handles,
     /// The editor's handle, or NULL.
@@ -1099,7 +1099,7 @@ pub struct tcs_xml_handler {
     exports: Callback<tcs_xml_exports>,
     /// An element of `<tcspecial>`.
     setting: Callback<tcs_xml_setting>,
-    /// A payload group.
+    /// A device group.
     group: Callback<tcs_xml_group>,
     /// A node.
     node: Callback<tcs_xml_node>,
@@ -1274,10 +1274,10 @@ impl xml::Handler for Calling<'_, tcs_xml_handler> {
                 exports: handed(parts.exports),
                 has_tcspecial,
                 tcspecial: said.handles(parts.tcspecial.unwrap_or_default()),
-                payload_groups: said.handles(parts.payload_groups),
+                device_groups: said.handles(parts.device_groups),
                 gateways: said.handles(parts.gateways),
                 vehicle: said.handles(parts.vehicle),
-                payloads: said.handles(parts.payloads),
+                devices: said.handles(parts.devices),
                 commands: said.handles(parts.commands),
                 editor: handed(parts.editor),
                 at: parts.at.into(),
@@ -1364,11 +1364,11 @@ pub struct tcs_sim_yaml_group {
     settings: tcs_pairs,
 }
 
-/// The parts of `payload`, as the header's `tcs_sim_yaml_payload`.
+/// The parts of `device`, as the header's `tcs_sim_yaml_device`.
 #[repr(C)]
-pub struct tcs_sim_yaml_payload {
+pub struct tcs_sim_yaml_device {
     /// Its type.
-    payload_type: *const c_char,
+    device_type: *const c_char,
     /// Its maker, `ti` or `unknown`, for a device; NULL otherwise.
     manufacturer: *const c_char,
     /// Its part number, `ina226` or `unk-1`, for a device; NULL otherwise.
@@ -1379,16 +1379,16 @@ pub struct tcs_sim_yaml_payload {
     settings: tcs_pairs,
 }
 
-/// The parts of `payload_type`, as the header's
-/// `tcs_sim_yaml_payload_type`.
+/// The parts of `device_type`, as the header's
+/// `tcs_sim_yaml_device_type`.
 #[repr(C)]
-pub struct tcs_sim_yaml_payload_type {
+pub struct tcs_sim_yaml_device_type {
     /// The key, as written.
     key: *const c_char,
     /// The type.
-    payload_type: *const c_char,
-    /// Its payloads' handles.
-    payloads: tcs_handles,
+    device_type: *const c_char,
+    /// Its devices' handles.
+    devices: tcs_handles,
 }
 
 /// The parts of `component`, as the header's `tcs_sim_yaml_component`.
@@ -1479,7 +1479,7 @@ pub struct tcs_sim_yaml_file {
     /// The groups' handles.
     groups: tcs_handles,
     /// The types' handles.
-    payloads: tcs_handles,
+    devices: tcs_handles,
     /// The editor's handle, or NULL.
     editor: *mut c_void,
 }
@@ -1492,10 +1492,10 @@ pub struct tcs_sim_yaml_handler {
     settings: Callback<tcs_sim_yaml_settings>,
     /// A group.
     group: Callback<tcs_sim_yaml_group>,
-    /// A simulated payload.
-    payload: Callback<tcs_sim_yaml_payload>,
-    /// A type's payloads.
-    payload_type: Callback<tcs_sim_yaml_payload_type>,
+    /// A simulated device.
+    device: Callback<tcs_sim_yaml_device>,
+    /// A type's devices.
+    device_type: Callback<tcs_sim_yaml_device_type>,
     /// A physical component.
     component: Callback<tcs_sim_yaml_component>,
     /// A type's components.
@@ -1519,8 +1519,8 @@ pub struct tcs_sim_yaml_handler {
 impl sim_yaml::Handler for Calling<'_, tcs_sim_yaml_handler> {
     type Settings = Held;
     type Group = Held;
-    type Payload = Held;
-    type PayloadType = Held;
+    type Device = Held;
+    type DeviceType = Held;
     type Component = Held;
     type ComponentType = Held;
     type Connection = Held;
@@ -1551,13 +1551,10 @@ impl sim_yaml::Handler for Calling<'_, tcs_sim_yaml_handler> {
         })
     }
 
-    fn payload(
-        &mut self,
-        parts: sim_yaml::PayloadParts,
-    ) -> sim_yaml::Made<Held> {
-        self.maybe(self.table.payload, |said| {
-            Ok(tcs_sim_yaml_payload {
-                payload_type: said.text(&parts.payload_type)?,
+    fn device(&mut self, parts: sim_yaml::DeviceParts) -> sim_yaml::Made<Held> {
+        self.maybe(self.table.device, |said| {
+            Ok(tcs_sim_yaml_device {
+                device_type: said.text(&parts.device_type)?,
                 manufacturer: said.maker(parts.part.as_ref())?,
                 part: said.part(parts.part.as_ref())?,
                 name: said.text(&parts.name)?,
@@ -1566,15 +1563,15 @@ impl sim_yaml::Handler for Calling<'_, tcs_sim_yaml_handler> {
         })
     }
 
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: sim_yaml::PayloadTypeParts<Self>,
+        parts: sim_yaml::DeviceTypeParts<Self>,
     ) -> sim_yaml::Made<Held> {
-        self.maybe(self.table.payload_type, |said| {
-            Ok(tcs_sim_yaml_payload_type {
+        self.maybe(self.table.device_type, |said| {
+            Ok(tcs_sim_yaml_device_type {
                 key: said.text(&parts.key)?,
-                payload_type: said.text(&parts.payload_type)?,
-                payloads: said.handles(parts.payloads),
+                device_type: said.text(&parts.device_type)?,
+                devices: said.handles(parts.devices),
             })
         })
     }
@@ -1675,7 +1672,7 @@ impl sim_yaml::Handler for Calling<'_, tcs_sim_yaml_handler> {
                 gateway: handed(parts.gateway),
                 world: handed(parts.world),
                 groups: said.handles(parts.groups),
-                payloads: said.handles(parts.payloads),
+                devices: said.handles(parts.devices),
                 editor: handed(parts.editor),
             })
         })
@@ -1744,11 +1741,11 @@ pub struct tcs_sim_xml_group {
     at: tcs_position,
 }
 
-/// The parts of `payload`, as the header's `tcs_sim_xml_payload`.
+/// The parts of `device`, as the header's `tcs_sim_xml_device`.
 #[repr(C)]
-pub struct tcs_sim_xml_payload {
+pub struct tcs_sim_xml_device {
     /// Its type.
-    payload_type: *const c_char,
+    device_type: *const c_char,
     /// Its maker, `ti` or `unknown`, for a device; NULL otherwise.
     manufacturer: *const c_char,
     /// Its part number, `ina226` or `unk-1`, for a device; NULL otherwise.
@@ -1761,13 +1758,13 @@ pub struct tcs_sim_xml_payload {
     at: tcs_position,
 }
 
-/// The parts of `payload_type`, as the header's `tcs_sim_xml_payload_type`.
+/// The parts of `device_type`, as the header's `tcs_sim_xml_device_type`.
 #[repr(C)]
-pub struct tcs_sim_xml_payload_type {
+pub struct tcs_sim_xml_device_type {
     /// The type.
     name: *const c_char,
-    /// Its payloads' handles.
-    payloads: tcs_handles,
+    /// Its devices' handles.
+    devices: tcs_handles,
     /// Where it starts.
     at: tcs_position,
 }
@@ -1790,7 +1787,7 @@ pub struct tcs_sim_xml_file {
     /// The groups' handles.
     groups: tcs_handles,
     /// The types' handles.
-    payloads: tcs_handles,
+    devices: tcs_handles,
     /// Where `<simulator>` starts.
     at: tcs_position,
 }
@@ -1802,10 +1799,10 @@ pub struct tcs_sim_xml_handler {
     settings: Callback<tcs_sim_xml_settings>,
     /// A group.
     group: Callback<tcs_sim_xml_group>,
-    /// A simulated payload.
-    payload: Callback<tcs_sim_xml_payload>,
-    /// A type's payloads.
-    payload_type: Callback<tcs_sim_xml_payload_type>,
+    /// A simulated device.
+    device: Callback<tcs_sim_xml_device>,
+    /// A type's devices.
+    device_type: Callback<tcs_sim_xml_device_type>,
     /// The file.
     file: Callback<tcs_sim_xml_file>,
     /// Frees a handle never handed on.
@@ -1815,8 +1812,8 @@ pub struct tcs_sim_xml_handler {
 impl sim_xml::Handler for Calling<'_, tcs_sim_xml_handler> {
     type Settings = Held;
     type Group = Held;
-    type Payload = Held;
-    type PayloadType = Held;
+    type Device = Held;
+    type DeviceType = Held;
     type File = Held;
 
     fn settings(
@@ -1842,10 +1839,10 @@ impl sim_xml::Handler for Calling<'_, tcs_sim_xml_handler> {
         })
     }
 
-    fn payload(&mut self, parts: sim_xml::PayloadParts) -> sim_xml::Made<Held> {
-        self.maybe(self.table.payload, |said| {
-            Ok(tcs_sim_xml_payload {
-                payload_type: said.text(&parts.payload_type)?,
+    fn device(&mut self, parts: sim_xml::DeviceParts) -> sim_xml::Made<Held> {
+        self.maybe(self.table.device, |said| {
+            Ok(tcs_sim_xml_device {
+                device_type: said.text(&parts.device_type)?,
                 manufacturer: said.maker(parts.part.as_ref())?,
                 part: said.part(parts.part.as_ref())?,
                 name: said.text(&parts.name)?,
@@ -1855,14 +1852,14 @@ impl sim_xml::Handler for Calling<'_, tcs_sim_xml_handler> {
         })
     }
 
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: sim_xml::PayloadTypeParts<Self>,
+        parts: sim_xml::DeviceTypeParts<Self>,
     ) -> sim_xml::Made<Held> {
-        self.maybe(self.table.payload_type, |said| {
-            Ok(tcs_sim_xml_payload_type {
+        self.maybe(self.table.device_type, |said| {
+            Ok(tcs_sim_xml_device_type {
                 name: said.text(&parts.name)?,
-                payloads: said.handles(parts.payloads),
+                devices: said.handles(parts.devices),
                 at: parts.at.into(),
             })
         })
@@ -1883,7 +1880,7 @@ impl sim_xml::Handler for Calling<'_, tcs_sim_xml_handler> {
                 tcs_sim: handed(parts.tcs_sim),
                 gateway: handed(parts.gateway),
                 groups: said.handles(parts.groups),
-                payloads: said.handles(parts.payloads),
+                devices: said.handles(parts.devices),
                 at: parts.at.into(),
             })
         })

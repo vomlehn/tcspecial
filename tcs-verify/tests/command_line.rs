@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use tcsos::process::Command;
 
-/// Writes a configuration with this many errors in it, one per payload: each
+/// Writes a configuration with this many errors in it, one per device: each
 /// sends to a node that is not there.
 ///
 /// # Arguments
@@ -34,22 +34,22 @@ tcspecial:
   log:
     directory: \"/tmp/telemetry\"
     segment_size: \"65536\"
-  payload_command:
+  device_command:
     dest_base: \"0.0.0.0:4200\"
     source_base: \"127.0.0.1:4300\"
-  payload_telemetry:
+  device_telemetry:
     dest_base: \"127.0.0.1:6100\"
     source_base: \"0.0.0.0:6000\"
   tcs_cmd:
     recv: \"0.0.0.0:4000\"
     send: \"127.0.0.1:4100\"
-payloads:
+devices:
   - type device-file:
 "
     .to_string();
     for id in 0..count {
         text.push_str(&format!(
-            "      - payload: DH{id}\n        path: /dev/null{id}\n        \
+            "      - device: DH{id}\n        path: /dev/null{id}\n        \
              read_size: \"16\"\n        \
              world-out: [nowhere{id}.DH{id}]\n"
         ));
@@ -356,7 +356,7 @@ fn the_options_are_taken_as_options() {
 /// The digest is printed for the configurations, and for them only.
 ///
 /// The first pathname of two and the first two of three: what is left is the
-/// payload simulator file, which has no digest of this kind -- it is not a
+/// device simulator file, which has no digest of this kind -- it is not a
 /// graph, and nothing aboard reads it, so there is nothing on the other end
 /// to compare one with.
 ///
@@ -439,7 +439,7 @@ fn a_digest_that_cannot_be_taken_is_a_failed_run() {
 
     // And one that does not parse has nothing to digest.
     let unreadable = dir.path().join("unreadable.ytcs");
-    tcsos::fs::write(&unreadable, "description: nonsense\npayloads: oops\n")
+    tcsos::fs::write(&unreadable, "description: nonsense\ndevices: oops\n")
         .expect("written");
     let unreadable = unreadable.to_str().expect("a path");
 
@@ -503,10 +503,10 @@ tcspecial:
   log:
     directory: \"/tmp/telemetry\"
     segment_size: \"65536\"
-  payload_command:
+  device_command:
     dest_base: \"0.0.0.0:4200\"
     source_base: \"127.0.0.1:4300\"
-  payload_telemetry:
+  device_telemetry:
     dest_base: \"127.0.0.1:6100\"
     source_base: \"0.0.0.0:6000\"
   tcs_cmd:
@@ -561,28 +561,28 @@ fn a_type_that_does_not_exist_fails_the_run() {
     assert_eq!(status, 1);
 }
 
-/// Writes a configuration of network payloads, each at a port of this host
-/// and joined to nothing, so that each reports over `payload_telemetry`.
+/// Writes a configuration of network devices, each at a port of this host
+/// and joined to nothing, so that each reports over `device_telemetry`.
 ///
 /// # Arguments
 ///
 /// * `dir`   - The directory it is written in, as `ports.ytcs`.
-/// * `ports` - Each payload's name and port.
+/// * `ports` - Each device's name and port.
 ///
 /// # Returns
 ///
 /// The file's path.
-fn with_payloads_at(dir: &Path, ports: &[(&str, u16)]) -> PathBuf {
+fn with_devices_at(dir: &Path, ports: &[(&str, u16)]) -> PathBuf {
     let whole = tcsos::fs::read_to_string(with_errors(dir, 0)).expect("read");
     let mut text = whole
-        .split("payloads:")
+        .split("devices:")
         .next()
         .expect("a section")
         .to_string();
-    text.push_str("payloads:\n  - type network:\n");
+    text.push_str("devices:\n  - type network:\n");
     for (name, port) in ports {
         text.push_str(&format!(
-            "      - payload: {name}\n        \
+            "      - device: {name}\n        \
              address: \"127.0.0.1:{port}\"\n        protocol: \"udp\"\n"
         ));
     }
@@ -599,7 +599,7 @@ fn with_payloads_at(dir: &Path, ports: &[(&str, u16)]) -> PathBuf {
 #[test]
 fn a_gateway_port_past_the_last_fails_the_run() {
     let dir = tempfile::tempdir().expect("a directory");
-    let file = with_payloads_at(dir.path(), &[("one", 7001), ("two", 7002)]);
+    let file = with_devices_at(dir.path(), &[("one", 7001), ("two", 7002)]);
     let mut text = tcsos::fs::read_to_string(&file).expect("read");
     for name in ["one", "two"] {
         let port = if name == "one" { 7001 } else { 7002 };
@@ -724,13 +724,13 @@ fn the_summary_lists_the_message_ids_on_a_bus() {
     );
 }
 
-/// Two payloads on one port are an error, said with the summary, which
+/// Two devices on one port are an error, said with the summary, which
 /// fails the run: the rule is the existing one for two nodes that want one
 /// thing.
 #[test]
-fn two_payloads_on_one_port_fail_the_summary() {
+fn two_devices_on_one_port_fail_the_summary() {
     let dir = tempfile::tempdir().expect("a directory");
-    let file = with_payloads_at(dir.path(), &[("one", 7001), ("two", 7001)]);
+    let file = with_devices_at(dir.path(), &[("one", 7001), ("two", 7001)]);
     let (lines, status) = run(&["--summary", file.to_str().expect("path")]);
     assert!(
         lines.iter().any(|l| l.contains(": error: ")
@@ -744,14 +744,14 @@ fn two_payloads_on_one_port_fail_the_summary() {
     assert_eq!(status, 1);
 }
 
-/// A payload at the port the vehicle takes commands on is one socket with it:
+/// A device at the port the vehicle takes commands on is one socket with it:
 /// an error, naming both, which fails the run. The rule is
 /// `tcsprotocol::graph::sockets`'s, and without it this configuration
 /// passes.
 #[test]
-fn a_payload_on_the_command_port_fails_the_run() {
+fn a_device_on_the_command_port_fails_the_run() {
     let dir = tempfile::tempdir().expect("a directory");
-    let file = with_payloads_at(dir.path(), &[("one", 4000)]);
+    let file = with_devices_at(dir.path(), &[("one", 4000)]);
     let (lines, status) = run(&[file.to_str().expect("path")]);
     assert!(
         lines.iter().any(|l| l.contains(": error: ")
@@ -763,7 +763,7 @@ fn a_payload_on_the_command_port_fails_the_run() {
     assert_eq!(status, 1);
 
     // And moved to a port of its own, it passes.
-    let file = with_payloads_at(dir.path(), &[("one", 7001)]);
+    let file = with_devices_at(dir.path(), &[("one", 7001)]);
     let (lines, status) = run(&[file.to_str().expect("path")]);
     assert_eq!(status, 0, "{lines:?}");
 }

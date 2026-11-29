@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial.schema.json
 
-description: "A payload that is a program, sending a line of text a word at a
+description: "A device that is a program, sending a line of text a word at a
   time"
 
 tcspecial:
@@ -15,10 +15,10 @@ tcspecial:
     directory: "/tmp/telemetry/simple-app"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.32:4200"
     source_base: "127.0.0.31:4300"
-  payload_telemetry:
+  device_telemetry:
     dest_base: "127.0.0.31:6100"
     source_base: "127.0.0.32:6000"
   # tcspecial keeps in this file which configuration the next start is to run,
@@ -43,19 +43,19 @@ gateways:
         ground_base: "127.0.0.31:5100"
         world-in: [lorem]
 
-payloads:
-  # A payload that is a program rather than a device: it is never
+devices:
+  # A device that is a program rather than a device: it is never
   # asked, and reports one word of its line at a time, then a packet
-  # holding the line terminator. `app-payload-arg` is which line it
+  # holding the line terminator. `app-device-arg` is which line it
   # sends, counting from one.
-  - type app_pl:
+  - type app_dev:
       # The program is a Python 3 script beside this file, named relative
       # to the repository's root because that is where tcspecial is
       # run from: see examples/Makefile.
-      - payload: lorem
+      - device: lorem
         world-out-type: "bytes(64)"
-        app-payload-arg: "1"
-        executable: "examples/simple-app/lorem_pl.py"
+        app-device-arg: "1"
+        executable: "examples/simple-app/lorem_dev.py"
         world-out:
           - gateway-1.lorem
 

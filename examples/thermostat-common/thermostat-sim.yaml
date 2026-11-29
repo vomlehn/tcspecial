@@ -1,10 +1,10 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
 
-description: Simulator settings for the payloads of thermostat.ytcs and
+description: Simulator settings for the devices of thermostat.ytcs and
   thermostat-yamcs.ytcs
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
-# here: all, every payload a simulated or dummy device, as on a desk with no
+# here: all, every device a simulated or dummy device, as on a desk with no
 # hardware. See "Simulation Modes" in docs/tcspecial-design.rst.
 tcspecial:
   simulate: all
@@ -29,7 +29,7 @@ world:
             wander: "0.25 K"
             wander_time: "10 min"
 
-simulated_payload_groups:
+simulated_device_groups:
   - group: zone_temps
     connects: zone.temperature
     drift: 0.05 K
@@ -37,30 +37,30 @@ simulated_payload_groups:
     packet_interval: 1 s
     simulate: true
 
-simulated_payloads:
+simulated_devices:
   - type gpio_inout:
       - manufacturer unknown:
           - part unk-13:
-              - payload: gpio-out-tmass1
+              - device: gpio-out-tmass1
                 connects: zone.heater_1
                 simulate: true
           - part unk-14:
 
-              - payload: gpio-out-tmass2
+              - device: gpio-out-tmass2
                 connects: zone.heater_2
                 simulate: true
 
   - type i2c_tmass:
       - manufacturer unknown:
           - part unk-15:
-              - payload: temp_1
+              - device: temp_1
                 accuracy: 0.5 K
                 group: zone_temps
                 lag: 4 s
                 noise: 0.03 K
           - part unk-16:
 
-              - payload: temp_2
+              - device: temp_2
                 accuracy: 0.5 K
                 group: zone_temps
                 lag: 4 s
@@ -70,7 +70,7 @@ simulated_payloads:
   - type spi_tmass:
       - manufacturer unknown:
           - part unk-17:
-              - payload: temp_3
+              - device: temp_3
                 accuracy: 0.25 K
                 group: zone_temps
                 lag: 6 s

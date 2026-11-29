@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!-- Refused: two nodes of one name, in different sections. -->
 <configuration>
-    <payloads><type name="i2c"><manufacturer name="unknown"><part name="unk-1"><payload name="a"/></part></manufacturer></type></payloads>
+    <devices><type name="i2c"><manufacturer name="unknown"><part name="unk-1"><device name="a"/></part></manufacturer></type></devices>
     <vehicle><type name="ping"><compute name="a"/></type></vehicle>
 </configuration>

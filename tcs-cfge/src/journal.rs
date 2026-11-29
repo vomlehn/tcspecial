@@ -147,7 +147,7 @@ pub enum Edit {
     /// edit rather than a dozen, because a rename is one thing a person did
     /// and one thing they will expect undo to take back.
     RenameGroup { was: String, now: String },
-    /// An attribute was set on every payload of a group at once.
+    /// An attribute was set on every device of a group at once.
     ///
     /// What a group is for, beyond the schedule: a dozen sensors on one bus
     /// are told the bus once. `was` carries what each node had, so undo puts
@@ -159,7 +159,7 @@ pub enum Edit {
         was: Vec<(String, Option<String>)>,
         now: Option<String>,
     },
-    /// Every payload of a group given back the value it had.
+    /// Every device of a group given back the value it had.
     ///
     /// The inverse of [`Edit::SetGroupAttribute`], and a variant of its own
     /// for the same reason [`Edit::RestoreNode`] is: undoing one gesture must
@@ -181,16 +181,16 @@ pub enum Edit {
         was: Option<String>,
         now: Option<String>,
     },
-    /// A setting of one simulated payload was set. Both values, so the
+    /// A setting of one simulated device was set. Both values, so the
     /// inverse is a lookup.
     ///
-    /// `payload` is the payload of the configuration this one simulates:
+    /// `device` is the device of the configuration this one simulates:
     /// the two files are joined by name, and the editor never invents a name
     /// the configuration does not have. Its own name, as the simulator's file
     /// writes it, without the subdiagram it is drawn in: see
     /// `crate::sim::Simulator::key_of`.
-    SetSimPayload {
-        payload: String,
+    SetSimDevice {
+        device: String,
         setting: String,
         was: Option<String>,
         now: Option<String>,
@@ -204,7 +204,7 @@ pub enum Edit {
     },
     /// A simulator group was declared, or taken away again.
     ///
-    /// A group is a set of settings several simulated payloads share, so it
+    /// A group is a set of settings several simulated devices share, so it
     /// exists before anything is in it -- which is why making one is an edit
     /// of its own rather than a consequence of typing.
     AddSimGroup { name: String },
@@ -223,17 +223,17 @@ pub enum Edit {
     /// with nothing stated yet. Undone by removing it.
     AddPhysical { name: String, kind: String },
     /// A physical component removed, with what it stated, the connections
-    /// that joined it and the simulated payloads joined to it, so that undo
+    /// that joined it and the simulated devices joined to it, so that undo
     /// puts back the component that was there and not an empty one of the
     /// same name: removing a component removes its connections and takes it
-    /// out of every simulated payload's `connects`, which would name nothing
+    /// out of every simulated device's `connects`, which would name nothing
     /// otherwise, as removing a node removes its links.
     RemovePhysical {
         name: String,
         kind: String,
         settings: Vec<(String, String)>,
         connections: Vec<(String, String)>,
-        /// Each simulated payload that named one of its terminals, and its
+        /// Each simulated device that named one of its terminals, and its
         /// whole `connects` as it was.
         #[serde(default)]
         joins: Vec<(String, String)>,
@@ -277,7 +277,7 @@ pub enum Edit {
     /// A connection was taken away. Undone by making it again.
     RemoveConnection { from: String, to: String },
     /// A physical component was renamed, and with it every connection, every
-    /// simulated payload's and group's `connects` and its place in the
+    /// simulated device's and group's `connects` and its place in the
     /// Physical pane: each says the component by name. Undone by renaming it
     /// back.
     RenamePhysical { was: String, now: String },
@@ -579,13 +579,13 @@ impl Edit {
                 was: now.clone(),
                 now: was.clone(),
             },
-            Edit::SetSimPayload {
-                payload,
+            Edit::SetSimDevice {
+                device,
                 setting,
                 was,
                 now,
-            } => Edit::SetSimPayload {
-                payload: payload.clone(),
+            } => Edit::SetSimDevice {
+                device: device.clone(),
                 setting: setting.clone(),
                 was: now.clone(),
                 now: was.clone(),
@@ -833,9 +833,9 @@ impl Edit {
             Edit::SetTcspecial { attribute, .. } => {
                 format!("set tcspecial {attribute}")
             }
-            Edit::SetSimPayload {
-                payload, setting, ..
-            } => format!("set {setting} of simulated \"{payload}\""),
+            Edit::SetSimDevice {
+                device, setting, ..
+            } => format!("set {setting} of simulated \"{device}\""),
             Edit::SetSimGroup { group, setting, .. } => {
                 format!("set {setting} of simulator group \"{group}\"")
             }
@@ -888,11 +888,11 @@ impl Edit {
             }
             Edit::SetGroupAttribute {
                 group, attribute, ..
-            } => format!("set {attribute} of every payload in \"{group}\""),
+            } => format!("set {attribute} of every device in \"{group}\""),
             Edit::RestoreGroupAttribute {
                 group, attribute, ..
             } => {
-                format!("put back {attribute} on every payload in \"{group}\"")
+                format!("put back {attribute} on every device in \"{group}\"")
             }
             Edit::SetNodeComment { node, now, .. } => match now {
                 Some(_) => format!("comment on \"{node}\""),

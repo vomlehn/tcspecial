@@ -114,11 +114,11 @@ export struct FieldView {
     kind: string,
 }
 
-// One attribute a group sets on every payload in it.
+// One attribute a group sets on every device in it.
 //
 // Apart from FieldView because the question is different. A node's field is
 // filled in or not; a group's field is filled in, not filled in, or filled in
-// differently on different payloads -- and the third is worth saying, because
+// differently on different devices -- and the third is worth saying, because
 // typing into the field will overwrite all of them.
 export struct GroupFieldView {
     name: string,
@@ -128,7 +128,7 @@ export struct GroupFieldView {
 
 // One selection pane: a heading, and one of every node type it offers.
 //
-// There are two of these -- the vehicle selection pane and the payload
+// There are two of these -- the vehicle selection pane and the device
 // selection pane -- and they are the same list of the same shapes drawn the
 // same way. A component rather than the markup twice, because two copies of a
 // list are two places a row's height or a heading's weight gets changed in.
@@ -566,30 +566,30 @@ component Surface inherits Rectangle {
     // The two selection panes' contents, and the two working panes' geometry.
     //
     // All four come from Rust -- see style.rs and main.rs -- because which
-    // types are payloads and where the divider falls are facts about a
+    // types are devices and where the divider falls are facts about a
     // configuration rather than about a window, and they are checked by tests
     // there. Stating the divider in this file as well would be stating it
     // twice.
     in property <[PaletteEntry]> gateway-palette: [];
     in property <[PaletteEntry]> vehicle-palette: [];
-    in property <[PaletteEntry]> payload-palette: [];
+    in property <[PaletteEntry]> device-palette: [];
     // The physical components a simulator file's world may hold, which the
     // physical list offers; and whether there is a simulator file to put one
     // in. See tcs_diagram::physical.
     in property <[PaletteEntry]> physical-palette: [];
     in property <bool> has-world: false;
-    // The Physical pane, left of the payloads: how wide it is, what its
+    // The Physical pane, left of the devices: how wide it is, what its
     // heading is painted, and its nodes and links, in the coordinates of the
     // whole canvas, whose nought is the Physical pane's left edge. Every
     // window shows it, a subdiagram's too: the physical model is the
     // simulator file's and one world, so each page shows the same one and
-    // joins its own payloads to it. See tcs_diagram::pane.
+    // joins its own devices to it. See tcs_diagram::pane.
     in property <length> physical-width: 0px;
     in property <color> physical-ground: white;
     in property <[NodeView]> physical-nodes: [];
     in property <[LinkView]> physical-links: [];
     in property <int> physical-list-percent: 20;
-    in property <length> payload-divider: 0px;
+    in property <length> device-divider: 0px;
     in property <length> vehicle-divider: 0px;
     in property <length> working-width: 0px;
     // How long the sheet is, in the coordinates the file holds: one length
@@ -606,7 +606,7 @@ component Surface inherits Rectangle {
     // and this file paints.
     in property <color> gateway-ground: white;
     in property <color> vehicle-ground: white;
-    in property <color> payload-ground: white;
+    in property <color> device-ground: white;
 
     // How deep undo currently goes, shown rather than guessed at: a person
     // about to abandon an afternoon's work deserves to know how much of it is
@@ -782,17 +782,17 @@ component Surface inherits Rectangle {
     // moved is known where the gesture happened, and a string crossing the
     // boundary would be a name to keep in step in two files.
     // How the selection column is divided, as the gateway and vehicle lists'
-    // shares of it, the payload list taking what is left. From Rust, where the
+    // shares of it, the device list taking what is left. From Rust, where the
     // settings file keeps them: see tcs_cfge::Views::lists.
     in property <int> gateway-list-percent: 20;
     in property <int> vehicle-list-percent: 35;
     // And the two lines between the lists, dragged: how far it went and how
     // tall the whole column is. See tcs_cfge::drag_list_divider.
-    callback payload-list-divider-moved(length, length);
+    callback device-list-divider-moved(length, length);
     callback vehicle-list-divider-moved(length, length);
-    callback payload-divider-moved(length);
+    callback device-divider-moved(length);
     callback vehicle-divider-moved(length);
-    // The line between the Physical pane and the payloads, dragged; and the
+    // The line between the Physical pane and the devices, dragged; and the
     // line under the physical list.
     callback physical-divider-moved(length);
     callback physical-list-divider-moved(length, length);
@@ -1016,7 +1016,7 @@ component Surface inherits Rectangle {
             // The arrow says what the button does and the words say what it
             // will do it to, which is the half worth keeping: "Undo" on a
             // button is a label anybody could have guessed, and `move
-            // "payload"` is a thing only this session knows. Colourised, so
+            // "device"` is a thing only this session knows. Colourised, so
             // the icons follow the platform's foreground and go grey with the
             // button when there is nothing to take back.
             Button {
@@ -1157,7 +1157,7 @@ component Surface inherits Rectangle {
             //
             // Three of them because the canvas has three working panes, and a
             // shape's pane is decided by which list it came from: everything
-            // the vehicle carries is a payload and goes on the left, the
+            // the vehicle carries is a device and goes on the left, the
             // ground link goes on the right, and the rest of the graph goes
             // in between. A single list would leave that rule to be
             // discovered by placing something and watching where it lands.
@@ -1172,9 +1172,9 @@ component Surface inherits Rectangle {
             // what somebody chose and what the settings file keeps.
             //
             // Top to bottom in the order the working panes are left to right --
-            // payloads, vehicle, gateway -- so the two readings of the same
-            // rule agree. The payload list takes what is left, being the
-            // longest: ten of the fifteen types are payloads.
+            // devices, vehicle, gateway -- so the two readings of the same
+            // rule agree. The device list takes what is left, being the
+            // longest: ten of the fifteen types are devices.
             lists := Rectangle {
                 width: 180px;
                 // What the shares are of. Named so the dividers can report it:
@@ -1183,7 +1183,7 @@ component Surface inherits Rectangle {
                 // The physical list at the top, its pane being the leftmost.
                 property <length> physical-tall:
                     whole * root.physical-list-percent / 100;
-                property <length> payload-tall:
+                property <length> device-tall:
                     whole - physical-tall - gateway-tall - vehicle-tall;
                 property <length> gateway-tall:
                     whole * root.gateway-list-percent / 100;
@@ -1222,10 +1222,10 @@ component Surface inherits Rectangle {
                     x: 0;
                     y: lists.physical-tall;
                     width: 100%;
-                    height: lists.payload-tall - 4px;
-                    heading: "Payload node types";
-                    ground: root.payload-ground;
-                    palette: root.payload-palette;
+                    height: lists.device-tall - 4px;
+                    heading: "Device node types";
+                    ground: root.device-ground;
+                    palette: root.device-palette;
                     place-node(name, t, sets) => {
                         root.place-node(name, t, sets);
                     }
@@ -1237,16 +1237,16 @@ component Surface inherits Rectangle {
                 }
                 ListDivider {
                     x: 0;
-                    y: lists.physical-tall + lists.payload-tall - 7px;
+                    y: lists.physical-tall + lists.device-tall - 7px;
                     width: 100%;
                     parent-height: lists.whole;
                     moved(dy, tall) => {
-                        root.payload-list-divider-moved(dy, tall);
+                        root.device-list-divider-moved(dy, tall);
                     }
                 }
                 SelectionPane {
                     x: 0;
-                    y: lists.physical-tall + lists.payload-tall;
+                    y: lists.physical-tall + lists.device-tall;
                     width: 100%;
                     height: lists.vehicle-tall - 4px;
                     heading: "Vehicle node types";
@@ -1263,7 +1263,7 @@ component Surface inherits Rectangle {
                 }
                 ListDivider {
                     x: 0;
-                    y: lists.physical-tall + lists.payload-tall
+                    y: lists.physical-tall + lists.device-tall
                         + lists.vehicle-tall - 7px;
                     width: 100%;
                     parent-height: lists.whole;
@@ -1273,7 +1273,7 @@ component Surface inherits Rectangle {
                 }
                 SelectionPane {
                     x: 0;
-                    y: lists.physical-tall + lists.payload-tall
+                    y: lists.physical-tall + lists.device-tall
                         + lists.vehicle-tall;
                     width: 100%;
                     height: lists.gateway-tall;
@@ -1437,7 +1437,7 @@ component Surface inherits Rectangle {
                             }
                         }
 
-                        // Right of the left margin, against the payloads it
+                        // Right of the left margin, against the devices it
                         // joins, so that a line from a sensor to the zone
                         // does not cross the page's edge.
                         if root.physical-width > 0: PhysicalGround {
@@ -1461,9 +1461,9 @@ component Surface inherits Rectangle {
 
                         SheetGround {
                             working-width: root.working-width;
-                            payload-divider: root.payload-divider;
+                            device-divider: root.device-divider;
                             vehicle-divider: root.vehicle-divider;
-                            payload-ground: root.payload-ground;
+                            device-ground: root.device-ground;
                             vehicle-ground: root.vehicle-ground;
                             gateway-ground: root.gateway-ground;
                         }
@@ -1761,9 +1761,9 @@ component Surface inherits Rectangle {
                     width: 100%;
                     height: 100%;
                     printing: root.printing;
-                    at: (root.left + root.payload-divider) * root.zoom
+                    at: (root.left + root.device-divider) * root.zoom
                         + sheet.content-x;
-                    moved(dx) => { root.payload-divider-moved(dx / root.zoom); }
+                    moved(dx) => { root.device-divider-moved(dx / root.zoom); }
                 }
                 PaneDivider {
                     width: 100%;
@@ -2254,13 +2254,13 @@ export component MainWindow inherits Window {
     // The two selection panes' contents, and the two working panes' geometry.
     //
     // All four come from Rust -- see style.rs and main.rs -- because which
-    // types are payloads and where the divider falls are facts about a
+    // types are devices and where the divider falls are facts about a
     // configuration rather than about a window, and they are checked by tests
     // there. Stating the divider in this file as well would be stating it
     // twice.
     in property <[PaletteEntry]> gateway-palette: [];
     in property <[PaletteEntry]> vehicle-palette: [];
-    in property <[PaletteEntry]> payload-palette: [];
+    in property <[PaletteEntry]> device-palette: [];
     // The physical list and the Physical pane: see Surface.
     in property <[PaletteEntry]> physical-palette: [];
     in property <length> physical-width: 0px;
@@ -2291,7 +2291,7 @@ export component MainWindow inherits Window {
     callback physical-chosen(int);
     // The line put down with nothing made of it.
     callback physical-link-stopped();
-    in property <length> payload-divider: 0px;
+    in property <length> device-divider: 0px;
     in property <length> vehicle-divider: 0px;
     in property <length> working-width: 0px;
     // How long the sheet is, in the coordinates the file holds: one length
@@ -2312,7 +2312,7 @@ export component MainWindow inherits Window {
     out property <length> narrowest: root.min-width;
     in property <color> gateway-ground: white;
     in property <color> vehicle-ground: white;
-    in property <color> payload-ground: white;
+    in property <color> device-ground: white;
     // Whether every edit is written as it is made: the File menu's
     // Autosave, and the setting of that name.
     in property <bool> autosave: true;
@@ -2348,15 +2348,15 @@ export component MainWindow inherits Window {
     // moved is known where the gesture happened, and a string crossing the
     // boundary would be a name to keep in step in two files.
     // How the selection column is divided, as the gateway and vehicle lists'
-    // shares of it, the payload list taking what is left. From Rust, where the
+    // shares of it, the device list taking what is left. From Rust, where the
     // settings file keeps them: see tcs_cfge::Views::lists.
     in property <int> gateway-list-percent: 20;
     in property <int> vehicle-list-percent: 35;
     // And the two lines between the lists, dragged: how far it went and how
     // tall the whole column is. See tcs_cfge::drag_list_divider.
-    callback payload-list-divider-moved(length, length);
+    callback device-list-divider-moved(length, length);
     callback vehicle-list-divider-moved(length, length);
-    callback payload-divider-moved(length);
+    callback device-divider-moved(length);
     callback vehicle-divider-moved(length);
     callback open-subdiagram(string);
     callback save-clicked();
@@ -2517,11 +2517,11 @@ export component MainWindow inherits Window {
             }
             MenuSeparator { }
             // The groups, which are not on the canvas either: a group is a set
-            // of payloads read together, and which payloads those are is
+            // of devices read together, and which devices those are is
             // written on the nodes rather than drawn between them.
             MenuItem {
                 enabled: root.working;
-                title: "Edit payload groups";
+                title: "Edit device groups";
                 activated => { root.edit-groups(); }
             }
             // The simulator's groups, where this session was given its file.
@@ -2530,13 +2530,13 @@ export component MainWindow inherits Window {
             // second argument" is better said by a greyed entry than by its
             // absence.
             //
-            // There is no entry for the simulated payloads themselves. A
-            // payload's settings belong to a payload that is already on the
+            // There is no entry for the simulated devices themselves. A
+            // device's settings belong to a device that is already on the
             // canvas, so they are in its own window under a rule: a window of
             // their own would be a second place to look for what one node
             // says about itself.
             MenuItem {
-                title: "Edit simulated payload groups";
+                title: "Edit simulated device groups";
                 enabled: root.has-simulator && root.working;
                 activated => { root.edit-simulator-groups(); }
             }
@@ -2651,7 +2651,7 @@ export component MainWindow inherits Window {
         drawing-route: root.drawing-route;
         gateway-palette: root.gateway-palette;
         vehicle-palette: root.vehicle-palette;
-        payload-palette: root.payload-palette;
+        device-palette: root.device-palette;
         physical-palette: root.physical-palette;
         has-world: root.has-simulator;
         physical-width: root.physical-width;
@@ -2676,12 +2676,12 @@ export component MainWindow inherits Window {
         physical-link-clicked(x, y) => { root.physical-link-clicked(x, y); }
         physical-link-stopped => { root.physical-link-stopped(); }
         physical-chosen(i) => { root.physical-chosen(i); }
-        payload-divider: root.payload-divider;
+        device-divider: root.device-divider;
         vehicle-divider: root.vehicle-divider;
         gateway-list-percent: root.gateway-list-percent;
         vehicle-list-percent: root.vehicle-list-percent;
-        payload-list-divider-moved(dy, tall) => {
-            root.payload-list-divider-moved(dy, tall);
+        device-list-divider-moved(dy, tall) => {
+            root.device-list-divider-moved(dy, tall);
         }
         vehicle-list-divider-moved(dy, tall) => {
             root.vehicle-list-divider-moved(dy, tall);
@@ -2690,7 +2690,7 @@ export component MainWindow inherits Window {
         working-height: root.working-height;
         gateway-ground: root.gateway-ground;
         vehicle-ground: root.vehicle-ground;
-        payload-ground: root.payload-ground;
+        device-ground: root.device-ground;
         save-clicked => { root.save-clicked(); }
         undo-depth: root.undo-depth;
         redo-depth: root.redo-depth;
@@ -2714,7 +2714,7 @@ export component MainWindow inherits Window {
             root.place-node(name, t, sets);
         }
         node-moved(n, dx, dy) => { root.node-moved(n, dx, dy); }
-        payload-divider-moved(dx) => { root.payload-divider-moved(dx); }
+        device-divider-moved(dx) => { root.device-divider-moved(dx); }
         vehicle-divider-moved(dx) => { root.vehicle-divider-moved(dx); }
         open-subdiagram(n) => { root.open-subdiagram(n); }
         link-started(n, terminal) => { root.link-started(n, terminal); }
@@ -2839,7 +2839,7 @@ export component MainWindow inherits Window {
 // One group's own window.
 //
 // A window and not a panel on the canvas, because a group is not on the
-// canvas: it is a set of payloads read together, and which payloads those are
+// canvas: it is a set of devices read together, and which devices those are
 // is written on the nodes rather than drawn between them. Its own window is
 // also what lets it be left open while the diagram is worked on, which is how
 // a bus address gets typed once and watched arrive on six sensors.
@@ -2847,7 +2847,7 @@ export component MainWindow inherits Window {
 // Everything here is an edit like any other -- journalled, written as it is
 // made, and taken back by Undo in the main window. The one that is not like
 // any other is the list at the bottom: setting one of those writes the value
-// to every payload in the group, as one edit, so that undo takes back the
+// to every device in the group, as one edit, so that undo takes back the
 // gesture and not the first of twelve consequences.
 export component GroupWindow inherits Window {
     default-font-size: Fonts.window;
@@ -2866,12 +2866,12 @@ export component GroupWindow inherits Window {
     // Here rather than in a menu in the bar, which is where it was: a list of
     // what a configuration happens to contain is data, and a control that
     // holds data belongs with the form that edits it. The menu now says
-    // "Edit payload groups" and this says which.
+    // "Edit device groups" and this says which.
     in property <[string]> choices: [];
     in property <string> interval: "";
-    // How many payloads are in it, and what they are called: a group with
+    // How many devices are in it, and what they are called: a group with
     // nothing in it reads nothing on its interval, and a field set on no
-    // payloads at all is a field worth saying nothing happened to.
+    // devices at all is a field worth saying nothing happened to.
     in property <[string]> members: [];
     in property <[GroupFieldView]> fields: [];
     // What went wrong with the last write, shown here as well as in the main
@@ -2881,7 +2881,7 @@ export component GroupWindow inherits Window {
 
     callback renamed(string);
     callback interval-set(string);
-    // One attribute, for every payload in the group.
+    // One attribute, for every device in the group.
     callback attribute-set(string, string);
     callback choose(string);
     callback add();
@@ -2913,8 +2913,8 @@ export component GroupWindow inherits Window {
         }
         Text {
             text: root.members.length == 0
-                ? "no payloads are in this group, so it reads nothing"
-                : root.members.length + " payload"
+                ? "no devices are in this group, so it reads nothing"
+                : root.members.length + " device"
                     + (root.members.length == 1 ? "" : "s")
                     + ": " + root.members-text;
             font-size: Type.small;
@@ -2932,7 +2932,7 @@ export component GroupWindow inherits Window {
             read-only: Session.read-only;
             font-size: Fonts.window;
             // On accept and not on every keystroke: a group's name is what
-            // its payloads refer to, so each letter typed would be a rename
+            // its devices refer to, so each letter typed would be a rename
             // of the group and of every member -- a dozen edits to undo, and
             // a document briefly naming a group that nothing is in.
             accepted => { root.renamed(self.text); }
@@ -2951,8 +2951,8 @@ export component GroupWindow inherits Window {
             edited => { root.interval-set(self.text); }
         }
         Text {
-            text: "How often the payloads of this group are read. It belongs "
-                + "to the group and not to its members: a payload stating one "
+            text: "How often the devices of this group are read. It belongs "
+                + "to the group and not to its members: a device stating one "
                 + "of its own is refused.";
             font-size: Type.small;
             font-italic: true;
@@ -2961,7 +2961,7 @@ export component GroupWindow inherits Window {
         }
 
         if root.fields.length > 0: Text {
-            text: "every payload in this group";
+            text: "every device in this group";
             font-size: Type.strong;
             font-weight: Type.bold;
         }
@@ -2982,7 +2982,7 @@ export component GroupWindow inherits Window {
                 for f in root.fields: VerticalLayout {
                     spacing: 1px;
                     Text {
-                        // A field whose payloads disagree says so: typing in
+                        // A field whose devices disagree says so: typing in
                         // it will overwrite six different values with one,
                         // and that is worth knowing before it happens.
                         text: f.differs ? f.name + " (they differ)" : f.name;
@@ -3093,8 +3093,8 @@ export component ParametersWindow inherits Window {
         Text {
             text: "Two addresses, because there are two command links: a "
                 + "command about the spacecraft -- ping it, arm it, restart "
-                + "it -- is taken at tcs_cmd.recv, and one about a payload at "
-                + "payload_command.dest_base, so "
+                + "it -- is taken at tcs_cmd.recv, and one about a device at "
+                + "device_command.dest_base, so "
                 + "what the ground needs in a hurry is never queued behind "
                 + "what it asked for at leisure.";
             font-size: Type.small;
@@ -3135,13 +3135,13 @@ export component ParametersWindow inherits Window {
     }
 }
 
-// The simulator's settings for one simulated payload, or for one of its
+// The simulator's settings for one simulated device, or for one of its
 // groups.
 //
 // One window shape for both, because they are the same list of settings: a
-// group carries what several simulated payloads share and a payload overrides
+// group carries what several simulated devices share and a device overrides
 // any of it for itself. What differs is what the chooser at the top holds --
-// the payloads of the configuration, or the groups the simulator file declares
+// the devices of the configuration, or the groups the simulator file declares
 // -- and whether there is a way to make a new one.
 //
 // Nothing here is drawn on the canvas, and that is not a shortcut: the
@@ -3155,7 +3155,7 @@ export component SimWindow inherits Window {
     min-width: 380px;
     preferred-width: 440px;
 
-    // "Simulated payloads" or "Simulator payload groups", which is also the
+    // "Simulated devices" or "Simulator device groups", which is also the
     // window's title.
     in property <string> editing: "";
     // A line saying what these settings are and are not.
@@ -3166,12 +3166,12 @@ export component SimWindow inherits Window {
     // The settings of whatever is chosen.
     in property <[FieldView]> fields: [];
     // Whether this window can make a new one, which the groups can and the
-    // payloads cannot: a simulated payload is a payload of the
+    // devices cannot: a simulated device is a device of the
     // configuration, so its name is the configuration's and not this file's.
     in property <bool> can-add: false;
     // And whether what is chosen can be renamed here, which a physical
-    // component can, as a node can in its own window: a simulated payload is
-    // named by its payload, and a group's name by the groups' own window.
+    // component can, as a node can in its own window: a simulated device is
+    // named by its device, and a group's name by the groups' own window.
     in property <bool> can-rename: false;
     // Why the name last typed was refused, if it was.
     in property <string> name-trouble: "";
@@ -3225,7 +3225,7 @@ export component SimWindow inherits Window {
 
         HorizontalLayout {
             spacing: Space.step;
-            // Which one, for the simulated payloads and the groups, which a
+            // Which one, for the simulated devices and the groups, which a
             // window holds all of. A physical component's window is opened
             // from the component, and is about it: its name is in the
             // chooser's place, as a field to rename it by, as a node's is.
@@ -3398,7 +3398,7 @@ export component NodeWindow inherits Window {
         }
     }
     // Held until it is taken: see take. Two files, two edits: a node's
-    // attribute goes to the configuration and a simulated payload's setting
+    // attribute goes to the configuration and a simulated device's setting
     // to the simulator's own file, which the draft remembers.
     function typed(f: FieldView, text: string) {
         root.draft-field = f.name;
@@ -3692,7 +3692,7 @@ export component AlertWindow inherits Window {
 
 /// What might be wrong with the drawing, listed, with somewhere to go.
 ///
-/// A concern is a shape that might be a mistake and might be meant: a payload
+/// A concern is a shape that might be a mistake and might be meant: a device
 /// whose readings reach nothing, a vehicle node a stream stops at. The editor
 /// will not refuse a configuration for one -- that is what a fault is for --
 /// so what it owes instead is a way to find them: a count on a button, a list

@@ -191,7 +191,7 @@ pub fn holdings(graph: &Graph, sim: Option<&SimConfigFile>) -> Vec<Holding> {
 }
 
 /// Adds where tcs-sim answers, as a simulator file says: its `ready`
-/// address and each simulated payload's own `payload_address`.
+/// address and each simulated device's own `own_address`.
 ///
 /// # Arguments
 ///
@@ -217,32 +217,31 @@ fn simulated(graph: &Graph, sim: &SimConfigFile, held: &mut Vec<Holding>) {
         });
     }
 
-    for payload in &sim.simulated_payloads {
-        if !sim.simulates(&payload.name) {
+    for device in &sim.simulated_devices {
+        if !sim.simulates(&device.name) {
             continue;
         }
-        let Some(said) = sim.settings_of(payload).payload_address else {
+        let Some(said) = sim.settings_of(device).own_address else {
             continue;
         };
         let protocol = graph
             .nodes
             .iter()
-            .find(|node| node.name == payload.name)
+            .find(|node| node.name == device.name)
             .and_then(|node| super::reach::reach_of(node).ok())
             .and_then(|reach| match reach.endpoint {
                 EndpointConfig::Network(net) => Some(net.protocol),
                 _ => None,
             });
-        let about = About::SimPayload(payload.name.clone());
-        let what = format!("\"{}\"'s payload_address {said}", payload.name);
+        let about = About::SimDevice(device.name.clone());
+        let what = format!("\"{}\"'s own_address {said}", device.name);
         let thing = match protocol {
             Some(NetworkProtocol::UnixDgram) => {
                 Thing::Claim(Claim::Path(said.clone()))
             }
             Some(protocol) => {
                 // A host alone, which binds any port, claims none.
-                let Ok(at) =
-                    crate::types::host_port_of("payload_address", &said)
+                let Ok(at) = crate::types::host_port_of("own_address", &said)
                 else {
                     continue;
                 };
@@ -252,8 +251,8 @@ fn simulated(graph: &Graph, sim: &SimConfigFile, held: &mut Vec<Holding>) {
                     protocol,
                     bound_by: BoundBy::Simulator,
                     kind: Kind::SimAddress,
-                    what: format!("\"{}\"'s payload_address", payload.name),
-                    node: Some(payload.name.clone()),
+                    what: format!("\"{}\"'s own_address", device.name),
+                    node: Some(device.name.clone()),
                 })
             }
             None => continue,
@@ -323,11 +322,11 @@ fn shared(claim: &Claim) -> (Severity, &'static str) {
 ///
 /// # Returns
 ///
-/// An error, and what follows: a payload's own address is one payload
+/// An error, and what follows: a device's own address is one device
 /// both would command, and any other is one the second to bind is refused.
 fn bound_twice(one: &Socket, two: &Socket) -> (Severity, &'static str) {
-    if one.bound_by == BoundBy::Payload && two.bound_by == BoundBy::Payload {
-        (Severity::Error, "both would command one payload")
+    if one.bound_by == BoundBy::Device && two.bound_by == BoundBy::Device {
+        (Severity::Error, "both would command one device")
     } else {
         (
             Severity::Error,

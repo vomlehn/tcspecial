@@ -20,14 +20,14 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.20:3320</dest_base>
             <source_base>127.0.0.19:3330</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <dest_base>127.0.0.19:3430</dest_base>
             <source_base>127.0.0.20:3420</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -54,7 +54,7 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
+    <devices>
         <type name="gpio_in">
             <manufacturer name="unknown">
                 <part name="unk-10">
@@ -68,12 +68,12 @@
                          here.  A switch on line 0. Twice a second what it
                          is goes to the ground, as the u8 its one line is
                          bit 0 of. -->
-                    <payload name="switch">
+                    <device name="switch">
                         <lines>0</lines>
                         <path>/dev/gpiochip1</path>
                         <state_interval>500 ms</state_interval>
                         <world-out>moc.switch</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
@@ -83,15 +83,15 @@
                     <!-- A lamp on line 1, driven by what the ground sends:
                          the u8 1 to light it, 0 to put it out, and anything
                          else refused. -->
-                    <payload name="lamp">
+                    <device name="lamp">
                         <lines>1</lines>
                         <path>/dev/gpiochip1</path>
                         <moc-in>moc</moc-in>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="moc" x="469" y="34"/>

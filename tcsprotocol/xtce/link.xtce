@@ -92,7 +92,7 @@
         </EnumerationList>
       </EnumeratedParameterType>
       <!-- What a thread of tcspecial's is for: tcsprotocol::ThreadRole,
-           whose numbers these are. A node's thread and a payload's link to
+           whose numbers these are. A node's thread and a device's link to
            the ground belong to the node their Node names; the rest to no
            node, and their Node is all ones. -->
       <EnumeratedParameterType name="ThreadRoleType">

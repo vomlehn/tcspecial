@@ -1,8 +1,8 @@
 //! An app that supports both data interfaces.
 //!
 //! The node type `app_all_veh`. Having both, it is the one kind that can carry
-//! a stream *through*: payload data read on the first interface is written as
-//! payload data on the second, and gateway data read on the second is written
+//! a stream *through*: device data read on the first interface is written as
+//! device data on the second, and gateway data read on the second is written
 //! as gateway data on the first. Which makes it a pass-through for both
 //! streams, written as a program -- and that is what makes it the one to test
 //! with, because a packet put in at either end comes out at the other and
@@ -13,7 +13,7 @@
 //! waiting on the one is not waiting on the other. Each thread reads one
 //! interface and writes the other, so neither touches what the other does:
 //! each direction holds handles of its own and the interfaces are shared
-//! underneath them. See [`tcsapp::app::PayloadInterface::try_clone`].
+//! underneath them. See [`tcsapp::app::DeviceInterface::try_clone`].
 //!
 //! See `tcsapp` for the interfaces and the packets.
 
@@ -23,7 +23,7 @@ use std::thread;
 
 use tcsapp::app::{complain, AppAllVeh, Errors};
 
-/// Carries payload data from the first interface to the second and gateway data
+/// Carries device data from the first interface to the second and gateway data
 /// from the second to the first, one thread per stream, until both end.
 ///
 /// # Returns
@@ -41,9 +41,9 @@ fn main() -> ExitCode {
     };
     let AppAllVeh {
         name,
-        payload_arg: _,
+        device_arg: _,
         gateway_arg: _,
-        mut payload,
+        mut device,
         mut gateway,
         mut errors,
     } = app;
@@ -52,10 +52,10 @@ fn main() -> ExitCode {
     // for the complaints of each: a clone that cannot be made is a program
     // that cannot do half its work, which is said now rather than on the first
     // packet that needs it.
-    let (mut writes_gateway, mut writes_payload, mut other_errors) =
-        match (payload.try_clone(), gateway.try_clone(), errors.try_clone()) {
-            (Ok(writes_gateway), Ok(writes_payload), Ok(other_errors)) => {
-                (writes_gateway, writes_payload, other_errors)
+    let (mut writes_gateway, mut writes_device, mut other_errors) =
+        match (device.try_clone(), gateway.try_clone(), errors.try_clone()) {
+            (Ok(writes_gateway), Ok(writes_device), Ok(other_errors)) => {
+                (writes_gateway, writes_device, other_errors)
             }
             _ => {
                 let _ = errors.say(&format!(
@@ -66,12 +66,12 @@ fn main() -> ExitCode {
             }
         };
 
-    // Groundward: what the vehicle's payloads produced, on its way out.
+    // Groundward: what the vehicle's devices produced, on its way out.
     let groundward = thread::spawn(move || {
         carry(
-            "payload data",
-            || payload.read_payload(),
-            |data| writes_payload.write_payload(data),
+            "device data",
+            || device.read_device(),
+            |data| writes_device.write_device(data),
             &mut errors,
         )
     });

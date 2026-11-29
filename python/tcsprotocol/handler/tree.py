@@ -38,7 +38,7 @@ class Exports:
 
 @dataclass
 class Group:
-    """A payload group."""
+    """A device group."""
 
     #: Its name.
     name: str
@@ -50,7 +50,7 @@ class Group:
 class Node:
     """A node, as its file writes it."""
 
-    #: Its section: ``gateways``, ``vehicle`` or ``payloads``.
+    #: Its section: ``gateways``, ``vehicle`` or ``devices``.
     section: str
     #: Its type.
     node_type: str
@@ -83,7 +83,7 @@ class Node:
 class Typed:
     """One type's nodes, as a section groups them."""
 
-    #: The section: ``gateways``, ``vehicle`` or ``payloads``.
+    #: The section: ``gateways``, ``vehicle`` or ``devices``.
     section: str
     #: The type.
     node_type: str
@@ -150,14 +150,14 @@ class File:
     exports: Optional[Exports] = None
     #: Its ``tcspecial`` section, by key, if it has one.
     tcspecial: Optional[Dict[str, Setting]] = None
-    #: Its payload groups.
-    payload_groups: List[Group] = field(default_factory=list)
+    #: Its device groups.
+    device_groups: List[Group] = field(default_factory=list)
     #: Its ``gateways`` section's types.
     gateways: List[Typed] = field(default_factory=list)
     #: Its ``vehicle`` section's types.
     vehicle: List[Typed] = field(default_factory=list)
-    #: Its ``payloads`` section's types.
-    payloads: List[Typed] = field(default_factory=list)
+    #: Its ``devices`` section's types.
+    devices: List[Typed] = field(default_factory=list)
     #: Its command bindings.
     commands: List[Command] = field(default_factory=list)
     #: The editor's section, if it has one.

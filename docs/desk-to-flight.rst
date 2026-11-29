@@ -19,18 +19,18 @@ here for the first time.
 1. Fly with the flight setting, ``simulate: none``
 ==================================================
 *Do:* keep no simulator file beside the flight configuration
-(``NAME-sim.yaml``) and leave ``PAYLOAD_SIM_YAML`` unset, or have the one
+(``NAME-sim.yaml``) and leave ``DEVICE_SIM_YAML`` unset, or have the one
 there state ``simulate: none`` in its ``tcspecial`` section, which is the
 same. The simulator file a desk ran with states ``all``; it does not go to
 the vehicle.
 
-*Why:* under ``none`` every payload must be a real device, and tcspecial
+*Why:* under ``none`` every device must be a real device, and tcspecial
 refuses to start at the first one that is a simulated or a dummy device,
 naming it. A configuration whose bus number is wrong then fails on the
 ground instead of driving the wrong hardware. The mode is not part of the
 configuration, so the checksum is the same under every mode.
 
-*Check:* the startup summary says the mode and how each payload was judged.
+*Check:* the startup summary says the mode and how each device was judged.
 
 *See:* "Simulation Modes" in the `tcspecial design
 <tcspecial-design.html#simulation-modes>`__.
@@ -133,7 +133,7 @@ check it there (item 6), and enable the systemd unit the package installs.
 after a restart or a crash; the unit is that supervisor. It is installed
 disabled, and does nothing until a configuration is in place, because no
 package ships one: a vehicle that flew an example would fly the wrong
-payloads.
+devices.
 
 *See:* "Running tcspecial under a supervisor" in the `tcspecial manual
 <tcspecial.html#running-tcspecial-under-a-supervisor>`__.

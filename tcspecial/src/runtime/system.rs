@@ -342,7 +342,7 @@ impl System {
     ///
     /// # Returns
     ///
-    /// The system, every node and every payload's link to the ground open.
+    /// The system, every node and every device's link to the ground open.
     ///
     /// # Errors
     ///
@@ -372,7 +372,7 @@ impl System {
     }
 
     /// Opens everything, with `opener` deciding what a node becomes and
-    /// `ground` what a payload's link to the ground becomes.
+    /// `ground` what a device's link to the ground becomes.
     ///
     /// For the tests, which have no bus, no chip and no ground station: the
     /// assembly and the loop are what is worth testing here, and testing them
@@ -386,7 +386,7 @@ impl System {
     /// * `opener` - What a node becomes, given the node, the routing and the
     ///              descriptor that abandons its waits; kept, to open a node
     ///              again when the ground enables it.
-    /// * `ground` - What a payload's link to the ground becomes.
+    /// * `ground` - What a device's link to the ground becomes.
     ///
     /// # Returns
     ///
@@ -458,9 +458,9 @@ impl System {
             }
         }
 
-        // Each payload's link to the ground, which the table delivers to
+        // Each device's link to the ground, which the table delivers to
         // under a name of its own. Opened with everything else, and refused
-        // with everything else: a payload whose telemetry cannot be sent is a
+        // with everything else: a device whose telemetry cannot be sent is a
         // vehicle reporting nothing about it.
         for link in routes.ground_links() {
             match ground(link) {
@@ -1006,7 +1006,7 @@ fn is_polled(
         // is gone. (A null node produces nothing, and says so.)
         && !matches!(
             node.node_type.as_str(),
-            "compute" | "log" | "tee-gateway" | "tee-payload" | "ping"
+            "compute" | "log" | "tee-gateway" | "tee-device" | "ping"
         )
 }
 
@@ -1327,8 +1327,8 @@ pub fn open(
         "log" => Ok(Box::new(LogPort::of(LogNode::of(node, segsend)?))),
         // A node that drops the one stream it takes, and one that sends it on
         // both ways. Nothing is opened for either: neither is an interface.
-        "null-gateway" | "null-payload" => Ok(Box::new(NullPort::of())),
-        "tee-gateway" | "tee-payload" => Ok(Box::new(TeePort::of(
+        "null-gateway" | "null-device" => Ok(Box::new(NullPort::of())),
+        "tee-gateway" | "tee-device" => Ok(Box::new(TeePort::of(
             &node.name,
             routes.largest_of(&node.name).unwrap_or(routes.most()),
         ))),
@@ -1363,7 +1363,7 @@ pub fn open(
         }
         // A node whose work is a program, started here and talked to over the
         // file interfaces `tcsapp` describes. Three of the five kinds are the
-        // vehicle's own and two are payloads -- a payload that is a program
+        // vehicle's own and two are devices -- a device that is a program
         // rather than a device -- and one port holds any of them.
         other if tcsprotocol::node::app::Kind::of(other).is_some() => {
             Ok(Box::new(AppPort::open(node)?))
@@ -1397,17 +1397,17 @@ pub fn described(graph: &Graph) -> BTreeMap<String, String> {
         .map(|node| {
             let how = match node.node_type.as_str() {
                 "compute" | "log" => String::new(),
-                "null-gateway" | "null-payload" => {
+                "null-gateway" | "null-device" => {
                     "drops what arrives".to_string()
                 }
-                "tee-gateway" | "tee-payload" => {
+                "tee-gateway" | "tee-device" => {
                     "sends what arrives both ways".to_string()
                 }
                 "ping" => "answers pings".to_string(),
                 // An app node is a program of its own, and what it does with
                 // what arrives is in that program: nothing here can say more
                 // than which of the two streams it is run with, which its type
-                // already says. See `crate::node::vehicle::app_payload_veh`
+                // already says. See `crate::node::vehicle::app_device_veh`
                 // and its four neighbours.
                 other if tcsprotocol::node::app::Kind::of(other).is_some() => {
                     "a program".to_string()
@@ -1623,7 +1623,7 @@ mod tests {
     /// Reads and asks, by node.
     type Counts = BTreeMap<String, (Tally, Tally)>;
 
-    /// Payloads in no group, each sending to the ground and each paced every
+    /// Devices in no group, each sending to the ground and each paced every
     /// 100 ms in one of the three ways -- `exchanged`, an I2C part that is
     /// asked; `asked`, a socket that is asked; `floored`, a socket with a poll
     /// interval -- and, where `every_pass`, `always`, which states no interval.
@@ -1650,24 +1650,24 @@ mod tests {
       - gateway: ground
         ground_base: \"127.0.0.1:5100\"
         world-in: [exchanged, asked, floored, always]
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-2:
-              - payload: exchanged
+              - device: exchanged
                 address: \"0x48\"
                 path: \"/dev/i2c-1\"
                 trigger: \"55\"
                 trigger_interval: \"100 ms\"
                 world-out: [ground.exchanged]
   - type network:
-      - payload: asked
+      - device: asked
         address: \"127.0.0.1:7002\"
         protocol: udp
         trigger: \"55\"
         trigger_interval: \"100 ms\"
         world-out: [ground.asked]
-      - payload: floored
+      - device: floored
         address: \"127.0.0.1:7001\"
         poll_interval: \"100 ms\"
         protocol: udp
@@ -1677,7 +1677,7 @@ payloads:
         if every_pass {
             text.push_str(
                 // One more network node, under the type the text ends with.
-                "      - { payload: always, protocol: udp, address: \
+                "      - { device: always, protocol: udp, address: \
                  \"127.0.0.1:7003\", world-out: ground.always }\n",
             );
         }
@@ -1735,14 +1735,14 @@ payloads:
       - gateway: ground
         ground_base: \"127.0.0.1:5100\"
         world-in: [pack]
-payloads:
+devices:
   - type network:
-      - payload: temp
+      - device: temp
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out-type: u16
         world-out: [pack.temp]
-      - payload: valve
+      - device: valve
         address: \"127.0.0.1:7002\"
         protocol: udp
         world-out-type: boolean
@@ -2017,18 +2017,18 @@ vehicle:
       - gateway: ground
         ground_base: \"127.0.0.1:5100\"
         world-in: [exchanged, floored]
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-2:
-              - payload: exchanged
+              - device: exchanged
                 address: \"0x48\"
                 path: \"/dev/i2c-1\"
                 trigger: \"55\"
                 trigger_interval: \"100 ms\"
                 world-out: [ground.exchanged]
   - type network:
-      - payload: floored
+      - device: floored
         address: \"127.0.0.1:7001\"
         poll_interval: \"300 ms\"
         protocol: udp
@@ -2088,9 +2088,9 @@ payloads:
         let path = where_.path().join("stopped.ytcs");
         tcsos::fs::write(
             &path,
-            "payloads:
+            "devices:
   - type network:
-      - payload: asked
+      - device: asked
         address: \"127.0.0.1:7005\"
         protocol: udp
         trigger: \"55\"
@@ -2201,7 +2201,7 @@ vehicle:
     /// would answer about the last twenty milliseconds. So the counts are the
     /// node's own, they go on where a disable left them, and a node that was
     /// stopped and started again has moved what it moved before -- an
-    /// operator asking what a payload has done wants the answer for the
+    /// operator asking what a device has done wants the answer for the
     /// flight.
     #[test]
     fn a_node_counts_what_it_has_moved_and_keeps_it_through_a_stop() {
@@ -2210,9 +2210,9 @@ vehicle:
         let path = where_.path().join("counted.ytcs");
         tcsos::fs::write(
             &path,
-            "payloads:
+            "devices:
   - type network:
-      - payload: asked
+      - device: asked
         address: \"127.0.0.1:7009\"
         protocol: udp
         trigger: \"55\"
@@ -2260,7 +2260,7 @@ vehicle:
 
         // A pass with nothing to read: the trigger goes out and is counted,
         // and a read of nought bytes is counted as neither a read nor a
-        // failure -- a silent payload would otherwise be the busiest thing in
+        // failure -- a silent device would otherwise be the busiest thing in
         // the telemetry.
         system.pass(start);
         assert_eq!(counts("asked").asks, 1, "the trigger went out");
@@ -2342,7 +2342,7 @@ vehicle:
 
     /// What a node's socket turned away is in its counts, for the ground to
     /// see, though the read that turned it away found nothing of the
-    /// payload's: that is the read a flood of strangers looks like.
+    /// device's: that is the read a flood of strangers looks like.
     #[test]
     fn the_strangers_a_node_turned_away_are_counted() {
         let start = Instant::now();
@@ -2350,9 +2350,9 @@ vehicle:
         let path = where_.path().join("besieged.ytcs");
         tcsos::fs::write(
             &path,
-            "payloads:
+            "devices:
   - type network:
-      - payload: asked
+      - device: asked
         address: \"127.0.0.1:7010\"
         protocol: udp
         trigger: \"[55]\"
@@ -2390,7 +2390,7 @@ vehicle:
         assert_eq!(
             counts("asked").reads,
             0,
-            "nothing of the payload's was read"
+            "nothing of the device's was read"
         );
         system.pass(start + Duration::from_millis(100));
         assert_eq!(counts("asked").strangers, 3, "and each is counted once");
@@ -2411,9 +2411,9 @@ vehicle:
         let path = where_.path().join("released.ytcs");
         tcsos::fs::write(
             &path,
-            "payloads:
+            "devices:
   - type network:
-      - payload: asked
+      - device: asked
         address: \"127.0.0.1:7006\"
         poll_interval: \"100 ms\"
         protocol: udp
@@ -2505,9 +2505,9 @@ vehicle:
         let path = where_.path().join("handed.ytcs");
         tcsos::fs::write(
             &path,
-            "payloads:
+            "devices:
   - type network:
-      - payload: asked
+      - device: asked
         address: \"127.0.0.1:7007\"
         poll_interval: \"100 ms\"
         protocol: udp
@@ -2686,12 +2686,12 @@ vehicle:
             // What goes to the ground, watched rather than sent: there is no
             // ground station here to bind the other end. A line drawn into the
             // gateway node arrives at its source's own link, so those are what
-            // the ground is watched at; an untouched payload's link is watched
+            // the ground is watched at; an untouched device's link is watched
             // apart.
             |link: &Telemetered| {
                 let got = match link.via {
                     Via::Gateway(_) => Arc::clone(&ground),
-                    Via::PayloadTelemetry => Arc::clone(&telemetry),
+                    Via::DeviceTelemetry => Arc::clone(&telemetry),
                 };
                 Ok(Box::new(Ground { got }) as Box<dyn Port>)
             },
@@ -3230,11 +3230,11 @@ vehicle:
         );
     }
 
-    /// A payload nothing in the drawing touches is read, and what it reads
+    /// A device nothing in the drawing touches is read, and what it reads
     /// goes to the ground over its own link: the undrawn fixture, which is
     /// the minimal example as it was before it had a gateway.
     #[test]
-    fn an_undrawn_payload_reports_over_its_own_link() {
+    fn an_undrawn_device_reports_over_its_own_link() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let graph = Graph::load(root.join("tests/undrawn/undrawn.ytcs"))
             .expect("the fixture reads");

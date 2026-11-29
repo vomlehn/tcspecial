@@ -79,10 +79,10 @@ pub const SECTIONS: &[&str] = &[
     "include",
     "exports",
     "tcspecial",
-    "payload_groups",
+    "device_groups",
     "gateways",
     "vehicle",
-    "payloads",
+    "devices",
     "commands",
     "tcs-cfge",
 ];
@@ -130,14 +130,14 @@ pub(crate) fn unknown_section(key: &str) -> String {
 fn moved_section(key: &str) -> Option<&'static str> {
     match key {
         "nodes" => Some(
-            "a node is written under gateways, vehicle or payloads, \
+            "a node is written under gateways, vehicle or devices, \
              according to what it is",
         ),
         "links" => Some(
             "a link is an attribute of the node it leaves, named after the \
              data source it leaves by: `world-out: [k_1.reading]`",
         ),
-        "groups" => Some("groups are now payload_groups"),
+        "groups" => Some("groups are now device_groups"),
         _ => None,
     }
 }
@@ -453,9 +453,9 @@ pub(crate) fn type_twice(node_type: &str, section: &str) -> String {
 /// # Returns
 ///
 /// The kind, where it is a device's.
-pub(crate) fn device_kind(node_type: &str) -> Option<crate::types::DHType> {
+pub(crate) fn hardware_kind(node_type: &str) -> Option<crate::types::DHType> {
     crate::types::DHType::from_spelling(node_type)
-        .filter(|kind| kind.is_device())
+        .filter(|kind| kind.is_hardware())
 }
 
 /// "a" or "an" for a type, for a sentence naming it: "an i2c node".
@@ -466,7 +466,7 @@ pub(crate) fn device_kind(node_type: &str) -> Option<crate::types::DHType> {
 ///
 /// # Returns
 ///
-/// The article a kind of payload takes, and "a" for any other type.
+/// The article a kind of device takes, and "a" for any other type.
 pub(crate) fn article(node_type: &str) -> &'static str {
     crate::types::DHType::from_spelling(node_type)
         .map_or("a", |kind| kind.article())
@@ -481,7 +481,7 @@ pub(crate) struct NodeSaid {
     pub node_type: String,
     /// The maker and part it is written under, for a device's node.
     pub part: Option<PartOf>,
-    /// The payload group it is read with, if any.
+    /// The device group it is read with, if any.
     pub group: Option<String>,
     /// Its attributes, other than the listed ones, each said once.
     pub attributes: Vec<(String, Scalar)>,

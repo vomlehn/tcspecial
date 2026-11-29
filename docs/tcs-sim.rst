@@ -9,12 +9,12 @@ tcs-sim Manual
 Introduction
 ============
 
-tcs-sim simulates a vehicle's payloads: for each one a configuration names, it
+tcs-sim simulates a vehicle's devices: for each one a configuration names, it
 answers as the device would -- over UDP, or on a kernel dummy device -- with
 the packets, timings and errors its simulator configuration asks for. It is
 started with tcspecial and tcs-moc, as Running the Programs, in `the tcspecial
 manual <tcspecial.html#running-the-programs>`__, describes, and tcspecial's
-simulation mode, stated in the simulator file, says which payloads it
+simulation mode, stated in the simulator file, says which devices it
 stands in for.
 
 .. figure:: tcs-sim-between.svg
@@ -22,17 +22,17 @@ stands in for.
          on the thermostat example. tcs-moc starts the other two and asks tcs-sim, at its
          tcs-sim.ready address, whether it is ready; it sends tcspecial
          commands and takes its telemetry. tcs-sim has a panel for each
-         simulated payload: the sensors temp_1, temp_2 and temp_3, and the
+         simulated device: the sensors temp_1, temp_2 and temp_3, and the
          heater switches gpio-out-tmass1 and gpio-out-tmass2. Arrow 1: the
-         sensors send readings to tcspecial over UDP at each payload's
+         sensors send readings to tcspecial over UDP at each device's
          sim_address. Arrow 2: tcspecial's thermostat sends the switches on
          or off. Inside tcs-sim the switches drive the zone's heater inputs
          in the physical model's world, and the sensors read the zone's
          temperature. Arrow 3: the person at tcs-sim's window enables and
-         disables payloads and changes their sizes and intervals.
+         disables devices and changes their sizes and intervals.
 
    Where tcs-sim sits, in the thermostat example. tcspecial reaches each
-   simulated payload where it would reach the device -- here its
+   simulated device where it would reach the device -- here its
    ``sim_address`` -- and cannot tell tcs-sim from the hardware. The sensors'
    readings (1) come from the simulator's world, which the heater switches
    tcspecial drives (2) warm, so what tcspecial reads follows from what it
@@ -41,7 +41,7 @@ stands in for.
 
 The Simulator Configuration
 ===========================
-What simulating a payload takes, which is not a property of the payload: how
+What simulating a device takes, which is not a property of the device: how
 often it produces a packet, and how it divides one into segments. Only tcs-sim
 acts on it, but for its ``gateway`` section, which a tcspecial built for
 testing reads (see *Bit errors on the link to the ground*, below); tcs-moc
@@ -52,23 +52,23 @@ Every setting but ``simulate`` is optional, and **a setting written empty is a
 setting not stated**: ``packet_interval: ""`` and no ``packet_interval`` at all mean
 the same thing, so a file somebody has half filled in still loads. tcs-cfge
 writes only the settings that hold a value, and a file it begins names each
-payload under its type and nothing else. A value that is there and wrong is
+device under its type and nothing else. A value that is there and wrong is
 still refused, naming it.
 
 .. code-block:: text
 
-   simulated_payload_groups        optional
-     group                the name payloads refer to, naming the entry
-     simulate             true or false, for every payload in the group
-     enable               true for every payload in the group to start
-                          enabled; a payload's own overrides it
+   simulated_device_groups        optional
+     group                the name devices refer to, naming the entry
+     simulate             true or false, for every device in the group
+     enable               true for every device in the group to start
+                          enabled; a device's own overrides it
      ...                  any of the settings below
 
-   simulated_payloads              a list of types
-     type <type>          the type of payload, as the tcspecial
+   simulated_devices              a list of types
+     type <type>          the type of device, as the tcspecial
                           configuration writes it, holding the list of
-                          the simulated payloads of that type
-       payload            the payload this one simulates, naming the
+                          the simulated devices of that type
+       device            the device this one simulates, naming the
                           entry
        simulate           true for tcs-sim to simulate it, false for the
                           real device: required, here or in its group
@@ -76,59 +76,59 @@ still refused, naming it.
                           panel's Enable button had been pressed; left out,
                           or false, it starts disabled. In XML,
                           <enable value="true"/>
-       protocol           which transport, for a network payload
-       payload_address    the socket the payload answers from, if this file
+       protocol           which transport, for a network device
+       own_address    the socket the device answers from, if this file
                           cares to say: host:port, as every address is
                           written
        group              the group to take unstated settings from, if any
        ...                any of the settings below
 
-The simulated payloads are grouped by type, as a configuration's nodes are:
-each entry of ``simulated_payloads`` is ``type`` and a type, holding the
-payloads of that type, each named by ``payload``. A group is named by
-``group`` and says no type, a payload's being the one it is written under. In
-XML, ``<simulated_payloads>`` holds ``<type name="...">`` elements of
-``<payload name="...">`` elements, and ``<simulated_payload_groups>`` holds
+The simulated devices are grouped by type, as a configuration's nodes are:
+each entry of ``simulated_devices`` is ``type`` and a type, holding the
+devices of that type, each named by ``device``. A group is named by
+``group`` and says no type, a device's being the one it is written under. In
+XML, ``<simulated_devices>`` holds ``<type name="...">`` elements of
+``<device name="...">`` elements, and ``<simulated_device_groups>`` holds
 ``<group name="...">`` elements. Nothing in the file is in an order that
-means anything: the types, the payloads of one and the groups may be written
-in any order. A file in the shape before this one, each payload with
+means anything: the types, the devices of one and the groups may be written
+in any order. A file in the shape before this one, each device with
 ``name:`` and ``type:`` of its own, is refused at the line of its first
 entry; ``tools/convert-format.py`` rewrites it, keeping its comments.
 
 **Simulated or real: simulate**
 
-Every payload the file names says whether it is simulated, with ``simulate``:
+Every device the file names says whether it is simulated, with ``simulate``:
 ``true`` has tcs-sim simulate it, and ``false`` leaves it to the real
-device, for which tcs-sim makes nothing. It is said once -- in the payload, or
+device, for which tcs-sim makes nothing. It is said once -- in the device, or
 in the group it names -- and never in both, even where the two would agree: a
-payload does not override its group's. A payload the file does not name is
+device does not override its group's. A device the file does not name is
 real too.
 
 .. code-block:: yaml
 
-   simulated_payload_groups:
+   simulated_device_groups:
      - group: zone_temps
        packet_interval: 100 ms
        simulate: true          # temp_1, temp_2 and temp_3 are simulated
 
-   simulated_payloads:
+   simulated_devices:
      - type network:
-         - payload: heaters_1
+         - device: heaters_1
            simulate: false     # the real heater
-         - payload: temp_1
+         - device: temp_1
            group: zone_temps
 
-Before it simulates anything, tcs-sim compares each payload's ``simulate``
-with what is at the payload's endpoint, by the same rules tcspecial judges a
-payload by (see `Simulated, Dummy or Real Devices: simulate <tcspecial.html#simulated-dummy-or-real-devices-simulate>`__), and will
+Before it simulates anything, tcs-sim compares each device's ``simulate``
+with what is at the device's endpoint, by the same rules tcspecial judges a
+device by (see `Simulated, Dummy or Real Devices: simulate <tcspecial.html#simulated-dummy-or-real-devices-simulate>`__), and will
 not start on a disagreement: ``simulate: true`` where the configuration
 points at real hardware, or ``simulate: false`` where it points at a
 simulated or dummy device. A simulated device tcs-sim makes itself, a
 pseudo-terminal or a socket, is not there yet, and that is no disagreement;
-a dummy device, which the scripts in ``bin/`` make, has to be. A payload the
+a dummy device, which the scripts in ``bin/`` make, has to be. A device the
 file does not name whose endpoint is a simulated or dummy device all the
-same is refused too: tcs-sim controls and shows every simulated payload, so
-each one is named. A ``network`` or ``device-file`` payload is a real device
+same is refused too: tcs-sim controls and shows every simulated device, so
+each one is named. A ``network`` or ``device-file`` device is a real device
 either way and is not compared: ``simulate: true`` has tcs-sim answer at its
 far end, and ``false`` leaves it to whatever is there.
 
@@ -139,39 +139,39 @@ it would the hardware. `Choosing a simulated or a dummy device: reach
 tcspecial manual, gives the difference and how a simulator file will choose
 between them (not built yet).
 
-Each simulated payload has the same panel, whatever simulates it: its
+Each simulated device has the same panel, whatever simulates it: its
 button, which has it take part or not, and what it sent and what reached it.
 Where the kernel makes a dummy device, tcs-sim watches it -- the
 lines of a ``gpio-sim`` chip, the registers of an ``i2c-stub`` chip -- and
 counts what the vehicle does to it. Two things cannot be seen: a read of an
 ``i2c-stub`` chip, which changes nothing, and the samples an ``iio_dummy``
-sensor's kernel trigger makes. A payload that is only driven, such as a
+sensor's kernel trigger makes. A device that is only driven, such as a
 heater, sends nothing, counts what the vehicle sends it, and takes no packet
-interval. Switched off, a payload sends nothing, answers nothing and acts on
+interval. Switched off, a device sends nothing, answers nothing and acts on
 nothing -- a heater warms no mass -- and still counts what reaches it.
 
 **What it simulates**
 
-Two things describe the payload rather than the simulation, and are required
+Two things describe the device rather than the simulation, and are required
 for that reason. The two files are joined by handler name and by nothing else
 -- and a name is what a set copied from another one keeps -- so a simulator
 configuration written for one set parses happily against another set's
-payloads, and the run that follows looks like a payload that never sends.
+devices, and the run that follows looks like a device that never sends.
 Stating the type here makes that pairing an error instead.
 
 .. code-block:: text
 
-   type                   the type the payload is written under, in the
+   type                   the type the device is written under, in the
                           tcspecial configuration's own word: network,
                           device-file, serial, i2c, spi, i2c_tmass,
                           spi_tmass, can, iio, rpmsg, gpio or hdlc. Must be
                           the type that configuration
                           writes it under
-   protocol               which transport, for a network payload, and refused
+   protocol               which transport, for a network device, and refused
                           for any other type. Must be what that configuration
                           says
-   payload_address        the socket the simulated payload answers from: for
-                          a UDP payload the host and the port together,
+   own_address        the socket the simulated device answers from: for
+                          a UDP device the host and the port together,
                           127.0.0.1:7000, as every address is written -- the
                           host alone for any port, 0.0.0.0:7000 for that port
                           on any interface; for a Unix datagram one, a path.
@@ -179,52 +179,52 @@ Stating the type here makes that pairing an error instead.
                           triggered one, which waits at the address the
                           tcspecial configuration gives
 
-Where the payload *is* is not stated here at all: the simulator takes it from
-the tcspecial configuration, which decides it. Writing ``payload_interface``
+Where the device *is* is not stated here at all: the simulator takes it from
+the tcspecial configuration, which decides it. Writing ``device_interface``
 here -- or ``address``, which that file spelled it before -- is refused with
 the place it belongs; they are the likeliest thing to be carried
 across from the other file.
 
 What this file may say about an address is the other end of the same link: the
-socket the simulated payload answers from.
+socket the simulated device answers from.
 
 .. code-block:: yaml
 
-   simulated_payloads:
+   simulated_devices:
      - type network:
-         - payload: auto-send
+         - device: auto-send
            packet_interval: 1 s
-           # The socket this payload answers from, not the one the
+           # The socket this device answers from, not the one the
            # handler waits at.
-           payload_address: 127.0.0.1:7000
+           own_address: 127.0.0.1:7000
            protocol: udp
 
-Nothing in the link needs it -- a handler learns where its payload is from the
+Nothing in the link needs it -- a handler learns where its device is from the
 first packet it gets -- but something outside the simulation may: a rule on a
-firewall, or a capture being read afterwards. Only a datagram payload that
-is not asked has an address of its own to bind; a stream payload, and a
-datagram payload that is asked, is the end that waits, so it binds the
+firewall, or a capture being read afterwards. Only a datagram device that
+is not asked has an address of its own to bind; a stream device, and a
+datagram device that is asked, is the end that waits, so it binds the
 address the tcspecial configuration gives it. A Unix datagram
-payload answers from a path, so its address is a path. A file that writes
-``payload_port`` beside ``payload_address``, as one did before the two were
+device answers from a path, so its address is a path. A file that writes
+``own_port`` beside ``own_address``, as one did before the two were
 one, is refused and told to write them together;
 ``tools/convert-format.py`` rewrites it so. Neither end
-may be the other: a payload told to bind its handler's own socket is refused
+may be the other: a device told to bind its handler's own socket is refused
 rather than left to fail at the bind. Stating neither gets what every
 simulator configuration asked for before this existed -- any interface and a
 port the system chooses.
 
-A word that is not a setting is refused here too -- in a payload, in a group,
+A word that is not a setting is refused here too -- in a device, in a group,
 and in the file's own sections. A misspelled setting that was ignored would
 have the simulator do something other than what the file asked for and say
-nothing: a payload asked through a misspelling to drop a tenth of its packets
+nothing: a device asked through a misspelling to drop a tenth of its packets
 drops none, and looks exactly like one that was never asked.
 
 Neither the type nor the transport is taken from this file: the tcspecial
 configuration decides both, and a disagreement about either is an error naming
-the payload and what each file says of it. A group may carry them, like any
-other setting -- though payloads that share a rate need not share a transport,
-which is why the thermostat's simulator file leaves them with the payloads.
+the device and what each file says of it. A group may carry them, like any
+other setting -- though devices that share a rate need not share a transport,
+which is why the thermostat's simulator file leaves them with the devices.
 
 **Settings**
 
@@ -232,7 +232,7 @@ which is why the thermostat's simulator file leaves them with the payloads.
 
    packet_interval        how long between packets, as a length of time --
                           1 s, 500 ms, 0.25 s -- or ``continuous`` for as fast
-                          as the payload can be driven. Periodic payloads
+                          as the device can be driven. Periodic devices
                           only: a triggered one sends when it is asked, and
                           stating an interval for one is an error
    segment_interval       how long between the segments of one packet,
@@ -243,7 +243,7 @@ which is why the thermostat's simulator file leaves them with the payloads.
 
 **The physical model**
 
-Every simulated payload above sends bytes from a random number generator,
+Every simulated device above sends bytes from a random number generator,
 which exercises a link and no control loop at all: three sensors sending noise
 never agree, so a vote over them says nothing and a thermostat downstream of
 it cannot be seen working.
@@ -259,15 +259,15 @@ an orbit, a lander's engine and the body it brakes -- because each models only
 what its example needs. The physical layer is not limited to that. Every
 component is simulated alone and joined to the others through its terminals,
 so components can be added until the model is the entire vehicle: its power,
-its heat, its mass and its motion, each payload's readings a consequence of
+its heat, its mass and its motion, each device's readings a consequence of
 all the rest, and a fault in one part seen where it shows up in another.
 The real sensors and actuators that could be simulated next, each the part
 its field uses -- cubesats and small undersea vehicles to begin with -- are
 catalogued in `Parts to Simulate <simulated-parts.html>`__.
 
 The model is in the simulator file's ``world`` section, beside the simulated
-payloads joined to it, so that one file says the whole of what tcs-sim simulates
-and a payload's ``connects`` names a terminal the same file says is there. Two
+devices joined to it, so that one file says the whole of what tcs-sim simulates
+and a device's ``connects`` names a terminal the same file says is there. Two
 examples that fly one vehicle share it by sharing the whole simulator file, a
 link to it beside each configuration. The world is YAML only: a simulator file
 written in XML has none.
@@ -324,9 +324,9 @@ pane where the others are, or drag the type onto the Physical pane, and it
 is put where it is let go. In tcs-cfge a component is moved, edited, deleted
 and joined as a node is: drag it, right click it for Edit and Delete, and
 draw a line from its output or input terminal to another component, for a
-connection, or to a payload, to set that payload's ``connects``. A line
-drawn the other way, from a payload's terminal to a component, sets it too:
-from a ``moc`` terminal, what drives the payload, it offers the component's
+connection, or to a device, to set that device's ``connects``. A line
+drawn the other way, from a device's terminal to a component, sets it too:
+from a ``moc`` terminal, what drives the device, it offers the component's
 inputs -- a heater's ``on``, a zone's ``heater_1`` -- and from a ``world``
 terminal, what it reports, the component's outputs -- a zone's
 ``temperature``. Where a line could mean more than one terminal -- a
@@ -337,7 +337,7 @@ Each component is one simple part, of one of these types:
 .. code-block:: text
 
    heater                 a resistance on a supply, switched on and off
-     component            the name connections and payloads use
+     component            the name connections and devices use
      power                what it gives out while on, at its nominal
                           voltage: "60 W"
      voltage              its supply's nominal voltage: "28 V"
@@ -348,7 +348,7 @@ Each component is one simple part, of one of these types:
 
    thermal_mass           one body at one temperature, in surroundings
                           about the world's ambient_temp
-     component            the name connections and payloads use
+     component            the name connections and devices use
      time_constant        how fast it loses the difference, as a length
                           of time
      capacity             how much heat it takes to warm it a kelvin:
@@ -368,7 +368,7 @@ Each component is one simple part, of one of these types:
      heater_2_power       and its second's, wanted where heater_2 is
 
    sun                    sunlight and shadow, through an orbit
-     component            the name connections and payloads use
+     component            the name connections and devices use
      period               how long one orbit takes: "90 min"
      eclipse              how much of it is in shadow, as a fraction,
                           written bare: "0.35"
@@ -376,18 +376,18 @@ Each component is one simple part, of one of these types:
                           of its sunlight, as a fraction. Optional
 
    solar_array            panels turning light into current
-     component            the name connections and payloads use
+     component            the name connections and devices use
      current              what it gives in full sunlight: "7 A"
 
    load                   something on the bus that draws a current
-     component            the name connections and payloads use
+     component            the name connections and devices use
      current              what it draws while it is on: "2 A"
 
    bus                    where the sources' currents and the loads' meet
-     component            the name connections and payloads use
+     component            the name connections and devices use
 
    battery                a store of charge on the bus
-     component            the name connections and payloads use
+     component            the name connections and devices use
      capacity             how much it holds full: "10 Ah"
      empty                its open-circuit voltage empty: "24 V"
      full                 its open-circuit voltage full, more than empty:
@@ -396,14 +396,14 @@ Each component is one simple part, of one of these types:
      charge               how full it starts, as a fraction: "0.6"
 
    engine                 a throttled engine and its fuel
-     component            the name connections and payloads use
+     component            the name connections and devices use
      thrust               its thrust at full throttle: "4500 N"
      isp                  its specific impulse, as a length of time:
                           "311 s"
      fuel                 the fuel it starts with: "100 kg"
 
    body                   a mass falling under gravity, pushed and burning
-     component            the name connections and payloads use
+     component            the name connections and devices use
      mass                 its mass at the start, fuel and all: "1500 kg"
      gravity              the gravity it falls in: "1.62 m/s2"
      altitude             how high it starts: "500 m"
@@ -413,7 +413,7 @@ Each component is one simple part, of one of these types:
    lander                 a craft flown in two dimensions over a
                           landscape, burning its fuel, landing or
                           crashing, and starting again
-     component            the name connections and payloads use
+     component            the name connections and devices use
      dry_mass             its mass with an empty tank: "6000 kg"
      fuel                 the fuel it starts with: "2000 kg"
      isp                  its thrusters' specific impulse, as a length of
@@ -444,7 +444,7 @@ Each component is one simple part, of one of these types:
 
    joystick_3_4           a three-armed joystick: two axes set by hand from
                           tcs-sim's window
-     component            the name connections, payloads and the window
+     component            the name connections, devices and the window
                           use
 
 Every figure is written with its unit, and one without it, or in another
@@ -578,7 +578,7 @@ started, with a full tank. A
 joystick gives out what tcs-sim's window sets it to, each axis held within
 minus one and one.
 
-A simulated payload is joined to one terminal by a setting of its own, which
+A simulated device is joined to one terminal by a setting of its own, which
 like every other setting may be stated on a group instead -- or, for a
 chip, to one for each thing it measures, as below:
 
@@ -586,38 +586,38 @@ chip, to one for each thing it measures, as below:
 
    connects               the terminal it is joined to: zone.temperature,
                           heater_1.on. Joined to an output, it reports it;
-                          joined to an input, it drives it. A GPIO payload
+                          joined to an input, it drives it. A GPIO device
                           that watches lines names a decision for each line,
                           in the order of its lines: heater_1.heating,
                           heater_2.heating
-   offset                 how far the place a reporting payload is on sits
+   offset                 how far the place a reporting device is on sits
                           from what its terminal says, in the terminal's
                           unit: "+0.2 K". Optional
 
-A payload joined to an output reports a value in the encoding of the conversion
+A device joined to an output reports a value in the encoding of the conversion
 its readings go to, and a decision -- a lander's contact with the ground -- as
 the text ``1`` or ``0``: at once when it changes, waiting on the model for the
 moment rather than for its next turn, and again every packet interval. A
-payload joined to records -- a lander's ``sky`` -- sends four whole records
+device joined to records -- a lander's ``sky`` -- sends four whole records
 a packet, never one split between two, every packet interval, round and
 round, and nothing while they are quenched: a lander's sky's records are each
 16 bytes, laid out as tcsprotocol's ``node::physical::lander`` says. A
-payload joined to an input drives it with what the vehicle sends: a whole
+device joined to an input drives it with what the vehicle sends: a whole
 number -- a set of lines, or a thermostat's decision as the ``u8`` a switch
 takes, a thermal mass's heater being on where it is not nought -- or a value,
 four bytes of its unit's steps, which has to come
 from a node sending that unit -- an engine's throttle from a ``process``
-answering a ``ratio``. An input is driven by one payload, and not by one and a
+answering a ``ratio``. An input is driven by one device, and not by one and a
 connection too: two would each switch it over the other. A heater's ``on`` that
 nothing drives is refused, being a part nothing can switch, and so is a
 component nothing is joined to, which is most likely a misspelled ``connects``.
-A GPIO payload that watches lines is pulled rather than signalled: each of its
+A GPIO device that watches lines is pulled rather than signalled: each of its
 lines is held high while its terminal's decision is on, and looked at every
 packet interval -- a line sensing a heater, pulled to the heater's ``heating``,
 which is on only while the heater is really heating, so a heater disabled in
 tcs-sim reads low whatever it is told. One terminal for each line is required,
 and a list of terminals anywhere else is refused. The settings that joined a
-payload to a thermal mass -- ``reads``, ``heats``, ``output``, ``input``,
+device to a thermal mass -- ``reads``, ``heats``, ``output``, ``input``,
 ``rate`` -- are refused, told what says it now.
 
 A sensor sends the bytes the conversion its readings go to -- ``to_kelvin``
@@ -629,22 +629,22 @@ terminal, is refused.
 
 A simulated heater sends nothing: being driven is the whole of what it is
 for. Its packet interval is how often it looks for what the vehicle decided,
-which is the one thing pacing still means for a payload that sends nothing,
+which is the one thing pacing still means for a device that sends nothing,
 and it wants to be shorter than the sample interval: the vehicle cannot see
 the band crossed until its next sample and the heaters cannot hear about it
 until they next look, so the zone overshoots by their heat over the sum of
 the two.
 
-A simulated heater has to be a payload the simulator can be driven through:
+A simulated heater has to be a device the simulator can be driven through:
 a socket, or a set of discrete lines, which tcs-sim watches as the vehicle
 drives them.
 
-**A chip, simulated as its part.** An ``i2c`` payload whose node reads
+**A chip, simulated as its part.** An ``i2c`` device whose node reads
 registers -- it gives ``reads``, as "Reading a chip register by register"
 in the tcspecial manual says -- is simulated as the part it is under, and
 answers as that part does, register by register, through the kernel's
 ``i2c-stub``. tcs-sim has a model of one part so far, TI's INA226; a
-register-mapped payload under any other is refused, told which parts it
+register-mapped device under any other is refused, told which parts it
 can simulate. A chip measures more than one thing, so its ``connects``
 names a terminal for each, as a mapping, and it gives the board's
 settings the part needs:
@@ -656,7 +656,7 @@ settings the part needs:
                           current: camera.current }, in volts and amperes
    shunt                  an INA226's shunt resistance: "2 mohm" or
                           "0.002 ohm". Required of an INA226, and refused
-                          of every other payload
+                          of every other device
 
 To simulate an INA226 watching a camera's supply:
 
@@ -667,18 +667,18 @@ To simulate an INA226 watching a camera's supply:
 
       $ ./bin/mki2c 0x40
 
-2. In the configuration, put the payload under ``manufacturer ti`` and
+2. In the configuration, put the device under ``manufacturer ti`` and
    ``part ina226``, at that address, with its ``setup`` and ``reads``.
 3. In the simulator file, put its entry under the same maker and part,
    and join it to the physical model:
 
    .. code-block:: yaml
 
-      simulated_payloads:
+      simulated_devices:
         - type i2c:
             - manufacturer ti:
                 - part ina226:
-                    - payload: eps_monitor
+                    - device: eps_monitor
                       simulate: true
                       packet_interval: 100 ms
                       connects:
@@ -712,7 +712,7 @@ reads, so the INA226's conversion-ready flag stays set from one conversion
 to the next rather than clearing when read, and a triggered mode converts
 once when it is chosen. The alert pin is not modelled.
 
-A simulator file with a model, and its payloads joined to it:
+A simulator file with a model, and its devices joined to it:
 
 .. code-block:: yaml
 
@@ -735,32 +735,32 @@ A simulator file with a model, and its payloads joined to it:
          - { from: heater_1.heat, to: zone.heat }
          - { from: heater_2.heat, to: zone.heat }
 
-   simulated_payload_groups:
+   simulated_device_groups:
      - group: zone_temps
        connects: zone.temperature
        packet_interval: 100 ms
 
-   simulated_payloads:
+   simulated_devices:
      - type network:
-         - payload: heaters_1
+         - device: heaters_1
            connects: heater_1.on
            packet_interval: 20 ms   # how often it looks for a decision
            protocol: udp
-         - payload: heaters_2
+         - device: heaters_2
            connects: heater_2.on
            packet_interval: 20 ms
            protocol: udp
-         - { payload: temp_1, group: zone_temps, protocol: udp }
-         - { payload: temp_2, group: zone_temps, offset: "+0.2 K",
+         - { device: temp_1, group: zone_temps, protocol: udp }
+         - { device: temp_2, group: zone_temps, offset: "+0.2 K",
              protocol: udp }
-         - { payload: temp_3, group: zone_temps, offset: "-0.3 K",
+         - { device: temp_3, group: zone_temps, offset: "-0.3 K",
              protocol: udp }
 
 **How the world moves**
 
-tcs-sim makes one world of the model, which every simulated payload joined to it
+tcs-sim makes one world of the model, which every simulated device joined to it
 shares, and nothing ticks: the world is brought up to a moment only when a
-simulated payload reads or drives it, and a world nobody asks about costs
+simulated device reads or drives it, and a world nobody asks about costs
 nothing. Between two moments each component is advanced by its closed form, so
 what a sensor reads does not depend on how often it is read. Where a
 component's behaviour would change inside an interval -- a battery reaching
@@ -768,7 +768,7 @@ full, the sun going into shadow, a lander reaching the ground -- it foresees
 the moment as an event, and the world stops there, lets it happen, and goes on,
 the events waiting in order of when they fall. Simulated time keeps pace with
 the wall clock, which the vehicle runs on, from when the run begins: the first
-time a running simulated payload asks the world anything. Until then the world
+time a running simulated device asks the world anything. Until then the world
 waits, so a lander is still where it starts when its radar is enabled.
 
 **Physically realistic noise**
@@ -780,7 +780,7 @@ sensor's alone, and a vote over three can outvote it; what goes wrong in the
 zone every sensor sees, and no vote removes it. Each of these is a datasheet
 or mission figure, and each is off unless it is stated.
 
-At a sensor, as settings of a payload that reports, or of its group, each in
+At a sensor, as settings of a device that reports, or of its group, each in
 the unit of the terminal it reports:
 
 .. code-block:: text
@@ -799,7 +799,7 @@ the unit of the terminal it reports:
                           sensor is a small body of its own and follows the
                           one it is on that far behind
 
-A sensor's errors are refused on a simulated payload that drives. At a heater,
+A sensor's errors are refused on a simulated device that drives. At a heater,
 its ``ripple`` and ``ripple_time``; in the zone, its ``swing``, ``period``,
 ``wander`` and ``wander_time``: what the world does is the model's, and what a
 simulated sensor gets wrong is the simulator file's.
@@ -847,8 +847,8 @@ thermostat for each of several zones:
 
 tcs-sim then takes each node's ``setpoint`` and ``half_band`` from the
 tcspecial configuration, and simulates each alone. Its sensors are the
-simulated payloads reporting the world whose data reaches the node, and its
-heaters the simulated payloads driving it that data from the node reaches. A
+simulated devices reporting the world whose data reaches the node, and its
+heaters the simulated devices driving it that data from the node reaches. A
 name left blank between commas, or written twice, is refused, and so are two
 nodes that switch one heater, which would each undo the other. Each reads
 each sensor's bytes as they leave the simulated sensor -- a dropped reading
@@ -867,11 +867,11 @@ the same heaters, and the two would fight.
 
 **Fault injection**
 
-A payload that always works exercises only the path where everything works.
-These settings have a simulated payload misbehave on purpose, so that a
+A device that always works exercises only the path where everything works.
+These settings have a simulated device misbehave on purpose, so that a
 handler's counting, framing, timeouts and reconnection can be made to happen
 rather than waited for. Each defaults to no fault, so a file that mentions
-none asks for a payload that works -- which is what every simulator
+none asks for a device that works -- which is what every simulator
 configuration written before these existed asks for.
 
 .. code-block:: text
@@ -891,29 +891,29 @@ configuration written before these existed asks for.
                           unchanged and the packet arrives late within it. A
                           length of time and nothing else: leave it out for
                           no jitter
-   silent_after           packets after which the payload sends no more,
+   silent_after           packets after which the device sends no more,
                           leaving its link open; 0 is never. What a wedged
                           instrument looks like from the handler's end
-   close_after            packets after which the payload hangs up and then
+   close_after            packets after which the device hangs up and then
                           listens again, so the handler has to reconnect;
                           0 is never. Streams only -- tcp and unix_stream
-   ignore_trigger_percent requests in a hundred a triggered payload leaves
+   ignore_trigger_percent requests in a hundred a triggered device leaves
                           unanswered, which is what a handler's response
-                          timeout exists for. Triggered payloads only
+                          timeout exists for. Triggered devices only
 
 The percentages are nought to a hundred; a larger number is an error naming
-the setting and the value. A fault the payload could not have is an error too:
+the setting and the value. A fault the device could not have is an error too:
 ``close_after`` for anything but a stream, and ``ignore_trigger_percent`` for a
-payload that sends on its own. Faults belong in this file alone -- the
-tcspecial configuration describes what a payload is meant to do, and tcspecial
-reads it. A payload that starts with any fault set says so in one line of log,
+device that sends on its own. Faults belong in this file alone -- the
+tcspecial configuration describes what a device is meant to do, and tcspecial
+reads it. A device that starts with any fault set says so in one line of log,
 so a run is not left to be guessed at afterwards.
 
 .. code-block:: yaml
 
-   simulated_payloads:
+   simulated_devices:
      - type network:
-         - payload: auto-send
+         - device: auto-send
            drop_percent: 10        # one packet in ten never arrives
            jitter: 50 ms           # and the rest are up to 50 ms late
            packet_interval: 500 ms
@@ -921,7 +921,7 @@ so a run is not left to be guessed at afterwards.
 
 **Bit errors on the link to the ground: gateway**
 
-The payloads' faults are tcs-sim's; the link between tcspecial and the
+The devices' faults are tcs-sim's; the link between tcspecial and the
 ground is tcspecial's, and so are its faults. The ``gateway`` section asks
 for bit errors on it: each packet up or down -- a command, an answer, a
 beacon, the gateway's data either way -- is lost whole with the chance that
@@ -951,49 +951,49 @@ with a random one can be had again. It is the ground's simulation, refused
 under ``simulate: none``. See `A lossy link to the ground
 <tcspecial.html#a-lossy-link-to-the-ground>`__ in the tcspecial manual.
 
-The two files are joined by name. Every data handler needs a simulated payload
+The two files are joined by name. Every data handler needs a simulated device
 naming it, and a name here that no handler has is an error rather than a line
-with no effect, because a typo is otherwise indistinguishable from a payload
+with no effect, because a typo is otherwise indistinguishable from a device
 meant to be left out.
 
 Several configurations can share one simulator file, and so one world: two
 tcspecials on one vehicle, say, each flying its own configuration and both
 reading one physical model. tcs-sim is then given every configuration and
 the file, which is beside none of them, so it is named, with
-``--simulator=FILE`` or ``PAYLOAD_SIM_YAML``:
+``--simulator=FILE`` or ``DEVICE_SIM_YAML``:
 
 .. code-block:: console
 
    $ tcs-sim --simulator=lander-sim.yaml \
        lander-a.ytcs lander-b.ytcs
 
-Each payload the file names is a payload of exactly one of the
-configurations, so the configurations name their payloads apart: a name
-that is a payload of two of them, or of none, is refused. One window shows
-every configuration's payloads, and ``--wait`` waits for a simulator given
+Each device the file names is a device of exactly one of the
+configurations, so the configurations name their devices apart: a name
+that is a device of two of them, or of none, is refused. One window shows
+every configuration's devices, and ``--wait`` waits for a simulator given
 the same files in the same order.
 
-Each payload says whose it is with ``configuration``, the configuration
+Each device says whose it is with ``configuration``, the configuration
 file's name without its extension:
 
 .. code-block:: yaml
 
-   - payload: thruster_x
+   - device: thruster_x
      configuration: lander-a
      connects: lander.throttle_x
 
 A tool reading the file with one configuration -- tcs-verify, tcs-moc, the
 configuration editor, or tcs-sim given that configuration alone -- takes
-that configuration's payloads and those naming none, and leaves the others'
-alone, so that they are not taken for payloads it lacks. With several
-configurations, a payload's ``configuration`` must be the one it is a
-payload of. The shipped ``examples/lander-common/lander-sim.yaml``, shared
+that configuration's devices and those naming none, and leaves the others'
+alone, so that they are not taken for devices it lacks. With several
+configurations, a device's ``configuration`` must be the one it is a
+device of. The shipped ``examples/lander-common/lander-sim.yaml``, shared
 by ``lander-a`` and ``lander-b``, is written this way. A file used by one
-configuration, or by several with the same payloads, as the thermostat's
+configuration, or by several with the same devices, as the thermostat's
 below is, needs none.
 
-A simulated triggered payload sends one packet for each request it is sent and
-nothing otherwise. The segment settings still apply to it -- how a payload
+A simulated triggered device sends one packet for each request it is sent and
+nothing otherwise. The segment settings still apply to it -- how a device
 divides an answer is its own business however it was prompted -- but the packet
 interval does not, and is refused. Two types cannot be asked at all and are
 refused outright: a device, which tcspecial opens and reads directly, and a
@@ -1006,7 +1006,7 @@ example shares with thermostat-yamcs, its world shortened here:
 
 .. code-block:: yaml
 
-   description: Simulator settings for the payloads of thermostat.ytcs and
+   description: Simulator settings for the devices of thermostat.ytcs and
      thermostat-yamcs.ytcs
 
    world:
@@ -1021,7 +1021,7 @@ example shares with thermostat-yamcs, its world shortened here:
                start: "292.15 K"
                time_constant: "50 s"
 
-   simulated_payload_groups:
+   simulated_device_groups:
      - group: zone_temps
        connects: zone.temperature
        drift: 0.05 K
@@ -1029,30 +1029,30 @@ example shares with thermostat-yamcs, its world shortened here:
        packet_interval: 1 s
        simulate: true
 
-   simulated_payloads:
+   simulated_devices:
      - type gpio_inout:
          - manufacturer unknown:
              - part unk-1:
-                 - payload: gpio-out-tmass1
+                 - device: gpio-out-tmass1
                    connects: zone.heater_1
                    simulate: true
              - part unk-2:
 
-                 - payload: gpio-out-tmass2
+                 - device: gpio-out-tmass2
                    connects: zone.heater_2
                    simulate: true
 
      - type i2c_tmass:
          - manufacturer unknown:
              - part unk-3:
-                 - payload: temp_1
+                 - device: temp_1
                    accuracy: 0.5 K
                    group: zone_temps
                    lag: 4 s
                    noise: 0.03 K
              - part unk-4:
 
-                 - payload: temp_2
+                 - device: temp_2
                    accuracy: 0.5 K
                    group: zone_temps
                    lag: 4 s
@@ -1062,7 +1062,7 @@ example shares with thermostat-yamcs, its world shortened here:
      - type spi_tmass:
          - manufacturer unknown:
              - part unk-5:
-                 - payload: temp_3
+                 - device: temp_3
                    accuracy: 0.25 K
                    group: zone_temps
                    lag: 6 s
@@ -1071,9 +1071,9 @@ example shares with thermostat-yamcs, its world shortened here:
 
 The tcs-sim window
 ==================
-One panel per simulated payload, in a grid, and a ``Quit All`` button at the
-foot of the window. Nothing in the window names a payload or fixes how many
-there are: the two configuration files decide that, so a payload added to or
+One panel per simulated device, in a grid, and a ``Quit All`` button at the
+foot of the window. Nothing in the window names a device or fixes how many
+there are: the two configuration files decide that, so a device added to or
 removed from them adds or removes a panel.
 
 Simulating several configurations together, as the lander's two do, tcs-sim
@@ -1081,9 +1081,9 @@ shows each one's panels in a box of its own, one above the next, in the
 order the command line names them: "TCSpecial A" for the first, "TCSpecial
 B" for the second, each label inside its box at the top left. Within a box
 the panels are three across in their names' order, and each panel's number
-is its payload's place in its own configuration.
+is its device's place in its own configuration.
 
-SIGHUP, SIGINT and SIGTERM do what ``Quit All`` does: every payload stops and
+SIGHUP, SIGINT and SIGTERM do what ``Quit All`` does: every device stops and
 its simulated device is cleared, and then tcs-sim exits with the status a shell
 gives a program the signal ended, 128 more than the signal's number -- 130 for
 SIGINT. A second signal, for a stop that is taking too long, ends tcs-sim at
@@ -1092,25 +1092,25 @@ once with status 1 and clears nothing.
 Each panel shows, from the top:
 
 the name, the number and the status
-  The number is the payload's place in the payload configuration, as tcs-moc's
-  panels show it, so the two windows name the same payload the same way. The
-  status says ``Running`` while the payload is sending and ``Stopped``
+  The number is the device's place in the device configuration, as tcs-moc's
+  panels show it, so the two windows name the same device the same way. The
+  status says ``Running`` while the device is sending and ``Stopped``
   while it is not, in black for the one and in bold red for the other.
 
-how the payload is reached
+how the device is reached
   The same description tcs-moc's panels carry for the handler at the other end
   of the link.
 
-A payload's packet and segment sizes and the intervals between its packets
+A device's packet and segment sizes and the intervals between its packets
 and between their segments are not shown: they are the simulator
 configuration's, set there and read once (see `The Simulator
 Configuration`_ above). A segment is a piece of a packet, so a simulator
 configuration stating a segment larger than the packet it is given is
 refused as it is read, by tcs-sim and by tcs-verify alike, naming the
-payload.
+device.
 
-Below them are the two buttons -- one to start and stop the payload, described
-under `Starting and stopping a payload <tcspecial.html#starting-and-stopping-a-payload>`__, and ``Configuration``, described
+Below them are the two buttons -- one to start and stop the device, described
+under `Starting and stopping a device <tcspecial.html#starting-and-stopping-a-device>`__, and ``Configuration``, described
 under `Seeing what was read <tcspecial.html#seeing-what-was-read>`__ -- and then three lines:
 
 ``Sent``
@@ -1121,8 +1121,8 @@ under `Seeing what was read <tcspecial.html#seeing-what-was-read>`__ -- and then
   sent yet ends the line at its time. A part the vehicle drives sends nothing,
   and this line says what it is doing instead, in words, naming the heater it
   switches in the physical model: ``heating`` or ``off``, and ``disabled, so
-  off`` while its panel has it disabled -- see `Starting and stopping a payload
-  <tcspecial.html#starting-and-stopping-a-payload>`__. A switch joined to a
+  off`` while its panel has it disabled -- see `Starting and stopping a device
+  <tcspecial.html#starting-and-stopping-a-device>`__. A switch joined to a
   ``heater`` component's ``on`` is named by the component, as in ``heater_1:
   heating``; one joined to a thermal mass's own ``heater_1`` or ``heater_2``, as
   in the thermostat example, by the mass and the input, as in ``zone.heater_2:
@@ -1131,20 +1131,20 @@ under `Seeing what was read <tcspecial.html#seeing-what-was-read>`__ -- and then
   ``at`` the value it is held at.
 
 ``Recv``
-  When the last packet arrived, a colon, and what it was -- for a payload
-  that answers requests. A payload that sends of its own accord is never
+  When the last packet arrived, a colon, and what it was -- for a device
+  that answers requests. A device that sends of its own accord is never
   spoken to, so this line is left blank for it rather than showing
   ``--:--:--`` for the whole run. The line stays so that every panel is the
   same shape; it is the two items on it that go.
 
   Tcs-moc's panels do the same thing in the other direction: a handler whose
-  payload sends of its own accord is never asked anything, so its ``Last
+  device sends of its own accord is never asked anything, so its ``Last
   sent`` line is blank.
 
 ``Pkts``
-  How many packets have gone and arrived since the payload started. The
-  arrived half is there for a payload that answers requests, as the ``Recv``
-  line is and for the same reason: a payload that sends of its own accord is
+  How many packets have gone and arrived since the device started. The
+  arrived half is there for a device that answers requests, as the ``Recv``
+  line is and for the same reason: a device that sends of its own accord is
   never spoken to, so a count of what arrived could only ever read nought.
   A part the vehicle drives sends nothing, so its count stays at nought;
   what the vehicle sends it is counted, but not shown.
@@ -1157,7 +1157,7 @@ both are shown the same way.
 The lander's pane
 -----------------
 Where the world has a ``lander``, tcs-sim's window has a pane for it at the
-left of the payload panels, the window opening wide and tall enough for
+left of the device panels, the window opening wide and tall enough for
 both. From the top:
 
 * The landscape, drawn to scale with positive X to the right and positive Y
@@ -1204,7 +1204,7 @@ both. From the top:
   from halfway up the square to its far end. When the button is let go the
   plus comes back and both axes read nought. The joystick's X, from minus one
   to one, and Y, from nought to one, are what its ``x`` and ``y`` give out,
-  for the vehicle to read through the simulated payloads joined to them. When
+  for the vehicle to read through the simulated devices joined to them. When
   the window opens, and each time the lander starts again -- after a
   crash, from the pad, or by Restart, and even while Autoland flies it --
   unless a hand is on the joystick then, the joystick beckons: its square flashes orange
@@ -1219,7 +1219,7 @@ At the foot of the pane are two buttons:
   the joystick takes nothing meanwhile: the
   lander hangs where it is, its fuel and speeds unchanged, its flashing
   lights, the pad's and the joystick's beckoning too, held as they were,
-  and the payloads go on reporting it there. The time spent paused is left out of the
+  and the devices go on reporting it there. The time spent paused is left out of the
   world's time.
 
 ``Autoland`` and ``Stop Autoland``
@@ -1260,7 +1260,7 @@ speed in proportion to the square of the speed it hit at; each fragment
 tumbles, and stops, half buried, where it lands. A crash off the display
 shows nothing.
 
-The pane watches the world without starting it: until a simulated payload
+The pane watches the world without starting it: until a simulated device
 first asks the world anything, which is when its run begins, the pane shows
 the lander where it starts, and the joystick, moved, is held where it is
 put.
@@ -1283,7 +1283,7 @@ window, drawn without opening it.
             gpio-out-tmass2 and temp_1, then temp_2 and temp_3 -- each
             Stopped, with an Enable button, and Quit All at the foot.
 
-      The window as it opens. Every payload is ``Stopped`` -- its simulated
+      The window as it opens. Every device is ``Stopped`` -- its simulated
       device is made, so tcspecial finds it, but nothing goes over it -- and
       each panel offers ``Enable``. The heater switches' first line says what
       they are doing; the sensors' says ``Sent: --:--:--``, nothing having
@@ -1349,11 +1349,11 @@ added to ``temp_3``'s entry:
 
 .. code-block:: yaml
 
-   simulated_payloads:
+   simulated_devices:
      - type spi_tmass:
          - manufacturer unknown:
              - part unk-5:
-                 - payload: temp_3
+                 - device: temp_3
                    silent_after: 3
                    accuracy: 0.25 K
                    group: zone_temps

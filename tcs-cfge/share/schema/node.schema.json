@@ -68,11 +68,11 @@
       }
     },
     "payload-sink": {
-      "description": "Whether the payload's own data arrives at a node of this type: the terminal `world-in`. Absent is false.",
+      "description": "Whether the device's own data arrives at a node of this type: the terminal `world-in`. Absent is false.",
       "type": "boolean"
     },
     "payload-source": {
-      "description": "Whether the payload's own data leaves a node of this type, on its way to the ground: the terminal `world-out`. Absent is false.",
+      "description": "Whether the device's own data leaves a node of this type, on its way to the ground: the terminal `world-out`. Absent is false.",
       "type": "boolean"
     },
     "gateway-sink": {
@@ -80,7 +80,7 @@
       "type": "boolean"
     },
     "gateway-source": {
-      "description": "Whether what the ground sends leaves a node of this type, on its way to a payload: the terminal `moc-out`. Absent is false.",
+      "description": "Whether what the ground sends leaves a node of this type, on its way to a device: the terminal `moc-out`. Absent is false.",
       "type": "boolean"
     }
   },

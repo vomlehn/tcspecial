@@ -49,8 +49,8 @@ pub struct Arrival {
 struct Going {
     /// When it leaves.
     due: Instant,
-    /// The payload it is for, which names the gateway that passes it on.
-    payload: String,
+    /// The device it is for, which names the gateway that passes it on.
+    device: String,
     /// What it carries.
     data: Vec<u8>,
 }
@@ -133,20 +133,20 @@ impl Craft {
             .unwrap_or(false)
     }
 
-    /// The payloads each gateway node passes what the ground sends it on
+    /// The devices each gateway node passes what the ground sends it on
     /// to, by its `moc-out`.
     ///
     /// # Returns
     ///
-    /// Each payload, and the gateway that reaches it.
+    /// Each device, and the gateway that reaches it.
     fn uplinked(&self) -> Vec<(String, String)> {
         let mut found = Vec::new();
         for gateway in self.gateways() {
             let from = format!("{gateway}.moc-out");
             for link in self.graph.links.iter().filter(|l| l.from == from) {
                 for to in link.to.each() {
-                    let payload = to.split('.').next().unwrap_or(to);
-                    found.push((payload.to_string(), gateway.to_string()));
+                    let device = to.split('.').next().unwrap_or(to);
+                    found.push((device.to_string(), gateway.to_string()));
                 }
             }
         }
@@ -175,8 +175,8 @@ impl Craft {
                     .collect()
             })
             .unwrap_or_default();
-        for (payload, _) in self.uplinked() {
-            nodes.insert(payload, true);
+        for (device, _) in self.uplinked() {
+            nodes.insert(device, true);
         }
         nodes.into_iter().collect()
     }
@@ -248,7 +248,7 @@ impl Station {
                     listen(receiver, delay, Arc::clone(&arrivals));
                 }
             }
-            for (payload, gateway) in craft.uplinked() {
+            for (device, gateway) in craft.uplinked() {
                 let uplink =
                     Uplink::open(&craft.graph, &gateway).map_err(at)?;
                 let node = craft.graph.node(&gateway).expect("the gateway");
@@ -259,7 +259,7 @@ impl Station {
                     ),
                     None => None,
                 };
-                ups.insert(payload, Up { uplink, framing });
+                ups.insert(device, Up { uplink, framing });
             }
             let listening = Listening::open(&craft.graph)
                 .map_err(at)?
@@ -304,17 +304,17 @@ impl Station {
         self.linked.lock().map(|l| l.clone()).unwrap_or_default()
     }
 
-    /// Sends a datum up to a payload, through the gateway that passes it
+    /// Sends a datum up to a device, through the gateway that passes it
     /// on, a light time from now.
     ///
     /// # Arguments
     ///
-    /// * `payload` - The payload: `restart` or `sky_quench`.
+    /// * `device` - The device: `restart` or `sky_quench`.
     /// * `data`    - What it carries.
-    pub fn send(&self, payload: &str, data: &[u8]) {
+    pub fn send(&self, device: &str, data: &[u8]) {
         let _ = self.going.send(Going {
             due: Instant::now() + self.delay,
-            payload: payload.to_string(),
+            device: device.to_string(),
             data: data.to_vec(),
         });
     }
@@ -391,7 +391,7 @@ fn connect(
 ///
 /// # Arguments
 ///
-/// * `ups`     - Each payload's way up.
+/// * `ups`     - Each device's way up.
 /// * `leaving` - Where the data to send come from.
 fn send_up(mut ups: HashMap<String, Up>, leaving: mpsc::Receiver<Going>) {
     thread::spawn(move || {
@@ -400,10 +400,10 @@ fn send_up(mut ups: HashMap<String, Up>, leaving: mpsc::Receiver<Going>) {
             if !wait.is_zero() {
                 thread::sleep(wait);
             }
-            let Some(up) = ups.get_mut(&going.payload) else {
+            let Some(up) = ups.get_mut(&going.device) else {
                 eprintln!(
                     "lander-station: no gateway passes anything on to {}",
-                    going.payload
+                    going.device
                 );
                 continue;
             };
@@ -412,14 +412,14 @@ fn send_up(mut ups: HashMap<String, Up>, leaving: mpsc::Receiver<Going>) {
                 Some(sender) => match sender.frame(&mut room, &going.data) {
                     Ok(packet) => packet,
                     Err(e) => {
-                        eprintln!("lander-station: {}: {e}", going.payload);
+                        eprintln!("lander-station: {}: {e}", going.device);
                         continue;
                     }
                 },
                 None => &going.data[..],
             };
             if let Err(e) = up.uplink.send(packet) {
-                eprintln!("lander-station: {}: {e}", going.payload);
+                eprintln!("lander-station: {}: {e}", going.device);
             }
         }
     });
@@ -447,7 +447,7 @@ fn installed(name: &str) -> Option<PathBuf> {
 }
 
 /// Starts a program, which ends when the station does, on the run's
-/// simulator file: named by `PAYLOAD_SIM_YAML`, which is where tcspecial
+/// simulator file: named by `DEVICE_SIM_YAML`, which is where tcspecial
 /// finds it, and the run's simulation mode in it.
 ///
 /// # Arguments

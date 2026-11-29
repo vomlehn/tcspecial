@@ -1,27 +1,27 @@
 //! The shapes a simulator file and a physical model used to be written in,
 //! refused.
 //!
-//! A simulated payload was an entry of its own, its name and its kind beside
+//! A simulated device was an entry of its own, its name and its kind beside
 //! its settings, and a group of settings was named by `name`:
 //!
 //! ```yaml
-//! simulated_payload_groups:
+//! simulated_device_groups:
 //!   - name: zone_temps
 //!     packet_interval: 100 ms
 //!
-//! simulated_payloads:
+//! simulated_devices:
 //!   - name: temp_1
 //!     type: network
 //!     group: zone_temps
 //! ```
 //!
 //! and a physical model's components were written the same way, `name:` and
-//! `type:` beside the figures. In XML a simulated payload was a
-//! `<simulated_payloads>` element of its own, with `<name>` and `<type>` in
-//! it, and a group a `<simulated_payload_groups>` element.
+//! `type:` beside the figures. In XML a simulated device was a
+//! `<simulated_devices>` element of its own, with `<name>` and `<type>` in
+//! it, and a group a `<simulated_device_groups>` element.
 //!
-//! The simulated payloads are grouped by type now, a payload named by the
-//! word `payload`; a group is named by the word `group`; and a model's
+//! The simulated devices are grouped by type now, a device named by the
+//! word `device`; a group is named by the word `group`; and a model's
 //! components are grouped by type, each named by the word `component`: see
 //! [`crate::sim_handler`] and [`crate::node::physical::grouped`]. A file in the
 //! old shape is refused here, at the line of its first entry, and shown how
@@ -191,7 +191,7 @@ fn sim_in_yaml(text: &str) -> Option<String> {
             .cloned()
             .unwrap_or_default()
     };
-    let groups = entries("simulated_payload_groups");
+    let groups = entries("simulated_device_groups");
     let mut found: Vec<(usize, String)> = Vec::new();
 
     if let Some(why) = physical_refused(text, &file) {
@@ -208,43 +208,43 @@ fn sim_in_yaml(text: &str) -> Option<String> {
 
     if let Some(group) = groups.iter().find(|entry| is_old(entry)) {
         let name = scalar(group.get("name"));
-        let line = line_of_key(text, "simulated_payload_groups", "name", &name);
+        let line = line_of_key(text, "simulated_device_groups", "name", &name);
         found.push((
             line,
             format!(
-                "at line {line}, the simulated payload group \"{name}\" is \
-                 written as a group was before simulated payloads were \
+                "at line {line}, the simulated device group \"{name}\" is \
+                 written as a group was before simulated devices were \
                  grouped by type, with name: of its own. Write it named by \
-                 the word group, as `simulated_payload_groups: [ {{ group: \
-                 {name}, ... }} ]`, and say no type in it: a payload's type \
+                 the word group, as `simulated_device_groups: [ {{ group: \
+                 {name}, ... }} ]`, and say no type in it: a device's type \
                  is the type it is written under; {CONVERTER}"
             ),
         ));
     }
 
-    let payloads = entries("simulated_payloads");
-    if let Some(payload) = payloads.iter().find(|entry| is_old(entry)) {
-        let name = scalar(payload.get("name"));
-        // A payload took its kind from its group, where it did not say it.
-        let kind = payload
+    let devices = entries("simulated_devices");
+    if let Some(device) = devices.iter().find(|entry| is_old(entry)) {
+        let name = scalar(device.get("name"));
+        // A device took its kind from its group, where it did not say it.
+        let kind = device
             .get("type")
             .or_else(|| {
-                let group = payload.get("group")?;
+                let group = device.get("group")?;
                 groups
                     .iter()
                     .find(|g| g.get("name") == Some(group))?
                     .get("type")
             })
             .map_or_else(|| "<type>".to_string(), |t| scalar(Some(t)));
-        let line = line_of_key(text, "simulated_payloads", "name", &name);
+        let line = line_of_key(text, "simulated_devices", "name", &name);
         found.push((
             line,
             format!(
-                "at line {line}, the simulated payload \"{name}\" is written \
-                 as a simulated payload was before they were grouped by type, \
+                "at line {line}, the simulated device \"{name}\" is written \
+                 as a simulated device was before they were grouped by type, \
                  with name: and type: of its own. Write it under its type now, \
-                 named by the word payload, as `simulated_payloads: [ {{ type \
-                 {kind}: [ {{ payload: {name}, ... }} ] }} ]`; {CONVERTER}"
+                 named by the word device, as `simulated_devices: [ {{ type \
+                 {kind}: [ {{ device: {name}, ... }} ] }} ]`; {CONVERTER}"
             ),
         ));
     }
@@ -258,8 +258,8 @@ fn sim_in_yaml(text: &str) -> Option<String> {
 struct Old {
     /// Its line.
     line: usize,
-    /// The section it is: `simulated_payloads` or
-    /// `simulated_payload_groups`.
+    /// The section it is: `simulated_devices` or
+    /// `simulated_device_groups`.
     section: String,
     /// What its `name` and `type` elements say, as far as they are read.
     name: Option<String>,
@@ -314,8 +314,8 @@ fn sim_in_xml(text: &str) -> Option<String> {
                     ));
                 }
                 if level == 2
-                    && (element == "simulated_payloads"
-                        || element == "simulated_payload_groups")
+                    && (element == "simulated_devices"
+                        || element == "simulated_device_groups")
                 {
                     entry = Some(Old {
                         line: at,
@@ -380,24 +380,24 @@ fn sim_in_xml(text: &str) -> Option<String> {
 /// The message.
 fn xml_refused(old: &Old) -> String {
     let name = old.name.as_deref().unwrap_or("...");
-    if old.section == "simulated_payload_groups" {
+    if old.section == "simulated_device_groups" {
         return format!(
-            "at line {}, the simulated payload group \"{name}\" is written as \
-             a group was before simulated payloads were grouped by type, as a \
-             <simulated_payload_groups> element with <name> in it. Write the \
+            "at line {}, the simulated device group \"{name}\" is written as \
+             a group was before simulated devices were grouped by type, as a \
+             <simulated_device_groups> element with <name> in it. Write the \
              groups in one, each named by an attribute, as \
-             <simulated_payload_groups><group name=\"{name}\">...</group>\
-             </simulated_payload_groups>, and say no type in it; {CONVERTER}",
+             <simulated_device_groups><group name=\"{name}\">...</group>\
+             </simulated_device_groups>, and say no type in it; {CONVERTER}",
             old.line
         );
     }
     let kind = old.kind.as_deref().unwrap_or("...");
     format!(
-        "at line {}, the simulated payload \"{name}\" is written as a \
-         simulated payload was before they were grouped by type, as a \
-         <simulated_payloads> element with <name> and <type> in it. Write it \
-         under its type now, as <simulated_payloads><type name=\"{kind}\">\
-         <payload name=\"{name}\">...</payload></type></simulated_payloads>; \
+        "at line {}, the simulated device \"{name}\" is written as a \
+         simulated device was before they were grouped by type, as a \
+         <simulated_devices> element with <name> and <type> in it. Write it \
+         under its type now, as <simulated_devices><type name=\"{kind}\">\
+         <device name=\"{name}\">...</device></type></simulated_devices>; \
          {CONVERTER}",
         old.line
     )
@@ -407,38 +407,38 @@ fn xml_refused(old: &Old) -> String {
 mod tests {
     use super::*;
 
-    /// A YAML simulated payload with name: and type: is refused at its line,
+    /// A YAML simulated device with name: and type: is refused at its line,
     /// shown written under its type, and one taking its type from its group
     /// is shown under that.
     #[test]
-    fn a_yaml_payload_of_the_old_shape_is_refused_at_its_line() {
+    fn a_yaml_device_of_the_old_shape_is_refused_at_its_line() {
         let text = "tcs-sim:\n  ready: 127.0.0.1:7900\n\
-                    simulated_payloads:\n  \
+                    simulated_devices:\n  \
                     # a sensor\n  \
                     - name: temp_1\n    \
                     type: network\n";
         let why = sim_refused(text, ConfigFormat::Yaml).expect("refused");
         assert!(why.starts_with("at line 5,"), "{why}");
         assert!(why.contains("type network:"), "{why}");
-        assert!(why.contains("payload: temp_1"), "{why}");
+        assert!(why.contains("device: temp_1"), "{why}");
         assert!(why.contains("convert-format.py"), "{why}");
         assert!(!why.contains('\n'), "one line: {why}");
 
-        let text = "simulated_payload_groups:\n  - group: g\n    \
+        let text = "simulated_device_groups:\n  - group: g\n    \
                     packet_interval: 1 s\n\
-                    simulated_payloads:\n  - name: a\n    group: g\n";
+                    simulated_devices:\n  - name: a\n    group: g\n";
         let why = sim_refused(text, ConfigFormat::Yaml).expect("refused");
         assert!(why.starts_with("at line 5,"), "{why}");
         assert!(why.contains("type <type>:"), "{why}");
     }
 
     /// A group of the old shape is refused, and its type shown on the
-    /// payloads that took it.
+    /// devices that took it.
     #[test]
     fn a_yaml_group_of_the_old_shape_is_refused() {
-        let text = "simulated_payload_groups:\n  - name: g\n    \
+        let text = "simulated_device_groups:\n  - name: g\n    \
                     type: i2c\n\
-                    simulated_payloads:\n  - name: a\n    group: g\n";
+                    simulated_devices:\n  - name: a\n    group: g\n";
         let why = sim_refused(text, ConfigFormat::Yaml).expect("refused");
         assert!(why.starts_with("at line 2,"), "{why}");
         assert!(why.contains("group: g"), "{why}");
@@ -447,15 +447,15 @@ mod tests {
     /// An XML entry with <name> in it is refused at its line.
     #[test]
     fn an_xml_entry_of_the_old_shape_is_refused_at_its_line() {
-        let text = "<simulator>\n<simulated_payloads>\n<name>a</name>\n\
-                    <type>spi</type>\n</simulated_payloads>\n</simulator>\n";
+        let text = "<simulator>\n<simulated_devices>\n<name>a</name>\n\
+                    <type>spi</type>\n</simulated_devices>\n</simulator>\n";
         let why = sim_refused(text, ConfigFormat::Xml).expect("refused");
         assert!(why.starts_with("at line 2,"), "{why}");
         assert!(why.contains("<type name=\"spi\">"), "{why}");
-        assert!(why.contains("<payload name=\"a\">"), "{why}");
+        assert!(why.contains("<device name=\"a\">"), "{why}");
 
-        let text = "<simulator>\n<simulated_payload_groups>\n\
-                    <name>g</name>\n</simulated_payload_groups>\n\
+        let text = "<simulator>\n<simulated_device_groups>\n\
+                    <name>g</name>\n</simulated_device_groups>\n\
                     </simulator>\n";
         let why = sim_refused(text, ConfigFormat::Xml).expect("refused");
         assert!(why.starts_with("at line 2,"), "{why}");
@@ -554,18 +554,18 @@ mod tests {
     fn files_in_the_new_shape_are_taken() {
         let yaml = "# - name: a\n#   type: spi\n\
                     description: \"name: type:\"\n\
-                    simulated_payload_groups:\n  - group: g\n    \
+                    simulated_device_groups:\n  - group: g\n    \
                     simulate: true\n\
-                    simulated_payloads:\n  - type spi:\n      \
-                    - payload: a\n        group: g\n";
+                    simulated_devices:\n  - type spi:\n      \
+                    - device: a\n        group: g\n";
         assert_eq!(sim_refused(yaml, ConfigFormat::Yaml), None);
-        let xml = "<simulator>\n<!-- <simulated_payloads><name>a</name> -->\n\
-                   <simulated_payload_groups><group name=\"g\">\
+        let xml = "<simulator>\n<!-- <simulated_devices><name>a</name> -->\n\
+                   <simulated_device_groups><group name=\"g\">\
                    <simulate>true</simulate></group>\
-                   </simulated_payload_groups>\n\
-                   <simulated_payloads><type name=\"spi\">\
-                   <payload name=\"a\"><group>g</group></payload></type>\
-                   </simulated_payloads>\n</simulator>\n";
+                   </simulated_device_groups>\n\
+                   <simulated_devices><type name=\"spi\">\
+                   <device name=\"a\"><group>g</group></device></type>\
+                   </simulated_devices>\n</simulator>\n";
         assert_eq!(sim_refused(xml, ConfigFormat::Xml), None);
         let physical = "world:\n  physical:\n    components:\n      \
                        - type bus:\n          - component: b\n    \

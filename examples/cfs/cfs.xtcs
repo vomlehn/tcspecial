@@ -12,7 +12,7 @@
              tcspecial as processor 2 of spacecraft 0x42, at the address and
              port of sbn.local.
 
-             The payloads' ports are in the eighty-six hundreds, which no
+             The devices' ports are in the eighty-six hundreds, which no
              other example uses, so this one can be left running while
              another is looked at. -->
         <beacon>
@@ -43,13 +43,13 @@
         </msgid_range>
         <!-- Node k's commands are published as 0x4290 plus k, and their
              answers as 0x4210 plus k. -->
-        <payload_command>
+        <device_command>
             <cmd_base>0x4290</cmd_base>
             <response_base>0x4210</response_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <tlm_base>0x4220</tlm_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- The far end: SBN v7.0.1 on processor 1, listening on SBN's own
              port. The ident is the hash SBN prints in its start-up
              event. -->
@@ -88,24 +88,24 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
+    <devices>
         <type name="network">
             <!-- A heater, driven by what the flight computer sends: the far
                  end of a UDP socket. -->
-            <payload name="heater">
+            <device name="heater">
                 <address>127.0.0.12:8601</address>
                 <protocol>udp</protocol>
                 <moc-in>fsw</moc-in>
-            </payload>
+            </device>
             <!-- A thermometer whose readings go to the flight computer. -->
-            <payload name="thermometer">
+            <device name="thermometer">
                 <read_size>16</read_size>
                 <address>127.0.0.12:8602</address>
                 <protocol>udp</protocol>
                 <world-out>fsw.thermometer</world-out>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="fsw" x="469" y="34"/>

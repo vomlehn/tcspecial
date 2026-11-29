@@ -2,7 +2,7 @@
 //!
 //! A computation and a log are node types like any other -- each is named in a
 //! configuration, each takes what arrives and does something with it -- and
-//! what tells them from a payload is that nothing is bolted to the vehicle for
+//! what tells them from a device is that nothing is bolted to the vehicle for
 //! them. They are parts of the telemetry and control system itself, and they
 //! are what the configuration's `vehicle` section holds.
 //!
@@ -12,7 +12,7 @@
 //! Three of this family's types are not here but in `super::app`: the app
 //! nodes, which are programs of the vehicle's own taking part in the graph
 //! over the file interfaces `tcsapp` describes. Two of that module's five
-//! kinds are payloads, so the rule about any of them sits beside both
+//! kinds are devices, so the rule about any of them sits beside both
 //! families rather than inside one.
 
 // Computation aboard: what a compute node may say, the arithmetic being

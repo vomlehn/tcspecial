@@ -13,7 +13,7 @@
 //! is checked as written.
 //!
 //! Used by the physical model's components and by the simulator file's settings
-//! of a simulated payload attached to one, whose errors are in the unit of what
+//! of a simulated device attached to one, whose errors are in the unit of what
 //! it is attached to: one reading of a figure for both files.
 
 use tcsos::time::Duration;

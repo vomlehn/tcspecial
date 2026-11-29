@@ -20,14 +20,14 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.22:3340</dest_base>
             <source_base>127.0.0.21:3350</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <dest_base>127.0.0.21:3450</dest_base>
             <source_base>127.0.0.22:3440</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -52,7 +52,7 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
+    <devices>
         <type name="iio">
             <manufacturer name="unknown">
                 <part name="unk-12">
@@ -66,15 +66,15 @@
                          bin/mk-kernel-dummies makes that sensor, enables
                          its buffer and prints the number it was given,
                          which is the path to write here. -->
-                    <payload name="sensor">
+                    <device name="sensor">
                         <read_size>16</read_size>
                         <path>/dev/iio:device1</path>
                         <world-out>moc.sensor</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="moc" x="469" y="34"/>

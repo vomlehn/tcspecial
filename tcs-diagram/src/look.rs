@@ -16,11 +16,11 @@ use crate::style::{self, NodeType};
 /// A line used to be grey, whichever way its data went, so a reader tracing a
 /// control loop had to tell the two streams apart by which corner each line
 /// left -- which is reading a diagram by its arithmetic. Now the colour says
-/// it: a line carrying the payload's own data is of the payload family, and
+/// it: a line carrying the device's own data is of the device family, and
 /// one carrying what the ground sends is of the ground's.
 ///
 /// The middle of the three tiers the palette is built as, and a shade of the
-/// pane its data comes from: the payload stream leaves the payload pane and
+/// pane its data comes from: the device stream leaves the device pane and
 /// is drawn in a darker teal, the ground's stream leaves the gateway pane and
 /// is drawn in a darker blue. A drawing then reads as one picture -- a pale
 /// sheet, lines on the sheet, solid blocks on the lines -- a line can never be
@@ -48,7 +48,7 @@ use crate::style::{self, NodeType};
 /// The line's colour, `#rrggbb`.
 pub fn line_ink(leaves_by: Option<&str>) -> String {
     match leaves_by {
-        Some("world-out") => PAYLOAD_LINE,
+        Some("world-out") => DEVICE_LINE,
         Some("moc-out") => GATEWAY_LINE,
         _ => LINE_GREY,
     }
@@ -65,7 +65,7 @@ pub fn line_ink(leaves_by: Option<&str>) -> String {
 /// against every one of them, which is the threshold for text, and a test says
 /// so.
 ///
-/// Not the pane's own ground, which was the first thing tried: the payload
+/// Not the pane's own ground, which was the first thing tried: the device
 /// pane is the darkest of the three at 84 of lightness, and its own shade on
 /// its own lightest body is 3.4 to one -- under the floor for a name somebody
 /// has to read.
@@ -75,11 +75,11 @@ pub const MARK: &str = "#ffffff";
 /// [`line_ink`].
 pub const LINE_GREY: &str = "#6b7280";
 
-/// The payload stream's line: a darker shade of the payload pane, at 58.2 of
+/// The device stream's line: a darker shade of the device pane, at 58.2 of
 /// lightness.
 ///
 /// A line is drawn in the colour of the pane its data comes *from*, darker.
-/// The payload's own readings start in the payload pane and generally end at
+/// The device's own readings start in the device pane and generally end at
 /// the ground, so the line is a teal taken from the teal pane they leave --
 /// which means a reader can see where a line's data came from without
 /// following it back. What it is darker *than* is also what it crosses, so the
@@ -93,7 +93,7 @@ pub const LINE_GREY: &str = "#6b7280";
 /// and disappears; nothing in the gamut reaches 2.5 to one at all while
 /// staying clear of the bodies. See
 /// `tests::the_palette_runs_from_the_pane_through_the_line_to_the_bodies`.
-pub const PAYLOAD_LINE: &str = "#289aa2";
+pub const DEVICE_LINE: &str = "#289aa2";
 
 /// And what the ground sends: a darker shade of the gateway pane, at 58.2.
 ///
@@ -117,7 +117,7 @@ pub const PHYSICAL_LINE: &str = "#b5679a";
 ///
 /// A rung of its own panel's ramp. Each panel starts twelve CIE units below
 /// the line that carries its data -- the gateway panel below the gateway line,
-/// the payload panel below the payload line, and the vehicle panel below both,
+/// the device panel below the device line, and the vehicle panel below both,
 /// having no line of its own -- and steps three and a half units darker for
 /// each node, taking the panel's nodes in alphabetical order. A reader can
 /// then find a node in a panel by how dark it is, and the panel reads as one
@@ -163,7 +163,7 @@ pub fn tint_of(node_type: &str) -> String {
     let rungs = match pane {
         Pane::Gateway => GATEWAY_RUNGS,
         Pane::Vehicle => VEHICLE_RUNGS,
-        Pane::Payloads => PAYLOAD_RUNGS,
+        Pane::Devices => DEVICE_RUNGS,
         // No type of a configuration's is in it; a physical component is
         // drawn by `crate::node::physical`, in its own tint.
         Pane::Physical => &[PHYSICAL_TINT],
@@ -190,7 +190,7 @@ pub const VEHICLE_RUNGS: &[&str] =
 /// And what it carries, which is the longest ramp: ten rungs from 46.2 of
 /// lightness down to 15.0, three and a half units apart, which is as far as
 /// the floor allows.
-pub const PAYLOAD_RUNGS: &[&str] = &[
+pub const DEVICE_RUNGS: &[&str] = &[
     "#007a7d", "#007173", "#00676a", "#005e61", "#005557", "#004c4e",
     "#004446", "#003b3d", "#003335", "#002b2c",
 ];
@@ -201,8 +201,8 @@ pub const PAYLOAD_RUNGS: &[&str] = &[
 ///
 /// The apps came later than the rungs, and a type that comes later takes the
 /// colours from the top of the ramp again rather than its place in the
-/// alphabet: sorted in with the rest, app_all_pl and app_pl took the first two
-/// payload rungs and moved every device a rung or two down, so that a can
+/// alphabet: sorted in with the rest, app_all_dev and app_dev took the first two
+/// device rungs and moved every device a rung or two down, so that a can
 /// node was no longer the colour a can node had been. Wrapping is allowed --
 /// see `tint_of` -- and moving a colour that is already in use is not.
 ///
@@ -238,16 +238,16 @@ pub fn ramp_order(pane: Pane) -> Vec<&'static str> {
 /// that came after the apps, the sensors on a thermal mass among them.
 pub fn came_later(node_type: NodeType) -> u8 {
     match node_type {
-        NodeType::AppPayloadVeh
+        NodeType::AppDeviceVeh
         | NodeType::AppGatewayVeh
         | NodeType::AppAllVeh
-        | NodeType::AppPl
-        | NodeType::AppAllPl => 1,
+        | NodeType::AppDev
+        | NodeType::AppAllDev => 1,
         // And the temperature sensors on a thermal mass, which came after
         // all of those.
-        NodeType::NullPayload
+        NodeType::NullDevice
         | NodeType::TeeGateway
-        | NodeType::TeePayload
+        | NodeType::TeeDevice
         | NodeType::I2cTmass
         | NodeType::SpiTmass => 2,
         // And the two kinds of discrete lines that came when the one gpio
@@ -271,7 +271,7 @@ pub fn ground_of(ground: style::Ground) -> String {
     match ground {
         style::Ground::Gateway => "#dee2fc",
         style::Ground::Vehicle => "#e8e4ca",
-        style::Ground::Payloads => "#bad2d0",
+        style::Ground::Devices => "#bad2d0",
         // The palest of the reddish purple Okabe and Ito give: a hue no other
         // pane is in, and the Physical pane's heading says "Physical" besides.
         style::Ground::Physical => "#f2dcea",
@@ -346,8 +346,8 @@ mod tests {
     fn a_lighter_shade_is_half_way_to_white() {
         assert_eq!(lighter("#000000"), "#808080");
         assert_eq!(lighter("#ffffff"), "#ffffff");
-        let (r, g, b) = rgb(&lighter(PAYLOAD_LINE));
-        let (r0, g0, b0) = rgb(PAYLOAD_LINE);
+        let (r, g, b) = rgb(&lighter(DEVICE_LINE));
+        let (r0, g0, b0) = rgb(DEVICE_LINE);
         assert!(r > r0 && g > g0 && b > b0);
         assert!(
             r < g && r < b,

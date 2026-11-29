@@ -1,7 +1,7 @@
 //! A configuration's own XTCE: what the vehicle flying it sends the ground.
 //!
 //! Each node whose data reaches the ground -- drawn into a gateway node, or a
-//! payload nothing touches, which reports over `payload_telemetry` -- is a
+//! device nothing touches, which reports over `device_telemetry` -- is a
 //! parameter named for the node, of the type its `world-out` sends, in a
 //! container of its own, `<node>_packet`. The types are copied from
 //! `tcsprotocol/xtce/types.xtce` as it states them, and a structure is an

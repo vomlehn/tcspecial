@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::journal::{Edit, Link};
-use crate::pane::{is_payload, size_of};
+use crate::pane::{is_device, size_of};
 use crate::style::NodeType;
 use crate::subdiagram::{file_for, Home, Qualified};
 use tcsprotocol::endpoint_config::Scalar;
@@ -94,7 +94,7 @@ pub struct Command {
 }
 
 /// Whether a type's nodes are devices, written under a maker and a part:
-/// `tcsprotocol::types::DHType::is_device`'s answer, for a type's word.
+/// `tcsprotocol::types::DHType::is_hardware`'s answer, for a type's word.
 ///
 /// # Arguments
 ///
@@ -103,9 +103,9 @@ pub struct Command {
 /// # Returns
 ///
 /// `true` for a device's type.
-pub fn is_device(node_type: &str) -> bool {
+pub fn is_hardware(node_type: &str) -> bool {
     tcsprotocol::DHType::from_spelling(node_type)
-        .is_some_and(|kind| kind.is_device())
+        .is_some_and(|kind| kind.is_hardware())
 }
 
 /// Each line of a piece of a file indented further, blank lines left blank.
@@ -194,11 +194,11 @@ fn xml_closed(out: &mut String, current: &Option<tcsprotocol::graph::PartOf>) {
 ///
 /// A comment about a section as a whole, or about every node of one type, is
 /// not about any node, so a node cannot carry it -- and an editor that kept
-/// only what nodes carry would delete the paragraph under `payloads:` that
-/// says why every payload is the far end of a socket. These are the places
+/// only what nodes carry would delete the paragraph under `devices:` that
+/// says why every device is the far end of a socket. These are the places
 /// such a comment is found and written back.
 ///
-/// The section is named as the file names it, `payloads`; the type as it is
+/// The section is named as the file names it, `devices`; the type as it is
 /// written on its group's line, `network`. A type belongs to one section -- see
 /// `tcsprotocol::graph::section_of` -- so the type alone says which group.
 #[derive(
@@ -209,7 +209,7 @@ pub enum Heading {
     /// under it: what the file is, which a file shared by two
     /// configurations says for both of them.
     File,
-    /// Above the line that opens the section: `payloads:` or `<payloads>`.
+    /// Above the line that opens the section: `devices:` or `<devices>`.
     Section(String),
     /// Under that line, above the section's first type group.
     ///
@@ -242,7 +242,7 @@ pub struct Remark {
 /// Apart from [`Fault`], which is what *is* wrong: a fault is a document the
 /// editor will not pretend is sound -- two nodes of one name, a link to a node
 /// that is not there -- and a concern is a shape somebody may have meant. A
-/// payload nothing reads yet is the ordinary state of a diagram halfway
+/// device nothing reads yet is the ordinary state of a diagram halfway
 /// through being drawn, and an editor that called it an error would be an
 /// editor crying wolf at its own user.
 ///
@@ -250,7 +250,7 @@ pub struct Remark {
 /// [`Document::aside`] for how one is set aside.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Concern {
-    /// A node at the start of a stream whose data reaches nothing: a payload
+    /// A node at the start of a stream whose data reaches nothing: a device
     /// whose readings go nowhere, a gateway link nothing is listening to.
     GoesNowhere { node: String, terminal: String },
     /// A vehicle node something arrives at and nothing leaves. The stream
@@ -427,7 +427,7 @@ pub struct Document {
     /// A decision about this configuration rather than about this session, so
     /// it is written in the file's own `tcs-cfge` section beside where the
     /// nodes were drawn: two people editing one configuration should not each have
-    /// to decide again that a payload nobody reads yet is on purpose. See
+    /// to decide again that a device nobody reads yet is on purpose. See
     /// [`Concern::key`].
     #[serde(
         default,
@@ -443,9 +443,9 @@ pub struct Document {
     pub description: Option<String>,
     /// The simulator's configuration, where this session was given one.
     ///
-    /// A second file and a second thing: how fast a *simulated* payload
+    /// A second file and a second thing: how fast a *simulated* device
     /// produces packets and what it does wrong, none of which is a property of
-    /// the payload. See `sim.rs`, which says why it is not on the canvas.
+    /// the device. See `sim.rs`, which says why it is not on the canvas.
     #[serde(default)]
     pub simulator: Option<crate::sim::Simulator>,
     /// What tcspecial itself is configured with: where commands are taken,
@@ -513,11 +513,11 @@ pub struct Document {
     pub tcspecial_comments: BTreeMap<String, String>,
 }
 
-/// One attribute a group may set on all of its payloads.
+/// One attribute a group may set on all of its devices.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GroupField {
     pub attribute: String,
-    /// What every payload of the group says, where they all say the same.
+    /// What every device of the group says, where they all say the same.
     ///
     /// `None` is "none of them states one" where `differs` is false, and
     /// "they do not agree" where it is true. The two are different things to
@@ -543,7 +543,7 @@ pub struct GroupField {
 /// # Errors
 ///
 /// The rules' own words for what is wrong: what an app node lacks, or why a
-/// payload's or the gateway link's way of being reached is refused.
+/// device's or the gateway link's way of being reached is refused.
 fn reach_of_node(node: &Node) -> Result<(), String> {
     let theirs = tcsprotocol::graph::Node {
         name: node.name.clone(),
@@ -568,7 +568,7 @@ fn reach_of_node(node: &Node) -> Result<(), String> {
             .collect(),
     };
 
-    // An app node -- two of the kinds are payloads -- is reached by running
+    // An app node -- two of the kinds are devices -- is reached by running
     // it, not over an interface, so what it is held to is what an app node
     // must say: its executable and the arguments its kind is run with. The
     // same rule tcspecial reads it by, so what this says is what is missing
@@ -584,7 +584,7 @@ fn reach_of_node(node: &Node) -> Result<(), String> {
 
     // Only the nodes that are opened. A computation and a log have rules of
     // their own, and this would tell them they are not interfaces.
-    if !theirs.is_payload()
+    if !theirs.is_device()
         && !matches!(
             theirs.node_type.as_str(),
             "gateway_radio" | "gateway_yamcs"
@@ -645,10 +645,10 @@ pub enum Fault {
     /// no port is wrong as soon as it is typed, and an unanswered parameter is
     /// not wrong at all yet.
     BadTcspecial { why: String },
-    /// A link delivering into a payload that is read and states no trigger.
+    /// A link delivering into a device that is read and states no trigger.
     ///
     /// The same rule `tcs-verify` applies on the ground and tcspecial applies
-    /// again aboard: what is written to a payload that is read is what asks
+    /// again aboard: what is written to a device that is read is what asks
     /// it for a reading, and the trigger is what is written. Marked here as
     /// the link is drawn, which is the moment at which saying so costs
     /// nobody anything.
@@ -684,7 +684,7 @@ impl Fault {
             // written to be read on their own.
             Fault::BadNode { why, .. } => why.clone(),
             Fault::BadTcspecial { why } => format!("tcspecial: {why}"),
-            // The payload first, it being the one that has to change: the
+            // The device first, it being the one that has to change: the
             // sender is named only as what is being sent, so that nobody goes
             // looking at the ground link for the trouble.
             Fault::UntriggeredInput { node, from } => {
@@ -716,8 +716,8 @@ impl Fault {
             Fault::DanglingLink { from, .. } => Some(from),
             Fault::SelfLink { node } => Some(node),
             Fault::InputBoundTwice { node, .. } => Some(node),
-            // On the payload and not on the source: the source is right about
-            // where it sends, and the payload is where a trigger would go.
+            // On the device and not on the source: the source is right about
+            // where it sends, and the device is where a trigger would go.
             Fault::UntriggeredInput { node, .. } => Some(node),
             Fault::NoSuchGroup { node, .. } => Some(node),
             Fault::EmptyGroup { .. } => None,
@@ -1132,7 +1132,7 @@ impl Document {
     /// The maker and part, or `None` for a node that is no device's.
     pub fn part_of(&self, node: &Node) -> Option<tcsprotocol::graph::PartOf> {
         use tcsprotocol::node::chip;
-        if !is_device(&node.node_type) {
+        if !is_hardware(&node.node_type) {
             return None;
         }
         if let Some(part) = &node.part {
@@ -1148,7 +1148,7 @@ impl Document {
         let mut unnumbered: Vec<&Node> = self
             .nodes
             .iter()
-            .filter(|n| n.part.is_none() && is_device(&n.node_type))
+            .filter(|n| n.part.is_none() && is_hardware(&n.node_type))
             .collect();
         unnumbered.sort_by(|a, b| (&a.home, &a.name).cmp(&(&b.home, &b.name)));
         let at = unnumbered
@@ -1392,7 +1392,7 @@ impl Document {
     ///
     /// Called when a configuration is read and not at any other time. What it
     /// is for is the file somebody wrote before the canvas was divided, or
-    /// wrote by hand, or wrote with the divider somewhere else: a payload
+    /// wrote by hand, or wrote with the divider somewhere else: a device
     /// drawn in the vehicle working pane is a drawing that contradicts the
     /// rule the editor otherwise enforces, and a reader has to be told which
     /// of the two to believe.
@@ -1411,7 +1411,7 @@ impl Document {
     /// A node that has to move keeps its height and takes the near edge of its
     /// own pane, which is the smallest move that obeys the rule. Where that
     /// lands it on top of another node it steps down the grid until it is
-    /// clear: a payload column read out of a file where the payloads were in a
+    /// clear: a device column read out of a file where the devices were in a
     /// row would otherwise become one node with eleven behind it.
     ///
     /// # Arguments
@@ -1447,7 +1447,7 @@ impl Document {
 
     /// What might be wrong, which is not the same as what is wrong.
     ///
-    /// A payload whose readings reach nothing, a vehicle node something
+    /// A device whose readings reach nothing, a vehicle node something
     /// arrives at and nothing leaves, one something leaves and nothing arrives
     /// at: none of these is a file that cannot be read, and every one of them
     /// is a diagram somebody has not finished -- or has finished, and meant.
@@ -1456,14 +1456,14 @@ impl Document {
     /// [`Document::aside`].
     ///
     /// Which rules apply to a node depends on which pane it is in, because the
-    /// data flows one way through the panes: a payload is where the payload's
+    /// data flows one way through the panes: a device is where the device's
     /// own data begins and a gateway link is where it ends, and the other
-    /// stream runs the other way. So a payload's `world-out` with nothing on
+    /// stream runs the other way. So a device's `world-out` with nothing on
     /// it is a concern -- those readings reach nobody -- where a computation's
     /// is not, a computation being free to send its result the other way or to
     /// be read by nothing yet. What is asked of a vehicle node is that a stream
     /// passing through it comes out somewhere, which is the shape of the whole
-    /// graph: payload, vehicle nodes, gateway link.
+    /// graph: device, vehicle nodes, gateway link.
     ///
     /// In the document's own order, so the list a person reads is the list in
     /// the file.
@@ -1524,7 +1524,7 @@ impl Document {
             match crate::pane::pane_of(&node.node_type) {
                 // Where a stream begins: what it sends has to reach
                 // something, or the node is a sensor nobody reads.
-                crate::pane::Pane::Payloads | crate::pane::Pane::Gateway => {
+                crate::pane::Pane::Devices | crate::pane::Pane::Gateway => {
                     for terminal in terminals.sources {
                         if !leaves(terminal) {
                             concerns.push(Concern::GoesNowhere {
@@ -1714,7 +1714,7 @@ impl Document {
     ///
     /// The rules a node's name is held to -- see [`Document::rename_refused`]
     /// -- because a component is drawn and named as a node is, and the
-    /// simulator file joins a payload to it by name: no name any node or
+    /// simulator file joins a device to it by name: no name any node or
     /// other component has, no dot, which `connects` reads as separating a
     /// component's name from a terminal's, and no slash.
     ///
@@ -1848,7 +1848,7 @@ impl Document {
     /// top file and everything it includes, and a link names a node by it
     /// alone. So a name any other node has is refused, wherever that node is
     /// drawn -- a physical component's included, the simulator file joining
-    /// payloads to components by name. So is a name with a dot in it, which a
+    /// devices to components by name. So is a name with a dot in it, which a
     /// line reads as the node's name and an input's, or a slash, which the
     /// editor reads as a page's name and a node's; and no name at all. A
     /// subdiagram is renamed as a node is, its box being its name, and a
@@ -1901,7 +1901,7 @@ impl Document {
         if component {
             return Some(format!(
                 "\"{now}\" is already the name of a physical component, which \
-                 the simulator file joins payloads to by name."
+                 the simulator file joins devices to by name."
             ));
         }
         None
@@ -2025,8 +2025,8 @@ impl Document {
     ///
     /// What the **Arrange** button and **Edit -> Arrange the nodes** do. Each
     /// page on its own, each node in its own pane, laid out the way the data
-    /// flows: the payloads in a column down the left of theirs, the vehicle's
-    /// nodes in columns by how many steps from a payload each is -- what a
+    /// flows: the devices in a column down the left of theirs, the vehicle's
+    /// nodes in columns by how many steps from a device each is -- what a
     /// conversion feeds standing to the right of the conversion -- and the
     /// ground in a column of its own. Within a column the nodes are in the
     /// order of what feeds them, so the lines between two columns cross as
@@ -2101,7 +2101,7 @@ impl Document {
 
         // What feeds what on this page, by index: every line, either
         // stream, and apart from it the readings' lines alone, which are
-        // what says how many steps from a payload a vehicle node is. The
+        // what says how many steps from a device a vehicle node is. The
         // commands' lines run back the other way, and counting them would
         // make every loop through a thermostat a graph with no first step.
         let mut feeds: Vec<(usize, usize)> = Vec::new();
@@ -2142,7 +2142,7 @@ impl Document {
             }
         }
 
-        // The columns, left to right: the payloads, the vehicle's as many as
+        // The columns, left to right: the devices, the vehicle's as many as
         // its pane holds, and the ground. A column is a pane, and where in
         // it the column's nodes stand.
         let width = crate::style::WIDTH as i32;
@@ -2154,7 +2154,7 @@ impl Document {
         let room = ((right - left) / (width + gap)).max(1) as usize;
         let column_of = |at: usize| -> usize {
             match panes[at] {
-                Pane::Physical | Pane::Payloads => 0,
+                Pane::Physical | Pane::Devices => 0,
                 Pane::Vehicle => 1 + step[at].min(room - 1),
                 Pane::Gateway => room + 1,
             }
@@ -2172,7 +2172,7 @@ impl Document {
         };
 
         // The order down each column: what feeds a node, on average, where
-        // it stands in the columns to its left; the payloads, which nothing
+        // it stands in the columns to its left; the devices, which nothing
         // feeds, in the order of what they feed, once that is known. Ties by
         // name, which is the order they came in.
         let mut row = vec![0f32; nodes.len()];
@@ -2207,7 +2207,7 @@ impl Document {
                     row[at] = i as f32;
                 }
             }
-            // And the payloads by what they feed, once, so that the second
+            // And the devices by what they feed, once, so that the second
             // pass orders the rest against them.
             if pass == 0 {
                 let mut ranked: Vec<(f32, usize)> = order[0]
@@ -2263,7 +2263,7 @@ impl Document {
             };
             place(members, &mut at_y, &wanted);
         }
-        // And the payloads again, level with what they feed now that it has
+        // And the devices again, level with what they feed now that it has
         // a place: a column of sensors each beside its own conversion.
         let placed = at_y.clone();
         let wanted = |at: usize| -> Option<i32> {
@@ -2342,9 +2342,9 @@ impl Document {
             .collect()
     }
 
-    /// The payloads that are in `group`.
+    /// The devices that are in `group`.
     ///
-    /// Payloads and not every node: a group is the schedule a set of payloads
+    /// Devices and not every node: a group is the schedule a set of devices
     /// is read on, and it is what the vehicle carries that gets read. A
     /// computation or a log naming a group is an oddity the configuration
     /// checker has words for; it is not something to set a bus address on.
@@ -2355,28 +2355,28 @@ impl Document {
     ///
     /// # Returns
     ///
-    /// The payload nodes whose `group` attribute names it, in the document's
+    /// The device nodes whose `group` attribute names it, in the document's
     /// order.
-    pub fn payloads_of(&self, group: &str) -> Vec<&Node> {
+    pub fn devices_of(&self, group: &str) -> Vec<&Node> {
         self.nodes
             .iter()
-            .filter(|node| in_group(node, group) && is_payload(&node.node_type))
+            .filter(|node| in_group(node, group) && is_device(&node.node_type))
             .collect()
     }
 
     /// The same, to be changed.
-    fn payloads_of_mut<'a>(
+    fn devices_of_mut<'a>(
         &'a mut self,
         group: &'a str,
     ) -> impl Iterator<Item = &'a mut Node> {
         self.nodes.iter_mut().filter(move |node| {
-            in_group(node, group) && is_payload(&node.node_type)
+            in_group(node, group) && is_device(&node.node_type)
         })
     }
 
-    /// What a group may set on its payloads, and what they say now.
+    /// What a group may set on its devices, and what they say now.
     ///
-    /// Every attribute that *all* of the group's payloads declare, which is
+    /// Every attribute that *all* of the group's devices declare, which is
     /// what makes setting one from the group meaningful: an attribute only
     /// half of them have is a value that would mean nothing on the rest. For a
     /// group of one kind that is most of its type's attributes; for a mixed
@@ -2395,16 +2395,16 @@ impl Document {
     ///
     /// # Returns
     ///
-    /// One field per shared attribute, in the first payload's type's order;
-    /// none for a group with no payloads.
+    /// One field per shared attribute, in the first device's type's order;
+    /// none for a group with no devices.
     pub fn group_fields(&self, group: &str) -> Vec<GroupField> {
-        let payloads = self.payloads_of(group);
-        if payloads.is_empty() {
+        let devices = self.devices_of(group);
+        if devices.is_empty() {
             return Vec::new();
         }
 
-        // The attributes the first payload's type declares, in its own order,
-        // kept only while every other payload's type declares them too.
+        // The attributes the first device's type declares, in its own order,
+        // kept only while every other device's type declares them too.
         let declared = |node: &Node| -> Vec<&'static str> {
             NodeType::ALL
                 .iter()
@@ -2413,11 +2413,11 @@ impl Document {
                 .unwrap_or_default()
         };
 
-        let mut shared: Vec<&'static str> = declared(payloads[0])
+        let mut shared: Vec<&'static str> = declared(devices[0])
             .into_iter()
             .filter(|name| !matches!(*name, "group" | "interval"))
             .collect();
-        for node in &payloads[1..] {
+        for node in &devices[1..] {
             let theirs = declared(node);
             shared.retain(|name| theirs.contains(name));
         }
@@ -2425,7 +2425,7 @@ impl Document {
         shared
             .into_iter()
             .map(|attribute| {
-                let mut values = payloads.iter().map(|node| {
+                let mut values = devices.iter().map(|node| {
                     node.attributes.get(attribute).map(|v| v.trim().to_string())
                 });
                 let first = values.next().flatten();
@@ -2573,9 +2573,9 @@ impl Document {
                     }
                 }
                 // And so does the simulator's own file, which is joined to
-                // the configuration by the payload's name and by nothing
+                // the configuration by the device's name and by nothing
                 // else: a rename that left its entry behind would leave a set
-                // of settings naming a payload that is not there, which the
+                // of settings naming a device that is not there, which the
                 // next session refuses the file for. By the node's own name,
                 // as the file keys it: see `crate::sim::Simulator::key_of`.
                 if let Some(simulator) = &mut self.simulator {
@@ -2714,15 +2714,15 @@ impl Document {
                     self.tcspecial.remove(attribute);
                 }
             },
-            Edit::SetSimPayload {
-                payload,
+            Edit::SetSimDevice {
+                device,
                 setting,
                 now,
                 ..
             } => {
                 if let Some(simulator) = &mut self.simulator {
                     let said =
-                        simulator.payloads.entry(payload.clone()).or_default();
+                        simulator.devices.entry(device.clone()).or_default();
                     match now {
                         Some(value) => {
                             said.insert(setting.clone(), value.clone());
@@ -2792,18 +2792,18 @@ impl Document {
                         world.connections.remove(&joined);
                     }
                     world.components.remove(name);
-                    // Each simulated payload keeps the terminals of other
+                    // Each simulated device keeps the terminals of other
                     // components it named, in their order, and loses its
                     // connects where that was all it named.
                     let mine = format!("{name}.");
-                    for (payload, was) in joins {
+                    for (device, was) in joins {
                         let kept: Vec<&str> =
                             tcsprotocol::sim_config::terminals_of(was)
                                 .filter(|said| !said.starts_with(&mine))
                                 .collect();
                         let said = simulator
-                            .payloads
-                            .entry(payload.clone())
+                            .devices
+                            .entry(device.clone())
                             .or_default();
                         if kept.is_empty() {
                             said.remove("connects");
@@ -2821,10 +2821,10 @@ impl Document {
                 joins,
             } => {
                 if let Some(simulator) = &mut self.simulator {
-                    for (payload, was) in joins {
+                    for (device, was) in joins {
                         simulator
-                            .payloads
-                            .entry(payload.clone())
+                            .devices
+                            .entry(device.clone())
                             .or_default()
                             .insert("connects".into(), was.clone());
                     }
@@ -2950,7 +2950,7 @@ impl Document {
                 now,
                 ..
             } => {
-                for node in self.payloads_of_mut(group) {
+                for node in self.devices_of_mut(group) {
                     match now {
                         Some(value) => {
                             node.attributes
@@ -3139,29 +3139,29 @@ impl Document {
             }
         }
 
-        // What may be written to a payload.
+        // What may be written to a device.
         //
-        // A payload that is read is asked for its readings, and the bytes that
-        // ask are its trigger -- so a link delivering into a payload that is
+        // A device that is read is asked for its readings, and the bytes that
+        // ask are its trigger -- so a link delivering into a device that is
         // read and states no trigger has nowhere to go. The same rule
         // tcs-verify applies on the ground and tcspecial applies again aboard;
         // see tcsprotocol::graph::check, which is where the reasoning is.
         //
-        // Only a payload that is read. One that is written and never read -- a
+        // Only a device that is read. One that is written and never read -- a
         // heater, a valve, a latch -- is driven rather than asked, and a
         // trigger on one would be bytes written before a read that never
         // happens. And only one asked by a trigger at all, which a program
         // and a set of discrete lines are not: see
         // tcsprotocol::graph::check::asked_by_a_trigger.
         for node in &self.nodes {
-            let payload = NodeType::ALL
+            let device = NodeType::ALL
                 .iter()
                 .find(|t| t.spelling() == node.node_type)
-                .is_some_and(|t| t.is_payload())
+                .is_some_and(|t| t.is_device())
                 && tcsprotocol::graph::check::asked_by_a_trigger(
                     &node.node_type,
                 );
-            if !payload || node.attributes.contains_key("trigger") {
+            if !device || node.attributes.contains_key("trigger") {
                 continue;
             }
             let name = Qualified::of(&node.name, &node.home).absolute();
@@ -3398,8 +3398,8 @@ impl Document {
     ) -> Option<(std::path::PathBuf, String)> {
         let mut simulator = self.simulator.clone()?;
         simulator.path = at.to_path_buf();
-        let payloads = self.simulated_payloads();
-        // Each device's payload under the part its node is under, which is
+        let devices = self.simulated_devices();
+        // Each device's device under the part its node is under, which is
         // the configuration's to say.
         for node in &self.nodes {
             if let Some(part) = self.part_of(node) {
@@ -3408,26 +3408,26 @@ impl Document {
         }
         Some((
             simulator.path.clone(),
-            crate::sim::to_yaml(&simulator, &payloads),
+            crate::sim::to_yaml(&simulator, &devices),
         ))
     }
 
-    /// The payloads a simulator configuration can have an entry for, each
+    /// The devices a simulator configuration can have an entry for, each
     /// with its type.
     ///
-    /// The configuration's own payloads and their types, because it is what
-    /// decides which payloads there are to simulate and what each is. Only
-    /// the payloads that can be simulated, of a kind of payload: one
+    /// The configuration's own devices and their types, because it is what
+    /// decides which devices there are to simulate and what each is. Only
+    /// the devices that can be simulated, of a kind of device: one
     /// that is a program is the program itself, and has no type a simulated
-    /// payload can be written under.
+    /// device can be written under.
     ///
     /// # Returns
     ///
-    /// Each payload's name and type, in the order the document holds them.
-    pub fn simulated_payloads(&self) -> Vec<(String, String)> {
+    /// Each device's name and type, in the order the document holds them.
+    pub fn simulated_devices(&self) -> Vec<(String, String)> {
         self.nodes
             .iter()
-            .filter(|node| crate::pane::is_payload(&node.node_type))
+            .filter(|node| crate::pane::is_device(&node.node_type))
             .filter(|node| {
                 tcsprotocol::DHType::from_spelling(&node.node_type).is_some()
             })
@@ -3607,7 +3607,7 @@ impl Document {
 
         {
             for (name, interval) in self.groups_in(home) {
-                out.push_str("    <payload_groups>\n");
+                out.push_str("    <device_groups>\n");
                 out.push_str(&format!(
                     "        <name>{}</name>\n",
                     escape(name)
@@ -3616,7 +3616,7 @@ impl Document {
                     "        <interval>{}</interval>\n",
                     escape(interval)
                 ));
-                out.push_str("    </payload_groups>\n");
+                out.push_str("    </device_groups>\n");
             }
         }
 
@@ -3871,7 +3871,7 @@ impl Document {
 
         // What tcspecial is configured with, first, because it is about the
         // configuration as a whole rather than about anything in it -- which
-        // is where the payload sets put their own copy of this section. Only
+        // is where the device sets put their own copy of this section. Only
         // the top file: a configuration has one command interpreter, and an
         // included file that declared one would be a second answer to one
         // question.
@@ -3965,7 +3965,7 @@ impl Document {
         // the top file.
         let groups = self.groups_in(home);
         if !groups.is_empty() {
-            out.push_str("\npayload_groups:\n");
+            out.push_str("\ndevice_groups:\n");
             for (name, interval) in groups {
                 out.push_str(&format!(
                     "  - name: {}\n    interval: {}\n",
@@ -3990,8 +3990,8 @@ impl Document {
         // makes two files saying one thing the same text.
         //
         // A section with nothing in it is left out rather than written empty:
-        // a configuration with no payloads yet is a configuration somebody is
-        // partway through, and `payloads:` with nothing under it reads back as
+        // a configuration with no devices yet is a configuration somebody is
+        // partway through, and `devices:` with nothing under it reads back as
         // nothing anyway.
         for section in Section::ALL {
             let grouped = self.grouped(home, section);
@@ -4207,7 +4207,7 @@ impl Document {
     /// A link is an attribute of the node it leaves -- `world-out: k_1` -- so
     /// writing a node means writing the links out of it, named after their
     /// terminal. Which terminal is the editor's own table where the link does
-    /// not say: a payload has one data source and the line was drawn from it.
+    /// not say: a device has one data source and the line was drawn from it.
     ///
     /// In the one order a file writes them in: the terminals by name, and
     /// each one's destinations by the node they reach and then the input, so
@@ -4765,10 +4765,10 @@ pub fn thermostat_example() -> Document {
         ("interface", "b03f49878bcc9c45e7b854c7da1bce47"),
         ("tcs_cmd.recv", "0.0.0.0:4000"),
         ("tcs_cmd.send", "127.0.0.1:4100"),
-        ("payload_command.source_base", "127.0.0.1:4300"),
-        ("payload_command.dest_base", "0.0.0.0:4200"),
-        ("payload_telemetry.source_base", "0.0.0.0:6000"),
-        ("payload_telemetry.dest_base", "127.0.0.1:6100"),
+        ("device_command.source_base", "127.0.0.1:4300"),
+        ("device_command.dest_base", "0.0.0.0:4200"),
+        ("device_telemetry.source_base", "0.0.0.0:6000"),
+        ("device_telemetry.dest_base", "127.0.0.1:6100"),
         ("beacon.default_interval", "5 s"),
         ("beacon.reset_interval", "1 s"),
         ("beacon.send", "0.0.0.0:5550"),
@@ -4911,7 +4911,7 @@ pub fn thermostat_example() -> Document {
 
     // Every link names the data source it leaves by, which is the attribute
     // it is written under: the readings go groundward and what drives a
-    // payload goes vehicleward.
+    // device goes vehicleward.
     let link = |document: &mut Document,
                 from: &str,
                 by: &str,
@@ -4937,8 +4937,8 @@ pub fn thermostat_example() -> Document {
 
     link(&mut document, "ambient", "world-out", "gateway", None);
     link(&mut document, "ambient", "world-out", "thermostat", None);
-    // The heaters are a payload, so what drives them leaves the thermostat by
-    // its moc-out: the vehicleward stream, which is what reaches a payload.
+    // The heaters are a device, so what drives them leaves the thermostat by
+    // its moc-out: the vehicleward stream, which is what reaches a device.
     link(&mut document, "thermostat", "moc-out", "heaters_1", None);
     link(&mut document, "thermostat", "moc-out", "heaters_2", None);
     link(
@@ -5037,7 +5037,7 @@ mod tests {
         );
     }
 
-    /// The editor marks a link into a payload that states no trigger.
+    /// The editor marks a link into a device that states no trigger.
     ///
     /// The same rule the ground check and the flight software apply, applied
     /// here as the link is drawn: the moment at which saying so costs nobody
@@ -5045,7 +5045,7 @@ mod tests {
     /// hold a configuration that is wrong, because that is what the middle of
     /// an edit looks like.
     #[test]
-    fn a_link_into_an_untriggered_payload_is_marked() {
+    fn a_link_into_an_untriggered_device_is_marked() {
         let mut document = Document::new();
         for edit in [
             add("sensor", "i2c"),
@@ -5069,13 +5069,13 @@ mod tests {
             )),
             "{faults:?}"
         );
-        // Drawn on the payload, which is where a trigger would be typed.
+        // Drawn on the device, which is where a trigger would be typed.
         let said = faults
             .iter()
             .find(|f| matches!(f, Fault::UntriggeredInput { .. }))
             .unwrap();
         assert_eq!(said.node(), Some("sensor"));
-        // And says so of the payload, which is where the trouble is, and not
+        // And says so of the device, which is where the trouble is, and not
         // of the node sending to it.
         assert_eq!(
             said.describe(),
@@ -5100,12 +5100,12 @@ mod tests {
         );
     }
 
-    /// A payload that is only driven is not asked for a trigger.
+    /// A device that is only driven is not asked for a trigger.
     ///
     /// The heaters of the shipped thermostat: written and never read, so there
     /// is nothing to ask them for.
     #[test]
-    fn a_driven_payload_is_not_asked_for_a_trigger() {
+    fn a_driven_device_is_not_asked_for_a_trigger() {
         let mut document = Document::new();
         for edit in [
             add("thermostat", "compute"),
@@ -5126,21 +5126,21 @@ mod tests {
         );
     }
 
-    /// The editor and the checker mean the same thing by "payload".
+    /// The editor and the checker mean the same thing by "device".
     ///
     /// Two statements of one fact -- `style.rs` has the editor's, so that a
     /// type can be put in the right selection pane, and `tcsprotocol` has
     /// the one the ground check and the flight software use -- and two
     /// statements of one fact drift. What that would look like is a node the
-    /// editor drew in the payload pane and the checker did not hold to a
-    /// payload's rules, or the other way about.
+    /// editor drew in the device pane and the checker did not hold to a
+    /// device's rules, or the other way about.
     #[test]
-    fn the_editor_and_the_checker_agree_on_what_a_payload_is() {
+    fn the_editor_and_the_checker_agree_on_what_a_device_is() {
         for t in NodeType::ALL {
             // The subdiagram is the editor's own: a page of a configuration
             // is an `include` to everything else, and no node at all.
             if t == NodeType::Subdiagram {
-                assert!(!t.is_payload());
+                assert!(!t.is_device());
                 continue;
             }
             let theirs = tcsprotocol::graph::Node {
@@ -5150,9 +5150,9 @@ mod tests {
                 attributes: Default::default(),
             };
             assert_eq!(
-                t.is_payload(),
-                theirs.is_payload(),
-                "{} is a payload to one of them and not the other",
+                t.is_device(),
+                theirs.is_device(),
+                "{} is a device to one of them and not the other",
                 t.spelling()
             );
         }
@@ -5184,7 +5184,7 @@ mod tests {
         }
         assert!(document.faults().is_empty(), "{:?}", document.faults());
 
-        // Written in both spellings, and in the place the payload sets put it:
+        // Written in both spellings, and in the place the device sets put it:
         // before anything else, because it is about the configuration as a
         // whole.
         let yaml = document.to_yaml();
@@ -5197,7 +5197,7 @@ mod tests {
         assert!(yaml.contains("  port: \"4000\"\n"), "{yaml}");
         // Before the nodes, which this document has none of: a section about
         // the configuration as a whole comes before the things in it.
-        let nodes = yaml.find("payloads:").unwrap_or(yaml.len());
+        let nodes = yaml.find("devices:").unwrap_or(yaml.len());
         assert!(
             yaml.find("tcspecial:").expect("the section") < nodes,
             "the section should come first: {yaml}"
@@ -5236,10 +5236,10 @@ mod tests {
             ("interface", "b03f49878bcc9c45e7b854c7da1bce47"),
             ("tcs_cmd.recv", "0.0.0.0:4000"),
             ("tcs_cmd.send", "127.0.0.1:4100"),
-            ("payload_command.source_base", "127.0.0.1:4300"),
-            ("payload_command.dest_base", "0.0.0.0:4200"),
-            ("payload_telemetry.source_base", "0.0.0.0:6000"),
-            ("payload_telemetry.dest_base", "127.0.0.1:6100"),
+            ("device_command.source_base", "127.0.0.1:4300"),
+            ("device_command.dest_base", "0.0.0.0:4200"),
+            ("device_telemetry.source_base", "0.0.0.0:6000"),
+            ("device_telemetry.dest_base", "127.0.0.1:6100"),
             ("beacon.default_interval", "5 s"),
             ("beacon.reset_interval", "1 s"),
             ("beacon.send", "0.0.0.0:5550"),
@@ -5282,11 +5282,11 @@ mod tests {
             // Half a command interface, which is the one way an attribute
             // carrying two things goes wrong.
             ("tcs_cmd.recv", "0.0.0.0", "address:port"),
-            ("tcs_cmd.recv", "0.0.0.0:4200", "payload_command.dest_base"),
+            ("tcs_cmd.recv", "0.0.0.0:4200", "device_command.dest_base"),
             (
-                "payload_command.dest_base",
+                "device_command.dest_base",
                 "nought",
-                "payload_command.dest_base",
+                "device_command.dest_base",
             ),
         ] {
             let document = filled(Some((attribute, instead)));
@@ -5362,19 +5362,19 @@ mod tests {
 
     /// Reading a configuration puts every node in the pane it belongs to.
     ///
-    /// A payload the file draws in the vehicle working pane is a drawing that
+    /// A device the file draws in the vehicle working pane is a drawing that
     /// contradicts the rule the editor enforces everywhere else, and a reader
     /// has to be told which of the two to believe. The commonest source is a
     /// file written before the canvas was divided at all.
     #[test]
     fn reading_a_configuration_settles_its_nodes_into_their_panes() {
         let dividers = crate::pane::default_dividers();
-        let divider = dividers.payloads;
+        let divider = dividers.devices;
         let mut document = Document::new();
 
         use crate::pane::{node_floor, on_node_grid as on_grid};
 
-        // A payload on the wrong side, a vehicle node on the wrong side, and
+        // A device on the wrong side, a vehicle node on the wrong side, and
         // one of each where it belongs, on the grid.
         for (name, node_type, at) in [
             ("stray_sensor", "i2c", (divider + 40, on_grid(120))),
@@ -5400,7 +5400,7 @@ mod tests {
         let at = |name: &str| document.node(name).unwrap().at;
         let width = crate::style::WIDTH as i32;
 
-        // The payload is in its own pane now, at the near edge of it: the
+        // The device is in its own pane now, at the near edge of it: the
         // smallest move that obeys the rule, which is its own width short of
         // the divider, taken back to the grid.
         assert_eq!(
@@ -5437,21 +5437,21 @@ mod tests {
         document.node(name).unwrap().at
     }
 
-    /// A payload that is a program is held to what an app node must say, and
+    /// A device that is a program is held to what an app node must say, and
     /// not asked for an address it has no use for.
     ///
-    /// It was: the editor asked every payload how it is reached, and an app
-    /// is reached by running it, so every `app_pl` came up as a problem
+    /// It was: the editor asked every device how it is reached, and an app
+    /// is reached by running it, so every `app_dev` came up as a problem
     /// saying so -- with nothing in the file that could be changed to put it
     /// right. What is said now is what an app node is missing, in the words
     /// tcspecial would refuse it with.
     #[test]
-    fn a_payload_that_is_a_program_is_held_to_the_app_rules() {
+    fn a_device_that_is_a_program_is_held_to_the_app_rules() {
         let mut document = Document::new();
-        document.apply(&add("lorem", "app_pl"));
+        document.apply(&add("lorem", "app_dev"));
         for (attribute, value) in [
-            ("executable", "examples/simple-app/lorem_pl.py"),
-            ("app-payload-arg", "1"),
+            ("executable", "examples/simple-app/lorem_dev.py"),
+            ("app-device-arg", "1"),
         ] {
             document.apply(&Edit::SetAttribute {
                 node: "lorem".into(),
@@ -5489,13 +5489,13 @@ mod tests {
 
     /// Nodes settled into one pane do not land on top of each other.
     ///
-    /// A file with its payloads in a row across the canvas would otherwise
+    /// A file with its devices in a row across the canvas would otherwise
     /// become one node with the rest behind it -- every one of them clamped to
     /// the same edge, at whatever height it already had.
     #[test]
     fn settling_does_not_stack_nodes_on_one_another() {
         let dividers = crate::pane::default_dividers();
-        let divider = dividers.payloads;
+        let divider = dividers.devices;
         let mut document = Document::new();
 
         // Four sensors in a row at one height, all of them in the wrong pane.
@@ -5519,7 +5519,7 @@ mod tests {
         for (at, _) in &boxes {
             assert!(
                 at.0 + crate::style::WIDTH as i32 <= divider,
-                "{at:?} is not in the payload pane"
+                "{at:?} is not in the device pane"
             );
         }
         for (i, (one, one_size)) in boxes.iter().enumerate() {
@@ -5533,14 +5533,14 @@ mod tests {
         }
     }
 
-    /// A value set on a group reaches every payload in it.
+    /// A value set on a group reaches every device in it.
     ///
     /// What a group is for beyond the schedule: a dozen sensors on one bus are
     /// told the bus once. One edit, so that undo takes back the gesture rather
     /// than the first of a dozen consequences -- which the round-trip test
     /// above proves for this variant along with the others.
     #[test]
-    fn a_value_set_on_a_group_reaches_every_payload_in_it() {
+    fn a_value_set_on_a_group_reaches_every_device_in_it() {
         let mut document = Document::new();
         document.apply(&Edit::AddGroup {
             name: "zone_temps".into(),
@@ -5553,7 +5553,7 @@ mod tests {
             ("temp_3", "i2c", Some("bay")),
             // Not in a group at all.
             ("loose", "i2c", None),
-            // In the group and not a payload, which is an oddity the checker
+            // In the group and not a device, which is an oddity the checker
             // has words for and not something to set a bus address on.
             ("k", "compute", Some("zone_temps")),
         ] {
@@ -5569,11 +5569,11 @@ mod tests {
         }
 
         let was: Vec<(String, Option<String>)> = document
-            .payloads_of("zone_temps")
+            .devices_of("zone_temps")
             .iter()
             .map(|n| (n.name.clone(), n.attributes.get("path").cloned()))
             .collect();
-        assert_eq!(was.len(), 2, "the group's payloads: {was:?}");
+        assert_eq!(was.len(), 2, "the group's devices: {was:?}");
 
         document.apply(&Edit::SetGroupAttribute {
             group: "zone_temps".into(),
@@ -5643,14 +5643,14 @@ mod tests {
         );
     }
 
-    /// A group offers the attributes its payloads all have, and nothing else.
+    /// A group offers the attributes its devices all have, and nothing else.
     ///
     /// An attribute only half of them declare is a value that would mean
     /// nothing on the rest. `group` is left out because it *is* the group, and
     /// `interval` because it belongs to the group and a member stating one is
     /// a fault the flight reader refuses.
     #[test]
-    fn a_group_offers_what_its_payloads_have_in_common() {
+    fn a_group_offers_what_its_devices_have_in_common() {
         let mut document = Document::new();
         document.apply(&Edit::AddGroup {
             name: "zone_temps".into(),
@@ -5685,18 +5685,18 @@ mod tests {
             assert!(!offered.contains(&never.to_string()), "{offered:?}");
         }
 
-        // A group with nothing in it offers nothing: there is no payload for a
+        // A group with nothing in it offers nothing: there is no device for a
         // value to mean anything on.
         assert!(document.group_fields("bay").is_empty());
     }
 
-    /// A field whose payloads disagree says so.
+    /// A field whose devices disagree says so.
     ///
     /// Different from nobody having one, and worth saying: typing into the
     /// field will overwrite several different values with one, and that is
     /// worth knowing before it happens rather than after.
     #[test]
-    fn a_group_field_says_when_its_payloads_disagree() {
+    fn a_group_field_says_when_its_devices_disagree() {
         let mut document = Document::new();
         document.apply(&Edit::AddGroup {
             name: "zone_temps".into(),
@@ -6069,7 +6069,7 @@ mod tests {
                 Edit::SetAside { .. } => (),
                 Edit::SetExport { .. } => (),
                 Edit::SetTcspecial { .. } => (),
-                Edit::SetSimPayload { .. } => (),
+                Edit::SetSimDevice { .. } => (),
                 Edit::SetSimGroup { .. } => (),
                 Edit::AddSimGroup { .. } => (),
                 Edit::RemoveSimGroup { .. } => (),
@@ -6132,8 +6132,8 @@ mod tests {
                 was: None,
                 now: Some("1 s".into()),
             });
-            document.apply(&Edit::SetSimPayload {
-                payload: "a".into(),
+            document.apply(&Edit::SetSimDevice {
+                device: "a".into(),
                 setting: "drop_percent".into(),
                 was: None,
                 now: Some("10".into()),
@@ -6149,7 +6149,7 @@ mod tests {
                     now: Some(value.into()),
                 });
             }
-            // A group with a payload in it, so that the edits that act on a
+            // A group with a device in it, so that the edits that act on a
             // group have something to act on: a group edit applied to no
             // members trivially round-trips and proves nothing.
             document.apply(&Edit::AddGroup {
@@ -6245,8 +6245,8 @@ mod tests {
                 was: Some("4000".into()),
                 now: Some("4100".into()),
             },
-            Edit::SetSimPayload {
-                payload: "a".into(),
+            Edit::SetSimDevice {
+                device: "a".into(),
                 setting: "drop_percent".into(),
                 was: Some("10".into()),
                 now: Some("20".into()),
@@ -6313,7 +6313,7 @@ mod tests {
                 was: "zone_temps".into(),
                 now: "zone".into(),
             },
-            // One value for every payload of the group, carrying what each of
+            // One value for every device of the group, carrying what each of
             // them had: `a` had no path, so undoing this takes the attribute
             // off again rather than leaving it empty.
             Edit::SetGroupAttribute {
@@ -6793,14 +6793,14 @@ mod tests {
 
         // And the record is of the stream, not of the terminal somebody drew
         // from: what leaves by world-out arrives at world-in and nowhere
-        // else, so the payload's own sink says nothing about this link.
+        // else, so the device's own sink says nothing about this link.
         assert!(!yaml.contains("moc-in"), "{yaml}");
     }
 
     /// A sink several lines arrive at lists each line's name once, in name
     /// order.
     ///
-    /// The ground's case, which is every configuration: each payload aboard
+    /// The ground's case, which is every configuration: each device aboard
     /// reports to the one gateway node, told apart by the socket its id
     /// names.
     #[test]
@@ -6851,8 +6851,8 @@ mod tests {
         );
 
         // And the rules come back as soon as there is a graph for them: a
-        // payload and a ground station with nothing between them is two
-        // nodes, and the payload's readings reach nobody.
+        // device and a ground station with nothing between them is two
+        // nodes, and the device's readings reach nobody.
         document.apply(&Edit::AddNode {
             name: "i2c-1".to_string(),
             node_type: "i2c".to_string(),
@@ -6919,9 +6919,9 @@ mod tests {
 
     /// A node in a subdiagram renamed by position takes its simulated
     /// settings with it, held under its own name before and after: the
-    /// simulator's file names a payload so wherever it is drawn.
+    /// simulator's file names a device so wherever it is drawn.
     #[test]
-    fn a_payload_in_a_subdiagram_renamed_by_position_keeps_its_settings() {
+    fn a_device_in_a_subdiagram_renamed_by_position_keeps_its_settings() {
         let mut document = Document::new();
         let home = Some("zone".to_string());
         document.apply(&Edit::AddNode {
@@ -6932,17 +6932,17 @@ mod tests {
         document.simulator = Some(crate::sim::Simulator::new(
             std::path::Path::new("vehiclesim.yaml"),
         ));
-        document.apply(&Edit::SetSimPayload {
-            payload: crate::sim::Simulator::key_of("zone/temp_1"),
+        document.apply(&Edit::SetSimDevice {
+            device: crate::sim::Simulator::key_of("zone/temp_1"),
             setting: "packet_interval".to_string(),
             was: None,
             now: Some("1 s".to_string()),
         });
 
         document.rename_at(0, "temp_2");
-        let payloads = &document.simulator.as_ref().expect("one").payloads;
-        assert_eq!(payloads.keys().collect::<Vec<_>>(), vec!["temp_2"]);
-        assert_eq!(payloads["temp_2"]["packet_interval"], "1 s");
+        let devices = &document.simulator.as_ref().expect("one").devices;
+        assert_eq!(devices.keys().collect::<Vec<_>>(), vec!["temp_2"]);
+        assert_eq!(devices["temp_2"]["packet_interval"], "1 s");
     }
 
     /// Two pages may each hold a node of the same name, which is not a
@@ -6972,8 +6972,8 @@ mod tests {
         assert_eq!(document.spare_name(3), "temp_1-1");
     }
 
-    /// Three shapes, and which rules apply depends on the pane: a payload is
-    /// where the payload's own data begins and a gateway link where it ends, so
+    /// Three shapes, and which rules apply depends on the pane: a device is
+    /// where the device's own data begins and a gateway link where it ends, so
     /// those two are asked whether what they send reaches anything, and a
     /// vehicle node is asked whether a stream passing through it comes out
     /// somewhere.
@@ -6991,7 +6991,7 @@ mod tests {
             document.apply(&add(name, node_type));
         }
 
-        // Nothing drawn: the payload's readings reach nothing and so does
+        // Nothing drawn: the device's readings reach nothing and so does
         // what the ground sends. The two vehicle nodes are not accused of
         // anything -- a node nothing is linked to either way is a node
         // somebody has just placed.
@@ -7007,7 +7007,7 @@ mod tests {
             document.concerns()
         );
 
-        // The readings reach a computation: the payload is answered, and the
+        // The readings reach a computation: the device is answered, and the
         // computation is now one a stream stops at.
         document.apply(&Edit::AddLink {
             link: Link::joining(
@@ -7026,7 +7026,7 @@ mod tests {
         assert!(said.contains(&"nothing-leaves".to_string()), "{said:?}");
 
         // And on to the ground, which is the shape the whole graph is: a
-        // payload, vehicle nodes, a gateway link.
+        // device, vehicle nodes, a gateway link.
         document.apply(&Edit::AddLink {
             link: Link::joining("zone_temp", Some("world-out"), "ground", None),
         });
@@ -7097,7 +7097,7 @@ mod tests {
             .concerns()
             .into_iter()
             .find(|c| c.node() == "sensor")
-            .expect("the payload's readings reach nothing");
+            .expect("the device's readings reach nothing");
         document.apply(&Edit::SetAside {
             node: concern.node().to_string(),
             kind: concern.kind(),
@@ -7160,7 +7160,7 @@ mod tests {
     ///
     /// The command for a configuration spread over more sheet than a window
     /// shows -- which is how the shipped example reads after a session of
-    /// dragging: three payloads 650 pixels apart down a pane 240 wide, so one
+    /// dragging: three devices 650 pixels apart down a pane 240 wide, so one
     /// of them is in view at a time.
     #[test]
     fn arranging_brings_every_node_to_the_top_of_its_pane() {
@@ -7169,7 +7169,7 @@ mod tests {
         for (name, node_type, at) in [
             ("gateway", "gateway_radio", (24, 1800)),
             ("mean", "compute", (272, 288)),
-            ("payload", "network", (744, 160)),
+            ("device", "network", (744, 160)),
             ("sensor", "i2c", (720, 432)),
             ("other", "i2c", (720, 1600)),
         ] {
@@ -7229,7 +7229,7 @@ mod tests {
     /// Arranging lays a configuration out the way its data flows, and a
     /// second arrangement changes nothing.
     ///
-    /// The worked thermostat: its three sensors in the payload pane, each
+    /// The worked thermostat: its three sensors in the device pane, each
     /// level with the conversion it feeds; the conversions in the vehicle
     /// pane's first column, the vote to their right and the thermostat to
     /// the right of that; the ground in its own pane.
@@ -7309,7 +7309,7 @@ mod tests {
         document.apply(&Edit::MoveNode {
             node: "sensor".to_string(),
             was: (34, 2000),
-            now: (dividers.payloads - 20, 34),
+            now: (dividers.devices - 20, 34),
         });
         assert_eq!(document.outside_panes(&None, dividers), 1);
     }
@@ -7669,7 +7669,7 @@ mod tests {
         // node the line leaves.
         document.apply(&Edit::AddNode {
             name: "p".into(),
-            node_type: "app_payload_veh".into(),
+            node_type: "app_device_veh".into(),
             home: Some("zone".into()),
         });
         document.apply(&Edit::AddNode {
@@ -7763,7 +7763,7 @@ mod tests {
     }
 
     /// A physical component is renamed as a node is, to a name no node and
-    /// no other component has, and every connection, simulated payload and
+    /// no other component has, and every connection, simulated device and
     /// group that names it says the new name.
     #[test]
     fn a_physical_component_is_renamed_wherever_it_is_named() {
@@ -7786,8 +7786,8 @@ mod tests {
             from: "heater_1.heat".into(),
             to: "zone.heat".into(),
         });
-        document.apply(&Edit::SetSimPayload {
-            payload: "temp_1".into(),
+        document.apply(&Edit::SetSimDevice {
+            device: "temp_1".into(),
             setting: "connects".into(),
             was: None,
             now: Some("zone.temperature".into()),
@@ -7827,7 +7827,7 @@ mod tests {
             .world
             .connections
             .contains(&("heater_1.heat".into(), "air.heat".into())));
-        assert_eq!(simulator.payloads["temp_1"]["connects"], "air.temperature");
+        assert_eq!(simulator.devices["temp_1"]["connects"], "air.temperature");
         assert_eq!(simulator.groups["steady"]["connects"], "heater_1.on");
     }
 
@@ -7961,8 +7961,8 @@ mod tests {
         // Grouped by type, and each node named by the word for its section.
         assert!(
             yaml.contains(
-                "\npayloads:\n  - type i2c:\n      - manufacturer unknown:\n          \
-                 - part unk-1:\n              - payload: temp_1\n"
+                "\ndevices:\n  - type i2c:\n      - manufacturer unknown:\n          \
+                 - part unk-1:\n              - device: temp_1\n"
             ),
             "{yaml}"
         );
@@ -7976,9 +7976,9 @@ mod tests {
         // `quoted`.
         assert!(yaml.contains("address: \"0x48\""), "{yaml}");
         // The three sections, and the link as an attribute of the node it
-        // leaves: a payload's readings leave by its world-out, and the input
+        // leaves: a device's readings leave by its world-out, and the input
         // they arrive at is named after the dot.
-        assert!(yaml.contains("\npayloads:\n"), "{yaml}");
+        assert!(yaml.contains("\ndevices:\n"), "{yaml}");
         assert!(yaml.contains("\nvehicle:\n"), "{yaml}");
         assert!(
             yaml.contains(

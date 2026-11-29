@@ -1902,7 +1902,7 @@ pub unsafe extern "C" fn tcs_uplink_open(
                 fail(format_args!("{}: {e}", configuration.path.display()))
             })?;
         // Sent only while the station is matched for commanding, as its
-        // client's commands are: what goes up drives a payload.
+        // client's commands are: what goes up drives a device.
         uplink.gated_by(configuration.matched.clone());
         // Allocates, once, at startup: the handle, which outlives this call.
         Ok(Box::into_raw(Box::new(tcs_uplink { uplink })))

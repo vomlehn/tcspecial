@@ -4,7 +4,7 @@
 //! off again.
 //!
 //! It takes `throttle_x`, a ratio from minus one to one, and `throttle_y`, from
-//! nought to one, which simulated payloads the vehicle drives set: positive
+//! nought to one, which simulated devices the vehicle drives set: positive
 //! pushes it towards positive X, to the right, or positive Y, up, and a
 //! negative X the other way. There is no thrust down: its engine is on its
 //! bottom, and nothing on its top pushes it down. It gives out where it is, `x`
@@ -63,7 +63,7 @@
 //! # Sky
 //!
 //! The lander's sky, its stars, is sent by its `sky` output, records a
-//! simulated payload sends [`STARS_IN_A_PACKET`] at a time, round and
+//! simulated device sends [`STARS_IN_A_PACKET`] at a time, round and
 //! round, so that a ground station that misses one has it again on the next
 //! pass. Each is [`STAR_RECORD`] bytes, most significant byte first: the
 //! sky's generation and how many stars it has, two bytes each; the star's
@@ -141,7 +141,7 @@ pub const TERMINALS: &[Terminal] = &[
 pub const RATINGS_KEPT: usize = 20;
 
 /// One rating, as a record of `ratings` carries it: [`STAR_RECORD`] bytes,
-/// so that a simulated payload sends it as it sends a star.
+/// so that a simulated device sends it as it sends a star.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RatingRecord {
     /// When the landing was rated, in milliseconds since the Unix epoch.
@@ -384,7 +384,7 @@ const EQUAL_WITHIN: f64 = 1e-6;
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Lander {
-    /// What it is called, which is how a connection or a simulated payload
+    /// What it is called, which is how a connection or a simulated device
     /// names it.
     #[serde(rename = "component")]
     pub name: String,

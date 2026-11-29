@@ -170,6 +170,6 @@ mod tests {
         assert_eq!(take("--fatal-warnings", &mut limits), Some(Ok(())));
         assert_eq!(take("--warnings=off", &mut limits), Some(Ok(())));
         assert!(agree(&limits).is_err());
-        assert_eq!(take("payload.ytcs", &mut limits), None);
+        assert_eq!(take("device.ytcs", &mut limits), None);
     }
 }

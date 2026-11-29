@@ -17,7 +17,7 @@
         <world-out>hull_kelvin_3</world-out>
         <world-out>hull_temp</world-out>
     </exports>
-    <!-- Payloads read together, once each interval. A group is a clock
+    <!-- Devices read together, once each interval. A group is a clock
          shared by its members, so that readings to be compared are taken
          as close together as the hardware allows rather than each on a
          clock of its own. -->
@@ -25,10 +25,10 @@
          readings of one moment. Every five seconds, because a hull's
          temperature changes over minutes and a reading more often would be
          bytes on the link that say nothing new. -->
-    <payload_groups>
+    <device_groups>
         <name>hull_readings</name>
         <interval>5 s</interval>
-    </payload_groups>
+    </device_groups>
     <vehicle>
         <type name="compute">
             <!-- Each hull sensor's reading made a temperature in kelvin,
@@ -80,7 +80,7 @@
             </compute>
         </type>
     </vehicle>
-    <payloads>
+    <devices>
         <!-- Three temperature sensors on the hull, I2C parts on one bus.
              Three, so that one gone wrong is outvoted by the other two. -->
         <type name="i2c_tmass">
@@ -94,7 +94,7 @@
                          tcs-sim answers with the hull's temperature, so
                          that no bus and no dummy device is needed; flown,
                          the bus is opened. -->
-                    <payload name="hull_temp_1">
+                    <device name="hull_temp_1">
                         <address>0x48</address>
                         <group>hull_readings</group>
                         <path>/dev/i2c-1</path>
@@ -102,12 +102,12 @@
                         <sim_address>127.0.0.36:5403</sim_address>
                         <world-out-type>i16</world-out-type>
                         <world-out>hull_kelvin_1.hull_temp_1</world-out>
-                    </payload>
+                    </device>
                 </part>
                 <part name="unk-4">
                     <!-- The second of the three: the same part as
                          hull_temp_1, at the next address on the bus. -->
-                    <payload name="hull_temp_2">
+                    <device name="hull_temp_2">
                         <address>0x49</address>
                         <group>hull_readings</group>
                         <path>/dev/i2c-1</path>
@@ -115,11 +115,11 @@
                         <sim_address>127.0.0.36:5404</sim_address>
                         <world-out-type>i16</world-out-type>
                         <world-out>hull_kelvin_2.hull_temp_2</world-out>
-                    </payload>
+                    </device>
                 </part>
                 <part name="unk-5">
                     <!-- The third, at the next address again. -->
-                    <payload name="hull_temp_3">
+                    <device name="hull_temp_3">
                         <address>0x4a</address>
                         <group>hull_readings</group>
                         <path>/dev/i2c-1</path>
@@ -127,11 +127,11 @@
                         <sim_address>127.0.0.36:5405</sim_address>
                         <world-out-type>i16</world-out-type>
                         <world-out>hull_kelvin_3.hull_temp_3</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="hull_kelvin_1" x="299" y="336"/>

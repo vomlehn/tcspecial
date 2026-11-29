@@ -1,3 +1,3 @@
-simulated_payload_groups:
+simulated_device_groups:
   - group: steady
     type: network

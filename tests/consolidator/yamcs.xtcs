@@ -24,15 +24,15 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>0.0.0.0:26300</dest_base>
             <source_base>127.0.0.1:0</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <apid_base>0x300</apid_base>
             <dest_base>127.0.0.1:26410</dest_base>
             <source_base>0.0.0.0:26400</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <state_file>/tmp/tcspecial-consolidator-yamcs.state</state_file>
         <tcs_cmd>
             <apid>0x101</apid>
@@ -51,29 +51,29 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
+    <devices>
         <type name="network">
-            <payload name="temp">
+            <device name="temp">
                 <address>127.0.0.1:27001</address>
                 <protocol>udp</protocol>
                 <world-out-type>u16</world-out-type>
                 <world-out>pack.temp</world-out>
-            </payload>
-            <payload name="valve">
+            </device>
+            <device name="valve">
                 <address>127.0.0.1:27002</address>
                 <protocol>udp</protocol>
                 <world-out-type>boolean</world-out-type>
                 <world-out>pack.valve</world-out>
-            </payload>
-            <payload name="label">
+            </device>
+            <device name="label">
                 <address>127.0.0.1:27003</address>
                 <protocol>udp</protocol>
                 <world-out-type>string(8)</world-out-type>
                 <world-out>pack.name</world-out>
                 <world-out>gateway.label</world-out>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
     <vehicle>
         <type name="compute">
             <compute name="pack">

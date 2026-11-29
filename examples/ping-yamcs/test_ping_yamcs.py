@@ -204,8 +204,8 @@ def shape(element):
 
 def with_more_nodes(directory):
     """A copy of the example's configuration with a node more drawn into
-    the gateway node -- "pong", a payload -- and two payloads nothing
-    touches, "sensor" and "tank", which report over payload_telemetry.
+    the gateway node -- "pong", a device -- and two devices nothing
+    touches, "sensor" and "tank", which report over device_telemetry.
     Their names sort after "gateway" and "ping", whose node ids stay 0
     and 1. Written in a ``ping-yamcs`` directory of its own, with a copy of
     the file it includes in a ``ping-common`` beside it, as in ``examples``,
@@ -222,25 +222,25 @@ def with_more_nodes(directory):
                            built.
     """
     text = (HERE / "ping-yamcs.xtcs").read_text()
-    payloads = textwrap.indent(textwrap.dedent("""\
-        <payloads>
+    devices = textwrap.indent(textwrap.dedent("""\
+        <devices>
             <type name="network">
-                <payload name="pong">
+                <device name="pong">
                     <address>127.0.0.1:16800</address>
                     <protocol>udp</protocol>
                     <read_size>16</read_size>
                     <world-out>gateway.pong</world-out>
-                </payload>
-                <payload name="sensor">
+                </device>
+                <device name="sensor">
                     <address>127.0.0.1:16801</address>
                     <protocol>udp</protocol>
-                </payload>
-                <payload name="tank">
+                </device>
+                <device name="tank">
                     <address>127.0.0.1:16802</address>
                     <protocol>udp</protocol>
-                </payload>
+                </device>
             </type>
-        </payloads>
+        </devices>
         """), " " * 4)
     if text.count("    <tcs-cfge>") != 1:
         raise ValueError("the example has no one tcs-cfge section")
@@ -256,7 +256,7 @@ def with_more_nodes(directory):
     shutil.copy(HERE.parent / "ping-common" / "ping.xtcs", common)
     (directory / "ping-yamcs").mkdir(exist_ok=True)
     path = directory / "ping-yamcs" / "with-more-nodes.xtcs"
-    path.write_text(text.replace("    <tcs-cfge>", payloads + "    <tcs-cfge>"))
+    path.write_text(text.replace("    <tcs-cfge>", devices + "    <tcs-cfge>"))
     written, why = configuration.write_own_xtce(path)
     if not written:
         raise unittest.SkipTest(f"no own XTCE for the copy: {why}")

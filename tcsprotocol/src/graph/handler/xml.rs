@@ -4,7 +4,7 @@
 //! configuration's XML spelling is those put together in one shape: a
 //! `<configuration>` element of sections; a section an element of `<type
 //! name="i2c">` elements, each holding its nodes; a node an element named
-//! for its section, `<payload name="temp_1">`, holding an element for each
+//! for its section, `<device name="temp_1">`, holding an element for each
 //! attribute, link and sink name, with the value as its text. A list is an
 //! element repeated. [`parse`] reads that shape from the parser's events,
 //! and calls a [`Handler`] for each thing it holds, bottom-up; [`Tree`] is
@@ -27,8 +27,8 @@ use super::super::{
     Group, Include, NodeFile, PartOf, Placed, Section, TcsCfge, LISTED,
 };
 use super::{
-    article, bare_include, coordinate, destination_entry, device_kind,
-    entry_twice, include_of, inputs_said, listed_entry, node_file,
+    article, bare_include, coordinate, destination_entry, entry_twice,
+    hardware_kind, include_of, inputs_said, listed_entry, node_file,
     not_a_terminal, own_type, section_twice, sink_name, tcspecial_of,
     type_twice, unknown_section, who, NodeSaid, NO_DESTINATION,
     POSITION_ON_NODE,
@@ -66,7 +66,7 @@ pub trait Handler {
     type Exports;
     /// What one element of `<tcspecial>` is made into.
     type Setting;
-    /// What a `<payload_groups>` is made into.
+    /// What a `<device_groups>` is made into.
     type Group;
     /// What a node is made into.
     type Node;
@@ -128,7 +128,7 @@ pub trait Handler {
     /// Why the handler refuses the file.
     fn setting(&mut self, parts: SettingParts) -> Made<Self::Setting>;
 
-    /// Makes something of a `<payload_groups>`.
+    /// Makes something of a `<device_groups>`.
     ///
     /// # Arguments
     ///
@@ -298,7 +298,7 @@ pub struct SettingParts {
     pub at: Position,
 }
 
-/// A `<payload_groups>`, which is one group: its `<name>` and `<interval>`.
+/// A `<device_groups>`, which is one group: its `<name>` and `<interval>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GroupParts {
     /// The `<name>`'s text.
@@ -310,7 +310,7 @@ pub struct GroupParts {
 }
 
 /// A node: an element named for its section in a `<type>`,
-/// `<payload name="temp_1">`, and the elements it holds.
+/// `<device name="temp_1">`, and the elements it holds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NodeParts {
     /// The section it is written in.
@@ -414,14 +414,14 @@ pub struct FileParts<H: Handler + ?Sized> {
     /// What was made of each element of `<tcspecial>`, where the file has
     /// it.
     pub tcspecial: Option<Vec<H::Setting>>,
-    /// What was made of each `<payload_groups>`.
-    pub payload_groups: Vec<H::Group>,
+    /// What was made of each `<device_groups>`.
+    pub device_groups: Vec<H::Group>,
     /// What was made of each `<type>` of `<gateways>`.
     pub gateways: Vec<H::Typed>,
     /// What was made of each `<type>` of `<vehicle>`.
     pub vehicle: Vec<H::Typed>,
-    /// What was made of each `<type>` of `<payloads>`.
-    pub payloads: Vec<H::Typed>,
+    /// What was made of each `<type>` of `<devices>`.
+    pub devices: Vec<H::Typed>,
     /// What was made of each `<commands>`.
     pub commands: Vec<H::Command>,
     /// What was made of `<tcs-cfge>`, where the file has it.
@@ -498,10 +498,10 @@ impl<H: Handler + ?Sized> FileParts<H> {
             include: self.include,
             exports: self.exports,
             tcspecial: self.tcspecial,
-            payload_groups: self.payload_groups,
+            device_groups: self.device_groups,
             gateways: self.gateways,
             vehicle: self.vehicle,
-            payloads: self.payloads,
+            devices: self.devices,
             commands: self.commands,
             editor: self.editor,
             at: self.at,
@@ -595,7 +595,7 @@ impl Handler for Tree {
         Ok((parts.element, value))
     }
 
-    /// Makes a payload group.
+    /// Makes a device group.
     fn group(&mut self, parts: GroupParts) -> Made<Group> {
         Ok(Group {
             name: parts.name,
@@ -665,10 +665,10 @@ impl Handler for Tree {
             include: parts.include,
             exports: parts.exports,
             tcspecial: parts.tcspecial.map(tcspecial_of),
-            payload_groups: parts.payload_groups,
+            device_groups: parts.device_groups,
             gateways: parts.gateways,
             vehicle: parts.vehicle,
-            payloads: parts.payloads,
+            devices: parts.devices,
             commands: parts.commands,
             tcs_cfge: parts.editor,
         })
@@ -724,7 +724,7 @@ pub trait Observer {
         Ok(())
     }
 
-    /// Sees a payload group, just made.
+    /// Sees a device group, just made.
     ///
     /// # Arguments
     ///
@@ -891,7 +891,7 @@ impl<O: Observer> Handler for Observing<O> {
         Ok(v)
     }
 
-    /// Makes a payload group as [`Tree`] does, and shows it to the observer.
+    /// Makes a device group as [`Tree`] does, and shows it to the observer.
     fn group(&mut self, parts: GroupParts) -> Made<Group> {
         let at = parts.at;
         let v = Tree.group(parts)?;
@@ -1495,10 +1495,10 @@ impl<'t> Reader<'t> {
             include: Vec::new(),
             exports: None,
             tcspecial: None,
-            payload_groups: Vec::new(),
+            device_groups: Vec::new(),
             gateways: Vec::new(),
             vehicle: Vec::new(),
-            payloads: Vec::new(),
+            devices: Vec::new(),
             commands: Vec::new(),
             editor: None,
             at: self.at(root.offset),
@@ -1512,7 +1512,7 @@ impl<'t> Reader<'t> {
             // A list is an element repeated, so these may be; the others
             // are said once.
             let repeats =
-                matches!(name, "include" | "payload_groups" | "commands");
+                matches!(name, "include" | "device_groups" | "commands");
             if !seen.insert(name.to_string()) && !repeats {
                 return Err(section.fail(section_twice(name)));
             }
@@ -1526,15 +1526,11 @@ impl<'t> Reader<'t> {
                 "tcspecial" => {
                     parts.tcspecial = Some(r.tcspecial(h, &section)?)
                 }
-                "payload_groups" => {
-                    let (name, interval) = r.pair(
-                        &section,
-                        "a payload group",
-                        "name",
-                        "interval",
-                    )?;
+                "device_groups" => {
+                    let (name, interval) =
+                        r.pair(&section, "a device group", "name", "interval")?;
                     let at = r.at(section.offset);
-                    parts.payload_groups.push(
+                    parts.device_groups.push(
                         h.group(GroupParts { name, interval, at })
                             .map_err(|why| section.fail(why))?,
                     );
@@ -1545,9 +1541,8 @@ impl<'t> Reader<'t> {
                 "vehicle" => {
                     parts.vehicle = r.section(h, &section, Section::Vehicle)?
                 }
-                "payloads" => {
-                    parts.payloads =
-                        r.section(h, &section, Section::Payloads)?
+                "devices" => {
+                    parts.devices = r.section(h, &section, Section::Devices)?
                 }
                 "commands" => {
                     let (from, sets) =
@@ -1713,7 +1708,7 @@ impl<'t> Reader<'t> {
     }
 
     /// Reads an element of exactly two elements of text: a
-    /// `<payload_groups>`'s `<name>` and `<interval>`, a `<commands>`'s
+    /// `<device_groups>`'s `<name>` and `<interval>`, a `<commands>`'s
     /// `<from>` and `<sets>`.
     ///
     /// # Arguments
@@ -1772,7 +1767,7 @@ impl<'t> Reader<'t> {
         }
     }
 
-    /// Reads a section of nodes: `<gateways>`, `<vehicle>` or `<payloads>`.
+    /// Reads a section of nodes: `<gateways>`, `<vehicle>` or `<devices>`.
     ///
     /// # Arguments
     ///
@@ -1861,7 +1856,7 @@ impl<'t> Reader<'t> {
             return Err(element.fail(type_twice(&name, section.name())));
         }
         let mut nodes = Vec::new();
-        if let Some(kind) = device_kind(&name) {
+        if let Some(kind) = hardware_kind(&name) {
             // A device's nodes are under its makers, each maker's under its
             // parts: the layers are read here and the nodes come out of
             // them in one list, each knowing its part.
@@ -2134,7 +2129,7 @@ impl<'t> Reader<'t> {
             // never a word of a node: here it is either a node that is not
             // a device, or one written a level too deep.
             if matches!(key, "manufacturer" | "part") {
-                let why = if device_kind(node_type).is_some() {
+                let why = if hardware_kind(node_type).is_some() {
                     format!(
                         "{whom} has <{key}> inside it: a maker and a part \
                          are what a device's node is written inside, \

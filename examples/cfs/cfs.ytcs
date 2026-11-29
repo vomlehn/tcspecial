@@ -11,7 +11,7 @@ tcspecial:
   # end's SBN table must list tcspecial as processor 2 of spacecraft 0x42,
   # at the address and port of sbn.local.
   #
-  # The payloads' ports are in the eighty-six hundreds, which no other
+  # The devices' ports are in the eighty-six hundreds, which no other
   # example uses, so this one can be left running while another is looked at.
   beacon:
     default_interval: "5 s"
@@ -35,10 +35,10 @@ tcspecial:
     last: "0x42FF"
   # Node k's commands are published as 0x4290 plus k, and their answers as
   # 0x4210 plus k.
-  payload_command:
+  device_command:
     cmd_base: "0x4290"
     response_base: "0x4210"
-  payload_telemetry:
+  device_telemetry:
     tlm_base: "0x4220"
   # The far end: SBN v7.0.1 on processor 1, listening on SBN's own port. The
   # ident is the hash SBN prints in its start-up event.
@@ -73,16 +73,16 @@ gateways:
           - heater.fsw
         world-in: [thermometer]
 
-payloads:
+devices:
   - type network:
       # A heater, driven by what the flight computer sends: the far end of a UDP
       # socket.
-      - payload: heater
+      - device: heater
         address: "127.0.0.12:8601"
         protocol: "udp"
         moc-in: [fsw]
       # A thermometer whose readings go to the flight computer.
-      - payload: thermometer
+      - device: thermometer
         read_size: "16"
         address: "127.0.0.12:8602"
         protocol: "udp"

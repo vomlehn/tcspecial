@@ -4,7 +4,7 @@
 //! spelling: a JSON Schema for the YAML, YTCS, and an XSD for the XML, XTCS;
 //! `tcs-cfge/share/schema` holds those of tcs-cfge's own node descriptions. They are data,
 //! installed on a workstation so that somebody's own editor can tell them that
-//! `payloads` is a section and `payload` is not.
+//! `devices` is a section and `device` is not.
 //!
 //! Data that nothing checks is data that drifts, and a schema that has drifted
 //! is worse than no schema: it refuses files the software accepts, or accepts
@@ -178,10 +178,10 @@ fn the_configuration_schema_has_the_sections_the_reader_reads() {
         // What of an included file the files around it may join.
         "exports",
         "tcspecial",
-        "payload_groups",
+        "device_groups",
         "gateways",
         "vehicle",
-        "payloads",
+        "devices",
         "commands",
         // The editor's own, last in the file: where each node was drawn.
         "tcs-cfge",
@@ -257,7 +257,7 @@ fn each_section_takes_the_node_types_the_software_knows() {
     for (section, simple_type, group, node) in [
         (Section::Gateway, "gatewayType", "gatewayGroup", "gateway"),
         (Section::Vehicle, "vehicleType", "vehicleGroup", "compute"),
-        (Section::Payloads, "payloadType", "payloadGroup", "payload"),
+        (Section::Devices, "deviceType", "deviceGroup", "device"),
     ] {
         let key = section.name();
         let wanted: Vec<String> =
@@ -326,13 +326,13 @@ fn each_section_takes_the_node_types_the_software_knows() {
     }
 }
 
-/// A simulated payload is written under one of the interfaces, in both
+/// A simulated device is written under one of the interfaces, in both
 /// schemas, and an XML simulator file with every word in it is valid and
 /// reads.
 ///
 /// The kinds are `DHType`'s, which is what the simulator reads a type with.
 /// And the XSD offers every setting the one list of them has, which the XSD
-/// once did not: it was missing what attaches a payload to the physical
+/// once did not: it was missing what attaches a device to the physical
 /// model.
 #[test]
 fn the_simulator_schemas_take_the_kinds_and_words_the_simulator_reads() {
@@ -341,11 +341,11 @@ fn the_simulator_schemas_take_the_kinds_and_words_the_simulator_reads() {
         .map(|kind| kind.spelling().to_string())
         .collect();
 
-    // In JSON, an entry of simulated_payloads is one key, the word type and
-    // the kind, holding payloads named by `payload`; a group is named by
+    // In JSON, an entry of simulated_devices is one key, the word type and
+    // the kind, holding devices named by `device`; a group is named by
     // `group` and says no type.
     let json = read("tcspecial-sim.schema.json");
-    let items = &json["properties"]["simulated_payloads"]["items"];
+    let items = &json["properties"]["simulated_devices"]["items"];
     assert_eq!(items["maxProperties"], 1, "one type an entry");
     let said: Vec<String> = json["$defs"]["simulatedType"]["enum"]
         .as_array()
@@ -361,12 +361,12 @@ fn the_simulator_schemas_take_the_kinds_and_words_the_simulator_reads() {
         .collect();
     assert_eq!(said, kinds, "in the JSON schema");
     assert_eq!(
-        json["$defs"]["simulatedPayload"]["required"],
-        serde_json::json!(["payload"])
+        json["$defs"]["simulatedDevice"]["required"],
+        serde_json::json!(["device"])
     );
-    let group = &json["properties"]["simulated_payload_groups"]["items"];
+    let group = &json["properties"]["simulated_device_groups"]["items"];
     assert_eq!(group["required"], serde_json::json!(["group"]));
-    for words in [&json["$defs"]["simulatedPayload"], group] {
+    for words in [&json["$defs"]["simulatedDevice"], group] {
         let words = words["properties"].as_object().expect("its words");
         assert!(!words.contains_key("type"), "an entry says no type");
         assert!(!words.contains_key("name"), "an entry has no name key");
@@ -390,40 +390,40 @@ fn the_simulator_schemas_take_the_kinds_and_words_the_simulator_reads() {
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <simulator>
   <description>every word</description>
-  <simulated_payload_groups>
+  <simulated_device_groups>
     <group name=\"fast\">
       <packet_interval>100 ms</packet_interval>
     </group>
-  </simulated_payload_groups>
-  <simulated_payloads>
+  </simulated_device_groups>
+  <simulated_devices>
     <type name=\"i2c\">
       <manufacturer name=\"ti\">
         <part name=\"tmp101\">
-          <payload name=\"temp\">
+          <device name=\"temp\">
             <group>fast</group>
             <connects>zone.temperature</connects>
             <offset>+0.2 K</offset>
             <noise>0.03 K</noise>
             <drop_percent>1</drop_percent>
-          </payload>
+          </device>
         </part>
       </manufacturer>
     </type>
     <type name=\"gpio_in\">
       <manufacturer name=\"unknown\">
         <part name=\"unk-1\">
-          <payload name=\"heater\">
+          <device name=\"heater\">
             <connects>heater.on</connects>
-          </payload>
+          </device>
         </part>
       </manufacturer>
     </type>
-  </simulated_payloads>
+  </simulated_devices>
 </simulator>
 ",
     )
     .expect("written");
-    // Read as far as a file is without its world: the payloads are joined
+    // Read as far as a file is without its world: the devices are joined
     // to terminals only a YAML simulator file's world can have.
     tcsprotocol::sim_config::SimConfigFile::load(&file)
         .unwrap_or_else(|e| panic!("the simulator does not read it: {e}"));
@@ -455,7 +455,7 @@ fn the_simulator_schemas_take_the_kinds_and_words_the_simulator_reads() {
     let output = valid(
         &every.replace("<type name=\"gpio_in\">", "<type name=\"ping\">"),
     );
-    assert!(!output.status.success(), "ping is not a kind of payload");
+    assert!(!output.status.success(), "ping is not a kind of device");
 }
 
 /// What the tcspecial section may say, held against the one list of it.
@@ -491,7 +491,7 @@ fn the_tcspecial_section_is_what_the_parameters_say() {
     assert_eq!(said, wanted, "the subsections do not match");
 }
 
-/// What a simulated payload may say, held against the one list of it.
+/// What a simulated device may say, held against the one list of it.
 #[test]
 fn the_simulator_schema_is_what_the_settings_say() {
     let schema = read("tcspecial-sim.schema.json");
@@ -506,12 +506,12 @@ fn the_simulator_schema_is_what_the_settings_say() {
     };
     for (section, said) in [
         (
-            "simulated_payloads",
-            words(&schema["$defs"]["simulatedPayload"]),
+            "simulated_devices",
+            words(&schema["$defs"]["simulatedDevice"]),
         ),
         (
-            "simulated_payload_groups",
-            words(&schema["properties"]["simulated_payload_groups"]["items"]),
+            "simulated_device_groups",
+            words(&schema["properties"]["simulated_device_groups"]["items"]),
         ),
     ] {
         for setting in tcsprotocol::sim_config::SETTINGS {
@@ -520,19 +520,19 @@ fn the_simulator_schema_is_what_the_settings_say() {
                 "{section} has no {setting}: {said:?}"
             );
         }
-        // A payload is named by `payload`, takes its group's settings for
+        // A device is named by `device`, takes its group's settings for
         // whatever it does not state, and says which configuration it is a
-        // payload of in a file several share; a group is named by `group`,
+        // device of in a file several share; a group is named by `group`,
         // which is all `group` is in a group.
-        let payload = section == "simulated_payloads";
-        assert_eq!(said.contains("payload"), payload, "{section}: {said:?}");
+        let device = section == "simulated_devices";
+        assert_eq!(said.contains("device"), device, "{section}: {said:?}");
         assert_eq!(
             said.contains("configuration"),
-            payload,
+            device,
             "{section}: {said:?}"
         );
         assert!(said.contains("group"), "{section}: {said:?}");
-        let extra = if payload { 3 } else { 1 };
+        let extra = if device { 3 } else { 1 };
         assert_eq!(
             said.len(),
             tcsprotocol::sim_config::SETTINGS.len() + extra,
@@ -671,22 +671,22 @@ fn a_section_written_twice_is_refused_by_the_xsd_and_the_reader() {
   <tcs-sim>
     <ready>127.0.0.1:7999</ready>
   </tcs-sim>
-  <simulated_payload_groups>
+  <simulated_device_groups>
     <group name=\"fast\">
       <packet_interval>100 ms</packet_interval>
     </group>
-  </simulated_payload_groups>
-  <simulated_payloads>
+  </simulated_device_groups>
+  <simulated_devices>
     <type name=\"spi\">
       <manufacturer name=\"unknown\">
         <part name=\"unk-1\">
-          <payload name=\"spi-1\">
+          <device name=\"spi-1\">
             <group>fast</group>
-          </payload>
+          </device>
         </part>
       </manufacturer>
     </type>
-  </simulated_payloads>
+  </simulated_devices>
 </simulator>
 ";
     let file = dir.path().join("once-sim.xml");
@@ -704,8 +704,8 @@ fn a_section_written_twice_is_refused_by_the_xsd_and_the_reader() {
     for section in [
         "description",
         "tcs-sim",
-        "simulated_payload_groups",
-        "simulated_payloads",
+        "simulated_device_groups",
+        "simulated_devices",
     ] {
         let (valid, read) = check(&twice(simulator, section, "simulator"));
         assert!(valid.is_err(), "the XSD takes <{section}> twice");
@@ -787,8 +787,8 @@ fn every_shipped_xml_file_is_well_formed() {
 /// writer from the same function and says the same thing.
 ///
 /// Every simulator configuration as well, and those are every one this
-/// repository ships: a payload set's file is the one somebody opens to change
-/// how a simulated payload behaves, which is exactly the editing the schema
+/// repository ships: a device set's file is the one somebody opens to change
+/// how a simulated device behaves, which is exactly the editing the schema
 /// is installed for. They name the JSON Schema and no XSD, the editor writing
 /// that file in YAML and nothing else.
 #[test]
@@ -932,7 +932,7 @@ fn every_key_of_a_shipped_configuration_is_in_the_schema() {
 ///
 /// # Returns
 ///
-/// Its nodes, or its payloads.
+/// Its nodes, or its devices.
 fn under_parts(list: &serde_norway::Value) -> Vec<&serde_norway::Value> {
     let entries = list.as_sequence().expect("a list");
     let layer = |entry: &serde_norway::Value, word: &str| -> bool {
@@ -962,7 +962,7 @@ fn under_parts(list: &serde_norway::Value) -> Vec<&serde_norway::Value> {
 }
 
 /// Every key of every shipped simulator file is one its schema allows, in
-/// the shape it allows: the simulated payloads and the world's components
+/// the shape it allows: the simulated devices and the world's components
 /// grouped by type, each named by its word, and the groups named by
 /// `group`. The same shallow check as the configurations', for the same
 /// reason; [`every_shipped_simulator_file_is_valid_against_its_schema`]
@@ -978,8 +978,8 @@ fn every_key_of_a_shipped_simulator_file_is_in_its_schema() {
             .cloned()
             .collect()
     };
-    let payload = words(&sim["$defs"]["simulatedPayload"]);
-    let group = words(&sim["properties"]["simulated_payload_groups"]["items"]);
+    let device = words(&sim["$defs"]["simulatedDevice"]);
+    let group = words(&sim["properties"]["simulated_device_groups"]["items"]);
     let world = &sim["properties"]["world"];
 
     /// Checks one entry: named by its word, saying only what is allowed.
@@ -1057,14 +1057,14 @@ fn every_key_of_a_shipped_simulator_file_is_in_its_schema() {
             let key = key.as_str().expect("a section is named");
             assert!(sections.contains(key), "{file}: {key} is not allowed");
             match key {
-                "simulated_payload_groups" => {
+                "simulated_device_groups" => {
                     for entry in value.as_sequence().expect("a list") {
                         check(file, entry, "group", &group);
                     }
                 }
-                "simulated_payloads" => {
-                    grouped(file, value, "payload", &|named| {
-                        is_kind(named).then(|| payload.clone())
+                "simulated_devices" => {
+                    grouped(file, value, "device", &|named| {
+                        is_kind(named).then(|| device.clone())
                     });
                 }
                 "world" => {

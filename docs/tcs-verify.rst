@@ -111,12 +111,12 @@ answer to "is the vehicle flying what is on my desk" is this line and the
 beacon's.
 
 With two files it is the digest of the first, and with three the digests of
-the first two: a payload simulator file has none. It does not fly, so there is
+the first two: a device simulator file has none. It does not fly, so there is
 nothing at the other end to compare one with, and it is not a configuration to
 be digested.
 
 ``--types=`` checks a configuration for a tcspecial built with only the
-payload types it names, separated by commas, and reports each node of another
+device types it names, separated by commas, and reports each node of another
 type as that tcspecial would refuse it. It takes what ``tcspecial --types``
 prints, so a configuration can be held to the binary that will fly::
 
@@ -161,9 +161,9 @@ value either option does not take is a command line of none of the shapes, and
 exits 2.
 
 Both files of the set are checked, and the second against the first: every
-payload simulated, every simulated payload a payload, and every setting one
-that payload can have. And none simulated that the simulator would not stand
-in for: a payload that is a program, which tcspecial runs itself. That is the question tcs-sim
+device simulated, every simulated device a device, and every setting one
+that device can have. And none simulated that the simulator would not stand
+in for: a device that is a program, which tcspecial runs itself. That is the question tcs-sim
 and tcs-moc ask before a simulator is started, so a set tcs-verify passes is one
 they start. A tcspecial configuration with problems of its own is
 not joined to -- there would be nothing to join to, and a join against half of
@@ -179,14 +179,14 @@ must not clash or overflow, so that somebody assembling a vehicle from many
 nodes sees it in one place:
 
 * **Addresses and ports**: every socket the configuration states or
-  implies, who binds it -- the vehicle, the ground, a payload, tcs-sim, or
+  implies, who binds it -- the vehicle, the ground, a device, tcs-sim, or
   a software bus's far end -- and what it is. The ``tcspecial`` section's
-  links (``tcs_cmd``, ``payload_command`` and ``beacon``, or ``sbn`` on a
+  links (``tcs_cmd``, ``device_command`` and ``beacon``, or ``sbn`` on a
   software bus); each gateway node's far end, its ``ground_base`` or
   ``bridge_base`` plus each source's node id, by source; each untouched
-  payload's ``payload_telemetry`` ports, plus its node id at both ends;
-  each gateway node's and network payload's own address and port; and each
-  ``sim_address``. ``payload_command.dest_base`` is one socket, with
+  device's ``device_telemetry`` ports, plus its node id at both ends;
+  each gateway node's and network device's own address and port; and each
+  ``sim_address``. ``device_command.dest_base`` is one socket, with
   nothing added to it: the node a command is about is in the command.
 * **Node ids**: every node's, which every counted port and ID is counted
   by -- its place among the configuration's nodes sorted by name.
@@ -229,8 +229,8 @@ compared with ``diff``. The summary of the thermostat example:
      address         bound by  what
      127.0.0.4:4000  vehicle   tcs_cmd.recv, where spacecraft commands are taken
      127.0.0.3:4100  ground    tcs_cmd.send, where spacecraft commands come from
-     127.0.0.4:4200  vehicle   payload_command.dest_base, where node commands are taken
-     127.0.0.3:4300  ground    payload_command.source_base, where node commands come from
+     127.0.0.4:4200  vehicle   device_command.dest_base, where node commands are taken
+     127.0.0.3:4300  ground    device_command.source_base, where node commands come from
      127.0.0.4:5550  vehicle   beacon.send, where beacons come from
      127.0.0.3:5650  ground    beacon.recv, where beacons go
      127.0.0.3:5100  ground    "gateway" ground_base plus node id 0: what "consensus_temp" sends
@@ -286,7 +286,7 @@ The cfs example's lists its message IDs instead, beginning:
      ID      carries    what
      0x4200  telemetry  tcs_cmd.response_msgid
      0x4201  telemetry  beacon.tlm_msgid
-     0x4210  telemetry  the answer message ID of "fsw", payload_command.response_base plus its node id 0
+     0x4210  telemetry  the answer message ID of "fsw", device_command.response_base plus its node id 0
 
 The summary says what is there; what is wrong with it is said with the
 other problems, above it, by the checks every run makes:
@@ -296,9 +296,9 @@ other problems, above it, by the checks every run makes:
   every interface (``0.0.0.0``) and the same port on this host -- are an
   **error**, naming both: whichever binds second would fail as it starts.
   Two nodes at one address was checked already, and so were
-  ``tcs_cmd.recv`` and ``payload_command.dest_base`` written alike. The
+  ``tcs_cmd.recv`` and ``device_command.dest_base`` written alike. The
   rest is new with the summary: any of the section's sockets, a source's
-  port on the ground, an untouched payload's port aboard, a node's address
+  port on the ground, an untouched device's port aboard, a node's address
   and a ``sim_address``, against any other of them. A wildcard and a host
   named otherwise are not compared, since whether ``10.0.0.5`` is this
   machine is the network's to say; and a sender given port ``0`` claims no
@@ -330,7 +330,7 @@ a ground station to read rather than work out again:
   work these out otherwise than the vehicle;
 * ``ids``, every node's node id;
 * ``links``, every link to the ground -- those drawn into a gateway node
-  and the untouched payloads' -- each with its source, its gateway node,
+  and the untouched devices' -- each with its source, its gateway node,
   where it leaves the vehicle and arrives at the ground or its message ID,
   its APID, its type, how a string or bytes on it is counted, and the
   largest datum it carries;

@@ -433,7 +433,7 @@ MOC_CONNECT = [
     msg("up", "A", "QUERY_NODE, one per panel", 10.5, 11.5, "answered"),
     msg("down", "A", "answers: running", 12, 13, "each panel Active"),
     msg("down", "A", "datum, each node to its port", 14.5, 15.5, "read: "
-        "Last recv, From payload, Recv, and the plot"),
+        "Last recv, From device, Recv, and the plot"),
 ]
 
 MOC_COMMAND = [

@@ -8,15 +8,15 @@ Each example is a directory holding these files:
   ground, each node a parameter of the type it sends. tcs-verify writes it
   from the configuration (`make xtce` writes every example's), and nobody
   edits it.
-- `<name>-sim.yaml` is the tcs-sim configuration that simulates its payloads.
+- `<name>-sim.yaml` is the tcs-sim configuration that simulates its devices.
 - `<name>.pdf` is the configuration as tcs-cfge prints it: its top page, and
   then each subdiagram's page, each headed by which page it is. `make
   example-pdfs`, in the top directory, prints every example's again.
 
-An example whose payload is a program of its own holds that program too,
-beside those files: `simple-app` does, with a Python 3 payload and a Rust
+An example whose device is a program of its own holds that program too,
+beside those files: `simple-app` does, with a Python 3 device and a Rust
 ground station. An example may hold a ground program without holding a
-payload: `beacon` does, its ground station watching something tcspecial sends
+device: `beacon` does, its ground station watching something tcspecial sends
 on its own account, and so does `ping`, whose ground station is Python 3.
 
 Each example has a pair of loopback hosts of its own, which need nothing set
@@ -51,16 +51,16 @@ shared simulator file:
 `examples/thermostat-yamcs/tests/shared.rs`. `yamcs-common` is not an
 example either: it is the Rust the tests of the examples through Yamcs share.
 
-A configuration and its simulator file are matched by payload name. The
-simulator file can't name a payload the configuration doesn't have, nor one
-the simulator would not simulate: a payload that is a program, which
-tcspecial runs itself. `tcs-verify` refuses either, as tcs-sim does. A payload
+A configuration and its simulator file are matched by device name. The
+simulator file can't name a device the configuration doesn't have, nor one
+the simulator would not simulate: a device that is a program, which
+tcspecial runs itself. `tcs-verify` refuses either, as tcs-sim does. A device
 that is only driven, such as `tees`' heater, is simulated like any other:
 tcs-sim counts what the vehicle sends it.
 
 The YAML and XML files must say the same thing, so change both together.
 
-Every payload a simulator file names says `simulate: true` -- itself or in
+Every device a simulator file names says `simulate: true` -- itself or in
 its group, not both -- for tcs-sim to simulate it; `simulate: false` would
 leave it to the real device. Every simulator file also has a `tcs-sim` section
 giving the address at which
@@ -70,7 +70,7 @@ file states the run's simulation mode in a `tcspecial` section, which every
 program reads there: `simulate: all`, the run being one with simulated and
 dummy devices only, but for `ping` and `ping-yamcs`, which run as a flight
 does, `simulate: none`. A run with no simulator file gets the flight
-setting, `none`, and refuses every simulated and dummy device. A `network` or `device-file` payload is a real device under any
+setting, `none`, and refuses every simulated and dummy device. A `network` or `device-file` device is a real device under any
 mode, whether or not tcs-sim answers at its far end. See "Simulated, Dummy or
 Real Devices: simulate" in the manual.
 
@@ -122,7 +122,7 @@ tcsx --no-memlock ping -v   # one whose ground station is its own
 `--no-memlock` is for a desk whose limit on locked memory is too small for
 tcspecial to lock its memory into RAM. The simulation mode is each example's
 simulator file's; a run in another mode is one with a simulator file that
-states it, named by `PAYLOAD_SIM_YAML`. Arguments after the name go to the example's
+states it, named by `DEVICE_SIM_YAML`. Arguments after the name go to the example's
 own ground station. The examples through Yamcs use the Yamcs release
 `YAMCS_HOME` names, or, where it names none, the one their ground station
 fetches the first time and keeps in `~/.cache/tcspecial`; Yamcs needs Java.
@@ -131,18 +131,18 @@ such as these and a build's `target/debug`.
 
 ## Simple examples
 
-Each shows one thing at its simplest: a payload's data reaching the ground,
+Each shows one thing at its simplest: a device's data reaching the ground,
 the vehicle saying it is alive, the vehicle answering a ping. Start with
 `minimal`, the smallest configuration that does anything.
 
 | Directory | Description |
 |---|---|
-| `minimal` | The smallest working configuration: one UDP payload whose telemetry goes to the ground (MOC) through a gateway. |
+| `minimal` | The smallest working configuration: one UDP device whose telemetry goes to the ground (MOC) through a gateway. |
 | `beacon` | The one thing a ground station knows without asking: a window showing the spacecraft's beacon, built from the two halves any ground station would use -- `tcsmoc::beacon` to listen and `tcs-ui`'s panel to show it. |
 | `ping` | The ground pings a `ping` vehicle node and times the answer: the round trip, and the two halves of it. The ground station is Python 3, with the beacon panel and the halves it is built from written again in Python under `python/`, and tests that hold them to the Rust. |
 | `ping-yamcs` | The ping example with Yamcs between the ground station and the vehicle: a `gateway_yamcs` gateway puts a CCSDS primary header on every packet to and from the ground, the beacon included, and `ping_yamcs.py` runs Yamcs on tcspecial's own XTCE and pings through it from the ping example's window. Needs a Yamcs release unpacked somewhere. |
 | `memusage` | How much memory tcspecial has, and how deep each of its threads has been into its stack, watched through Yamcs: `memusage.py` has Yamcs send QUERY_THREADS and prints the answer, and given several configurations watches a tcspecial on each in one Yamcs, an instance each. Needs a Yamcs release unpacked somewhere. |
-| `tees` | The four nodes that do nothing to what passes: a `tee-gateway` sends each command on to a heater and back to the ground, a `tee-payload` sends each reading to the ground and on aboard, and a `null-gateway` and a `null-payload` drop what they are sent. `tcspecial/tests/tees.rs` flies it. Printed by tcs-cfge: [`tees.pdf`](tees/tees.pdf). |
+| `tees` | The four nodes that do nothing to what passes: a `tee-gateway` sends each command on to a heater and back to the ground, a `tee-device` sends each reading to the ground and on aboard, and a `null-gateway` and a `null-device` drop what they are sent. `tcspecial/tests/tees.rs` flies it. Printed by tcs-cfge: [`tees.pdf`](tees/tees.pdf). |
 | `consolidator` | Three sensors' readings -- a `u16`, an `i32` and a `u8`, each at its own pace -- put together by a `consolidator` computation into one datum, a structure of the three, and sent down when all three are new or every two seconds. Each sensor's default goes in its place until it reports -- 255 for the battery, a charge no reading can be -- and its latest reading, held, after. A held reading looks like a new one, so `battery_age.py`, an `app_all_veh` program, sends how many seconds since the battery last reported, a fourth input beside the charge it is about. The datum arrives as the consolidator's own, which the configuration's own XTCE describes member by member, and the consolidator's `Configuration` in tcs-moc, after a Query, says how often each input went in held or with its default. `make run-consolidator` runs it, its sensors sending from the start, and needs Python 3; `tcspecial/tests/consolidator.rs` flies it. Printed by tcs-cfge: [`consolidator.pdf`](consolidator/consolidator.pdf). |
 | `fprime` | A vehicle that answers to an F´ flight computer rather than to the ground: a `gateway_fprime` node sends each reading, the temperature a `to_kelvin` node makes of it and what a `thermostat` node decides of that, to the deployment's bridge component at its `bridge_base`, and takes the bridge's commands on to a heater. `tcspecial/tests/fprime.rs` flies it, and `make fprime-test` runs the bridge itself, in `fprime/`, against it. Printed by tcs-cfge: [`fprime.pdf`](fprime/fprime.pdf). |
 | `cfs` | A vehicle that answers to a cFS flight computer: tcspecial joins its software bus as an SBN peer, a `gateway_cfs` node publishes each reading as its `tlm_base` plus the reading's node id, and a command published as its `cmd_msgid` goes on to a heater. Every link is carried over the one peer, as message IDs. `make run-cfs` runs tcs-moc on it, tcs-sim simulating the cFS side; `tcspecial/tests/cfs.rs` flies it against a test playing the cFS side, and `tcspecial/tests/cfs_ground.rs` commands it from tcsmoc. Printed by tcs-cfge: [`cfs.pdf`](cfs/cfs.pdf). |
@@ -151,7 +151,7 @@ the vehicle saying it is alive, the vehicle answering a ping. Start with
 
 Its configuration, printed by tcs-cfge: [`minimal.pdf`](minimal/minimal.pdf).
 
-The smallest configuration that does anything: one payload, `sensor`, a
+The smallest configuration that does anything: one device, `sensor`, a
 program on this host at `127.0.0.28:5001` that sends its readings over UDP,
 and one gateway, `ground`, a `gateway_radio` node that takes them down. The
 sensor's `world-out` link carries each reading to `ground`, which sends it to
@@ -171,7 +171,7 @@ Languages:
 
 - MOC: Rust -- tcs-moc.
 - Vehicle: Rust -- tcspecial.
-- Payload: Rust -- tcs-sim simulates `sensor`, a network payload.
+- Device: Rust -- tcs-sim simulates `sensor`, a network device.
 
 ### beacon
 
@@ -261,7 +261,7 @@ Languages:
 
 - MOC: Rust -- the `beacon` program, on `tcsmoc::beacon` and `tcs-ui`.
 - Vehicle: Rust -- tcspecial.
-- Payload: Rust -- tcs-sim simulates `sensor`, a network payload.
+- Device: Rust -- tcs-sim simulates `sensor`, a network device.
 
 ### ping
 
@@ -340,7 +340,7 @@ Languages:
 
 - MOC: Python 3 -- `ping_gateway.py`, on `python/`; or Rust, in tcs-moc.
 - Vehicle: Rust -- tcspecial, whose `ping` node answers.
-- Payload: none. The `ping` node is the vehicle's own, and nothing is
+- Device: none. The `ping` node is the vehicle's own, and nothing is
   simulated.
 
 ### ping-yamcs
@@ -360,8 +360,8 @@ arrives:
 | a ping | up | the gateway node's `apid_base`, 0x200 |
 | its answer | down | `apid_base` plus the ping node's node id, 0x201 |
 
-A payload nothing in the drawing touches would report as telemetry of
-`payload_telemetry.apid_base`, 0x300, plus its node id. This vehicle has
+A device nothing in the drawing touches would report as telemetry of
+`device_telemetry.apid_base`, 0x300, plus its node id. This vehicle has
 none, so Yamcs is given no container for one -- until one is added to the
 configuration, when it is.
 
@@ -447,9 +447,9 @@ Languages:
   and an XTCE template (`python/tcsprotocol/yamcs.xtce`)
 * ground program: Python 3 (`ping_yamcs.py`), with Yamcs (Java)
 
-## Payloads on the kernel's dummy devices
+## Devices on the kernel's dummy devices
 
-Each is one of the payload types whose far end is a device the kernel makes
+Each is one of the device types whose far end is a device the kernel makes
 rather than a file or a socket tcs-sim can make, and each is flown against the
 kernel's dummy device for it by `tcspecial/tests/kernel-dummies.rs`,
 which plays the device's far end through the kernel: that is what makes CAN
@@ -473,7 +473,7 @@ Nothing either does survives a reboot.
 
 | Directory | Description |
 |---|---|
-| `can` | A motor controller on the CAN bus `vcan0`, as two payloads: its status frames, identifier 0x123, go to the ground, and each command the ground sends goes to it as one frame with identifier 0x124. |
+| `can` | A motor controller on the CAN bus `vcan0`, as two devices: its status frames, identifier 0x123, go to the ground, and each command the ground sends goes to it as one frame with identifier 0x124. |
 | `gpio` | Two lines of a GPIO chip: a switch on line 0, a `gpio_in`, reports its level to the ground twice a second as a `u8`, and a `u8` 1 or 0 from the ground drives a lamp on line 1, a `gpio_out`. |
 | `iio` | Experimental. A sensor's sample buffer, read through the kernel's IIO subsystem, its whole sample sets going to the ground. Nothing goes up: a buffer is read and never written. |
 
@@ -496,7 +496,7 @@ make run-can
 Its configuration, printed by tcs-cfge: [`gpio.pdf`](gpio/gpio.pdf).
 
 The switch is a `gpio_in`, whose line is watched, and the lamp a `gpio_out`,
-whose line is driven: see "A GPIO Payload" in the manual. The chip is one of
+whose line is driven: see "A GPIO Device" in the manual. The chip is one of
 the kernel's `gpio-sim`, whose lines exist in memory: a
 line's `pull` file sets what an input is pulled to, which tcspecial reads as
 the line's level, and its `value` file says what an output is driven to. tcs-sim pulls the switch's line the other way every second and counts the
@@ -513,7 +513,7 @@ make run-gpio
 Its configuration, printed by tcs-cfge: [`iio.pdf`](iio/iio.pdf).
 
 The sensor is one of the kernel's `iio_dummy`, whose buffer a software
-trigger fills a hundred times a second: the dummy device is the whole payload,
+trigger fills a hundred times a second: the dummy device is the whole device,
 and tcs-sim makes nothing. Its buffer is there only where the kernel's
 `iio_dummy` was built with `CONFIG_IIO_SIMPLE_DUMMY_BUFFER`, which a stock
 distribution kernel's is not; `bin/mk-kernel-dummies iio` says so where it
@@ -530,21 +530,21 @@ Languages, for all three:
 
 - MOC: Rust -- tcs-moc.
 - Vehicle: Rust -- tcspecial.
-- Payload: the kernel's dummy device, with tcs-sim playing the device's far end
+- Device: the kernel's dummy device, with tcs-sim playing the device's far end
   for CAN and GPIO.
 
 ## More complex examples
 
-Each puts the vehicle to work on its payloads: what they send, and what is done
+Each puts the vehicle to work on its devices: what they send, and what is done
 with it aboard and on the ground.
 
 | Directory | Description |
 |---|---|
 | `thermostat` | Three temperature sensors on a thermal mass, two on I2C and one on SPI, converted to kelvin, voted on, and fed to a thermostat that drives two heaters, every one simulated by tcs-sim, so that it runs on any desk. The setpoint is commanded from the ground, and tcs-moc plots the temperatures and the heaters. |
 | `thermostat-yamcs` | The thermostat, with Yamcs as its ground station, over CCSDS packets: the zone's temperature and the three readings arrive in Yamcs as temperatures in kelvin, and the thermostat's decision as on or off, each a parameter the configuration types, and a Python 3 program shows them. |
-| `battery` | A power bus through an orbit: a power monitor asked over a serial line, a shunt, the battery's charge counted by a Python 3 program, and the science load shed in eclipse by a thermostat. tcs-sim simulates every payload, joined to a physical model of a sun, a solar array, loads, a bus and a battery. |
-| `descent` | A lander's terminal descent: a radar altimeter's altitude flown down by a Python 3 guidance program throttling the engine, a Doppler velocimeter, and a touchdown switch that speaks the moment the lander is down. tcs-sim simulates every payload, joined to a physical model of an engine and the body it brakes. |
-| `simple-app` | A payload that is a program rather than a device: an `app_pl` node sending a line of text one word per packet, and a ground station that prints the line. Two programs of its own beside the configuration: the payload in Python 3, the ground station in Rust. |
+| `battery` | A power bus through an orbit: a power monitor asked over a serial line, a shunt, the battery's charge counted by a Python 3 program, and the science load shed in eclipse by a thermostat. tcs-sim simulates every device, joined to a physical model of a sun, a solar array, loads, a bus and a battery. |
+| `descent` | A lander's terminal descent: a radar altimeter's altitude flown down by a Python 3 guidance program throttling the engine, a Doppler velocimeter, and a touchdown switch that speaks the moment the lander is down. tcs-sim simulates every device, joined to a physical model of an engine and the body it brakes. |
+| `simple-app` | A device that is a program rather than a device: an `app_dev` node sending a line of text one word per packet, and a ground station that prints the line. Two programs of its own beside the configuration: the device in Python 3, the ground station in Rust. |
 
 ### thermostat
 
@@ -574,7 +574,7 @@ example needs no dummy device, no sudo and no hardware. Flown, the buses and
 the chip are opened. The buses themselves are flown against simulated devices
 by `make simulated-devices-test`, with `tests/manual/thermostat.ytcs`.
 
-tcs-sim joins the simulated payloads to the vehicle's physical model, in the
+tcs-sim joins the simulated devices to the vehicle's physical model, in the
 world section of `thermostat-sim.yaml`, a link to
 `thermostat-common/thermostat-sim.yaml`, which thermostat-yamcs's simulator
 file is a link to too: a zone with two heaters of its own, four watts each,
@@ -606,7 +606,7 @@ plot window beside its own: each sensor's temperature and their vote over
 the last ten seconds, a dot at each reading, with the setpoint's rule and the
 thermostat's band, and under them a strip for each heater's switch,
 `gpio-out-tmass1` and `gpio-out-tmass2`, on while it was told on. Press
-Connect in tcs-moc, and Enable on each payload in tcs-sim, to start the data and
+Connect in tcs-moc, and Enable on each device in tcs-sim, to start the data and
 the heating; press Disable on a heater's switch in tcs-sim to take it away, and
 the zone falls behind in the cold part of the orbit.
 
@@ -615,7 +615,7 @@ Languages:
 - MOC: Rust -- tcs-moc.
 - Vehicle: Rust -- tcspecial, whose conversions, vote, thermostat and log are
   its own nodes.
-- Payload: Rust -- tcs-sim simulates the three sensors, with the zone
+- Device: Rust -- tcs-sim simulates the three sensors, with the zone
   they read, and the heaters' switches, on the kernel's simulated GPIO
   chip.
 
@@ -645,7 +645,7 @@ mission database, and a parameter list, `memusage`, of the answer's
 parameters, which Yamcs's web interface at http://localhost:18090 shows. The
 two can run at once -- other ports, another state file, no log in common --
 which `tcs-conflict` says of them. A configuration given to it must answer
-to Yamcs and take node commands from any port, `payload_command.source_base`
+to Yamcs and take node commands from any port, `device_command.source_base`
 with port 0, since Yamcs sends QUERY_THREADS from a port the system chooses.
 `test_memusage.py` is its tests, which need no Yamcs; `cargo test` runs
 them.
@@ -697,7 +697,7 @@ vehicle does not send: a local parameter in K, which `thermostat_yamcs.py`
 sets from the simulator file's `ambient_temp`, read by
 `tcs-verify --ambient`, once the vehicle has answered CONNECT.
 
-It starts Yamcs, then tcs-sim -- every payload sending from the start, as
+It starts Yamcs, then tcs-sim -- every device sending from the start, as
 though its panel's button had been pressed -- and, once tcs-sim says it is
 ready, tcspecial, each reading `simulate: all` from the run's simulator
 file; has Yamcs send CONNECT until
@@ -707,7 +707,7 @@ above the thermostat's: the zone's temperature, each reading, and each line
 sensing a heater, on or off. With `--seconds` there is no window: it prints
 every value each `--every` seconds, and a line each time a heater's line
 changes, and stops. tcs-sim draws a window of its own, so either wants a
-display. Every payload sending from the start includes the heaters'
+display. Every device sending from the start includes the heaters'
 switches, so both start enabled; press Disable on one in tcs-sim's window to
 take its heater away, and its line goes low and stays low while the zone
 falls behind in the cold part of the orbit. Its GPIO lines are the thermostat
@@ -744,13 +744,13 @@ Languages:
 * tcspecial configuration: YAML (`thermostat-yamcs.ytcs`) or XML
   (`thermostat-yamcs.xtcs`)
 * ground program: Python 3 (`thermostat_yamcs.py`), with Yamcs (Java)
-* payloads: Rust -- tcs-sim, as in the thermostat example
+* devices: Rust -- tcs-sim, as in the thermostat example
 
 ### battery
 
 Its configuration, printed by tcs-cfge: [`battery.pdf`](battery/battery.pdf).
 
-A spacecraft's power bus through an orbit: the example of a payload that is
+A spacecraft's power bus through an orbit: the example of a device that is
 asked, of a computation that is a program, and of physical with events in it.
 
 `monitor`, a power monitor on a serial line at `/tmp/tcs-battery-monitor`, is
@@ -776,7 +776,7 @@ of the model's, met at their moments.
 make run-battery
 ```
 
-Press Connect in tcs-moc, and Enable on each payload in tcs-sim, to start the
+Press Connect in tcs-moc, and Enable on each device in tcs-sim, to start the
 data.
 
 Languages:
@@ -785,7 +785,7 @@ Languages:
 - Vehicle: Rust -- tcspecial, whose conversions, thermostat and log are its
   own nodes -- and Python 3, the charge count, which is a program of the
   example's.
-- Payload: Rust -- tcs-sim simulates the power monitor, with a
+- Device: Rust -- tcs-sim simulates the power monitor, with a
   pseudo-terminal at its path, the shunt and the science switch.
 
 ### descent
@@ -816,8 +816,8 @@ speaks then. A run lands in about seventy-five seconds.
 make run-descent
 ```
 
-Press Connect in tcs-moc, and Enable on each payload in tcs-sim, `engine` and
-`radar` first: the lander does not start falling until a simulated payload
+Press Connect in tcs-moc, and Enable on each device in tcs-sim, `engine` and
+`radar` first: the lander does not start falling until a simulated device
 starts.
 
 Languages:
@@ -825,7 +825,7 @@ Languages:
 - MOC: Rust -- tcs-moc.
 - Vehicle: Rust -- tcspecial, whose conversions and log are its own nodes --
   and Python 3, the guidance, which is a program of the example's.
-- Payload: Rust -- tcs-sim simulates the radar, the velocimeter, the
+- Device: Rust -- tcs-sim simulates the radar, the velocimeter, the
   switch and the engine.
 
 ### lander
@@ -846,12 +846,12 @@ the fuel left too, and `lander-b` whether the lander has landed or crashed.
 The two have their own ports, state files and log directories, so they run
 at once; `tcs-conflict` checks the pair.
 
-One tcs-sim simulates the payloads of both, in one world: a `lander` that
+One tcs-sim simulates the devices of both, in one world: a `lander` that
 falls under the Moon's gravity, burns fuel, whose mass counts, as it
 thrusts, and lands or crashes on the landscape, and the `joystick` it is
 flown with. The two share one simulator file,
 `lander-common/lander-sim.yaml`, each directory's `-sim.yaml` a link to
-it, and each payload in it says whose it is with `configuration`. A
+it, and each device in it says whose it is with `configuration`. A
 landing is the lander wholly on the pad within 6.1 m/s down and 2.44 m/s
 across, twice the Apollo lunar module's limits; touching any other
 ground, or dropping below the display's bottom line off either side, is
@@ -884,7 +884,7 @@ fills in with tcs-sim's stars as lander-a sends them down, a few to a packet,
 round and round, until the ground has them all and sends a quench up through
 lander-a's `gateway_sky`; a packet lost, as UDP may lose one, just leaves
 fewer stars until a later pass. Its Restart button sends a
-command up to lander-b, whose gateway passes it to the payload that starts
+command up to lander-b, whose gateway passes it to the device that starts
 the lander again: it arrives 1.3 s later, and is seen 1.3 s after that.
 Closing
 tcs-sim's window,
@@ -930,7 +930,7 @@ make run-lander-station SEED=7
 Fly it from tcs-sim's window: hold the button down in the joystick's middle
 square and drag along an arm; letting go centres it.
 
-tcs-sim's window has the lander's pane at its left and its payload
+tcs-sim's window has the lander's pane at its left and its device
 panels beside it, three to a row. It asks for the top right of the display
 and says how much width that leaves; the MOC's window takes the top left
 and shrinks its landscape to fit that width, and is kept under tcs-sim's
@@ -947,7 +947,7 @@ Languages:
 - MOC: Python 3 -- `lander_yamcs.py`, its window and its relays -- and
   Java, Yamcs.
 - Vehicle: Rust -- two tcspecials, whose conversions are their own nodes.
-- Payload: Rust -- tcs-sim simulates every sensor and both thrusters, and
+- Device: Rust -- tcs-sim simulates every sensor and both thrusters, and
   draws the window the lander is flown from.
 
 ### simple-app
@@ -957,10 +957,10 @@ Its configuration, printed by tcs-cfge: [`simple-app.pdf`](simple-app/simple-app
 The one example that runs end to end on one host, and the one to look at to
 see what an app node is. Two programs, both in `examples/simple-app`:
 
-- `lorem_pl.py` is the payload, a Python 3 program that uses nothing outside
+- `lorem_dev.py` is the device, a Python 3 program that uses nothing outside
   the standard library. tcspecial starts it from the configuration, as
-  the `executable` of the `app_pl` node named `lorem`, and runs it with the
-  node's name and `app-payload-arg` -- which for this payload is the line of
+  the `executable` of the `app_dev` node named `lorem`, and runs it with the
+  node's name and `app-device-arg` -- which for this device is the line of
   the text to send, counting from one. It sends one word per packet and then a
   packet holding the line terminator.
 - `lorem_gateway` is the ground station, a Rust program in the crate beside the
@@ -993,7 +993,7 @@ cargo run --bin tcspecial -- examples/simple-app/simple-app.ytcs   # in another
 ```
 
 Run the vehicle from the repository's root, where the configuration's
-`executable` path starts. Either order works because the payload waits a couple
+`executable` path starts. Either order works because the device waits a couple
 of seconds before its first word: the vehicle sends each word to the ground
 station's address as soon as it has it, and a word sent before
 `lorem_gateway` is listening is lost.
@@ -1006,5 +1006,5 @@ what stands for it on the wire is the one constant both programs read.
 Languages:
 
 - MOC: Rust -- `lorem_gateway`, on `tcsmoc::gateway`.
-- Vehicle: Rust -- tcspecial, which runs the payload as its `app_pl` node.
-- Payload: Python 3 -- `lorem_pl.py`.
+- Vehicle: Rust -- tcspecial, which runs the device as its `app_dev` node.
+- Device: Python 3 -- `lorem_dev.py`.

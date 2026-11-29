@@ -1,9 +1,9 @@
-//! An app that reads gateway data and writes payload data.
+//! An app that reads gateway data and writes device data.
 //!
-//! The node type `app_gateway_veh`, and the mirror of `app_payload_veh`: every
-//! packet of gateway data that arrives comes back as a packet of payload data
+//! The node type `app_gateway_veh`, and the mirror of `app_device_veh`: every
+//! packet of gateway data that arrives comes back as a packet of device data
 //! holding the same bytes. It has the one interface, on which gateway data is
-//! read and payload data written, so an echo is the only shape available to it
+//! read and device data written, so an echo is the only shape available to it
 //! -- and the shape a test wants.
 //!
 //! Descriptor 0 is not open, and `tcsapp` refuses to start if it is.
@@ -14,7 +14,7 @@ use std::process::ExitCode;
 
 use tcsapp::app::{complain, AppGatewayVeh};
 
-/// Writes every packet of gateway data that arrives back as payload data
+/// Writes every packet of gateway data that arrives back as device data
 /// holding the same bytes, until the interface ends.
 ///
 /// # Returns
@@ -42,9 +42,9 @@ fn main() -> ExitCode {
     loop {
         match gateway.read_gateway() {
             Ok(Some(data)) => {
-                if let Err(e) = gateway.write_payload(&data) {
+                if let Err(e) = gateway.write_device(&data) {
                     let _ = errors.say(&format!(
-                        "app_gateway_veh {name}: {} bytes of payload data \
+                        "app_gateway_veh {name}: {} bytes of device data \
                          could not be written: {e}",
                         data.len()
                     ));

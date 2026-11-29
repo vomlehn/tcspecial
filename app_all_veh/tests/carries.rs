@@ -15,7 +15,7 @@ fn app() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_app_all_veh"))
 }
 
-/// The arguments an `app_all_veh` is run with: its name, then the payload
+/// The arguments an `app_all_veh` is run with: its name, then the device
 /// argument, then the gateway one, this kind handling both streams.
 ///
 /// # Returns
@@ -35,11 +35,11 @@ fn each_stream_is_carried_to_the_other_interface() {
     let mut running =
         parent::start(&app(), &arguments(), Supports::ALL).expect("it starts");
 
-    // Groundward: payload data written at the first interface, where the app
-    // reads payload data, comes out at the second, where it writes it.
-    running.write_payload(b"293.15").expect("it takes a packet");
+    // Groundward: device data written at the first interface, where the app
+    // reads device data, comes out at the second, where it writes it.
+    running.write_device(b"293.15").expect("it takes a packet");
     assert_eq!(
-        running.read_payload().expect("it is carried"),
+        running.read_device().expect("it is carried"),
         Some(b"293.15".to_vec())
     );
 
@@ -53,11 +53,9 @@ fn each_stream_is_carried_to_the_other_interface() {
     );
 
     // An empty packet on each, which is a packet.
-    running
-        .write_payload(b"")
-        .expect("it takes an empty packet");
+    running.write_device(b"").expect("it takes an empty packet");
     assert_eq!(
-        running.read_payload().expect("it is carried"),
+        running.read_device().expect("it is carried"),
         Some(Vec::new())
     );
     running
@@ -88,21 +86,21 @@ fn the_streams_are_not_crossed() {
     // default would have it wait five seconds to find out.
     running.waits(Some(Duration::from_millis(500)));
 
-    // Payload data in. Nothing comes back as gateway data, which is what the
+    // Device data in. Nothing comes back as gateway data, which is what the
     // first interface carries the other way.
-    running.write_payload(b"293.15").expect("it takes a packet");
+    running.write_device(b"293.15").expect("it takes a packet");
     let said = running
         .read_gateway()
         .expect_err("nothing should come back");
     assert!(
-        said.contains("the payload interface"),
+        said.contains("the device interface"),
         "the wait should have been on the interface it was asked of: {said}"
     );
 
     // And it is where it should be, which proves the packet was carried and
     // not merely lost.
     assert_eq!(
-        running.read_payload().expect("it is carried"),
+        running.read_device().expect("it is carried"),
         Some(b"293.15".to_vec())
     );
 

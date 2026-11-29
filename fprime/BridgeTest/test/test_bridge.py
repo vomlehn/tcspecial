@@ -1,7 +1,7 @@
 """The F´ bridge, tested from F´'s own ground system.
 
 Run by ``bridge-test``, once tcs-sim simulates the configuration's
-payloads and tcspecial flies it, with BridgeTest started by
+devices and tcspecial flies it, with BridgeTest started by
 ``conftest.py`` to run the bridge on it: see those. Each test is one thing
 ``docs/tcspecial-design.rst`` asks of the bridge, seen as the rest of an F´
 deployment sees it -- channels, commands and events, by the names the

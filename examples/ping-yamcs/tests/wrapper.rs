@@ -12,8 +12,8 @@
 //!
 //! * each packet the vehicle sends down -- a beacon, a ping's answer,
 //!   CONNECT's answer and another command's, and in a copy of the example
-//!   with more nodes, a payload's data through the gateway node and a
-//!   payload's telemetry -- framed by `tcsprotocol` and
+//!   with more nodes, a device's data through the gateway node and a
+//!   device's telemetry -- framed by `tcsprotocol` and
 //!   decoded by the wrapper, must land in the container meant for it, with
 //!   the header's fields and the body where the wrapper says: a ping's
 //!   answer field by field, as the ping node's interface document
@@ -295,7 +295,7 @@ fn a_ping_encodes_as_its_text() {
 
 /// In a copy of the example with more nodes, the data of each, framed under the
 /// APID `tcsprotocol` counts for it -- "pong"'s through the gateway node,
-/// "sensor"'s and "tank"'s over `payload_telemetry` -- is that node's
+/// "sensor"'s and "tank"'s over `device_telemetry` -- is that node's
 /// container, its parameter the data whole; and the ping node's answers and the
 /// ping are as they were.
 #[test]

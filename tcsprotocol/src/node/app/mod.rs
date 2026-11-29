@@ -10,27 +10,27 @@
 //! program is run with and on which side of the graph the node stands. Three
 //! are the vehicle's own, parts of the telemetry and control system itself:
 //!
-//! * `app_payload_veh` reads payload data and writes gateway data, so it is a
+//! * `app_device_veh` reads device data and writes gateway data, so it is a
 //!   sink for what travels groundward and a source of what travels
 //!   vehicleward. The same shape the ground link has, which is the thing an
 //!   app of this kind takes the place of: something that consumes readings
 //!   and answers with commands.
-//! * `app_gateway_veh` is the mirror of it: gateway data in, payload data out.
+//! * `app_gateway_veh` is the mirror of it: gateway data in, device data out.
 //! * `app_all_veh` has both, which makes it the one kind that can carry a
-//!   stream *through* -- payload data in at the one interface and out at the
+//!   stream *through* -- device data in at the one interface and out at the
 //!   other -- and so the one type of any kind that carries both streams
 //!   through, each kept apart.
 //!
-//! And two are payloads: what the vehicle carries this flight, where what it
-//! carries is a program rather than a device on a bus. A payload sends its
+//! And two are devices: what the vehicle carries this flight, where what it
+//! carries is a program rather than a device on a bus. A device sends its
 //! readings and is sent what asks for them, so neither of these is run with
-//! the payload interface: payload data is what they *write*.
+//! the device interface: device data is what they *write*.
 //!
-//! * `app_pl` writes payload data and reads nothing. A payload that is never
+//! * `app_dev` writes device data and reads nothing. A device that is never
 //!   asked -- it reports of its own accord -- so its one terminal is a
 //!   `world-out` and nothing may be linked into it.
-//! * `app_all_pl` reads gateway data and writes payload data, which is the
-//!   shape every other payload has: it is asked for a reading, by a trigger or
+//! * `app_all_dev` reads gateway data and writes device data, which is the
+//!   shape every other device has: it is asked for a reading, by a trigger or
 //!   a command, and answers with one.
 //!
 //! One module for the five because what a file may say about one is what it
@@ -38,7 +38,7 @@
 //! is a field rather than five structs, so that a rule about app nodes is
 //! written once -- and the module sits beside the two families rather than in
 //! one of them for the same reason. Which family a given kind belongs to is
-//! [`Kind::is_payload`](crate::node::app::Kind::is_payload), which
+//! [`Kind::is_device`](crate::node::app::Kind::is_device), which
 //! `crate::graph::section_of` reads.
 //!
 //! What the interfaces are, what a packet is, and what the program itself
@@ -67,24 +67,24 @@ use crate::endpoint_config::Scalar;
 /// -- and a configuration names the pair of them with a single word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// Payload data is read and gateway data written, by a node of the
-    /// vehicle's own: the node type `app_payload_veh`.
-    PayloadVeh,
-    /// Gateway data is read and payload data written: `app_gateway_veh`.
+    /// Device data is read and gateway data written, by a node of the
+    /// vehicle's own: the node type `app_device_veh`.
+    DeviceVeh,
+    /// Gateway data is read and device data written: `app_gateway_veh`.
     GatewayVeh,
     /// Both: `app_all_veh`.
     AllVeh,
-    /// Payload data is written and nothing is read, by a payload: `app_pl`.
+    /// Device data is written and nothing is read, by a device: `app_dev`.
     ///
-    /// A payload that is never asked. It reports of its own accord, so the
+    /// A device that is never asked. It reports of its own accord, so the
     /// interface it is run with is one it only writes.
-    Pl,
-    /// Gateway data is read and payload data written, by a payload:
-    /// `app_all_pl`.
+    Dev,
+    /// Gateway data is read and device data written, by a device:
+    /// `app_all_dev`.
     ///
-    /// Which is the shape every other payload has: asked for a reading, and
+    /// Which is the shape every other device has: asked for a reading, and
     /// answering with one.
-    AllPl,
+    AllDev,
 }
 
 impl Kind {
@@ -92,14 +92,14 @@ impl Kind {
     ///
     /// # Returns
     ///
-    /// The node type, such as `app_payload_veh`.
+    /// The node type, such as `app_device_veh`.
     pub fn node_type(self) -> &'static str {
         match self {
-            Kind::PayloadVeh => "app_payload_veh",
+            Kind::DeviceVeh => "app_device_veh",
             Kind::GatewayVeh => "app_gateway_veh",
             Kind::AllVeh => "app_all_veh",
-            Kind::Pl => "app_pl",
-            Kind::AllPl => "app_all_pl",
+            Kind::Dev => "app_dev",
+            Kind::AllDev => "app_all_dev",
         }
     }
 
@@ -118,101 +118,101 @@ impl Kind {
     /// The kind, or `None` for a type that is not an app at all.
     pub fn of(node_type: &str) -> Option<Kind> {
         match node_type {
-            "app_payload_veh" => Some(Kind::PayloadVeh),
+            "app_device_veh" => Some(Kind::DeviceVeh),
             "app_gateway_veh" => Some(Kind::GatewayVeh),
             "app_all_veh" => Some(Kind::AllVeh),
-            "app_pl" => Some(Kind::Pl),
-            "app_all_pl" => Some(Kind::AllPl),
+            "app_dev" => Some(Kind::Dev),
+            "app_all_dev" => Some(Kind::AllDev),
             _ => None,
         }
     }
 
     /// Every kind there is, for a sentence listing them and for the tests.
     pub const ALL: [Kind; 5] = [
-        Kind::PayloadVeh,
+        Kind::DeviceVeh,
         Kind::GatewayVeh,
         Kind::AllVeh,
-        Kind::Pl,
-        Kind::AllPl,
+        Kind::Dev,
+        Kind::AllDev,
     ];
 
-    /// Whether a node of this kind is a payload: something the vehicle
+    /// Whether a node of this kind is a device: something the vehicle
     /// carries rather than part of the system itself.
     ///
     /// Which section of a configuration it belongs in, which pane of the
     /// editor it is placed on, and which of `tcspecial::node`'s two families
-    /// opens it. `crate::graph::Node::is_payload_type` reads this rather than
+    /// opens it. `crate::graph::Node::is_device_type` reads this rather than
     /// listing the app types again.
     ///
     /// # Returns
     ///
-    /// `true` for the two payload-side kinds.
-    pub fn is_payload(self) -> bool {
+    /// `true` for the two device-side kinds.
+    pub fn is_device(self) -> bool {
         match self {
-            Kind::Pl | Kind::AllPl => true,
-            Kind::PayloadVeh | Kind::GatewayVeh | Kind::AllVeh => false,
+            Kind::Dev | Kind::AllDev => true,
+            Kind::DeviceVeh | Kind::GatewayVeh | Kind::AllVeh => false,
         }
     }
 
-    /// Whether the payload interface is opened for a program of this kind:
-    /// payload data read and gateway data written, at descriptor 0.
+    /// Whether the device interface is opened for a program of this kind:
+    /// device data read and gateway data written, at descriptor 0.
     ///
-    /// No payload-side kind has it. A payload's readings are what it writes,
-    /// and the interface that writes payload data is the other one.
-    pub fn has_payload_interface(self) -> bool {
-        matches!(self, Kind::PayloadVeh | Kind::AllVeh)
+    /// No device-side kind has it. A device's readings are what it writes,
+    /// and the interface that writes device data is the other one.
+    pub fn has_device_interface(self) -> bool {
+        matches!(self, Kind::DeviceVeh | Kind::AllVeh)
     }
 
-    /// And whether the gateway interface is: gateway data read and payload data
+    /// And whether the gateway interface is: gateway data read and device data
     /// written, at descriptor 1.
     ///
-    /// True of a `Pl` as well, which writes payload data there and never
+    /// True of a `Dev` as well, which writes device data there and never
     /// reads: an interface it holds one way about is still the interface it is
     /// run with, and tcspecial opens the descriptor either way.
     ///
     /// # Returns
     ///
-    /// `true` for `app_gateway_veh`, `app_all_veh`, `app_pl` and
-    /// `app_all_pl`.
+    /// `true` for `app_gateway_veh`, `app_all_veh`, `app_dev` and
+    /// `app_all_dev`.
     pub fn has_gateway_interface(self) -> bool {
         matches!(
             self,
-            Kind::GatewayVeh | Kind::AllVeh | Kind::Pl | Kind::AllPl
+            Kind::GatewayVeh | Kind::AllVeh | Kind::Dev | Kind::AllDev
         )
     }
 
-    /// Whether this kind handles payload data, and so takes the argument for
+    /// Whether this kind handles device data, and so takes the argument for
     /// it.
     ///
     /// The question the node type's own name answers: a type that names
-    /// payload handles payload data, one that names gateway handles gateway
+    /// device handles device data, one that names gateway handles gateway
     /// data, and an `all` handles both. Not the same question as
-    /// [`Kind::has_payload_interface`], which is about descriptors: a `Pl`
-    /// handles payload data -- writing it is handling it -- on the interface
+    /// [`Kind::has_device_interface`], which is about descriptors: a `Dev`
+    /// handles device data -- writing it is handling it -- on the interface
     /// at descriptor 1.
     ///
-    /// What it is for is `app-payload-arg`: see [`Kind::attributes`] and
+    /// What it is for is `app-device-arg`: see [`Kind::attributes`] and
     /// [`AppParams::arguments`].
     ///
     /// # Returns
     ///
     /// `true` for every kind but `app_gateway_veh`.
-    pub fn handles_payload_data(self) -> bool {
+    pub fn handles_device_data(self) -> bool {
         matches!(
             self,
-            Kind::PayloadVeh | Kind::AllVeh | Kind::Pl | Kind::AllPl
+            Kind::DeviceVeh | Kind::AllVeh | Kind::Dev | Kind::AllDev
         )
     }
 
     /// And whether it handles gateway data, and so takes `app-gateway-arg`.
     pub fn handles_gateway_data(self) -> bool {
-        matches!(self, Kind::GatewayVeh | Kind::AllVeh | Kind::AllPl)
+        matches!(self, Kind::GatewayVeh | Kind::AllVeh | Kind::AllDev)
     }
 
     /// What a node of this kind may be told, and whether it must be.
     ///
     /// Per kind and not one list for the five, because the arguments are: a
-    /// kind that handles payload data must state `app-payload-arg` and a kind
+    /// kind that handles device data must state `app-device-arg` and a kind
     /// that does not has nothing to say with it. The checking refuses anything
     /// else by this and the editor builds a node's window from it, so an
     /// attribute added here appears in both.
@@ -228,16 +228,16 @@ impl Kind {
         match self {
             // Each terminal's type, which is `bytes` where it is not stated:
             // see `crate::graph::link_types`.
-            Kind::PayloadVeh => &[
+            Kind::DeviceVeh => &[
                 ("executable", true),
-                ("app-payload-arg", true),
+                ("app-device-arg", true),
                 ("restart", false),
                 ("world-in-type", false),
                 ("moc-out-type", false),
             ],
-            Kind::Pl => &[
+            Kind::Dev => &[
                 ("executable", true),
-                ("app-payload-arg", true),
+                ("app-device-arg", true),
                 ("restart", false),
                 ("world-out-type", false),
             ],
@@ -250,7 +250,7 @@ impl Kind {
             ],
             Kind::AllVeh => &[
                 ("executable", true),
-                ("app-payload-arg", true),
+                ("app-device-arg", true),
                 ("app-gateway-arg", true),
                 ("restart", false),
                 ("world-in-type", false),
@@ -258,9 +258,9 @@ impl Kind {
                 ("moc-in-type", false),
                 ("moc-out-type", false),
             ],
-            Kind::AllPl => &[
+            Kind::AllDev => &[
                 ("executable", true),
-                ("app-payload-arg", true),
+                ("app-device-arg", true),
                 ("app-gateway-arg", true),
                 ("restart", false),
                 ("moc-in-type", false),
@@ -271,11 +271,11 @@ impl Kind {
 
     /// Whether a program of this kind is read from at all.
     ///
-    /// Every kind but `Pl`, that one being a payload nothing asks: a link into
+    /// Every kind but `Dev`, that one being a device nothing asks: a link into
     /// it would be a datum written to a program that does not read, which is
     /// why it has no data sink for one to arrive at.
     pub fn is_given_data(self) -> bool {
-        !matches!(self, Kind::Pl)
+        !matches!(self, Kind::Dev)
     }
 }
 
@@ -297,12 +297,12 @@ pub struct AppParams {
     /// see [`AppParams::executable_path`]. A ground tool expanding them against
     /// its own home directory would answer a question about a workstation.
     pub executable: String,
-    /// What the program is told about the payload stream, where its kind
-    /// handles payload data.
+    /// What the program is told about the device stream, where its kind
+    /// handles device data.
     ///
-    /// `Some` exactly when [`Kind::handles_payload_data`], the attribute being
+    /// `Some` exactly when [`Kind::handles_device_data`], the attribute being
     /// required of those kinds and refused of the others.
-    pub payload_arg: Option<String>,
+    pub device_arg: Option<String>,
     /// And what it is told about the gateway stream, where its kind handles
     /// gateway data.
     pub gateway_arg: Option<String>,
@@ -341,7 +341,7 @@ impl AppParams {
     /// which of them each is -- not in a complaint, not in a log of its own,
     /// not in a file it writes.
     ///
-    /// Then the argument for each stream the kind handles, payload before
+    /// Then the argument for each stream the kind handles, device before
     /// gateway. Fixed by the kind rather than by what the file happened to
     /// state, which is why both are required where the kind takes them: an
     /// argument list whose meaning depends on which attributes somebody wrote
@@ -353,7 +353,7 @@ impl AppParams {
     /// The node's name, then each stream's argument the kind takes.
     pub fn arguments(&self) -> Vec<String> {
         let mut said = vec![self.name.clone()];
-        said.extend(self.payload_arg.clone());
+        said.extend(self.device_arg.clone());
         said.extend(self.gateway_arg.clone());
         said
     }
@@ -555,7 +555,7 @@ pub fn params_of(
                 (_, false) => Ok(None),
             }
         };
-    let payload_arg = argument("app-payload-arg", kind.handles_payload_data())?;
+    let device_arg = argument("app-device-arg", kind.handles_device_data())?;
     let gateway_arg = argument("app-gateway-arg", kind.handles_gateway_data())?;
 
     // The same two spellings a computation's restart has, read in the one
@@ -567,7 +567,7 @@ pub fn params_of(
         name,
         kind,
         executable,
-        payload_arg,
+        device_arg,
         gateway_arg,
         restart,
     })
@@ -603,7 +603,7 @@ mod tests {
             "compute",
             "log",
             "null-gateway",
-            "tee-payload",
+            "tee-device",
             "i2c",
             "gateway_radio",
             "app",
@@ -613,70 +613,71 @@ mod tests {
             assert_eq!(Kind::of(other), None, "{other}");
         }
 
-        // Which interfaces each is run with: the payload one, the gateway one,
+        // Which interfaces each is run with: the device one, the gateway one,
         // or both, and every kind has at least one.
         assert!(
-            Kind::PayloadVeh.has_payload_interface()
-                && !Kind::PayloadVeh.has_gateway_interface()
+            Kind::DeviceVeh.has_device_interface()
+                && !Kind::DeviceVeh.has_gateway_interface()
         );
         assert!(
             Kind::GatewayVeh.has_gateway_interface()
-                && !Kind::GatewayVeh.has_payload_interface()
+                && !Kind::GatewayVeh.has_device_interface()
         );
         assert!(
-            Kind::AllVeh.has_payload_interface()
+            Kind::AllVeh.has_device_interface()
                 && Kind::AllVeh.has_gateway_interface()
         );
-        // A payload writes its readings, and the interface payload data is
-        // written on is the gateway one: neither payload kind is run with the
+        // A device writes its readings, and the interface device data is
+        // written on is the gateway one: neither device kind is run with the
         // other, whatever else it does with the one it has.
         assert!(
-            Kind::Pl.has_gateway_interface()
-                && !Kind::Pl.has_payload_interface()
+            Kind::Dev.has_gateway_interface()
+                && !Kind::Dev.has_device_interface()
         );
         assert!(
-            Kind::AllPl.has_gateway_interface()
-                && !Kind::AllPl.has_payload_interface()
+            Kind::AllDev.has_gateway_interface()
+                && !Kind::AllDev.has_device_interface()
         );
 
         // And which side each stands on, which is which section of a file
         // holds it.
         for kind in Kind::ALL {
             assert_eq!(
-                kind.is_payload(),
-                kind.node_type().ends_with("_pl"),
+                kind.is_device(),
+                kind.node_type().ends_with("_dev"),
                 "{}",
                 kind.node_type()
             );
         }
 
-        // The one kind nothing is given: a payload that is never asked.
-        assert!(!Kind::Pl.is_given_data());
-        for kind in Kind::ALL.iter().filter(|kind| **kind != Kind::Pl) {
+        // The one kind nothing is given: a device that is never asked.
+        assert!(!Kind::Dev.is_given_data());
+        for kind in Kind::ALL.iter().filter(|kind| **kind != Kind::Dev) {
             assert!(kind.is_given_data(), "{}", kind.node_type());
         }
 
         // Which streams each handles, which is the question its own name
-        // answers and is not the question about descriptors above: a `Pl`
-        // handles payload data and holds the gateway interface to write it on.
+        // answers and is not the question about descriptors above: a `Dev`
+        // handles device data and holds the gateway interface to write it on.
         assert!(
-            Kind::PayloadVeh.handles_payload_data()
-                && !Kind::PayloadVeh.handles_gateway_data()
+            Kind::DeviceVeh.handles_device_data()
+                && !Kind::DeviceVeh.handles_gateway_data()
         );
         assert!(
             Kind::GatewayVeh.handles_gateway_data()
-                && !Kind::GatewayVeh.handles_payload_data()
+                && !Kind::GatewayVeh.handles_device_data()
         );
         assert!(
-            Kind::AllVeh.handles_payload_data()
+            Kind::AllVeh.handles_device_data()
                 && Kind::AllVeh.handles_gateway_data()
         );
         assert!(
-            Kind::Pl.handles_payload_data() && !Kind::Pl.handles_gateway_data()
+            Kind::Dev.handles_device_data()
+                && !Kind::Dev.handles_gateway_data()
         );
         assert!(
-            Kind::AllPl.handles_payload_data()
-                && Kind::AllPl.handles_gateway_data()
+            Kind::AllDev.handles_device_data()
+                && Kind::AllDev.handles_gateway_data()
         );
 
         // And so which arguments each takes. Every kind says a program and
@@ -700,9 +701,9 @@ mod tests {
                 kind.node_type()
             );
             assert_eq!(
-                says("app-payload-arg"),
-                kind.handles_payload_data()
-                    .then_some(&("app-payload-arg", true)),
+                says("app-device-arg"),
+                kind.handles_device_data()
+                    .then_some(&("app-device-arg", true)),
                 "{}",
                 kind.node_type()
             );
@@ -721,7 +722,7 @@ mod tests {
     /// The program is run with the node's name, then an argument per stream.
     ///
     /// The order is the whole of what makes the list readable from the program
-    /// end: the name first, always, and payload before gateway where a kind has
+    /// end: the name first, always, and device before gateway where a kind has
     /// both. A program counting its arguments to find out which it was given
     /// would count wrongly on the day somebody changed the node's type.
     #[test]
@@ -731,14 +732,14 @@ mod tests {
                 .map(|params| params.arguments())
         };
 
-        // Both streams: the name, then payload, then gateway.
+        // Both streams: the name, then device, then gateway.
         assert_eq!(
             of(
                 "through",
                 "app_all_veh",
                 &[
                     ("executable", "/bin/true"),
-                    ("app-payload-arg", "--readings"),
+                    ("app-device-arg", "--readings"),
                     ("app-gateway-arg", "--commands"),
                 ]
             )
@@ -750,10 +751,10 @@ mod tests {
         assert_eq!(
             of(
                 "fore",
-                "app_payload_veh",
+                "app_device_veh",
                 &[
                     ("executable", "/bin/true"),
-                    ("app-payload-arg", "--readings")
+                    ("app-device-arg", "--readings")
                 ]
             )
             .expect("a node that states its one"),
@@ -772,28 +773,28 @@ mod tests {
             vec!["back", "--commands"]
         );
 
-        // A payload that is a program is told the same way, and the one that
+        // A device that is a program is told the same way, and the one that
         // is never asked is told about the one stream it has.
         assert_eq!(
             of(
                 "bay",
-                "app_pl",
-                &[("executable", "/bin/true"), ("app-payload-arg", "--bay-2")]
+                "app_dev",
+                &[("executable", "/bin/true"), ("app-device-arg", "--bay-2")]
             )
-            .expect("a payload that states its one"),
+            .expect("a device that states its one"),
             vec!["bay", "--bay-2"]
         );
         assert_eq!(
             of(
                 "bay",
-                "app_all_pl",
+                "app_all_dev",
                 &[
                     ("executable", "/bin/true"),
-                    ("app-payload-arg", "--bay-2"),
+                    ("app-device-arg", "--bay-2"),
                     ("app-gateway-arg", "--bay-2-commands"),
                 ]
             )
-            .expect("a payload that states both"),
+            .expect("a device that states both"),
             vec!["bay", "--bay-2", "--bay-2-commands"]
         );
 
@@ -801,10 +802,10 @@ mod tests {
         // own word for something and is handed over as written.
         let params = params_of(
             "fore",
-            "app_payload_veh",
+            "app_device_veh",
             &said(&[
                 ("executable", "/bin/true"),
-                ("app-payload-arg", "two words"),
+                ("app-device-arg", "two words"),
             ]),
         )
         .expect("an argument as written");
@@ -820,11 +821,11 @@ mod tests {
     fn an_argument_the_kind_is_run_with_is_required() {
         let why = params_of(
             "fore",
-            "app_payload_veh",
+            "app_device_veh",
             &said(&[("executable", "/bin/true")]),
         )
-        .expect_err("a kind that handles payload data and said nothing");
-        assert!(why.contains("app-payload-arg is not set"), "{why}");
+        .expect_err("a kind that handles device data and said nothing");
+        assert!(why.contains("app-device-arg is not set"), "{why}");
         assert!(why.contains("fore"), "{why}");
 
         let why = params_of(
@@ -836,7 +837,7 @@ mod tests {
         assert!(why.contains("app-gateway-arg is not set"), "{why}");
 
         // And both of them, where the kind handles both: the first missing one
-        // is the complaint, payload being the first argument.
+        // is the complaint, device being the first argument.
         let why = params_of(
             "through",
             "app_all_veh",
@@ -846,7 +847,7 @@ mod tests {
             ]),
         )
         .expect_err("a kind that handles both and stated one");
-        assert!(why.contains("app-payload-arg is not set"), "{why}");
+        assert!(why.contains("app-device-arg is not set"), "{why}");
     }
 
     /// Where the application is, with what a shell would expand expanded.
@@ -921,13 +922,13 @@ mod tests {
     fn a_nodes_program_is_expanded_where_it_is_run() {
         let params = params_of(
             "bay",
-            "app_pl",
+            "app_dev",
             &said(&[
                 ("executable", "~/libexec/tcs/bay-2"),
-                ("app-payload-arg", "--bay-2"),
+                ("app-device-arg", "--bay-2"),
             ]),
         )
-        .expect("a payload that names a program");
+        .expect("a device that names a program");
 
         // Kept as written: a ground tool reading the file sees what the file
         // says, whatever its own home directory is.
@@ -952,10 +953,10 @@ mod tests {
         // A path that needs nothing expanded is the path it is.
         let params = params_of(
             "fore",
-            "app_payload_veh",
+            "app_device_veh",
             &said(&[
                 ("executable", "/usr/libexec/tcs/fore"),
-                ("app-payload-arg", "--readings"),
+                ("app-device-arg", "--readings"),
             ]),
         )
         .expect("a node that names a program");
@@ -974,42 +975,39 @@ mod tests {
     fn an_argument_the_kind_is_not_run_with_is_refused() {
         let why = params_of(
             "fore",
-            "app_payload_veh",
+            "app_device_veh",
             &said(&[
                 ("executable", "/bin/true"),
-                ("app-payload-arg", "--readings"),
+                ("app-device-arg", "--readings"),
                 ("app-gateway-arg", "--commands"),
             ]),
         )
         .expect_err("an argument this kind is not run with");
         assert!(why.contains("app-gateway-arg"), "{why}");
-        assert!(why.contains("app_payload_veh"), "{why}");
-        assert!(
-            why.contains("executable, app-payload-arg, restart"),
-            "{why}"
-        );
+        assert!(why.contains("app_device_veh"), "{why}");
+        assert!(why.contains("executable, app-device-arg, restart"), "{why}");
 
-        // The mirror of it: the payload argument on the one vehicle kind that
-        // handles no payload data.
+        // The mirror of it: the device argument on the one vehicle kind that
+        // handles no device data.
         let why = params_of(
             "back",
             "app_gateway_veh",
             &said(&[
                 ("executable", "/bin/true"),
                 ("app-gateway-arg", "--commands"),
-                ("app-payload-arg", "--readings"),
+                ("app-device-arg", "--readings"),
             ]),
         )
         .expect_err("an argument this kind is not run with");
-        assert!(why.contains("app-payload-arg"), "{why}");
+        assert!(why.contains("app-device-arg"), "{why}");
 
-        // And on a payload that is never asked, which handles no gateway data.
+        // And on a device that is never asked, which handles no gateway data.
         let why = params_of(
             "bay",
-            "app_pl",
+            "app_dev",
             &said(&[
                 ("executable", "/bin/true"),
-                ("app-payload-arg", "--bay-2"),
+                ("app-device-arg", "--bay-2"),
                 ("app-gateway-arg", "--commands"),
             ]),
         )
@@ -1022,20 +1020,20 @@ mod tests {
     fn an_app_node_names_a_program() {
         let params = params_of(
             "fore",
-            "app_payload_veh",
+            "app_device_veh",
             &said(&[
                 ("executable", "/usr/libexec/tcs/fore"),
-                ("app-payload-arg", "--readings"),
+                ("app-device-arg", "--readings"),
             ]),
         )
         .expect("a node that names a program");
-        assert_eq!(params.kind, Kind::PayloadVeh);
+        assert_eq!(params.kind, Kind::DeviceVeh);
         assert_eq!(params.executable, "/usr/libexec/tcs/fore");
         // Nothing said about restarting is "never", which is the answer that
         // leaves a stopped program stopped.
         assert_eq!(params.restart, Restart::Never);
 
-        let why = params_of("fore", "app_payload_veh", &said(&[]))
+        let why = params_of("fore", "app_device_veh", &said(&[]))
             .expect_err("no program");
         assert!(why.contains("executable is not set"), "{why}");
         assert!(why.contains("fore"), "{why}");
@@ -1049,22 +1047,22 @@ mod tests {
         .expect_err("a program that is blank");
         assert!(why.contains("executable is not set"), "{why}");
 
-        // A payload that is a program says the same thing the same way, which
+        // A device that is a program says the same thing the same way, which
         // is what one module for the five is for.
         let params = params_of(
             "bay",
-            "app_pl",
+            "app_dev",
             &said(&[
                 ("executable", "/usr/libexec/tcs/bay"),
-                ("app-payload-arg", "--bay-2"),
+                ("app-device-arg", "--bay-2"),
             ]),
         )
-        .expect("a payload that names a program");
-        assert_eq!(params.kind, Kind::Pl);
-        assert!(params.kind.is_payload());
+        .expect("a device that names a program");
+        assert_eq!(params.kind, Kind::Dev);
+        assert!(params.kind.is_device());
         assert_eq!(params.executable, "/usr/libexec/tcs/bay");
         assert_eq!(params.name, "bay");
-        assert_eq!(params.payload_arg.as_deref(), Some("--bay-2"));
+        assert_eq!(params.device_arg.as_deref(), Some("--bay-2"));
         assert_eq!(params.gateway_arg, None);
     }
 
@@ -1077,7 +1075,7 @@ mod tests {
                 "app_all_veh",
                 &said(&[
                     ("executable", "/bin/true"),
-                    ("app-payload-arg", "--readings"),
+                    ("app-device-arg", "--readings"),
                     ("app-gateway-arg", "--commands"),
                     ("restart", restart),
                 ]),
@@ -1105,10 +1103,10 @@ mod tests {
     fn restarting_is_never_unless_it_is_asked_for() {
         let params = params_of(
             "fore",
-            "app_payload_veh",
+            "app_device_veh",
             &said(&[
                 ("executable", "/bin/true"),
-                ("app-payload-arg", "--readings"),
+                ("app-device-arg", "--readings"),
             ]),
         )
         .expect("a node that says nothing about restarting");
@@ -1120,19 +1118,16 @@ mod tests {
     fn an_attribute_that_is_not_an_apps_is_refused() {
         let why = params_of(
             "fore",
-            "app_payload_veh",
+            "app_device_veh",
             &said(&[
                 ("executable", "/bin/true"),
-                ("app-payload-arg", "--readings"),
+                ("app-device-arg", "--readings"),
                 ("progam", "/bin/false"),
             ]),
         )
         .expect_err("a misspelled attribute");
         assert!(why.contains("progam"), "{why}");
-        assert!(
-            why.contains("executable, app-payload-arg, restart"),
-            "{why}"
-        );
+        assert!(why.contains("executable, app-device-arg, restart"), "{why}");
     }
 
     /// An attribute written with underscores where it has hyphens is told
@@ -1141,16 +1136,16 @@ mod tests {
     fn an_attribute_with_its_hyphens_swapped_is_told_its_spelling() {
         let why = params_of(
             "fore",
-            "app_payload_veh",
+            "app_device_veh",
             &said(&[
                 ("executable", "/bin/true"),
-                ("app_payload_arg", "--readings"),
+                ("app_device_arg", "--readings"),
             ]),
         )
         .expect_err("one spelling");
         assert!(
-            why.contains("\"app_payload_arg\"")
-                && why.contains("it is spelled app-payload-arg"),
+            why.contains("\"app_device_arg\"")
+                && why.contains("it is spelled app-device-arg"),
             "{why}"
         );
     }
@@ -1164,8 +1159,8 @@ mod tests {
         assert!(why.contains("not an app node type"), "{why}");
         assert!(
             why.contains(
-                "app_payload_veh, app_gateway_veh, app_all_veh, app_pl, \
-                 app_all_pl"
+                "app_device_veh, app_gateway_veh, app_all_veh, app_dev, \
+                 app_all_dev"
             ),
             "{why}"
         );

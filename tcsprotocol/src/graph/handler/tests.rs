@@ -98,8 +98,8 @@ fn an_empty_file_says_nothing() {
     let yaml = parse(ConfigFormat::Yaml, "").expect("empty YAML");
     let xml = parse(ConfigFormat::Xml, "<configuration/>").expect("empty XML");
     assert_eq!(yaml, xml);
-    assert!(yaml.payloads.is_empty() && yaml.exports.is_none());
-    let bare = parse(ConfigFormat::Yaml, "exports:\npayloads: \"\"\n")
+    assert!(yaml.devices.is_empty() && yaml.exports.is_none());
+    let bare = parse(ConfigFormat::Yaml, "exports:\ndevices: \"\"\n")
         .expect("bare sections");
     assert_eq!(bare, yaml);
 }
@@ -194,7 +194,7 @@ impl yaml::Handler for Names {
         parts: yaml::FileParts<Self>,
     ) -> yaml::Made<Vec<String>> {
         let mut all: Vec<String> =
-            [parts.gateways, parts.vehicle, parts.payloads]
+            [parts.gateways, parts.vehicle, parts.devices]
                 .into_iter()
                 .flatten()
                 .flatten()
@@ -253,7 +253,7 @@ impl xml::Handler for Names {
     }
     fn file(&mut self, parts: xml::FileParts<Self>) -> xml::Made<Vec<String>> {
         let mut all: Vec<String> =
-            [parts.gateways, parts.vehicle, parts.payloads]
+            [parts.gateways, parts.vehicle, parts.devices]
                 .into_iter()
                 .flatten()
                 .flatten()
@@ -284,11 +284,11 @@ fn thermostat(extension: &str) -> String {
 /// holds, without the tree.
 #[test]
 fn a_handler_of_its_own_is_given_every_node() {
-    let payloads = crate::graph::Section::Payloads;
+    let devices = crate::graph::Section::Devices;
     let mut tree_names: Vec<String> =
         parse(ConfigFormat::Yaml, &thermostat("ytcs"))
             .expect("the tree")
-            .payloads
+            .devices
             .iter()
             .flat_map(|typed| typed.nodes.iter())
             .map(|node| node.node.name.clone())
@@ -297,7 +297,7 @@ fn a_handler_of_its_own_is_given_every_node() {
     assert!(!tree_names.is_empty());
 
     let mut names = Names {
-        section: payloads,
+        section: devices,
         refuse: None,
         lines: Vec::new(),
     };
@@ -322,12 +322,12 @@ fn a_handler_of_its_own_is_given_every_node() {
 #[test]
 fn a_handlers_refusal_stops_the_reading_where_it_is() {
     let yaml_text =
-        "payloads:\n  - type device-file:\n      - payload: a\n      - payload: b\n";
-    let xml_text = "<configuration>\n<payloads>\n<type name=\"device-file\">\n\
-                    <payload name=\"a\"/>\n<payload name=\"b\"/>\n\
-                    </type>\n</payloads>\n</configuration>\n";
+        "devices:\n  - type device-file:\n      - device: a\n      - device: b\n";
+    let xml_text = "<configuration>\n<devices>\n<type name=\"device-file\">\n\
+                    <device name=\"a\"/>\n<device name=\"b\"/>\n\
+                    </type>\n</devices>\n</configuration>\n";
     let mut names = Names {
-        section: crate::graph::Section::Payloads,
+        section: crate::graph::Section::Devices,
         refuse: Some("b"),
         lines: Vec::new(),
     };
@@ -337,7 +337,7 @@ fn a_handlers_refusal_stops_the_reading_where_it_is() {
     };
     assert!(said.to_string().contains("b is not wanted here"), "{said}");
     assert!(
-        said.to_string().contains("payloads[0].type device-file[1]"),
+        said.to_string().contains("devices[0].type device-file[1]"),
         "{said}"
     );
     assert_eq!(error.location().map(|at| at.line()), Some(4), "{said}");
@@ -355,14 +355,14 @@ fn a_handlers_refusal_stops_the_reading_where_it_is() {
 #[test]
 fn a_handler_is_given_only_what_is_well_formed() {
     let mut names = Names {
-        section: crate::graph::Section::Payloads,
+        section: crate::graph::Section::Devices,
         refuse: None,
         lines: Vec::new(),
     };
     let said = xml::parse(
-        "<configuration><payloads><type name=\"device-file\">\
-         <payload><address>1</address></payload>\
-         </type></payloads></configuration>",
+        "<configuration><devices><type name=\"device-file\">\
+         <device><address>1</address></device>\
+         </type></devices></configuration>",
         &mut names,
     )
     .expect_err("no name");
@@ -397,15 +397,15 @@ fn xml_text_is_unescaped() {
 fn a_value_with_more_inside_it_is_refused() {
     let said = parse(
         ConfigFormat::Yaml,
-        "payloads:\n  - type device-file:\n      - payload: a\n        \
+        "devices:\n  - type device-file:\n      - device: a\n        \
          address: {x: 1}\n",
     )
     .expect_err("a mapping");
     assert!(said.to_string().contains("address is one value"), "{said}");
     let said = parse(
         ConfigFormat::Xml,
-        "<configuration><payloads><type name=\"device-file\"><payload name=\"a\">\
-         <address><x>1</x></address></payload></type></payloads>\
+        "<configuration><devices><type name=\"device-file\"><device name=\"a\">\
+         <address><x>1</x></address></device></type></devices>\
          </configuration>",
     )
     .expect_err("an element");
@@ -430,12 +430,9 @@ fn an_xml_configuration_is_one_configuration_element() {
 /// are, and one that was a section once is told where its contents went.
 #[test]
 fn a_section_there_is_none_of_is_refused_by_name() {
-    let said = parse(ConfigFormat::Yaml, "payload-groups: []\n")
+    let said = parse(ConfigFormat::Yaml, "device-groups: []\n")
         .expect_err("misspelled");
-    assert!(
-        said.to_string().contains("spelled payload_groups"),
-        "{said}"
-    );
+    assert!(said.to_string().contains("spelled device_groups"), "{said}");
     let said =
         parse(ConfigFormat::Xml, "<configuration><links/></configuration>")
             .expect_err("gone");
@@ -507,7 +504,7 @@ fn an_observer_sees_the_tree_being_made() {
         let tree = parse(format, &text).expect("the tree");
         let mut every: Vec<String> = [&tree.gateways, &tree.vehicle]
             .into_iter()
-            .chain([&tree.payloads])
+            .chain([&tree.devices])
             .flatten()
             .flat_map(|typed| typed.nodes.iter())
             .map(|node| node.node.name.clone())
@@ -537,7 +534,7 @@ fn an_observer_sees_the_tree_being_made() {
 #[test]
 fn an_observers_refusal_stops_the_reading() {
     let yaml_text =
-        "payloads:\n  - type device-file:\n      - payload: a\n      - payload: b\n";
+        "devices:\n  - type device-file:\n      - device: a\n      - device: b\n";
     let mut h = yaml::Observing(Seen {
         refuse: Some("b"),
         ..Seen::default()

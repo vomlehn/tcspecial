@@ -28,7 +28,7 @@ fn minimal() -> PathBuf {
 }
 
 /// The minimal example with everything it holds moved: every port up by
-/// ten thousand, its own state file, log directory and payload address.
+/// ten thousand, its own state file, log directory and device address.
 ///
 /// # Arguments
 ///

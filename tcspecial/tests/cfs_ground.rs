@@ -93,7 +93,7 @@ fn a_ground_station_commands_a_vehicle_on_a_cfs_bus() {
             .arg(&configuration)
             .arg("--quiet")
             .env(
-                "PAYLOAD_SIM_YAML",
+                "DEVICE_SIM_YAML",
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/tests/simulate/all-sim.yaml"

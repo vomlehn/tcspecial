@@ -7,7 +7,7 @@
 //! is here is this kind of node: which of those interfaces it has, and which
 //! way each of them carries data.
 //!
-//! Both interfaces, so all four directions: payload data written to it at
+//! Both interfaces, so all four directions: device data written to it at
 //! descriptor 0 and read back from it at descriptor 1, and gateway data written
 //! at descriptor 1 and read back at descriptor 0. Which makes this the one kind
 //! that can carry both streams through, each kept apart from the other, with
@@ -77,24 +77,24 @@ impl AppAllVeh {
         })
     }
 
-    /// Hand it a packet of payload data, on its way groundward.
-    pub fn give_payload_data(&mut self, data: &[u8]) -> Result<(), String> {
-        self.running.write_payload(data)
+    /// Hand it a packet of device data, on its way groundward.
+    pub fn give_device_data(&mut self, data: &[u8]) -> Result<(), String> {
+        self.running.write_device(data)
     }
 
-    /// Whatever payload data it has written, without waiting.
+    /// Whatever device data it has written, without waiting.
     ///
     /// What the fabric calls, every pass.
-    pub fn take_payload_data_now(&mut self) -> Result<Arrived, String> {
-        self.running.read_payload_now()
+    pub fn take_device_data_now(&mut self) -> Result<Arrived, String> {
+        self.running.read_device_now()
     }
 
     /// The same, into the fabric's buffer, allocating nothing.
-    pub fn take_payload_data_now_into(
+    pub fn take_device_data_now_into(
         &mut self,
         out: &mut [u8],
     ) -> Result<ReadInto, String> {
-        self.running.read_payload_now_into(out)
+        self.running.read_device_now_into(out)
     }
 
     /// And whatever gateway data, likewise.
@@ -111,8 +111,8 @@ impl AppAllVeh {
     }
 
     /// And take one back from it, which is what it made of what it was given.
-    pub fn take_payload_data(&mut self) -> Result<Option<Vec<u8>>, String> {
-        self.running.read_payload()
+    pub fn take_device_data(&mut self) -> Result<Option<Vec<u8>>, String> {
+        self.running.read_device()
     }
 
     /// Hand it a packet of gateway data, on its way vehicleward.
@@ -158,8 +158,8 @@ mod tests {
     /// Writes a simulated program in place of an app of this kind.
     ///
     /// `cat`, which with both interfaces open is a pass-through of the
-    /// groundward stream and nothing else: it reads payload data at descriptor
-    /// 0 and writes it as payload data at descriptor 1, which is exactly what
+    /// groundward stream and nothing else: it reads device data at descriptor
+    /// 0 and writes it as device data at descriptor 1, which is exactly what
     /// this kind of app is for. The vehicleward direction it leaves alone, and
     /// the test asks nothing of it.
     ///
@@ -196,7 +196,7 @@ mod tests {
             name: "through".to_string(),
             kind: Kind::AllVeh,
             executable: executable.display().to_string(),
-            payload_arg: Some("--readings".to_string()),
+            device_arg: Some("--readings".to_string()),
             gateway_arg: Some("--commands".to_string()),
             restart: Restart::Never,
         }
@@ -214,17 +214,16 @@ mod tests {
         let mut node = crate::when_not_busy(|| AppAllVeh::of(&says(&program)))
             .expect("it starts");
 
-        node.give_payload_data(b"293.15")
-            .expect("it takes a packet");
+        node.give_device_data(b"293.15").expect("it takes a packet");
         assert_eq!(
-            node.take_payload_data().expect("it is carried"),
+            node.take_device_data().expect("it is carried"),
             Some(b"293.15".to_vec())
         );
 
-        node.give_payload_data(b"")
+        node.give_device_data(b"")
             .expect("it takes an empty packet");
         assert_eq!(
-            node.take_payload_data().expect("it is carried"),
+            node.take_device_data().expect("it is carried"),
             Some(Vec::new())
         );
 
@@ -258,10 +257,10 @@ mod tests {
     fn a_node_of_another_kind_is_not_opened_as_this_one() {
         let where_ = tempfile::tempdir().expect("a directory");
         let mut params = says(&simulated_app(where_.path()));
-        params.kind = Kind::PayloadVeh;
+        params.kind = Kind::DeviceVeh;
 
         let said = AppAllVeh::of(&params).expect_err("a node of another kind");
-        assert!(said.contains(Kind::PayloadVeh.node_type()), "{said}");
+        assert!(said.contains(Kind::DeviceVeh.node_type()), "{said}");
         assert!(said.contains(Kind::AllVeh.node_type()), "{said}");
     }
 }

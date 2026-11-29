@@ -104,7 +104,7 @@ impl Mirror {
                     continue;
                 }
                 // A sink the type does not have, said as what it is: "a
-                // payload has no data sink called world-in" is the useful
+                // device has no data sink called world-in" is the useful
                 // complaint, not one about the lines to it.
                 if let Some(said) = graph.node(node) {
                     if let Err(why) =
@@ -267,14 +267,14 @@ fn meaning(node: &Node, sink: &str, name: &str) -> String {
 mod tests {
     use super::*;
 
-    /// Loads a configuration of one payload and the ground, with whatever the
+    /// Loads a configuration of one device and the ground, with whatever the
     /// two entries are given to say about where they may be joined and where
     /// they send.
     ///
     /// # Arguments
     ///
     /// * `gateway_says` - Lines added to the ground's entry.
-    /// * `payload_says` - Lines added to the payload's entry.
+    /// * `device_says` - Lines added to the device's entry.
     ///
     /// # Returns
     ///
@@ -287,10 +287,10 @@ mod tests {
     /// # Panics
     ///
     /// If the file cannot be written.
-    fn pair(gateway_says: &str, payload_says: &str) -> TcsResult<Graph> {
-        // The payload is a device, two layers deeper than the gateway: its
+    fn pair(gateway_says: &str, device_says: &str) -> TcsResult<Graph> {
+        // The device is a device, two layers deeper than the gateway: its
         // lines are given at a node's depth, and moved to its own.
-        let payload_says = payload_says
+        let device_says = device_says
             .lines()
             .map(|line| format!("        {line}"))
             .collect::<Vec<_>>()
@@ -308,10 +308,10 @@ mod tests {
   tcs_cmd:
     recv: 0.0.0.0:4000
     send: 127.0.0.1:4100
-  payload_command:
+  device_command:
     source_base: 127.0.0.1:4300
     dest_base: 0.0.0.0:4200
-  payload_telemetry:
+  device_telemetry:
     source_base: 0.0.0.0:6000
     dest_base: 127.0.0.1:6100
   beacon:
@@ -324,15 +324,15 @@ gateways:
       - gateway: gateway
         address: \"10.0.0.1:5000\"
 {gateway_says}
-payloads:
+devices:
   - type i2c:
       - manufacturer unknown:
           - part unk-4:
-              - payload: payload
+              - device: device
                 path: \"/dev/i2c-1\"
                 address: \"0x48\"
                 read_size: \"2\"
-{payload_says}
+{device_says}
 "
             ),
         )
@@ -342,16 +342,16 @@ payloads:
 
     /// The ground's half: where it may be joined, and what it sends.
     const GATEWAY: &str = "        world-in: [readings]
-        moc-out: [payload.asked]";
-    /// And the payload's.
-    const PAYLOAD: &str = "        moc-in: [asked]
+        moc-out: [device.asked]";
+    /// And the device's.
+    const DEVICE: &str = "        moc-in: [asked]
         world-out: [gateway.readings]";
 
     /// A line to a name its far end lists is read, as what it means, and
     /// the name is kept for the editor.
     #[test]
     fn a_line_to_a_listed_name_is_read() {
-        let graph = pair(GATEWAY, PAYLOAD).expect("both ends agree");
+        let graph = pair(GATEWAY, DEVICE).expect("both ends agree");
         let to = |from: &str| {
             let link = graph
                 .links
@@ -360,14 +360,14 @@ payloads:
                 .expect("the link");
             link.to.each().join(",")
         };
-        assert_eq!(to("payload.world-out"), "gateway");
-        assert_eq!(to("gateway.moc-out"), "payload");
+        assert_eq!(to("device.world-out"), "gateway");
+        assert_eq!(to("gateway.moc-out"), "device");
         assert_eq!(
             graph.named.written
-                [&("payload.world-out".to_string(), "gateway".to_string())],
+                [&("device.world-out".to_string(), "gateway".to_string())],
             "gateway.readings"
         );
-        assert_eq!(graph.named.sinks["payload"].moc_in, ["asked"]);
+        assert_eq!(graph.named.sinks["device"].moc_in, ["asked"]);
     }
 
     /// A name listed with nothing arriving at it is where the node may be
@@ -396,7 +396,7 @@ payloads:
             "        world-in: [readings]\n        moc-in: [x]",
             "        world-out: [gateway.x]",
         )
-        .expect_err("a payload sink has no moc-in on the ground");
+        .expect_err("a device sink has no moc-in on the ground");
         assert!(said.to_string().contains("no data sink"), "{said}");
 
         // And a line naming no name at all.
@@ -419,7 +419,7 @@ payloads:
         assert!(said.contains("twice"), "{said}");
 
         let said = pair("", "        world-in: [readings]")
-            .expect_err("a payload has no world-in")
+            .expect_err("a device has no world-in")
             .to_string();
         assert!(said.contains("no data sink called \"world-in\""), "{said}");
     }
@@ -438,7 +438,7 @@ payloads:
     #[test]
     fn a_vote_is_over_the_names_it_lists() {
         // The vehicle section after the gateway's lines, which are at the
-        // top level's depth, where the payload's are moved deeper.
+        // top level's depth, where the device's are moved deeper.
         let graph = pair(
             &format!(
                 "{GATEWAY}\nvehicle:\n  - type compute:\n      - compute: \
@@ -453,7 +453,7 @@ payloads:
         let link = graph
             .links
             .iter()
-            .find(|link| link.from == "payload.world-out")
+            .find(|link| link.from == "device.world-out")
             .expect("the link");
         assert_eq!(link.to.each(), ["vote.a"]);
     }

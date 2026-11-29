@@ -207,9 +207,9 @@ mod tests {
   gateway: radio
   interface: \"{}\"
   tcs_cmd: {{ recv: \"127.0.0.1:{vehicle}\", send: \"127.0.0.1:{}\" }}
-  payload_command: {{ source_base: \"127.0.0.1:{}\", dest_base: \
+  device_command: {{ source_base: \"127.0.0.1:{}\", dest_base: \
             \"127.0.0.1:{}\" }}
-  payload_telemetry: {{ source_base: \"127.0.0.1:{}\", dest_base: \
+  device_telemetry: {{ source_base: \"127.0.0.1:{}\", dest_base: \
             \"127.0.0.1:{}\" }}
   beacon: {{ default_interval: \"1 s\", reset_interval: \"1 s\", send: \
             \"127.0.0.1:{}\", recv: \"127.0.0.1:{}\" }}

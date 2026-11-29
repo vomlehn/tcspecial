@@ -1,0 +1,9 @@
+<simulator>
+    <simulated_devices>
+        <type name="network">
+            <device name="sensor">
+                <type>network</type>
+            </device>
+        </type>
+    </simulated_devices>
+</simulator>

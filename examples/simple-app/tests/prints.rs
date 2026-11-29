@@ -1,6 +1,6 @@
 //! The ground end puts the line back together and stops at the end of it.
 //!
-//! This test is the vehicle: it sends the words the payload would have sent to
+//! This test is the vehicle: it sends the words the device would have sent to
 //! the port a gateway node's data arrives at -- its `ground_base` plus the
 //! sending node's node id -- which is what tcspecial does. The ground
 //! station gets them from the gateway node with `tcsmoc::gateway`, so it is
@@ -12,7 +12,7 @@ use std::net::UdpSocket;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 
-/// A word as tcspecial sends it the ground: the lorem payload's data is
+/// A word as tcspecial sends it the ground: the lorem device's data is
 /// bytes, sent after the count of them, in groups of seven bits.
 ///
 /// # Arguments
@@ -61,9 +61,9 @@ fn configuration() -> (tempfile::TempDir, PathBuf, u16) {
       - gateway: gateway
         ground_base: \"127.0.0.1:{}\"
         world-in: [lorem]
-payloads:
+devices:
   - type network:
-      - payload: lorem
+      - device: lorem
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out: [gateway.lorem]
@@ -157,7 +157,7 @@ fn the_words_are_written_out_as_one_line() {
         .expect("the end of the line goes to the ground");
 
     // One space between the words, none before the first, and the line ended:
-    // the line as it was before the payload took it apart.
+    // the line as it was before the device took it apart.
     assert_eq!(
         printed(&mut ground),
         format!(
@@ -225,9 +225,9 @@ fn it_connects_until_matched_and_then_prints_the_line() {
   gateway: radio
   interface: \"{}\"
   tcs_cmd: {{ recv: \"127.0.0.1:{take_at}\", send: \"127.0.0.1:{}\" }}
-  payload_command: {{ source_base: \"127.0.0.1:{}\", dest_base: \
+  device_command: {{ source_base: \"127.0.0.1:{}\", dest_base: \
             \"127.0.0.1:{}\" }}
-  payload_telemetry: {{ source_base: \"127.0.0.1:{}\", dest_base: \
+  device_telemetry: {{ source_base: \"127.0.0.1:{}\", dest_base: \
             \"127.0.0.1:{}\" }}
   beacon: {{ default_interval: \"1 s\", reset_interval: \"1 s\", send: \
             \"127.0.0.1:{}\", recv: \"127.0.0.1:{}\" }}
@@ -238,9 +238,9 @@ gateways:
       - gateway: gateway
         ground_base: \"127.0.0.1:{}\"
         world-in: [lorem]
-payloads:
+devices:
   - type network:
-      - payload: lorem
+      - device: lorem
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out: [gateway.lorem]

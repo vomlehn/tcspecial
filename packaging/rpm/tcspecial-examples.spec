@@ -31,7 +31,7 @@ Requires:       libwayland-egl.so.1()(64bit)
 %description
 Every tcspecial example, under /opt/tcs/share/examples/tcspecial, laid out
 as in the source tree: its configurations, in both spellings with their
-XTCE, simulator files and diagrams, and the programs it runs -- payloads,
+XTCE, simulator files and diagrams, and the programs it runs -- devices,
 compute nodes and ground stations. With them the examples' Rust ground
 stations, beacon and lorem_gateway, and tcsx: tcsx lists the examples, and
 tcsx NAME runs one, by tcs-moc or by its own ground station. Examples,

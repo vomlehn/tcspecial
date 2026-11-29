@@ -239,12 +239,12 @@ class ApidUse:
     #: What it carries: ``beacon``, ``commands`` (both command links and
     #: their answers), ``uplink`` (what the ground sends a gateway_yamcs
     #: node), ``downlink`` (a source's data through one) or
-    #: ``payload_telemetry`` (a payload nothing touches).
+    #: ``device_telemetry`` (a device nothing touches).
     carries: str
     #: What it is for, as a complaint names it.
     what: str
     #: The node whose data it carries -- the gateway node for an uplink, the
-    #: source for a downlink or a payload's telemetry -- or ``None``.
+    #: source for a downlink or a device's telemetry -- or ``None``.
     node: str = None
     #: The gateway node a downlink goes through, or ``None``.
     gateway: str = None
@@ -284,7 +284,7 @@ class Node:
     name: str
     node_type: str
     #: The section it is written in: ``gateways``, ``vehicle`` or
-    #: ``payloads``.
+    #: ``devices``.
     section: str = ""
     #: Its attributes, by name: every child but its name, its type and its
     #: links.
@@ -433,15 +433,15 @@ class Configuration:
             last=msgid("msgid_range.last"),
             cmd_msgid=msgid("tcs_cmd.cmd_msgid"),
             response_msgid=msgid("tcs_cmd.response_msgid"),
-            cmd_base=msgid("payload_command.cmd_base"),
-            response_base=msgid("payload_command.response_base"),
-            tlm_base=msgid("payload_telemetry.tlm_base"),
+            cmd_base=msgid("device_command.cmd_base"),
+            response_base=msgid("device_command.response_base"),
+            tlm_base=msgid("device_telemetry.tlm_base"),
             beacon_msgid=msgid("beacon.tlm_msgid"),
         )
 
     def node_command_msgid(self, name):
         """The message ID commands about a node are published under:
-        ``payload_command.cmd_base`` plus its node id, as :meth:`links`
+        ``device_command.cmd_base`` plus its node id, as :meth:`links`
         gives it.
 
         Args:
@@ -458,7 +458,7 @@ class Configuration:
 
     def node_answer_msgid(self, name):
         """The message ID the answers about a node are published under:
-        ``payload_command.response_base`` plus its node id, as
+        ``device_command.response_base`` plus its node id, as
         :meth:`links` gives it.
 
         Args:
@@ -521,7 +521,7 @@ class Configuration:
         """Every message ID the vehicle publishes on the bus, which a ground
         station subscribes to: the spacecraft's answers, the beacon, each
         node's answers, what each source drawn into a ``gateway_cfs`` node
-        sends, and the telemetry of each payload nothing touches -- the
+        sends, and the telemetry of each device nothing touches -- the
         telemetry half of ``graph::telemetry::msgids``, as :meth:`links`
         gives it.
 
@@ -614,10 +614,10 @@ class Configuration:
         self.uplink_apid(gateway)
         return self._link_to(gateway, source)["apid"]
 
-    def untouched_payloads(self):
-        """The payloads nothing in the drawing touches -- no link to or from
+    def untouched_devices(self):
+        """The devices nothing in the drawing touches -- no link to or from
         them, no command binding naming them -- each of which reports over
-        the section's ``payload_telemetry``: ``graph::telemetry::of``, as
+        the section's ``device_telemetry``: ``graph::telemetry::of``, as
         :meth:`links` gives it.
 
         Returns:
@@ -629,46 +629,46 @@ class Configuration:
         return [link["source"] for link in self.links()["links"]
                 if link["gateway"] is None]
 
-    def payload_telemetry_link(self, payload):
-        """Where the telemetry of ``payload``, which nothing touches, leaves
-        the vehicle and arrives at the ground: ``payload_telemetry``'s
+    def device_telemetry_link(self, device):
+        """Where the telemetry of ``device``, which nothing touches, leaves
+        the vehicle and arrives at the ground: ``device_telemetry``'s
         ``source_base`` and ``dest_base``, each counted on by its node id,
         as :meth:`links` gives them.
 
         Args:
-            payload: The payload's name.
+            device: The device's name.
 
         Returns:
             The vehicle's :class:`HostPort` and the ground's.
 
         Raises:
-            ValueError: The payload is not one nothing touches, the
+            ValueError: The device is not one nothing touches, the
                         configuration answers over a bus, or as
                         :meth:`links`.
         """
-        self._not_on_a_bus("a payload's telemetry")
-        link = self._untouched(payload)
-        return (HostPort.of("payload_telemetry.source_base", link["vehicle"]),
-                HostPort.of("payload_telemetry.dest_base", link["ground"]))
+        self._not_on_a_bus("a device's telemetry")
+        link = self._untouched(device)
+        return (HostPort.of("device_telemetry.source_base", link["vehicle"]),
+                HostPort.of("device_telemetry.dest_base", link["ground"]))
 
-    def payload_telemetry_apid(self, payload):
-        """The APID the telemetry of ``payload``, which nothing touches,
-        carries as CCSDS telemetry: ``payload_telemetry.apid_base`` plus its
+    def device_telemetry_apid(self, device):
+        """The APID the telemetry of ``device``, which nothing touches,
+        carries as CCSDS telemetry: ``device_telemetry.apid_base`` plus its
         node id, as :meth:`links` gives it.
 
         Args:
-            payload: The payload's name.
+            device: The device's name.
 
         Returns:
             The APID.
 
         Raises:
             ValueError: The configuration does not answer to Yamcs, the
-                        payload is not one nothing touches, or as
+                        device is not one nothing touches, or as
                         :meth:`links`.
         """
         self._framed()
-        return self._untouched(payload)["apid"]
+        return self._untouched(device)["apid"]
 
     def apids(self):
         """Every APID the configuration uses, each checked: an APID, and
@@ -676,13 +676,13 @@ class Configuration:
 
         The beacon's and the command links', each ``gateway_yamcs`` node's
         ``apid_base``, every source drawn into one at that base plus its
-        node id, and every payload nothing touches at ``payload_telemetry.apid_base``
+        node id, and every device nothing touches at ``device_telemetry.apid_base``
         plus its node id. Two uses may share an APID only as
         :meth:`ApidUse.may_share` allows: tcs-verify refuses any other two.
 
         Returns:
             The :class:`ApidUse` of each, in that order: the gateway nodes,
-            their sources, and the payloads.
+            their sources, and the devices.
 
         Raises:
             ValueError: The configuration does not answer to Yamcs, or as
@@ -716,27 +716,27 @@ class Configuration:
                 "packets carry no CCSDS header and it states no APIDs"
             )
 
-    def _untouched(self, payload):
-        """The link of a payload nothing touches.
+    def _untouched(self, device):
+        """The link of a device nothing touches.
 
         Args:
-            payload: The payload's name.
+            device: The device's name.
 
         Returns:
             Its link, as :meth:`links` gives it.
 
         Raises:
-            ValueError: There is no such node, or it is not a payload
+            ValueError: There is no such node, or it is not a device
                         nothing touches.
         """
         for link in self.links()["links"]:
-            if link["gateway"] is None and link["source"] == payload:
+            if link["gateway"] is None and link["source"] == device:
                 return link
-        self.node(payload)
+        self.node(device)
         raise ValueError(
-            f'{self.path}: "{payload}" is not a payload nothing in the '
+            f'{self.path}: "{device}" is not a device nothing in the '
             "drawing touches, so it does not report over "
-            "payload_telemetry: it goes where the drawing says"
+            "device_telemetry: it goes where the drawing says"
         )
 
     def _kind(self, name):
@@ -822,8 +822,8 @@ class Configuration:
         )
 
     def node_command_link(self):
-        """The node command link: ``payload_command.source_base``, where the
-        ground sends from, and ``payload_command.dest_base``, where the
+        """The node command link: ``device_command.source_base``, where the
+        ground sends from, and ``device_command.dest_base``, where the
         vehicle takes the commands about nodes, and QUERY_THREADS.
 
         Returns:
@@ -836,15 +836,15 @@ class Configuration:
         """
         self._not_on_a_bus("its node command link")
         if not any(name in self.tcspecial for name in
-                   ("payload_command.source_base",
-                    "payload_command.dest_base")):
+                   ("device_command.source_base",
+                    "device_command.dest_base")):
             return None
         return CommandLink(
-            send=HostPort.of("payload_command.source_base",
-                             self._said("payload_command.source_base"),
+            send=HostPort.of("device_command.source_base",
+                             self._said("device_command.source_base"),
                              any_port=True),
-            recv=HostPort.of("payload_command.dest_base",
-                             self._said("payload_command.dest_base")),
+            recv=HostPort.of("device_command.dest_base",
+                             self._said("device_command.dest_base")),
         )
 
     def beacon_interval(self):
@@ -1359,7 +1359,7 @@ def node_types(section):
 
     Args:
         section: The section, as a file names it: ``gateways``, ``vehicle``
-                 or ``payloads``.
+                 or ``devices``.
 
     Returns:
         The types.
@@ -1518,7 +1518,7 @@ def _load_one(path):
     except _handler.Refused as why:
         raise ValueError(f"{path}: {why}") from None
     nodes = [_node_of(node)
-             for typed in said.gateways + said.vehicle + said.payloads
+             for typed in said.gateways + said.vehicle + said.devices
              for node in typed.nodes]
     config = Configuration(
         path=path,

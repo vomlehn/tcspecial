@@ -34,20 +34,20 @@
              system chooses, as it sends its other commands: so they are
              taken from any port of this host, port 0, and each answer goes
              back to the port its command came from. -->
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.4:17300</dest_base>
             <source_base>127.0.0.1:0</source_base>
-        </payload_command>
-        <!-- A payload nothing in the drawing touches would report to
+        </device_command>
+        <!-- A device nothing in the drawing touches would report to
              dest_base plus its node id, as telemetry of APID apid_base
              plus that node id. This vehicle has none, but a
              configuration that answers to Yamcs says where their APIDs
              would begin all the same. -->
-        <payload_telemetry>
+        <device_telemetry>
             <apid_base>0x500</apid_base>
             <dest_base>127.0.0.1:17410</dest_base>
             <source_base>127.0.0.4:17400</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be

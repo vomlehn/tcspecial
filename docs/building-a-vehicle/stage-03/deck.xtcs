@@ -3,7 +3,7 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../tcsprotocol/schema/tcspecial.xsd">
     <!-- Stage 3 of "Building a Vehicle" (docs/building-a-vehicle.rst): a
-         computation between a payload and the ground: the regolith
+         computation between a device and the ground: the regolith
          thermometer's readings made temperatures in kelvin. A
          computation's output goes only where a line takes it, so this is
          also the stage that adds the gateway node, the ground's end of the
@@ -31,22 +31,22 @@
              dest_base: one link for every node, each command naming its node by
              its node id, and its answer going back to source_base.
 
-             Simple payloads, such as these, do not use payload commands:
-             what a simple payload is configured with is in this file, and
+             Simple devices, such as these, do not use device commands:
+             what a simple device is configured with is in this file, and
              it is not changed while tcspecial is running. At present only
-             applications use the payload_command values. -->
-        <payload_command>
+             applications use the device_command values. -->
+        <device_command>
             <dest_base>127.0.0.36:4200</dest_base>
             <source_base>127.0.0.35:4300</source_base>
-        </payload_command>
+        </device_command>
         <!-- tcspecial sends telemetry from the network interface
-             source_base names, plus the payload's node id, and the MOC
+             source_base names, plus the device's node id, and the MOC
              receives it on the network interface dest_base names, plus the
-             payload's node id. -->
-        <payload_telemetry>
+             device's node id. -->
+        <device_telemetry>
             <dest_base>127.0.0.35:6100</dest_base>
             <source_base>127.0.0.36:6000</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -88,7 +88,7 @@
                  a reading of 1 is a sixteenth of a degree, and nought is
                  273.15 K. The node states what it takes, type-in, and what
                  it makes, a kelvin, is its function's, so a line from a
-                 payload sending anything but an i16 to it is refused when
+                 device sending anything but an i16 to it is refused when
                  the configuration is read. -->
             <compute name="regolith_kelvin">
                 <function>to_kelvin</function>
@@ -100,7 +100,7 @@
             </compute>
         </type>
     </vehicle>
-    <payloads>
+    <devices>
         <type name="network">
             <!-- The seismometer: software on the deck's science computer
                  that sends each reading over UDP of its own accord, so
@@ -108,12 +108,12 @@
                  gateway node, as everything for the ground does once there
                  is one, so that the ground has one place to receive the
                  vehicle's data from. -->
-            <payload name="seismometer">
+            <device name="seismometer">
                 <read_size>16</read_size>
                 <address>127.0.0.36:5401</address>
                 <protocol>udp</protocol>
                 <world-out>gateway.seismometer</world-out>
-            </payload>
+            </device>
         </type>
         <type name="serial">
             <manufacturer name="unknown">
@@ -126,7 +126,7 @@
                          own trigger_interval. Its readings go to
                          regolith_kelvin and not to the ground, which is
                          sent the temperature instead of the bytes. -->
-                    <payload name="regolith_thermometer">
+                    <device name="regolith_thermometer">
                         <byte_length>8</byte_length>
                         <datarate>9600</datarate>
                         <max_length>2</max_length>
@@ -137,11 +137,11 @@
                         <trigger_interval>1 s</trigger_interval>
                         <world-out-type>i16</world-out-type>
                         <world-out>regolith_kelvin.regolith_thermometer</world-out>
-                    </payload>
+                    </device>
                 </part>
             </manufacturer>
         </type>
-    </payloads>
+    </devices>
     <tcs-cfge>
         <nodes>
             <node name="gateway" x="790" y="34"/>

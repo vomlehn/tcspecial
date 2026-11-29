@@ -1,7 +1,7 @@
 //! Endpoints: what a data handler does its I/O on.
 //!
 //! An endpoint is one end of a path a data handler's data travels. A handler
-//! has two of them -- the OC side and the payload side -- and what an
+//! has two of them -- the OC side and the device side -- and what an
 //! endpoint is made of depends on what is at the far end: a datagram socket
 //! for a UDP address, a stream for a TCP one, an open file for a device.
 //!
@@ -10,11 +10,11 @@
 //! that open whichever kind a configuration asks for. Each kind itself lives
 //! in a file of its own, since they have nothing in common but these traits:
 //!
-//! * [`crate::node::payload::network::udp`] -- datagram sockets
-//! * [`crate::node::payload::network::tcp`] -- stream sockets
-//! * [`crate::node::payload::network::raw`] -- raw IP sockets
-//! * [`crate::node::payload::device_file`] -- device files
-//! * [`crate::node::payload::network`] -- the address family, socket type and
+//! * [`crate::node::device::network::udp`] -- datagram sockets
+//! * [`crate::node::device::network::tcp`] -- stream sockets
+//! * [`crate::node::device::network::raw`] -- raw IP sockets
+//! * [`crate::node::device::device_file`] -- device files
+//! * [`crate::node::device::network`] -- the address family, socket type and
 //!   protocol tables the two socket kinds draw on
 
 use tcsos::wait::{Ready, Source, Watch};
@@ -25,35 +25,35 @@ use tcsprotocol::{
 };
 
 #[cfg(feature = "can")]
-use crate::node::payload::can::CanEndpoint;
+use crate::node::device::can::CanEndpoint;
 #[cfg(feature = "device-file")]
-use crate::node::payload::device_file::DeviceFileEndpoint;
+use crate::node::device::device_file::DeviceFileEndpoint;
 #[cfg(any(
     feature = "gpio_in",
     feature = "gpio_out",
     feature = "gpio_inout"
 ))]
-use crate::node::payload::gpio::GpioEndpoint;
+use crate::node::device::gpio::GpioEndpoint;
 #[cfg(feature = "hdlc")]
-use crate::node::payload::hdlc::HdlcEndpoint;
+use crate::node::device::hdlc::HdlcEndpoint;
 #[cfg(feature = "i2c")]
-use crate::node::payload::i2c::I2cEndpoint;
+use crate::node::device::i2c::I2cEndpoint;
 #[cfg(feature = "iio")]
-use crate::node::payload::iio::IioEndpoint;
+use crate::node::device::iio::IioEndpoint;
 #[cfg(feature = "raw")]
-use crate::node::payload::network::raw::RawEndpoint;
-use crate::node::payload::network::tcp::TcpEndpoint;
-use crate::node::payload::network::udp::UdpEndpoint;
+use crate::node::device::network::raw::RawEndpoint;
+use crate::node::device::network::tcp::TcpEndpoint;
+use crate::node::device::network::udp::UdpEndpoint;
 #[cfg(target_os = "linux")]
-use crate::node::payload::network::unix::{
+use crate::node::device::network::unix::{
     UnixDatagramEndpoint, UnixStreamEndpoint,
 };
 #[cfg(feature = "rpmsg")]
-use crate::node::payload::rpmsg::RpmsgEndpoint;
+use crate::node::device::rpmsg::RpmsgEndpoint;
 #[cfg(feature = "serial")]
-use crate::node::payload::serial::SerialEndpoint;
+use crate::node::device::serial::SerialEndpoint;
 #[cfg(feature = "spi")]
-use crate::node::payload::spi::SpiEndpoint;
+use crate::node::device::spi::SpiEndpoint;
 
 /// An open refused because this build does not contain the type.
 ///
@@ -162,9 +162,9 @@ pub trait EndpointReadable: EndpointWaitable {
     /// How many datagrams were turned away as a stranger's since this was
     /// last asked, and start counting again.
     ///
-    /// A datagram socket that knows where its payload is reads only what
+    /// A datagram socket that knows where its device is reads only what
     /// comes from there: anything else that can reach the port would
-    /// otherwise be handed on as the payload's reading, which nothing
+    /// otherwise be handed on as the device's reading, which nothing
     /// downstream could tell from the real one. Turned away and counted
     /// rather than reported as a failed read, because each failure is a line
     /// in the log, and a stranger sending a thousand datagrams would be a
@@ -199,8 +199,8 @@ pub trait EndpointReadable: EndpointWaitable {
 /// The most datagrams one read turns away before it gives up for the pass.
 ///
 /// A bound on the work a flood of strangers can make a read do: the rest
-/// wait for the next pass, and the payload's own datagrams with them, which
-/// is a payload late by a pass rather than a vehicle that stops passing.
+/// wait for the next pass, and the device's own datagrams with them, which
+/// is a device late by a pass rather than a vehicle that stops passing.
 pub(crate) const STRANGERS_PER_READ: usize = 16;
 
 /// Trait for writable endpoints
@@ -270,16 +270,16 @@ pub(crate) fn wait_for_fds(
     }
 }
 
-/// Opens a payload's ground link: bound here, sending where the file says.
+/// Opens a device's ground link: bound here, sending where the file says.
 ///
 /// The one link in tcspecial whose far end is written down -- `ground` is
-/// `payload_telemetry.dest_base` counted on by the payload's id, which is what
+/// `device_telemetry.dest_base` counted on by the device's id, which is what
 /// the MOC binds -- so this sends there rather than waiting to be spoken to.
 ///
 /// Always UDP: that is what the link between a handler and the ground is. A
 /// configuration that said otherwise would be refused where it is read.
 ///
-/// `ground` absent is a payload converted on its own, with no `tcspecial`
+/// `ground` absent is a device converted on its own, with no `tcspecial`
 /// section to count from; such a handler cannot be started, and this is here
 /// rather than refusing so that the one place that says so is
 /// `start_handler`.
@@ -288,7 +288,7 @@ pub(crate) fn wait_for_fds(
 ///
 /// * `what`   - What the link is for, as errors name it.
 /// * `oc`     - The address to bind, this end of the link.
-/// * `ground` - Where the ground is, which is sent to; `None` for a payload
+/// * `ground` - Where the ground is, which is sent to; `None` for a device
 ///              with no `tcspecial` section to count it from.
 ///
 /// # Returns
@@ -319,7 +319,7 @@ pub fn bind_oc_pair(
 ///
 /// For the OC side of a data handler, which the ground sends to at an address
 /// it was told, so this end binds. See [`connect_endpoint_pair`] for the
-/// payload side, which reaches out instead.
+/// device side, which reaches out instead.
 ///
 /// A conduit pair needs both ends of the same endpoint: one conduit reads it
 /// and the other writes it. Calling the two single factories for one
@@ -401,7 +401,7 @@ pub fn bind_endpoint_pair(
             Ok((Box::new(reader), Box::new(writer)))
         }
         // A sensor on a thermal mass is opened as the device on its bus is:
-        // see node::payload::i2c_tmass.
+        // see node::device::i2c_tmass.
         #[cfg(feature = "i2c_tmass")]
         EndpointConfig::I2cTmass(i2c_config) => {
             let reader = I2cEndpoint::new(what, i2c_config)?;
@@ -473,27 +473,27 @@ pub fn bind_endpoint_pair(
     }
 }
 
-/// Opens a reader and a writer for a payload that is spoken to first, once.
+/// Opens a reader and a writer for a device that is spoken to first, once.
 ///
-/// For what the arrangement below cannot serve. A UDP payload that speaks first
-/// is reached by binding its address and waiting to hear from it, and a payload
+/// For what the arrangement below cannot serve. A UDP device that speaks first
+/// is reached by binding its address and waiting to hear from it, and a device
 /// that is spoken to first has nothing to say until it is -- so the wait would
 /// never end and every write would be refused for want of a peer. A heater is
-/// such a payload, and so is a valve: the vehicle decides and the device obeys.
+/// such a device, and so is a valve: the vehicle decides and the device obeys.
 /// So is a sensor that is asked: the trigger is the first word.
-/// [`tcsprotocol::graph::interface::speaks_first`] says which payloads
+/// [`tcsprotocol::graph::interface::speaks_first`] says which devices
 /// these are.
 ///
 /// So this sends where the node says the device is, and binds a port of its
 /// own that nothing has to find, which is where an answer comes back to. See
 /// [`UdpEndpoint::reaching`].
 ///
-/// A Unix datagram payload has the same shape and is reached the same way:
+/// A Unix datagram device has the same shape and is reached the same way:
 /// see [`UnixDatagramEndpoint::reaching`]. Its socket is bound to a name the
 /// kernel chooses, outside the filesystem, so that an answer has somewhere to
 /// come back to and nothing is left behind when the node goes.
 ///
-/// Nothing else differs. A TCP or Unix stream payload is connected to
+/// Nothing else differs. A TCP or Unix stream device is connected to
 /// whichever way it is used, a device is opened, and both work as well
 /// written as read, so for anything else this is [`connect_endpoint_pair`].
 ///
@@ -537,19 +537,19 @@ pub fn reaching_endpoint_pair(
     }
 }
 
-/// Opens a reader and a writer for the payload side of a data handler, once.
+/// Opens a reader and a writer for the device side of a data handler, once.
 ///
 /// Which end waits at the configured address depends on the protocol, and it
 /// follows from which end can speak first.
 ///
-/// A TCP payload listens and the handler connects to it: the payload is what
+/// A TCP device listens and the handler connects to it: the device is what
 /// exists at an address, and a stream has to be accepted before anything can
-/// be sent either way. A UDP payload cannot be reached that way, because a
-/// UDP connect sends nothing: a payload bound at that address would hear
+/// be sent either way. A UDP device cannot be reached that way, because a
+/// UDP connect sends nothing: a device bound at that address would hear
 /// nothing and -- producing data because it is running rather than because it
 /// was asked -- would have nowhere to send it. So for UDP the handler binds
-/// the address and the payload reaches out to it, and the handler learns
-/// where its payload is from the first packet that arrives -- for a payload
+/// the address and the device reaches out to it, and the handler learns
+/// where its device is from the first packet that arrives -- for a device
 /// that speaks first; one that is spoken to first is reached by
 /// [`reaching_endpoint_pair`] instead. Both ends binding it is what they used
 /// to do, and an address can be bound once, so whichever started second got
@@ -582,22 +582,22 @@ pub fn connect_endpoint_pair(
     hearing_endpoint_pair(what, config, None)
 }
 
-/// Opens what [`connect_endpoint_pair`] does, for a payload whose node may
+/// Opens what [`connect_endpoint_pair`] does, for a device whose node may
 /// say where it sends from.
 ///
-/// A datagram payload that speaks first is learnt from what arrives, so the
+/// A datagram device that speaks first is learnt from what arrives, so the
 /// first sender heard would otherwise be taken for it, whoever that was.
 /// Where its node states `sends_from`, its datagrams are read from there and
-/// nowhere else, as a payload reached at a stated address is read: see
+/// nowhere else, as a device reached at a stated address is read: see
 /// [`EndpointReadable::strangers`]. Nothing changes for anything else.
 ///
 /// # Arguments
 ///
 /// * `what`       - What the endpoint is for, as errors name it.
 /// * `config`     - The endpoint to open.
-/// * `sends_from` - Where a datagram payload's datagrams are read from, and
+/// * `sends_from` - Where a datagram device's datagrams are read from, and
 ///                  nowhere else; `None` to learn it from the first to
-///                  arrive. Ignored for anything but a datagram payload.
+///                  arrive. Ignored for anything but a datagram device.
 ///
 /// # Returns
 ///
@@ -617,7 +617,7 @@ pub fn hearing_endpoint_pair(
 )> {
     match config {
         EndpointConfig::Network(net_config) => match net_config.protocol {
-            // Bound, not connected: the payload is the end that speaks first
+            // Bound, not connected: the device is the end that speaks first
             // over UDP, so this is the end that has to be findable.
             NetworkProtocol::Udp => {
                 let mut reader = UdpEndpoint::new(what, net_config)?;
@@ -647,7 +647,7 @@ pub fn hearing_endpoint_pair(
             NetworkProtocol::UnixStream | NetworkProtocol::UnixDgram => {
                 Err(TcsError::Config(format!(
                     "{what}: a Unix-domain socket is named by a path, which a \
-                     web page's sockets are not: reach the payload over udp \
+                     web page's sockets are not: reach the device over udp \
                      or tcp"
                 )))
             }
@@ -660,9 +660,9 @@ pub fn hearing_endpoint_pair(
                 let writer = reader.try_clone()?;
                 Ok((Box::new(reader), Box::new(writer)))
             }
-            // Connected, whichever way the payload is used: a raw socket has
-            // no port to wait at, and a connected one hears only its payload.
-            // See node/payload/network/raw.
+            // Connected, whichever way the device is used: a raw socket has
+            // no port to wait at, and a connected one hears only its device.
+            // See node/device/network/raw.
             #[cfg(feature = "raw")]
             NetworkProtocol::Raw(_) => {
                 let reader = RawEndpoint::connect(what, net_config)?;
@@ -700,7 +700,7 @@ pub fn hearing_endpoint_pair(
             Ok((Box::new(reader), Box::new(writer)))
         }
         // A sensor on a thermal mass is opened as the device on its bus is:
-        // see node::payload::i2c_tmass.
+        // see node::device::i2c_tmass.
         #[cfg(feature = "i2c_tmass")]
         EndpointConfig::I2cTmass(i2c_config) => {
             let reader = I2cEndpoint::new(what, i2c_config)?;

@@ -685,9 +685,9 @@ fn draw(
     window.set_links(ModelRc::from(links.clone()));
     window.set_working_width(WORKING_WIDTH as f32);
     window.set_working_height(WORKING_HEIGHT as f32);
-    window.set_payload_divider(dividers.payloads as f32);
+    window.set_device_divider(dividers.devices as f32);
     window.set_vehicle_divider(dividers.vehicle as f32);
-    window.set_payload_ground(colour(&ground_of(style::Ground::Payloads)));
+    window.set_device_ground(colour(&ground_of(style::Ground::Devices)));
     window.set_vehicle_ground(colour(&ground_of(style::Ground::Vehicle)));
     window.set_gateway_ground(colour(&ground_of(style::Ground::Gateway)));
 
@@ -697,7 +697,7 @@ fn draw(
 /// Puts the simulator file's physical model in the window's Physical pane.
 ///
 /// The simulator file is the one tcs-sim and tcs-moc would read for this
-/// configuration -- the one `PAYLOAD_SIM_YAML` names, and otherwise the one
+/// configuration -- the one `DEVICE_SIM_YAML` names, and otherwise the one
 /// named for it beside it -- read here for the drawing and for nothing else:
 /// the vehicle never reads it, and what it flies is not changed by it. With
 /// none, the Physical pane is drawn empty. With one that cannot be read, the
@@ -709,7 +709,7 @@ fn draw(
 /// * `window`   - The window to draw in.
 /// * `path`     - The configuration file.
 /// * `sheet`    - The configuration's nodes, where they are drawn, which the
-///                simulated payloads' links go to.
+///                simulated devices' links go to.
 /// * `dividers` - Where the panes are, the Physical pane's width included.
 /// * `page`     - The page drawn, whose components are drawn: a
 ///                subdiagram's name, or `None` for the top.
@@ -725,7 +725,7 @@ fn draw_physical(
     window.set_physical_width(dividers.physical as f32);
     window.set_physical_ground(colour(&ground_of(style::Ground::Physical)));
 
-    let sim = tcsos::env::var("PAYLOAD_SIM_YAML")
+    let sim = tcsos::env::var("DEVICE_SIM_YAML")
         .ok()
         .filter(|named| !named.is_empty())
         .or_else(|| tcsprotocol::config::sim_path_beside(path));
@@ -928,7 +928,7 @@ mod tests {
             }
         }
         assert!(inside > 0 && crossing > 0, "{inside} in, {crossing} across");
-        // And the box is placed, in the vehicle's panes or the payloads'.
+        // And the box is placed, in the vehicle's panes or the devices'.
         assert_ne!(pages.at("thermostat-common"), (0, 0));
     }
 
@@ -949,7 +949,7 @@ mod tests {
             "include:\n  - subdiagram: zone\n    path: zone\n\
              gateways:\n  - type gateway_radio:\n      \
              - gateway: ground\n        world-in: [temp]\n\
-             payloads:\n  - type device-file:\n      - payload: sensor\n        \
+             devices:\n  - type device-file:\n      - device: sensor\n        \
              world-out:\n          - temp.sensor\n",
         )
         .unwrap();

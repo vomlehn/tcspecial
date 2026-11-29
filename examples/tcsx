@@ -61,7 +61,7 @@ YAMCS="ping-yamcs thermostat-yamcs memusage lander"
 SEVERAL="lander"
 PARTS="lander-a lander-b"
 
-# The examples whose payloads are the kernel's dummy devices.
+# The examples whose devices are the kernel's dummy devices.
 KERNEL_DUMMIES="can gpio iio"
 
 # How long simple-app's ground station is given to print its line, several
@@ -182,7 +182,7 @@ case $name in
 simple-app)
 	# The vehicle in the background, and the ground station, which prints
 	# the line and stops at its end, in the foreground; then the vehicle
-	# is stopped, with the payload program it started.
+	# is stopped, with the device program it started.
 	# shellcheck disable=SC2086
 	"$bin/tcspecial" --quiet $memlock \
 		examples/simple-app/simple-app.ytcs &

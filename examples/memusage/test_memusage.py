@@ -46,8 +46,8 @@ class WatchedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "fixed.ytcs"
             path.write_text((HERE / "memusage.ytcs").read_text().replace(
-                'source_base: "127.0.0.1:0"\n  # A payload',
-                'source_base: "127.0.0.1:18310"\n  # A payload'))
+                'source_base: "127.0.0.1:0"\n  # A device',
+                'source_base: "127.0.0.1:18310"\n  # A device'))
             with self.assertRaisesRegex(ValueError, "127.0.0.1:0"):
                 memusage.Watched(path, "fixed")
 

@@ -6,7 +6,7 @@ The vehicles are ``lander-a``, which flies the X axis, and ``lander-b``,
 which flies the Y axis: each reads its axis of the joystick in tcs-sim's
 lander pane and drives that axis's thrust with it, and sends its axis's
 position, velocity and acceleration down through Yamcs. One tcs-sim
-simulates the payloads of both, in one world, from the simulator file they
+simulates the devices of both, in one world, from the simulator file they
 share. See docs/lander-design.rst.
 
 This program puts the pieces together:
@@ -559,7 +559,7 @@ class Craft:
                            for link in generated.telemetry(self.config)}
         self.digest, self.why_no_digest = configuration.digest(self.path)
         #: The command the ground sends up through the gateway, by the
-        #: payload the gateway passes it to, where the gateway binds aboard
+        #: device the gateway passes it to, where the gateway binds aboard
         #: to take it and passes it on by moc-out: lander-a's gateway_sky's
         #: to sky_quench, lander-b's gateway's to restart.
         self.commands = {}
@@ -823,8 +823,8 @@ class Readings:
         #: When each value last changed, in seconds since the epoch, which
         #: its node's panel says as a time of day.
         self.arrived_at = {}
-        #: The last number sent up to each payload the ground commands, and
-        #: when, in seconds since the epoch, by the payload's name.
+        #: The last number sent up to each device the ground commands, and
+        #: when, in seconds since the epoch, by the device's name.
         self.sent = {}
         #: The vehicles, in their order, whose nodes the window's boxes of
         #: panels show.
@@ -861,10 +861,10 @@ class Readings:
                 self.sky.take(value)
 
     def note_sent(self, node, number):
-        """Notes a number sent up to a payload, for its panel.
+        """Notes a number sent up to a device, for its panel.
 
         Args:
-            node:   The payload's name.
+            node:   The device's name.
             number: What was sent.
         """
         with self._lock:
@@ -895,7 +895,7 @@ class Readings:
 
     def panel_line(self, node):
         """What a node's panel says of it: when its value last arrived and
-        what it was, or for a payload the ground commands, when it was last
+        what it was, or for a device the ground commands, when it was last
         sent a number and what, each time of day in UTC as every panel's
         is.
 
@@ -938,7 +938,7 @@ class Readings:
             node: The node's name.
 
         Returns:
-            True for a payload a vehicle's gateway passes the ground's
+            True for a device a vehicle's gateway passes the ground's
             commands to.
         """
         return any(node in craft.commands for craft in self.crafts)
@@ -1311,7 +1311,7 @@ def box_label(index, boxes):
 
 class Uplink:
     """Has Yamcs send a vehicle's gateway a number, which the gateway passes
-    to a payload of the vehicle's.
+    to a device of the vehicle's.
 
     Args:
         yamcs:   The Yamcs instance of that vehicle.
@@ -1323,8 +1323,8 @@ class Uplink:
         self._yamcs = yamcs
         self._command = command
         self._what = what
-        #: Told of each number sent, with the payload it goes to, for the
-        #: window's panel of that payload: ``None`` for nobody.
+        #: Told of each number sent, with the device it goes to, for the
+        #: window's panel of that device: ``None`` for nobody.
         self.on_sent = None
 
     def send(self, byte, octets=1):
@@ -1358,14 +1358,14 @@ class Uplink:
 
 class Restarter:
     """Has Yamcs send the lander a restart, up through the vehicle whose
-    gateway passes it to the payload that restarts the lander.
+    gateway passes it to the device that restarts the lander.
 
     Each restart is a count, from one to 255 and round again, so that each
-    differs from the last: the simulated payload passes a value on only
+    differs from the last: the simulated device passes a value on only
     when it changes, and the lander starts again at each new one.
 
     Args:
-        uplink: The :class:`Uplink` to the restart payload's vehicle.
+        uplink: The :class:`Uplink` to the restart device's vehicle.
     """
 
     def __init__(self, uplink):
@@ -1995,7 +1995,7 @@ def main(argv):
         sky = Sky(None if quencher is None
                   else lambda generation: quencher.send(generation, 2))
         readings = Readings(list(zip(yamcses, crafts)), sky)
-        # Each number sent up said in its payload's panel.
+        # Each number sent up said in its device's panel.
         for uplink in uplinks.values():
             uplink.on_sent = readings.note_sent
         restarter = (Restarter(uplinks["restart"]) if "restart" in uplinks

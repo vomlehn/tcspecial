@@ -1,9 +1,9 @@
 //! How the simulator file's physical model is drawn: its components as nodes
 //! in the Physical pane, its connections as links between them, and each
-//! simulated payload's `connects` as a link between its component and the
-//! payload node it simulates.
+//! simulated device's `connects` as a link between its component and the
+//! device node it simulates.
 //!
-//! The Physical pane is left of the payloads, at negative x in the
+//! The Physical pane is left of the devices, at negative x in the
 //! coordinates the configuration holds -- see `crate::pane`. A component
 //! is drawn where the simulator file's `tcs-cfge` section says it was put,
 //! kept inside the pane; one the section does not place is laid out here,
@@ -13,7 +13,7 @@
 //! A physical node is the one shape no node of a configuration's has -- a
 //! hexagon, pointed at both ends, with a dotted edge -- in the Physical pane's
 //! own reddish purple, and labelled with its type as well as its name. It
-//! has at most two terminals, both on its right, towards the payloads: one
+//! has at most two terminals, both on its right, towards the devices: one
 //! output, at the top, that every value it gives out leaves by, and one
 //! input, under it, that everything it takes in arrives at. A component's
 //! terminals are many and named, but a line's terminal is in the file, and
@@ -57,12 +57,12 @@ pub struct Component<'a> {
     pub placed: Option<(i32, i32)>,
 }
 
-/// A simulated payload's `connects`, as the drawing needs it: which payload
+/// A simulated device's `connects`, as the drawing needs it: which device
 /// node, and which terminal of which component.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Join<'a> {
-    /// The payload node that is simulated.
-    pub payload: &'a str,
+    /// The device node that is simulated.
+    pub device: &'a str,
     /// The terminal it is joined to, as the file writes it:
     /// `zone.temperature`.
     pub terminal: &'a str,
@@ -76,7 +76,7 @@ pub struct Drawn {
     pub components: Vec<(String, String)>,
     /// Each connection, from and to, in the order of what they join.
     pub connections: Vec<(String, String)>,
-    /// Each simulated payload and a terminal it is joined to.
+    /// Each simulated device and a terminal it is joined to.
     pub joins: Vec<(String, String)>,
     /// Where the `tcs-cfge` section put each component it places, by name.
     pub placed: std::collections::BTreeMap<String, (i32, i32)>,
@@ -118,7 +118,7 @@ impl Drawn {
         let joins: Vec<Join> = self
             .joins
             .iter()
-            .map(|(payload, terminal)| Join { payload, terminal })
+            .map(|(device, terminal)| Join { device, terminal })
             .collect();
         looks(&components, &connections, &joins, nodes, dividers, shift)
     }
@@ -126,7 +126,7 @@ impl Drawn {
 
 /// What a simulator file's world draws on one page: its components that
 /// the `tcs-cfge` section puts on that page -- on the top page, those it puts
-/// on no subdiagram's -- its connections, and every simulated payload's
+/// on no subdiagram's -- its connections, and every simulated device's
 /// `connects`, its group's where it states none.
 ///
 /// # Arguments
@@ -176,12 +176,12 @@ pub fn of_simulator(
             .map(|(page, _)| page.as_str())
     };
     drawn.components.retain(|(name, _)| page_of(name) == page);
-    for payload in &sim.simulated_payloads {
-        if let Some(said) = sim.settings_of(payload).connects {
+    for device in &sim.simulated_devices {
+        if let Some(said) = sim.settings_of(device).connects {
             for terminal in tcsprotocol::sim_config::terminals_of(&said) {
                 drawn
                     .joins
-                    .push((payload.name.clone(), terminal.to_string()));
+                    .push((device.name.clone(), terminal.to_string()));
             }
         }
     }
@@ -190,7 +190,7 @@ pub fn of_simulator(
 }
 
 /// How much of the Physical pane right of its nodes is kept for the lanes
-/// the joins run down to the payloads, in pixels.
+/// the joins run down to the devices, in pixels.
 pub const LANES: i32 = 24;
 
 /// The narrowest a node is drawn, however narrow the pane: its two
@@ -213,7 +213,7 @@ pub struct Place {
 ///
 /// As wide as [`SIZE`] where the pane has room for that and the lanes the
 /// joins run down beside it, and narrower where it has not, so that a
-/// narrow pane keeps its nodes in it rather than under the payloads. Never
+/// narrow pane keeps its nodes in it rather than under the devices. Never
 /// narrower than [`NARROWEST`], which still holds both terminals and a
 /// little of the name.
 ///
@@ -465,7 +465,7 @@ pub fn terminal_at(size: (u32, u32), output: bool) -> (i32, i32) {
 /// Every physical node and link, as the markup draws them.
 ///
 /// Each connection joins two components; each join joins a component to the
-/// payload node it is joined to, and is drawn only where that node is
+/// device node it is joined to, and is drawn only where that node is
 /// on the page drawn. A connection or join naming a component the model has
 /// not is drawn nowhere: what is wrong with it is said elsewhere, by the
 /// checking, and a line to nowhere would be a guess about where it went.
@@ -475,7 +475,7 @@ pub fn terminal_at(size: (u32, u32), output: bool) -> (i32, i32) {
 /// * `components`  - The model's components, in the order they are laid out.
 /// * `connections` - The model's connections, each from an output to an
 ///                   input, as the file writes them.
-/// * `joins`       - Each simulated payload's `connects`.
+/// * `joins`       - Each simulated device's `connects`.
 /// * `nodes`       - The configuration's nodes on the page drawn.
 /// * `dividers`    - Where the panes are.
 /// * `shift`       - What is added to every x, for a window that draws the
@@ -539,8 +539,8 @@ pub fn looks(
     }
 
     // Each join between its component's terminal and the left of its
-    // payload's node, the arrow the way the data goes: out of the output to
-    // the simulated payload that reports it, and from a simulated payload
+    // device's node, the arrow the way the data goes: out of the output to
+    // the simulated device that reports it, and from a simulated device
     // into the input it drives.
     for (n, join) in joins.iter().enumerate() {
         let Some((component, terminal)) = join.terminal.split_once('.') else {
@@ -551,7 +551,7 @@ pub fn looks(
         };
         let Some(node) = nodes
             .iter()
-            .find(|node| node.here && node.name == join.payload)
+            .find(|node| node.here && node.name == join.device)
         else {
             continue;
         };
@@ -572,7 +572,7 @@ pub fn looks(
             (node.at.0 + shift) as f32,
             (node.at.1 + tall as i32 / 2) as f32,
         );
-        // Down the gap between the Physical pane and the payloads, each a
+        // Down the gap between the Physical pane and the devices, each a
         // little apart.
         let across = (shift as f32 - 6.0 - 4.0 * (n % 4) as f32).max(mine.0);
         let mut points =
@@ -582,9 +582,9 @@ pub fn looks(
         // what tells heat from heater_1 where both enter one box.
         let tip = if input {
             points.reverse();
-            crate::view::tip_of(join.payload, join.terminal, None, None)
+            crate::view::tip_of(join.device, join.terminal, None, None)
         } else {
-            crate::view::tip_of(join.terminal, join.payload, None, None)
+            crate::view::tip_of(join.terminal, join.device, None, None)
         };
         links.push(link(&points, tip));
     }
@@ -601,7 +601,7 @@ pub fn looks(
 /// # Returns
 ///
 /// The link, dashed, with its arrowhead at the last point, and no label:
-/// the lanes between the Physical pane and the payloads are narrow, and a
+/// the lanes between the Physical pane and the devices are narrow, and a
 /// terminal's name in each would be written over the next. What a link
 /// joins is said by its tip, and in the physical window, by name.
 fn link(points: &[(f32, f32)], tip: String) -> LinkLook {
@@ -727,7 +727,7 @@ mod tests {
                 assert!(y >= places[i - 1].at.1 + SIZE.1 as i32, "{places:?}");
             }
         }
-        assert!(right <= 0, "the Physical pane is left of the payloads");
+        assert!(right <= 0, "the Physical pane is left of the devices");
     }
 
     /// Heaters that warm a zone are drawn as nodes of their own, apart from
@@ -771,11 +771,11 @@ mod tests {
         let nodes = [node("temp_1", 34), node("gpio-out-1", 200)];
         let joins = [
             Join {
-                payload: "temp_1",
+                device: "temp_1",
                 terminal: "zone.temperature",
             },
             Join {
-                payload: "gpio-out-1",
+                device: "gpio-out-1",
                 terminal: "heater_1.on",
             },
         ];
@@ -923,7 +923,7 @@ mod tests {
     }
 
     /// A narrow Physical pane keeps its nodes in it, with the joins' lanes
-    /// beside them, rather than drawing them under the payloads; a wide one
+    /// beside them, rather than drawing them under the devices; a wide one
     /// draws them at their full width.
     #[test]
     fn a_narrow_pane_narrows_its_nodes() {
@@ -949,7 +949,7 @@ mod tests {
     }
 
     /// A connection is drawn between its two components and a join between
-    /// a component and its payload's node, both dashed and in the Physical
+    /// a component and its device's node, both dashed and in the Physical
     /// pane's line colour; a join to a node not on the page is not drawn.
     #[test]
     fn connections_and_joins_are_dashed_links() {
@@ -976,11 +976,11 @@ mod tests {
         }];
         let joins = [
             Join {
-                payload: "temp_1",
+                device: "temp_1",
                 terminal: "zone.temperature",
             },
             Join {
-                payload: "elsewhere",
+                device: "elsewhere",
                 terminal: "heater_1.on",
             },
         ];
@@ -1008,7 +1008,7 @@ mod tests {
         assert_eq!(links[0].tip, "heater_1.heat \u{2192} zone.heat");
         assert_eq!(links[1].tip, "zone.temperature \u{2192} temp_1");
         // The zone's temperature is an output: its join arrives at the
-        // payload, going right.
+        // device, going right.
         assert!(links[1]
             .head
             .contains(&format!("{}", 34 + dividers.physical)));

@@ -56,7 +56,7 @@ class TestSimulate(unittest.TestCase):
         beside = self.write("x-sim.yaml", "tcspecial:\n  simulate: some\n")
         self.assertEqual(run_for(config, {}), ("some", str(beside)))
         named = self.write("y-sim.yaml", "tcspecial:\n  simulate: all\n")
-        self.assertEqual(run_for(config, {"PAYLOAD_SIM_YAML": str(named)}),
+        self.assertEqual(run_for(config, {"DEVICE_SIM_YAML": str(named)}),
                          ("all", str(named)))
 
     def test_the_grounds_simulation_is_refused_in_flight(self):

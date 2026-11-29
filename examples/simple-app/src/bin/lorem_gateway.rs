@@ -18,10 +18,10 @@
 //! meanwhile. A configuration with no `tcspecial` section states no command
 //! link, and nothing is sent.
 //!
-//! One datum is one word, which is how `lorem_pl.py` sent it. A datum holding
+//! One datum is one word, which is how `lorem_dev.py` sent it. A datum holding
 //! nothing but `simple_app::TERMINATOR` is the end of the line: it is written
 //! out as well, and then this stops -- the line is whole, and a ground station
-//! waiting for more would be waiting for a payload that has said everything.
+//! waiting for more would be waiting for a device that has said everything.
 //!
 //! Arguments, all optional: the configuration, the gateway node to get the data
 //! from, `--yaml` or `--xml` but not both -- which of the example's two files

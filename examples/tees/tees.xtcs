@@ -20,14 +20,14 @@
             <segment_size>65536</segment_size>
         </log>
         <max_consolidator_inputs>32</max_consolidator_inputs>
-        <payload_command>
+        <device_command>
             <dest_base>127.0.0.34:8300</dest_base>
             <source_base>127.0.0.33:8310</source_base>
-        </payload_command>
-        <payload_telemetry>
+        </device_command>
+        <device_telemetry>
             <dest_base>127.0.0.33:8410</dest_base>
             <source_base>127.0.0.34:8400</source_base>
-        </payload_telemetry>
+        </device_telemetry>
         <!-- tcspecial keeps in this file which configuration the next start is
              to run, the last one the ground confirmed, and how many starts of
              it have ended before a matching CONNECT, so on a vehicle it must be
@@ -54,32 +54,32 @@
             </gateway>
         </type>
     </gateways>
-    <payloads>
+    <devices>
         <type name="network">
             <!-- A heater, driven by what the ground sends: the far end of a UDP
                  socket. -->
-            <payload name="heater">
+            <device name="heater">
                 <address>127.0.0.34:8001</address>
                 <protocol>udp</protocol>
                 <moc-in>echo</moc-in>
-            </payload>
+            </device>
             <!-- A sensor whose readings go to the ground and are copied -->
             <!-- aboard. -->
-            <payload name="sensor">
+            <device name="sensor">
                 <read_size>16</read_size>
                 <address>127.0.0.34:8002</address>
                 <protocol>udp</protocol>
                 <world-out>readings.sensor</world-out>
-            </payload>
-            <!-- A payload whose data nobody wants yet. -->
-            <payload name="spare">
+            </device>
+            <!-- A device whose data nobody wants yet. -->
+            <device name="spare">
                 <read_size>16</read_size>
                 <address>127.0.0.34:8003</address>
                 <protocol>udp</protocol>
                 <world-out>unheard.spare</world-out>
-            </payload>
+            </device>
         </type>
-    </payloads>
+    </devices>
     <vehicle>
         <type name="null-gateway">
             <!-- Takes what arrives from the ground's side and drops it. -->
@@ -87,15 +87,15 @@
                 <moc-in>readings</moc-in>
             </compute>
         </type>
-        <type name="null-payload">
-            <!-- Takes the spare payload's data and drops it. -->
+        <type name="null-device">
+            <!-- Takes the spare device's data and drops it. -->
             <compute name="unheard">
                 <world-in>spare</world-in>
             </compute>
         </type>
         <type name="tee-gateway">
             <!-- Each command the ground sends goes on to the heater, as it
-                 was going, and back down to the ground as payload data, so
+                 was going, and back down to the ground as device data, so
                  that the ground sees what the vehicle was told. A tee has
                  two data sources, so each link names its own. -->
             <compute name="echo">
@@ -104,7 +104,7 @@
                 <moc-in>moc</moc-in>
             </compute>
         </type>
-        <type name="tee-payload">
+        <type name="tee-device">
             <!-- Each reading goes on to the ground, as it was going, and
                  again vehicleward: here to a node that drops it, standing
                  where something aboard that took readings as commands would

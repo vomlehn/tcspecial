@@ -28,7 +28,7 @@ software-tools = [
 	"tools/convert-format.py",
 ]
 
-# What stands in for the payloads and the MOC, the test apps, the kernel's
+# What stands in for the devices and the MOC, the test apps, the kernel's
 # dummy devices, the test container, and every test. cfs/ and fprime/ are
 # cFS's and F´'s software, generated or not, used only to test tcspecial
 # beside them: it is not TCS software, is never counted as such, and is
@@ -37,9 +37,9 @@ verification-tools = [
 	"tcs-sim",
 	"tcs-testing",
 	"tcs-moc",
-	"app_pl",
-	"app_all_pl",
-	"app_payload_veh",
+	"app_dev",
+	"app_all_dev",
+	"app_device_veh",
 	"app_gateway_veh",
 	"app_all_veh",
 	"bin",

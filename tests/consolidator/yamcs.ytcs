@@ -19,10 +19,10 @@ tcspecial:
     directory: "/tmp/telemetry"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "0.0.0.0:26300"
     source_base: "127.0.0.1:0"
-  payload_telemetry:
+  device_telemetry:
     apid_base: "0x300"
     dest_base: "127.0.0.1:26410"
     source_base: "0.0.0.0:26400"
@@ -40,19 +40,19 @@ gateways:
         ground_base: "127.0.0.1:26700"
         world-in: [pack, label]
 
-payloads:
+devices:
   - type network:
-      - payload: temp
+      - device: temp
         address: "127.0.0.1:27001"
         protocol: udp
         world-out-type: "u16"
         world-out: [pack.temp]
-      - payload: valve
+      - device: valve
         address: "127.0.0.1:27002"
         protocol: udp
         world-out-type: "boolean"
         world-out: [pack.valve]
-      - payload: label
+      - device: label
         address: "127.0.0.1:27003"
         protocol: udp
         world-out-type: "string(8)"

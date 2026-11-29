@@ -31,10 +31,10 @@ tcspecial:
     directory: "/tmp/telemetry/consolidator"
     segment_size: "65536"
   max_consolidator_inputs: "32"
-  payload_command:
+  device_command:
     dest_base: "127.0.0.14:4200"
     source_base: "127.0.0.13:4300"
-  payload_telemetry:
+  device_telemetry:
     dest_base: "127.0.0.13:6100"
     source_base: "127.0.0.14:6000"
   state_file: "/tmp/tcspecial-consolidator.state"
@@ -51,22 +51,22 @@ gateways:
         ground_base: "127.0.0.13:5100"
         world-in: [housekeeping]
 
-payloads:
+devices:
   - type network:
       # A sun sensor's angle, a whole number of two bytes.
-      - payload: sun
+      - device: sun
         address: "127.0.0.14:5001"
         protocol: "udp"
         world-out-type: "u16"
         world-out: [housekeeping.sun]
       # The reaction wheel's speed, signed: it turns either way.
-      - payload: wheel
+      - device: wheel
         address: "127.0.0.14:5002"
         protocol: "udp"
         world-out-type: "i32"
         world-out: [housekeeping.wheel]
       # The battery's charge, a byte.
-      - payload: battery
+      - device: battery
         address: "127.0.0.14:5003"
         protocol: "udp"
         world-out-type: "u8"
@@ -98,7 +98,7 @@ vehicle:
       # which every app_all_veh states, says nothing to it.
       - compute: battery_age
         executable: "examples/consolidator/battery_age.py"
-        app-payload-arg: "1"
+        app-device-arg: "1"
         app-gateway-arg: "none"
         world-in-type: "u8"
         world-out-type: "u16"

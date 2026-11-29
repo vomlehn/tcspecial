@@ -1,9 +1,9 @@
-//! tcspecial judges each payload a real, a dummy or a simulated device before
-//! it opens anything, and refuses a run whose payloads its simulation mode
+//! tcspecial judges each device a real, a dummy or a simulated device before
+//! it opens anything, and refuses a run whose devices its simulation mode
 //! does not allow.
 //!
 //! A simulated device here is a pseudo-terminal, as tcs-sim makes for a serial
-//! payload; a network payload is a real device whatever answers it. Every
+//! device; a network device is a real device whatever answers it. Every
 //! address a configuration states is a port below 1024, which a test cannot
 //! bind: a run the mode refuses says so before it tries, and a run it allows
 //! goes on to say its digest and then fails to bind, so nothing here holds a
@@ -83,14 +83,14 @@ fn stderr_of(command: &mut Command) -> String {
     said
 }
 
-/// Writes a test's configuration: the given payloads, and every address a port
+/// Writes a test's configuration: the given devices, and every address a port
 /// below 1024.
 ///
 /// # Arguments
 ///
 /// * `dir`      - The directory to write it in; its log and state file are
 ///                named there too.
-/// * `payloads` - The configuration's `payloads` section, without its key.
+/// * `devices` - The configuration's `devices` section, without its key.
 ///
 /// # Returns
 ///
@@ -99,7 +99,7 @@ fn stderr_of(command: &mut Command) -> String {
 /// # Panics
 ///
 /// If the file cannot be written.
-fn configuration(dir: &std::path::Path, payloads: &str) -> std::path::PathBuf {
+fn configuration(dir: &std::path::Path, devices: &str) -> std::path::PathBuf {
     let path = dir.join("vehicle.ytcs");
     let missing = dir.join("telemetry");
     let state = dir.join("tcspecial.state").display().to_string();
@@ -112,15 +112,15 @@ fn configuration(dir: &std::path::Path, payloads: &str) -> std::path::PathBuf {
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", recv: \
             \"127.0.0.1:1\", send: \"127.0.0.1:2\" }}
   log: {{ directory: \"{}\", segment_size: \"65536\" }}
-  payload_command: {{ dest_base: \"127.0.0.1:3\", source_base: \
+  device_command: {{ dest_base: \"127.0.0.1:3\", source_base: \
             \"127.0.0.1:4\" }}
-  payload_telemetry: {{ dest_base: \"127.0.0.1:5\", source_base: \
+  device_telemetry: {{ dest_base: \"127.0.0.1:5\", source_base: \
             \"127.0.0.1:6\" }}
   state_file: \"{state}\"
   max_consolidator_inputs: \"32\"
   tcs_cmd: {{ recv: \"127.0.0.1:7\", send: \"127.0.0.1:8\" }}
-payloads:
-{payloads}",
+devices:
+{devices}",
             missing.display()
         ),
     )
@@ -128,7 +128,7 @@ payloads:
     path
 }
 
-/// Opens a pseudo-terminal, which is what tcs-sim makes for a serial payload.
+/// Opens a pseudo-terminal, which is what tcs-sim makes for a serial device.
 ///
 /// # Returns
 ///
@@ -142,7 +142,7 @@ fn pseudo_terminal() -> (File, String) {
     tcsos::linux::pty::open().expect("a pseudo-terminal")
 }
 
-/// The payloads section of a serial payload on a pseudo-terminal.
+/// The devices section of a serial device on a pseudo-terminal.
 ///
 /// # Arguments
 ///
@@ -156,7 +156,7 @@ fn on_a_terminal(slave: &str) -> String {
         "  - type serial:
       - manufacturer unknown:
           - part unk-1:
-              - payload: sensor
+              - device: sensor
                 path: \"{slave}\"
                 byte_length: \"8\"
                 datarate: \"9600\"
@@ -167,9 +167,9 @@ fn on_a_terminal(slave: &str) -> String {
     )
 }
 
-/// A network payload on this host.
+/// A network device on this host.
 const ON_THE_NETWORK: &str = "  - type network:
-      - payload: sensor
+      - device: sensor
         address: \"127.0.0.1:9\"
         protocol: \"udp\"
 ";
@@ -196,7 +196,7 @@ fn sim(mode: &str) -> String {
 ///
 /// * `mode`     - The simulation mode its simulator file states; `None`
 ///                for no simulator file.
-/// * `payloads` - The configuration's `payloads` section.
+/// * `devices` - The configuration's `devices` section.
 ///
 /// # Returns
 ///
@@ -205,13 +205,13 @@ fn sim(mode: &str) -> String {
 /// # Panics
 ///
 /// If tcspecial cannot be run, or as [`stderr_of`] panics.
-fn run(mode: Option<&str>, payloads: &str) -> String {
+fn run(mode: Option<&str>, devices: &str) -> String {
     let dir = tempfile::tempdir().expect("a directory");
-    let path = configuration(dir.path(), payloads);
+    let path = configuration(dir.path(), devices);
     let mut command = Command::new(env!("CARGO_BIN_EXE_tcspecial"));
     match mode {
-        Some(mode) => command.env("PAYLOAD_SIM_YAML", sim(mode)),
-        None => command.env_remove("PAYLOAD_SIM_YAML"),
+        Some(mode) => command.env("DEVICE_SIM_YAML", sim(mode)),
+        None => command.env_remove("DEVICE_SIM_YAML"),
     };
     stderr_of(
         command
@@ -263,11 +263,11 @@ fn a_simulated_device_is_allowed_where_the_mode_allows_it() {
     assert!(said.contains("state simulate: all"), "{said}");
 }
 
-/// A network payload is a real device, whatever answers at its far end, so the
+/// A network device is a real device, whatever answers at its far end, so the
 /// mode does not count it: neither the flight setting nor a run with simulated
 /// devices refuses it.
 #[test]
-fn a_network_payload_is_a_real_device_under_every_mode() {
+fn a_network_device_is_a_real_device_under_every_mode() {
     for mode in ["none", "all"] {
         let said = run(Some(mode), ON_THE_NETWORK);
         assert!(!said.contains("allows"), "{said}");
@@ -275,13 +275,13 @@ fn a_network_payload_is_a_real_device_under_every_mode() {
         assert!(said.contains("tcspecial v"), "{said}");
     }
 
-    // With nothing counted there is no payload to simulate, which `some` wants
+    // With nothing counted there is no device to simulate, which `some` wants
     // one of.
     let said = run(Some("some"), ON_THE_NETWORK);
-    assert!(said.contains("has no payloads"), "{said}");
+    assert!(said.contains("has no devices"), "{said}");
 }
 
-/// A payload of a type the operating system has no dummy device for, with a
+/// A device of a type the operating system has no dummy device for, with a
 /// sim_address, is judged where it will be reached: at its sim_address in a run
 /// that simulates, and as the device it is under the flight setting.
 #[test]
@@ -297,20 +297,20 @@ fn a_sim_address_is_where_a_simulated_channel_is_reached() {
   interface: \"b03f49878bcc9c45e7b854c7da1bce47\"
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", recv: \
             \"127.0.0.1:1\", send: \"127.0.0.1:2\" }}
-  payload_command: {{ dest_base: \"127.0.0.1:3\", source_base: \
+  device_command: {{ dest_base: \"127.0.0.1:3\", source_base: \
             \"127.0.0.1:4\" }}
-  payload_telemetry: {{ dest_base: \"127.0.0.1:5\", source_base: \
+  device_telemetry: {{ dest_base: \"127.0.0.1:5\", source_base: \
             \"127.0.0.1:6\" }}
   state_file: \"{state}\"
   max_consolidator_inputs: \"32\"
   tcs_cmd: {{ recv: \"127.0.0.1:7\", send: \"127.0.0.1:8\" }}
-payloads:
+devices:
   - type rpmsg:
       - manufacturer unknown:
           - part unk-3:
-              - payload: channel
+              - device: channel
                 path: \"/nonexistent/rpmsg0\"
-                service: \"payload-telemetry\"
+                service: \"device-telemetry\"
                 sim_address: \"127.0.0.1:9\"
 "
         ),
@@ -319,7 +319,7 @@ payloads:
     let said = |mode: &str| {
         stderr_of(
             Command::new(env!("CARGO_BIN_EXE_tcspecial"))
-                .env("PAYLOAD_SIM_YAML", sim(mode))
+                .env("DEVICE_SIM_YAML", sim(mode))
                 .arg("--no-memlock")
                 .arg(&path),
         )

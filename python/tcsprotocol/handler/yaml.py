@@ -64,7 +64,7 @@ class SettingParts:
 
 @dataclass
 class GroupParts:
-    """An entry of ``payload_groups``."""
+    """An entry of ``device_groups``."""
 
     #: The ``name`` scalar.
     name: str
@@ -76,7 +76,7 @@ class GroupParts:
 class NodeParts:
     """A node: a mapping under its type's entry."""
 
-    #: Its section: ``gateways``, ``vehicle`` or ``payloads``.
+    #: Its section: ``gateways``, ``vehicle`` or ``devices``.
     section: str
     #: Its type, from its entry's key.
     node_type: str
@@ -173,14 +173,14 @@ class FileParts:
     #: What was made of each entry of ``tcspecial``; None where the file
     #: has no such section.
     tcspecial: Optional[List[Any]]
-    #: What was made of each payload group.
-    payload_groups: List[Any]
+    #: What was made of each device group.
+    device_groups: List[Any]
     #: What was made of each entry of ``gateways``.
     gateways: List[Any]
     #: What was made of each entry of ``vehicle``.
     vehicle: List[Any]
-    #: What was made of each entry of ``payloads``.
-    payloads: List[Any]
+    #: What was made of each entry of ``devices``.
+    devices: List[Any]
     #: What was made of each command binding.
     commands: List[Any]
     #: What was made of ``tcs-cfge``, or None.
@@ -226,7 +226,7 @@ class Handler:
         del parts
 
     def group(self, parts):
-        """Makes something of a payload group.
+        """Makes something of a device group.
 
         Args:
             parts: A :class:`GroupParts`.
@@ -354,7 +354,7 @@ class Tree(Handler):
         return parts.key, dict(parts.mapping)
 
     def group(self, parts):
-        """Makes a payload group.
+        """Makes a device group.
 
         Args:
             parts: A :class:`GroupParts`.
@@ -447,8 +447,8 @@ class Tree(Handler):
         tcspecial = (None if parts.tcspecial is None
                      else dict(parts.tcspecial))
         return _tree.File(parts.description, parts.include, parts.exports,
-                          tcspecial, parts.payload_groups, parts.gateways,
-                          parts.vehicle, parts.payloads, parts.commands,
+                          tcspecial, parts.device_groups, parts.gateways,
+                          parts.vehicle, parts.devices, parts.commands,
                           parts.editor)
 
 
@@ -594,10 +594,10 @@ class _File(ctypes.Structure):
                 ("exports", ctypes.c_void_p),  # the exports' handle
                 ("has_tcspecial", ctypes.c_int),  # whether it has tcspecial
                 ("tcspecial", _c.Handles),  # its entries' handles
-                ("payload_groups", _c.Handles),  # the groups' handles
+                ("device_groups", _c.Handles),  # the groups' handles
                 ("gateways", _c.Handles),  # the gateways types' handles
                 ("vehicle", _c.Handles),  # the vehicle types' handles
-                ("payloads", _c.Handles),  # the payloads types' handles
+                ("devices", _c.Handles),  # the devices types' handles
                 ("commands", _c.Handles),  # the commands' handles
                 ("editor", ctypes.c_void_p)]  # the editor's handle
 
@@ -616,8 +616,8 @@ def _file(reading, s):
         _c.text(s.description), reading.handles(s.include),
         reading.take(s.exports),
         reading.handles(s.tcspecial) if s.has_tcspecial else None,
-        reading.handles(s.payload_groups), reading.handles(s.gateways),
-        reading.handles(s.vehicle), reading.handles(s.payloads),
+        reading.handles(s.device_groups), reading.handles(s.gateways),
+        reading.handles(s.vehicle), reading.handles(s.devices),
         reading.handles(s.commands), reading.take(s.editor))
 
 

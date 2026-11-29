@@ -16,12 +16,12 @@
 //!
 //! The simulation mode, `none`, `some` or `all`, is not given on the
 //! command line but stated in the run's simulator file, as `simulate` in
-//! its `tcspecial` section: the file `PAYLOAD_SIM_YAML` names, or else the
+//! its `tcspecial` section: the file `DEVICE_SIM_YAML` names, or else the
 //! one beside the configuration. With neither, or none stated, the run is
 //! `none`, the flight setting. `--simulate`, which once gave it, is refused,
-//! saying so. See `tcsprotocol::simulate`. Each payload is judged a real, a
+//! saying so. See `tcsprotocol::simulate`. Each device is judged a real, a
 //! dummy or a simulated device before anything is opened, and a run whose
-//! payloads the mode does not allow is refused: see
+//! devices the mode does not allow is refused: see
 //! `tcspecial::runtime::start`.
 //!
 //! Bit errors and a delay on the link to the ground are the ground's to
@@ -37,7 +37,7 @@
 //! under `simulate: some` or `all`: see
 //! `tcspecial::runtime::memory`.
 //!
-//! `--types` prints the payload types this build contains, separated by
+//! `--types` prints the device types this build contains, separated by
 //! commas, and exits: what `tcs-verify --types=` takes, so that a
 //! configuration can be checked on the ground against the binary that will
 //! fly, with `tcs-verify --types=$(tcspecial --types) <configuration>`.

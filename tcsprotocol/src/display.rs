@@ -1,7 +1,7 @@
 //! Where on the display a window is put.
 //!
 //! The two test windows are read together: tcs-moc shows what the ground sees
-//! of each payload and tcs-sim what the payload is doing about it, so a link
+//! of each device and tcs-sim what the device is doing about it, so a link
 //! being watched is watched in both at once. Left where a window manager puts
 //! them they overlap, and an operator spends the session dragging one off the
 //! other -- so tcs-moc asks for the top of the display and tcs-sim for the

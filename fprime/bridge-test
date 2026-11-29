@@ -79,8 +79,8 @@ stop_all() {
 trap stop_all EXIT
 
 echo "tcs-sim, on $configuration..."
-export PAYLOAD_SIM_YAML=$sim
-# Every payload sending from the start, there being nobody at its window to
+export DEVICE_SIM_YAML=$sim
+# Every device sending from the start, there being nobody at its window to
 # press its button.
 start "$run" "$run/tcs-sim.log" "$top/target/debug/tcs-sim" \
 	--sending "$configuration"

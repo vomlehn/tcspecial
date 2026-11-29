@@ -56,11 +56,11 @@ use tcsprotocol::node::vehicle::compute::Format;
 use tcsprotocol::unit::Unit;
 use tcsprotocol::{EndpointConfig, TcsError, TcsResult};
 
-use crate::node::payload::app_all_pl::AppAllPl;
-use crate::node::payload::app_pl::AppPl;
+use crate::node::device::app_all_dev::AppAllDev;
+use crate::node::device::app_dev::AppDev;
 use crate::node::vehicle::app_all_veh::AppAllVeh;
+use crate::node::vehicle::app_device_veh::AppDeviceVeh;
 use crate::node::vehicle::app_gateway_veh::AppGatewayVeh;
-use crate::node::vehicle::app_payload_veh::AppPayloadVeh;
 use crate::node::vehicle::compute::{self, Function, Out};
 use crate::node::vehicle::log::LogNode;
 use crate::node::vehicle::ping::Answers;
@@ -225,7 +225,7 @@ impl EndpointPort {
         Ok(EndpointPort::of(what, reader, writer, uses))
     }
 
-    /// [`EndpointPort::connect`], reading a payload that speaks first only
+    /// [`EndpointPort::connect`], reading a device that speaks first only
     /// from where its node says it sends from, if it says: see
     /// [`crate::endpoint::hearing_endpoint_pair`].
     pub fn hearing(
@@ -238,11 +238,11 @@ impl EndpointPort {
         Ok(EndpointPort::of(what, reader, writer, uses))
     }
 
-    /// Reaches out to a payload that is spoken to first, as one node.
+    /// Reaches out to a device that is spoken to first, as one node.
     ///
-    /// For a heater or a valve, and for a payload that is asked: see
+    /// For a heater or a valve, and for a device that is asked: see
     /// [`crate::endpoint::reaching_endpoint_pair`] for why the ends swap roles
-    /// when the payload does not speak first.
+    /// when the device does not speak first.
     pub fn reaching(
         what: &str,
         config: &EndpointConfig,
@@ -393,7 +393,7 @@ impl EndpointPort {
     /// to again.
     ///
     /// Set where the node type is known, which is [`EndpointPort::open`]: a
-    /// payload is a device and a gateway link is not, and the two are the same
+    /// device is a device and a gateway link is not, and the two are the same
     /// kind of socket otherwise. Off by default, so a port built by hand --
     /// a test's, a ground link's -- is not one by accident.
     pub fn is_a_device(mut self) -> EndpointPort {
@@ -441,7 +441,7 @@ impl EndpointPort {
         // Its endpoint, or where it is reached when simulated: a node of a type
         // the operating system has no dummy device for, in a run that
         // simulates, is reached over UDP at its sim_address, by the same rule
-        // of which end speaks first that a UDP payload has.
+        // of which end speaks first that a UDP device has.
         let endpoint = reach.opened(crate::runtime::start::mode());
 
         let opened = if tcsprotocol::gateway::is_gateway(&node.node_type) {
@@ -468,17 +468,17 @@ impl EndpointPort {
         };
         let mut port = opened.map_err(|e| format!("{e}"))?;
 
-        // A payload is a thing in the world that stays as it was put: a
+        // A device is a thing in the world that stays as it was put: a
         // decision written to it holds until another one is. A gateway link is
         // not, so a re-assertion is not sent down it.
-        if node.is_payload() && uses.accepts() {
+        if node.is_device() && uses.accepts() {
             port = port.is_a_device();
         }
 
         if let Some(size) = reach.read_size {
             port = port.reading(size as usize);
         }
-        if tcsprotocol::graph::link_types::is_device(node) {
+        if tcsprotocol::graph::link_types::is_hardware(node) {
             if let Some(format) =
                 tcsprotocol::graph::link_types::part_format(node)?
             {
@@ -496,11 +496,11 @@ impl EndpointPort {
         }
         port = port.abandoned_for(abandon.clone());
 
-        // What the payload starts in, written before anything else is: a
+        // What the device starts in, written before anything else is: a
         // heater the vehicle has not yet decided about is off rather than in
         // whatever state the hardware came up in. A write that fails is a
         // node that did not open -- at startup the vehicle is refused, and on
-        // a START_NODE the ground is told why -- because a payload whose
+        // a START_NODE the ground is told why -- because a device whose
         // starting state nobody knows is the thing an init exists to prevent.
         if let Some(init) = reach.init {
             port.write_all(&init, "init").map_err(|why| {
@@ -545,7 +545,7 @@ impl EndpointPort {
     /// Asks this device before reading it.
     ///
     /// Some devices answer when they are asked and not before: a sensor whose
-    /// reading is a register read, a payload that sends a frame when it gets
+    /// reading is a register read, a device that sends a frame when it gets
     /// a command. The bytes that ask are written before each read.
     ///
     /// The order is read-then-ask and not ask-then-read, which is the part
@@ -570,7 +570,7 @@ impl EndpointPort {
     /// one, the order above stands and nothing waits.
     ///
     /// The delay is the part's and not the schedule's, so it belongs to a
-    /// node whatever reads it: a payload in a group that answers in two
+    /// node whatever reads it: a device in a group that answers in two
     /// milliseconds answers in two milliseconds however often the group is
     /// read.
     pub fn waiting(mut self, read_delay: Duration) -> EndpointPort {
@@ -697,7 +697,7 @@ impl EndpointPort {
     }
 
     /// Warns that prefixed frames were let go, which is a line out of step
-    /// or a payload sending what its configuration does not expect: either
+    /// or a device sending what its configuration does not expect: either
     /// way readings that never reach the ground, and nothing else would say
     /// so. At most a frame's worth of warnings a timeout or a max_length
     /// apart, so a line that is wrong is heard without drowning the log.
@@ -712,7 +712,7 @@ impl EndpointPort {
             log::warn!(
                 "{}: a frame's length_prefix gave more than max_length holds, \
                  so the frame was let go. Raise max_length, or check the \
-                 prefix the payload sends against length_prefix",
+                 prefix the device sends against length_prefix",
                 self.what
             );
         }
@@ -809,7 +809,7 @@ impl EndpointPort {
     ///
     /// Every endpoint names the node it belongs to, and so does the line a
     /// refusal is reported on, so the plain text of an error read
-    /// "payload: the write failed: ... payload: nothing has been received".
+    /// "device: the write failed: ... device: nothing has been received".
     /// The name is worth saying once.
     fn plainly(&self, e: TcsError) -> String {
         format!("{e}").replacen(&format!("{}: ", self.what), "", 1)
@@ -1286,12 +1286,12 @@ impl Port for LogPort {
     }
 }
 
-/// A `null-gateway` or `null-payload` node, as a node of the graph: what
+/// A `null-gateway` or `null-device` node, as a node of the graph: what
 /// arrives is taken and dropped.
 ///
 /// For a configuration that has to send a stream somewhere and has nowhere
-/// for it to go -- a payload's reading nobody is listening to yet, the
-/// ground's commands to a payload not yet fitted. Which stream it takes is its
+/// for it to go -- a device's reading nobody is listening to yet, the
+/// ground's commands to a device not yet fitted. Which stream it takes is its
 /// terminal's business, in `tcsprotocol::graph::terminals`; here, either is
 /// dropped alike, and is counted as delivered, because it was.
 ///
@@ -1327,7 +1327,7 @@ impl Port for NullPort {
     }
 }
 
-/// A `tee-gateway` or `tee-payload` node, as a node of the graph.
+/// A `tee-gateway` or `tee-device` node, as a node of the graph.
 ///
 /// The thinnest adapter there is, because the node itself holds what there
 /// is to hold: see [`crate::node::vehicle::tee_gateway::Through`], which is
@@ -1448,7 +1448,7 @@ impl Port for PingPort {
 /// One port for the three kinds, because the fabric holds one port per node
 /// and the kind is what the node is: which of the two file interfaces its
 /// program was started with, and so which streams it takes and which it
-/// produces. See [`crate::node::vehicle::app_payload_veh`] and its two
+/// produces. See [`crate::node::vehicle::app_device_veh`] and its two
 /// neighbours, which are what this holds, and `tcsapp` for the interfaces
 /// themselves.
 ///
@@ -1483,13 +1483,13 @@ pub struct AppPort {
 /// The program, as whichever kind of app node it is.
 #[derive(Debug)]
 enum Program {
-    Payload(AppPayloadVeh),
+    Device(AppDeviceVeh),
     Gateway(AppGatewayVeh),
     All(AppAllVeh),
-    /// A payload that is never asked: it produces and takes nothing.
-    Pl(AppPl),
-    /// And one that is asked, which is a payload's own shape.
-    AllPl(AppAllPl),
+    /// A device that is never asked: it produces and takes nothing.
+    Dev(AppDev),
+    /// And one that is asked, which is a device's own shape.
+    AllDev(AppAllDev),
 }
 
 impl AppPort {
@@ -1516,15 +1516,13 @@ impl AppPort {
         let params =
             app::params_of(&node.name, &node.node_type, &node.attributes)?;
         let program = match params.kind {
-            app::Kind::PayloadVeh => {
-                Program::Payload(AppPayloadVeh::of(&params)?)
-            }
+            app::Kind::DeviceVeh => Program::Device(AppDeviceVeh::of(&params)?),
             app::Kind::GatewayVeh => {
                 Program::Gateway(AppGatewayVeh::of(&params)?)
             }
             app::Kind::AllVeh => Program::All(AppAllVeh::of(&params)?),
-            app::Kind::Pl => Program::Pl(AppPl::of(&params)?),
-            app::Kind::AllPl => Program::AllPl(AppAllPl::of(&params)?),
+            app::Kind::Dev => Program::Dev(AppDev::of(&params)?),
+            app::Kind::AllDev => Program::AllDev(AppAllDev::of(&params)?),
         };
         let sends = |terminal: &str| match link_types::carries(node, terminal) {
             Ok(link_types::Carries::Only(kind)) => Ok(kind),
@@ -1567,27 +1565,27 @@ impl AppPort {
         buffer: &mut [u8],
     ) -> Result<ReadInto, String> {
         match (&mut self.program, stream) {
-            // What the app writes as gateway data, which it does on the payload
+            // What the app writes as gateway data, which it does on the device
             // interface: see `tcsapp`.
-            (Program::Payload(app), Stream::Vehicleward) => {
+            (Program::Device(app), Stream::Vehicleward) => {
                 app.take_gateway_data_now_into(buffer)
             }
             (Program::Gateway(app), Stream::Groundward) => {
-                app.take_payload_data_now_into(buffer)
+                app.take_device_data_now_into(buffer)
             }
             (Program::All(app), Stream::Vehicleward) => {
                 app.take_gateway_data_now_into(buffer)
             }
             (Program::All(app), Stream::Groundward) => {
-                app.take_payload_data_now_into(buffer)
+                app.take_device_data_now_into(buffer)
             }
-            // A payload's readings, which are groundward whether anything
+            // A device's readings, which are groundward whether anything
             // asked for them or not.
-            (Program::Pl(app), Stream::Groundward) => {
-                app.take_payload_data_now_into(buffer)
+            (Program::Dev(app), Stream::Groundward) => {
+                app.take_device_data_now_into(buffer)
             }
-            (Program::AllPl(app), Stream::Groundward) => {
-                app.take_payload_data_now_into(buffer)
+            (Program::AllDev(app), Stream::Groundward) => {
+                app.take_device_data_now_into(buffer)
             }
             // A stream this kind does not produce on. Nothing, rather than a
             // refusal: it is not a fault to ask, and `take` asks only what the
@@ -1604,11 +1602,11 @@ impl AppPort {
     /// taken from last comes first.
     fn to_ask(&self) -> &'static [Stream] {
         match (&self.program, self.last) {
-            (Program::Payload(_), _) => &[Stream::Vehicleward],
+            (Program::Device(_), _) => &[Stream::Vehicleward],
             (Program::Gateway(_), _) => &[Stream::Groundward],
-            // A payload produces on the one stream, asked or not, so there is
+            // A device produces on the one stream, asked or not, so there is
             // nothing to take turns with.
-            (Program::Pl(_), _) | (Program::AllPl(_), _) => {
+            (Program::Dev(_), _) | (Program::AllDev(_), _) => {
                 &[Stream::Groundward]
             }
             // Turn and turn about.
@@ -1624,7 +1622,7 @@ impl Port for AppPort {
     /// One datum from one of its interfaces, saying which.
     ///
     /// The stream travels with the bytes because this is the node that needs
-    /// it to: an `app_all_veh` writes payload data on the one interface and
+    /// it to: an `app_all_veh` writes device data on the one interface and
     /// gateway data on the other, and delivering a reading down the links
     /// leaving its `moc-out` would send telemetry out as a command. See
     /// [`Taken`].
@@ -1696,30 +1694,30 @@ impl Port for AppPort {
         let given = match (&mut self.program, arriving.stream) {
             // A kind with one interface takes what arrives on it, and a link
             // into it says the same thing its one sink does.
-            (Program::Payload(app), Some(Stream::Groundward) | None) => {
-                app.give_payload_data(data)
+            (Program::Device(app), Some(Stream::Groundward) | None) => {
+                app.give_device_data(data)
             }
             (Program::Gateway(app), Some(Stream::Vehicleward) | None) => {
                 app.give_gateway_data(data)
             }
-            // What asks a payload that is a program for a reading, which is
-            // the datum itself: see `crate::node::payload::app_all_pl`.
-            (Program::AllPl(app), Some(Stream::Vehicleward) | None) => {
+            // What asks a device that is a program for a reading, which is
+            // the datum itself: see `crate::node::device::app_all_dev`.
+            (Program::AllDev(app), Some(Stream::Vehicleward) | None) => {
                 app.give_gateway_data(data)
             }
             // And the kind nothing asks. It has no data sink at all, so
             // `Graph::check` refuses the link that would bring this about --
             // this is the backstop, and it says what the type is rather than
             // which stream was wrong, there being no stream it would take.
-            (Program::Pl(_), _) => Err(format!(
+            (Program::Dev(_), _) => Err(format!(
                 "{}: a datum arrived and nothing may be linked into an \
-                 {}: it is a payload that is never asked, and its program \
+                 {}: it is a device that is never asked, and its program \
                  does not read",
                 self.what,
-                app::Kind::Pl.node_type()
+                app::Kind::Dev.node_type()
             )),
             (Program::All(app), Some(Stream::Groundward)) => {
-                app.give_payload_data(data)
+                app.give_device_data(data)
             }
             (Program::All(app), Some(Stream::Vehicleward)) => {
                 app.give_gateway_data(data)
@@ -2358,14 +2356,14 @@ mod tests {
         assert!(script.lock().expect("the script").to_read.is_empty());
     }
 
-    /// A payload is written its init as it opens, before anything else is,
+    /// A device is written its init as it opens, before anything else is,
     /// and one the init cannot be written to does not open.
     ///
     /// A device file, driven: the heater the vehicle has not decided about
     /// yet, which init says starts off. `/dev/full` is a device every write to
-    /// fails, which is the payload that would come up in a state nobody knows.
+    /// fails, which is the device that would come up in a state nobody knows.
     #[test]
-    fn a_payload_is_written_its_init_as_it_opens() {
+    fn a_device_is_written_its_init_as_it_opens() {
         use tcsprotocol::graph::{Destinations, Link};
 
         let heater = |path: &str| Node {
@@ -2430,7 +2428,7 @@ mod tests {
         ) {
             Err(why) => why,
             Ok(_) => {
-                panic!("a payload its init could not be written to was opened")
+                panic!("a device its init could not be written to was opened")
             }
         };
         assert!(
@@ -2439,18 +2437,18 @@ mod tests {
         );
     }
 
-    /// A datagram payload that speaks first, and whose node says where it
+    /// A datagram device that speaks first, and whose node says where it
     /// sends from, is read from there and nowhere else: a stranger that
     /// reaches the vehicle's socket first is turned away and counted, not
-    /// taken for the payload.
+    /// taken for the device.
     #[test]
-    fn a_payload_that_says_where_it_sends_from_is_read_only_from_there() {
+    fn a_device_that_says_where_it_sends_from_is_read_only_from_there() {
         use tcsos::net::UdpSocket;
         use tcsprotocol::graph::{Destinations, Link};
 
-        let payload =
-            UdpSocket::bind("127.0.0.1:0").expect("the payload's socket");
-        let sends_from = payload.local_addr().expect("where").to_string();
+        let device =
+            UdpSocket::bind("127.0.0.1:0").expect("the device's socket");
+        let sends_from = device.local_addr().expect("where").to_string();
         // A port for the vehicle to wait at, taken and given back.
         let waits = UdpSocket::bind("127.0.0.1:0")
             .and_then(|taken| taken.local_addr())
@@ -2499,13 +2497,13 @@ mod tests {
             parts: Default::default(),
         });
         let mut port = EndpointPort::open(&node, &routes, &Abandon::nothing())
-            .expect("the vehicle waits for the payload");
+            .expect("the vehicle waits for the device");
 
         let stranger = UdpSocket::bind("127.0.0.1:0").expect("a stranger");
         stranger
             .send_to(b"99.9", waits)
             .expect("the stranger sends");
-        payload.send_to(b"21.5", waits).expect("the payload sends");
+        device.send_to(b"21.5", waits).expect("the device sends");
 
         let mut buffer = [0u8; 64];
         let deadline = Instant::now() + Duration::from_secs(2);
@@ -2519,21 +2517,21 @@ mod tests {
         assert_eq!(
             &buffer[..taken.bytes],
             b"21.5",
-            "the stranger was taken for the payload"
+            "the stranger was taken for the device"
         );
         assert_eq!(port.strangers(), 1);
     }
 
-    /// A datagram payload that is read and asked is reached where its node
+    /// A datagram device that is read and asked is reached where its node
     /// says it is: it is the end that waits, and the vehicle the end that
     /// speaks first. The init shows it, being the first thing the vehicle
     /// says, as the node opens.
     ///
-    /// Opened as a payload that speaks first, the vehicle would bind the
+    /// Opened as a device that speaks first, the vehicle would bind the
     /// sensor's own address -- refused, the sensor holding it -- and wait to
     /// be told where to send a trigger by a sensor waiting for one.
     #[test]
-    fn an_asked_datagram_payload_is_reached_where_it_waits() {
+    fn an_asked_datagram_device_is_reached_where_it_waits() {
         use tcsos::net::UdpSocket;
         use tcsprotocol::graph::{Destinations, Link};
 
@@ -3214,7 +3212,7 @@ mod tests {
     /// The whole of what the fabric's streams are for, end to end: a datum
     /// handed to an app node on one stream reaches its program, and what the
     /// program answers comes back saying which stream *that* is -- which for
-    /// an `app_payload_veh` is the other one, it being a node that takes
+    /// an `app_device_veh` is the other one, it being a node that takes
     /// readings and answers with commands.
     mod app {
         use super::*;
@@ -3223,7 +3221,7 @@ mod tests {
         /// A simulated app, written in shell.
         ///
         /// `cat` with its descriptors arranged for the kind of app it
-        /// simulates: the real apps are the `app_payload_veh`,
+        /// simulates: the real apps are the `app_device_veh`,
         /// `app_gateway_veh` and `app_all_veh` crates, which have tests of
         /// their own. What is tested here is this port and the fabric's
         /// streams, and five lines of shell keep that test about those.
@@ -3283,9 +3281,9 @@ mod tests {
                 "executable".to_string(),
                 tcsprotocol::Scalar::of(program.display().to_string()),
             );
-            if kind.handles_payload_data() {
+            if kind.handles_device_data() {
                 attributes.insert(
-                    "app-payload-arg".to_string(),
+                    "app-device-arg".to_string(),
                     tcsprotocol::Scalar::of("--readings"),
                 );
             }
@@ -3337,15 +3335,15 @@ mod tests {
             }
         }
 
-        /// What an `app_payload_veh` answers is on the other stream.
+        /// What an `app_device_veh` answers is on the other stream.
         #[test]
-        fn what_an_app_payload_veh_answers_is_vehicleward() {
+        fn what_an_app_device_veh_answers_is_vehicleward() {
             let where_ = tempfile::tempdir().expect("a directory");
-            // Reads payload data at descriptor 0 and writes what it read back
+            // Reads device data at descriptor 0 and writes what it read back
             // to the same descriptor, which is gateway data there.
             let program = simulated_app(where_.path(), ">&0");
             let mut port = crate::when_not_busy(|| {
-                AppPort::open(&node("fore", "app_payload_veh", &program))
+                AppPort::open(&node("fore", "app_device_veh", &program))
             })
             .expect("it starts");
 
@@ -3357,7 +3355,7 @@ mod tests {
             assert_eq!(
                 taken.stream,
                 Some(Stream::Vehicleward),
-                "an app_payload_veh answers with what travels vehicleward"
+                "an app_device_veh answers with what travels vehicleward"
             );
             assert_eq!(&buffer[..taken.bytes], b"293.15");
         }
@@ -3366,8 +3364,8 @@ mod tests {
         #[test]
         fn an_app_all_veh_keeps_the_two_streams_apart() {
             let where_ = tempfile::tempdir().expect("a directory");
-            // Plain `cat`: payload data read at descriptor 0 is written as
-            // payload data at descriptor 1, and the vehicleward side is left
+            // Plain `cat`: device data read at descriptor 0 is written as
+            // device data at descriptor 1, and the vehicleward side is left
             // alone.
             let program = simulated_app(where_.path(), "");
             let mut port = crate::when_not_busy(|| {
@@ -3394,7 +3392,7 @@ mod tests {
             let where_ = tempfile::tempdir().expect("a directory");
             let program = simulated_app(where_.path(), ">&0");
             let mut port = crate::when_not_busy(|| {
-                AppPort::open(&node("fore", "app_payload_veh", &program))
+                AppPort::open(&node("fore", "app_device_veh", &program))
             })
             .expect("it starts");
 
@@ -3405,20 +3403,20 @@ mod tests {
             assert!(said.contains("vehicleward"), "{said}");
         }
 
-        /// A payload that is a program produces on the groundward stream.
+        /// A device that is a program produces on the groundward stream.
         ///
         /// Asked for a reading and answering with one, which is what every
-        /// payload does: what tells this from an `app_gateway_veh` is the
+        /// device does: what tells this from an `app_gateway_veh` is the
         /// section of the file it is written in, and the fabric asks nothing
         /// about that.
         #[test]
         fn what_an_app_all_pl_answers_is_groundward() {
             let where_ = tempfile::tempdir().expect("a directory");
-            // Reads at descriptor 1 and writes back to it, which is payload
+            // Reads at descriptor 1 and writes back to it, which is device
             // data there.
             let program = simulated_app(where_.path(), "<&1");
             let mut port = crate::when_not_busy(|| {
-                AppPort::open(&node("bay", "app_all_pl", &program))
+                AppPort::open(&node("bay", "app_all_dev", &program))
             })
             .expect("it starts");
 
@@ -3430,7 +3428,7 @@ mod tests {
             assert_eq!(
                 taken.stream,
                 Some(Stream::Groundward),
-                "a payload's reading travels groundward"
+                "a device's reading travels groundward"
             );
             assert_eq!(&buffer[..taken.bytes], b"READ");
         }
@@ -3441,7 +3439,7 @@ mod tests {
         #[test]
         fn an_apps_packet_is_its_terminals_type() {
             let where_ = tempfile::tempdir().expect("a directory");
-            // Two packets of payload data: two bytes, then one.
+            // Two packets of device data: two bytes, then one.
             let path = where_.path().join("reports");
             let mut file = tcsos::fs::File::create(&path).expect("a program");
             write!(
@@ -3454,7 +3452,7 @@ mod tests {
             tcsos::fs::set_mode(&path, 0o755)
                 .expect("a program that can be run");
 
-            let mut bay = node("bay", "app_pl", &path);
+            let mut bay = node("bay", "app_dev", &path);
             bay.attributes.insert(
                 "world-out-type".to_string(),
                 tcsprotocol::Scalar::of("u8"),
@@ -3481,7 +3479,7 @@ mod tests {
             assert_eq!(&buffer[..taken.bytes], &[7]);
         }
 
-        /// And a payload nothing asks is read and never written to.
+        /// And a device nothing asks is read and never written to.
         ///
         /// The one node type with no data sink at all. `Graph::check` refuses
         /// the link that would deliver to one; this is the port saying the same
@@ -3490,7 +3488,7 @@ mod tests {
         #[test]
         fn an_app_pl_is_read_and_takes_nothing() {
             let where_ = tempfile::tempdir().expect("a directory");
-            // One packet of payload data, written to descriptor 1 and read by
+            // One packet of device data, written to descriptor 1 and read by
             // nobody: six bytes after a length of six.
             let path = where_.path().join("reports");
             let mut file = tcsos::fs::File::create(&path).expect("a program");
@@ -3506,7 +3504,7 @@ mod tests {
                 .expect("a program that can be run");
 
             let mut port = crate::when_not_busy(|| {
-                AppPort::open(&node("bay", "app_pl", &path))
+                AppPort::open(&node("bay", "app_dev", &path))
             })
             .expect("it starts");
 
@@ -3523,9 +3521,9 @@ mod tests {
             ] {
                 let said = port
                     .give(arriving, b"READ")
-                    .expect_err("a payload that is never asked");
+                    .expect_err("a device that is never asked");
                 assert!(said.contains("bay"), "{said}");
-                assert!(said.contains("app_pl"), "{said}");
+                assert!(said.contains("app_dev"), "{said}");
             }
         }
 
@@ -3535,7 +3533,7 @@ mod tests {
             let where_ = tempfile::tempdir().expect("a directory");
             let said = AppPort::open(&node(
                 "fore",
-                "app_payload_veh",
+                "app_device_veh",
                 &where_.path().join("nothing-here"),
             ))
             .expect_err("a program that is not there");

@@ -7,7 +7,7 @@
 //! or this build, the digest of what it worked out of its configuration,
 //! and which interface it speaks. A ground
 //! station that is only listening can then see which software is flying,
-//! which payload set it is serving and whether it has just come back, rather
+//! which device set it is serving and whether it has just come back, rather
 //! than having to ask before it can know.
 //!
 //! A beacon is text, and nothing but text: its fields in order, a colon
@@ -120,7 +120,7 @@ pub struct Beacon {
     /// The version of the build that sent it, from its `Cargo.toml`.
     pub version: ConfigVersion,
     /// The digest of the configuration file the sender read, which is what
-    /// says which payload set it is serving: a configuration states no version
+    /// says which device set it is serving: a configuration states no version
     /// of its own.
     pub digest: ConfigDigest,
     /// The restart flag: set at every start of tcspecial -- the first, a

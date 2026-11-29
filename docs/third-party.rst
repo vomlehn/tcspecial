@@ -33,7 +33,7 @@ The Projects
 ------------
 
 ``tcspecial``
-    Flight software. It runs a vehicle's payloads as nodes in a graph that a
+    Flight software. It runs a vehicle's devices as nodes in a graph that a
     configuration file describes, takes commands from the ground and sends
     beacons. See ``tcspecial.rst`` and ``tcspecial-design.rst``.
 
@@ -92,7 +92,7 @@ Devices are configured at run time
     tables change how they behave rather than which devices there are. An F´
     topology is fixed when it is built. tcspecial's device graph is data: a
     device swapped, added or reconfigured is a new configuration file, not a
-    new build, and the same software serves a vehicle whose payload set
+    new build, and the same software serves a vehicle whose device set
     changes.
 
 A configuration is refused when it is loaded, saying where
@@ -109,7 +109,7 @@ The ground can see which configuration is flying
     running without having to ask.
 
 The simulator is built from the same file
-    tcs-sim reads the configuration and simulates its payloads, so a
+    tcs-sim reads the configuration and simulates its devices, so a
     device change can be tried on the ground, against the ground station,
     before it is uplinked.
 
@@ -119,7 +119,7 @@ The device interfaces are in one place
     device.
 
 Programs in any language
-    An app node runs a program over file interfaces, so existing payload code
+    An app node runs a program over file interfaces, so existing device code
     can be wrapped rather than ported.
 
 Reliability
@@ -261,7 +261,7 @@ b. **A library.** tcspecial split in three:
    events in F´) and its timestamps become cFE TIME or ``Fw::Time``. A Rust
    panic must not cross into C: abort on panic, or catch it at the boundary.
 
-   The renaming of ``payload`` to ``node``, held back until the configuration
+   The renaming of ``device`` to ``node``, held back until the configuration
    schema is complete, would be best done here if this or section 1 reshapes
    the schema anyway.
 

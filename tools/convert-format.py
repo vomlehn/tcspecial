@@ -4,24 +4,24 @@ the old shape into the new one.
 
 The old shape wrote each node as an entry of its own, its name and its type
 beside what it is told, in sections called ``gateway``, ``vehicle`` and
-``payloads``::
+``devices``::
 
-    payloads:
+    devices:
       - name: temp_1
         type: i2c
         address: "0x48"
 
 The new shape groups each section's nodes by type, and names each node by the
-word for its section -- ``gateway``, ``compute`` or ``payload``::
+word for its section -- ``gateway``, ``compute`` or ``device``::
 
-    payloads:
+    devices:
       - type i2c:
-          - payload: temp_1
+          - device: temp_1
             address: "0x48"
 
 In XML the sections are one element each, ``<gateways>``, ``<vehicle>`` and
-``<payloads>``, holding ``<type name="...">`` elements of ``<gateway>``,
-``<compute>`` or ``<payload>`` elements named by a ``name`` attribute. The
+``<devices>``, holding ``<type name="...">`` elements of ``<gateway>``,
+``<compute>`` or ``<device>`` elements named by a ``name`` attribute. The
 editor's section names nodes the same way: ``- { node: temp_1, x: 34, y: 34 }``
 and ``<node name="temp_1" x="34" y="34"/>``.
 
@@ -33,9 +33,9 @@ A link is written as lines under the data source it leaves by, each the node
 it reaches and the name it arrives there by, and the node it reaches lists
 that name under the sink the line arrives at::
 
-    payloads:
+    devices:
       - type i2c:
-          - payload: temp_1
+          - device: temp_1
             world-out:
               - vote.in0
     vehicle:
@@ -60,22 +60,22 @@ paragraph, which stays with the node, and the section keeps the rest at its
 top. A comment that cannot be kept where it was is said on standard error,
 with the file and what became of it.
 
-A simulator file is rewritten the same way. Its simulated payloads are grouped
-by type, each named by the word ``payload``, and its groups of settings are
-named by the word ``group`` and say no type, a payload that took its type from
+A simulator file is rewritten the same way. Its simulated devices are grouped
+by type, each named by the word ``device``, and its groups of settings are
+named by the word ``group`` and say no type, a device that took its type from
 its group being written under it::
 
-    simulated_payload_groups:
+    simulated_device_groups:
       - group: zone_temps
         packet_interval: 100 ms
 
-    simulated_payloads:
+    simulated_devices:
       - type network:
-          - payload: temp_1
+          - device: temp_1
             group: zone_temps
 
-In XML, ``<simulated_payloads>`` holds ``<type name="...">`` elements of
-``<payload name="...">`` elements, and ``<simulated_payload_groups>`` holds
+In XML, ``<simulated_devices>`` holds ``<type name="...">`` elements of
+``<device name="...">`` elements, and ``<simulated_device_groups>`` holds
 ``<group name="...">`` elements. A physics model's components are grouped by
 type, each named by the word ``component``::
 
@@ -84,35 +84,35 @@ type, each named by the word ``component``::
           - component: heater_1
             power: "60 W"
 
-Which kind of file it is shows in what it holds: a ``simulated_payloads`` or
-``simulated_payload_groups`` section is a simulator file, a ``physics`` list a
+Which kind of file it is shows in what it holds: a ``simulated_devices`` or
+``simulated_device_groups`` section is a simulator file, a ``physics`` list a
 physics model, and an XML root ``<simulator>`` a simulator file. Each entry's
 settings are written in name order.
 
 A host and a port written as two attributes are written as one, as every
-address in a configuration is: a network payload's or a gateway's
+address in a configuration is: a network device's or a gateway's
 ``address`` and ``port`` become ``address: "<host>:<port>"``, and a
-simulator file's ``payload_address`` and ``payload_port`` become
-``payload_address: "<host>:<port>"`` -- ``0.0.0.0:<port>`` where it gave a
+simulator file's ``own_address`` and ``own_port`` become
+``own_address: "<host>:<port>"`` -- ``0.0.0.0:<port>`` where it gave a
 port alone. A unix socket's ``port`` said nothing, and is taken out.
 
-A device's node -- one of any payload type but ``network`` and
+A device's node -- one of any device type but ``network`` and
 ``device-file`` -- is written under its maker and part number, and one
 written straight under its type is put under ``unknown`` and a part number
 of its own, ``unk-1``, ``unk-2``::
 
-    payloads:
+    devices:
       - type i2c:
           - manufacturer unknown:
               - part unk-1:
-                  - payload: temp_1
+                  - device: temp_1
                     address: "0x48"
 
 In XML, ``<manufacturer name="unknown">`` holding ``<part name="unk-1">``
 holding the node. The numbers go on from the highest any file of the run
 already has, and the files named in one run give each node one number, by
 its name: name a configuration's two spellings and its simulator file
-together, and its simulated payloads are given the numbers its nodes were.
+together, and its simulated devices are given the numbers its nodes were.
 Change ``unknown`` and the number to the node's real maker and part where
 they are known.
 
@@ -145,7 +145,7 @@ import yaml
 #: the word for one of its nodes.
 SECTIONS = {"gateway": ("gateways", "gateway"),
             "vehicle": ("vehicle", "compute"),
-            "payloads": ("payloads", "payload")}
+            "devices": ("devices", "device")}
 
 #: A node's links, by the data source they leave.
 LINKS = ("moc-out", "world-out")
@@ -347,7 +347,7 @@ def yaml_is_old(document):
 
     Returns:
         Which of its parts are old: some of ``gateway``, ``vehicle``,
-        ``payloads`` and ``tcs-cfge``.
+        ``devices`` and ``tcs-cfge``.
     """
     old = set()
     if not isinstance(document, dict):
@@ -632,7 +632,7 @@ def yaml_said(entry, word):
 
     Args:
         entry: The entry: an old node, ``{name: ..., type: ...}``, or a type of
-               new ones, ``{"type i2c": [{payload: ...}]}``.
+               new ones, ``{"type i2c": [{device: ...}]}``.
         word:  The word the section names a node by in the new shape.
 
     Returns:
@@ -723,7 +723,7 @@ def yaml_node(above, own, margin, report, section, need_type=True):
         margin:    The indentation of its dash.
         report:    Where to say what cannot be kept.
         section:   The section's old name, for the report.
-        need_type: Whether it must say its type: a simulated payload may take
+        need_type: Whether it must say its type: a simulated device may take
                    its from its group, and a group need say none.
 
     Returns:
@@ -1627,8 +1627,8 @@ def convert_xml(text, report):
 
 #: The sections of a simulator file whose entries are grouped by type now,
 #: and the word for one of their entries.
-SIM_PAYLOADS = ("simulated_payloads", "payload")
-SIM_GROUPS = ("simulated_payload_groups", "group")
+SIM_DEVICES = ("simulated_devices", "device")
+SIM_GROUPS = ("simulated_device_groups", "group")
 
 #: The section of a physics model, and the word for one of its components.
 PHYSICS = ("physics", "component")
@@ -1648,7 +1648,7 @@ def kind_of_file(document):
     """
     if not isinstance(document, dict):
         return "configuration"
-    if SIM_PAYLOADS[0] in document or SIM_GROUPS[0] in document:
+    if SIM_DEVICES[0] in document or SIM_GROUPS[0] in document:
         return "simulator"
     if isinstance(document.get(PHYSICS[0]), list):
         return "physics"
@@ -1698,8 +1698,8 @@ def yaml_typed(section, word, above, body, report, inherited=None):
         above:     The comment lines above the section's key.
         body:      Its lines under its key.
         report:    Where to say what cannot be kept.
-        inherited: For simulated payloads, each group's type by its name, for
-                   a payload that took its type from its group.
+        inherited: For simulated devices, each group's type by its name, for
+                   a device that took its type from its group.
 
     Returns:
         Its lines.
@@ -1782,7 +1782,7 @@ def yaml_groups(above, body, report):
             out.append("")
         if node.node_type is not None:
             report.say(f"{section}: the type of \"{node.name}\" is dropped: "
-                       "each payload in it is written under that type")
+                       "each device in it is written under that type")
         out.extend(yaml_comment(node.above, YAML_TYPE, report))
         out.append(f"{' ' * YAML_TYPE}- {word}: {node.name_text}")
         for key, comments, chunk, value in sorted(node.keys,
@@ -1807,7 +1807,7 @@ def convert_sim_yaml(text, document, report):
         The new text; the same text for a file already in the new shape.
     """
     kind = kind_of_file(document)
-    sections = [SIM_PAYLOADS[0], SIM_GROUPS[0]] if kind == "simulator" \
+    sections = [SIM_DEVICES[0], SIM_GROUPS[0]] if kind == "simulator" \
         else [PHYSICS[0]]
     old = [s for s in sections if old_entries(document, s)]
     if not old:
@@ -1829,8 +1829,8 @@ def convert_sim_yaml(text, document, report):
             continue
         if key == SIM_GROUPS[0]:
             out.extend(yaml_groups(above, body, report))
-        elif key == SIM_PAYLOADS[0]:
-            out.extend(yaml_typed(key, SIM_PAYLOADS[1], above, body, report,
+        elif key == SIM_DEVICES[0]:
+            out.extend(yaml_typed(key, SIM_DEVICES[1], above, body, report,
                                   inherited))
         else:
             out.extend(yaml_typed(key, PHYSICS[1], above, body, report))
@@ -1841,10 +1841,10 @@ def convert_sim_yaml(text, document, report):
 def convert_sim_xml(text, report):
     """Rewrite an XML simulator file in the new shape.
 
-    Each old ``<simulated_payloads>`` element, one for each payload, becomes a
-    ``<payload name="...">`` under its ``<type name="...">`` in one
-    ``<simulated_payloads>``, and each old ``<simulated_payload_groups>`` a
-    ``<group name="...">`` in one ``<simulated_payload_groups>``. Each takes
+    Each old ``<simulated_devices>`` element, one for each device, becomes a
+    ``<device name="...">`` under its ``<type name="...">`` in one
+    ``<simulated_devices>``, and each old ``<simulated_device_groups>`` a
+    ``<group name="...">`` in one ``<simulated_device_groups>``. Each takes
     the place of the first of its kind in the file.
 
     Args:
@@ -1856,7 +1856,7 @@ def convert_sim_xml(text, report):
     """
     tops, data = xml_tops(text)
     edits = []
-    found = {SIM_PAYLOADS[0]: [], SIM_GROUPS[0]: []}
+    found = {SIM_DEVICES[0]: [], SIM_GROUPS[0]: []}
     first = {}
     for at, top in enumerate(tops):
         if top.what != "element" or top.tag not in found:
@@ -1896,32 +1896,32 @@ def convert_sim_xml(text, report):
         for node in groups:
             if node.node_type is not None:
                 report.say(f"{SIM_GROUPS[0]}: the type of \"{node.name}\" is "
-                           "dropped: each payload in it is written under that "
+                           "dropped: each device in it is written under that "
                            "type")
             out.extend(xml_node_lines(node, SIM_GROUPS[1], report,
                                       at=XML_TYPE))
         out.append(f"{' ' * XML_SECTION}</{SIM_GROUPS[0]}>")
         sections[SIM_GROUPS[0]] = "\n".join(out) + "\n"
-    payloads = found[SIM_PAYLOADS[0]]
-    if payloads:
+    devices = found[SIM_DEVICES[0]]
+    if devices:
         by_type = {}
-        for node in payloads:
+        for node in devices:
             if node.node_type is None:
                 group = next((text_of(child) for key, _, child
                               in node.children if key == "group"), None)
                 node.node_type = inherited.get(group)
             if node.node_type is None:
-                raise ValueError(f"{SIM_PAYLOADS[0]}: \"{node.name}\" says no "
+                raise ValueError(f"{SIM_DEVICES[0]}: \"{node.name}\" says no "
                                  "type, and nor does a group it names")
             by_type.setdefault(node.node_type, []).append(node)
-        out = [f"{' ' * XML_SECTION}<{SIM_PAYLOADS[0]}>"]
+        out = [f"{' ' * XML_SECTION}<{SIM_DEVICES[0]}>"]
         for node_type in sorted(by_type):
             out.append(f"{' ' * XML_TYPE}<type name={quoteattr(node_type)}>")
             for node in sorted(by_type[node_type], key=lambda n: n.name):
-                out.extend(xml_node_lines(node, SIM_PAYLOADS[1], report))
+                out.extend(xml_node_lines(node, SIM_DEVICES[1], report))
             out.append(f"{' ' * XML_TYPE}</type>")
-        out.append(f"{' ' * XML_SECTION}</{SIM_PAYLOADS[0]}>")
-        sections[SIM_PAYLOADS[0]] = "\n".join(out) + "\n"
+        out.append(f"{' ' * XML_SECTION}</{SIM_DEVICES[0]}>")
+        sections[SIM_DEVICES[0]] = "\n".join(out) + "\n"
     out = bytearray()
     done = 0
     for start, end, replacement in sorted(edits):
@@ -1951,8 +1951,8 @@ def xml_root(text):
 
 
 #: The kinds of node that are devices, which are written under their maker
-#: and part: every payload kind but network and device-file, as
-#: ``tcsprotocol::types::DHType::is_device`` says.
+#: and part: every device kind but network and device-file, as
+#: ``tcsprotocol::types::DHType::is_hardware`` says.
 DEVICE_TYPES = ("serial", "i2c", "spi", "i2c_tmass", "spi_tmass", "can",
                 "iio", "rpmsg", "gpio_in", "gpio_out", "gpio_inout", "hdlc")
 
@@ -1965,8 +1965,8 @@ UNK_PREFIX = "unk-"
 #: A type's line in YAML: its margin and its type.
 YAML_TYPE_LINE = re.compile(r"^(\s*)- type (\S+):\s*(#.*)?$")
 
-#: A node's or a payload's first line in YAML, block or flow style.
-YAML_NODE_LINE = re.compile(r"^(\s*)- (?:\{\s*)?payload:")
+#: A node's or a device's first line in YAML, block or flow style.
+YAML_NODE_LINE = re.compile(r"^(\s*)- (?:\{\s*)?device:")
 
 #: A maker's line in YAML.
 YAML_MAKER_LINE = re.compile(r"^\s*- manufacturer ")
@@ -1974,8 +1974,8 @@ YAML_MAKER_LINE = re.compile(r"^\s*- manufacturer ")
 #: A type's element in XML, and its closing tag.
 XML_TYPE_LINE = re.compile(r'^(\s*)<type name="([^"]+)">\s*$')
 
-#: A node's or a payload's element in XML.
-XML_NODE_LINE = re.compile(r'^(\s*)<payload name="[^"]*"\s*(/?)>')
+#: A node's or a device's element in XML.
+XML_NODE_LINE = re.compile(r'^(\s*)<device name="[^"]*"\s*(/?)>')
 
 
 class Parts:
@@ -2005,7 +2005,7 @@ class Parts:
 
         Args:
             name:   The node's name.
-            report: Where to say that a simulated payload was given a
+            report: Where to say that a simulated device was given a
                     number its configuration did not give it.
 
         Returns:
@@ -2026,7 +2026,7 @@ def name_in_yaml(line):
     Returns:
         The name, unquoted.
     """
-    found = re.search(r"payload:\s*\"?([^\",}#\s]+)", line)
+    found = re.search(r"device:\s*\"?([^\",}#\s]+)", line)
     return found.group(1) if found else ""
 
 
@@ -2289,7 +2289,7 @@ def layer_xml(text, sections, parts, report):
 
 #: Each attribute a host is written in, with the one its port was written in
 #: beside it before the two were written together.
-HOST_AND_PORT = (("address", "port"), ("payload_address", "payload_port"))
+HOST_AND_PORT = (("address", "port"), ("own_address", "own_port"))
 
 #: A key and its value on one line of YAML, block style: the margin, the key
 #: and the value, quoted or not.
@@ -2382,7 +2382,7 @@ def join_host_and_port(text, language):
                     host_at = here
             port = said[2].strip()
             if host_at is None:
-                if host_key != "payload_address":
+                if host_key != "own_address":
                     at += 1
                     continue
                 lines[at] = rewritten(lines[at], said, host_key,
@@ -2439,7 +2439,7 @@ def join_in_flow(line):
         host = pairs.get(host_key)
         value = joined(host.group(2).strip().strip('"') if host else None,
                        port)
-        if host is None and host_key != "payload_address":
+        if host is None and host_key != "own_address":
             continue
         drop = pairs[port_key]
         # Out with the port and the comma before it, then the host's value.
@@ -2475,18 +2475,18 @@ def convert(text, language, name, parts=None):
         document = yaml.safe_load(text)
         if kind_of_file(document) != "configuration":
             new = convert_sim_yaml(text, document, report)
-            sections = ("simulated_payloads",)
+            sections = ("simulated_devices",)
         else:
             new = convert_yaml(text, report)
-            sections = ("payloads",)
+            sections = ("devices",)
         new = join_host_and_port(new, language)
         return layer_yaml(new, sections, parts, report), report
     if xml_root(text) == "simulator":
         new = convert_sim_xml(text, report)
-        sections = ("simulated_payloads",)
+        sections = ("simulated_devices",)
     else:
         new = convert_xml(text, report)
-        sections = ("payloads",)
+        sections = ("devices",)
     new = join_host_and_port(new, language)
     return layer_xml(new, sections, parts, report), report
 
@@ -2517,7 +2517,7 @@ def main(argv):
     status = 0
     parts = Parts()
     # A configuration's files before simulator files, so that a simulated
-    # payload is given the part number its node was.
+    # device is given the part number its node was.
     files.sort(key=lambda path: not path.endswith((".ytcs", ".xtcs")))
     for path in files:
         if path == "-":

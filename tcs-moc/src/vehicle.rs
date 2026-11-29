@@ -2,8 +2,8 @@
 //!
 //! A vehicle is a graph of nodes, and what the window shows is that graph: each
 //! node drawn into a gateway node sends to the gateway node's `ground_base`
-//! plus its node id, and each payload nothing touches sends over
-//! `payload_telemetry` -- see `tcsprotocol::graph::telemetry`. So there is
+//! plus its node id, and each device nothing touches sends over
+//! `device_telemetry` -- see `tcsprotocol::graph::telemetry`. So there is
 //! one panel per source, filled through `tcsmoc::gateway`, the same
 //! function call any ground software uses.
 //!
@@ -15,7 +15,7 @@
 //! and STOP_NODE about the node that panel is for, by the node id the panel
 //! already shows.
 //!
-//! The unit is a node and not a payload, which is what makes this worth
+//! The unit is a node and not a device, which is what makes this worth
 //! having: a computation, a log and a sensor are each something the operator
 //! can stop. A STOP_NODE is answered once the node has stopped *and* given up
 //! what it held, so a success means its device, bus address or socket is free.
@@ -741,7 +741,7 @@ pub fn panels(
         .map(|link| {
             let via = match &link.via {
                 Via::Gateway(gateway) => format!("to {gateway}"),
-                Via::PayloadTelemetry => "over payload_telemetry".to_string(),
+                Via::DeviceTelemetry => "over device_telemetry".to_string(),
             };
             // Where the ground hears it: a socket, or a message ID on a
             // software bus.
@@ -843,10 +843,10 @@ pub(crate) fn consolidated_of(graph: &Graph) -> Arc<BTreeMap<String, Layout>> {
     )
 }
 
-/// Whether the simulator file names any payload to simulate, so that tcs-sim
+/// Whether the simulator file names any device to simulate, so that tcs-sim
 /// is started only when it has something to be.
 ///
-/// `None` is a payload set with no simulator file beside it, which simulates
+/// `None` is a device set with no simulator file beside it, which simulates
 /// nothing: there is no file to read, and no simulator to start.
 ///
 /// # Arguments
@@ -862,7 +862,7 @@ fn anything_simulated(graph: &Graph, sim_path: Option<&str>) -> bool {
     sim_path
         .and_then(|path| SimConfigFile::load(path).ok())
         .map(|sim| match graph.files.first() {
-            // A shared file's other configurations' payloads are theirs.
+            // A shared file's other configurations' devices are theirs.
             Some(top) => sim.for_configuration(
                 &tcsprotocol::sim_config::configuration_name(top),
             ),
@@ -925,7 +925,7 @@ const WAIT_FOR_SIMULATOR: tcsos::time::Duration =
 /// # Arguments
 ///
 /// * `graph`        - The configuration.
-/// * `payload_path` - The configuration's path, for tcs-sim and for messages.
+/// * `device_path` - The configuration's path, for tcs-sim and for messages.
 /// * `sim_path`     - The simulator file's path, if the set has one.
 /// * `mode`         - The run's simulation mode.
 /// * `pm_tcs_sim`   - What starts tcs-sim, and is asked whether it has
@@ -939,7 +939,7 @@ const WAIT_FOR_SIMULATOR: tcsos::time::Duration =
 /// it is ready; and where none is ready within `WAIT_FOR_SIMULATOR`.
 fn simulator_for(
     graph: &Graph,
-    payload_path: &str,
+    device_path: &str,
     sim_path: Option<&str>,
     mode: Mode,
     pm_tcs_sim: &ProcessManager,
@@ -960,7 +960,7 @@ fn simulator_for(
             ),
             None => {
                 eprintln!(
-                    "{payload_path}: no simulator file beside it, so \
+                    "{device_path}: no simulator file beside it, so \
                            tcs-sim is not started"
                 )
             }
@@ -972,7 +972,7 @@ fn simulator_for(
     let at = sim_file.ready().map_err(|e| format!("{sim_path}: {e}"))?;
     let ours = SetUpFor {
         configuration: tcsprotocol::config_digest::digest_of_graph(graph)
-            .map_err(|e| format!("{payload_path}: {e}"))?,
+            .map_err(|e| format!("{device_path}: {e}"))?,
         simulator: tcsprotocol::config_digest::digest_of_simulator_file(
             sim_path,
         )
@@ -995,7 +995,7 @@ fn simulator_for(
                 .map_err(|e| e.to_string());
         }
         None => {
-            pm_tcs_sim.start_child(tcs_sim, payload_path);
+            pm_tcs_sim.start_child(tcs_sim, device_path);
         }
     }
 
@@ -1782,7 +1782,7 @@ fn describes(info: &DHInfo) -> String {
 
 /// What a consolidator has sent and how often each input went into a datum
 /// held or as its default, as the popup shows it: a column, as [`counted`]'s
-/// is, and in words, since a count of held is what says a payload has gone
+/// is, and in words, since a count of held is what says a device has gone
 /// quiet.
 ///
 /// # Arguments
@@ -3113,7 +3113,7 @@ fn ping_node(
 ///
 /// # Arguments
 ///
-/// * `payload_path` - The tcspecial configuration's path.
+/// * `device_path` - The tcspecial configuration's path.
 /// * `sim_path`     - The simulator file's path, if the set has one.
 /// * `mode`         - The run's simulation mode, given to what this starts.
 /// * `startup`      - What has been found so far, to which this adds.
@@ -3122,28 +3122,28 @@ fn ping_node(
 ///
 /// If the main window cannot be made.
 pub fn run(
-    payload_path: &str,
+    device_path: &str,
     sim_path: Option<&str>,
     mode: Mode,
     mut startup: Startup,
 ) -> ! {
-    let graph = match Graph::load(payload_path) {
+    let graph = match Graph::load(device_path) {
         Ok(graph) => graph,
         Err(e) => {
-            startup.error(format!("{payload_path}: {e}"));
+            startup.error(format!("{device_path}: {e}"));
             stop(&startup);
         }
     };
     let links = match telemetry::of(&graph) {
         Ok(links) => links,
         Err(refused) => {
-            startup.error(format!("{payload_path}: {}", refused.why));
+            startup.error(format!("{device_path}: {}", refused.why));
             stop(&startup);
         }
     };
     if links.is_empty() {
         startup.warning(format!(
-            "{payload_path}: nothing in it sends to the ground, so there is \
+            "{device_path}: nothing in it sends to the ground, so there is \
              nothing for the panels to show"
         ));
     }
@@ -3164,7 +3164,7 @@ pub fn run(
         }
         Err(e) => {
             startup.warning(format!(
-                "{payload_path} cannot be digested, so tcspecial's beacons \
+                "{device_path} cannot be digested, so tcspecial's beacons \
                  cannot be checked against it: {e}"
             ));
             None
@@ -3195,7 +3195,7 @@ pub fn run(
         ),
         Ok(None) => {
             startup.warning(format!(
-                "{payload_path} states no tcspecial section, so it says where \
+                "{device_path} states no tcspecial section, so it says where \
                  no command link is: nothing can be started or stopped from \
                  here"
             ));
@@ -3208,14 +3208,14 @@ pub fn run(
     };
 
     // The simulator, where there is anything to simulate, ready before the
-    // vehicle starts: tcspecial judges each payload by what is at its endpoint
+    // vehicle starts: tcspecial judges each device by what is at its endpoint
     // before it opens anything, and a simulated device not made yet is one it
     // does not find. Then the vehicle, which has no command interpreter to ask
     // whether it is already running, so one is started.
     //
     // An installed MOC missing either child is stopped here, before it has
     // started the other: a tcs-sim left running for a tcspecial that could
-    // not be started holds the payloads' paths and the readiness port for
+    // not be started holds the devices' paths and the readiness port for
     // nothing.
     let installed = installed_directory();
     for name in CHILDREN {
@@ -3227,16 +3227,16 @@ pub fn run(
     let [tcspecial, _] = CHILDREN;
     let pm_tcs_sim = Arc::new(ProcessManager::new());
     if let Err(e) =
-        simulator_for(&graph, payload_path, sim_path, mode, &pm_tcs_sim)
+        simulator_for(&graph, device_path, sim_path, mode, &pm_tcs_sim)
     {
         // A simulator this started and that never became ready is not left
-        // holding the payloads' paths.
+        // holding the devices' paths.
         pm_tcs_sim.kill();
         startup.error(e);
         stop(&startup);
     }
     let pm_tcspecial = Arc::new(ProcessManager::new());
-    pm_tcspecial.start_child(tcspecial, payload_path);
+    pm_tcspecial.start_child(tcspecial, device_path);
 
     // Noticed by the panels' timer, on the event loop: see
     // `crate::stop_if_asked`. Asked for here, on the MOC's own thread, which
@@ -3246,7 +3246,7 @@ pub fn run(
     // The windows, made where windows are made -- which in a web page is not
     // this thread -- and run until they close: by Quit, by the close box, or
     // by a stop.
-    let said_by = said_by_of(&graph, payload_path, sim_path);
+    let said_by = said_by_of(&graph, device_path, sim_path);
     let window_part = Vehicle {
         sim_path: sim_path.map(str::to_string),
         said_by,
@@ -3282,7 +3282,7 @@ pub fn run(
 /// # Arguments
 ///
 /// * `graph`        - The configuration, whose nodes are the sources.
-/// * `payload_path` - Its path, which names it among the configurations a
+/// * `device_path` - Its path, which names it among the configurations a
 ///                    simulator file may serve.
 /// * `sim_path`     - The simulator file, if the run has one.
 ///
@@ -3292,7 +3292,7 @@ pub fn run(
 /// file or it cannot be read, which tcs-sim says for itself.
 fn said_by_of(
     graph: &Graph,
-    payload_path: &str,
+    device_path: &str,
     sim_path: Option<&str>,
 ) -> BTreeMap<String, Terminal> {
     let Some(file) = sim_path.and_then(|path| SimConfigFile::load(path).ok())
@@ -3301,7 +3301,7 @@ fn said_by_of(
     };
     let file =
         file.for_configuration(&tcsprotocol::sim_config::configuration_name(
-            std::path::Path::new(payload_path),
+            std::path::Path::new(device_path),
         ));
     graph
         .nodes
@@ -3489,8 +3489,8 @@ fn show_vehicle(vehicle: Vehicle, closed: tcs_ui::windows::Closed) {
     };
 
     // The ground's end of every link, through tcsmoc::gateway: one receiver
-    // per gateway node and one for the payloads that report over
-    // payload_telemetry, each on a thread of its own. A port that cannot be
+    // per gateway node and one for the devices that report over
+    // device_telemetry, each on a thread of its own. A port that cannot be
     // bound is said with the rest of what was found, and costs its panels their
     // data. The ping node, where there is one the ground can reach both ways: a
     // window of its own, opened by Ping node, that pings it and times the
@@ -3540,7 +3540,7 @@ fn show_vehicle(vehicle: Vehicle, closed: tcs_ui::windows::Closed) {
             Err(e) => startup.warning(e),
         }
     }
-    match GatewayReceiver::open_payload_telemetry(&graph) {
+    match GatewayReceiver::open_device_telemetry(&graph) {
         Ok(Some(gateway)) => receivers.push(gateway),
         Ok(None) => {}
         Err(e) => startup.warning(e),
@@ -3696,18 +3696,18 @@ pub(crate) mod tests {
     #[test]
     fn the_landers_landed_and_ratings_are_said_as_tcs_sim_says_them() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let payload = root.join("examples/lander-b/lander-b.ytcs");
+        let device = root.join("examples/lander-b/lander-b.ytcs");
         let sim = root.join("examples/lander-b/lander-b-sim.yaml");
-        let graph = Graph::load(payload.to_str().unwrap()).expect("lander-b");
+        let graph = Graph::load(device.to_str().unwrap()).expect("lander-b");
         let said_by = said_by_of(
             &graph,
-            payload.to_str().unwrap(),
+            device.to_str().unwrap(),
             Some(sim.to_str().unwrap()),
         );
         let names: Vec<&str> = said_by.keys().map(String::as_str).collect();
         assert_eq!(names, ["crashed", "landed", "ratings"]);
         assert_eq!(said_by["landed"].said(b"0").as_deref(), Some("not landed"));
-        assert!(said_by_of(&graph, payload.to_str().unwrap(), None).is_empty());
+        assert!(said_by_of(&graph, device.to_str().unwrap(), None).is_empty());
     }
 
     /// What QUERY_THREADS answered is shown with the process's memory first
@@ -4403,13 +4403,13 @@ vehicle:
       - gateway: ground
         ground_base: \"127.0.0.1:{}\"
         world-in: [a, b]
-payloads:
+devices:
   - type network:
-      - payload: a
+      - device: a
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out: [ground.a]
-      - payload: b
+      - device: b
         address: \"127.0.0.1:7002\"
         protocol: udp
         world-out: [ground.b]
@@ -4502,19 +4502,19 @@ payloads:
       - gateway: ground
         ground_base: \"127.0.0.1:{port}\"
         world-in: [pack]
-payloads:
+devices:
   - type network:
-      - payload: label
+      - device: label
         address: \"127.0.0.1:7003\"
         protocol: udp
         world-out-type: \"string(8)\"
         world-out: [pack.name]
-      - payload: temp
+      - device: temp
         address: \"127.0.0.1:7001\"
         protocol: udp
         world-out-type: \"u16\"
         world-out: [pack.temp]
-      - payload: valve
+      - device: valve
         address: \"127.0.0.1:7002\"
         protocol: udp
         world-out-type: \"boolean\"
@@ -4624,8 +4624,8 @@ vehicle:
             .expect("the example reads")
     }
 
-    /// The fixture of a payload nothing is drawn from, which reports to the
-    /// ground over the section's `payload_telemetry`: what the minimal
+    /// The fixture of a device nothing is drawn from, which reports to the
+    /// ground over the section's `device_telemetry`: what the minimal
     /// example was before it had a gateway.
     fn undrawn() -> Graph {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -4783,16 +4783,16 @@ vehicle:
         assert_eq!(sizes(&graph), said(&[("sensor", "6 bytes")]));
     }
 
-    /// The undrawn fixture's sensor reports over payload_telemetry.
+    /// The undrawn fixture's sensor reports over device_telemetry.
     #[test]
-    fn an_untouched_payload_has_a_panel_too() {
+    fn an_untouched_device_has_a_panel_too() {
         let graph = undrawn();
         let links = telemetry::of(&graph).expect("its links");
         let panels = panels(&graph, &links, &settable_of(&graph));
         assert_eq!(panels.len(), 1);
         assert_eq!(panels[0].name.as_str(), "sensor");
         assert!(
-            panels[0].config.contains("payload_telemetry"),
+            panels[0].config.contains("device_telemetry"),
             "{}",
             panels[0].config
         );

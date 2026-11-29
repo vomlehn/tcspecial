@@ -228,7 +228,7 @@ Python stations read both through these.</li>
 <code>tcs_yaml_parse</code> and <code>tcs_xml_parse</code> read a
 configuration’s text with tcsprotocol’s own reader and call a handler of
 the station’s own for each thing it holds, inner things first: an
-include, the exports, an entry of <code>tcspecial</code>, a payload
+include, the exports, an entry of <code>tcspecial</code>, a device
 group, a node, a type’s nodes, a command binding, the editor’s places
 and concerns, and the file. Each language has its own callbacks, shaped
 to it – YAML’s say keys and scalars, XML’s elements, attributes and
@@ -241,7 +241,7 @@ configuration’s nodes this way, and refuses one, built as C and as C++
 by the tests. A simulator file is read the same way, with its own
 callbacks, by <code>tcs_sim_yaml_parse</code> and
 <code>tcs_sim_xml_parse</code>:
-<code>examples/simulator-payloads.c</code> reads its simulated payloads
+<code>examples/simulator-devices.c</code> reads its simulated devices
 and physical components.</li>
 <li><strong>Beacons.</strong> <code>tcs_beacons_listen</code> listens
 where the configuration says beacons arrive, and each
@@ -297,8 +297,8 @@ up to a gateway node that binds an address and port aboard, and each
 <code>tcs_uplink_send</code> sends one datum there, which leaves the
 node by its <code>moc-out</code> links for the nodes they reach: a
 heater driven, a line set. It is tcsmoc’s <code>ping::Uplink</code>, the
-way the ping goes up. What goes up drives a payload as a command does,
-so it goes only while the station is matched for commanding, and fails
+way the ping goes up. What goes up drives a device as a command does, so
+it goes only while the station is matched for commanding, and fails
 unsent before, saying the configurations are not yet matched.</li>
 <li><strong>Commands.</strong> <code>tcs_client_open</code> opens the
 two command links the configuration states.
@@ -363,7 +363,7 @@ header as <code>/opt/tcs/include/tcsmoc-c.h</code>, and
 c++ my_station.cpp $(pkg-config --cflags --libs tcsmoc-c)</code></pre>
 <h2 id="the-abi-version">The ABI version</h2>
 <p><code>&lt;ABI&gt;</code> is the library’s ABI version, the one whole
-number in <code>abi-version</code>, now 5. It is the shared library’s
+number in <code>abi-version</code>, now 6. It is the shared library’s
 soname, <code>libtcsmoc-c.so.&lt;ABI&gt;</code>, which a station linked
 with the library asks for at run time; <code>build.rs</code> sets the
 soname from the file, and the Makefile installs the library under the
@@ -403,6 +403,11 @@ and part: <code>tcs_yaml_node</code>, <code>tcs_xml_node</code>,
 <code>tcs_sim_yaml_payload</code> and <code>tcs_sim_xml_payload</code>
 gained <code>manufacturer</code> and <code>part</code> after the type,
 which are NULL for a type that is not a device.</p>
+<p>It went from 5 to 6 when payloads became devices:
+<code>TCS_SECTION_PAYLOADS</code> is <code>TCS_SECTION_DEVICES</code>,
+<code>tcs_sim_yaml_payload</code> and its kin are
+<code>tcs_sim_yaml_device</code>, and the members and callbacks named
+for payloads are named for devices.</p>
 <p><code>examples/ground.c</code> is a ground station in C, and
 <code>examples/ground.cpp</code> the same one in C++: each reads the
 configuration, waits for the first beacon, connects and pings, asks

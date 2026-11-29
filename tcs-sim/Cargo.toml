@@ -3,7 +3,7 @@ name = "tcs-sim"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
-description = "TCSpecial Payload Simulator GUI"
+description = "TCSpecial Device Simulator GUI"
 build = "build.rs"
 
 [dependencies]

@@ -4,10 +4,10 @@
 //! A simulator file's YAML is a mapping of sections: three of them --
 //! `tcspecial`, `tcs-sim` and `gateway` -- mappings of settings; the
 //! groups a sequence of mappings, each named by its `group` key; the
-//! simulated payloads a sequence of entries, each a mapping of one key,
-//! `type network`, whose value is the sequence of its payloads, each named
-//! by its `payload` key; the world a mapping of its `ambient_temp` and its
-//! `physical`, whose components are grouped by type as the payloads are and
+//! simulated devices a sequence of entries, each a mapping of one key,
+//! `type network`, whose value is the sequence of its devices, each named
+//! by its `device` key; the world a mapping of its `ambient_temp` and its
+//! `physical`, whose components are grouped by type as the devices are and
 //! named by their `component` key, and whose connections are each a `from`
 //! and a `to`; and the editor's section the places of the components and the
 //! pages they are drawn on. [`parse`] reads that shape and calls a
@@ -24,7 +24,7 @@ use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde::Deserializer;
 
 use super::{
-    kind_of, no_payloads, not_a_setting, payload_type_twice, section_twice,
+    device_type_twice, kind_of, no_devices, not_a_setting, section_twice,
     setting_twice, settings_into, unknown_section, unnamed, Entry, Said,
     Settings, SECTIONS,
 };
@@ -38,7 +38,7 @@ use crate::node::physical::{
     grouped as physical, Component, Connection, PhysicalSection, WorldSection,
 };
 use crate::sim_config::{
-    SimConfigFile, SimGateway, SimGroup, SimPayload, SimTcsCfge, SimTcsSim,
+    SimConfigFile, SimDevice, SimGateway, SimGroup, SimTcsCfge, SimTcsSim,
     SimTcspecial,
 };
 use crate::types::DHType;
@@ -61,10 +61,10 @@ pub trait Handler {
     type Settings;
     /// What a group of settings is made into.
     type Group;
-    /// What a simulated payload is made into.
-    type Payload;
-    /// What a simulated payload type's entry is made into.
-    type PayloadType;
+    /// What a simulated device is made into.
+    type Device;
+    /// What a simulated device type's entry is made into.
+    type DeviceType;
     /// What a physical component is made into.
     type Component;
     /// What a physical component type's entry is made into.
@@ -113,7 +113,7 @@ pub trait Handler {
     /// The handler's refusal, which stops the reading.
     fn group(&mut self, parts: GroupParts) -> Made<Self::Group>;
 
-    /// Makes something of a simulated payload.
+    /// Makes something of a simulated device.
     ///
     /// # Arguments
     ///
@@ -126,13 +126,13 @@ pub trait Handler {
     /// # Errors
     ///
     /// The handler's refusal, which stops the reading.
-    fn payload(&mut self, parts: PayloadParts) -> Made<Self::Payload>;
+    fn device(&mut self, parts: DeviceParts) -> Made<Self::Device>;
 
-    /// Makes something of a simulated payload type's entry.
+    /// Makes something of a simulated device type's entry.
     ///
     /// # Arguments
     ///
-    /// * `parts` - The type and what was made of its payloads.
+    /// * `parts` - The type and what was made of its devices.
     ///
     /// # Returns
     ///
@@ -141,10 +141,10 @@ pub trait Handler {
     /// # Errors
     ///
     /// The handler's refusal, which stops the reading.
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: PayloadTypeParts<Self>,
-    ) -> Made<Self::PayloadType>;
+        parts: DeviceTypeParts<Self>,
+    ) -> Made<Self::DeviceType>;
 
     /// Makes something of a physical component.
     ///
@@ -280,7 +280,7 @@ pub struct SettingsParts {
     pub settings: Vec<(String, Scalar)>,
 }
 
-/// An entry of `simulated_payload_groups`: `- group: zone_temps` and its
+/// An entry of `simulated_device_groups`: `- group: zone_temps` and its
 /// settings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GroupParts {
@@ -290,29 +290,29 @@ pub struct GroupParts {
     pub settings: Vec<(String, Scalar)>,
 }
 
-/// A simulated payload: `- payload: temp_1` and its settings, under its
+/// A simulated device: `- device: temp_1` and its settings, under its
 /// type's entry.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PayloadParts {
+pub struct DeviceParts {
     /// Its type, from the key of the entry it is written under.
-    pub payload_type: String,
-    /// The maker and part it is written under, for a device's payload.
+    pub device_type: String,
+    /// The maker and part it is written under, for a device's device.
     pub part: Option<crate::graph::PartOf>,
-    /// The scalar under `payload`.
+    /// The scalar under `device`.
     pub name: String,
     /// Every other key and its scalar, in the order written, each once:
     /// its settings, its `group` and its `configuration`.
     pub settings: Vec<(String, Scalar)>,
 }
 
-/// An entry of `simulated_payloads`: `type network` and its payloads.
-pub struct PayloadTypeParts<H: Handler + ?Sized> {
+/// An entry of `simulated_devices`: `type network` and its devices.
+pub struct DeviceTypeParts<H: Handler + ?Sized> {
     /// The key, as written: `type network`.
     pub key: String,
     /// The type it names: `network`.
-    pub payload_type: String,
-    /// What was made of each payload, in the order written.
-    pub payloads: Vec<H::Payload>,
+    pub device_type: String,
+    /// What was made of each device, in the order written.
+    pub devices: Vec<H::Device>,
 }
 
 /// A physical component: `- component: zone` and its settings, under its
@@ -399,8 +399,8 @@ pub struct FileParts<H: Handler + ?Sized> {
     pub world: Option<H::World>,
     /// What was made of each group.
     pub groups: Vec<H::Group>,
-    /// What was made of each entry of `simulated_payloads`.
-    pub payloads: Vec<H::PayloadType>,
+    /// What was made of each entry of `simulated_devices`.
+    pub devices: Vec<H::DeviceType>,
     /// What was made of `tcs-cfge`, where the file has it.
     pub editor: Option<H::Editor>,
 }
@@ -519,33 +519,33 @@ pub(crate) fn group_made(
     settings_into(settings)
 }
 
-/// Makes a simulated payload, as the tree does in either language.
+/// Makes a simulated device, as the tree does in either language.
 ///
 /// # Arguments
 ///
-/// * `payload_type` - Its type.
+/// * `device_type` - Its type.
 /// * `part`         - The maker and part it is under, for a device's.
 /// * `name`         - Its name.
 /// * `settings`     - Its settings.
 ///
 /// # Returns
 ///
-/// The payload, its type and part set.
+/// The device, its type and part set.
 ///
 /// # Errors
 ///
-/// What a payload's reader refuses.
-pub(crate) fn payload_made(
-    payload_type: String,
+/// What a device's reader refuses.
+pub(crate) fn device_made(
+    device_type: String,
     part: Option<crate::graph::PartOf>,
     name: String,
     mut settings: Vec<(String, Scalar)>,
-) -> Made<SimPayload> {
+) -> Made<SimDevice> {
     settings.push(("name".to_string(), Scalar::of(name)));
-    let mut payload: SimPayload = settings_into(settings)?;
-    payload.settings.dh_type = Some(payload_type);
-    payload.settings.part = part;
-    Ok(payload)
+    let mut device: SimDevice = settings_into(settings)?;
+    device.settings.dh_type = Some(device_type);
+    device.settings.part = part;
+    Ok(device)
 }
 
 /// Makes the file, as the tree does in either language.
@@ -556,18 +556,18 @@ pub(crate) fn payload_made(
 /// * `sections`    - What was made of each section of settings.
 /// * `world`       - Its world.
 /// * `groups`      - Its groups.
-/// * `payloads`    - Each type's payloads.
+/// * `devices`    - Each type's devices.
 /// * `editor`      - The editor's section.
 ///
 /// # Returns
 ///
-/// The file, its groups and payloads in name order.
+/// The file, its groups and devices in name order.
 pub(crate) fn file_made(
     description: Option<String>,
     sections: impl IntoIterator<Item = MadeSettings>,
     world: Option<WorldSection>,
     mut groups: Vec<SimGroup>,
-    payloads: Vec<Vec<SimPayload>>,
+    devices: Vec<Vec<SimDevice>>,
     editor: Option<SimTcsCfge>,
 ) -> SimConfigFile {
     let (mut tcspecial, mut tcs_sim, mut gateway) = (None, None, None);
@@ -579,17 +579,16 @@ pub(crate) fn file_made(
         }
     }
     groups.sort_by(|a, b| a.name.cmp(&b.name));
-    let mut payloads: Vec<SimPayload> =
-        payloads.into_iter().flatten().collect();
-    payloads.sort_by(|a, b| a.name.cmp(&b.name));
+    let mut devices: Vec<SimDevice> = devices.into_iter().flatten().collect();
+    devices.sort_by(|a, b| a.name.cmp(&b.name));
     SimConfigFile {
         description,
         tcspecial,
         tcs_sim,
         gateway,
-        simulated_payload_groups: groups,
+        simulated_device_groups: groups,
         world,
-        simulated_payloads: payloads,
+        simulated_devices: devices,
         tcs_cfge: editor,
     }
 }
@@ -597,8 +596,8 @@ pub(crate) fn file_made(
 impl Handler for Tree {
     type Settings = MadeSettings;
     type Group = SimGroup;
-    type Payload = SimPayload;
-    type PayloadType = Vec<SimPayload>;
+    type Device = SimDevice;
+    type DeviceType = Vec<SimDevice>;
     type Component = Component;
     type ComponentType = Vec<Component>;
     type Connection = Connection;
@@ -618,17 +617,17 @@ impl Handler for Tree {
         group_made(parts.name, parts.settings)
     }
 
-    /// Reads the payload with a payload's reader.
-    fn payload(&mut self, parts: PayloadParts) -> Made<SimPayload> {
-        payload_made(parts.payload_type, parts.part, parts.name, parts.settings)
+    /// Reads the device with a device's reader.
+    fn device(&mut self, parts: DeviceParts) -> Made<SimDevice> {
+        device_made(parts.device_type, parts.part, parts.name, parts.settings)
     }
 
-    /// Gives the type's payloads.
-    fn payload_type(
+    /// Gives the type's devices.
+    fn device_type(
         &mut self,
-        parts: PayloadTypeParts<Self>,
-    ) -> Made<Vec<SimPayload>> {
-        Ok(parts.payloads)
+        parts: DeviceTypeParts<Self>,
+    ) -> Made<Vec<SimDevice>> {
+        Ok(parts.devices)
     }
 
     /// Reads the component with its type's reader.
@@ -696,27 +695,27 @@ impl Handler for Tree {
                 .flatten(),
             parts.world,
             parts.groups,
-            parts.payloads,
+            parts.devices,
             parts.editor,
         ))
     }
 }
 
-impl<H: Handler + ?Sized> PayloadTypeParts<H> {
+impl<H: Handler + ?Sized> DeviceTypeParts<H> {
     /// Gives the same parts as another handler's, one that makes a simulated
-    /// payload type's payloads as this one does: so a handler can hand its
+    /// device type's devices as this one does: so a handler can hand its
     /// parts on to another, as [`Observing`] hands them to [`Tree`].
     ///
     /// # Returns
     ///
     /// The parts, unchanged.
-    pub fn retyped<G: Handler<Payload = H::Payload> + ?Sized>(
+    pub fn retyped<G: Handler<Device = H::Device> + ?Sized>(
         self,
-    ) -> PayloadTypeParts<G> {
-        PayloadTypeParts {
+    ) -> DeviceTypeParts<G> {
+        DeviceTypeParts {
             key: self.key,
-            payload_type: self.payload_type,
-            payloads: self.payloads,
+            device_type: self.device_type,
+            devices: self.devices,
         }
     }
 }
@@ -795,7 +794,7 @@ impl<H: Handler + ?Sized> FileParts<H> {
                 Settings = H::Settings,
                 World = H::World,
                 Group = H::Group,
-                PayloadType = H::PayloadType,
+                DeviceType = H::DeviceType,
                 Editor = H::Editor,
             > + ?Sized,
     >(
@@ -808,7 +807,7 @@ impl<H: Handler + ?Sized> FileParts<H> {
             gateway: self.gateway,
             world: self.world,
             groups: self.groups,
-            payloads: self.payloads,
+            devices: self.devices,
             editor: self.editor,
         }
     }
@@ -854,7 +853,7 @@ pub trait Observer {
         Ok(())
     }
 
-    /// Sees a simulated payload, just made.
+    /// Sees a simulated device, just made.
     ///
     /// # Arguments
     ///
@@ -867,12 +866,12 @@ pub trait Observer {
     /// # Errors
     ///
     /// A refusal the observer gives; reading the file stops with it.
-    fn payload(&mut self, v: &SimPayload) -> Made<()> {
+    fn device(&mut self, v: &SimDevice) -> Made<()> {
         let _ = v;
         Ok(())
     }
 
-    /// Sees a simulated payload type's payloads, just made.
+    /// Sees a simulated device type's devices, just made.
     ///
     /// # Arguments
     ///
@@ -885,7 +884,7 @@ pub trait Observer {
     /// # Errors
     ///
     /// A refusal the observer gives; reading the file stops with it.
-    fn payload_type(&mut self, v: &Vec<SimPayload>) -> Made<()> {
+    fn device_type(&mut self, v: &Vec<SimDevice>) -> Made<()> {
         let _ = v;
         Ok(())
     }
@@ -1046,8 +1045,8 @@ pub struct Observing<O: Observer>(
 impl<O: Observer> Handler for Observing<O> {
     type Settings = MadeSettings;
     type Group = SimGroup;
-    type Payload = SimPayload;
-    type PayloadType = Vec<SimPayload>;
+    type Device = SimDevice;
+    type DeviceType = Vec<SimDevice>;
     type Component = Component;
     type ComponentType = Vec<Component>;
     type Connection = Connection;
@@ -1073,22 +1072,22 @@ impl<O: Observer> Handler for Observing<O> {
         Ok(v)
     }
 
-    /// Makes a simulated payload as [`Tree`] does, and shows it to the
+    /// Makes a simulated device as [`Tree`] does, and shows it to the
     /// observer.
-    fn payload(&mut self, parts: PayloadParts) -> Made<SimPayload> {
-        let v = Tree.payload(parts)?;
-        self.0.payload(&v)?;
+    fn device(&mut self, parts: DeviceParts) -> Made<SimDevice> {
+        let v = Tree.device(parts)?;
+        self.0.device(&v)?;
         Ok(v)
     }
 
-    /// Makes a simulated payload type's payloads as [`Tree`] does, and shows it
+    /// Makes a simulated device type's devices as [`Tree`] does, and shows it
     /// to the observer.
-    fn payload_type(
+    fn device_type(
         &mut self,
-        parts: PayloadTypeParts<Self>,
-    ) -> Made<Vec<SimPayload>> {
-        let v = Tree.payload_type(parts.retyped())?;
-        self.0.payload_type(&v)?;
+        parts: DeviceTypeParts<Self>,
+    ) -> Made<Vec<SimDevice>> {
+        let v = Tree.device_type(parts.retyped())?;
+        self.0.device_type(&v)?;
         Ok(v)
     }
 
@@ -1186,7 +1185,7 @@ fn no_sections<H: Handler>() -> FileParts<H> {
         gateway: None,
         world: None,
         groups: Vec::new(),
-        payloads: Vec::new(),
+        devices: Vec::new(),
         editor: None,
     }
 }
@@ -1247,12 +1246,12 @@ impl<'de, H: Handler> Visitor<'de> for FileSeed<'_, H> {
                 "world" => {
                     parts.world = map.next_value_seed(WorldSeed(&mut *h))?;
                 }
-                "simulated_payload_groups" => {
+                "simulated_device_groups" => {
                     parts.groups = map.next_value_seed(GroupsSeed(&mut *h))?;
                 }
-                "simulated_payloads" => {
-                    parts.payloads =
-                        map.next_value_seed(PayloadsSeed(&mut *h))?;
+                "simulated_devices" => {
+                    parts.devices =
+                        map.next_value_seed(DevicesSeed(&mut *h))?;
                 }
                 _ => {
                     parts.editor = map.next_value_seed(EditorSeed(&mut *h))?;
@@ -1346,13 +1345,13 @@ impl<'de, H: Handler> Visitor<'de> for SettingsSeed<'_, H> {
     }
 }
 
-/// Reads an entry of the payloads or the groups: its name and its settings.
+/// Reads an entry of the devices or the groups: its name and its settings.
 ///
 /// # Arguments
 ///
 /// * `map`   - The entry's mapping.
 /// * `entry` - Which kind of entry.
-/// * `kind`  - A payload's type; `None` for a group.
+/// * `kind`  - A device's type; `None` for a group.
 ///
 /// # Returns
 ///
@@ -1478,7 +1477,7 @@ impl<'de> Visitor<'de> for Connects<'_> {
     }
 }
 
-/// `simulated_payload_groups`: a sequence of groups.
+/// `simulated_device_groups`: a sequence of groups.
 struct GroupsSeed<'h, H>(&'h mut H);
 
 impl<'de, H: Handler> DeserializeSeed<'de> for GroupsSeed<'_, H> {
@@ -1508,7 +1507,7 @@ impl<'de, H: Handler> Visitor<'de> for GroupsSeed<'_, H> {
             return Ok(Vec::new());
         }
         Err(refuse(format!(
-            "simulated_payload_groups holds groups, not \"{v}\""
+            "simulated_device_groups holds groups, not \"{v}\""
         )))
     }
 
@@ -1556,11 +1555,11 @@ impl<'de, H: Handler> Visitor<'de> for GroupSeed<'_, H> {
     }
 }
 
-/// `simulated_payloads`: a sequence of type entries.
-struct PayloadsSeed<'h, H>(&'h mut H);
+/// `simulated_devices`: a sequence of type entries.
+struct DevicesSeed<'h, H>(&'h mut H);
 
-impl<'de, H: Handler> DeserializeSeed<'de> for PayloadsSeed<'_, H> {
-    type Value = Vec<H::PayloadType>;
+impl<'de, H: Handler> DeserializeSeed<'de> for DevicesSeed<'_, H> {
+    type Value = Vec<H::DeviceType>;
 
     fn deserialize<D: Deserializer<'de>>(
         self,
@@ -1570,11 +1569,11 @@ impl<'de, H: Handler> DeserializeSeed<'de> for PayloadsSeed<'_, H> {
     }
 }
 
-impl<'de, H: Handler> Visitor<'de> for PayloadsSeed<'_, H> {
-    type Value = Vec<H::PayloadType>;
+impl<'de, H: Handler> Visitor<'de> for DevicesSeed<'_, H> {
+    type Value = Vec<H::DeviceType>;
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "the simulated payloads, grouped by type")
+        write!(f, "the simulated devices, grouped by type")
     }
 
     fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
@@ -1586,7 +1585,7 @@ impl<'de, H: Handler> Visitor<'de> for PayloadsSeed<'_, H> {
             return Ok(Vec::new());
         }
         Err(refuse(format!(
-            "simulated_payloads holds types and their payloads, not \"{v}\""
+            "simulated_devices holds types and their devices, not \"{v}\""
         )))
     }
 
@@ -1596,7 +1595,7 @@ impl<'de, H: Handler> Visitor<'de> for PayloadsSeed<'_, H> {
     ) -> Result<Self::Value, A::Error> {
         let mut types: Vec<String> = Vec::new();
         let mut all = Vec::new();
-        while let Some(made) = seq.next_element_seed(PayloadTypeSeed {
+        while let Some(made) = seq.next_element_seed(DeviceTypeSeed {
             h: &mut *self.0,
             types: &mut types,
         })? {
@@ -1606,16 +1605,16 @@ impl<'de, H: Handler> Visitor<'de> for PayloadsSeed<'_, H> {
     }
 }
 
-/// An entry of `simulated_payloads`: `type network:` and its payloads.
-struct PayloadTypeSeed<'h, 't, H> {
+/// An entry of `simulated_devices`: `type network:` and its devices.
+struct DeviceTypeSeed<'h, 't, H> {
     /// The handler.
     h: &'h mut H,
     /// The types read so far, to refuse one written twice.
     types: &'t mut Vec<String>,
 }
 
-impl<'de, H: Handler> DeserializeSeed<'de> for PayloadTypeSeed<'_, '_, H> {
-    type Value = H::PayloadType;
+impl<'de, H: Handler> DeserializeSeed<'de> for DeviceTypeSeed<'_, '_, H> {
+    type Value = H::DeviceType;
 
     fn deserialize<D: Deserializer<'de>>(
         self,
@@ -1625,14 +1624,14 @@ impl<'de, H: Handler> DeserializeSeed<'de> for PayloadTypeSeed<'_, '_, H> {
     }
 }
 
-impl<'de, H: Handler> Visitor<'de> for PayloadTypeSeed<'_, '_, H> {
-    type Value = H::PayloadType;
+impl<'de, H: Handler> Visitor<'de> for DeviceTypeSeed<'_, '_, H> {
+    type Value = H::DeviceType;
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(
             f,
-            "an entry of simulated_payloads naming a type, as `type \
-             network:`, with its payloads under it"
+            "an entry of simulated_devices naming a type, as `type \
+             network:`, with its devices under it"
         )
     }
 
@@ -1642,57 +1641,57 @@ impl<'de, H: Handler> Visitor<'de> for PayloadTypeSeed<'_, '_, H> {
     ) -> Result<Self::Value, A::Error> {
         let Some(key) = map.next_key::<String>()? else {
             return Err(refuse(
-                "an entry of simulated_payloads is empty: it names a type, as \
-                 `- type network:`, with its payloads under it",
+                "an entry of simulated_devices is empty: it names a type, as \
+                 `- type network:`, with its devices under it",
             ));
         };
         let Some(named) = key.strip_prefix("type ") else {
             return Err(refuse(format!(
-                "\"{key}\" is not a type: each entry of simulated_payloads is \
-                 the word type, a space and the kind of the payloads under \
+                "\"{key}\" is not a type: each entry of simulated_devices is \
+                 the word type, a space and the kind of the devices under \
                  it, as `- type network:`"
             )));
         };
         kind_of(named).map_err(refuse)?;
         let named = named.to_string();
         if self.types.contains(&named) {
-            return Err(refuse(payload_type_twice(&named, false)));
+            return Err(refuse(device_type_twice(&named, false)));
         }
         self.types.push(named.clone());
-        let payloads = map.next_value_seed(PayloadList {
+        let devices = map.next_value_seed(DeviceList {
             h: &mut *self.h,
             kind: &named,
         })?;
         if let Some(more) = map.next_key::<String>()? {
             return Err(refuse(format!(
                 "the entry for type {named} says {more} as well: an entry of \
-                 simulated_payloads names one type, and its payloads are the \
+                 simulated_devices names one type, and its devices are the \
                  list under it"
             )));
         }
-        if payloads.is_empty() {
-            return Err(refuse(no_payloads(&named, false)));
+        if devices.is_empty() {
+            return Err(refuse(no_devices(&named, false)));
         }
         self.h
-            .payload_type(PayloadTypeParts {
+            .device_type(DeviceTypeParts {
                 key,
-                payload_type: named,
-                payloads,
+                device_type: named,
+                devices,
             })
             .map_err(refuse)
     }
 }
 
-/// The payloads of one type.
-struct PayloadList<'h, 'k, H> {
+/// The devices of one type.
+struct DeviceList<'h, 'k, H> {
     /// The handler.
     h: &'h mut H,
     /// Their type.
     kind: &'k str,
 }
 
-impl<'de, H: Handler> DeserializeSeed<'de> for PayloadList<'_, '_, H> {
-    type Value = Vec<H::Payload>;
+impl<'de, H: Handler> DeserializeSeed<'de> for DeviceList<'_, '_, H> {
+    type Value = Vec<H::Device>;
 
     fn deserialize<D: Deserializer<'de>>(
         self,
@@ -1702,13 +1701,13 @@ impl<'de, H: Handler> DeserializeSeed<'de> for PayloadList<'_, '_, H> {
     }
 }
 
-impl<'de, H: Handler> Visitor<'de> for PayloadList<'_, '_, H> {
-    type Value = Vec<H::Payload>;
+impl<'de, H: Handler> Visitor<'de> for DeviceList<'_, '_, H> {
+    type Value = Vec<H::Device>;
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(
             f,
-            "the list of {} payloads, each `- payload: <name>`",
+            "the list of {} devices, each `- device: <name>`",
             self.kind
         )
     }
@@ -1721,11 +1720,11 @@ impl<'de, H: Handler> Visitor<'de> for PayloadList<'_, '_, H> {
         self,
         mut seq: A,
     ) -> Result<Self::Value, A::Error> {
-        let mut payloads = Vec::new();
-        // A device's payloads are under its makers and parts, as its nodes
+        let mut devices = Vec::new();
+        // A device's devices are under its makers and parts, as its nodes
         // are in the configuration.
         if let Some(kind) =
-            DHType::from_spelling(self.kind).filter(|kind| kind.is_device())
+            DHType::from_spelling(self.kind).filter(|kind| kind.is_hardware())
         {
             let mut makers = BTreeSet::new();
             while let Some(()) = seq.next_element_seed(SimMakerSeed {
@@ -1733,18 +1732,18 @@ impl<'de, H: Handler> Visitor<'de> for PayloadList<'_, '_, H> {
                 kind_word: self.kind,
                 kind,
                 makers: &mut makers,
-                all: &mut payloads,
+                all: &mut devices,
             })? {}
-            return Ok(payloads);
+            return Ok(devices);
         }
-        while let Some(payload) = seq.next_element_seed(PayloadSeed {
+        while let Some(device) = seq.next_element_seed(DeviceSeed {
             h: &mut *self.h,
             kind: self.kind,
             part: None,
         })? {
-            payloads.push(payload);
+            devices.push(device);
         }
-        Ok(payloads)
+        Ok(devices)
     }
 }
 
@@ -1777,7 +1776,7 @@ fn layer_in_key<'k>(
     Some(Ok(named))
 }
 
-/// One maker of a device type's simulated payloads: `- manufacturer ti:`.
+/// One maker of a device type's simulated devices: `- manufacturer ti:`.
 struct SimMakerSeed<'h, 'm, H: Handler> {
     /// The handler.
     h: &'h mut H,
@@ -1787,8 +1786,8 @@ struct SimMakerSeed<'h, 'm, H: Handler> {
     kind: DHType,
     /// The type's makers so far, to refuse one written twice.
     makers: &'m mut BTreeSet<String>,
-    /// The type's payloads so far, which this maker's join.
-    all: &'m mut Vec<H::Payload>,
+    /// The type's devices so far, which this maker's join.
+    all: &'m mut Vec<H::Device>,
 }
 
 impl<'de, H: Handler> DeserializeSeed<'de> for SimMakerSeed<'_, '_, H> {
@@ -1815,18 +1814,18 @@ impl<'de, H: Handler> Visitor<'de> for SimMakerSeed<'_, '_, H> {
         let kind_word = self.kind_word;
         let Some(key) = map.next_key::<String>()? else {
             return Err(refuse(format!(
-                "an entry of type {kind_word} is empty: a device's payload is \
+                "an entry of type {kind_word} is empty: a device's device is \
                  written under its maker and part, as in the configuration"
             )));
         };
         let maker = match layer_in_key("manufacturer", &key) {
             Some(named) => named.map_err(refuse)?.to_string(),
-            None if key == "payload" => {
+            None if key == "device" => {
                 return Err(refuse(format!(
-                    "{} {kind_word} payload is a device's, and is written \
+                    "{} {kind_word} device is a device's, and is written \
                      under the maker and part its node is under in the \
                      configuration: `- manufacturer ti:`, then `- part \
-                     ina226:`, then the payload",
+                     ina226:`, then the device",
                     self.kind.article()
                 )))
             }
@@ -1881,8 +1880,8 @@ struct SimPartsSeed<'h, 'm, H: Handler> {
     kind: DHType,
     /// The maker.
     maker: &'m str,
-    /// The type's payloads so far.
-    all: &'m mut Vec<H::Payload>,
+    /// The type's devices so far.
+    all: &'m mut Vec<H::Device>,
 }
 
 impl<'de, H: Handler> DeserializeSeed<'de> for SimPartsSeed<'_, '_, H> {
@@ -1924,7 +1923,7 @@ impl<'de, H: Handler> Visitor<'de> for SimPartsSeed<'_, '_, H> {
 }
 
 /// One part of a maker, in a simulator file: `- part ina226:` and its
-/// payloads.
+/// devices.
 struct SimPartSeed<'h, 'm, H: Handler> {
     /// The handler.
     h: &'h mut H,
@@ -1936,8 +1935,8 @@ struct SimPartSeed<'h, 'm, H: Handler> {
     maker: &'m str,
     /// The maker's parts so far, to refuse one written twice.
     parts: &'m mut BTreeSet<String>,
-    /// The type's payloads so far.
-    all: &'m mut Vec<H::Payload>,
+    /// The type's devices so far.
+    all: &'m mut Vec<H::Device>,
 }
 
 impl<'de, H: Handler> DeserializeSeed<'de> for SimPartSeed<'_, '_, H> {
@@ -1955,7 +1954,7 @@ impl<'de, H: Handler> Visitor<'de> for SimPartSeed<'_, '_, H> {
         write!(
             f,
             "a part of manufacturer {}, as `- part <number>:`, with its \
-             payloads under it",
+             devices under it",
             self.maker
         )
     }
@@ -1965,7 +1964,7 @@ impl<'de, H: Handler> Visitor<'de> for SimPartSeed<'_, '_, H> {
         let Some(key) = map.next_key::<String>()? else {
             return Err(refuse(format!(
                 "an entry of manufacturer {maker} is empty: it names a part, \
-                 as `- part <number>:`, with its payloads under it"
+                 as `- part <number>:`, with its devices under it"
             )));
         };
         let number = match layer_in_key("part", &key) {
@@ -1984,14 +1983,14 @@ impl<'de, H: Handler> Visitor<'de> for SimPartSeed<'_, '_, H> {
         if !self.parts.insert(number.clone()) {
             return Err(refuse(format!(
                 "part {number} is written twice under manufacturer {maker}: \
-                 put its payloads under one"
+                 put its devices under one"
             )));
         }
         let part = crate::graph::PartOf {
             manufacturer: maker.to_string(),
             part: number.clone(),
         };
-        let payloads = map.next_value_seed(SimPartPayloads {
+        let devices = map.next_value_seed(SimPartDevices {
             h: &mut *self.h,
             kind: self.kind_word,
             part: &part,
@@ -1999,22 +1998,22 @@ impl<'de, H: Handler> Visitor<'de> for SimPartSeed<'_, '_, H> {
         if let Some(more) = map.next_key::<String>()? {
             return Err(refuse(format!(
                 "the entry for part {number} says {more} as well: it names \
-                 one part, and its payloads are the list under it"
+                 one part, and its devices are the list under it"
             )));
         }
-        if payloads.is_empty() {
+        if devices.is_empty() {
             return Err(refuse(format!(
-                "part {number} under manufacturer {maker} has no payloads \
-                 under it: write its payloads, or leave it out"
+                "part {number} under manufacturer {maker} has no devices \
+                 under it: write its devices, or leave it out"
             )));
         }
-        self.all.extend(payloads);
+        self.all.extend(devices);
         Ok(())
     }
 }
 
-/// The payloads of one part, in a simulator file.
-struct SimPartPayloads<'h, 'k, H> {
+/// The devices of one part, in a simulator file.
+struct SimPartDevices<'h, 'k, H> {
     /// The handler.
     h: &'h mut H,
     /// Their type.
@@ -2023,8 +2022,8 @@ struct SimPartPayloads<'h, 'k, H> {
     part: &'k crate::graph::PartOf,
 }
 
-impl<'de, H: Handler> DeserializeSeed<'de> for SimPartPayloads<'_, '_, H> {
-    type Value = Vec<H::Payload>;
+impl<'de, H: Handler> DeserializeSeed<'de> for SimPartDevices<'_, '_, H> {
+    type Value = Vec<H::Device>;
 
     fn deserialize<D: Deserializer<'de>>(
         self,
@@ -2034,18 +2033,18 @@ impl<'de, H: Handler> DeserializeSeed<'de> for SimPartPayloads<'_, '_, H> {
     }
 }
 
-impl<'de, H: Handler> Visitor<'de> for SimPartPayloads<'_, '_, H> {
-    type Value = Vec<H::Payload>;
+impl<'de, H: Handler> Visitor<'de> for SimPartDevices<'_, '_, H> {
+    type Value = Vec<H::Device>;
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(
             f,
-            "the list of part {}'s payloads, each `- payload: <name>`",
+            "the list of part {}'s devices, each `- device: <name>`",
             self.part.part
         )
     }
 
-    /// No payloads, which the part refuses with a message of its own.
+    /// No devices, which the part refuses with a message of its own.
     fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
         Ok(Vec::new())
     }
@@ -2054,30 +2053,30 @@ impl<'de, H: Handler> Visitor<'de> for SimPartPayloads<'_, '_, H> {
         self,
         mut seq: A,
     ) -> Result<Self::Value, A::Error> {
-        let mut payloads = Vec::new();
-        while let Some(payload) = seq.next_element_seed(PayloadSeed {
+        let mut devices = Vec::new();
+        while let Some(device) = seq.next_element_seed(DeviceSeed {
             h: &mut *self.h,
             kind: self.kind,
             part: Some(self.part),
         })? {
-            payloads.push(payload);
+            devices.push(device);
         }
-        Ok(payloads)
+        Ok(devices)
     }
 }
 
-/// One simulated payload.
-struct PayloadSeed<'h, 'k, H> {
+/// One simulated device.
+struct DeviceSeed<'h, 'k, H> {
     /// The handler.
     h: &'h mut H,
     /// Its type.
     kind: &'k str,
-    /// Its maker and part, for a device's payload.
+    /// Its maker and part, for a device's device.
     part: Option<&'k crate::graph::PartOf>,
 }
 
-impl<'de, H: Handler> DeserializeSeed<'de> for PayloadSeed<'_, '_, H> {
-    type Value = H::Payload;
+impl<'de, H: Handler> DeserializeSeed<'de> for DeviceSeed<'_, '_, H> {
+    type Value = H::Device;
 
     fn deserialize<D: Deserializer<'de>>(
         self,
@@ -2087,15 +2086,15 @@ impl<'de, H: Handler> DeserializeSeed<'de> for PayloadSeed<'_, '_, H> {
     }
 }
 
-impl<'de, H: Handler> Visitor<'de> for PayloadSeed<'_, '_, H> {
-    type Value = H::Payload;
+impl<'de, H: Handler> Visitor<'de> for DeviceSeed<'_, '_, H> {
+    type Value = H::Device;
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(
             f,
-            "a {} payload, written {}",
+            "a {} device, written {}",
             self.kind,
-            Entry::Payload.spelled(false)
+            Entry::Device.spelled(false)
         )
     }
 
@@ -2104,10 +2103,10 @@ impl<'de, H: Handler> Visitor<'de> for PayloadSeed<'_, '_, H> {
         mut map: A,
     ) -> Result<Self::Value, A::Error> {
         let (name, settings) =
-            entry_of(&mut map, Entry::Payload, Some(self.kind))?;
+            entry_of(&mut map, Entry::Device, Some(self.kind))?;
         self.h
-            .payload(PayloadParts {
-                payload_type: self.kind.to_string(),
+            .device(DeviceParts {
+                device_type: self.kind.to_string(),
                 part: self.part.cloned(),
                 name,
                 settings,

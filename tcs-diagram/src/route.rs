@@ -190,7 +190,7 @@ impl Obstacle {
 /// next one's left edge, so "out, across, in" meant one thing and the
 /// arrowhead always pointed right. Now a link leaves the terminal it is
 /// attached to -- and the vehicleward stream leaves a node's *left* side, on
-/// its way from the ground link to a payload drawn further left -- so the way
+/// its way from the ground link to a device drawn further left -- so the way
 /// out of the source and the way into the target are two separate facts, and
 /// neither of them is always right.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1793,15 +1793,15 @@ mod tests {
     #[test]
     fn a_backwards_route_does_not_run_through_its_target() {
         let ground = Obstacle::new(24.0, 40.0, 152.0, 128.0);
-        let payload = node(744.0, 160.0);
-        let around = [payload, ground];
+        let device = node(744.0, 160.0);
+        let around = [device, ground];
 
-        // From the payload's right edge back round to the ground station's
+        // From the device's right edge back round to the ground station's
         // left edge, which is the shape of every telemetry link.
         let route_ =
             way(Ends::forward(896.0, 188.0, 24.0, 104.0), &around, &[]);
         assert!(
-            !through(&route_, &payload),
+            !through(&route_, &device),
             "the line runs back through its own source: {route_:?}"
         );
         assert!(
@@ -1939,7 +1939,7 @@ mod tests {
     /// The vehicleward stream, which is what terminals made necessary: it
     /// leaves a node's left side and arrives at the next one's right side, and
     /// the next one is drawn further left -- the ground link being the
-    /// rightmost working pane and the payloads the leftmost. Every piece of
+    /// rightmost working pane and the devices the leftmost. Every piece of
     /// the route has to turn around for it: the stub, the straight run, the
     /// arrowhead.
     #[test]

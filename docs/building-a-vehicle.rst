@@ -140,7 +140,7 @@ Adding a node can move every other node's port. Node ids are places in the
 sorted names, and ``regolith_thermometer`` sorts before ``seismometer``:
 
 ========================  =========  =============  ================
-Node                      Node id  Port, stage 1  Port, stage 2
+Node                      Node id    Port, stage 1  Port, stage 2
 ========================  =========  =============  ================
 ``regolith_thermometer``  0          --             6100
 ``seismometer``           1 (was 0)  6100           **6101** (moved)

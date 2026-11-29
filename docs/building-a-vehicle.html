@@ -552,19 +552,33 @@ It is asked once a second, by its own <tt class="docutils literal">trigger_inter
 <tt class="docutils literal"><span class="pre">/tmp/tcs-deck-regolith</span></tt> that answers when asked.</p>
 <p>Adding a node can move every other node's port. Node ids are places in the
 sorted names, and <tt class="docutils literal">regolith_thermometer</tt> sorts before <tt class="docutils literal">seismometer</tt>:</p>
-<div class="system-message">
-<p class="system-message-title">System Message: ERROR/3 (<tt class="docutils">building-a-vehicle.rst</tt>, line 143)</p>
-<p>Malformed table.
-Text in column margin in table line 2.</p>
-<pre class="literal-block">
-========================  =========  =============  ================
-Node                      Node id  Port, stage 1  Port, stage 2
-========================  =========  =============  ================
-``regolith_thermometer``  0          --             6100
-``seismometer``           1 (was 0)  6100           **6101** (moved)
-========================  =========  =============  ================
-</pre>
-</div>
+<table border="1" class="docutils">
+<colgroup>
+<col width="39%" />
+<col width="15%" />
+<col width="21%" />
+<col width="26%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">Node</th>
+<th class="head">Node id</th>
+<th class="head">Port, stage 1</th>
+<th class="head">Port, stage 2</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td><tt class="docutils literal">regolith_thermometer</tt></td>
+<td>0</td>
+<td>--</td>
+<td>6100</td>
+</tr>
+<tr><td><tt class="docutils literal">seismometer</tt></td>
+<td>1 (was 0)</td>
+<td>6100</td>
+<td><strong>6101</strong> (moved)</td>
+</tr>
+</tbody>
+</table>
 <p>A ground station written for stage 1 now listens to the thermometer on the
 seismometer's old port. This is why a ground station should take its ports from
 the configuration -- tcsmoc's and tcs-moc's do -- rather than from a list

@@ -1358,7 +1358,7 @@ mod tests {
             for i in 0..panels {
                 // As the panel writes it: the handler's name and its number,
                 // which is its place in the configuration.
-                let name = format!("DH{i} (node id {i})");
+                let name = format!("DH{i} (id {i})");
                 let handle =
                     ElementHandle::find_by_accessible_label(&ui, &name)
                         .next()

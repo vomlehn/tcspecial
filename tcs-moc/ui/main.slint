@@ -119,7 +119,7 @@ component DHPanel inherits Rectangle {
         // guess about font metrics instead of the sum of these, which
         // every_panels_data_is_inside_the_window measures.
         // The name and the status, with a gap between them: the row set no
-        // spacing, so "tcp-stream (node id 0)" ended at the pixel "Unknown"
+        // spacing, so "tcp-stream (id 0)" ended at the pixel "Unknown"
         // began at and the two read as one string.
         header-row := HorizontalLayout {
             min-height: 20px;
@@ -131,7 +131,7 @@ component DHPanel inherits Rectangle {
             // is the same number in each.
             Text {
                 text: (dh-role == "" ? "" : dh-role + " ") + dh-name
-                    + " (node id " + dev-id + ")";
+                    + " (id " + dev-id + ")";
                 font-size: Fonts.window;
                 font-weight: 700;
             }

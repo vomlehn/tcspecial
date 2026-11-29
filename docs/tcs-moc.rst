@@ -163,7 +163,7 @@ each datum's own, the node's ``read_size`` where it states one. Where the
 configuration fixes neither, the panel says ``Packet Size: not fixed``. The
 number is
 the device's node id, its place among the names of the configuration's
-nodes, counted from nought -- ``auto-send (node id 0)`` -- and nothing in the
+nodes, counted from nought -- ``auto-send (id 0)`` -- and nothing in the
 file states it. Both windows count the same way, so a device is the same
 number in each. The status is ``Active``,
 ``Stopped``, ``Stale`` or ``Unknown``, and where each comes from is under

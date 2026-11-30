@@ -12,7 +12,7 @@ the kernel's i2c-stub. [The devices tcs-sim
 simulates](https://vomlehn.github.io/tcspecial/tcs-sim/devices.html) lists
 every part it knows, as tables of its sensors, its actuators and its
 sensors/actuators, with each part's name, description, manufacturer and part
-number.
+number, and whether tcs-sim has a simulated device or a dummy device of it.
 
 It is a verification tool, and runs only when the simulator file says the
 run simulates.

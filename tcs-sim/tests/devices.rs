@@ -34,8 +34,7 @@ const SECTIONS: [(Role, &str, &str); 3] = [
     ),
 ];
 
-/// A part's description as a table cell: its maker's words, capitalised,
-/// and for a part tcs-sim simulates register by register, that it does.
+/// A part's description as a table cell: its maker's words, capitalised.
 ///
 /// # Arguments
 ///
@@ -46,13 +45,59 @@ const SECTIONS: [(Role, &str, &str); 3] = [
 /// The description.
 fn description(part: &Part) -> String {
     let mut chars = part.what.chars();
-    let mut said: String = chars.next().map_or_else(String::new, |first| {
+    chars.next().map_or_else(String::new, |first| {
         first.to_uppercase().chain(chars).collect()
-    });
-    if !part.measures.is_empty() {
-        said.push_str(", simulated register by register");
+    })
+}
+
+/// Whether tcs-sim has a simulated device of a part: a model of the part
+/// itself at an endpoint of tcs-sim's own, a pseudo-terminal or a socket.
+/// None yet: every part's node is reached at such an endpoint, but as its
+/// interface -- bytes on a serial line, datagrams -- and not as the part.
+///
+/// # Arguments
+///
+/// * `part` - The part.
+///
+/// # Returns
+///
+/// Whether it has one.
+fn simulated(_part: &Part) -> bool {
+    false
+}
+
+/// Whether tcs-sim has a dummy device of a part: a model of the part
+/// itself, its registers and how its readings follow from the physical
+/// model, served through one of the kernel's dummy devices -- for a part
+/// on I2C, the i2c-stub. A part tcs-sim models as a chip says what it
+/// measures: see `tcsprotocol::node::chip::Part::measures`.
+///
+/// # Arguments
+///
+/// * `part` - The part.
+///
+/// # Returns
+///
+/// Whether it has one.
+fn dummy(part: &Part) -> bool {
+    !part.measures.is_empty()
+}
+
+/// A yes or a no, as a table cell says it.
+///
+/// # Arguments
+///
+/// * `yes` - Which.
+///
+/// # Returns
+///
+/// `yes` or `no`.
+fn said(yes: bool) -> &'static str {
+    if yes {
+        "yes"
+    } else {
+        "no"
     }
-    said
 }
 
 /// One section's table, or what it says where no part has its role.
@@ -83,18 +128,21 @@ fn table(role: Role) -> String {
         );
     }
     let mut out = String::from(
-        "| Name | Description | Manufacturer | Part number |\n\
-         |---|---|---|---|\n",
+        "| Name | Description | Manufacturer | Part number | Simulated device \
+         | Dummy device |\n\
+         |---|---|---|---|---|---|\n",
     );
     for (maker, part) in parts {
         let _ = writeln!(
             out,
-            "| {} | {} | {} (`{}`) | `{}` |",
+            "| {} | {} | {} (`{}`) | `{}` | {} | {} |",
             part.called,
             description(part),
             maker.called,
             maker.name,
-            part.number
+            part.number,
+            said(simulated(part)),
+            said(dummy(part))
         );
     }
     out
@@ -116,12 +164,34 @@ fn document() -> String {
          \n\
          Every part TCS knows, by what it does: a sensor is read, an actuator\n\
          is driven, and a sensor/actuator is both. A configuration names a\n\
-         part by its manufacturer and part number, as the last two columns\n\
-         write them, and tcs-sim simulates a node of it over the interface\n\
-         its type gives -- a serial line, an I2C or SPI bus, GPIO lines. A\n\
-         part simulated register by register, as its datasheet lays the\n\
-         registers out, says so in its description. The parts, and these\n\
-         tables, come from one list, in `tcsprotocol/src/node/chip/mod.rs`.\n\
+         part by its manufacturer and part number, as those columns write\n\
+         them, and tcs-sim simulates a node of it over the interface\n\
+         its type gives -- a serial line, an I2C or SPI bus, GPIO lines. The\n\
+         parts, and these tables, come from one list, in\n\
+         `tcsprotocol/src/node/chip/mod.rs`.\n\
+         \n\
+         ## What the last two columns say\n\
+         \n\
+         tcs-sim always stands in for a node's device at the far end of its\n\
+         interface, so that tcspecial reaches something; what that something\n\
+         can be is a part of its own only where tcs-sim has a model of the\n\
+         part -- its registers or commands, as its datasheet lays them out,\n\
+         and how its readings follow from the physical model it measures, so\n\
+         that it answers as the part would. The last two columns say where\n\
+         such a model is, by where tcspecial finds it:\n\
+         \n\
+         - **Simulated device**: the model at an endpoint of tcs-sim's own, a\n\
+         \x20 pseudo-terminal where a serial line would be or a socket where a\n\
+         \x20 network would be. tcspecial tells one from what it finds at the\n\
+         \x20 endpoint, and allows it only in a run whose simulator file says\n\
+         \x20 `simulate: some` or `all`.\n\
+         - **Dummy device**: the model served through one of the kernel's\n\
+         \x20 dummy devices -- the i2c-stub for a part on I2C, gpio-sim, vcan,\n\
+         \x20 iio_dummy -- which tcspecial reaches as it would the hardware,\n\
+         \x20 and which it also allows only in a run that simulates.\n\
+         \n\
+         A part with neither is still simulated as its interface, bytes or\n\
+         lines that follow the simulator file, but not as itself.\n\
          \n\
          What a node of a part is in a running configuration is still what\n\
          it is joined to: tcs-sim's and tcs-cfge's windows call a node a\n\

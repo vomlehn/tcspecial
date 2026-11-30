@@ -154,12 +154,12 @@ class FormTest(unittest.TestCase):
                              "Value(MetrePerSecond)")
 
     def test_what_tcs_verify_refuses_has_no_own_xtce_to_read(self):
-        # A type that is none, and none stated: tcs-verify writes no own
-        # XTCE for either, and what each node sends is not guessed at.
+        # A type that is none, and none stated: what each node sends is not
+        # guessed at, but refused in the Rust's words.
         for c in (to_value("furlongs"), 'function: "to_value"'):
             with tempfile.TemporaryDirectory() as directory:
                 config = vehicle(directory, c)
-                with self.assertRaisesRegex(ValueError, "not there"):
+                with self.assertRaisesRegex(ValueError, '"c"'):
                     form_of(config, "c")
 
     def test_a_node_that_does_not_reach_the_ground_is_bytes(self):

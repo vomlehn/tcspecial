@@ -1511,9 +1511,10 @@ Requirement
     xtce`` writes every shipped configuration's again.
 
 Requirement
-    A ground station reads what each node sends from it, and works out nothing
-    of its own: ``python/tcsprotocol/form.py`` reads each node's form there,
-    and Yamcs's mission database is built on it, each source's parameter type
+    A ground station works out nothing of what each node sends of its own:
+    ``python/tcsprotocol/form.py`` asks the Rust's ``fprime::Form::of`` for
+    each node's form, through tcsmoc-python, and Yamcs's mission database is
+    built on the configuration's own XTCE, each source's parameter type
     copied from it into the wrapper that adds Yamcs's framing (`Framing is a
     gateway's`_). So the rules for what each node sends are the Rust's alone.
 

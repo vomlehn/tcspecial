@@ -1,12 +1,12 @@
 """What a node sends the ground: a value in a unit, a decision, a whole
 number, or bytes.
 
-The Python spelling of ``tcsprotocol::graph::fprime::Form``, with
-``tcsprotocol::unit``'s table of units behind it. What each node sends is
-not worked out here from what the configuration says of it: it is read from the
-configuration's own XTCE, which ``tcs-verify --xtce`` writes beside it from the
-configuration and ``tcsprotocol/xtce/types.xtce`` (see "The configuration's
-own XTCE" in ``docs/tcspecial-design.rst``), so the rules are the Rust's alone.
+What each node sends is ``tcsprotocol::graph::fprime::Form``'s, with
+``tcsprotocol::unit``'s table of units behind it, called through
+``tcsprotocol._rust``: nothing here works it out. The type a node sends --
+a structure's name, say, which the Yamcs mission database needs -- is read
+from the configuration's own XTCE, which ``tcs-verify --xtce`` writes beside
+it (see "The configuration's own XTCE" in ``docs/tcspecial-design.rst``).
 
 * A value -- four bytes of a signed count of its unit's steps, most
   significant first (``compute::from_value``) -- is a number in its unit:
@@ -21,22 +21,25 @@ own XTCE" in ``docs/tcspecial-design.rst``), so the rules are the Rust's alone.
 tcs-moc's plot window and the F´ bridge's dictionary know a node's data by
 this, and so does the Yamcs mission database :mod:`tcsprotocol.yamcs`
 generates; ``examples/thermostat-yamcs/tests/agrees.rs`` holds the answers
-here to the Rust's for every node that reaches the ground, and this table
-of units to the Rust's.
+here to the Rust's for every node that reaches the ground.
 """
 
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import _rust
+
+_form = _rust.form
+
 #: The bytes a value takes on a link: ``compute::VALUE_BYTES``.
-VALUE_BYTES = 4
+VALUE_BYTES = _form.VALUE_BYTES
 
 #: A decision to assert and to unassert, as each travels:
 #: ``compute::DECISION_ON`` and ``DECISION_OFF``: a ``boolean``, the one
 #: byte 1 or 0.
-DECISION_ON = 1
-DECISION_OFF = 0
+DECISION_ON = _form.DECISION_ON
+DECISION_OFF = _form.DECISION_OFF
 
 
 @dataclass(frozen=True)
@@ -55,19 +58,25 @@ class Unit:
     per_unit: float
 
 
-#: Every unit, in the Rust's order.
-UNITS = (
-    Unit("Kelvin", "K", "kelvin", 1e6),
-    Unit("Volt", "V", "volts", 1e6),
-    Unit("Ampere", "A", "amperes", 1e6),
-    Unit("Watt", "W", "watts", 1e3),
-    Unit("Metre", "m", "metres", 1e3),
-    Unit("MetrePerSecond", "m/s", "metres a second", 1e6),
-    Unit("MetrePerSecondSquared", "m/s2", "metres a second a second", 1e6),
-    Unit("Newton", "N", "newtons", 1e3),
-    Unit("KilogramPerSecond", "kg/s", "kilograms a second", 1e6),
-    Unit("Ratio", "ratio", "a ratio", 1e6),
-)
+#: Every unit, in the Rust's order: ``Unit::ALL``.
+UNITS = tuple(Unit(variant, symbol, name, per_unit)
+              for variant, symbol, name, per_unit, _ in _form.units())
+
+#: Each unit's value type's name, by the unit's Rust name.
+_TYPE_NAMES = {variant: type_name
+               for variant, _, _, _, type_name in _form.units()}
+
+
+def _unit(variant):
+    """The unit of a Rust name.
+
+    Args:
+        variant: The name, ``Kelvin``.
+
+    Returns:
+        The :class:`Unit`.
+    """
+    return next(unit for unit in UNITS if unit.variant == variant)
 
 
 def unit_of_symbol(said, what):
@@ -81,14 +90,12 @@ def unit_of_symbol(said, what):
         The :class:`Unit`.
 
     Raises:
-        ValueError: It is no unit there is.
+        ValueError: It is no unit there is, saying which there are.
     """
-    for unit in UNITS:
-        if unit.symbol == said.strip():
-            return unit
-    every = ", ".join(unit.symbol for unit in UNITS)
-    raise ValueError(f'{what}: "{said}" is not a unit this knows. There are '
-                     f"{every}")
+    try:
+        return _unit(_form.unit_of(said))
+    except ValueError as why:
+        raise ValueError(f"{what}: {why}") from None
 
 
 def unit_of_type_name(said, what):
@@ -104,17 +111,17 @@ def unit_of_type_name(said, what):
     Raises:
         ValueError: It is no value type there is.
     """
-    for unit in UNITS:
-        if type_name(unit) == said.strip():
-            return unit
-    every = ", ".join(type_name(unit) for unit in UNITS)
-    raise ValueError(f'{what}: "{said}" is not a value type. There are '
-                     f"{every}")
+    variant = _form.unit_of_type_name(said)
+    if variant is None:
+        every = ", ".join(_TYPE_NAMES.values())
+        raise ValueError(f'{what}: "{said}" is not a value type. There are '
+                         f"{every}")
+    return _unit(variant)
 
 
 def type_name(unit):
-    """Names a unit's value type as a configuration does: its Rust name in
-    lower case with an underscore between its words.
+    """Names a unit's value type as a configuration does:
+    ``Unit::type_name``.
 
     Args:
         unit: The :class:`Unit`.
@@ -122,12 +129,7 @@ def type_name(unit):
     Returns:
         Its value type's name: ``kelvin``, ``metre_per_second``.
     """
-    words = []
-    for letter in unit.variant:
-        if letter.isupper() and words:
-            words.append("_")
-        words.append(letter.lower())
-    return "".join(words)
+    return _TYPE_NAMES[unit.variant]
 
 
 @dataclass(frozen=True)
@@ -211,42 +213,37 @@ def type_of(config, source):
 
 
 def form_of(config, source):
-    """Finds the form of what a node sends the ground, as the
-    configuration's own XTCE says it: ``Form::of``, for a node that reaches
-    the ground.
+    """Finds the form of what a node sends the ground: ``Form::of``.
 
     Args:
         config: The :class:`tcsprotocol.configuration.Configuration`.
         source: The node's name.
 
     Returns:
-        A value's :class:`Form`, with its unit, for a parameter of a value
-        type; :data:`DECISION` for a ``boolean``; a ``Whole`` form for a
-        whole number -- a sensor's reading, what a set of GPIO lines is;
-        :data:`DATUM` for a string, bytes or a structure, and for a node
-        that does not reach the ground, which the document does not name.
+        A value's :class:`Form`, with its unit; :data:`DECISION` for a
+        ``boolean``; a ``Whole`` form for a whole number -- a sensor's
+        reading, what a set of GPIO lines is; :data:`DATUM` for a string,
+        bytes or a structure, and for a node that does not reach the ground.
 
     Raises:
-        ValueError: As :func:`type_of`.
-        OSError: As :func:`type_of`.
+        ValueError: The configuration does not read.
     """
-    said = type_of(config, source)
-    if said is None:
-        return DATUM
-    if said in WHOLE:
-        return Form("Whole", whole=said)
-    if said == "boolean":
-        return DECISION
-    if any(type_name(unit) == said for unit in UNITS):
-        return Form("Value", unit_of_type_name(said, f'{own_xtce(config)}: '
-                                                      f'"{source}"'))
-    return DATUM
+    kind, unit, whole = _form.form_of(str(config.path), source)
+    if kind == "Value":
+        return Form("Value", _unit(unit))
+    if kind == "Whole":
+        return Form("Whole", whole=whole)
+    return DECISION if kind == "Decision" else DATUM
 
 
-#: The types sent the ground after a count of their bytes:
-#: ``LinkType::is_counted``.
-COUNTED = ("string", "bytes")
+def is_counted(said):
+    """Whether a type is sent the ground after a count of its bytes:
+    ``LinkType::is_counted``.
 
+    Args:
+        said: The type's name, as the configuration's own XTCE gives it.
 
-#: The whole numbers' names: ``link_type::Basic``'s.
-WHOLE = ("u8", "u16", "u32", "u64", "i8", "i16", "i32", "i64")
+    Returns:
+        Whether it is: a ``string`` or ``bytes``, and not a structure.
+    """
+    return _form.is_counted(said)

@@ -2014,9 +2014,10 @@ check</tt> fails when it is not what <tt class="docutils literal"><span class="p
 interface and the vehicle's configuration are reviewed together. <tt class="docutils literal">make
 xtce</tt> writes every shipped configuration's again.</dd>
 <dt>Requirement</dt>
-<dd>A ground station reads what each node sends from it, and works out nothing
-of its own: <tt class="docutils literal">python/tcsprotocol/form.py</tt> reads each node's form there,
-and Yamcs's mission database is built on it, each source's parameter type
+<dd>A ground station works out nothing of what each node sends of its own:
+<tt class="docutils literal">python/tcsprotocol/form.py</tt> asks the Rust's <tt class="docutils literal"><span class="pre">fprime::Form::of</span></tt> for
+each node's form, through tcsmoc-python, and Yamcs's mission database is
+built on the configuration's own XTCE, each source's parameter type
 copied from it into the wrapper that adds Yamcs's framing (<a class="reference internal" href="#framing-is-a-gateway-s">Framing is a
 gateway's</a>). So the rules for what each node sends are the Rust's alone.</dd>
 <dt>Requirement</dt>

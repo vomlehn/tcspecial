@@ -22,6 +22,7 @@ mod cfs;
 mod configuration;
 mod count;
 mod fixed;
+mod form;
 mod interface;
 mod ping;
 mod sbn;
@@ -51,6 +52,7 @@ fn tcsprotocol_rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_submodule(&configuration::module(py)?)?;
     module.add_submodule(&count::module(py)?)?;
     module.add_submodule(&fixed::module(py)?)?;
+    module.add_submodule(&form::module(py)?)?;
     module.add_submodule(&interface::module(py)?)?;
     module.add_submodule(&ping::module(py)?)?;
     module.add_submodule(&sbn::module(py)?)?;

@@ -53,7 +53,7 @@ from pathlib import Path
 
 from . import interface
 from .configuration import HostPort
-from .form import COUNTED, DATUM, form_of, own_xtce, type_of
+from .form import DATUM, form_of, is_counted, own_xtce, type_of
 
 #: The XTCE namespace Yamcs 5 reads: XTCE 1.2.
 NAMESPACE = "http://www.omg.org/spec/XTCE/20180204"
@@ -291,7 +291,7 @@ def telemetry(config):
         document = interface.node_document(config.node(use.node).node_type)
         form = DATUM if document else form_of(config, use.node)
         own = None if document else own_xtce(config)
-        counted = type_of(config, use.node) in COUNTED
+        counted = is_counted(type_of(config, use.node) or "")
         consolidated = (use.carries == "downlink"
                         and config.is_consolidator(use.node))
         links.append(Telemetry(name, use.node, use.apid, ground,

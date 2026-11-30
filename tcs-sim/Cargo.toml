@@ -3,6 +3,9 @@ name = "tcs-sim"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
+# One of the programs published on crates.io, said so rather than left
+# to the default, so that a change to it is a change someone made.
+publish = true
 description = "TCSpecial Device Simulator GUI"
 readme = "README.md"
 build = "build.rs"

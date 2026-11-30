@@ -480,7 +480,7 @@ pub fn ci_config_of(
     // other, so `0x3e8` and `1_000` are the thousand milliseconds `1000` is.
     let number = |name: &str| -> Result<u32, String> {
         let said = text(name)?;
-        crate::whole::whole_u32(&said).map_err(|why| format!("{name} is {why}"))
+        crate::whole::whole_u32(&said).map_err(|why| format!("{name}: {why}"))
     };
 
     // First, because it decides how the rest is written: a configuration

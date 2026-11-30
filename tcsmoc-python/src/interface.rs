@@ -9,7 +9,6 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
-use tcsprotocol::graph::parameters;
 use tcsprotocol::interface::InterfaceDigest;
 
 /// Takes an interface digest from Python.
@@ -90,32 +89,6 @@ fn of_hex<'py>(py: Python<'py>, said: &str) -> Option<Bound<'py, PyBytes>> {
     InterfaceDigest::of_hex(said).map(|digest| PyBytes::new(py, &digest.0))
 }
 
-/// The interface a configuration's `tcspecial` section states, which must
-/// be this build's: `tcsprotocol::graph::parameters::interface_of`.
-///
-/// # Arguments
-///
-/// * `py`   - The interpreter.
-/// * `said` - The section's `interface`, as the file wrote it.
-///
-/// # Returns
-///
-/// The digest, sixteen bytes, which is this build's.
-///
-/// # Errors
-///
-/// `ValueError`, saying what to write, if it is not an interface digest or
-/// is another interface's.
-#[pyfunction]
-fn of_configuration<'py>(
-    py: Python<'py>,
-    said: &str,
-) -> PyResult<Bound<'py, PyBytes>> {
-    parameters::interface_of(said)
-        .map(|digest| PyBytes::new(py, &digest.0))
-        .map_err(PyValueError::new_err)
-}
-
 /// Why the interface the vehicle speaks is not this station's:
 /// `InterfaceDigest::differs`.
 ///
@@ -157,7 +130,6 @@ pub fn module(py: Python<'_>) -> PyResult<Bound<'_, PyModule>> {
     module.add_function(wrap_pyfunction!(of_this_build, &module)?)?;
     module.add_function(wrap_pyfunction!(of_files, &module)?)?;
     module.add_function(wrap_pyfunction!(of_hex, &module)?)?;
-    module.add_function(wrap_pyfunction!(of_configuration, &module)?)?;
     module.add_function(wrap_pyfunction!(differs, &module)?)?;
     Ok(module)
 }

@@ -89,28 +89,6 @@ def of_hex(said):
     return _interface.of_hex(said)
 
 
-def of_configuration(said):
-    """The interface a configuration's ``tcspecial`` section names, which
-    must be this tree's: ``tcsprotocol::graph::parameters::interface_of``.
-
-    Args:
-        said: The section's ``interface``, or ``None`` where it states none.
-
-    Returns:
-        The sixteen-byte digest, which is this tree's.
-
-    Raises:
-        ValueError: It is not stated, is not 32 lower-case hex digits, or is
-                    another interface's.
-    """
-    if not said:
-        raise ValueError(
-            "interface is not stated, and it has no default: write the 32 "
-            "lower-case hex digits `tcs-verify --interface-digest` prints, "
-            f"which for this tree are {of_this_tree().hex()}"
-        )
-    return _interface.of_configuration(said)
-
 
 def differs(theirs, ours):
     """Why ``theirs`` is not ``ours``.

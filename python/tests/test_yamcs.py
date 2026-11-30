@@ -19,7 +19,7 @@ from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tcsprotocol import configuration, interface  # noqa: E402
+from tcsprotocol import _rust, configuration, interface  # noqa: E402
 from tests import loaded  # noqa: E402
 from tcsprotocol import yamcs as generated  # noqa: E402
 from tcsprotocol.configuration import HostPort, came_from  # noqa: E402
@@ -45,17 +45,16 @@ class SenderAtAnyPortTest(unittest.TestCase):
         self.assertEqual(HostPort.of("tcs_cmd.send", "127.0.0.1:0",
                                      any_port=True),
                          HostPort("127.0.0.1", 0))
-        with self.assertRaisesRegex(ValueError, "1 to 65535"):
+        with self.assertRaisesRegex(ValueError, "asks for port 0"):
             HostPort.of("tcs_cmd.recv", "127.0.0.1:0")
-        with self.assertRaisesRegex(ValueError, "1 to 65535"):
+        with self.assertRaisesRegex(ValueError, "between 1 and 65535"):
             HostPort.of("tcs_cmd.send", "127.0.0.1:65536", any_port=True)
 
 
 class YamcsGatewayTest(unittest.TestCase):
     def test_a_yamcs_gateway_counts_its_ground_base_as_a_radio_does(self):
-        self.assertEqual(configuration.GATEWAY_BASES["gateway_yamcs"],
-                         "ground_base")
-        self.assertNotIn("gateway_yamcs", configuration.ON_BUS)
+        self.assertEqual(_rust.configuration.gateway_of("gateway_yamcs"),
+                         ("ground_base", False))
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "vehicle.xtcs"
             path.write_text(
@@ -153,6 +152,11 @@ def yamcs(directory, base="0x300", gateway="yamcs", renamed=None,
     path = Path(directory) / "vehicle.ytcs"
     text = (YAMCS.format(interface=interface.of_this_tree().hex(), base=base)
             .replace("gateway: yamcs", f"gateway: {gateway}"))
+    if gateway != "yamcs":
+        # Only a section whose gateway is yamcs may state an APID.
+        text = (text.replace('apid: "0x100", ', "")
+                .replace(f'apid_base: "{base}", ', "")
+                .replace('apid: "0x101", ', ""))
     if ping_from_m:
         text = text.replace('        ground_base: "127.0.0.1:9000"\n',
                             '        ground_base: "127.0.0.1:9000"\n'
@@ -199,12 +203,13 @@ class ApidTest(unittest.TestCase):
             config = yamcs(directory, base="0x7FF")
             with self.assertRaisesRegex(ValueError, "eleven bits"):
                 config.device_telemetry_apid("n")
-            config = yamcs(directory, base="0x800")
+            # A section that states no APID, or one past eleven bits, is
+            # refused as the configuration is read, as every program
+            # refuses it.
+            with self.assertRaisesRegex(ValueError, "apid_base.*eleven bits"):
+                yamcs(directory, base="0x800")
             with self.assertRaisesRegex(ValueError, "apid_base"):
-                config.device_telemetry_apid("n")
-            config = yamcs(directory, base="")
-            with self.assertRaisesRegex(ValueError, "not stated"):
-                config.device_telemetry_apid("n")
+                yamcs(directory, base="")
             config = yamcs(directory, gateway="radio")
             self.assertFalse(config.framed())
             with self.assertRaisesRegex(ValueError, "no CCSDS header"):

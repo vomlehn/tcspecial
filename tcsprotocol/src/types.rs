@@ -2435,7 +2435,7 @@ impl CIConfig {
 /// bits.
 pub fn msgid_of(name: &str, said: &str) -> Result<u16, String> {
     crate::whole::whole_u32(said.trim())
-        .map_err(|why| format!("{name} is {why}"))
+        .map_err(|why| format!("{name}: {why}"))
         .and_then(|value| {
             u16::try_from(value).map_err(|_| {
                 format!(
@@ -2464,13 +2464,14 @@ pub fn msgid_of(name: &str, said: &str) -> Result<u16, String> {
 /// [`crate::ccsds::MAX_APID`].
 pub fn apid_of(name: &str, said: &str) -> Result<u16, String> {
     let value = crate::whole::whole_u32(said.trim())
-        .map_err(|why| format!("{name} is {why}"))?;
+        .map_err(|why| format!("{name}: {why}"))?;
     u16::try_from(value)
         .ok()
         .and_then(|apid| crate::ccsds::apid(apid).ok())
         .ok_or_else(|| {
             format!(
-                "{name} is {}, and an APID is eleven bits, 0 to {:#x}: give                  one in that range",
+                "{name} is {}, and an APID is eleven bits, 0 to {:#x}: give \
+                 one in that range",
                 said.trim(),
                 crate::ccsds::MAX_APID
             )
@@ -2479,8 +2480,7 @@ pub fn apid_of(name: &str, said: &str) -> Result<u16, String> {
 
 /// Reads one of the whole numbers SBN identifies peers by.
 fn sbn_number(name: &str, said: &str) -> Result<u32, String> {
-    crate::whole::whole_u32(said.trim())
-        .map_err(|why| format!("{name} is {why}"))
+    crate::whole::whole_u32(said.trim()).map_err(|why| format!("{name}: {why}"))
 }
 
 impl CIConfigJson {
@@ -2846,7 +2846,7 @@ impl CIConfigJson {
         let scale = match (time.scale.trim(), &time.leap_seconds) {
             ("tai", Some(leap)) => crate::cfs::Scale::Tai {
                 leap_seconds: crate::whole::whole_u32(leap.trim())
-                    .map_err(|why| format!("cfe_time.leap_seconds is {why}"))?,
+                    .map_err(|why| format!("cfe_time.leap_seconds: {why}"))?,
             },
             ("tai", None) => {
                 return Err("cfe_time.scale is tai, so cfe_time.leap_seconds \

@@ -721,8 +721,8 @@ how it shows what a node sends follows from the type, in <tt class="docutils lit
 <tt class="docutils literal">ALL</tt>, <tt class="docutils literal">name</tt>, <tt class="docutils literal">is_built</tt>, <tt class="docutils literal">on_bus</tt>, <tt class="docutils literal">framed</tt> and <tt class="docutils literal">node_type</tt>. If
 its ground decodes what it is sent by XTCE, as Yamcs does, the count before a
 string or bytes must be XTCE's, so <tt class="docutils literal"><span class="pre">Telemetered::count</span></tt> must give it
-<tt class="docutils literal"><span class="pre">Count::Xtce</span></tt>. The Python ground lists gateway types by hand, in
-<tt class="docutils literal">GATEWAY_BASES</tt> and <tt class="docutils literal">ON_BUS</tt> in <tt class="docutils literal">python/tcsprotocol/configuration.py</tt>.
+<tt class="docutils literal"><span class="pre">Count::Xtce</span></tt>. The Python ground asks the Rust which types are gateways,
+through tcsmoc-python, so it needs nothing of its own.
 Its description in tcs-cfge is at the top of <tt class="docutils literal"><span class="pre">tcs-cfge/share/nodes/</span></tt>, and
 since it has no node module, it is one of the exemptions in
 <tt class="docutils literal">every_description_has_its_rust</tt> in <tt class="docutils literal"><span class="pre">tcs-cfge/src/nodes.rs</span></tt>.</p>

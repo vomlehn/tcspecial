@@ -5524,9 +5524,9 @@ always were, node to node, so nothing aboard reads the section and the flight
 software runs the same graph whether a file exports or not; the check is
 <tt class="docutils literal"><span class="pre">tcsprotocol::graph::Graph::check</span></tt>'s, which tcspecial runs as it loads, so
 a configuration that breaks it is refused before it flies.</p>
-<p><tt class="docutils literal"><span class="pre">tcsprotocol::graph::Graph::load</span></tt> is the reader, and the Python ground
-reader, <tt class="docutils literal">python/tcsprotocol/configuration.py</tt>, which reads each file
-through the Rust's reader, follows includes by the same rules, so that the two count a node's node id among the same names. How
+<p><tt class="docutils literal"><span class="pre">tcsprotocol::graph::Graph::load</span></tt> is the reader, the Python ground's
+too: <tt class="docutils literal">python/tcsprotocol/configuration.py</tt> calls it through tcsmoc-python,
+so the two count a node's node id among the same names. How
 tcs-cfge opens and writes an included file is in the <a class="reference external" href="tcs-cfge-design.html#subdiagrams">tcs-cfge design</a>.</p>
 <p>A small vehicle needs no split and should not have one. Where a split earns its
 place, the useful seam is who owns a file and how often it changes, not what

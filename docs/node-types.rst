@@ -368,8 +368,8 @@ A gateway type is a ``GatewayKind`` in ``tcsprotocol/src/gateway.rs``, in
 ``ALL``, ``name``, ``is_built``, ``on_bus``, ``framed`` and ``node_type``. If
 its ground decodes what it is sent by XTCE, as Yamcs does, the count before a
 string or bytes must be XTCE's, so ``Telemetered::count`` must give it
-``Count::Xtce``. The Python ground lists gateway types by hand, in
-``GATEWAY_BASES`` and ``ON_BUS`` in ``python/tcsprotocol/configuration.py``.
+``Count::Xtce``. The Python ground asks the Rust which types are gateways,
+through tcsmoc-python, so it needs nothing of its own.
 Its description in tcs-cfge is at the top of ``tcs-cfge/share/nodes/``, and
 since it has no node module, it is one of the exemptions in
 ``every_description_has_its_rust`` in ``tcs-cfge/src/nodes.rs``.

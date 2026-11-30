@@ -8,6 +8,7 @@ the code tcs-xtce generates from it: these hold that code to the layouts the
 design's table gives.
 """
 
+import re
 import sys
 import tempfile
 import unittest
@@ -22,11 +23,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def section(said):
-    """A configuration whose ``tcspecial`` section says ``said``, in a file
-    of its own.
+    """A configuration whose ``tcspecial`` section is the minimal example's
+    with its ``interface`` element replaced by ``said``, in a file of its
+    own: the rest of the section is sound, so that what is refused is the
+    interface.
 
     Args:
-        said: What goes in the section, as XML.
+        said: What stands for the ``interface`` element, as XML.
 
     Returns:
         A pair: the temporary directory holding the file, which removes it
@@ -34,9 +37,8 @@ def section(said):
     """
     directory = tempfile.TemporaryDirectory()
     path = Path(directory.name) / "vehicle.xtcs"
-    path.write_text(
-        f"<configuration><tcspecial>{said}</tcspecial></configuration>"
-    )
+    minimal = (ROOT / "examples" / "minimal" / "minimal.xtcs").read_text()
+    path.write_text(re.sub(r"<interface>[^<]*</interface>", said, minimal))
     return directory, path
 
 
@@ -64,7 +66,7 @@ class InterfaceTest(unittest.TestCase):
         ours = interface.of_this_tree().hex()
         other = "0123456789abcdef0123456789abcdef"
         for said, words in [
-            ("<gateway>radio</gateway>", ["interface is not stated", ours]),
+            ("", ["interface is not stated"]),
             (f"<interface>{ours.upper()}</interface>",
              ["not an interface digest", "--interface-digest"]),
             (f"<interface>{other}</interface>", [other, ours, "interface:"]),

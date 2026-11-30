@@ -18,6 +18,7 @@
 use pyo3::prelude::*;
 
 mod beacon;
+mod configuration;
 mod interface;
 mod ping;
 mod time;
@@ -40,6 +41,7 @@ mod time;
 fn tcsprotocol_rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     module.add_submodule(&beacon::module(py)?)?;
+    module.add_submodule(&configuration::module(py)?)?;
     module.add_submodule(&interface::module(py)?)?;
     module.add_submodule(&ping::module(py)?)?;
     Ok(())

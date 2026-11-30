@@ -1,108 +1,34 @@
 """What a ground station reads out of a tcspecial configuration.
 
-The Python spelling of what the Rust ground programs ask ``tcsprotocol``
-for: where the beacons are (``graph::parameters::beacon_of``), where a
-``gateway`` node is bound aboard, which port a source's data reaches the ground
-at (``graph::telemetry``), whether a datagram came from where the configuration
-says (``types::came_from``), and the configuration's digest. For a configuration
-that answers to cFS, whose links are message IDs on a software bus rather than
-sockets, it reads the bus instead: its SBN peer and every message ID, counted as
-``graph::telemetry::msgids`` counts them -- see
-:meth:`Configuration.bus`.
-For a configuration that answers to Yamcs, whose packets carry CCSDS
-headers, it reads the APIDs, as ``graph::telemetry::apids`` counts them --
-see :meth:`Configuration.framed`.
+A configuration is read by ``tcsprotocol::graph::Graph::load``, its includes
+followed, and its ``tcspecial`` section settled by ``ci_config_of``, as
+tcsmoc's client reads one: through ``tcsprotocol._rust``, so that a file is
+refused here as it is everywhere, in the same words. Where the beacons are,
+the command links, the software bus of a configuration that answers to cFS
+and the APIDs of one that answers to Yamcs are what the Rust settled.
+What is worked out of a configuration -- node ids, the port, APID or message
+ID of every link, each consolidation's layout -- is read from the link table
+libtcsmoc-c gives (:meth:`Configuration.links`), and the digest from
+libtcsmoc-c too (:func:`digest`). Nothing here states a rule of its own.
 
-It reads either spelling, chosen by the file's extension as the Rust's
-``format::ConfigFormat`` chooses it, through the reader every program reads
-a configuration with, libtcsmoc-c's (:mod:`tcsprotocol.handler`): a file is
-refused here as it is everywhere, at the same line and in the same words,
-and is read with no PyYAML. What is worked out of a configuration -- node
-ids, the port, APID or message ID of every link, each consolidation's layout
--- is not worked out here but read from the link table libtcsmoc-c gives
-(:meth:`Configuration.links`), so the rules are stated once. Both are
-read into the same :class:`Configuration`, and the two spellings say the same
-thing, which ``make comparespellings`` and tcs-verify hold them to;
-``examples/ping/tests/agrees.rs`` holds what this reads to what the Rust
-reads. A configuration's ``include`` list is followed as the Rust follows it
-(``graph::Graph::load``), so that a node's node id is counted among the
-same names: see :func:`load`.
-
-The digest is not worked out here. It is taken over what a configuration says
-rather than over its bytes -- see ``tcsprotocol::config_digest`` -- and a
-second statement of that in Python would be a second digest on the day the first
-changes. :func:`digest` asks libtcsmoc-c, which is the Rust one.
-
-This reads only what it needs, and checks nothing: tcs-verify is what says
-whether a configuration is sound, and a ground station should run on one it
-has passed.
+A configuration without a ``tcspecial`` section is read, with its nodes,
+and has no links to ask about: an included file, or one a test writes.
 """
 
-import json
-import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import handler as _handler
+from . import _rust
 from ._built import find_built
-from . import interface as _interface
 from . import sbn as _sbn
+
+_configuration = _rust.configuration
 
 #: Where the schemas are: a link to tcs-cfge's ``share/schema``, the one copy,
 #: beside this module so that an installed package has them too, as the
 #: XTCE documents are (see :mod:`tcsprotocol.interface`).
 SCHEMAS = Path(__file__).resolve().parent / "schema"
-
-#: Each gateway node type, and the attribute it says where its data goes
-#: with: a radio's and a Yamcs gateway's ``ground_base``, an F´ gateway's
-#: ``bridge_base``. The Python spelling of
-#: ``tcsprotocol::gateway::GatewayKind::base_attribute``, for the kinds
-#: that have a node type.
-GATEWAY_BASES = {
-    "gateway_radio": "ground_base",
-    "gateway_yamcs": "ground_base",
-    "gateway_fprime": "bridge_base",
-    "gateway_cfs": "tlm_base",
-}
-
-#: The gateway node types whose far end is a software bus, and whose base is
-#: a message ID rather than an address: ``GatewayKind::on_bus``.
-ON_BUS = ("gateway_cfs",)
-
-
-def whole(attribute, said, most=0xFFFFFFFF):
-    """A whole number as a configuration writes one:
-    ``tcsprotocol::whole``'s
-    grammar, decimal or ``0x`` hexadecimal, underscores among the digits
-    meaning nothing.
-
-    Args:
-        attribute: The attribute it was stated as, for the error message.
-        said:      What the configuration says.
-        most:      The largest value the field holds.
-
-    Returns:
-        Its value.
-
-    Raises:
-        ValueError: It is not a whole number, or is larger than ``most``.
-    """
-    text = said.strip()
-    digits, radix = text, 10
-    if text[:2] in ("0x", "0X"):
-        digits, radix = text[2:], 16
-    bare = digits.replace("_", "")
-    allowed = "0123456789abcdefABCDEF"[: 22 if radix == 16 else 10]
-    if not bare or any(c not in allowed for c in bare):
-        raise ValueError(f'{attribute} is "{said}", which is not a whole '
-                         "number")
-    value = int(bare, radix)
-    if value > most:
-        raise ValueError(f"{attribute} is {value}, and the most it holds is "
-                         f"{most}")
-    return value
-
 
 @dataclass(frozen=True)
 class Sbn:
@@ -144,32 +70,6 @@ class Bus:
     beacon_msgid: int
 
 
-#: The largest APID, eleven bits: ``tcsprotocol::ccsds::MAX_APID``.
-MAX_APID = 0x7FF
-
-
-def apid(attribute, said):
-    """Reads an APID a configuration states:
-    ``tcsprotocol::types::apid_of``.
-
-    Args:
-        attribute: Its name, for the complaint.
-        said:      The value as the file writes it, decimal or 0x hex, or
-                   ``None`` where the file does not state it.
-
-    Returns:
-        The APID.
-
-    Raises:
-        ValueError: It is missing, not a number, or past eleven bits.
-    """
-    if said is None or not said.strip():
-        raise ValueError(f"{attribute} is not stated, and a configuration "
-                         "whose gateway is yamcs must state it: the APID, 0 "
-                         f"to {MAX_APID:#x}")
-    return whole(attribute, said, MAX_APID)
-
-
 @dataclass(frozen=True)
 class HostPort:
     """A host and a port, as ``address:port``."""
@@ -182,10 +82,8 @@ class HostPort:
 
     @staticmethod
     def of(attribute, stated, any_port=False):
-        """``stated`` as a host and a port.
-
-        Split at the last colon, so that whatever a host is called the port is
-        the part after it.
+        """``stated`` as a host and a port: ``types::host_port_of``, or
+        ``types::sender_of`` where ``any_port``.
 
         Args:
             attribute: The attribute it was stated as, for the error message.
@@ -202,23 +100,8 @@ class HostPort:
                         not a number, or a port outside 1 to 65535 (0 to
                         65535 where ``any_port``).
         """
-        said = stated.strip()
-        if ":" not in said:
-            raise ValueError(
-                f'{attribute} "{said}" is not an address and a port: it is '
-                "written as address:port, as 0.0.0.0:4000"
-            )
-        address, port = said.rsplit(":", 1)
-        if not address.strip() or not port.strip().isdigit():
-            raise ValueError(
-                f'{attribute} "{said}" is not an address and a port'
-            )
-        number = int(port)
-        if number == 0 and any_port:
-            return HostPort(address.strip(), number)
-        if not 0 < number < 65536:
-            raise ValueError(f'{attribute} "{said}": a port is 1 to 65535')
-        return HostPort(address.strip(), number)
+        return HostPort(*_configuration.host_port(attribute, stated,
+                                                  any_port))
 
 
 @dataclass(frozen=True)
@@ -305,28 +188,11 @@ class Include:
     #: The subdiagram's name: no node's, and no other subdiagram's, in any
     #: file of the configuration.
     name: str
-    #: The file's path: see :func:`include_path`.
+    #: The file's path, as the include gives it: ``graph::include_path``.
     path: str
     #: The subdiagram whose file wrote the include, or ``None`` where the top
     #: file did: not written in the file, but set as the include is read.
     within: str = None
-
-
-def _include_refused(path, line, why):
-    """The error for an include written as it may not be.
-
-    Args:
-        path: The file, for the complaint.
-        line: The line the include is on.
-        why:  What is wrong.
-
-    Returns:
-        The ``ValueError`` to raise.
-    """
-    return ValueError(
-        f"{path}: at line {line}, {why}: an include names its subdiagram and "
-        "gives its path, `- subdiagram: <name>` with `path: <path>` under it, "
-        'or in XML <include name="<name>" path="<path>"/>')
 
 
 @dataclass
@@ -346,12 +212,13 @@ class Configuration:
     #: ``include`` lists give them: each an :class:`Include`, its
     #: subdiagram's name, its path and the subdiagram that wrote it, a
     #: file's includes in its order, each followed by those of its own. See
-    #: :func:`include_path`.
+    #: ``graph::include_path``.
     included: list = field(default_factory=list)
-    #: Whether the file has an ``exports`` section, saying what of it the
-    #: files around it may join: only an included file may. What it says is
-    #: the Rust checking's business, a ground station reading nothing of it.
-    has_exports: bool = False
+    #: The section as ``ci_config_of`` settled it: ``gateway``,
+    #: ``beacon_interval`` in nanoseconds, and ``sockets`` or ``bus``, each
+    #: keyed by the attribute it is stated as. ``None`` where there is no
+    #: section.
+    settled: dict = field(default=None, repr=False, compare=False)
     #: What :meth:`links` read, once it has.
     _links: dict = field(default=None, repr=False, compare=False)
 
@@ -394,8 +261,8 @@ class Configuration:
 
     def answers_over_bus(self):
         """Whether the vehicle answers over a software bus, as one that
-        answers to cFS does: ``tcspecial.gateway`` is ``cfs``."""
-        return self.tcspecial.get("gateway", "").strip() == "cfs"
+        answers to cFS does: ``GatewayKind::on_bus``."""
+        return self._section()["bus"] is not None
 
     def bus(self):
         """The software bus a vehicle that answers to cFS is on.
@@ -405,38 +272,17 @@ class Configuration:
             sockets.
 
         Raises:
-            ValueError: An attribute of it is missing or does not read.
+            ValueError: There is no ``tcspecial`` section.
         """
-        if not self.answers_over_bus():
+        said = self._section()["bus"]
+        if said is None:
             return None
-
-        def number(attribute, most=0xFFFFFFFF):
-            return whole(attribute, self._said(attribute), most)
-
-        def msgid(attribute):
-            return number(attribute, 0xFFFF)
-
-        sbn = Sbn(
-            release=_sbn.release_of(self._said("sbn.release")),
-            ident=_sbn.ident_of(self._said("sbn.ident")),
-            spacecraft_id=number("sbn.spacecraft_id"),
-            processor_id=number("sbn.processor_id"),
-            local=HostPort.of("sbn.local", self._said("sbn.local")),
-            peer=HostPort.of("sbn.peer", self._said("sbn.peer")),
-            peer_processor_id=number("sbn.peer_processor_id"),
-            max_message=number("sbn.max_message"),
-        )
-        return Bus(
-            sbn=sbn,
-            first=msgid("msgid_range.first"),
-            last=msgid("msgid_range.last"),
-            cmd_msgid=msgid("tcs_cmd.cmd_msgid"),
-            response_msgid=msgid("tcs_cmd.response_msgid"),
-            cmd_base=msgid("device_command.cmd_base"),
-            response_base=msgid("device_command.response_base"),
-            tlm_base=msgid("device_telemetry.tlm_base"),
-            beacon_msgid=msgid("beacon.tlm_msgid"),
-        )
+        sbn = dict(said["sbn"])
+        sbn["release"] = _sbn.release_of(sbn["release"])
+        sbn["local"] = HostPort(*sbn["local"])
+        sbn["peer"] = HostPort(*sbn["peer"])
+        fields = {key: value for key, value in said.items() if key != "sbn"}
+        return Bus(sbn=Sbn(**sbn), **fields)
 
     def node_command_msgid(self, name):
         """The message ID commands about a node are published under:
@@ -509,7 +355,7 @@ class Configuration:
                         it, or as :meth:`links`.
         """
         node = self._gateway(gateway)
-        if node.node_type not in ON_BUS:
+        if not _configuration.gateway_of(node.node_type)[1]:
             raise ValueError(
                 f'{self.path}: "{gateway}" is a {node.node_type} node, whose '
                 "data arrives at a socket: see downlink"
@@ -538,8 +384,9 @@ class Configuration:
     def framed(self):
         """Whether every packet to and from the ground carries a CCSDS
         primary header, as one that answers to Yamcs does:
-        ``tcspecial.gateway`` is ``yamcs``. ``GatewayKind::framed``."""
-        return self.tcspecial.get("gateway", "").strip() == "yamcs"
+        ``GatewayKind::framed``."""
+        sockets = self._section()["sockets"]
+        return sockets is not None and "beacon.apid" in sockets
 
     def beacon_apid(self):
         """The APID the beacon carries as CCSDS telemetry: ``beacon.apid``.
@@ -548,11 +395,10 @@ class Configuration:
             The APID.
 
         Raises:
-            ValueError: The configuration does not answer to Yamcs, or the
-                        APID is missing or not one.
+            ValueError: The configuration does not answer to Yamcs.
         """
         self._framed()
-        return apid("beacon.apid", self.tcspecial.get("beacon.apid"))
+        return self._section()["sockets"]["beacon.apid"]
 
     def command_apid(self):
         """The APID commands on both command links carry as telecommands,
@@ -565,7 +411,7 @@ class Configuration:
             ValueError: As :meth:`beacon_apid`.
         """
         self._framed()
-        return apid("tcs_cmd.apid", self.tcspecial.get("tcs_cmd.apid"))
+        return self._section()["sockets"]["tcs_cmd.apid"]
 
     def uplink_apid(self, gateway):
         """The APID what the ground sends the ``gateway_yamcs`` node called
@@ -590,8 +436,8 @@ class Configuration:
                 f'{self.path}: "{gateway}" is a {node.node_type} node, and '
                 "only a gateway_yamcs node states an apid_base"
             )
-        return apid(f'"{gateway}" apid_base',
-                    node.attributes.get("apid_base"))
+        return _configuration.apid(f'"{gateway}" apid_base',
+                                   node.attributes.get("apid_base") or "")
 
     def downlink_apid(self, gateway, source):
         """The APID what ``source`` sends to the ``gateway_yamcs`` node
@@ -711,7 +557,7 @@ class Configuration:
         if not self.framed():
             raise ValueError(
                 f"{self.path}: this configuration's gateway is "
-                f"{self.tcspecial.get('gateway')!r}, not yamcs, so its "
+                f"{self._section()['gateway']!r}, not yamcs, so its "
                 "packets carry no CCSDS header and it states no APIDs"
             )
 
@@ -738,19 +584,32 @@ class Configuration:
             "device_telemetry: it goes where the drawing says"
         )
 
-    def _kind(self, name):
-        """The node type of the node called ``name``.
-
-        Args:
-            name: The node's name.
+    def _section(self):
+        """The ``tcspecial`` section, as the Rust settled it.
 
         Returns:
-            Its node type, or ``None`` where there is no such node.
+            The section: see :attr:`settled`.
+
+        Raises:
+            ValueError: The configuration has no ``tcspecial`` section.
         """
-        for node in self.nodes:
-            if node.name == name:
-                return node.node_type
-        return None
+        if self.settled is None:
+            raise ValueError(
+                f"{self.path}: this configuration has no tcspecial section, "
+                "so it states no links to the ground"
+            )
+        return self.settled
+
+    def _address(self, attribute):
+        """An address the section states, as the Rust settled it.
+
+        Args:
+            attribute: Its name, as ``beacon.recv``.
+
+        Returns:
+            The :class:`HostPort`.
+        """
+        return HostPort(*self._section()["sockets"][attribute])
 
     def _bus(self):
         """The bus, refusing a configuration that answers over sockets.
@@ -793,14 +652,12 @@ class Configuration:
             The :class:`BeaconLink` of ``beacon.send`` and ``beacon.recv``.
 
         Raises:
-            ValueError: Either is missing or is not an address and a port,
-                        or the configuration answers over a bus.
+            ValueError: There is no ``tcspecial`` section, or the
+                        configuration answers over a bus.
         """
         self._not_on_a_bus("its beacon")
-        return BeaconLink(
-            send=HostPort.of("beacon.send", self._said("beacon.send")),
-            recv=HostPort.of("beacon.recv", self._said("beacon.recv")),
-        )
+        return BeaconLink(send=self._address("beacon.send"),
+                          recv=self._address("beacon.recv"))
 
     def command_link(self):
         """The spacecraft command link: ``tcs_cmd.send`` and
@@ -810,15 +667,11 @@ class Configuration:
             The :class:`CommandLink`.
 
         Raises:
-            ValueError: Either is missing or is not an address and a port,
-                        or the configuration answers over a bus.
+            ValueError: As :meth:`beacon_link`.
         """
         self._not_on_a_bus("its command link")
-        return CommandLink(
-            send=HostPort.of("tcs_cmd.send", self._said("tcs_cmd.send"),
-                             any_port=True),
-            recv=HostPort.of("tcs_cmd.recv", self._said("tcs_cmd.recv")),
-        )
+        return CommandLink(send=self._address("tcs_cmd.send"),
+                           recv=self._address("tcs_cmd.recv"))
 
     def node_command_link(self):
         """The node command link: ``device_command.source_base``, where the
@@ -826,37 +679,27 @@ class Configuration:
         vehicle takes the commands about nodes, and QUERY_THREADS.
 
         Returns:
-            The :class:`CommandLink`, or ``None`` where the section states
-            neither: a configuration may have no node command link.
+            The :class:`CommandLink`.
 
         Raises:
-            ValueError: One is missing or is not an address and a port, or
-                        the configuration answers over a bus.
+            ValueError: As :meth:`beacon_link`.
         """
         self._not_on_a_bus("its node command link")
-        if not any(name in self.tcspecial for name in
-                   ("device_command.source_base",
-                    "device_command.dest_base")):
-            return None
-        return CommandLink(
-            send=HostPort.of("device_command.source_base",
-                             self._said("device_command.source_base"),
-                             any_port=True),
-            recv=HostPort.of("device_command.dest_base",
-                             self._said("device_command.dest_base")),
-        )
+        return CommandLink(send=self._address("device_command.source_base"),
+                           recv=self._address("device_command.dest_base"))
 
     def beacon_interval(self):
         """How often tcspecial beacons, in nanoseconds:
-        ``beacon.default_interval``, read as :func:`parse_interval` reads it.
-        What the beacon indicator ages against -- see
+        ``beacon.default_interval``, as the Rust settled it. What the beacon
+        indicator ages against -- see
         ``tcsmoc.beacon.Schedule.for_interval``."""
-        return parse_interval(self._said("beacon.default_interval"))
+        return self._section()["beacon_interval"]
 
     def gateway_nodes(self):
         """The gateway nodes -- the links to what the vehicle answers to -- in
         the order of their names."""
-        return [node for node in self.nodes if node.node_type in GATEWAY_BASES]
+        return [node for node in self.nodes
+                if _configuration.gateway_of(node.node_type) is not None]
 
     def uplink(self, gateway):
         """Where the ground sends to the ``gateway`` node called ``gateway``.
@@ -901,8 +744,8 @@ class Configuration:
                         to it, or as :meth:`links`.
         """
         node = self._gateway(gateway)
-        attribute = GATEWAY_BASES[node.node_type]
-        if node.node_type in ON_BUS:
+        attribute, on_bus = _configuration.gateway_of(node.node_type)
+        if on_bus:
             raise ValueError(
                 f'{self.path}: "{gateway}" is a {node.node_type} node, whose '
                 "data is published on a software bus: see downlink_msgid"
@@ -995,97 +838,35 @@ class Configuration:
             ValueError: There is no such node, or it is not a gateway node.
         """
         node = self.node(name)
-        if node.node_type not in GATEWAY_BASES:
+        if _configuration.gateway_of(node.node_type) is None:
             raise ValueError(
                 f'{self.path}: "{name}" is a {node.node_type} node, not a '
                 "gateway node"
             )
         return node
 
-    def _said(self, attribute):
-        """What the ``tcspecial`` section says of ``attribute``.
-
-        Args:
-            attribute: The attribute's flat name, as ``beacon.recv``.
-
-        Returns:
-            Its value, as text.
-
-        Raises:
-            ValueError: The section does not state it.
-        """
-        value = self.tcspecial.get(attribute)
-        if value is None:
-            raise ValueError(f"{self.path}: tcspecial states no {attribute}")
-        return value
-
-
-#: The units of a length of time, in microseconds: ``graph::parse_interval``'s.
-INTERVAL_UNITS = {
-    "us": 1,
-    "ms": 1_000,
-    "s": 1_000_000,
-    "min": 60 * 1_000_000,
-    "h": 3_600 * 1_000_000,
-    "d": 24 * 3_600 * 1_000_000,
-    "w": 7 * 24 * 3_600 * 1_000_000,
-}
 
 
 def parse_interval(text):
-    """A length of time as a configuration writes one, in nanoseconds.
-
-    The Python spelling of ``tcsprotocol::graph::parse_interval``: the same
-    units, underscores among the digits meaning nothing, a decimal fraction kept
-    to the nearest whole microsecond, and nought refused. Its messages are
-    shorter; what it takes and refuses is the same.
+    """A length of time as a configuration writes one, in nanoseconds:
+    ``tcsprotocol::graph::parse_interval``.
 
     Args:
         text: The length of time: a number, a space and a unit, as ``500 ms``
               or ``1.5 s``.
 
     Returns:
-        The length of time in nanoseconds, a whole number of microseconds.
+        The length of time in nanoseconds.
 
     Raises:
-        ValueError: ``text`` is not a number and a unit, the unit is not one
-                    of time, or the length is nought.
+        ValueError: ``text`` is not a length of time, saying why.
     """
-    said = text.strip()
-    parts = said.split()
-    if len(parts) != 2:
-        raise ValueError(
-            f'"{text}" is a number and a unit with a space between them, and '
-            "nothing else: 500 ms, 1.5 s, 15 min"
-        )
-    digits, unit = parts
-    if unit not in INTERVAL_UNITS:
-        raise ValueError(
-            f'"{text}": "{unit}" is not a unit of time: us, ms, s, min, h, d '
-            "or w"
-        )
-    bare = digits.replace("_", "")
-    # Digits, at most one point, digits: no sign, no exponent.
-    if not re.fullmatch(r"[0-9]*\.?[0-9]*", bare, re.ASCII) or bare in (
-        "",
-        ".",
-    ):
-        raise ValueError(f'"{text}" is not a number of {unit}')
-    micros = round(float(bare) * INTERVAL_UNITS[unit])
-    if micros == 0:
-        raise ValueError(f'"{text}" is no interval at all')
-    return micros * 1_000
+    return _configuration.parse_interval(text)
 
 
 #: The two spellings, by the flag that asks for each and the extension it is
 #: written with: ``format::ConfigFormat`` in ``tcsprotocol``.
 SPELLINGS = {"yaml": ".ytcs", "xml": ".xtcs"}
-
-#: The extensions every configuration once had, by the one each is named
-#: with now: a configuration still named so is refused, and told the name to
-#: give it.
-OLD_EXTENSIONS = {".yaml": ".ytcs", ".yml": ".ytcs", ".xml": ".xtcs"}
-
 
 def choose(named, stem, default, chosen=None):
     """The configuration to read:
@@ -1129,17 +910,8 @@ def choose(named, stem, default, chosen=None):
 
 def load(path):
     """Read the configuration at ``path``, YAML or XML by its extension,
-    with every file its ``include`` list names.
-
-    The included files are read as ``Graph::load`` reads them, by the same
-    rules: each in the top file's spelling, at the path :func:`include_path`
-    gives its name from the file that includes it, none with a ``tcspecial``
-    section, none read twice, no subdiagram named twice in any file, and no
-    node named in two of them. An included file may include others, and
-    their nodes are counted too. Their
-    nodes are counted with the top file's, because a node's node id is its
-    place among the names of the whole configuration: a station that counted
-    only the top file's would receive on the wrong ports.
+    with every file its ``include`` list names: ``Graph::load``, and its
+    ``tcspecial`` section settled as tcsmoc's client settles it.
 
     Args:
         path: The configuration file, named ``.ytcs``, for YAML, or
@@ -1149,410 +921,28 @@ def load(path):
         The :class:`Configuration` it says.
 
     Raises:
-        ValueError: The extension is neither of those -- ``.yaml``, ``.yml``
-                    and ``.xml``, as configurations were once named,
-                    included, with the name to give the file -- or a
-                    file or an include is refused.
-        OSError: A file cannot be read, or libtcsmoc-c is not built or
-                 installed.
+        ValueError: A file is refused, or the section is one no program
+                    would fly, saying why and where.
     """
     path = Path(path)
-    suffix = path.suffix.lower()
-    if suffix in (".xtcs", ".ytcs"):
-        return _interface_checked(_with_includes(path))
-    if suffix in OLD_EXTENSIONS:
-        new = OLD_EXTENSIONS[suffix]
-        spelling = "YAML" if new == ".ytcs" else "XML"
-        raise ValueError(
-            f"{path}: a configuration in {spelling} is named {new} now, not "
-            f"{suffix}: rename it {path.with_suffix(new)}"
-        )
-    raise ValueError(
-        f"{path}: a configuration file is named .ytcs, for YAML, or .xtcs, "
-        "for XML, and this is neither"
-    )
-
-
-def _interface_checked(config):
-    """The configuration, once its ``tcspecial`` section's ``interface`` is
-    found to be this tree's: see
-    :func:`tcsprotocol.interface.of_configuration`. A configuration with no
-    section states no links, and names no interface.
-
-    Args:
-        config: The configuration read.
-
-    Returns:
-        The configuration.
-
-    Raises:
-        ValueError: Its interface is not stated, or is not this tree's.
-    """
-    if config.tcspecial:
-        try:
-            _interface.of_configuration(config.tcspecial.get("interface"))
-        except ValueError as why:
-            raise ValueError(f"{config.path}: {why}") from None
-    return config
-
-
-def include_path(top, name):
-    """Where an included file is: ``graph::include_path``.
-
-    A name is a relative path without an extension, its parts separated by
-    ``/``, each a name or ``..``, read from the directory of the file that
-    names it and given that file's extension: ``zone``, or
-    ``../thermostat-common/thermostat``. An empty name, an absolute one, one
-    with a part that is empty or ``.``, one beginning with ``~`` and one with
-    a ``$`` in it are refused, as the Rust refuses them: nothing is expanded.
-
-    Args:
-        top:  The file that names it.
-        name: The name it is included by.
-
-    Returns:
-        The included file's path.
-
-    Raises:
-        ValueError: The name is of a shape refused above.
-    """
-    why = None
-    if name == "":
-        why = "is empty"
-    elif name.startswith("/"):
-        why = "is an absolute path"
-    elif any(part in ("", ".") for part in name.split("/")):
-        why = 'has a part that is empty or "."'
-    elif name.startswith("~"):
-        why = "begins with ~, which is not expanded"
-    elif "$" in name:
-        why = "has a $ in it, and no variable is expanded"
-    if why is not None:
-        raise ValueError(
-            f'{top}: the include "{name}" {why}: an include is relative to '
-            "this file's directory, naming a file by its path from there "
-            "without an extension, such as zone or ../common/zone")
-    return top.parent / f"{name}{top.suffix}"
-
-
-def _with_includes(path):
-    """Read a configuration and every file it includes, as one.
-
-    Args:
-        path: The top file.
-
-    Returns:
-        The :class:`Configuration`, every file's nodes and command bindings
-        in it.
-
-    Raises:
-        ValueError: A file is refused, an include name is refused, a
-                    subdiagram is named twice, a file is read twice, the top
-                    file has an ``exports`` section, an included file has a
-                    ``tcspecial`` section, or two files have a node of one
-                    name.
-        OSError: A file cannot be read.
-    """
-    config, _ = _load_one(path)
-    if config.has_exports:
-        raise ValueError(
-            f"{path}: only an included file may have an exports section -- it "
-            "says what of that file the files around it may join, and this "
-            "file has none around it. Take the section out, or move the nodes "
-            "it names into a file this one includes")
-    homes = {node.name: path for node in config.nodes}
-    seen = [path.resolve(strict=True)]
-    includes = []
-    _include_all(config, path, config.included, None, homes, seen, includes)
-    config.included = includes
-    for include in includes:
-        if include.name in homes:
-            raise ValueError(
-                f'{path}: the subdiagram "{include.name}" has the name of a '
-                "node; a subdiagram is drawn and joined as a node is, so its "
-                "name has to be its own")
-    return config
-
-
-def _include_all(config, path, own, within, homes, seen, includes):
-    """Read a file's includes, and theirs, into a configuration:
-    ``Graph::include_all``.
-
-    Args:
-        config:   The configuration being read, which takes in each file's
-                  nodes and command bindings.
-        path:     The file that wrote the includes.
-        own:      Its includes, as it wrote them.
-        within:   The subdiagram ``path`` is, or ``None`` for the top file.
-        homes:    Each node read so far, by name, to the file it is in.
-        seen:     Every file read so far, by what it is, to refuse one met
-                  again: which is also what stops a file that includes
-                  itself, at any depth, from being read for ever.
-        includes: Every include read so far, each with the subdiagram that
-                  wrote it, in the order they are read.
-
-    Raises:
-        ValueError: An include name is refused, a subdiagram is named as
-                    another is, a file is read twice, an included file has a
-                    ``tcspecial`` section, or two files have a node of one
-                    name.
-        OSError: A file cannot be read.
-    """
-    names = [include.name for include in own]
-    for include in own:
-        name = include.name
-        if not name.strip():
-            raise ValueError(f'{path}: the subdiagram "{name}" has no name')
-        if "." in name or "/" in name:
-            raise ValueError(
-                f'{path}: the subdiagram "{name}" has a dot or a slash in its '
-                "name, which a line reads as separating a node's name from "
-                "an input's or a page's")
-        if names.count(name) > 1:
-            raise ValueError(
-                f'{path}: the subdiagram "{name}" is named twice; each '
-                "subdiagram has a name of its own")
-        other = next((i for i in includes if i.name == name), None)
-        if other is not None:
-            place = (f'in the subdiagram "{other.within}"' if other.within
-                     else "in the top file")
-            raise ValueError(
-                f'{path}: the subdiagram "{name}" is named as one {place} is; '
-                "each subdiagram has a name of its own, across every file of "
-                "the configuration")
-        included = include_path(path, include.path)
-        part, has_section = _load_one(included)
-        real = included.resolve(strict=True)
-        if real in seen:
-            raise ValueError(
-                f"{path}: {included} is included twice, or is the top file, "
-                "or includes the file that includes it: each file is read "
-                "once")
-        seen.append(real)
-        if has_section:
-            raise ValueError(
-                f"{included}: an included file may not have a tcspecial "
-                "section -- a configuration has one command interpreter, and "
-                "the file that was asked for says what it is")
-        for node in part.nodes:
-            if node.name in homes:
-                raise ValueError(
-                    f'{included}: there is a node called "{node.name}" here '
-                    f"and in {homes[node.name]}: a node's name is the one "
-                    "thing every other part of a configuration knows it by, "
-                    "so no two nodes share one")
-            homes[node.name] = included
-        config.nodes = sorted(config.nodes + part.nodes,
-                              key=lambda n: n.name)
-        config.commands.extend(part.commands)
-        # The include before its own, as the Rust holds them.
-        includes.append(Include(name, include.path, within))
-        _include_all(config, included, part.included, name, homes, seen,
-                     includes)
-
-
-def node_types(section):
-    """The node types a section may hold, as a file spells them: the
-    schema's list, which tcs-cfge's schema tests hold to
-    ``tcsprotocol::graph::types_in``.
-
-    Args:
-        section: The section, as a file names it: ``gateways``, ``vehicle``
-                 or ``devices``.
-
-    Returns:
-        The types.
-    """
-    with open(SCHEMAS / "tcspecial.schema.json", encoding="utf-8") as text:
-        schema = json.load(text)
-    return [key[len("type "):]
-            for key in schema["$defs"][f"{section}Type"]["enum"]]
-
-
-class _Reading:
-    """What reading one file through the handlers' tree needs beyond the
-    tree: the one refusal :func:`load` makes of a file alone that its
-    reader does not, a node named twice in it. Made in a handler's ``node``,
-    the refusal is put where the reader had got to, the second node's line,
-    as ``Graph::load`` puts it."""
-
-    def __init__(self):
-        """Begin reading a file."""
-        self.names = set()
-
-    def named(self, node):
-        """Take a node's name in, refusing one taken already.
-
-        Args:
-            node: The node, as the tree made it.
-
-        Returns:
-            The node.
-
-        Raises:
-            Refused: A node of that name has been read already.
-        """
-        if node.name in self.names:
-            raise _handler.Refused(
-                f'there is a node called "{node.name}" twice in this file: '
-                "a node's name is the one thing every other part of a "
-                "configuration knows it by, so no two nodes share one")
-        self.names.add(node.name)
-        return node
-
-
-class _YamlTree(_handler.yaml.Tree):
-    """The YAML tree, refusing a node named twice: see :class:`_Reading`."""
-
-    def __init__(self):
-        """Begin reading a file."""
-        self.reading = _Reading()
-
-    def node(self, parts):
-        """Make a node, refusing a name taken already.
-
-        Args:
-            parts: The node's parts.
-
-        Returns:
-            The node.
-        """
-        return self.reading.named(super().node(parts))
-
-
-class _XmlTree(_handler.xml.Tree):
-    """The XML tree, refusing a node named twice: see :class:`_Reading`."""
-
-    def __init__(self):
-        """Begin reading a file."""
-        self.reading = _Reading()
-
-    def node(self, parts):
-        """Make a node, refusing a name taken already.
-
-        Args:
-            parts: The node's parts.
-
-        Returns:
-            The node.
-        """
-        return self.reading.named(super().node(parts))
-
-
-def _node_of(said):
-    """A node as a ground station reads it, from the tree's.
-
-    A listed attribute's values, and a data sink's names, are joined as
-    ``a, b``, as an attribute written once says them; a link is kept as the
-    node it reaches, the name it arrives by being that node's business.
-
-    Args:
-        said: The node, as the tree made it.
-
-    Returns:
-        The :class:`Node`.
-    """
-    attributes = dict(said.attributes)
-    if said.group is not None:
-        attributes["group"] = said.group
-    for key, values in said.listed.items():
-        attributes[key] = ", ".join(values)
-    for sink, names in (("world-in", said.world_in),
-                        ("moc-in", said.moc_in)):
-        if names:
-            attributes[sink] = ", ".join(names)
-    links = {}
-    for source, lines in (("world-out", said.world_out),
-                          ("moc-out", said.moc_out)):
-        if lines:
-            links[source] = [line.partition(".")[0] for line in lines]
-    return Node(name=said.name, node_type=said.node_type,
-                section=said.section, attributes=attributes, links=links)
-
-
-def _tcspecial_of(section):
-    """The ``tcspecial`` section, flat: ``beacon.recv`` and the rest.
-
-    Args:
-        section: The section, as the tree made it.
-
-    Returns:
-        Each value, by its key and, under a key with names of its own, the
-        name after a dot.
-    """
-    flat = {}
-    for key, said in section.items():
-        if isinstance(said, dict):
-            for leaf, value in said.items():
-                flat[f"{key}.{leaf}"] = value
-        else:
-            flat[key] = said
-    return flat
-
-
-def _load_one(path):
-    """Read one file of a configuration, in the spelling its extension says,
-    through libtcsmoc-c's reader: the one reader every program reads a
-    configuration with, so that this refuses what they refuse, at the same
-    line and in the same words (see :mod:`tcsprotocol.handler`).
-
-    Args:
-        path: The file.
-
-    Returns:
-        A pair: the :class:`Configuration` the file says alone, its includes
-        named but not read, and whether it has a ``tcspecial`` section.
-
-    Raises:
-        ValueError: The file is refused, saying why and where.
-        OSError: The file cannot be read, or libtcsmoc-c is not built or
-                 installed.
-    """
-    text = path.read_text(encoding="utf-8")
-    try:
-        if path.suffix.lower() == ".xtcs":
-            said = _handler.xml.parse(text, _XmlTree())
-        else:
-            said = _handler.yaml.parse(text, _YamlTree())
-    except _handler.Refused as why:
-        raise ValueError(f"{path}: {why}") from None
-    nodes = [_node_of(node)
-             for typed in said.gateways + said.vehicle + said.devices
-             for node in typed.nodes]
-    config = Configuration(
+    said = _configuration.load(str(path))
+    return Configuration(
         path=path,
-        tcspecial=_tcspecial_of(said.tcspecial or {}),
-        nodes=sorted(nodes, key=lambda n: n.name),
-        commands=[(c.from_, c.sets) for c in said.commands],
-        included=[Include(i.subdiagram, i.path) for i in said.include],
-        has_exports=said.exports is not None)
-    return config, said.tcspecial is not None
-
-
-def one_host(address):
-    """The names that mean this host, as one name: ``localhost``,
-    ``127.0.0.1`` and ``::1`` are one host everywhere in these rules."""
-    return (
-        "localhost" if address in ("localhost", "127.0.0.1", "::1") else address
+        tcspecial=said["tcspecial"],
+        nodes=[Node(name=name, node_type=node_type, section=section,
+                    attributes=attributes, links=links)
+               for name, node_type, section, attributes, links
+               in said["nodes"]],
+        commands=said["commands"],
+        included=[Include(name, path, within)
+                  for name, path, within in said["included"]],
+        settled=said["settled"],
     )
-
-
-def binds_every_interface(address):
-    """Whether an address is a wildcard, claiming a port on every interface."""
-    return address in ("", "0.0.0.0", "::", "*")
 
 
 def came_from(stated, sender):
     """Whether a datagram from ``sender`` came from the socket the
-    configuration names as ``stated``.
-
-    The port must match, unless the configuration names port 0: a ground
-    that cannot send from a port of its own choosing -- Yamcs sends each
-    command from whatever port the system gives it -- is named with port 0,
-    and then any port from that host is it. The address must match too,
-    unless the configuration names every interface, in which case the address
-    a datagram carries is whichever interface the route chose and there is
-    nothing written down to compare it with.
+    configuration names as ``stated``: ``types::came_from``.
 
     Args:
         stated: The :class:`HostPort` the configuration names.
@@ -1561,12 +951,7 @@ def came_from(stated, sender):
     Returns:
         ``True`` if it came from there.
     """
-    address, port = sender[0], sender[1]
-    if stated.port != 0 and port != stated.port:
-        return False
-    if binds_every_interface(stated.address):
-        return True
-    return one_host(stated.address) == one_host(address)
+    return _configuration.came_from((stated.address, stated.port), sender)
 
 
 def find_tcs_verify():

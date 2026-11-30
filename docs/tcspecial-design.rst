@@ -5268,9 +5268,9 @@ software runs the same graph whether a file exports or not; the check is
 ``tcsprotocol::graph::Graph::check``'s, which tcspecial runs as it loads, so
 a configuration that breaks it is refused before it flies.
 
-``tcsprotocol::graph::Graph::load`` is the reader, and the Python ground
-reader, ``python/tcsprotocol/configuration.py``, which reads each file
-through the Rust's reader, follows includes by the same rules, so that the two count a node's node id among the same names. How
+``tcsprotocol::graph::Graph::load`` is the reader, the Python ground's
+too: ``python/tcsprotocol/configuration.py`` calls it through tcsmoc-python,
+so the two count a node's node id among the same names. How
 tcs-cfge opens and writes an included file is in the `tcs-cfge design
 <tcs-cfge-design.html#subdiagrams>`__.
 

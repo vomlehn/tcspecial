@@ -311,15 +311,6 @@ class ConfigurationTest(unittest.TestCase):
                 config.downlink("fsw", "thermometer")
         self.assertIsNone(configuration.load(PING).bus())
 
-    def test_a_whole_number_is_read_as_the_rust_reads_one(self):
-        for said in ["1000", "1_000", "0x3e8", "0X3E8", "0x3_e8", " 1000 "]:
-            self.assertEqual(configuration.whole("x", said), 1000, said)
-        for wrong in ["", "_", "0x", "ten", "1.5", "-1", "0b101", "48g"]:
-            with self.assertRaisesRegex(ValueError, "whole number"):
-                configuration.whole("x", wrong)
-        with self.assertRaisesRegex(ValueError, "most"):
-            configuration.whole("x", "0x10000", 0xFFFF)
-
     def test_a_file_that_is_neither_spelling_is_refused(self):
         with self.assertRaisesRegex(ValueError, r"\.ytcs.*\.xtcs"):
             configuration.load(ROOT / "examples" / "ping" / "ping.svg")

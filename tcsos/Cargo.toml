@@ -3,6 +3,8 @@ name = "tcsos"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
+# Published on crates.io, because a published program is built on it.
+publish = true
 description = """\
 Everything the TCS programs ask of the operating system, in one place: \
 Linux's interfaces, and the browser's substitutes for them"""

@@ -3,6 +3,8 @@ name = "tcsverify"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
+# Published on crates.io, because a published program is built on it.
+publish = true
 description = """\
 Checks a tcspecial configuration and its simulator file, giving every \
 problem with its file and line"""

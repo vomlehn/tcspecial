@@ -3,6 +3,8 @@ name = "tcsprotocol"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
+# Published on crates.io, because a published program is built on it.
+publish = true
 description = """\
 TCS Link Support, what TCSpecial's ground and vehicle software share: the \
 command and telemetry protocol, and how every configuration file is read and \

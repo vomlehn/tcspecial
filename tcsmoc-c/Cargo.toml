@@ -3,6 +3,9 @@ name = "tcsmoc-c"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
+# Not on crates.io: no published program is built on it. It reaches users
+# as libtcsmoc-c, in the tcsmoc system package.
+publish = false
 description = """\
 The TCSpecial MOC Correspondent (tcsmoc) for C and C++: a ground \
 station's beacons, the vehicle's data from a gateway node, and commands to \

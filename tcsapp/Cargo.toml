@@ -3,6 +3,9 @@ name = "tcsapp"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
+# Published on crates.io: tcspecial runs its app nodes with it, and an
+# app's program is built on it.
+publish = true
 description = "The file interfaces a tcspecial app node's program is run with"
 readme = "README.md"
 

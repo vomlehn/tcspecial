@@ -3,6 +3,8 @@ name = "tcs-diagram"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
+# Published on crates.io, because a published program is built on it.
+publish = true
 description = """\
 How a TCSpecial configuration is drawn: the working panes, the nodes, the link \
 routes and their colours, shared by the editor and the flight software's \

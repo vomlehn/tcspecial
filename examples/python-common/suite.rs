@@ -2,45 +2,16 @@
 //! whose ground stations are Python: each example's `tests/python.rs`
 //! takes this file in with `#[path]`.
 //!
-//! The Python ground packages read a configuration's links through
-//! libtcsmoc-c, loaded from this tree's build. `cargo test` does not build
-//! a cdylib for a test, so a fresh checkout would have none, and a checkout
-//! built before could have one older than the source: each suite builds it
-//! first, as it is now, as `tcspecial/tests/consolidator.rs` builds its
-//! static library.
+//! What the Python is built on is built first: see `bridges.rs`.
+
+#[path = "bridges.rs"]
+mod bridges;
 
 use std::path::Path;
 use std::process::Command;
 
-/// Builds libtcsmoc-c from the source as it is now, in the profile this
-/// test was built in, where the Python looks for it.
-///
-/// # Panics
-///
-/// If cargo cannot be run or the library does not build.
-fn build_tcsmoc_c() {
-    let test = std::env::current_exe().expect("where this test is");
-    let profile = test
-        .parent()
-        .and_then(Path::parent)
-        .and_then(Path::file_name)
-        .and_then(|name| name.to_str())
-        .expect("the target directory's profile");
-    let mut build = Command::new(env!("CARGO"));
-    build.args(["build", "--quiet", "-p", "tcsmoc-c", "--lib"]);
-    if profile == "release" {
-        build.arg("--release");
-    }
-    let built = build.output().expect("cargo runs");
-    assert!(
-        built.status.success(),
-        "tcsmoc-c does not build:\n{}",
-        String::from_utf8_lossy(&built.stderr)
-    );
-}
-
-/// Runs one suite of `unittest` tests, libtcsmoc-c built first, and fails
-/// with what it said.
+/// Runs one suite of `unittest` tests, what the Python is built on built
+/// first, and fails with what it said.
 ///
 /// # Arguments
 ///
@@ -50,10 +21,10 @@ fn build_tcsmoc_c() {
 ///
 /// # Panics
 ///
-/// If libtcsmoc-c does not build, python3 cannot be run, or the suite does
-/// not pass.
+/// If what the Python is built on does not build, python3 cannot be run,
+/// or the suite does not pass.
 pub fn suite(directory: &str, pattern: &str, top: &str) {
-    build_tcsmoc_c();
+    bridges::build();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let ran = Command::new("python3")
         .current_dir(&root)

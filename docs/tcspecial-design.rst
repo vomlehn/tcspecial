@@ -5842,12 +5842,12 @@ eight fields with a colon between each, and no newline at the end. Its layout is
 stated in XTCE in ``tcsprotocol/xtce/beacon.xtce``, a document of its own:
 six string fields of UTF-8, each but the last ended by the termination character
 ``:`` (``0x3A``) and no longer than its field can be, and the last 32 characters
-that end the datagram. It is packed and unpacked by the code tcs-xtce generates
-from that document, in Rust without allocating and in Python; what each field
-must say -- the name, decimal digits, lower-case hex -- and turning the text
-into numbers and digests and back is ``tcsprotocol::beacon``'s, which
-tcspecial and ``tcsmoc`` use, and ``python/tcsprotocol/beacon.py``'s;
-the two are held to each other by the same examples in their tests, and to what
+that end the datagram. It is packed and unpacked by the Rust tcs-xtce generates
+from that document, without allocating; what each field must say -- the name,
+decimal digits, lower-case hex -- and turning the text into numbers and digests
+and back is ``tcsprotocol::beacon``'s, which tcspecial and ``tcsmoc`` use, and
+which ``python/tcsprotocol/beacon.py`` calls through tcsmoc-python, so a ground
+station in Python reads a beacon by the same code. Its tests hold it to what
 the hand-written packer that came before wrote, byte for byte. For example:
 
 .. code-block:: text
@@ -6474,7 +6474,8 @@ Requirement
     generates from the document, a message is the type's code's, byte for byte,
     and unpacked, it is the same fields. For the ping node that is
     ``tcsprotocol::node::vehicle::ping``'s tests, and
-    ``python/tests/test_ping.py``'s of ``python/tcsprotocol/ping.py``. The
+    ``python/tests/test_ping.py``'s of ``python/tcsprotocol/ping.py``, which
+    calls that code through tcsmoc-python. The
     type's code is still what the vehicle answers by; the generated code is
     compiled into tests and ground stations only.
 

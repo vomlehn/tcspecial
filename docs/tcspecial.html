@@ -3523,10 +3523,11 @@ msg:</tt> line is written for the window, as <tt class="docutils literal">tcspec
 digest, and <tt class="docutils literal">FLIGHT</tt> or <tt class="docutils literal">TEST</tt>. tcspecial writes each beacon, and
 <tt class="docutils literal"><span class="pre">tcsmoc::beacon</span></tt> reads it, with
 <tt class="docutils literal"><span class="pre">tcsprotocol::Beacon</span></tt>, which the Python in
-<tt class="docutils literal">python/tcsprotocol/beacon.py</tt> says again, held to it by the same examples
-in their tests. The example's test writes the beacon it sends the same way. A
-beacon is read strictly: anything with a field out of its form, a ninth
-field, a trailing colon or newline, or more than 146 bytes, is not a beacon.
+<tt class="docutils literal">python/tcsprotocol/beacon.py</tt> calls through tcsmoc-python, so the two read
+a beacon by the same code. The example's test writes the beacon it sends the
+same way. A beacon is read strictly: anything with a field out of its form, a
+ninth field, a trailing colon or newline, or more than 146 bytes, is not a
+beacon.
 A beacon whose configuration digest, link digest or interface digest is not
 the station's says so first on that line -- <tt class="docutils literal">CONFIGURATION DIFFERS</tt>,
 <tt class="docutils literal">LINKS DIFFER</tt> or <tt class="docutils literal">INTERFACE DIFFERS</tt>, naming both -- and the station is

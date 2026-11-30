@@ -6120,12 +6120,12 @@ eight fields with a colon between each, and no newline at the end. Its layout is
 stated in XTCE in <tt class="docutils literal">tcsprotocol/xtce/beacon.xtce</tt>, a document of its own:
 six string fields of UTF-8, each but the last ended by the termination character
 <tt class="docutils literal">:</tt> (<tt class="docutils literal">0x3A</tt>) and no longer than its field can be, and the last 32 characters
-that end the datagram. It is packed and unpacked by the code tcs-xtce generates
-from that document, in Rust without allocating and in Python; what each field
-must say -- the name, decimal digits, lower-case hex -- and turning the text
-into numbers and digests and back is <tt class="docutils literal"><span class="pre">tcsprotocol::beacon</span></tt>'s, which
-tcspecial and <tt class="docutils literal">tcsmoc</tt> use, and <tt class="docutils literal">python/tcsprotocol/beacon.py</tt>'s;
-the two are held to each other by the same examples in their tests, and to what
+that end the datagram. It is packed and unpacked by the Rust tcs-xtce generates
+from that document, without allocating; what each field must say -- the name,
+decimal digits, lower-case hex -- and turning the text into numbers and digests
+and back is <tt class="docutils literal"><span class="pre">tcsprotocol::beacon</span></tt>'s, which tcspecial and <tt class="docutils literal">tcsmoc</tt> use, and
+which <tt class="docutils literal">python/tcsprotocol/beacon.py</tt> calls through tcsmoc-python, so a ground
+station in Python reads a beacon by the same code. Its tests hold it to what
 the hand-written packer that came before wrote, byte for byte. For example:</p>
 <pre class="code text literal-block">
 tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:89ab...4567:0123...cdef
@@ -6770,7 +6770,8 @@ reads, and a test holds the two together: packed by the code tcs-xtce
 generates from the document, a message is the type's code's, byte for byte,
 and unpacked, it is the same fields. For the ping node that is
 <tt class="docutils literal"><span class="pre">tcsprotocol::node::vehicle::ping</span></tt>'s tests, and
-<tt class="docutils literal">python/tests/test_ping.py</tt>'s of <tt class="docutils literal">python/tcsprotocol/ping.py</tt>. The
+<tt class="docutils literal">python/tests/test_ping.py</tt>'s of <tt class="docutils literal">python/tcsprotocol/ping.py</tt>, which
+calls that code through tcsmoc-python. The
 type's code is still what the vehicle answers by; the generated code is
 compiled into tests and ground stations only.</dd>
 <dt>Requirement</dt>

@@ -39,14 +39,13 @@ has passed.
 """
 
 import json
-import os
 import re
-import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import handler as _handler
+from ._built import find_built
 from . import interface as _interface
 from . import sbn as _sbn
 
@@ -1568,34 +1567,6 @@ def came_from(stated, sender):
     if binds_every_interface(stated.address):
         return True
     return one_host(stated.address) == one_host(address)
-
-
-def find_built(program):
-    """Where one of the repository's programs is: its own build first, then
-    the path.
-
-    Its own build is where cargo put it: the directory ``CARGO_TARGET_DIR``
-    names, where that is set -- a relative one read from the repository's
-    root, which is where cargo is run -- and ``target`` otherwise. A build
-    sent elsewhere and looked for in ``target`` is a program that is not
-    there, or worse, an older one that is.
-
-    Args:
-        program: The program's file name, as ``tcs-verify``.
-
-    Returns:
-        Its path, or ``None`` where it is in neither.
-    """
-    root = Path(__file__).resolve().parents[2]
-    targets = [root / "target"]
-    if os.environ.get("CARGO_TARGET_DIR"):
-        targets.insert(0, root / os.environ["CARGO_TARGET_DIR"])
-    for target in targets:
-        for profile in ("debug", "release"):
-            built = target / profile / program
-            if built.is_file():
-                return str(built)
-    return shutil.which(program)
 
 
 def find_tcs_verify():

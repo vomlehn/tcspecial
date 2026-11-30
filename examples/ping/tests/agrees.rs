@@ -20,6 +20,10 @@ use tcsprotocol::graph::telemetry::{self, Via};
 use tcsprotocol::graph::Graph;
 use tcsprotocol::EndpointConfig;
 
+// What the Python is built on, built before it is run.
+#[path = "../../python-common/bridges.rs"]
+mod bridges;
+
 fn here() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
 }
@@ -35,6 +39,7 @@ fn here() -> PathBuf {
 /// python3 cannot be run, the program fails, or a line is not a name and a
 /// value.
 fn described() -> Vec<(String, String)> {
+    bridges::build();
     let ran = Command::new("python3")
         .arg(here().join("ping_gateway.py"))
         .arg("--describe")

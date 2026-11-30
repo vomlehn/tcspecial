@@ -23,6 +23,10 @@ mod common;
 use common::{here, with_more_nodes, worked_out};
 use yamcs_common::{generated_mdb, read_xml, Element};
 
+// What the Python is built on, built before it is run.
+#[path = "../../python-common/bridges.rs"]
+mod bridges;
+
 /// What `ping_yamcs.py --describe` says, as `name value` pairs.
 ///
 /// # Returns
@@ -34,6 +38,7 @@ use yamcs_common::{generated_mdb, read_xml, Element};
 /// python3 cannot be run, the program fails, or a line is not a name and a
 /// value.
 fn described() -> Vec<(String, String)> {
+    bridges::build();
     let ran = Command::new("python3")
         .arg(here().join("ping_yamcs.py"))
         .arg("--describe")
@@ -108,6 +113,7 @@ fn python_device_telemetry(path: &Path) -> Vec<String> {
         \x20   vehicle, ground = said.device_telemetry_link(name)\n\
         \x20   print(name, said.device_telemetry_apid(name), ground.address,\n\
         \x20         ground.port, vehicle.address, vehicle.port)\n";
+    bridges::build();
     let ran = Command::new("python3")
         .arg("-c")
         .arg(script)

@@ -148,13 +148,14 @@ $(FIXED_PY): $(FIXED_XML) | tcs-xtce
 		$(FIXED_PY)
 
 # The beacon is stated in xtce/beacon.xtce, which never changes either, and
-# packed and unpacked by the code generated from it in the same way.
+# packed and unpacked by the Rust generated from it in the same way. A
+# ground station in Python reads and packs it through that Rust, by
+# tcsmoc-python, so no Python is generated from it.
 BEACON_XML := xtce/beacon.xtce
 BEACON_RS := src/beacon_packet.rs
-BEACON_PY := ../python/tcsprotocol/beacon_packet.py
 
 .PHONY: beacon-packet
-beacon-packet: $(BEACON_RS) $(BEACON_PY)
+beacon-packet: $(BEACON_RS)
 
 $(BEACON_RS): $(BEACON_XML) | tcs-xtce
 	$(XTCE_COMPILE) $(CURDIR)/$(BEACON_XML) $(CURDIR)/$(BEACON_RS) \
@@ -162,17 +163,11 @@ $(BEACON_RS): $(BEACON_XML) | tcs-xtce
 		--source-name tcsprotocol/$(BEACON_XML)
 	rustfmt --edition 2021 $(BEACON_RS)
 
-$(BEACON_PY): $(BEACON_XML) | tcs-xtce
-	$(XTCE_COMPILE) $(CURDIR)/$(BEACON_XML) $(abspath $(BEACON_PY)) \
-		--lang python --source-name tcsprotocol/$(BEACON_XML)
-	sed -i $(PY_RUNTIME) \
-		$(BEACON_PY)
-
 # A ping and the ping node's answer are stated in xtce/ping.xtce, the ping
 # node's own interface document. tcspecial and the ground stations write and
-# read them with src/node/vehicle/ping/mod.rs and
-# ../python/tcsprotocol/ping.py; the code generated from the document is
-# what holds it to those, in their tests, and what
+# read them with src/node/vehicle/ping/mod.rs, which
+# ../python/tcsprotocol/ping.py calls through tcsmoc-python; the code
+# generated from the document is what holds it to that, in their tests, and what
 # python/tcsprotocol/yamcs.py's ground station splits a ping into the fields
 # it sends with.
 PING_XML := xtce/ping.xtce

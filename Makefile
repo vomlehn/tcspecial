@@ -889,6 +889,7 @@ EXAMPLES_CRATES := beacon_example simple_app
 
 # The crates those come from, built together by install-build.
 INSTALL_CRATES := tcspecial tcs-verify tcs-conflict tcs-cfge tcsmoc-c \
+		  tcsmoc-python \
 		  tcs-moc tcs-sim \
 		  $(TEST_LIBEXEC) $(EXAMPLES_CRATES)
 
@@ -898,7 +899,7 @@ INSTALL_CRATES := tcspecial tcs-verify tcs-conflict tcs-cfge tcsmoc-c \
 # third-party-notices.py gathers. segsend is a program of the tcspecial
 # crate's.
 FLIGHT_CRATES := tcspecial
-MOC_CRATES := tcsmoc-c
+MOC_CRATES := tcsmoc-c tcsmoc-python
 TOOLS_CRATES := tcs-cfge tcs-verify tcs-conflict
 TEST_CRATES := tcs-moc tcs-sim tcspecial $(TEST_LIBEXEC)
 
@@ -1082,9 +1083,13 @@ install-tcspecial: tcs-helpers
 # in include/ itself, as <tcsmoc-c.h>. The library is not executable, as
 # Debian wants a shared library to be; the RPM spec makes it so, as rpm wants.
 #
-# The Python is installed by pip into a directory of its own, without
-# compiling it, so that the path names no Python version and any python3 can
-# read it; the .pth hook is what puts that directory on python3's path.
+# The Python is installed by pip into a directory of its own, with the
+# extension module tcsmoc-python builds, the Rust it is built on, put in the
+# copy as tcsprotocol/_rust.abi3.so -- abi3, so one file serves every python3
+# from 3.10 on, and stripped there so that pip's record of it is right --
+# and without compiling it, so that the path names no Python version and any
+# python3 can read it; the .pth hook is what puts that directory on python3's
+# path.
 # pip is given a copy of python/ made for the purpose, with the links in it
 # followed: setuptools builds in the directory it is given and keeps what
 # it built there, so a file renamed or removed in the tree would otherwise
@@ -1119,6 +1124,11 @@ install-tcsmoc: install-schemas tcs-helpers tcs-xtce
 	cp -RL python "$$tmp/"; \
 	rm -rf "$$tmp/python/build" "$$tmp"/python/*.egg-info; \
 	find "$$tmp" -name __pycache__ -type d -prune -exec rm -rf {} +; \
+	install -m 644 $(RELEASE_DIR)/libtcsmoc_python.so \
+		"$$tmp/python/tcsprotocol/_rust.abi3.so"; \
+	if [ "$(STRIP)" != 0 ]; then \
+		strip --strip-unneeded "$$tmp/python/tcsprotocol/_rust.abi3.so"; \
+	fi; \
 	python3 -m pip install --quiet --upgrade --no-deps \
 		--no-build-isolation --no-compile \
 		--target $(DESTDIR)$(PYTHONDIR) "$$tmp/python"; \

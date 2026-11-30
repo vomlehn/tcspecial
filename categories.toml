@@ -12,6 +12,7 @@ operational = [
 	"tcsprotocol",
 	"tcsmoc",
 	"tcsmoc-c",
+	"tcsmoc-python",
 	"tcsverify",
 	"tcsapp",
 	"python/tcsprotocol",

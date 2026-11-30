@@ -22,6 +22,10 @@ use tcsprotocol::config_digest::{digest_of_file, ConfigVersion};
 use tcsprotocol::node::vehicle::ping;
 use tcsprotocol::Beacon;
 
+// What the Python is built on, built before it is run.
+#[path = "../../python-common/bridges.rs"]
+mod bridges;
+
 /// A socket on a port nothing holds, and no test here has been given.
 fn bound() -> UdpSocket {
     tcs_testing::bound()
@@ -134,6 +138,7 @@ fn each_ping_is_answered_and_timed_and_the_beacon_is_heard() {
     )
     .expect("its links work out");
 
+    bridges::build();
     let mut ground = Command::new("python3")
         .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/ping_gateway.py"))
         .arg(&configuration)

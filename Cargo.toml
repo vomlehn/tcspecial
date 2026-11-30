@@ -26,6 +26,9 @@ members = [
     # tcsmoc for C and C++: the ground station's library behind one header.
     # See tcsmoc-c.
     "tcsmoc-c",
+    # tcsprotocol and tcsmoc for Python: the extension module the Python
+    # ground packages in python/ are built on. See tcsmoc-python.
+    "tcsmoc-python",
     # The file interfaces an app node's program is run with, and the five
     # apps that are run over them: see tcsapp. Three are nodes of the
     # vehicle's own and two are devices.

@@ -1,0 +1,33 @@
+[package]
+name = "tcsmoc-python"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+description = """\
+The bridge from Python to tcsprotocol and tcsmoc: the extension module \
+tcsprotocol._rust, which the tcspecial-moc Python distribution is built on"""
+# It reaches users only inside the tcspecial-moc Python distribution, which
+# the Makefile installs it in.
+publish = false
+
+[lib]
+# libtcsmoc_python.so, which python/tcsprotocol/__init__.py loads from this
+# tree's build as tcsprotocol._rust, and which the Makefile installs as
+# tcsprotocol/_rust.abi3.so. Python is what calls it, so it has no test
+# harness of its own: its tests are the Python ones, which
+# examples/ping/tests/python.rs runs under cargo test. A harness would
+# have to link libpython, which an extension module does not.
+name = "tcsmoc_python"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+# abi3 from Python 3.10, so one build serves every Python from 3.10 on; and
+# extension-module, so that it takes libpython from the interpreter that
+# loads it rather than linking one of its own.
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }
+tcsprotocol = { path = "../tcsprotocol" }
+
+[lints]
+workspace = true

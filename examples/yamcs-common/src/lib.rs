@@ -30,6 +30,10 @@ use quick_xml::Reader;
 
 use tcsprotocol::ccsds::{PacketType, Sender, HEADER_BYTES};
 
+// What the Python is built on, built before it is run.
+#[path = "../../python-common/bridges.rs"]
+mod bridges;
+
 /// One element of an XTCE document, with what is in it.
 #[derive(Debug, Default)]
 pub struct Element {
@@ -215,6 +219,7 @@ pub fn python_dir() -> PathBuf {
 pub fn python(script: &str, path: &[&Path], arguments: &[&Path]) -> String {
     let mut directories = vec![python_dir().display().to_string()];
     directories.extend(path.iter().map(|dir| dir.display().to_string()));
+    bridges::build();
     let ran = Command::new("python3")
         .arg("-c")
         .arg(format!(

@@ -1,17 +1,17 @@
 """The interface: the XTCE documents every packet on the link is stated in.
 
-The Python spelling of ``tcsprotocol/src/interface.rs``. Two programs speak
-the same interface when the tcs-xtce digests of their documents are the same,
-and tcs-xtce computes that digest alike in Python and Rust, so a ground station
-in Python can compare its copy of the documents with the digest every beacon
-carries.
+Two programs speak the same interface when the tcs-xtce digests of their
+documents are the same, so a ground station can compare its copy of the
+documents with the digest every beacon carries. The digests, and what is
+said of two that differ, are ``tcsprotocol/src/interface.rs``'s, called
+through ``tcsprotocol._rust``.
 """
 
 from pathlib import Path
 
-# tcs-xtce's digest, from the tcs-xtce checkout beside this tree until it
-# is published: see _xtce/__init__.py.
-from ._xtce import digest as _digest
+from . import _rust
+
+_interface = _rust.interface
 
 #: Where this tree's interface is stated: ``link.xtce`` and ``types.xtce``,
 #: as ``make interface-digest`` in tcsprotocol/ takes them.
@@ -37,15 +37,29 @@ NODE_DOCUMENTS = {"ping": DOCUMENTS / "ping.xtce"}
 
 
 def of_files(paths):
-    """The interface the XTCE documents at ``paths`` state, as one set: its
-    sixteen-byte digest. The order they are given in does not matter."""
-    return _digest.digest_set_bytes(Path(path).read_bytes() for path in paths)
+    """The interface the XTCE documents at ``paths`` state, as one set.
+
+    Args:
+        paths: The documents, in any order.
+
+    Returns:
+        Its sixteen-byte digest.
+
+    Raises:
+        ValueError: The documents cannot be read or digested; the message
+                    names them.
+    """
+    return _interface.of_files([str(path) for path in paths])
 
 
 def of_this_tree():
-    """The interface this tree's documents state: what a tcspecial built
-    from this tree speaks."""
-    return of_files(INTERFACE)
+    """The interface a tcspecial built from this tree speaks: the digest
+    the Rust was built with, which a test there holds to :data:`INTERFACE`.
+
+    Returns:
+        Its sixteen-byte digest.
+    """
+    return _interface.of_this_build()
 
 
 def node_document(node_type):
@@ -72,16 +86,12 @@ def of_hex(said):
         The sixteen-byte digest, or ``None`` for anything that is not 32
         lower-case hex digits.
     """
-    if len(said) != 32 or any(c not in "0123456789abcdef" for c in said):
-        return None
-    return bytes.fromhex(said)
+    return _interface.of_hex(said)
 
 
 def of_configuration(said):
     """The interface a configuration's ``tcspecial`` section names, which
-    must be this tree's: the Python spelling of
-    ``tcsprotocol::graph::parameters::interface_of``, in the same words
-    where it is stated.
+    must be this tree's: ``tcsprotocol::graph::parameters::interface_of``.
 
     Args:
         said: The section's ``interface``, or ``None`` where it states none.
@@ -93,34 +103,17 @@ def of_configuration(said):
         ValueError: It is not stated, is not 32 lower-case hex digits, or is
                     another interface's.
     """
-    ours = of_this_tree()
     if not said:
         raise ValueError(
             "interface is not stated, and it has no default: write the 32 "
             "lower-case hex digits `tcs-verify --interface-digest` prints, "
-            f"which for this tree are {ours.hex()}"
+            f"which for this tree are {of_this_tree().hex()}"
         )
-    named = of_hex(said)
-    if named is None:
-        raise ValueError(
-            f'interface is "{said}", which is not an interface digest: write '
-            "the 32 lower-case hex digits `tcs-verify --interface-digest` "
-            f"prints, which for this tree are {ours.hex()}"
-        )
-    if named != ours:
-        raise ValueError(
-            f"interface is {said}, and this build speaks interface "
-            f"{ours.hex()}, the digest of the tcsprotocol/xtce/link.xtce "
-            "and types.xtce it was "
-            f"built from: fly this configuration with a build of interface "
-            f"{said}, or, once its commands have been checked against this "
-            f'build\'s, write interface: "{ours.hex()}"'
-        )
-    return named
+    return _interface.of_configuration(said)
 
 
 def differs(theirs, ours):
-    """Why ``theirs`` is not ``ours``: the same words as the Rust's.
+    """Why ``theirs`` is not ``ours``.
 
     Args:
         theirs: The interface the vehicle speaks, as its sixteen-byte digest.
@@ -130,10 +123,4 @@ def differs(theirs, ours):
         ``None`` when they are the same, else a sentence saying how they
         differ and what to do.
     """
-    if theirs == ours:
-        return None
-    return (
-        f"the vehicle speaks interface {theirs.hex()} and this station read "
-        f"{ours.hex()}: give this station the XTCE documents the vehicle was "
-        "built from, or upload the station's to the vehicle"
-    )
+    return _interface.differs(bytes(theirs), bytes(ours))

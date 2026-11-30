@@ -23,7 +23,8 @@ configurations"""
 readme = "README.md"
 license = { text = "MIT OR Apache-2.0" }
 authors = [{ name = "David VomLehn", email = "dvomlehn@gmail.com" }]
-requires-python = ">=3.9"
+# 3.10, the oldest Python the abi3 build of tcsprotocol._rust serves.
+requires-python = ">=3.10"
 # PyYAML reads the link table libtcsmoc-c gives for a configuration in
 # either spelling (tcsprotocol.library), which every station that asks
 # where its data arrives reads.
@@ -41,6 +42,9 @@ packages = ["tcsprotocol", "tcsprotocol._xtce", "tcsprotocol.handler",
 # types a configuration is read against: see tcsprotocol/configuration.py.
 # And the part of a Yamcs mission database no configuration changes: see
 # tcsprotocol/yamcs.py; and the Yamcs server's and instance's configurations
-# a ground station fills in: see tcsmoc/yamcs_ground.py.
-tcsprotocol = ["xtce/*.xtce", "schema/tcspecial.schema.json", "yamcs.xtce"]
+# a ground station fills in: see tcsmoc/yamcs_ground.py. And the Rust it is
+# all built on, tcsprotocol._rust, which `make install` puts beside them:
+# see tcsprotocol/__init__.py.
+tcsprotocol = ["xtce/*.xtce", "schema/tcspecial.schema.json", "yamcs.xtce",
+               "_rust.abi3.so"]
 tcsmoc = ["yamcs-templates/*.in"]

@@ -3227,10 +3227,11 @@ msg:`` line is written for the window, as ``tcspecial v0.1.0 md5``, the
 digest, and ``FLIGHT`` or ``TEST``. tcspecial writes each beacon, and
 ``tcsmoc::beacon`` reads it, with
 ``tcsprotocol::Beacon``, which the Python in
-``python/tcsprotocol/beacon.py`` says again, held to it by the same examples
-in their tests. The example's test writes the beacon it sends the same way. A
-beacon is read strictly: anything with a field out of its form, a ninth
-field, a trailing colon or newline, or more than 146 bytes, is not a beacon.
+``python/tcsprotocol/beacon.py`` calls through tcsmoc-python, so the two read
+a beacon by the same code. The example's test writes the beacon it sends the
+same way. A beacon is read strictly: anything with a field out of its form, a
+ninth field, a trailing colon or newline, or more than 146 bytes, is not a
+beacon.
 A beacon whose configuration digest, link digest or interface digest is not
 the station's says so first on that line -- ``CONFIGURATION DIFFERS``,
 ``LINKS DIFFER`` or ``INTERFACE DIFFERS``, naming both -- and the station is

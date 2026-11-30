@@ -25,6 +25,10 @@ use tcsprotocol::graph::telemetry::{self, Via};
 use tcsprotocol::graph::Graph;
 use tcsprotocol::unit::Unit;
 
+// What the Python is built on, built before it is run.
+#[path = "../../python-common/bridges.rs"]
+mod bridges;
+
 /// Where the example is.
 ///
 /// # Returns
@@ -45,6 +49,7 @@ fn here() -> PathBuf {
 /// python3 cannot be run, the program fails, or a line is not a name and a
 /// value.
 fn described() -> Vec<(String, String)> {
+    bridges::build();
     let ran = Command::new("python3")
         .arg(here().join("thermostat_yamcs.py"))
         .arg("--describe")

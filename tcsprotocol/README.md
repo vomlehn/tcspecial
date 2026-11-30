@@ -43,11 +43,10 @@ the editor is the one the vehicle would have refused the file with.
   (`graph::link_table`), so that a
   person can read it in a capture or a log with no decoder. Its layout is in
   `xtce/beacon.xtce`, as text fields, packed and unpacked by the code generated
-  from it, `src/beacon_packet.rs` and
-  `../python/tcsprotocol/beacon_packet.py` (`make beacon-packet`), and a
-  test pins its digest as it does `fixed.xtce`'s; what each field says is
-  checked here and in `../python/tcsprotocol/beacon.py`, held to each other
-  by the same examples in their tests.
+  from it, `src/beacon_packet.rs` (`make beacon-packet`), and a test pins
+  its digest as it does `fixed.xtce`'s; what each field says is checked
+  here, and `../python/tcsprotocol/beacon.py` reads and packs a beacon by
+  calling this, through tcsmoc-python.
 - `node::vehicle::ping`: what a ping and its answer say. The ping node's
   interface document, `xtce/ping.xtce`, states the same field by field for
   the ground stations that read XTCE; its tests pack and unpack pings with

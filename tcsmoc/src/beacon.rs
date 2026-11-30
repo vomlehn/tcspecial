@@ -504,6 +504,107 @@ impl Schedule {
     }
 }
 
+/// What an indicator of a beacon's age shows: one of five colours, each
+/// beside the stage's label, which says the same in words.
+///
+/// Here, with the stages, rather than in a window library, so that every
+/// station -- Slint's, Tk's, a C program's -- shows a stage in the same
+/// colour and says the same of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lamp {
+    /// Nothing is known: no beacon has arrived, or the station has stopped
+    /// listening. Grey, `#c4c4c4`.
+    Unknown,
+    /// An indicator that has shown a colour and is not showing one now: the
+    /// dark half of a blink, once a beacon has arrived. White and not grey,
+    /// so that grey keeps the one meaning it had -- nothing has been heard
+    /// yet -- and an indicator that has been heard from never goes back to
+    /// looking as if it had not.
+    Off,
+    /// All is well: the spacecraft is being heard from.
+    ///
+    /// A deeper green, `#22c55e`, rather than pure green, which is harsh on a
+    /// white window and so nearly as light as white -- 1.37 to one -- that its
+    /// blink was faint. This is 2.28 to one, so the blink is plain, and still
+    /// less than red's, which is to be acted on.
+    Well,
+    /// Worth looking at.
+    ///
+    /// A golden yellow, `#ffe100`, rather than pure yellow. A blinking
+    /// indicator alternates with [`Lamp::Off`], which is white, and pure
+    /// yellow is so nearly as light as white -- a contrast of 1.07 to one --
+    /// that its blink could hardly be seen, the one stage that asks to be
+    /// looked at being the hardest to see. This is 1.31 to one, enough for
+    /// the blink to show, and is still read as yellow rather than amber: a
+    /// yellow with more red in it, which would blink more plainly, was read
+    /// as on its way to orange, and so to something nearer red. The price is
+    /// a blink less plain than green's, at 2.28.
+    Watch,
+    /// Wrong. Red, `#ff0000`.
+    Wrong,
+}
+
+impl Lamp {
+    /// What an indicator shows for a stage of staleness, `heard` saying
+    /// whether a beacon has ever arrived.
+    ///
+    /// Green while the spacecraft is being heard from, yellow once it is
+    /// late enough that contact is not claimed, red once nothing is being
+    /// heard, and grey before anything has arrived. Grey is for that and
+    /// nothing else: once a beacon has arrived the indicator has shown a
+    /// colour, and wherever it shows none after that it is white. So the dark
+    /// half of a blink is white -- a blinking indicator is one colour going
+    /// dark and back, rather than two colours alternating, because two would
+    /// read as two different things being said -- and so is a last beacon
+    /// that a moved clock puts in the future.
+    ///
+    /// `heard` is [`Pass::at`] having a time in it, which it keeps for good
+    /// once a beacon arrives. A beacon arriving is always shown in a colour,
+    /// being [`Stage::Heard`], so the indicator has been coloured exactly
+    /// when `heard` is true and no state of its own need be kept.
+    ///
+    /// No red for the stages in between, and no green for the last: red is
+    /// for a condition somebody must act on, and an indicator that is red
+    /// whenever a datagram is late is an indicator nobody reads.
+    ///
+    /// # Arguments
+    ///
+    /// * `showing` - The stage of staleness the beacon is at, and whether
+    ///               the indicator is lit or in the dark half of a blink.
+    /// * `heard`   - Whether a beacon has ever arrived.
+    ///
+    /// # Returns
+    ///
+    /// The lamp.
+    pub fn of(showing: &Showing, heard: bool) -> Lamp {
+        let dark = if heard { Lamp::Off } else { Lamp::Unknown };
+        if !showing.lit {
+            return dark;
+        }
+        match showing.stage {
+            Stage::Unheard => dark,
+            Stage::Heard => Lamp::Well,
+            Stage::Aging => Lamp::Watch,
+            Stage::Waiting => Lamp::Wrong,
+        }
+    }
+
+    /// The lamp's colour.
+    ///
+    /// # Returns
+    ///
+    /// Its red, green and blue, each 0 to 255.
+    pub fn rgb(self) -> (u8, u8, u8) {
+        match self {
+            Lamp::Unknown => (196, 196, 196),
+            Lamp::Off => (255, 255, 255),
+            Lamp::Well => (0x22, 0xc5, 0x5e),
+            Lamp::Watch => (255, 225, 0),
+            Lamp::Wrong => (255, 0, 0),
+        }
+    }
+}
+
 /// What the message line says before any beacon has arrived.
 ///
 /// Said rather than left empty, because an empty line next to a label reads as
@@ -1030,14 +1131,15 @@ pub struct Pass {
     pub warnings: Vec<String>,
 }
 
-/// A ground station's beacon socket and what it has heard.
+/// What a ground station has heard on its beacon link: the last beacon,
+/// how stale it is, and what each new datagram says about the ones before.
 ///
-/// The loop is the caller's: a window runs it on a thread of its own and a
-/// program with no window runs it where it stands. What a pass does is in
-/// [`Beacons::pass`], which waits no longer than the next change of what is
-/// shown.
-pub struct Beacons {
-    socket: UdpSocket,
+/// No socket: [`Beacons`] reads one and hands what arrives here, and so can
+/// a station whose beacons reach it some other way -- through Yamcs, or
+/// from Python, which reads its own socket. Every time is given, so that
+/// what is said of a datagram follows from it and the clock it was read by.
+#[derive(Debug)]
+pub struct Hearing {
     link: Link,
     schedule: Schedule,
     /// The digest this station computed from the configuration it read, which
@@ -1046,10 +1148,10 @@ pub struct Beacons {
     expected: Option<ConfigDigest>,
     /// The link digest this station worked out of the configuration it
     /// read, which every beacon's is compared with: see
-    /// [`Beacons::with_links`]. `None` where it has none.
+    /// [`Hearing::with_links`]. `None` where it has none.
     links: Option<LinkDigest>,
     /// Whether this station is run as flight, under `simulate: none`, so
-    /// that a beacon saying `test` is a mismatch: see [`Beacons::flying`].
+    /// that a beacon saying `test` is a mismatch: see [`Hearing::flying`].
     flying: bool,
     /// When the last beacon arrived.
     at: Option<SystemTime>,
@@ -1069,6 +1171,18 @@ pub struct Beacons {
     /// datagram, which would bury everything else on the console. A stranger
     /// at another address is warned of again.
     stranger: Option<SocketAddr>,
+}
+
+/// A ground station's beacon socket and what it has heard.
+///
+/// The loop is the caller's: a window runs it on a thread of its own and a
+/// program with no window runs it where it stands. What a pass does is in
+/// [`Beacons::pass`], which waits no longer than the next change of what is
+/// shown; what it hears is kept by a [`Hearing`].
+pub struct Beacons {
+    socket: UdpSocket,
+    /// What has been heard.
+    hearing: Hearing,
     /// The socket every [`Waker`] is a copy of, aimed at this one, and where
     /// what it sends comes from: a datagram from there is a wakeup and not
     /// a stranger's.
@@ -1230,42 +1344,16 @@ impl Beacons {
         let wake = UdpSocket::bind(SocketAddr::new(at.ip(), 0))?;
         wake.connect(at)?;
         let wake_from = wake.local_addr()?;
-        let mut said = String::with_capacity(SAID_BYTES);
-        said.push_str(NO_BEACON_MESSAGE);
-        let last = Pass {
-            arrived: Arrived::Nothing,
-            showing: Showing::UNHEARD,
-            at: None,
-            said,
-            restarted: false,
-            restart_flag: false,
-            digest: None,
-            mismatch: None,
-            contact: Contact::Lost,
-            remarks: Vec::with_capacity(REMARKS_AT_ONCE),
-            warnings: Vec::with_capacity(REMARKS_AT_ONCE),
-        };
         Ok(Beacons {
             socket,
-            link,
-            schedule,
-            expected,
-            links: None,
-            flying: false,
-            at: None,
-            last,
-            count: None,
-            differed: false,
-            stranger: None,
+            hearing: Hearing::new(link, schedule, expected),
             wake,
             wake_from,
         })
     }
 
-    /// Compares every beacon's link digest with this station's own, the
-    /// digest of what it worked out of the configuration it read: see
-    /// `tcsprotocol::graph::link_table`. [`open`] does, from the
-    /// configuration it opens by.
+    /// Compares every beacon's link digest with this station's own:
+    /// [`Hearing::with_links`].
     ///
     /// # Arguments
     ///
@@ -1273,27 +1361,21 @@ impl Beacons {
     ///
     /// # Returns
     ///
-    /// This watch, comparing it.
+    /// These beacons, comparing it.
     pub fn with_links(mut self, links: LinkDigest) -> Beacons {
-        self.links = Some(links);
+        self.hearing = self.hearing.with_links(links);
         self
     }
 
-    /// Holds every beacon to flight code: this station is run as flight,
-    /// under `simulate: none`, and a vehicle whose beacon says `test` has
-    /// test code in its run or its build, which is said as a mismatch
-    /// would be -- on the console, in the window's line, and to whoever is
-    /// asked whether to go on. Every beacon says it, so a station that
-    /// missed the first beacons hears it in the next.
+    /// Holds every beacon to flight code: [`Hearing::flying`].
     ///
     /// # Returns
     ///
-    /// This watch, holding beacons to flight code.
+    /// These beacons, holding them to it.
     pub fn flying(mut self) -> Beacons {
-        self.flying = true;
+        self.hearing = self.hearing.flying();
         self
     }
-
     /// What wakes this watch from another thread: see [`Waker`].
     ///
     /// # Errors
@@ -1307,12 +1389,12 @@ impl Beacons {
 
     /// Where this is listening and where it expects beacons from.
     pub fn link(&self) -> &Link {
-        &self.link
+        &self.hearing.link
     }
 
     /// The stages it ages the last beacon through.
     pub fn schedule(&self) -> &Schedule {
-        &self.schedule
+        &self.hearing.schedule
     }
 
     /// Wait for a beacon, or for the moment what is shown would change.
@@ -1330,121 +1412,259 @@ impl Beacons {
     /// kept from one pass to the next and made again in its place; a caller
     /// that wants one to keep clones it.
     pub fn pass(&mut self) -> &Pass {
-        self.last.remarks.clear();
-        self.last.warnings.clear();
-        self.last.restarted = false;
-        let waiting = self.schedule.after(self.at, SystemTime::now());
+        self.hearing.begin();
+        let waiting = self.hearing.waiting(SystemTime::now());
         // A failure to set the timeout is treated as the socket having
         // failed, which is what it is: the alternative is a pass that waits
         // for ever on a socket the operating system has refused to time out.
         if self.socket.set_read_timeout(waiting.until).is_err() {
-            return self.after(Arrived::Broken);
+            return self.hearing.after(Arrived::Broken, SystemTime::now());
         }
 
         let mut buffer = [0u8; 65535];
-        let arrived = match self.socket.recv_from(&mut buffer) {
+        match self.socket.recv_from(&mut buffer) {
             // A wakeup, which ends the pass and is nothing heard.
-            Ok((_, from)) if from == self.wake_from => Arrived::Nothing,
-            // Only from where the configuration says beacons come from. A
-            // datagram from anywhere else at this address is somebody else's
-            // traffic, and treating it as a beacon would be reporting the
-            // spacecraft alive on the word of whoever sent it.
-            Ok((_, from)) if !came_from(&self.link.send, &from) => {
-                if self.stranger != Some(from) {
-                    self.last
-                        .warnings
-                        .push(stranger_warning(from, &self.link.send));
-                    self.stranger = Some(from);
-                }
-                Arrived::Nothing
+            Ok((_, from)) if from == self.wake_from => {
+                self.hearing.after(Arrived::Nothing, SystemTime::now())
             }
             // Lost to a bit error, where a test asks the link to lose
-            // packets: see crate::loss.
-            Ok((size, _)) if crate::loss::lost(size) => Arrived::Nothing,
-            Ok((size, _)) => {
-                // Written over what the last beacon said: this one is what
-                // a beacon says now.
-                let heard = read_into(
-                    &buffer[..size],
-                    self.expected,
-                    self.links,
-                    self.flying,
-                    &mut self.last.said,
-                );
-                let remarks = &mut self.last.remarks;
-
-                // A configuration that differs is the one thing a beacon can
-                // say that makes every panel suspect, so it is remarked on
-                // when it starts and when it stops -- and not on every beacon
-                // in between, which would bury it. Each remark allocates, on
-                // the pass where it is made.
-                if heard.mismatch.is_some() != self.differed {
-                    match heard.mismatch {
-                        Some(mismatch) => remarks.push(mismatch.said()),
-                        None => remarks.push(AGREES_AGAIN.to_string()),
-                    }
-                    self.differed = heard.mismatch.is_some();
-                }
-
-                if let Some(beacon) = heard.beacon {
-                    let now = beacon.sequence;
-                    let last = self.count;
-                    let kind = counted(last, now);
-                    match kind {
-                        Counted::Missed(missed) => remarks.push(format!(
-                            "{missed} beacon{} did not arrive: #{now} came \
-                             after #{}",
-                            if missed == 1 { "" } else { "s" },
-                            last.unwrap_or(0)
-                        )),
-                        Counted::Restarted => remarks.push(restarted(now)),
-                        // The radio's doing, not the spacecraft's: what is
-                        // known is what the first of the two said, and it
-                        // is not said again.
-                        Counted::Repeated => {
-                            return self.after(Arrived::Beacon);
-                        }
-                        Counted::First | Counted::Next => {}
-                    }
-                    self.count = Some(now);
-                    self.last.restarted = kind == Counted::Restarted;
-                    self.last.restart_flag = beacon.restart_flag;
-                    self.last.digest = Some(beacon.digest);
-                    self.last.mismatch = heard.mismatch;
-                }
-
-                Arrived::Beacon
+            // packets: see crate::loss. Only what came from where beacons
+            // come from can be lost; a stranger is warned of all the same.
+            Ok((size, from))
+                if came_from(&self.hearing.link.send, &from)
+                    && crate::loss::lost(size) =>
+            {
+                self.hearing.after(Arrived::Nothing, SystemTime::now())
+            }
+            Ok((size, from)) => {
+                self.hearing.heard(&buffer[..size], from, SystemTime::now())
             }
             Err(ref e)
                 if e.kind() == io::ErrorKind::WouldBlock
                     || e.kind() == io::ErrorKind::TimedOut =>
             {
-                Arrived::Nothing
+                self.hearing.after(Arrived::Nothing, SystemTime::now())
             }
-            Err(_) => Arrived::Broken,
-        };
+            Err(_) => self.hearing.after(Arrived::Broken, SystemTime::now()),
+        }
+    }
+}
 
-        self.after(arrived)
+impl Hearing {
+    /// Hears nothing yet, on a link, aging its last beacon through a
+    /// schedule.
+    ///
+    /// # Arguments
+    ///
+    /// * `link`     - Where beacons are received, and where they come from.
+    /// * `schedule` - The stages the last beacon ages through.
+    /// * `expected` - This station's configuration digest, which each
+    ///                beacon's is compared with; `None` to compare nothing.
+    ///
+    /// # Returns
+    ///
+    /// The hearing, with nothing heard.
+    pub fn new(
+        link: Link,
+        schedule: Schedule,
+        expected: Option<ConfigDigest>,
+    ) -> Hearing {
+        let mut said = String::with_capacity(SAID_BYTES);
+        said.push_str(NO_BEACON_MESSAGE);
+        let last = Pass {
+            arrived: Arrived::Nothing,
+            showing: Showing::UNHEARD,
+            at: None,
+            said,
+            restarted: false,
+            restart_flag: false,
+            digest: None,
+            mismatch: None,
+            contact: Contact::Lost,
+            remarks: Vec::with_capacity(REMARKS_AT_ONCE),
+            warnings: Vec::with_capacity(REMARKS_AT_ONCE),
+        };
+        Hearing {
+            link,
+            schedule,
+            expected,
+            links: None,
+            flying: false,
+            at: None,
+            last,
+            count: None,
+            differed: false,
+            stranger: None,
+        }
     }
 
-    /// Fold what a pass found into what is known, and say what to show:
-    /// the pass's remarks and warnings are made, and where a beacon arrived
-    /// what it said is written, before this.
+    /// Compares every beacon's link digest with this station's own, the
+    /// digest of what it worked out of the configuration it read: a beacon
+    /// whose digest differs is a [`Mismatch::Links`].
     ///
-    /// Apart from the socket so that it can be exercised without one. What it
-    /// keeps is the point: a pass that found nothing still has the beacon
-    /// before it to show, and so does a pass whose socket broke.
+    /// # Arguments
+    ///
+    /// * `links` - This station's link digest.
+    ///
+    /// # Returns
+    ///
+    /// This hearing, comparing it.
+    pub fn with_links(mut self, links: LinkDigest) -> Hearing {
+        self.links = Some(links);
+        self
+    }
+
+    /// Holds every beacon to flight code: this station is run as flight,
+    /// under `simulate: none`, and a beacon saying `test` is a
+    /// [`Mismatch::TestCode`]. Only said: commands go on being sent.
+    ///
+    /// # Returns
+    ///
+    /// This hearing, holding them to it.
+    pub fn flying(mut self) -> Hearing {
+        self.flying = true;
+        self
+    }
+
+    /// Where beacons are received, and where they come from.
+    ///
+    /// # Returns
+    ///
+    /// The link.
+    pub fn link(&self) -> &Link {
+        &self.link
+    }
+
+    /// The stages the last beacon ages through.
+    ///
+    /// # Returns
+    ///
+    /// The schedule.
+    pub fn schedule(&self) -> &Schedule {
+        &self.schedule
+    }
+
+    /// Starts a pass: what the last one remarked, warned of and found
+    /// restarted is not this one's.
+    pub fn begin(&mut self) {
+        self.last.remarks.clear();
+        self.last.warnings.clear();
+        self.last.restarted = false;
+    }
+
+    /// What is shown now, and how long until it changes by itself: how
+    /// long a pass may wait.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - The time now.
+    ///
+    /// # Returns
+    ///
+    /// What the last beacon's age shows.
+    pub fn waiting(&self, now: SystemTime) -> Showing {
+        self.schedule.after(self.at, now)
+    }
+
+    /// Folds in one datagram, which arrived from `from` at `now`.
+    ///
+    /// A datagram from anywhere but where the configuration says beacons
+    /// come from is ignored, with a warning the first time.
+    ///
+    /// # Arguments
+    ///
+    /// * `datagram` - What arrived.
+    /// * `from`     - Where it came from.
+    /// * `now`      - When it arrived.
+    ///
+    /// # Returns
+    ///
+    /// The pass it makes.
+    pub fn heard(
+        &mut self,
+        datagram: &[u8],
+        from: SocketAddr,
+        now: SystemTime,
+    ) -> &Pass {
+        // Only from where the configuration says beacons come from. A
+        // datagram from anywhere else at this address is somebody else's
+        // traffic, and treating it as a beacon would be reporting the
+        // spacecraft alive on the word of whoever sent it.
+        if !came_from(&self.link.send, &from) {
+            if self.stranger != Some(from) {
+                self.last
+                    .warnings
+                    .push(stranger_warning(from, &self.link.send));
+                self.stranger = Some(from);
+            }
+            return self.after(Arrived::Nothing, now);
+        }
+        // Written over what the last beacon said: this one is what a beacon
+        // says now.
+        let heard = read_into(
+            datagram,
+            self.expected,
+            self.links,
+            self.flying,
+            &mut self.last.said,
+        );
+        let remarks = &mut self.last.remarks;
+
+        // A configuration that differs is the one thing a beacon can say
+        // that makes every panel suspect, so it is remarked on when it
+        // starts and when it stops -- and not on every beacon in between,
+        // which would bury it. Each remark allocates, on the pass where it
+        // is made.
+        if heard.mismatch.is_some() != self.differed {
+            match heard.mismatch {
+                Some(mismatch) => remarks.push(mismatch.said()),
+                None => remarks.push(AGREES_AGAIN.to_string()),
+            }
+            self.differed = heard.mismatch.is_some();
+        }
+
+        if let Some(beacon) = heard.beacon {
+            let now_count = beacon.sequence;
+            let last = self.count;
+            let kind = counted(last, now_count);
+            match kind {
+                Counted::Missed(missed) => remarks.push(format!(
+                    "{missed} beacon{} did not arrive: #{now_count} came \
+                     after #{}",
+                    if missed == 1 { "" } else { "s" },
+                    last.unwrap_or(0)
+                )),
+                Counted::Restarted => remarks.push(restarted(now_count)),
+                // The radio's doing, not the spacecraft's: what is known is
+                // what the first of the two said, and it is not said again.
+                Counted::Repeated => {
+                    return self.after(Arrived::Beacon, now);
+                }
+                Counted::First | Counted::Next => {}
+            }
+            self.count = Some(now_count);
+            self.last.restarted = kind == Counted::Restarted;
+            self.last.restart_flag = beacon.restart_flag;
+            self.last.digest = Some(beacon.digest);
+            self.last.mismatch = heard.mismatch;
+        }
+
+        self.after(Arrived::Beacon, now)
+    }
+
+    /// Folds what a pass found into what is known, and says what to show.
+    ///
+    /// A pass that found nothing still has the beacon before it to show.
     ///
     /// # Arguments
     ///
     /// * `arrived` - What the pass found.
+    /// * `now`     - The time now.
     ///
     /// # Returns
     ///
-    /// The pass, with what to show now.
-    fn after(&mut self, arrived: Arrived) -> &Pass {
-        let now = SystemTime::now();
-
+    /// The pass.
+    pub fn after(&mut self, arrived: Arrived, now: SystemTime) -> &Pass {
         if arrived == Arrived::Beacon {
             self.at = Some(now);
         }
@@ -1469,19 +1689,6 @@ impl Beacons {
     }
 }
 
-/// Says what to say of a restart: the beacons start again at `now`.
-///
-/// Not which kind of restart it was: every start begins with the restart
-/// flag set, so the flag says nothing of whether the ground commanded it, and
-/// the checksum in the beacon says which configuration the start is running.
-///
-/// # Arguments
-///
-/// * `now` - The number the beacons start again at.
-///
-/// # Returns
-///
-/// The sentence.
 fn restarted(now: u32) -> String {
     format!("the beacons start again at #{now}, so tcspecial has restarted")
 }
@@ -2087,7 +2294,10 @@ mod tests {
 
         // Nothing has arrived yet, so there is nothing to show and nothing is
         // being heard from.
-        let nothing = beacons.after(Arrived::Nothing).clone();
+        let nothing = beacons
+            .hearing
+            .after(Arrived::Nothing, SystemTime::now())
+            .clone();
         assert_eq!(nothing.at, None);
         assert_eq!(nothing.showing.stage, Stage::Unheard);
         assert_eq!(nothing.said, NO_BEACON_MESSAGE);
@@ -2099,9 +2309,16 @@ mod tests {
 
         // A beacon: the time is the time of this pass, and the line says what
         // the beacon said.
-        beacons.last.said.clear();
-        beacons.last.said.push_str("tcspecial v9.9.9 md5 abc");
-        let heard = beacons.after(Arrived::Beacon).clone();
+        beacons.hearing.last.said.clear();
+        beacons
+            .hearing
+            .last
+            .said
+            .push_str("tcspecial v9.9.9 md5 abc");
+        let heard = beacons
+            .hearing
+            .after(Arrived::Beacon, SystemTime::now())
+            .clone();
         let arrival =
             heard.at.expect("a pass that received a beacon says when");
         assert_eq!(heard.said, "tcspecial v9.9.9 md5 abc");
@@ -2115,7 +2332,10 @@ mod tests {
         // A later pass that finds nothing keeps that time and that message:
         // the beacon did arrive when it arrived and said what it said,
         // whatever the passes after it find.
-        let quiet = beacons.after(Arrived::Nothing).clone();
+        let quiet = beacons
+            .hearing
+            .after(Arrived::Nothing, SystemTime::now())
+            .clone();
         assert_eq!(
             quiet.at,
             Some(arrival),
@@ -2130,7 +2350,10 @@ mod tests {
         // the message stand, and what is *shown* is that nothing is known --
         // the station has stopped listening, which is not a beacon growing
         // stale.
-        let broken = beacons.after(Arrived::Broken).clone();
+        let broken = beacons
+            .hearing
+            .after(Arrived::Broken, SystemTime::now())
+            .clone();
         assert_eq!(broken.at, Some(arrival));
         assert_eq!(broken.said, "tcspecial v9.9.9 md5 abc");
         assert_eq!(broken.showing.stage, Stage::Unheard);

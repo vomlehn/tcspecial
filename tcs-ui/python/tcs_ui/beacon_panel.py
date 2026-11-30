@@ -1,9 +1,10 @@
 """The beacon panel, and what to show on it.
 
-The Python spelling of ``tcs-ui``: ``tcs-ui/src/lib.rs``, which says what
-colour the indicator is and what the two lines say, and
-``tcs-ui/ui/beacon.slint``, which is the panel itself. The panel is drawn
-with tkinter, which is the toolkit the Python standard library has.
+The Tk spelling of ``tcs-ui/ui/beacon.slint``, the panel itself, drawn with
+tkinter, which is the toolkit the Python standard library has. What colour the
+indicator is, and what the two lines say, are ``tcsmoc::beacon``'s --
+``Lamp`` and ``received_at`` -- called through ``tcsprotocol._rust``, as
+``tcs-ui/src/lib.rs`` calls them for Slint.
 
 The other half of ``python/tcsmoc/beacon.py``. That one listens and says
 what is true of the spacecraft; this one says what that looks like. They are
@@ -29,40 +30,33 @@ from tcsmoc.beacon import (
     received_at,
 )
 from tcs_ui import theme
+from tcsprotocol import _rust
+
+
+_lamps = dict(_rust.watch.lamps())
 
 
 class palette:
-    """The colours an indicator is drawn in.
-
-    ``tcs_ui::palette``, complete.
-    """
+    """The colours an indicator is drawn in: ``tcsmoc::beacon::Lamp``'s,
+    which says why each is the colour it is, complete."""
 
     #: Nothing is known: no beacon has arrived, or the station has stopped
     #: listening.
-    UNKNOWN = "#c4c4c4"
-    #: An indicator that has shown a colour and is not showing one now: the
-    #: dark half of a blink, once a beacon has arrived. White and not grey, so
-    #: that grey means only that nothing has been heard yet.
-    OFF = "#ffffff"
+    UNKNOWN = _lamps["unknown"]
+    #: Shown and dark now: the dark half of a blink, once a beacon has
+    #: arrived.
+    OFF = _lamps["off"]
     #: All is well: the spacecraft is being heard from.
-    WELL = "#22c55e"
-    #: Worth looking at. A golden yellow rather than pure yellow, which against
-    #: the white of a blink's dark half could hardly be seen blinking.
-    WATCH = "#ffe100"
+    WELL = _lamps["well"]
+    #: Worth looking at.
+    WATCH = _lamps["watch"]
     #: Wrong.
-    WRONG = "#ff0000"
+    WRONG = _lamps["wrong"]
 
 
 def indicator(showing, heard):
-    """What an indicator shows for a stage of staleness.
-
-    Green while the spacecraft is being heard from, yellow once it is late
-    enough that contact is not claimed, red once nothing is being heard, and
-    grey before anything has arrived. Grey is for that and nothing else: once
-    a beacon has arrived the indicator has shown a colour, and wherever it
-    shows none after that it is white -- the dark half of a blink, a blinking
-    indicator being one colour going dark and back, and a last beacon a moved
-    clock puts in the future.
+    """What an indicator shows for a stage of staleness:
+    ``tcsmoc::beacon::Lamp::of``, whose comment says why.
 
     Args:
         showing: The ``tcsmoc.beacon.Showing`` for the last beacon's age.
@@ -72,15 +66,7 @@ def indicator(showing, heard):
     Returns:
         The indicator's colour, as ``#rrggbb``.
     """
-    dark = palette.OFF if heard else palette.UNKNOWN
-    if not showing.lit:
-        return dark
-    return {
-        Stage.UNHEARD: dark,
-        Stage.HEARD: palette.WELL,
-        Stage.AGING: palette.WATCH,
-        Stage.WAITING: palette.WRONG,
-    }[showing.stage]
+    return _rust.watch.lamp(showing.stage.value, showing.lit, heard)
 
 
 @dataclass(frozen=True)

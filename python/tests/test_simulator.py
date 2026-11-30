@@ -46,12 +46,9 @@ def playing(mode, state):
                 data, came = sock.recvfrom(64)
             except socket.timeout:
                 continue
-            if (
-                len(data) != ready.REQUEST_BYTES
-                or data[:4] != ready.REQUEST_MAGIC
-            ):
+            sequence = ready.read_request(data)
+            if sequence is None:
                 continue
-            sequence = int.from_bytes(data[4:8], "big")
             answer = ready.Answer(
                 sequence, state[0], set_up(mode), "temp_3: no pty"
             )

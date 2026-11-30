@@ -238,8 +238,8 @@ Operational code, which a mission depends on while it operates:
 * `tcsos/`: what tcspecial and the rest ask of the operating
   system -- files, sockets, processes, time -- on Linux, and in a web page
   the browser's substitutes for them, which tcswebasm runs on.
-* [`python/`](python/): the Python spellings of tcsprotocol and tcsmoc,
-  for ground stations written in Python.
+* [`python/`](python/): tcsprotocol and tcsmoc for ground stations
+  written in Python, through the extension module tcsmoc-python builds.
 
 Software tools, which make or check what operational code is built from or
 loads:

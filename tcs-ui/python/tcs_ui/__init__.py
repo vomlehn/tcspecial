@@ -1,1 +1,1 @@
-"""The Python spelling of the tcs-ui crate: see beacon_panel.py."""
+"""The tcs-ui crate's window pieces, for Tk: see beacon_panel.py."""

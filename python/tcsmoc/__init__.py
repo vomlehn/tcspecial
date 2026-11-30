@@ -1,2 +1,2 @@
-"""The TCSpecial MOC Correspondent: the Python spelling of the tcsmoc
-crate. See beacon.py."""
+"""The TCSpecial MOC Correspondent for Python: the tcsmoc crate, called
+through tcsprotocol._rust. See beacon.py."""

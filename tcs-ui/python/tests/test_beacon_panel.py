@@ -1,7 +1,8 @@
 """The beacon panel, held to the Rust's own examples.
 
-The tests of ``tcs-ui/src/lib.rs`` said again, with the same figures, on the
-beacon states ``tcsmoc.beacon`` works out.
+The tests of ``tcs-ui/src/lib.rs``, with the same figures, on the beacon
+states ``tcsmoc.beacon`` works out: they hold the panel to the colours and
+the rule ``tcsmoc::beacon::Lamp`` gives it.
 """
 
 import sys

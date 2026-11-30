@@ -10,6 +10,7 @@ use pyo3::create_exception;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
+use std::time::{Duration, Instant};
 
 use tcsprotocol::sbn::{self, kind, Header, SubscriptionRefusal, IDENT_BYTES};
 
@@ -237,6 +238,140 @@ fn ground_processor_id(processor_id: u32, peer_processor_id: u32) -> u32 {
     sbn::ground_processor_id(processor_id, peer_processor_id)
 }
 
+/// When a peer last sent and last heard, and whether it is connected:
+/// `sbn::Liveness`, asked with the time so that it can be tested without
+/// waiting. Python's times are seconds by a monotonic clock, which are put
+/// on the Rust's `Instant` by where the first one fell: the Rust counts
+/// only how far apart times are.
+#[pyclass]
+struct Liveness {
+    /// The Rust's liveness.
+    liveness: sbn::Liveness,
+    /// The `Instant` the first time given is put at.
+    base: Instant,
+    /// That time, in Python's seconds.
+    base_at: f64,
+}
+
+impl Liveness {
+    /// A time Python gave, on the Rust's clock.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - The time, in seconds by Python's monotonic clock.
+    ///
+    /// # Returns
+    ///
+    /// The `Instant`: as far from the first as Python's time is; a time
+    /// before the first is the first.
+    fn instant(&self, now: f64) -> Instant {
+        let after = Duration::try_from_secs_f64(now - self.base_at)
+            .unwrap_or(Duration::ZERO);
+        self.base + after
+    }
+}
+
+#[pymethods]
+impl Liveness {
+    /// A peer that has heard nothing and is not connected.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - The time, in seconds by a monotonic clock.
+    ///
+    /// # Returns
+    ///
+    /// The liveness.
+    #[new]
+    fn new(now: f64) -> Self {
+        let base = Instant::now();
+        Liveness {
+            liveness: sbn::Liveness::new(base),
+            base,
+            base_at: now,
+        }
+    }
+
+    /// Whether the peer is connected.
+    #[getter]
+    fn connected(&self) -> bool {
+        self.liveness.is_connected()
+    }
+
+    /// Something arrived from the far end, which connects a peer that was
+    /// not.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - When it arrived.
+    ///
+    /// # Returns
+    ///
+    /// Whether this is what connected it.
+    fn heard(&mut self, now: f64) -> bool {
+        let at = self.instant(now);
+        self.liveness.heard(at)
+    }
+
+    /// Something was sent to the far end.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - When it was sent.
+    fn sent(&mut self, now: f64) {
+        let at = self.instant(now);
+        self.liveness.sent(at);
+    }
+
+    /// An announcement was sent.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - When it was sent.
+    fn announced(&mut self, now: f64) {
+        let at = self.instant(now);
+        self.liveness.announced(at);
+    }
+
+    /// The peer is disconnected, and is announced to again at once.
+    fn disconnect(&mut self) {
+        self.liveness.disconnect();
+    }
+
+    /// What is due now.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - The time.
+    ///
+    /// # Returns
+    ///
+    /// The message type due -- `ANNOUNCE`, `HEARTBEAT` or `DISCONNECT` --
+    /// or `None` for nothing.
+    fn due(&self, now: f64) -> Option<u8> {
+        match self.liveness.due(self.instant(now)) {
+            sbn::Due::Nothing => None,
+            sbn::Due::Announce => Some(kind::ANNOUNCE),
+            sbn::Due::Heartbeat => Some(kind::HEARTBEAT),
+            sbn::Due::Disconnect => Some(kind::DISCONNECT),
+        }
+    }
+
+    /// How long until something is next due, nought where something is due
+    /// already.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - The time.
+    ///
+    /// # Returns
+    ///
+    /// The length of time, in seconds.
+    fn until_due(&self, now: f64) -> f64 {
+        self.liveness.until_due(self.instant(now)).as_secs_f64()
+    }
+}
+
 /// Makes `tcsprotocol._rust.sbn`.
 ///
 /// # Arguments
@@ -260,6 +395,7 @@ pub fn module(py: Python<'_>) -> PyResult<Bound<'_, PyModule>> {
     module.add_function(wrap_pyfunction!(read_subscriptions, &module)?)?;
     module.add_function(wrap_pyfunction!(ground_processor_id, &module)?)?;
     module.add("IdentRefused", py.get_type::<IdentRefused>())?;
+    module.add_class::<Liveness>()?;
     let releases: Vec<(&str, u8)> = sbn::RELEASES
         .iter()
         .map(|release| (release.name, release.protocol_version))

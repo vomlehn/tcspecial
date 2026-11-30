@@ -18,12 +18,10 @@ Python have the full functionality of its Rust libraries, because they are
 simply front ends to them: each language gets what the Rust library does,
 with nothing of its own to write, test or keep in step. C and C++ share one
 such library, libtcsmoc-c; Python's is the extension module
-``tcsprotocol._rust``, which the ``tcsmoc-python`` crate builds. Where
-TCSpecial does not yet work this way it is moving to it: the Python
-packages' beacon, ping, configuration, SBN, cFS and fixed-command code
-calls the Rust, and their ground-station pieces -- the beacon listener, the
-cFS bus peer, the station that only listens, the wait for the simulator --
-and tcs-ui's Python beacon panel rules are still Python of their own.
+``tcsprotocol._rust``, which the ``tcsmoc-python`` crate builds. What the
+Python keeps of its own is the shape a Python program is handed things in,
+its sockets and loops, and tcs-ui's Tk panel, whose colours and their rule
+are ``tcsmoc::beacon``'s.
 
 Operational code
 ================

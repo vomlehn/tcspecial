@@ -9,8 +9,9 @@ windows do.
 - `tcs_ui.beacon_panel`: the beacon panel, and what to show on it -- which
   colour the indicator is, with a word beside it so that colour never carries
   the meaning alone, and the two lines of text. What is true of the
-  spacecraft is `tcsmoc.beacon`'s, in the `tcspecial-moc` distribution; this
-  says what that looks like.
+  spacecraft is `tcsmoc.beacon`'s, in the `tcspecial-moc` distribution, and
+  which colour says it is `tcsmoc::beacon::Lamp`'s, called through
+  `tcsprotocol._rust`; this draws it.
 - `tcs_ui.theme` and `tcs_ui.fonts`: the colours and the type size every
   window is set in.
 - `tcs_ui.powered`: the line "Powered by TCSpecial", small and centred atop a

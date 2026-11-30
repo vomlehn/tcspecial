@@ -25,7 +25,9 @@ mod fixed;
 mod interface;
 mod ping;
 mod sbn;
+mod simulation;
 mod time;
+mod watch;
 
 /// Makes the module, with a submodule for each Rust module it bridges.
 ///
@@ -52,5 +54,7 @@ fn tcsprotocol_rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_submodule(&interface::module(py)?)?;
     module.add_submodule(&ping::module(py)?)?;
     module.add_submodule(&sbn::module(py)?)?;
+    module.add_submodule(&simulation::module(py)?)?;
+    module.add_submodule(&watch::module(py)?)?;
     Ok(())
 }

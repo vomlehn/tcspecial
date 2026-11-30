@@ -1,12 +1,12 @@
 """Listening for a spacecraft's beacons.
 
-The Python spelling of ``tcsmoc/src/beacon.rs``: the half of a ground
-station's beacon that is not a window. The other half, the panel, is
+The half of a ground station's beacon that is not a window: what
+``tcsmoc/src/beacon.rs`` says of each beacon and of its age, called through
+``tcsprotocol._rust``. This keeps the socket and the shapes Python is handed
+things in; how stale a beacon is, what it says, and what is remarked on --
+beacons missed, a restart, a configuration that differs -- are the Rust's,
+in its words. The other half, the panel, is
 ``tcs-ui/python/tcs_ui/beacon_panel.py``, as it is ``tcs-ui`` in Rust.
-Everything here is said there first, in the same words, and
-``python/tests/test_beacon.py`` and
-``tcs-ui/python/tests/test_beacon_panel.py`` hold the two to one another
-with the same examples the Rust tests use.
 
 A beacon says that tcspecial is running, which build it is, which version of
 a configuration it is serving and the digest of the files it read. It arrives
@@ -40,46 +40,50 @@ import socket
 import time
 from dataclasses import dataclass, field
 
-from tcsprotocol import interface as _interface
-from tcsprotocol.beacon import Beacon, BeaconError
-from tcsprotocol.configuration import BeaconLink, HostPort, came_from
+from tcsprotocol import _rust
+from tcsprotocol.configuration import BeaconLink, HostPort
+
+_watch = _rust.watch
 
 #: A step that never ends, which is how the standard schedule's last one holds
 #: for ever: Rust's ``Duration::MAX``.
 FOREVER = None
-
 MS = 1_000_000
 SECOND = 1_000_000_000
 
 #: The beacon interval the standard schedule is for, in nanoseconds: see
 #: :meth:`Schedule.for_interval`.
-STANDARD_INTERVAL = 5 * SECOND
+STANDARD_INTERVAL = _watch.STANDARD_INTERVAL
 
 #: How many beacons in a row have gone missing when the steady green indicator
-#: starts to blink, when it turns yellow, and when it turns red:
-#: ``BLINKING_AFTER_MISSED``, ``AGING_AFTER_MISSED`` and
-#: ``WAITING_AFTER_MISSED`` in ``tcsmoc::beacon``.
-BLINKING_AFTER_MISSED = 2
-AGING_AFTER_MISSED = 4
-WAITING_AFTER_MISSED = 8
+#: starts to blink, when it turns yellow, and when it turns red.
+BLINKING_AFTER_MISSED = _watch.BLINKING_AFTER_MISSED
+AGING_AFTER_MISSED = _watch.AGING_AFTER_MISSED
+WAITING_AFTER_MISSED = _watch.WAITING_AFTER_MISSED
+
+#: What the message line says before any beacon has arrived.
+NO_BEACON_MESSAGE = _watch.NO_BEACON_MESSAGE
+
+#: What a time says before there is one: ``tcsprotocol::NO_TRANSFER_TIME``.
+NO_TRANSFER_TIME = _watch.NO_TRANSFER_TIME
+
+#: What is remarked when the beacons agree with this station again: the
+#: configuration it read, what it worked out of it and its interface.
+AGREES_AGAIN = _watch.AGREES_AGAIN
 
 
 def missed(elapsed, interval):
-    """How many beacons have gone missing since the last one arrived,
-    ``elapsed`` nanoseconds ago, for a vehicle that beacons every ``interval``:
-    one for each interval passed in full. Nought for an interval of nought."""
-    if not interval:
-        return 0
-    return elapsed // interval
+    """How many beacons have gone missing since the last one arrived.
 
-#: What the message line says before any beacon has arrived.
-#:
-#: Said rather than left empty, because an empty line next to a label reads as
-#: a line the program has not filled in rather than one the spacecraft has not.
-NO_BEACON_MESSAGE = "<none>"
+    Args:
+        elapsed:  How long ago it arrived, in nanoseconds.
+        interval: How often the vehicle beacons, in nanoseconds.
 
-#: What a time says before there is one: ``tcsprotocol::NO_TRANSFER_TIME``.
-NO_TRANSFER_TIME = "--:--:--"
+    Returns:
+        One for each interval passed in full; nought for an interval of
+        nought.
+    """
+    return _watch.missed(elapsed, interval)
 
 
 class Stage(enum.Enum):
@@ -111,15 +115,9 @@ class Stage(enum.Enum):
         """What this stage is called where a person reads it.
 
         Returns:
-            The stage's name: ``Stage::label`` in ``tcsmoc::beacon``, word
-            for word.
+            The stage's name: ``Stage::label`` in ``tcsmoc::beacon``.
         """
-        return {
-            Stage.UNHEARD: "Unheard",
-            Stage.HEARD: "Heard",
-            Stage.AGING: "Aging",
-            Stage.WAITING: "Waiting",
-        }[self]
+        return _watch.label(self.value)
 
 
 class Contact(enum.Enum):
@@ -179,11 +177,33 @@ class Showing:
 UNHEARD = Showing(stage=Stage.UNHEARD, lit=True, until=None)
 
 
+def _showing(said):
+    """What to show, from what the Rust said.
+
+    Args:
+        said: The stage's name, whether lit, and how long until it changes.
+
+    Returns:
+        The :class:`Showing`.
+    """
+    stage, lit, until = said
+    return Showing(stage=Stage(stage), lit=lit, until=until)
+
+
 class Schedule:
-    """The stages a beacon's age passes through, in order."""
+    """The stages a beacon's age passes through, in order: the Rust's
+    ``tcsmoc::beacon::Schedule``.
+
+    Args:
+        steps: The :class:`Step` s, in order.
+    """
 
     def __init__(self, steps):
         self._steps = list(steps)
+        self._rust = _watch.Schedule([
+            (step.holds, step.stage.value,
+             None if step.blink is None else (step.blink.on, step.blink.off))
+            for step in self._steps])
 
     @staticmethod
     def standard():
@@ -194,104 +214,49 @@ class Schedule:
     @staticmethod
     def for_interval(interval):
         """What tcs-moc shows, and what the beacon and ping examples show, for
-        a vehicle that beacons every ``interval`` nanoseconds.
-
-        Counted in beacons missed -- see :func:`missed` -- because that is
-        what the indicator says: nought or one missed is steady green, two or
-        three blinking green, four to seven blinking yellow, eight or more
-        blinking red. For a five-second beacon that is ten seconds steady,
-        ten more blinking and twenty aging. Every blink is half a
-        second on and half a second off, whatever the interval. An interval of
-        nought gets the standard schedule. The last step never ends, and
-        blinks, because an indicator that has stopped changing is one an
-        operator stops reading.
+        a vehicle that beacons every ``interval`` nanoseconds:
+        ``Schedule::for_interval``.
 
         Args:
             interval: How often the vehicle beacons, in nanoseconds; nought
                       for the standard interval.
 
         Returns:
-            The schedule, a :class:`Schedule` of four steps.
+            The :class:`Schedule`.
         """
-        if not interval:
-            interval = STANDARD_INTERVAL
-
-        def missing(start, end):
-            return interval * (end - start)
-
-        blink = Blink(on=500 * MS, off=500 * MS)
+        steps = _watch.Schedule.for_interval(interval or 0).steps()
         return Schedule([
-            Step(holds=missing(0, BLINKING_AFTER_MISSED), stage=Stage.HEARD),
-            Step(
-                holds=missing(BLINKING_AFTER_MISSED, AGING_AFTER_MISSED),
-                stage=Stage.HEARD,
-                blink=blink,
-            ),
-            Step(
-                holds=missing(AGING_AFTER_MISSED, WAITING_AFTER_MISSED),
-                stage=Stage.AGING,
-                blink=blink,
-            ),
-            Step(holds=FOREVER, stage=Stage.WAITING, blink=blink),
-        ])
+            Step(holds=holds, stage=Stage(stage),
+                 blink=None if blink is None else Blink(*blink))
+            for holds, stage, blink in steps])
 
     def steps(self):
         """The steps, for a window that colours them."""
         return list(self._steps)
 
+    def rust(self):
+        """The Rust's schedule, which a :class:`Beacons` ages beacons
+        through."""
+        return self._rust
+
     def while_in_contact(self):
         """How long contact is held after a beacon.
 
         Returns:
-            The total time, in nanoseconds, of the leading run of steps whose
-            stage counts as contact, or ``FOREVER`` if one of them never ends.
+            The time, in nanoseconds, or ``FOREVER``.
         """
-        held = 0
-        for step in self._steps:
-            if not step.stage.in_contact():
-                break
-            if step.holds is FOREVER:
-                return FOREVER
-            held += step.holds
-        return held
+        return self._rust.while_in_contact()
 
     def at(self, elapsed):
         """What to show for a beacon received ``elapsed`` nanoseconds ago.
 
         Args:
-            elapsed: How long ago the beacon arrived, in nanoseconds; not
-                     negative.
+            elapsed: How long ago the beacon arrived, in nanoseconds.
 
         Returns:
-            The :class:`Showing`: the step's stage, whether a blinking
-            indicator is lit, and how long until either changes.
+            The :class:`Showing`.
         """
-        start = 0
-        for step in self._steps:
-            ends = FOREVER if step.holds is FOREVER else start + step.holds
-            if ends is not FOREVER and elapsed >= ends:
-                start = ends
-                continue
-
-            left = None if ends is FOREVER else ends - elapsed
-            if step.blink is None:
-                return Showing(stage=step.stage, lit=True, until=left)
-
-            # Where in the blink this age falls.
-            cycle = step.blink.on + step.blink.off
-            if cycle == 0:
-                return Showing(stage=step.stage, lit=True, until=left)
-            into = (elapsed - start) % cycle
-            if into < step.blink.on:
-                lit, until = True, step.blink.on - into
-            else:
-                lit, until = False, cycle - into
-            return Showing(
-                stage=step.stage,
-                lit=lit,
-                until=until if left is None else min(until, left),
-            )
-        return UNHEARD
+        return _showing(self._rust.at(elapsed))
 
     def after(self, last, now):
         """What to show, given when the last beacon arrived and the time now.
@@ -302,12 +267,10 @@ class Schedule:
             now:  The time now, in nanoseconds since the epoch.
 
         Returns:
-            The :class:`Showing` for the beacon's age. Nothing heard is
-            ``UNHEARD``, and so is a last beacon in the future.
+            The :class:`Showing`; ``UNHEARD`` for nothing heard, and for a
+            last beacon in the future.
         """
-        if last is None or now < last:
-            return UNHEARD
-        return self.at(now - last)
+        return _showing(self._rust.after(last, now))
 
     def contact(self, elapsed):
         """Whether the spacecraft is being heard from, for a beacon this old.
@@ -316,13 +279,9 @@ class Schedule:
             elapsed: How long ago the last beacon arrived, in nanoseconds.
 
         Returns:
-            ``Contact.MADE`` while the schedule still holds contact,
-            ``Contact.LOST`` after.
+            The :class:`Contact`.
         """
-        held = self.while_in_contact()
-        if held is FOREVER or elapsed < held:
-            return Contact.MADE
-        return Contact.LOST
+        return Contact(self._rust.contact(elapsed))
 
     def contact_at(self, last, now):
         """Whether the spacecraft is being heard from, ``now``.
@@ -333,289 +292,36 @@ class Schedule:
             now:  The time now, in nanoseconds since the epoch.
 
         Returns:
-            The :class:`Contact`; ``LOST`` if nothing was heard or the last
-            beacon is in the future.
+            The :class:`Contact`.
         """
-        if last is None or now < last:
-            return Contact.LOST
-        return self.contact(now - last)
-
-
-def time_of_day(since_epoch):
-    """A time as every panel shows it: ``Timestamp::time_of_day``.
-
-    Args:
-        since_epoch: The time, in nanoseconds since the epoch.
-
-    Returns:
-        Hours, minutes and seconds of the day, UTC, as ``HH:MM:SS``, with no
-        fractions.
-    """
-    within_a_day = (since_epoch // SECOND) % 86_400
-    return (
-        f"{within_a_day // 3600:02d}:{(within_a_day % 3600) // 60:02d}:"
-        f"{within_a_day % 60:02d}"
-    )
+        return Contact(self._rust.contact_at(last, now))
 
 
 def received_at(at):
-    """When a beacon arrived, as a window shows it: the time it arrived at the
-    ground station, not a time the spacecraft put in it."""
-    return NO_TRANSFER_TIME if at is None else time_of_day(at)
-
-
-def version_text(version):
-    """A version as it goes on the link, three decimal parts: ``version`` is
-    major, minor and patch."""
-    return ".".join(str(part) for part in version)
-
-
-def digest_text(digest):
-    """A digest as it is written: the hex of its sixteen bytes."""
-    return "".join(f"{byte:02x}" for byte in digest)
-
-
-def what_it_read(version, digest):
-    """What one end of the link is running and reading, as one line: the
-    version of the software and the digest of the files it read."""
-    return f"tcspecial v{version} md5 {digest}"
-
-
-@dataclass(frozen=True)
-class Heard:
-    """What a datagram on the beacon link turned out to be."""
-
-    #: What a window shows for it.
-    message: str
-    #: The beacon's own number, if it was a beacon this can read.
-    sequence: int = None
-    #: Whether its restart flag was set: the vehicle has started, or taken a
-    #: RESTART, and has not been matched since.
-    restart_flag: bool = False
-    #: Whether its flight check said ``flight``: no test code in the
-    #: sender's run or build. False where it said ``test`` or was not read.
-    flight: bool = False
-    #: What is wrong with the configuration it announces, what it worked out
-    #: of it or the interface it speaks, if anything: see :func:`mismatch`.
-    differs: str = None
-
-
-def _beacon_of(datagram):
-    """The beacon in a datagram, as tcspecial packs it.
+    """When a beacon arrived, as a window shows it: the time it arrived at
+    the ground station, not a time the spacecraft put in it.
 
     Args:
-        datagram: The bytes that arrived on the beacon link.
+        at: When, in nanoseconds since the epoch, or ``None``.
 
     Returns:
-        A dict of the beacon's ``sequence``, ``version``, ``digest``,
-        ``links`` and ``interface`` (each digest as text), ``restart_flag``
-        and ``flight`` (whether its flight check said ``flight``), or
-        ``None`` if the datagram is not a beacon this can read.
+        The time of day, or :data:`NO_TRANSFER_TIME`.
     """
-    try:
-        beacon = Beacon.read(datagram)
-    except BeaconError:
-        return None
-    return {
-        "sequence": beacon.sequence,
-        "version": version_text(beacon.version),
-        "digest": digest_text(beacon.digest),
-        "restart_flag": beacon.restart_flag,
-        "flight": beacon.flight,
-        "links": digest_text(beacon.links),
-        "interface": digest_text(beacon.interface),
-    }
-
-
-def hear(datagram, expected, links=None, flying=False):
-    """Read a datagram from the beacon link.
-
-    Args:
-        datagram: The bytes that arrived on the beacon link.
-        expected: This station's own configuration digest, as thirty-two hex
-                  digits, which the beacon's is compared with; ``None`` to
-                  compare nothing.
-        links:    This station's own link digest, as hex, which the beacon's
-                  is compared with; ``None`` to compare none.
-        flying:   Whether this station is run as flight, so that a beacon
-                  saying ``test`` is a mismatch: see
-                  :meth:`Beacons.flying`.
-
-    Returns:
-        A :class:`Heard`: what to show, the beacon's numbers if it could be
-        read, and what differs, if anything.
-    """
-    beacon = _beacon_of(datagram)
-    why = (None if beacon is None
-           else mismatch(beacon, expected, links, flying))
-    message = message_of(datagram)
-    return Heard(
-        message=f"{why} -- {message}" if why else message,
-        sequence=None if beacon is None else beacon["sequence"],
-        restart_flag=(beacon is not None
-                           and beacon["restart_flag"]),
-        flight=beacon is not None and beacon["flight"],
-        differs=why,
-    )
-
-
-def restarted(now):
-    """What to say of a restart: the same words as the Rust's.
-
-    Not which kind of restart it was: every start begins with the restart
-    flag set, so the flag says nothing of whether the ground commanded it.
-
-    Args:
-        now: The number the beacons start again at.
-
-    Returns:
-        The sentence to say.
-    """
-    return f"the beacons start again at #{now}, so tcspecial has restarted"
-
-
-#: What is remarked when the beacons agree with this station again: the
-#: configuration it read, what it worked out of it and its interface.
-AGREES_AGAIN = ("tcspecial is serving the configuration this MOC read again, "
-                "worked out alike, in the same interface")
-
-
-#: What is said of a beacon saying ``test`` to a station run as flight:
-#: ``tcsmoc::beacon::Mismatch::TestCode``.
-TEST_CODE = ("TEST CODE: tcspecial says it has test code in its run or its "
-             "build, and this MOC is run as flight, simulate: none")
-
-
-def mismatch(beacon, expected, links, flying=False):
-    """What a beacon says that this station does not agree with: the first
-    of them, in the order a person would look into them --
-    ``tcsmoc::beacon::Mismatch``. The interface is compared whatever else the
-    station has: it is this tree's.
-
-    Args:
-        beacon:   The beacon, as :func:`_beacon_of` gives it.
-        expected: This station's configuration digest, as hex, or ``None``.
-        links:    This station's link digest, as hex, or ``None``.
-        flying:   Whether this station is run as flight, so that a beacon
-                  saying ``test`` is a mismatch.
-
-    Returns:
-        What to say of it, or ``None`` where nothing differs.
-    """
-    if expected is not None and beacon["digest"] != expected:
-        return differs(beacon["digest"], expected)
-    ours = digest_text(_interface.of_this_tree())
-    if beacon["interface"] != ours:
-        return (f"INTERFACE DIFFERS: tcspecial speaks interface "
-                f"{beacon['interface']}, and this MOC {ours}")
-    if links is not None and beacon["links"] != links:
-        return (f"LINKS DIFFER: tcspecial worked links {beacon['links']} out "
-                f"of the configuration, and this MOC {links}")
-    if flying and not beacon["flight"]:
-        return TEST_CODE
-    return None
-
-
-def heading(why):
-    """What a window that asks whether to go on says above what differs:
-    ``tcsmoc::beacon::Mismatch::heading``.
-
-    Args:
-        why: What :func:`mismatch` said.
-
-    Returns:
-        The heading.
-    """
-    if why.startswith("INTERFACE DIFFERS"):
-        return "tcspecial speaks a different interface"
-    if why.startswith("LINKS DIFFER"):
-        return "tcspecial worked the configuration out differently"
-    if why.startswith("TEST CODE"):
-        return "tcspecial is running test code"
-    return "tcspecial is serving a different configuration"
-
-
-def differs(theirs, ours):
-    """Whether the configuration tcspecial announces is the one this station
-    read.
-
-    Args:
-        theirs: The digest the beacon carries, as hex.
-        ours:   The digest of the configuration this station read, as hex.
-
-    Returns:
-        ``None`` when the digests agree, else a sentence saying they differ.
-    """
-    if theirs == ours:
-        return None
-    return (
-        f"CONFIGURATION DIFFERS: tcspecial is serving md5 {theirs}, and this "
-        f"MOC read md5 {ours}"
-    )
+    return _watch.received_at(at)
 
 
 def message_of(datagram):
-    """What a beacon said, as a window shows it.
+    """What a beacon said, as a window shows it: ``beacon::message_of``.
 
     Args:
         datagram: The bytes that arrived on the beacon link.
 
     Returns:
-        The beacon's version and digest, its flight check (``FLIGHT`` for
-        flight code only, ``TEST`` for test code in the run or the build)
-        and whether its restart flag was set, as one line. A datagram this
-        cannot read is shown as what arrived, cut short to forty
-        characters.
+        The beacon's version and digest, its flight check and whether its
+        restart flag was set, as one line; for a datagram that is not a
+        beacon, the start of what arrived.
     """
-    beacon = _beacon_of(datagram)
-    if beacon is not None:
-        said = what_it_read(beacon["version"], beacon["digest"])
-        said += ", FLIGHT" if beacon["flight"] else ", TEST"
-        return (said + ", RESTARTED, NOT YET MATCHED"
-                if beacon["restart_flag"] else said)
-    text = datagram.decode("utf-8", errors="replace")
-    head = text[:40]
-    return (
-        f"unreadable: {head}..."
-        if len(head) < len(text)
-        else f"unreadable: {head}"
-    )
-
-
-class Counted(enum.Enum):
-    """What a beacon's number says about the ones before it."""
-
-    FIRST = "first"
-    NEXT = "next"
-    MISSED = "missed"
-    RESTARTED = "restarted"
-    REPEATED = "repeated"
-
-
-def counted(last, now):
-    """What beacon number ``now`` says about the beacons since ``last``.
-
-    The link delivers in order, so a number that goes back is a restart, and
-    the same number again is the radio's repeat: the Rust's rule.
-
-    Args:
-        last: The number of the last beacon counted, or ``None`` if there
-              was none.
-        now:  The number of the beacon just arrived.
-
-    Returns:
-        A pair: the :class:`Counted` kind, and how many beacons were missed
-        between the two (nought unless the kind is ``MISSED``).
-    """
-    if last is None:
-        return Counted.FIRST, 0
-    if now == last:
-        return Counted.REPEATED, 0
-    if now < last:
-        return Counted.RESTARTED, 0
-    if now == last + 1:
-        return Counted.NEXT, 0
-    return Counted.MISSED, now - last - 1
+    return _watch.message_of(bytes(datagram))
 
 
 class Arrived(enum.Enum):
@@ -648,8 +354,25 @@ class Pass:
     warnings: list = field(default_factory=list)
 
 
+def _pass(said):
+    """A pass, from what the Rust said.
+
+    Args:
+        said: What arrived, what to show, when the last beacon arrived, what
+              it said, the contact, and the remarks and warnings.
+
+    Returns:
+        The :class:`Pass`.
+    """
+    arrived, showing, at, message, contact, remarks, warnings = said
+    return Pass(arrived=Arrived(arrived), showing=_showing(showing), at=at,
+                said=message, contact=Contact(contact), remarks=remarks,
+                warnings=warnings)
+
+
 class Beacons:
-    """A ground station's beacon socket and what it has heard.
+    """A ground station's beacon socket and what it has heard: the socket is
+    this; what it has heard is ``tcsmoc::beacon::Hearing``'s.
 
     The loop is the caller's: a window runs it on a thread of its own and a
     program with no window runs it where it stands. One pass waits no longer
@@ -667,31 +390,32 @@ class Beacons:
         self._link = link
         self._schedule = schedule
         self._expected = expected
-        # This station's link digest, compared with every beacon's: see
-        # with_links. None compares none.
         self._links = None
-        # Whether a beacon saying test is a mismatch: see flying.
         self._flying = False
         self._clock = clock
         self._socket = None
-        self._at = None
-        self._said = NO_BEACON_MESSAGE
-        self._count = None
-        self._differed = False
-        # The last stranger warned of, so that one sending steadily is warned
-        # of once and not on every datagram.
-        self._stranger = None
+        self._hearing = None
+        self._hear()
+
+    def _hear(self):
+        """Hears nothing yet, as this station compares beacons now."""
+        self._hearing = _watch.Hearing(
+            (self._link.send.address, self._link.send.port),
+            (self._link.recv.address, self._link.recv.port),
+            self._schedule.rust(),
+            None if self._expected is None else bytes.fromhex(self._expected),
+            None if self._links is None else bytes.fromhex(self._links),
+            self._flying)
 
     @staticmethod
     def listening(link, schedule, expected):
         """Bind where the configuration says beacons are received.
 
         Args:
-            link:     The beacon link from the configuration: where beacons
-                      are received and where they come from.
+            link:     The beacon link from the configuration.
             schedule: The :class:`Schedule` the last beacon ages through.
-            expected: This station's configuration digest, as hex, to compare
-                      each beacon's with; ``None`` to compare nothing.
+            expected: This station's configuration digest, as hex; ``None``
+                      to compare nothing.
 
         Returns:
             The :class:`Beacons`, with its socket bound.
@@ -717,8 +441,8 @@ class Beacons:
             held:     The socket, bound where ``link.recv`` says.
             link:     Where beacons are received and where they come from.
             schedule: The :class:`Schedule` the last beacon ages through.
-            expected: This station's configuration digest, as hex, to compare
-                      each beacon's with; ``None`` to compare nothing.
+            expected: This station's configuration digest, as hex; ``None``
+                      to compare nothing.
 
         Returns:
             The :class:`Beacons`, listening on ``held``.
@@ -728,9 +452,8 @@ class Beacons:
         return beacons
 
     def with_links(self, links):
-        """Compares every beacon's link digest with this station's own, the
-        digest of what it worked out of the configuration it read --
-        ``Beacons::with_links``. :func:`open` does, from its configuration.
+        """Compares every beacon's link digest with this station's own:
+        ``Beacons::with_links``. Before anything is heard.
 
         Args:
             links: This station's link digest, as hex.
@@ -739,21 +462,18 @@ class Beacons:
             These beacons, comparing it.
         """
         self._links = links
+        self._hear()
         return self
 
     def flying(self):
-        """Holds every beacon to flight code -- ``Beacons::flying``: this
-        station is run as flight, under ``simulate: none``, and a vehicle
-        whose beacon says ``test`` has test code in its run or its build,
-        which is said as a mismatch would be. Every beacon says it, so a
-        station that missed the first beacons hears it in the next. Only
-        said: commands go on being sent, as they do to a vehicle whose
-        configuration differs.
+        """Holds every beacon to flight code: ``Beacons::flying``. Before
+        anything is heard.
 
         Returns:
             These beacons, holding them to flight code.
         """
         self._flying = True
+        self._hear()
         return self
 
     def link(self):
@@ -773,111 +493,63 @@ class Beacons:
         Returns:
             The :class:`Pass`: what arrived, if anything, and what to show.
         """
-        waiting = self._schedule.after(self._at, self._clock())
+        self._hearing.begin()
+        waiting = _showing(self._hearing.waiting(self._clock()))
         try:
             self._socket.settimeout(
                 None if waiting.until is None else waiting.until / SECOND
             )
         except OSError:
             return self.after(Arrived.BROKEN, [])
-
-        remarks = []
         try:
             datagram, sender = self._socket.recvfrom(65535)
         except socket.timeout:
-            return self.after(Arrived.NOTHING, remarks)
+            return self.after(Arrived.NOTHING, [])
         except OSError:
-            return self.after(Arrived.BROKEN, remarks)
-        return self.heard(datagram, sender, remarks)
+            return self.after(Arrived.BROKEN, [])
+        return self.heard(datagram, sender)
 
     def heard(self, datagram, sender, remarks=None):
-        """Fold in one datagram from ``sender``.
-
-        Apart from the socket so that it can be exercised without one. A
-        datagram from anywhere but where the configuration says beacons come
-        from is ignored, with a warning the first time.
+        """Fold in one datagram from ``sender``: ``Hearing::heard``.
 
         Args:
             datagram: The bytes that arrived.
             sender:   The (address, port) they came from.
-            remarks:  Remarks already made on this pass, which this appends
-                      to; ``None`` for none.
+            remarks:  Remarks already made on this pass, which the pass's
+                      come after; ``None`` for none.
 
         Returns:
             The :class:`Pass` this datagram makes.
         """
-        remarks = [] if remarks is None else remarks
-        # Only from where the configuration says beacons come from.
-        if not came_from(self._link.send, sender):
-            warnings = []
-            if self._stranger != sender:
-                warnings.append(
-                    f"a beacon came from {sender[0]}:{sender[1]} and not from "
-                    f"{self._link.send}, which is where the configuration says "
-                    "they come from -- ignored"
-                )
-                self._stranger = sender
-            return self.after(Arrived.NOTHING, remarks, warnings=warnings)
-
-        heard = hear(datagram, self._expected, self._links, self._flying)
-        # A beacon that disagrees is remarked on when it starts and when it
-        # stops, and not on every beacon in between.
-        if (heard.differs is not None) != self._differed:
-            remarks.append(
-                heard.differs if heard.differs is not None else AGREES_AGAIN
-            )
-            self._differed = heard.differs is not None
-
-        if heard.sequence is not None:
-            now = heard.sequence
-            last = self._count
-            kind, missed = counted(last, now)
-            if kind is Counted.MISSED:
-                remarks.append(
-                    f"{missed} beacon{'' if missed == 1 else 's'} did not "
-                    f"arrive: #{now} came after #{last}"
-                )
-            elif kind is Counted.RESTARTED:
-                remarks.append(restarted(now))
-            # A repeat is the radio's, and says nothing new.
-            self._count = now
-
-        return self.after(Arrived.BEACON, remarks, heard.message)
+        made = _pass(self._hearing.heard(
+            bytes(datagram), (str(sender[0]), int(sender[1])),
+            self._clock()))
+        made.remarks = list(remarks or []) + made.remarks
+        self._hearing.begin()
+        return made
 
     def after(self, arrived, remarks, message=None, warnings=None):
-        """Fold what a pass found into what is known, and say what to show.
-
-        A pass that found nothing still has the beacon before it to show, and
-        so does a pass whose socket broke.
+        """Fold in a pass that found no beacon, and say what to show:
+        ``Hearing::after``. A pass that found nothing still has the beacon
+        before it to show; a pass whose socket broke shows nothing heard.
 
         Args:
-            arrived:  What the pass found.
+            arrived:  What the pass found: ``Arrived.NOTHING`` or
+                      ``Arrived.BROKEN``.
             remarks:  What is worth saying about the pass, in order.
-            message:  What the beacon said, for a pass that found one.
+            message:  Not used: a beacon is folded in by :meth:`heard`.
             warnings: What is wrong, to be said whether or not asked; ``None``
                       for nothing.
 
         Returns:
             The :class:`Pass`.
         """
-        now = self._clock()
-        if arrived is Arrived.BEACON:
-            self._at = now
-            self._said = message
-        showing = (
-            UNHEARD
-            if arrived is Arrived.BROKEN
-            else self._schedule.after(self._at, now)
-        )
-        return Pass(
-            arrived=arrived,
-            showing=showing,
-            at=self._at,
-            said=self._said,
-            contact=self._schedule.contact_at(self._at, now),
-            remarks=remarks,
-            warnings=[] if warnings is None else warnings,
-        )
+        made = _pass(self._hearing.nothing(arrived is Arrived.BROKEN,
+                                           self._clock()))
+        made.remarks = list(remarks) + made.remarks
+        made.warnings = list(warnings or []) + made.warnings
+        self._hearing.begin()
+        return made
 
     def close(self):
         """Stop listening."""

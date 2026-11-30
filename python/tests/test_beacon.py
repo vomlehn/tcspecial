@@ -16,7 +16,6 @@ from tcsmoc import beacon  # noqa: E402
 from tcsmoc.beacon import (  # noqa: E402
     Blink,
     Contact,
-    Counted,
     Schedule,
     Stage,
     Step,
@@ -308,26 +307,50 @@ class LayoutTest(unittest.TestCase):
             Beacon.read(sent.to_bytes() + b"\0")
 
 
+def heard_of(datagram, expected=None, links=None, flying=False):
+    """What a station that has heard nothing makes of one datagram, from
+    where beacons come from.
+
+    Args:
+        datagram: The datagram.
+        expected: The station's configuration digest, as hex, or ``None``.
+        links:    Its link digest, as hex, or ``None``.
+        flying:   Whether it is run as flight.
+
+    Returns:
+        The :class:`tcsmoc.beacon.Pass`.
+    """
+    beacons = beacon.Beacons(beacon_link(), Schedule.standard(), expected,
+                             clock=lambda: AT)
+    if links is not None:
+        beacons.with_links(links)
+    if flying:
+        beacons.flying()
+    return beacons.heard(datagram, ("127.0.0.1", 7500))
+
+
 class HearingTest(unittest.TestCase):
+    """What is made of a beacon, which is the Rust's: held here to the shape
+    the Python is handed it in, with the Rust tests' examples."""
+
     def test_a_beacon_announcing_another_configuration_says_so(self):
         ours, theirs = "ab" * 16, "cd" * 16
-        self.assertIsNone(beacon.differs(ours, ours))
-        said = beacon.differs(theirs, ours)
-        self.assertIn(theirs, said)
-        self.assertIn(ours, said)
-
         datagram = a_beacon(digest=[0xCD] * 16)
-        heard = beacon.hear(datagram, ours)
-        self.assertIsNotNone(heard.differs)
-        self.assertTrue(heard.message.startswith("CONFIGURATION DIFFERS"),
-                        heard.message)
-        self.assertIsNone(beacon.hear(datagram, theirs).differs)
-        self.assertIsNone(beacon.hear(datagram, None).differs)
+        heard = heard_of(datagram, ours)
+        self.assertTrue(heard.said.startswith("CONFIGURATION DIFFERS"),
+                        heard.said)
+        self.assertIn(theirs, heard.said)
+        self.assertIn(ours, heard.said)
+        self.assertTrue(any(r.startswith("CONFIGURATION DIFFERS")
+                            for r in heard.remarks), heard.remarks)
+        self.assertNotIn("DIFFERS", heard_of(datagram, theirs).said)
+        self.assertNotIn("DIFFERS", heard_of(datagram).said)
 
     def test_a_beacon_is_shown_by_what_it_said(self):
         datagram = a_beacon(sequence=3, digest=[0xAB] * 16, version=(1, 2, 3))
         want = f"tcspecial v1.2.3 md5 {'ab' * 16}, TEST"
         self.assertEqual(beacon.message_of(datagram), want)
+        self.assertEqual(heard_of(datagram).said, want)
         flagged = a_beacon(sequence=3, digest=[0xAB] * 16,
                            version=(1, 2, 3), flagged=True)
         self.assertEqual(
@@ -338,13 +361,6 @@ class HearingTest(unittest.TestCase):
                           flight=True)
         self.assertEqual(beacon.message_of(flight),
                          f"tcspecial v1.2.3 md5 {'ab' * 16}, FLIGHT")
-        self.assertTrue(beacon.hear(flight, None).flight)
-        self.assertFalse(beacon.hear(datagram, None).flight)
-        heard = beacon.hear(flagged, None)
-        self.assertTrue(heard.restart_flag)
-        self.assertFalse(beacon.hear(datagram, None).restart_flag)
-        self.assertEqual(beacon.hear(datagram, None).sequence, 3)
-        self.assertIsNone(beacon.hear(b"hello", None).sequence)
 
         shown = beacon.message_of(b"hello")
         self.assertIn("unreadable", shown)
@@ -362,81 +378,41 @@ class HearingTest(unittest.TestCase):
 
     def test_a_beacon_of_another_length_or_without_its_name_is_not_one(self):
         good = a_beacon(sequence=3)
-        self.assertEqual(beacon.hear(good, None).sequence, 3)
-        self.assertIsNone(beacon.hear(good + b"\0", None).sequence)
-        self.assertIsNone(beacon.hear(good[:-1], None).sequence)
-        self.assertIsNone(
-            beacon.hear(b"T" + good[1:], None).sequence)
-        # Each of the Rust's refusals, said again.
-        md5, face = "d4" * 16, interface.of_this_tree().hex()
-        links, f = LINKS.hex(), "flight"
-        for bad in (
-            f"tcspecial:1.2:{md5}:1:normal:{f}:{links}:{face}",
-            f"tcspecial:1.2.256:{md5}:1:normal:{f}:{links}:{face}",
-            f"tcspecial:1.2.3:{md5.upper()}:1:normal:{f}:{links}:{face}",
-            f"tcspecial:1.2.3:{md5}:+1:normal:{f}:{links}:{face}",
-            f"tcspecial:1.2.3:{md5}: 1:normal:{f}:{links}:{face}",
-            f"tcspecial:1.2.3:{md5}:4294967296:normal:{f}:{links}:{face}",
-            f"tcspecial:1.2.3:{md5}:1:yes:{f}:{links}:{face}",
-            f"tcspecial:1.2.3:{md5}:1:normal:Flight:{links}:{face}",
-            f"tcspecial:1.2.3:{md5}:1:normal:tests:{links}:{face}",
-            f"tcspecial:1.2.3:{md5}:1:normal::{links}:{face}",
-            f"tcspecial:1.2.3:{md5}:1:normal:{f}:{links[1:]}:{face}",
-            f"tcspecial:1.2.3:{md5}:1:normal:{f}:{links.upper()}:{face}",
-            # A beacon of the seven fields before the flight check, and of
-            # the six before the link digest.
-            f"tcspecial:1.2.3:{md5}:1:normal:{links}:{face}",
-            f"tcspecial:1.2.3:{md5}:1:normal:{face}",
-            f"tcspecial:1.2.3:{md5}:1:normal:{f}:{links}",
-            f"tcspecial:1.2.3:{md5}:1:normal:{f}:{links}:{face}:",
-        ):
-            self.assertIsNone(beacon.hear(bad.encode(), None).sequence, bad)
+        self.assertNotIn("unreadable", heard_of(good).said)
+        for bad in (good + b"\0", good[:-1], b"T" + good[1:]):
+            self.assertIn("unreadable", heard_of(bad).said, bad)
 
     def test_a_beacon_that_worked_its_links_out_otherwise_says_so(self):
         # As tcsmoc::beacon's test of the same says it.
         ours = "6b" * 16
         datagram = a_beacon(links=bytes([0x7C] * 16))
-        heard = beacon.hear(datagram, None, ours)
-        self.assertTrue(heard.differs.startswith("LINKS DIFFER"),
-                        heard.differs)
-        self.assertIn("7c" * 16, heard.differs)
-        self.assertIn(ours, heard.differs)
-        self.assertEqual(beacon.heading(heard.differs),
-                         "tcspecial worked the configuration out differently")
-        self.assertIsNone(beacon.hear(datagram, None, "7c" * 16).differs)
-        self.assertIsNone(beacon.hear(datagram, None).differs)
+        heard = heard_of(datagram, None, ours)
+        self.assertTrue(heard.said.startswith("LINKS DIFFER"), heard.said)
+        self.assertIn("7c" * 16, heard.said)
+        self.assertIn(ours, heard.said)
+        self.assertNotIn("DIFFER", heard_of(datagram, None, "7c" * 16).said)
+        self.assertNotIn("DIFFER", heard_of(datagram).said)
 
         # Another interface is said whatever the station has to compare.
         other = a_beacon(interface_digest=bytes([0x11] * 16))
-        heard = beacon.hear(other, None)
-        self.assertTrue(heard.differs.startswith("INTERFACE DIFFERS"),
-                        heard.differs)
-        self.assertIn("11" * 16, heard.differs)
+        heard = heard_of(other)
+        self.assertTrue(heard.said.startswith("INTERFACE DIFFERS"),
+                        heard.said)
+        self.assertIn("11" * 16, heard.said)
 
     def test_test_code_is_a_mismatch_only_to_a_station_run_as_flight(self):
         # As tcsmoc::beacon's test of the same says it.
         test = a_beacon(flight=False)
         flight = a_beacon(flight=True)
-        heard = beacon.hear(test, None, None, flying=True)
-        self.assertEqual(heard.differs, beacon.TEST_CODE)
-        self.assertIn(heard.differs, heard.message)
-        self.assertEqual(beacon.heading(heard.differs),
-                         "tcspecial is running test code")
-        self.assertIsNone(beacon.hear(flight, None, None, True).differs)
-        self.assertIsNone(beacon.hear(test, None, None).differs,
-                          "a station not run as flight expects test code")
+        self.assertTrue(heard_of(test, flying=True).said
+                        .startswith("TEST CODE"))
+        self.assertNotIn("TEST CODE", heard_of(flight, flying=True).said)
+        self.assertNotIn("TEST CODE", heard_of(test).said,
+                         "a station not run as flight expects test code")
         # What else differs is said first, as the Rust says it.
         other = a_beacon(interface_digest=bytes([0x11] * 16))
-        self.assertTrue(beacon.hear(other, None, None, True).differs
+        self.assertTrue(heard_of(other, flying=True).said
                         .startswith("INTERFACE DIFFERS"))
-
-    def test_a_beacons_number_says_what_happened_before_it(self):
-        self.assertEqual(beacon.counted(None, 7), (Counted.FIRST, 0))
-        self.assertEqual(beacon.counted(7, 8), (Counted.NEXT, 0))
-        self.assertEqual(beacon.counted(7, 10), (Counted.MISSED, 2))
-        self.assertEqual(beacon.counted(7, 7), (Counted.REPEATED, 0))
-        self.assertEqual(beacon.counted(7, 6), (Counted.RESTARTED, 0))
-        self.assertEqual(beacon.counted(7, 1), (Counted.RESTARTED, 0))
 
     def test_a_beacon_is_shown_by_when_it_arrived(self):
         self.assertEqual(beacon.received_at(None), "--:--:--")
@@ -479,10 +455,11 @@ class LoopTest(unittest.TestCase):
         flying = beacon.Beacons(beacon_link(), Schedule.standard(), None,
                                 clock=lambda: self.now).flying()
         first = flying.heard(a_beacon(sequence=1), sender)
-        self.assertIn(beacon.TEST_CODE, first.remarks)
+        self.assertTrue(any(r.startswith("TEST CODE") for r in first.remarks),
+                        first.remarks)
         self.assertIn("TEST CODE", first.said)
         again = flying.heard(a_beacon(sequence=2), sender)
-        self.assertNotIn(beacon.TEST_CODE, again.remarks,
+        self.assertFalse(any("TEST CODE" in r for r in again.remarks),
                          "said once, when it starts")
         clean = flying.heard(a_beacon(sequence=3, flight=True), sender)
         self.assertIn(beacon.AGREES_AGAIN, clean.remarks)

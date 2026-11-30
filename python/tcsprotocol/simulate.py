@@ -1,33 +1,34 @@
 """The simulation mode: a run's, as its simulator file states it.
 
-The Python spelling of ``tcsprotocol/src/simulate.rs``'s reading of the
-mode. The mode is stated in the run's simulator file, as ``simulate`` in
-its ``tcspecial`` section -- ``none``, ``some`` or ``all`` -- and never on a
+The mode is stated in the run's simulator file, as ``simulate`` in its
+``tcspecial`` section -- ``none``, ``some`` or ``all`` -- and never on a
 command line: :func:`run_for` finds the file as every program of the run
 finds it, and :func:`mode_of` reads it. A run with no simulator file, or one
-that states no mode, is ``none``, the flight setting.
+that states no mode, is ``none``, the flight setting. Finding the file and
+reading it are ``tcsprotocol/src/simulate.rs``'s, called through
+``tcsprotocol._rust``.
 """
 
 import os
-from pathlib import Path
+
+from . import _rust
+
+_simulation = _rust.simulation
 
 #: The modes, in the words the simulator file takes.
-MODES = ("none", "some", "all")
+MODES = tuple(_simulation.MODES)
 
 #: The flight setting.
-FLIGHT = "none"
+FLIGHT = _simulation.FLIGHT
 
 #: The environment variable naming the run's simulator file, looked at
 #: before the file beside the configuration.
-SIM_PATH_VAR = "DEVICE_SIM_YAML"
+SIM_PATH_VAR = _simulation.SIM_PATH_VAR
 
 
 def sim_path_beside(config):
-    """The simulator file beside a configuration and named for it.
-
-    ``<stem>-sim.yaml``, which the examples use, or the older
-    ``<stem>sim.yaml``, the stem being the configuration's name without
-    ``.ytcs`` or ``.xtcs``.
+    """The simulator file beside a configuration and named for it:
+    ``config::sim_path_beside``.
 
     Args:
         config: The configuration's path.
@@ -35,19 +36,11 @@ def sim_path_beside(config):
     Returns:
         The file's path as a string, or ``None`` where there is none.
     """
-    text = str(config)
-    for ext in (".ytcs", ".xtcs"):
-        if text.endswith(ext):
-            stem = text[:-len(ext)]
-            for candidate in (f"{stem}-sim.yaml", f"{stem}sim.yaml"):
-                if Path(candidate).is_file():
-                    return candidate
-            return None
-    return None
+    return _simulation.sim_path_beside(str(config))
 
 
 def mode_of(sim):
-    """Reads the mode a simulator file states.
+    """Reads the mode a simulator file states: ``simulate::mode_of``.
 
     Args:
         sim: The simulator file's path.
@@ -57,34 +50,16 @@ def mode_of(sim):
         none.
 
     Raises:
-        ValueError: The file cannot be read, or states a word that is no
-                    mode; either way the run's mode cannot be known.
+        ValueError: The file cannot be read, so the run's mode cannot be
+                    known.
     """
-    import yaml
-
-    try:
-        text = Path(sim).read_text()
-        document = yaml.safe_load(text) or {}
-    except (OSError, yaml.YAMLError) as why:
-        raise ValueError(f"{sim} cannot be read, so the run's simulation "
-                         f"mode, which it states, cannot be known: {why}")
-    section = document.get("tcspecial") if isinstance(document, dict) else None
-    said = section.get("simulate") if isinstance(section, dict) else None
-    if said is None or str(said).strip() == "":
-        return FLIGHT
-    said = str(said).strip()
-    if said not in MODES:
-        raise ValueError(f"{sim}: simulate: {said} is not a simulation mode: "
-                         f"give one of {', '.join(MODES)}, or nothing for "
-                         "none, the flight setting")
-    return said
+    return _simulation.mode_of(str(sim))
 
 
 def run_for(config, environ=None):
-    """Finds a run's simulator file and reads its mode.
-
-    The file is the one :data:`SIM_PATH_VAR` names, and otherwise the one
-    beside the configuration.
+    """Finds a run's simulator file and reads its mode: the file
+    :data:`SIM_PATH_VAR` names, and otherwise the one beside the
+    configuration, as ``simulate::run_for`` finds it.
 
     Args:
         config:  The configuration's path.
@@ -114,4 +89,4 @@ def stated(mode):
     Returns:
         The words, as ``simulate: all``.
     """
-    return f"simulate: {mode}"
+    return _simulation.stated(mode)

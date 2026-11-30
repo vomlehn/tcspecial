@@ -183,15 +183,13 @@ written in Python. Each package is named after the crate it is written
 after, and each module after the Rust it stands for: <code>tcsmoc</code>
 is the TCSpecial MOC Correspondent, and <code>tcsprotocol</code> TCS
 Link Support, both operational code.</p>
-<p>A rule is stated once, in Rust. The packages are moving onto a bridge
-to it, the extension module <code>tcsprotocol._rust</code>, which the
-<code>tcsmoc-python</code> crate builds: a module that has moved calls
-the Rust and keeps only the shape a Python program is handed things in,
-while one that has not yet moved still says its Rust again and is held
-to it by the same examples in both tests.
-<code>tcsprotocol/__init__.py</code> loads the module from this tree’s
-cargo build where there is one, and from beside itself where the package
-is installed.</p>
+<p>A rule is stated once, in Rust, and these packages call it through a
+bridge, the extension module <code>tcsprotocol._rust</code>, which the
+<code>tcsmoc-python</code> crate builds: each module keeps only the
+shape a Python program is handed things in, and its sockets, and the
+Rust says what is true. <code>tcsprotocol/__init__.py</code> loads the
+module from this tree’s cargo build where there is one, and from beside
+itself where the package is installed.</p>
 <p><code>tcs_ui</code>, the window pieces, is a software tool, a
 distribution of its own in <code>../tcs-ui/python</code>, and its
 modules are listed here too.</p>
@@ -211,18 +209,20 @@ modules are listed here too.</p>
 <tbody>
 <tr>
 <td><code>tcsmoc/beacon.py</code></td>
-<td><code>tcsmoc/src/beacon.rs</code></td>
-<td>Listening for beacons: the socket loop, how stale the last one is,
-the beacons that did not arrive, and whether the configuration it
-announces is the one this station read. No window.</td>
+<td><code>tcsmoc/src/beacon.rs</code> (<code>Schedule</code>,
+<code>Hearing</code>), through <code>tcsprotocol._rust</code></td>
+<td>Listening for beacons: the socket loop is the Python’s; how stale
+the last one is, the beacons that did not arrive, and whether the
+configuration it announces is the one this station read are the Rust’s.
+No window.</td>
 </tr>
 <tr>
 <td><code>../tcs-ui/python/tcs_ui/beacon_panel.py</code></td>
-<td><code>tcs-ui/src/lib.rs</code>,
-<code>tcs-ui/ui/beacon.slint</code></td>
+<td><code>tcs-ui/ui/beacon.slint</code>;
+<code>tcsmoc::beacon::Lamp</code>, through
+<code>tcsprotocol._rust</code></td>
 <td>The beacon panel – the indicator, when the last beacon arrived, and
-what it said – in tkinter, with the same colours, labels and
-placeholders.</td>
+what it said – in tkinter, its colours and their rule the Rust’s.</td>
 </tr>
 <tr>
 <td><code>../tcs-ui/python/tcs_ui/theme.py</code></td>
@@ -264,12 +264,23 @@ together, by the code tcs-xtce generated from it.</td>
 </tr>
 <tr>
 <td><code>tcsprotocol/ready.py</code></td>
-<td><code>tcsprotocol/src/ready.rs</code></td>
+<td><code>tcsprotocol/src/ready.rs</code>, through
+<code>tcsprotocol._rust</code></td>
 <td>What a harness and tcs-sim say on tcs-sim’s readiness socket.</td>
 </tr>
 <tr>
+<td><code>tcsprotocol/simulate.py</code>,
+<code>tcsmoc/simulation.py</code></td>
+<td><code>tcsprotocol/src/simulate.rs</code>,
+<code>tcsmoc/src/simulation.rs</code>, through
+<code>tcsprotocol._rust</code></td>
+<td>The run’s simulation mode, read from its simulator file, and the
+ground’s simulation refused under the flight setting.</td>
+</tr>
+<tr>
 <td><code>tcsmoc/simulator.py</code></td>
-<td><code>tcsmoc/src/simulator.rs</code></td>
+<td><code>tcsmoc/src/simulator.rs</code>, through
+<code>tcsprotocol._rust</code></td>
 <td>Waiting for tcs-sim to have made its simulated devices before
 tcspecial is started.</td>
 </tr>
@@ -278,7 +289,8 @@ tcspecial is started.</td>
 <td><code>tcsmoc/src/listening.rs</code></td>
 <td>The CONNECT a station that only listens sends, again until the
 vehicle answers with its configuration’s checksum: a vehicle sends
-nothing down until it has taken one.</td>
+nothing down until it has taken one. The loop is the Python’s; what is
+said of each answer is the Rust’s.</td>
 </tr>
 <tr>
 <td><code>tcsprotocol/fixed.py</code></td>
@@ -305,15 +317,16 @@ counted is read from the link table libtcsmoc-c gives.</td>
 </tr>
 <tr>
 <td><code>tcsprotocol/sbn.py</code></td>
-<td><code>tcsprotocol/src/sbn.rs</code></td>
+<td><code>tcsprotocol/src/sbn.rs</code>, through
+<code>tcsprotocol._rust</code></td>
 <td>SBN’s wire format, as a ground station speaks it: the header, the
-message types, the ident and subscriptions, the release, the ground
-station’s processor ID and the timing of a peer. Held to the Rust by the
-same examples in <code>tests/test_sbn.py</code>.</td>
+message types, the ident and subscriptions, the release and the ground
+station’s processor ID.</td>
 </tr>
 <tr>
 <td><code>tcsprotocol/cfs.py</code></td>
-<td><code>tcsprotocol/src/cfs.rs</code></td>
+<td><code>tcsprotocol/src/cfs.rs</code>, through
+<code>tcsprotocol._rust</code></td>
 <td>The cFS packet around a tcspecial packet on the bus: a command
 written, with cFE’s checksum and spare bytes, and a telemetry packet
 read.</td>
@@ -342,7 +355,8 @@ each thing to an observer as it is made.</td>
 </tr>
 <tr>
 <td><code>tcsmoc/bus.py</code></td>
-<td><code>tcsmoc/src/bus.rs</code> (<code>Ground</code>)</td>
+<td><code>tcsmoc/src/bus.rs</code> (<code>Ground</code>);
+<code>sbn::Liveness</code>, through <code>tcsprotocol._rust</code></td>
 <td>A station’s one SBN peer of the cFS end as tcs-sim simulates it, on
 a thread of its own, turning the bus back into loopback UDP links, so
 that <code>beacon.open</code> and <code>listening.command_link_of</code>
@@ -394,11 +408,10 @@ cannot be imported, and says so.</p>
 <code>/opt/tcs/lib/python3/site-packages</code>, a path that names no
 Python version; <code>tcsmoc</code> puts that on python3’s path with a
 <code>.pth</code> file: see “Installing” in docs/manual.rst.</p>
-<p>Written twice, a rule can drift, so each one here is held to its
-Rust:</p>
+<p>Each module is held to the Rust it calls:</p>
 <ul>
-<li><code>tests/</code> are the Rust tests said again, with the same
-figures.</li>
+<li><code>tests/</code> hold the bridge to the Rust’s shapes, with the
+Rust tests’ figures.</li>
 <li><code>examples/ping/tests/agrees.rs</code> checks that what
 <code>configuration.py</code> reads out of <code>ping.xtcs</code> is
 what the Rust reads out of <code>ping.ytcs</code>.</li>

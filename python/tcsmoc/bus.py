@@ -1,6 +1,8 @@
 """The ground's end of a cFS software bus: a ground station's SBN peer.
 
-The Python spelling of ``tcsmoc::bus::Ground`` in ``tcsmoc/src/bus.rs``.
+``tcsmoc::bus::Ground`` in ``tcsmoc/src/bus.rs``, for Python: the loop and
+its sockets are this, and SBN and cFS packets are written and read, and a
+peer's liveness kept, by the Rust, through ``tcsprotocol._rust``.
 A vehicle that answers to cFS has no command socket, no beacon socket and no
 telemetry sockets: everything it takes and sends crosses one SBN peer as cFS
 packets told apart by message ID. The far end a station joins is the cFS end as
@@ -33,7 +35,7 @@ import sys
 import threading
 import time
 
-from tcsprotocol import cfs, sbn
+from tcsprotocol import _rust, cfs, sbn
 from tcsprotocol.configuration import came_from
 
 #: The longest datagram read: the longest UDP datagram.
@@ -43,97 +45,12 @@ ROOM = 65536
 TICK = 0.1
 
 
-class Liveness:
-    """When a peer last sent and last heard, and whether it is connected:
-    ``tcsprotocol::sbn::Liveness``, asked with the time so that it can be
-    tested without waiting.
-
-    Args:
-        now: The time, in seconds, by a monotonic clock.
-    """
-
-    def __init__(self, now):
-        self.connected = False
-        self.sent_at = now
-        self.heard_at = now
-        self.announced_at = None
-
-    def heard(self, now):
-        """Something arrived from the far end, which connects a peer that was
-        not.
-
-        Args:
-            now: When it arrived.
-
-        Returns:
-            Whether this is what connected it.
-        """
-        self.heard_at = now
-        was = self.connected
-        self.connected = True
-        return not was
-
-    def sent(self, now):
-        """Something was sent to the far end.
-
-        Args:
-            now: When it was sent.
-        """
-        self.sent_at = max(self.sent_at, now)
-
-    def announced(self, now):
-        """An announcement was sent.
-
-        Args:
-            now: When it was sent.
-        """
-        self.announced_at = now
-        self.sent(now)
-
-    def disconnect(self):
-        """The peer is disconnected, and is announced to again at once."""
-        self.connected = False
-        self.announced_at = None
-
-    def due(self, now):
-        """What is due now.
-
-        Args:
-            now: The time.
-
-        Returns:
-            One of ``sbn.ANNOUNCE``, ``sbn.HEARTBEAT``, ``sbn.DISCONNECT``,
-            or ``None`` for nothing; silence before a heartbeat, where both
-            are.
-        """
-        if not self.connected:
-            if (self.announced_at is not None
-                    and now - self.announced_at < sbn.ANNOUNCE_EVERY):
-                return None
-            return sbn.ANNOUNCE
-        if now - self.heard_at >= sbn.SILENCE:
-            return sbn.DISCONNECT
-        if now - self.sent_at >= sbn.HEARTBEAT_AFTER:
-            return sbn.HEARTBEAT
-        return None
-
-    def until_due(self, now):
-        """How long until something is next due, in seconds, nought where
-        something is due already.
-
-        Args:
-            now: The time.
-
-        Returns:
-            The length of time.
-        """
-        if not self.connected:
-            if self.announced_at is None:
-                return 0.0
-            return max(0.0, self.announced_at + sbn.ANNOUNCE_EVERY - now)
-        silence = self.heard_at + sbn.SILENCE - now
-        heartbeat = self.sent_at + sbn.HEARTBEAT_AFTER - now
-        return max(0.0, min(silence, heartbeat))
+#: When a peer last sent and last heard, and whether it is connected:
+#: ``tcsprotocol::sbn::Liveness``, asked with the time, in seconds by a
+#: monotonic clock, so that it can be tested without waiting. Its ``due``
+#: gives ``sbn.ANNOUNCE``, ``sbn.HEARTBEAT``, ``sbn.DISCONNECT`` or
+#: ``None``, and ``until_due`` how long until the next, in seconds.
+Liveness = _rust.sbn.Liveness
 
 
 def _loopback():

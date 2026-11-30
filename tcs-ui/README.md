@@ -10,8 +10,9 @@ carries the meaning alone, and the two lines of text beside it.
 
 They are apart because the facts outlast any one window: a ground station
 with no window wants the facts with no toolkit linked in. tcs-moc and the
-desk tools use it; no operational code does. Its Python spelling, for Tk
-windows, is `tcs-ui/python`.
+desk tools use it; no operational code does. Its Tk panel, for Python
+windows, is `tcs-ui/python`; the indicator's colours and their rule are
+`tcsmoc::beacon::Lamp`'s, so that both say the same.
 
 ## Building
 

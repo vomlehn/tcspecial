@@ -1,8 +1,10 @@
 """A ground station that only listens, and the CONNECT it sends all the same.
 
-The Python spelling of ``tcsmoc/src/listening.rs``. A vehicle sends nothing
-down but its beacons and the answers to its commands until it takes a
-CONNECT carrying the checksum of the configuration it runs, so a station
+``tcsmoc/src/listening.rs`` for Python: the loop and its socket are this,
+and CONNECT and its answer, and what is said of it, are the Rust's. A
+vehicle sends nothing down but its beacons and the answers to its commands
+until it takes a CONNECT carrying the checksum of the configuration it runs,
+so a station
 that only reads the vehicle's data receives nothing unless somebody has sent
 one. :class:`Listening` sends CONNECT with its configuration's checksum on
 the spacecraft command link, from ``tcs_cmd.send`` to ``tcs_cmd.recv``, and
@@ -18,7 +20,7 @@ the downlink and which commands are taken, so a repeat is safe.
 import socket
 import time
 
-from tcsprotocol import fixed
+from tcsprotocol import _rust, fixed
 from tcsprotocol.configuration import CommandLink, HostPort, came_from
 
 #: How long each CONNECT waits for its answer before it is sent again.
@@ -67,7 +69,8 @@ class Heard:
         self.version = version
 
     def said(self, ours):
-        """A sentence saying what was heard, for the station to print.
+        """A sentence saying what was heard, for the station to print:
+        ``tcsmoc::listening::Heard::said``.
 
         Args:
             ours: The station's checksum, sixteen bytes.
@@ -75,19 +78,10 @@ class Heard:
         Returns:
             The sentence, in the Rust's words.
         """
-        if self.matched:
-            return (
-                f"matched: tcspecial v{self.version} answered CONNECT with "
-                f"this configuration's checksum, {ours.hex()}, and sends its "
-                "data from now"
-            )
-        if self.running is not None:
-            return (
-                f"tcspecial runs configuration {self.running.hex()}, not this "
-                f"one, {ours.hex()}: it sends nothing this station could "
-                "read; CONNECT goes again"
-            )
-        return "no answer to CONNECT (none came in time): it goes again"
+        return _rust.watch.connect_said(
+            bytes(ours), self.matched,
+            None if self.running is None else bytes(self.running),
+            self.version)
 
 
 class Listening:

@@ -34,81 +34,59 @@ pub mod windows;
 use tcsos::time::SystemTime;
 
 use slint::Color;
-use tcsmoc::beacon::{received_at, Pass, Showing, Stage};
+use tcsmoc::beacon::{received_at, Pass, Showing};
 
-/// The colours an indicator is drawn in.
+/// The colours an indicator is drawn in: [`tcsmoc::beacon::Lamp`]'s, which
+/// says why each is the colour it is, as Slint colours.
 ///
 /// Complete rather than only what is used: a palette is read as a whole, and a
 /// colour that is here and unused is one a reader can see is spare.
 pub mod palette {
     use slint::Color;
+    use tcsmoc::beacon::Lamp;
 
-    /// Nothing is known: no beacon has arrived, or the station has stopped
-    /// listening.
+    /// A lamp's colour, as Slint draws it.
+    ///
+    /// # Arguments
+    ///
+    /// * `lamp` - The lamp.
+    ///
+    /// # Returns
+    ///
+    /// Its colour.
+    pub fn of(lamp: Lamp) -> Color {
+        let (red, green, blue) = lamp.rgb();
+        Color::from_rgb_u8(red, green, blue)
+    }
+
+    /// Nothing is known: [`Lamp::Unknown`].
     pub fn unknown() -> Color {
-        Color::from_rgb_u8(196, 196, 196)
+        of(Lamp::Unknown)
     }
 
-    /// An indicator that has shown a colour and is not showing one now: the
-    /// dark half of a blink, once a beacon has arrived. White and not grey,
-    /// so that grey keeps the one meaning it had -- nothing has been heard
-    /// yet -- and an indicator that has been heard from never goes back to
-    /// looking as if it had not.
+    /// Shown and dark now: [`Lamp::Off`].
     pub fn off() -> Color {
-        Color::from_rgb_u8(255, 255, 255)
+        of(Lamp::Off)
     }
 
-    /// All is well: the spacecraft is being heard from.
-    ///
-    /// A deeper green, `#22c55e`, rather than pure green, which is harsh on a
-    /// white window and so nearly as light as white -- 1.37 to one -- that its
-    /// blink was faint. This is 2.28 to one, so the blink is plain, and still
-    /// less than red's, which is to be acted on.
+    /// All is well: [`Lamp::Well`].
     pub fn well() -> Color {
-        Color::from_rgb_u8(0x22, 0xc5, 0x5e)
+        of(Lamp::Well)
     }
 
-    /// Worth looking at.
-    ///
-    /// A golden yellow, `#ffe100`, rather than pure yellow. A blinking
-    /// indicator alternates with [`off`], which is white, and pure yellow is
-    /// so nearly as light as white -- a contrast of 1.07 to one -- that its
-    /// blink could hardly be seen, the one stage that asks to be looked at
-    /// being the hardest to see. This is 1.31 to one, enough for the blink to
-    /// show, and is still read as yellow rather than amber: a yellow with
-    /// more red in it, which would blink more plainly, was read as on its way
-    /// to orange, and so to something nearer red. The price is a blink less
-    /// plain than green's, at 2.28.
+    /// Worth looking at: [`Lamp::Watch`].
     pub fn watch() -> Color {
-        Color::from_rgb_u8(255, 225, 0)
+        of(Lamp::Watch)
     }
 
-    /// Wrong.
+    /// Wrong: [`Lamp::Wrong`].
     pub fn wrong() -> Color {
-        Color::from_rgb_u8(255, 0, 0)
+        of(Lamp::Wrong)
     }
 }
 
 /// What an indicator shows for a stage of staleness, `heard` saying whether a
-/// beacon has ever arrived.
-///
-/// Green while the spacecraft is being heard from, yellow once it is late
-/// enough that contact is not claimed, red once nothing is being heard, and
-/// grey before anything has arrived. Grey is for that and nothing else: once
-/// a beacon has arrived the indicator has shown a colour, and wherever it
-/// shows none after that it is white. So the dark half of a blink is white --
-/// a blinking indicator is one colour going dark and back, rather than two
-/// colours alternating, because two would read as two different things being
-/// said -- and so is a last beacon that a moved clock puts in the future.
-///
-/// `heard` is [`Pass::at`] having a time in it, which it keeps for good once
-/// a beacon arrives. A beacon arriving is always shown in a colour, being
-/// [`Stage::Heard`], so the indicator has been coloured exactly when `heard`
-/// is true and no state of its own need be kept.
-///
-/// No red for the stages in between, and no green for the last: red is for a
-/// condition somebody must act on, and an indicator that is red whenever a
-/// datagram is late is an indicator nobody reads.
+/// beacon has ever arrived: [`tcsmoc::beacon::Lamp::of`]'s colour.
 ///
 /// # Arguments
 ///
@@ -120,21 +98,7 @@ pub mod palette {
 ///
 /// The indicator's colour.
 pub fn indicator(showing: &Showing, heard: bool) -> Color {
-    let dark = if heard {
-        palette::off()
-    } else {
-        palette::unknown()
-    };
-    if !showing.lit {
-        return dark;
-    }
-
-    match showing.stage {
-        Stage::Unheard => dark,
-        Stage::Heard => palette::well(),
-        Stage::Aging => palette::watch(),
-        Stage::Waiting => palette::wrong(),
-    }
+    palette::of(tcsmoc::beacon::Lamp::of(showing, heard))
 }
 
 /// What the panel's three properties should be, after a pass.
@@ -284,6 +248,7 @@ impl PingShown {
 mod tests {
     use super::*;
     use tcsmoc::beacon::Schedule;
+    use tcsmoc::beacon::Stage;
     use tcsos::time::Duration;
 
     /// The contrast between two colours, by WCAG's relative luminance:

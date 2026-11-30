@@ -5,11 +5,10 @@ in Python. Each package is named after the crate it is written after, and each
 module after the Rust it stands for: `tcsmoc` is the TCSpecial MOC
 Correspondent, and `tcsprotocol` TCS Link Support, both operational code.
 
-A rule is stated once, in Rust. The packages are moving onto a bridge to it,
-the extension module `tcsprotocol._rust`, which the `tcsmoc-python` crate
-builds: a module that has moved calls the Rust and keeps only the shape a
-Python program is handed things in, while one that has not yet moved still
-says its Rust again and is held to it by the same examples in both tests.
+A rule is stated once, in Rust, and these packages call it through a
+bridge, the extension module `tcsprotocol._rust`, which the `tcsmoc-python`
+crate builds: each module keeps only the shape a Python program is handed
+things in, and its sockets, and the Rust says what is true.
 `tcsprotocol/__init__.py` loads the module from this tree's cargo build where
 there is one, and from beside itself where the package is installed.
 
@@ -18,24 +17,25 @@ there is one, and from beside itself where the package is installed.
 
 | Python | Written after | What it is |
 |---|---|---|
-| `tcsmoc/beacon.py` | `tcsmoc/src/beacon.rs` | Listening for beacons: the socket loop, how stale the last one is, the beacons that did not arrive, and whether the configuration it announces is the one this station read. No window. |
-| `../tcs-ui/python/tcs_ui/beacon_panel.py` | `tcs-ui/src/lib.rs`, `tcs-ui/ui/beacon.slint` | The beacon panel -- the indicator, when the last beacon arrived, and what it said -- in tkinter, with the same colours, labels and placeholders. |
+| `tcsmoc/beacon.py` | `tcsmoc/src/beacon.rs` (`Schedule`, `Hearing`), through `tcsprotocol._rust` | Listening for beacons: the socket loop is the Python's; how stale the last one is, the beacons that did not arrive, and whether the configuration it announces is the one this station read are the Rust's. No window. |
+| `../tcs-ui/python/tcs_ui/beacon_panel.py` | `tcs-ui/ui/beacon.slint`; `tcsmoc::beacon::Lamp`, through `tcsprotocol._rust` | The beacon panel -- the indicator, when the last beacon arrived, and what it said -- in tkinter, its colours and their rule the Rust's. |
 | `../tcs-ui/python/tcs_ui/theme.py` | `tcs-ui/ui/titled.slint`, the Slint windows' style | The ttk theme every Tk window is drawn in, and the kinds of text a panel holds: a heading, a value, the figure it is read for, a note. |
 | `tcsprotocol/__init__.py`, `tcsprotocol/_built.py` | `tcsmoc-python` | Loading `tcsprotocol._rust`, the Rust the package is built on: this tree's build first, then the installed module. |
 | `tcsprotocol/beacon.py` | `tcsprotocol/src/beacon.rs`, through `tcsprotocol._rust` | The beacon as it goes on the link: eight fields of text between colons, read and packed by the Rust, and refused in its words. |
 | `tcsprotocol/interface.py` | `tcsprotocol/src/interface.rs`, through `tcsprotocol._rust` | The interface the vehicle and the station speak: this build's digest, a set of documents' digest, and what is said of two that differ. |
 | `tcsprotocol/ping.py` | `tcsprotocol/src/node/vehicle/ping/mod.rs` and `src/ping_packet.rs`, through `tcsprotocol._rust` | What a ping and its answer say, written and read by the Rust; and a ping and its answer split into the fields of the ping node's interface document, `tcsprotocol/xtce/ping.xtce`, and put back together, by the code tcs-xtce generated from it. |
-| `tcsprotocol/ready.py` | `tcsprotocol/src/ready.rs` | What a harness and tcs-sim say on tcs-sim's readiness socket. |
-| `tcsmoc/simulator.py` | `tcsmoc/src/simulator.rs` | Waiting for tcs-sim to have made its simulated devices before tcspecial is started. |
-| `tcsmoc/listening.py` | `tcsmoc/src/listening.rs` | The CONNECT a station that only listens sends, again until the vehicle answers with its configuration's checksum: a vehicle sends nothing down until it has taken one. |
+| `tcsprotocol/ready.py` | `tcsprotocol/src/ready.rs`, through `tcsprotocol._rust` | What a harness and tcs-sim say on tcs-sim's readiness socket. |
+| `tcsprotocol/simulate.py`, `tcsmoc/simulation.py` | `tcsprotocol/src/simulate.rs`, `tcsmoc/src/simulation.rs`, through `tcsprotocol._rust` | The run's simulation mode, read from its simulator file, and the ground's simulation refused under the flight setting. |
+| `tcsmoc/simulator.py` | `tcsmoc/src/simulator.rs`, through `tcsprotocol._rust` | Waiting for tcs-sim to have made its simulated devices before tcspecial is started. |
+| `tcsmoc/listening.py` | `tcsmoc/src/listening.rs` | The CONNECT a station that only listens sends, again until the vehicle answers with its configuration's checksum: a vehicle sends nothing down until it has taken one. The loop is the Python's; what is said of each answer is the Rust's. |
 | `tcsprotocol/fixed.py` | `tcsprotocol/src/link.rs`, `tcsprotocol/src/fixed_packet.rs`, through `tcsprotocol._rust` | The fixed commands -- CONNECT, RESTART_ARM, RESTART -- as they go on the link: CONNECT written and the answers read, an answer taken only of exactly its layout's length; and, for a test that stands in for the vehicle, CONNECT read and answered. |
 | `tcsprotocol/configuration.py` | `graph::Graph::load`, `graph::parameters::ci_config_of`, `types::came_from`, through `tcsprotocol._rust`; `graph::link_table` through libtcsmoc-c | What a ground station reads out of a configuration: where the beacons are, where a gateway node is bound, and which port, APID or message ID a source's data arrives on -- or, for a configuration that answers to cFS, its SBN peer. The file is read, its includes followed and its `tcspecial` section settled by the Rust, and what is counted is read from the link table libtcsmoc-c gives. |
-| `tcsprotocol/sbn.py` | `tcsprotocol/src/sbn.rs` | SBN's wire format, as a ground station speaks it: the header, the message types, the ident and subscriptions, the release, the ground station's processor ID and the timing of a peer. Held to the Rust by the same examples in `tests/test_sbn.py`. |
-| `tcsprotocol/cfs.py` | `tcsprotocol/src/cfs.rs` | The cFS packet around a tcspecial packet on the bus: a command written, with cFE's checksum and spare bytes, and a telemetry packet read. |
+| `tcsprotocol/sbn.py` | `tcsprotocol/src/sbn.rs`, through `tcsprotocol._rust` | SBN's wire format, as a ground station speaks it: the header, the message types, the ident and subscriptions, the release and the ground station's processor ID. |
+| `tcsprotocol/cfs.py` | `tcsprotocol/src/cfs.rs`, through `tcsprotocol._rust` | The cFS packet around a tcspecial packet on the bus: a command written, with cFE's checksum and spare bytes, and a telemetry packet read. |
 | `tcsprotocol/library.py` | `tcsmoc-c` | libtcsmoc-c, loaded with ctypes: the link table (`tcs_links_of_file`) and the digest (`tcs_digest_of_file`) of a configuration, which `configuration.py` reads rather than works out. |
 | `tcsprotocol/handler/` | `tcsprotocol::graph::handler` through libtcsmoc-c | Reading a configuration through handlers: a `Handler` class for YAML and one for XML, whose methods are called for each thing a file holds as the Rust reader reads it; a `Tree` that makes a tree of what the file says; and an `Observing` that shows each thing to an observer as it is made. |
 | `tcsprotocol/sim_handler/` | `tcsprotocol::sim_handler` through libtcsmoc-c | The same, for a simulator file. |
-| `tcsmoc/bus.py` | `tcsmoc/src/bus.rs` (`Ground`) | A station's one SBN peer of the cFS end as tcs-sim simulates it, on a thread of its own, turning the bus back into loopback UDP links, so that `beacon.open` and `listening.command_link_of` work for a configuration that answers to cFS as for one that answers to the radio. Only the fixed commands go over it. |
+| `tcsmoc/bus.py` | `tcsmoc/src/bus.rs` (`Ground`); `sbn::Liveness`, through `tcsprotocol._rust` | A station's one SBN peer of the cFS end as tcs-sim simulates it, on a thread of its own, turning the bus back into loopback UDP links, so that `beacon.open` and `listening.command_link_of` work for a configuration that answers to cFS as for one that answers to the radio. Only the fixed commands go over it. |
 
 And beside the ping example, because it is the example's own part of the ground
 station: `examples/ping-common/ping_ground.py`, written after
@@ -83,9 +83,10 @@ The `tcsmoc` system package installs them, and `tcs-tools` installs
 Python version; `tcsmoc` puts that on python3's path with a `.pth` file: see "Installing" in
 docs/manual.rst.
 
-Written twice, a rule can drift, so each one here is held to its Rust:
+Each module is held to the Rust it calls:
 
-- `tests/` are the Rust tests said again, with the same figures.
+- `tests/` hold the bridge to the Rust's shapes, with the Rust tests'
+  figures.
 - `examples/ping/tests/agrees.rs` checks that what `configuration.py` reads
   out of `ping.xtcs` is what the Rust reads out of `ping.ytcs`.
 - `examples/ping/tests/pings.rs` plays the vehicle with the Rust -- each ping

@@ -31,10 +31,9 @@ requires-python = ">=3.10"
 dependencies = ["PyYAML"]
 
 [tool.setuptools]
-# Named rather than found: tcsprotocol._xtce is a directory of links, which
-# package discovery does not follow, and tests/ is not to be installed.
-packages = ["tcsprotocol", "tcsprotocol._xtce", "tcsprotocol.handler",
-            "tcsprotocol.sim_handler", "tcsmoc"]
+# Named rather than found: tests/ is not to be installed.
+packages = ["tcsprotocol", "tcsprotocol.handler", "tcsprotocol.sim_handler",
+            "tcsmoc"]
 
 [tool.setuptools.package-data]
 # The XTCE documents the interface digest is taken over: see

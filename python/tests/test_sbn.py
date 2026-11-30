@@ -1,8 +1,8 @@
-"""SBN's wire format and the cFS packet, held to the Rust by its examples.
+"""SBN's wire format and the cFS packet, as Python is handed them.
 
 The same figures as the tests of ``tcsprotocol/src/sbn.rs`` and
-``tcsprotocol/src/cfs.rs``, so that the two spellings cannot drift apart
-unnoticed.
+``tcsprotocol/src/cfs.rs``, which ``tcsprotocol.sbn`` and ``tcsprotocol.cfs``
+call: these hold the bridge to the Rust's shapes.
 """
 
 import sys

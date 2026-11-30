@@ -21,7 +21,7 @@ from tcsmoc import beacon, bus  # noqa: E402
 from tcsmoc.beacon import Arrived, Schedule  # noqa: E402
 from tcsmoc.bus import Liveness  # noqa: E402
 from tcsmoc.listening import Listening, command_link_of  # noqa: E402
-from tcsprotocol import cfs, configuration, fixed_packet, sbn  # noqa: E402
+from tcsprotocol import cfs, configuration, fixed, sbn  # noqa: E402
 from tcsprotocol.beacon import Beacon  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -196,12 +196,9 @@ class GroundTest(unittest.TestCase):
         packet = far.until(sbn.APPLICATION)
         msgid, code, data = command_of(packet)
         assert (msgid, code) == (0x4280, 0x04), (hex(msgid), code)
-        command = fixed_packet.FixedCommandKind.decode(data)
-        reply = fixed_packet.ConnectAnswer(
-            sequence=command.sequence, status=0, timestamp=0, running=ours,
-            major=0, minor=1, patch=0, newest_taken=command.sequence,
-        )
-        far.say(sbn.APPLICATION, telemetry(0x4200, reply.to_bytes()))
+        sequence, _ = fixed.read_connect(data)
+        far.say(sbn.APPLICATION,
+                telemetry(0x4200, fixed.connect_answer(sequence, ours)))
 
     def test_a_far_end_of_another_ident_is_refused(self):
         far = FarEnd("1" * 40)
@@ -239,8 +236,8 @@ class GroundTest(unittest.TestCase):
 
 
 def telemetry(msgid, data):
-    """A telemetry packet as the vehicle publishes one, laid out by hand as
-    ``tcsprotocol/src/cfs.rs``'s ``write_telemetry`` lays it.
+    """A telemetry packet as the vehicle publishes one:
+    ``tcsprotocol/src/cfs.rs``'s ``write_telemetry``.
 
     Args:
         msgid: Its message ID.
@@ -249,14 +246,14 @@ def telemetry(msgid, data):
     Returns:
         The packet.
     """
-    total = cfs.TELEMETRY_HEADER_BYTES + len(data)
-    head = cfs._base(msgid, 0, total, 0x42)
-    return head + bytes([0, 0, 0, 1, 0, 0]) + data
+    return cfs.write_telemetry(msgid, 0, 0x42, bytes([0, 0, 0, 1, 0, 0]),
+                               data)
 
 
 def command_of(packet):
-    """A command packet's message ID, function code and data, read as
-    ``tcsprotocol/src/cfs.rs``'s ``read_command`` reads them.
+    """A command packet's message ID, function code and data:
+    ``tcsprotocol/src/cfs.rs``'s ``read_command``, which refuses one whose
+    checksum is wrong.
 
     Args:
         packet: The packet.
@@ -264,14 +261,8 @@ def command_of(packet):
     Returns:
         The triple.
     """
-    stream = int.from_bytes(packet[0:2], "big")
-    subsystem = int.from_bytes(packet[6:8], "big")
-    msgid = (stream & 0x7F) | ((subsystem & 0xFF) << 8) | 0x80
-    whole = 0xFF
-    for byte in packet:
-        whole ^= byte
-    assert whole == 0, "the checksum is right"
-    return msgid, packet[10] & 0x7F, packet[cfs.COMMAND_HEADER_BYTES:]
+    frame = cfs.read_command(packet)
+    return frame.msgid, frame.function_code, frame.data
 
 
 if __name__ == "__main__":

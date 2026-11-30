@@ -56,18 +56,12 @@ index.html: README.md
 # used from a checkout of https://github.com/vomlehn/tcs-xtce beside this
 # repository, at the release tcsxtce, the runtime the code it writes calls, is
 # pinned to in Cargo.toml: see the tcs-xtce target. Always the one
-# beside the main checkout, from a worktree too (../beside.mk), because that is
-# where python/tcsprotocol/_xtce finds its Python runtime, and a link cannot
-# follow a variable.
+# beside the main checkout, from a worktree too (../beside.mk).
 include $(CURDIR)/../beside.mk
 TCS_XTCE := $(BESIDE)/tcs-xtce
 XTCE_PIN := $(shell sed -n 's/^tcsxtce = "=\(.*\)"$$/\1/p' Cargo.toml)
 XTCE_COMPILE := cd $(TCS_XTCE)/python && python3 -m tcs_xtce
 XTCE_DIGEST := cd $(TCS_XTCE)/python && python3 -m tcs_xtce.digest_cli
-# What makes the Python the generator writes import the runtime from
-# python/tcsprotocol/_xtce, where it imports tcsxtce.
-PY_RUNTIME := \
-	's/^from tcsxtce import packet as pk$$/from ._xtce import packet as pk/'
 
 # Stop, saying what to do, unless the tcs-xtce checkout is there, its
 # runtime, rust/tcsxtce, at the version Cargo.toml pins the crate to -- the
@@ -123,29 +117,19 @@ $(LINK_RS): $(LINK_XML) | tcs-xtce
 
 # The fixed commands -- CONNECT, RESTART_ARM and RESTART -- and their
 # answers are stated in xtce/fixed.xtce, which never changes, and packed and
-# unpacked by the Rust and the Python tcs-xtce generates from it. The Python
-# is for the ground stations written in Python; it imports the runtime
-# through python/tcsprotocol/_xtce, whose links into the tcs-xtce checkout
-# installing copies, so that an installed package needs nothing from the
-# source tree.
+# unpacked by the Rust tcs-xtce generates from it, which a ground station in
+# Python calls through tcsmoc-python.
 FIXED_XML := xtce/fixed.xtce
 FIXED_RS := src/fixed_packet.rs
-FIXED_PY := ../python/tcsprotocol/fixed_packet.py
 
 .PHONY: fixed-packet
-fixed-packet: $(FIXED_RS) $(FIXED_PY)
+fixed-packet: $(FIXED_RS)
 
 $(FIXED_RS): $(FIXED_XML) | tcs-xtce
 	$(XTCE_COMPILE) $(CURDIR)/$(FIXED_XML) $(CURDIR)/$(FIXED_RS) \
 		--lang rust --dynamic-allocations false \
 		--source-name tcsprotocol/$(FIXED_XML)
 	rustfmt --edition 2021 $(FIXED_RS)
-
-$(FIXED_PY): $(FIXED_XML) | tcs-xtce
-	$(XTCE_COMPILE) $(CURDIR)/$(FIXED_XML) $(abspath $(FIXED_PY)) \
-		--lang python --source-name tcsprotocol/$(FIXED_XML)
-	sed -i $(PY_RUNTIME) \
-		$(FIXED_PY)
 
 # The beacon is stated in xtce/beacon.xtce, which never changes either, and
 # packed and unpacked by the Rust generated from it in the same way. A
@@ -167,27 +151,20 @@ $(BEACON_RS): $(BEACON_XML) | tcs-xtce
 # node's own interface document. tcspecial and the ground stations write and
 # read them with src/node/vehicle/ping/mod.rs, which
 # ../python/tcsprotocol/ping.py calls through tcsmoc-python; the code
-# generated from the document is what holds it to that, in their tests, and what
-# python/tcsprotocol/yamcs.py's ground station splits a ping into the fields
-# it sends with.
+# generated from the document is what holds it to that, in its tests, and
+# what a ground station through Yamcs splits a ping into the fields it sends
+# with, compiled into tcsmoc-python and nothing that flies.
 PING_XML := xtce/ping.xtce
 PING_RS := src/ping_packet.rs
-PING_PY := ../python/tcsprotocol/ping_packet.py
 
 .PHONY: ping-packet
-ping-packet: $(PING_RS) $(PING_PY)
+ping-packet: $(PING_RS)
 
 $(PING_RS): $(PING_XML) | tcs-xtce
 	$(XTCE_COMPILE) $(CURDIR)/$(PING_XML) $(CURDIR)/$(PING_RS) \
 		--lang rust --dynamic-allocations false \
 		--source-name tcsprotocol/$(PING_XML)
 	rustfmt --edition 2021 $(PING_RS)
-
-$(PING_PY): $(PING_XML) | tcs-xtce
-	$(XTCE_COMPILE) $(CURDIR)/$(PING_XML) $(abspath $(PING_PY)) \
-		--lang python --source-name tcsprotocol/$(PING_XML)
-	sed -i $(PY_RUNTIME) \
-		$(PING_PY)
 
 # Every type a link between two nodes can carry is stated once, in
 # xtce/types.xtce, and held and checked by the Rust tcs-xtce generates from

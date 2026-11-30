@@ -390,7 +390,7 @@ thermostat's decision -- is given a parameter of that type instead: see
 thermostat-yamcs. It starts Yamcs and tcspecial, has Yamcs send CONNECT until
 the vehicle answers with the configuration's checksum, then pings through Yamcs
 -- the ping split into the document's fields by the code tcs-xtce generates from
-it, `python/tcsprotocol/ping_packet.py` -- and reads the answers back over
+it, which `python/tcsprotocol/ping.py` calls -- and reads the answers back over
 Yamcs's REST API, putting each together again from its fields.
 
 Its window is the ping example's, from `ping-common`: the beacon panel, and

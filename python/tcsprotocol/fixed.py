@@ -3,23 +3,44 @@
 CONNECT, RESTART_ARM and RESTART are taken at any time, whatever either end is
 running, and their layouts never change: they are stated in
 ``tcsprotocol/xtce/fixed.xtce``, apart from every other command, and packed
-and unpacked here by the code tcs-xtce generates from it,
-:mod:`tcsprotocol.fixed_packet`. The Python spelling of the fixed half of
-``tcsprotocol/src/link.rs``: a datagram is taken as an answer only if its
-length is exactly what its opcode's layout gives, as the Rust takes it.
+and unpacked by the Rust generated from it, ``tcsprotocol::Command`` and
+``Telemetry``, called through ``tcsprotocol._rust``: a datagram is taken as
+an answer only if its length is exactly what its opcode's layout gives.
 
 What a ground station in Python needs of them is CONNECT, which a station
 that only listens sends too: a vehicle sends nothing down but its beacons and
-answers until a CONNECT carrying its configuration's checksum.
+answers until a CONNECT carrying its configuration's checksum. A test that
+stands in for the vehicle reads the CONNECT and answers it with
+:func:`read_connect` and :func:`connect_answer`.
 """
 
-from . import fixed_packet
+from dataclasses import dataclass
 
-#: CONNECT's opcode, which its answer carries back.
-CONNECT = 0x04
+from . import _rust
+
+_fixed = _rust.fixed
 
 #: The status a successful answer carries.
-SUCCESS = 0
+SUCCESS = _fixed.SUCCESS
+
+
+@dataclass(frozen=True)
+class Answer:
+    """A fixed answer, as the vehicle sent it."""
+
+    #: Which command it answers: ``connect``, ``restart_arm`` or
+    #: ``restart``.
+    kind: str
+    #: The sequence number of the command it answers.
+    sequence: int
+    #: Its status, :data:`SUCCESS` where the command was taken.
+    status: int
+    #: CONNECT's answer only, ``None`` in the others: the checksum of the
+    #: configuration the vehicle runs, sixteen bytes; its version, as major,
+    #: minor and patch; and the newest sequence number it has taken.
+    running: bytes = None
+    version: tuple = None
+    newest_taken: int = None
 
 
 def connect(sequence, checksum):
@@ -32,9 +53,9 @@ def connect(sequence, checksum):
                   tcs-verify prints.
 
     Returns:
-        The datagram: opcode, sequence and checksum, 21 bytes.
+        The datagram.
     """
-    return fixed_packet.Connect(sequence=sequence, checksum=checksum).to_bytes()
+    return _fixed.connect(sequence, bytes(checksum))
 
 
 def answer(datagram):
@@ -45,13 +66,41 @@ def answer(datagram):
         datagram: The datagram received.
 
     Returns:
-        The generated answer -- :class:`fixed_packet.ConnectAnswer`,
-        ``RestartArmAnswer`` or ``RestartAnswer`` -- or ``None`` where the
-        datagram is not one of the three, or is longer or shorter than its
-        opcode's layout.
+        The :class:`Answer`, or ``None`` where the datagram is not one of
+        the three, or is longer or shorter than its opcode's layout.
     """
-    try:
-        read, used = fixed_packet.FixedAnswerKind.decode_prefix(datagram)
-    except ValueError:
-        return None
-    return read if used == len(datagram) else None
+    read = _fixed.answer(bytes(datagram))
+    return None if read is None else Answer(*read)
+
+
+def read_connect(datagram):
+    """The CONNECT a datagram holds, for a test that stands in for the
+    vehicle.
+
+    Args:
+        datagram: The datagram received.
+
+    Returns:
+        Its sequence number and the checksum it carries, or ``None`` where
+        the datagram is not a CONNECT.
+    """
+    return _fixed.read_connect(bytes(datagram))
+
+
+def connect_answer(sequence, running, version=(0, 1, 0), newest_taken=None):
+    """CONNECT's answer, a success, as the vehicle sends it: for a test that
+    stands in for the vehicle.
+
+    Args:
+        sequence:     The sequence number of the CONNECT it answers.
+        running:      The checksum of the configuration the vehicle runs.
+        version:      The vehicle's version: major, minor and patch.
+        newest_taken: The newest sequence number it has taken, or ``None``
+                      for ``sequence``.
+
+    Returns:
+        The datagram.
+    """
+    return _fixed.connect_answer(
+        sequence, bytes(running), tuple(version),
+        sequence if newest_taken is None else newest_taken)

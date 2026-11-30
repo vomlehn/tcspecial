@@ -40,9 +40,8 @@
      10 Unmatched. A value this document does not list is carried as the
      number it is, and a station reads it as a refusal it cannot name.
 
-     The Rust in tcsprotocol/src/fixed_packet.rs and the Python in
-     python/tcsprotocol/fixed_packet.py are generated from this file by
-     `make fixed-packet` in tcsprotocol/. See "The fixed commands" in
+     The Rust in tcsprotocol/src/fixed_packet.rs is generated from this
+     file by `make fixed-packet` in tcsprotocol/. See "The fixed commands" in
      docs/tcspecial-design.rst. -->
 <SpaceSystem xmlns="http://www.omg.org/spec/XTCE/20250214" name="TcsFixed">
   <TelemetryMetaData>

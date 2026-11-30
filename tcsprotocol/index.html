@@ -220,12 +220,11 @@ CONNECT, RESTART_ARM and RESTART – are described in XTCE in
 <code>xtce/fixed.xtce</code>, which never changes, and every other
 command in <code>xtce/link.xtce</code>. The code that packs and unpacks
 them, <code>src/fixed_packet.rs</code> and
-<code>src/link_packet.rs</code>, is generated from those files, and the
-Python <code>../python/tcsprotocol/fixed_packet.py</code> from
-<code>fixed.xtce</code>: run <code>make link-packet</code> here after
-changing <code>link.xtce</code>, and <code>make interface-digest</code>.
-A test pins <code>fixed.xtce</code>’s digest, and fails, saying it must
-never change, if it does.</li>
+<code>src/link_packet.rs</code>, is generated from those files: run
+<code>make link-packet</code> here after changing
+<code>link.xtce</code>, and <code>make interface-digest</code>. A test
+pins <code>fixed.xtce</code>’s digest, and fails, saying it must never
+change, if it does.</li>
 <li><code>beacon</code>: the beacon, a line of text with seven fields
 between colons,
 <code>tcspecial:1.2.3:&lt;md5&gt;:42:normal:&lt;links&gt;:&lt;interface&gt;</code>,
@@ -242,10 +241,10 @@ calling this, through tcsmoc-python.</li>
 The ping node’s interface document, <code>xtce/ping.xtce</code>, states
 the same field by field for the ground stations that read XTCE; its
 tests pack and unpack pings with the code generated from it,
-<code>src/ping_packet.rs</code> and
-<code>../python/tcsprotocol/ping_packet.py</code>
-(<code>make ping-packet</code>), and hold the bytes to this module’s. It
-is no part of the interface.</li>
+<code>src/ping_packet.rs</code> (<code>make ping-packet</code>), and
+hold the bytes to this module’s; tcsmoc-python compiles it in too, for
+the ground stations that hand a ping to Yamcs field by field. It is no
+part of the interface.</li>
 <li><code>interface</code>: the digest of <code>xtce/link.xtce</code>,
 which every beacon carries, and which every configuration names as its
 <code>tcspecial</code> section’s <code>interface</code>, so that a

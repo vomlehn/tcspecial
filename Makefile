@@ -59,10 +59,9 @@ include $(CURDIR)/beside.mk
 # Installing and packaging check it first: see the tcs-helpers target.
 TCS_HELPERS ?= $(BESIDE)/tcs-helpers
 TCS_HELPERS_REQUIRED := 0.13.0
-# tcs-xtce, whose Python package generates the link's codecs and holds the
-# runtime python/tcsprotocol/_xtce links to: a checkout of
-# https://github.com/vomlehn/tcs-xtce beside this one, always, since a link
-# cannot follow a variable. See the tcs-xtce target in tcsprotocol/Makefile.
+# tcs-xtce, whose Python package generates the link's codecs and checks the
+# documentation's headers: a checkout of https://github.com/vomlehn/tcs-xtce
+# beside this one. See the tcs-xtce target in tcsprotocol/Makefile.
 TCS_XTCE := $(BESIDE)/tcs-xtce
 BINDIR = $(PREFIX)/bin
 SBINDIR = $(PREFIX)/sbin
@@ -307,7 +306,7 @@ buildgui:
 
 # Run tests
 .PHONY: test
-test: tcs-xtce
+test:
 	( \
 		set -eu; \
 		echo "Running tests..."; \
@@ -326,8 +325,8 @@ doc-headers: tcs-xtce
 
 # Stop, saying what to do, unless the tcs-xtce checkout beside this one is
 # there, at the version tcsprotocol pins tcsxtce, its runtime, to, and ready
-# to run: the tests reach its Python through python/tcsprotocol/_xtce,
-# and installing the ground package copies it from there.
+# to run: the codecs are generated with it, and doc-headers runs its
+# checker.
 .PHONY: tcs-xtce
 tcs-xtce:
 	@$(MAKE) --no-print-directory -C tcsprotocol tcs-xtce
@@ -1098,7 +1097,7 @@ install-tcspecial: tcs-helpers
 # writes names that copy, which is gone by then, so it is removed, with its
 # line in RECORD.
 .PHONY: install-tcsmoc
-install-tcsmoc: install-schemas tcs-helpers tcs-xtce
+install-tcsmoc: install-schemas tcs-helpers
 	@echo "Installing tcsmoc under $(DESTDIR)$(PREFIX)..."
 	install -d -m 755 $(DESTDIR)$(INCLUDEDIR) \
 		$(DESTDIR)$(LIBDIR)/pkgconfig $(DESTDIR)$(PYTHONDIR)

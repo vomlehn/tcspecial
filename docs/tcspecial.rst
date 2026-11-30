@@ -3421,7 +3421,7 @@ laid out by the ping node's interface document,
 ``tcsprotocol/xtce/ping.xtce``: a ping goes up as the document's command,
 ``/TcsYamcs/Ping``, its text split into the arguments ``Count``, ``SentSeconds``
 and ``SentNanoseconds`` by the code tcs-xtce generates from the document,
-``python/tcsprotocol/ping_packet.py``, and its answer comes down as the
+which ``python/tcsprotocol/ping.py`` calls, and its answer comes down as the
 document's parameters, ``/TcsYamcs/ReplyCount``, ``/TcsYamcs/ReplySentSeconds``
 and the rest, which are put together again into the answer's text. Yamcs shows
 both, in its command history and its parameters, as the text they are. It starts
@@ -5531,7 +5531,7 @@ each in a byte whose top bit says another follows: one byte for a datum shorter
 than 128 bytes, two for the longest. A ground program reading through tcsmoc
 -- tcs-moc, the C library, the F´ bridge -- is given each datum without its
 count; one reading a link's socket itself takes the count off, as
-``python/tcsprotocol/count.py`` does.
+``python/tcsprotocol/count.py`` does, by the same Rust.
 
 Nobody writes it by hand. tcs-verify writes it from the configuration, and
 writes the same from either spelling:

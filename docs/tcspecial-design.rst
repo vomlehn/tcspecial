@@ -1498,7 +1498,8 @@ Requirement
     nothing is counted. Ground programs that read through
     ``tcsmoc::gateway::GatewayReceiver`` are given each datum without its
     count; Python reading a link itself takes it off with
-    ``python/tcsprotocol/count.py``.
+    ``python/tcsprotocol/count.py``, which calls ``link_type::uncounted``
+    through tcsmoc-python.
 
 Requirement
     ``tcs-verify --xtce`` writes it from the configuration and

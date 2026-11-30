@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tcsmoc.listening import Listening  # noqa: E402
-from tcsprotocol import fixed_packet  # noqa: E402
+from tcsprotocol import fixed  # noqa: E402
 from tcsprotocol.configuration import CommandLink, HostPort  # noqa: E402
 
 
@@ -44,16 +44,12 @@ class ListeningTest(unittest.TestCase):
             with another checksum and the third with ours."""
             for running in (None, bytes(16), ours):
                 datagram, sender = vehicle.recvfrom(256)
-                command = fixed_packet.FixedCommandKind.decode(datagram)
-                asked.append(bytes(command.checksum))
+                sequence, checksum = fixed.read_connect(datagram)
+                asked.append(checksum)
                 if running is None:
                     continue
-                reply = fixed_packet.ConnectAnswer(
-                    sequence=command.sequence, status=0, timestamp=0,
-                    running=running, major=0, minor=1, patch=0,
-                    newest_taken=command.sequence,
-                )
-                vehicle.sendto(reply.to_bytes(), sender)
+                vehicle.sendto(fixed.connect_answer(sequence, running),
+                               sender)
 
         vehicle_thread = threading.Thread(target=answer)
         vehicle_thread.start()

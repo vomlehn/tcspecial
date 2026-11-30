@@ -11,18 +11,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tcsprotocol import ping, ping_packet  # noqa: E402
+from tcsprotocol import ping  # noqa: E402
 
 SECOND = 1_000_000_000
 SENT = 1_760_900_000 * SECOND + 1
 ANSWERED = 1_760_900_000 * SECOND + 250_000_000
 
 
-class DocumentTest(unittest.TestCase):
-    """``tcsprotocol/xtce/ping.xtce``, the ping node's interface document,
-    held
-    to this module as ``xtce_holds_to_the_rust`` holds it to the Rust: with
-    the code tcs-xtce generates from it, ``tcsprotocol/ping_packet.py``."""
+class FieldsTest(unittest.TestCase):
+    """A ping and its answer split into the fields of
+    ``tcsprotocol/xtce/ping.xtce``, the ping node's interface document, and
+    put back together, by the Rust generated from it."""
 
     #: Pings and answers: each count, when it was sent and when answered.
     EXAMPLES = ((1, 0, 0), (1, SENT, ANSWERED),
@@ -30,37 +29,32 @@ class DocumentTest(unittest.TestCase):
                 (ping.LARGEST, ping.LARGEST * SECOND + 999_999_999,
                  ping.LARGEST * SECOND + 999_999_999))
 
-    def test_the_document_packs_and_unpacks_what_this_writes(self):
+    def test_the_fields_are_what_this_writes(self):
         for count, sent, answered in self.EXAMPLES:
             message = ping.message(count, sent).encode()
             seconds, nanoseconds = ping.time_text(sent).split(".")
-            fields = ping_packet.Ping(count=str(count), sent_seconds=seconds,
-                                      sent_nanoseconds=nanoseconds)
-            self.assertEqual(fields.to_bytes(), message)
-            self.assertEqual(ping_packet.Ping.decode(message), fields)
+            fields = {"count": str(count), "sent_seconds": seconds,
+                      "sent_nanoseconds": nanoseconds}
+            self.assertEqual(ping.fields_of(message), fields)
+            self.assertEqual(ping.from_fields(fields), message)
 
             answer = ping.reply(message, answered)
             seconds, nanoseconds = ping.time_text(answered).split(".")
-            fields = ping_packet.PingReply(
-                reply_count=fields.count,
-                reply_sent_seconds=fields.sent_seconds,
-                reply_sent_nanoseconds=fields.sent_nanoseconds,
-                reply_answered_seconds=seconds,
-                reply_answered_nanoseconds=nanoseconds)
-            self.assertEqual(fields.to_bytes(), answer)
-            self.assertEqual(ping_packet.PingReply.decode(answer), fields)
-
-    def test_the_documents_largest_sizes_are_this_modules(self):
-        self.assertEqual(ping_packet.Ping.MAX_BYTES, ping.MESSAGE_BYTES)
-        self.assertEqual(ping_packet.PingReply.MAX_BYTES, ping.REPLY_BYTES)
+            reply = {"reply_count": str(count),
+                     "reply_sent_seconds": fields["sent_seconds"],
+                     "reply_sent_nanoseconds": fields["sent_nanoseconds"],
+                     "reply_answered_seconds": seconds,
+                     "reply_answered_nanoseconds": nanoseconds}
+            self.assertEqual(ping.reply_fields_of(answer), reply)
+            self.assertEqual(ping.reply_from_fields(reply), answer)
 
     def test_an_answer_with_another_prefix_or_space_is_refused(self):
         for answer in (b"pong #1 1760900000.000000001 1760900000.250000000",
                        b"ping #1 1760900000.000000001_1760900000.250000000"):
             with self.assertRaises(ValueError):
                 ping.read_reply(answer)
-            with self.assertRaises(ping_packet.pk.PacketError):
-                ping_packet.PingReply.decode(answer)
+            with self.assertRaises(ValueError):
+                ping.reply_fields_of(answer)
 
 
 class PingTest(unittest.TestCase):

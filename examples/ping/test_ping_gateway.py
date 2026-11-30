@@ -22,7 +22,7 @@ class ConnectTest(unittest.TestCase):
         import socket
         import types
 
-        from tcsprotocol import fixed_packet
+        from tcsprotocol import fixed
         from tcsprotocol.configuration import CommandLink, HostPort
 
         vehicle = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -46,16 +46,9 @@ class ConnectTest(unittest.TestCase):
             # The first unanswered, the second answered with ours.
             vehicle.recvfrom(256)
             datagram, sender = vehicle.recvfrom(256)
-            command = fixed_packet.FixedCommandKind.decode(datagram)
-            self.assertEqual(bytes(command.checksum).hex(), digest)
-            vehicle.sendto(
-                fixed_packet.ConnectAnswer(
-                    sequence=command.sequence, status=0, timestamp=0,
-                    running=bytes.fromhex(digest), major=0, minor=1,
-                    patch=0, newest_taken=command.sequence,
-                ).to_bytes(),
-                sender,
-            )
+            sequence, checksum = fixed.read_connect(datagram)
+            self.assertEqual(checksum.hex(), digest)
+            vehicle.sendto(fixed.connect_answer(sequence, checksum), sender)
             self.assertTrue(matched.wait(10), "matched")
         finally:
             vehicle.close()

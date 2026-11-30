@@ -20,8 +20,9 @@ the nanosecond: ``1760900000.000000001``.
 
 The same layout is stated field by field in the ping node's interface document,
 ``tcsprotocol/xtce/ping.xtce``, for the ground stations that read XTCE;
-``tcsprotocol/ping_packet.py`` is generated from it, and the tests hold it
-to the Rust.
+the Rust generated from it splits a ping into its fields and puts an answer
+back together, for the ground stations that hand them to Yamcs field by field:
+see :func:`fields_of`.
 
 Times are whole nanoseconds since the epoch, as ``time.time_ns()`` gives them,
 and never floats: a float of seconds holds about a microsecond at today's
@@ -164,3 +165,74 @@ def read_reply(data):
     """
     (count, sent), answered = _ping.read_reply(bytes(data))
     return Pong(ping=Ping(count=count, sent=sent), answered=answered)
+
+
+#: A ping's fields, in order, as the ping node's interface document,
+#: ``tcsprotocol/xtce/ping.xtce``, names its arguments.
+PING_FIELDS = tuple(_ping.PING_FIELDS)
+
+#: An answer's fields, in order, as the document names its parameters: its
+#: prefix and its space are constants, which the code writes itself.
+REPLY_FIELDS = tuple(_ping.REPLY_FIELDS)
+
+
+def fields_of(data):
+    """A ping split into its fields, as the document lays them out: for a
+    ground station that hands a ping to Yamcs field by field.
+
+    Args:
+        data: The ping, as bytes.
+
+    Returns:
+        Each field's text, by its name in :data:`PING_FIELDS`.
+
+    Raises:
+        ValueError: It is not laid out as the document says.
+    """
+    return dict(zip(PING_FIELDS, _ping.fields_of(bytes(data))))
+
+
+def from_fields(fields):
+    """A ping put back together from its fields.
+
+    Args:
+        fields: Each field's text, by its name in :data:`PING_FIELDS`.
+
+    Returns:
+        The ping, as bytes.
+
+    Raises:
+        ValueError: The fields do not fit the document.
+    """
+    return _ping.from_fields(*(str(fields[name]) for name in PING_FIELDS))
+
+
+def reply_fields_of(data):
+    """An answer split into its fields, as the document lays them out.
+
+    Args:
+        data: The answer, as bytes.
+
+    Returns:
+        Each field's text, by its name in :data:`REPLY_FIELDS`.
+
+    Raises:
+        ValueError: It is not laid out as the document says.
+    """
+    return dict(zip(REPLY_FIELDS, _ping.reply_fields_of(bytes(data))))
+
+
+def reply_from_fields(fields):
+    """An answer put back together from its fields, as Yamcs read them.
+
+    Args:
+        fields: Each field's text, by its name in :data:`REPLY_FIELDS`.
+
+    Returns:
+        The answer, as bytes.
+
+    Raises:
+        ValueError: The fields do not fit the document.
+    """
+    return _ping.reply_from_fields([str(fields[name])
+                                    for name in REPLY_FIELDS])

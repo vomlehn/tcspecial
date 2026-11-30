@@ -73,7 +73,7 @@ from tcsmoc.relay import Relays, loss_asked, relay_instances  # noqa: E402
 from tcsmoc.yamcs_ground import (  # noqa: E402
     Yamcs, YamcsBeacons, command_settings, connect, first_beacon,
     write_yamcs, yamcs_home)
-from tcsprotocol import configuration, ping, ping_packet  # noqa: E402
+from tcsprotocol import configuration, ping  # noqa: E402
 from tcsprotocol import simulate  # noqa: E402
 from tcsprotocol import yamcs as generated  # noqa: E402
 from ping_ground import Exchange, Pinger, report  # noqa: E402
@@ -89,14 +89,14 @@ INSTANCE = "ping"
 WRITER = "ping_yamcs.py"
 
 #: The ping command's arguments, as ``tcsprotocol/xtce/ping.xtce`` names
-#: them, by the field of :class:`tcsprotocol.ping_packet.Ping` that each
-#: is: what a ping is split into by the code generated from that document, so
+#: them, by the field of :data:`tcsprotocol.ping.PING_FIELDS` that each is:
+#: what a ping is split into by the code generated from that document, so
 #: that it is split as the document says.
 PING_ARGUMENTS = {"count": "Count", "sent_seconds": "SentSeconds",
                   "sent_nanoseconds": "SentNanoseconds"}
 
 #: The answer's parameters, as the document names them, by the field of
-#: :class:`tcsprotocol.ping_packet.PingReply` that each is: what an
+#: :data:`tcsprotocol.ping.REPLY_FIELDS` that each is: what an
 #: answer is put back together from. Its prefix and its space are
 #: constants, which the generated code writes itself.
 REPLY_PARAMETERS = {
@@ -300,9 +300,9 @@ class YamcsPinger(Pinger):
         self._count += 1
         at = self._clock()
         message = ping.message(self._count, at)
-        fields = ping_packet.Ping.decode(message.encode("ascii"))
+        fields = ping.fields_of(message.encode("ascii"))
         self._yamcs.issue(self._command,
-                          {argument: getattr(fields, field)
+                          {argument: fields[field]
                            for field, argument in PING_ARGUMENTS.items()})
         self._exchange = Exchange(sent=message, sent_at=at,
                                   received=self._exchange.received)
@@ -348,8 +348,8 @@ def answer_of(values, names):
     fields = {field: values[name]
               for field, name in zip(REPLY_PARAMETERS, names)}
     try:
-        return ping_packet.PingReply(**fields).to_bytes()
-    except (ping_packet.pk.PacketError, TypeError) as why:
+        return ping.reply_from_fields(fields)
+    except ValueError as why:
         return f"{fields}: {why}".encode()
 
 

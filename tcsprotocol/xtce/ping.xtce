@@ -14,9 +14,7 @@
      tcsprotocol/src/node/vehicle/ping/mod.rs packs and unpacks pings and
      answers with the code tcs-xtce generates from this,
      tcsprotocol/src/ping_packet.rs, and holds the bytes to those the Rust
-     writes; python/tests/test_ping.py does the same with
-     python/tcsprotocol/ping_packet.py. `make ping-packet` in
-     tcsprotocol/ generates both.
+     writes. `make ping-packet` in tcsprotocol/ generates it.
 
      A ping is text, and only text:
 

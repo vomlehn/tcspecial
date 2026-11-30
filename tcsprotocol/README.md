@@ -32,8 +32,7 @@ the editor is the one the vehicle would have refused the file with.
   RESTART_ARM and RESTART -- are described in XTCE in `xtce/fixed.xtce`,
   which never changes, and every other command in `xtce/link.xtce`. The
   code that packs and unpacks them, `src/fixed_packet.rs` and
-  `src/link_packet.rs`, is generated from those files, and the Python
-  `../python/tcsprotocol/fixed_packet.py` from `fixed.xtce`: run `make
+  `src/link_packet.rs`, is generated from those files: run `make
   link-packet` here after changing `link.xtce`, and `make interface-digest`.
   A test pins `fixed.xtce`'s digest, and fails, saying it must never change,
   if it does.
@@ -50,9 +49,10 @@ the editor is the one the vehicle would have refused the file with.
 - `node::vehicle::ping`: what a ping and its answer say. The ping node's
   interface document, `xtce/ping.xtce`, states the same field by field for
   the ground stations that read XTCE; its tests pack and unpack pings with
-  the code generated from it, `src/ping_packet.rs` and
-  `../python/tcsprotocol/ping_packet.py` (`make ping-packet`), and hold the
-  bytes to this module's. It is no part of the interface.
+  the code generated from it, `src/ping_packet.rs` (`make ping-packet`),
+  and hold the bytes to this module's; tcsmoc-python compiles it in too, for
+  the ground stations that hand a ping to Yamcs field by field. It is no
+  part of the interface.
 - `interface`: the digest of `xtce/link.xtce`, which every beacon carries,
   and which every configuration names as its `tcspecial` section's
   `interface`, so that a configuration written for another interface is

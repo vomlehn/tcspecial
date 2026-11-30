@@ -2003,7 +2003,8 @@ a type with a width of its own is sent with no count, and between nodes
 nothing is counted. Ground programs that read through
 <tt class="docutils literal"><span class="pre">tcsmoc::gateway::GatewayReceiver</span></tt> are given each datum without its
 count; Python reading a link itself takes it off with
-<tt class="docutils literal">python/tcsprotocol/count.py</tt>.</dd>
+<tt class="docutils literal">python/tcsprotocol/count.py</tt>, which calls <tt class="docutils literal"><span class="pre">link_type::uncounted</span></tt>
+through tcsmoc-python.</dd>
 <dt>Requirement</dt>
 <dd><tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--xtce</span></tt> writes it from the configuration and
 <tt class="docutils literal">types.xtce</tt>, and nobody writes it by hand: everything it says is said

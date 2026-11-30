@@ -146,14 +146,14 @@ class Listening:
             answer = fixed.answer(datagram)
             if (
                 answer is None
-                or not hasattr(answer, "running")
+                or answer.kind != "connect"
                 or answer.sequence != sequence
             ):
                 continue
             if answer.status != fixed.SUCCESS:
                 return Heard(False)
             running = bytes(answer.running)
-            version = f"{answer.major}.{answer.minor}.{answer.patch}"
+            version = ".".join(str(part) for part in answer.version)
             return Heard(running == self.ours, running, version)
 
     def until_matched(self, say, wait=WAIT):

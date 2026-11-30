@@ -797,8 +797,8 @@ vote’s value in its unit, a thermostat’s decision – is given a parameter
 of that type instead: see thermostat-yamcs. It starts Yamcs and
 tcspecial, has Yamcs send CONNECT until the vehicle answers with the
 configuration’s checksum, then pings through Yamcs – the ping split into
-the document’s fields by the code tcs-xtce generates from it,
-<code>python/tcsprotocol/ping_packet.py</code> – and reads the answers
+the document’s fields by the code tcs-xtce generates from it, which
+<code>python/tcsprotocol/ping.py</code> calls – and reads the answers
 back over Yamcs’s REST API, putting each together again from its
 fields.</p>
 <p>Its window is the ping example’s, from <code>ping-common</code>: the

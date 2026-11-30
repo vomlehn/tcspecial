@@ -9,16 +9,19 @@ least significant first, each in a byte whose top bit says another follows
 (unsigned LEB128), in as few bytes as hold it: one for a count below 128.
 A ground station reading a link's datagrams itself takes the count off
 with :func:`uncounted`; one reading through tcsmoc's ``GatewayReceiver``
-is given the datum without it.
+is given the datum without it. Both are the Rust's, called through
+``tcsprotocol._rust``.
 """
 
-#: The bytes of the count where XTCE encodes it.
-XTCE_BYTES = 4
+from . import _rust
 
+_count = _rust.count
+
+#: The bytes of the count where XTCE encodes it.
+XTCE_BYTES = _count.XTCE_BYTES
 #: The most bytes a count in groups of seven bits takes, for the largest
-#: datum there is, one UDP datagram over IPv6, 65,527 bytes:
-#: ``tcsprotocol::graph::largest::MOST_ANY``.
-MOST_GROUP_BYTES = 3
+#: datum there is: ``tcsprotocol::link_type::MOST_GROUP_BYTES``.
+MOST_GROUP_BYTES = _count.MOST_GROUP_BYTES
 
 
 def counted(data, xtce=False):
@@ -33,17 +36,7 @@ def counted(data, xtce=False):
     Returns:
         The count and the datum.
     """
-    if xtce:
-        return len(data).to_bytes(XTCE_BYTES, "big") + bytes(data)
-    count, groups = len(data), bytearray()
-    while True:
-        group = count & 0x7F
-        count >>= 7
-        if count:
-            groups.append(group | 0x80)
-        else:
-            groups.append(group)
-            return bytes(groups) + bytes(data)
+    return _count.counted(bytes(data), xtce)
 
 
 def uncounted(packet, xtce=False):
@@ -61,29 +54,4 @@ def uncounted(packet, xtce=False):
         ValueError: There is no count, it is written in more bytes than it
                     needs, or it does not say how many bytes follow it.
     """
-    if xtce:
-        if len(packet) < XTCE_BYTES:
-            raise ValueError(f"{len(packet)} bytes arrived, and a string or "
-                             f"bytes is sent after a {XTCE_BYTES}-byte "
-                             "count")
-        count, start = int.from_bytes(packet[:XTCE_BYTES], "big"), XTCE_BYTES
-    else:
-        count, shift, start = 0, 0, 0
-        while True:
-            if start == len(packet):
-                raise ValueError("the count before a string or bytes ends "
-                                 "before it does")
-            byte = packet[start]
-            count |= (byte & 0x7F) << shift
-            shift += 7
-            start += 1
-            if not byte & 0x80:
-                break
-        if start > 1 and packet[start - 1] == 0:
-            raise ValueError(f"the count {count} is written in {start} "
-                             "bytes, and it is written in as few as hold it")
-    follow = len(packet) - start
-    if count != follow:
-        raise ValueError(f"the count says {count} bytes and {follow} follow "
-                         "it")
-    return bytes(packet[start:])
+    return _count.uncounted(bytes(packet), xtce)

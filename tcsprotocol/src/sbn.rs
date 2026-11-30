@@ -91,7 +91,7 @@ pub const HEADER_BYTES: usize = 13;
 pub const IDENT_BYTES: usize = 48;
 
 /// What one subscription takes in a subscription message.
-const SUBSCRIPTION_BYTES: usize = 6;
+pub const SUBSCRIPTION_BYTES: usize = 6;
 
 /// The message types, as the header's type byte says them.
 pub mod kind {

@@ -1,10 +1,10 @@
 """SBN, the Software Bus Network, as a ground station speaks it: one peer of
 a cFS software bus, over SBN's UDP protocol module.
 
-The Python spelling of ``tcsprotocol/src/sbn.rs``, held to it by the same
-examples in ``tests/test_sbn.py`` as the Rust's own tests use. See "What SBN is,
-on the wire" in ``docs/tcspecial-design.rst``, which says what in it was checked
-against SBN v7.0.1 and how.
+What SBN says on the wire is ``tcsprotocol/src/sbn.rs``'s, called through
+``tcsprotocol._rust``; this module is only the shape Python is handed it in.
+See "What SBN is, on the wire" in ``docs/tcspecial-design.rst``, which says
+what in it was checked against SBN v7.0.1 and how.
 
 A datagram is thirteen bytes of header and then the message, every number
 most significant byte first::
@@ -16,42 +16,42 @@ and a subscription, or an unsubscription, is::
     ident 48 | count 2 | count x (message ID 4 | priority 1 | reliability 1)
 """
 
-import struct
 from dataclasses import dataclass
 
+from . import _rust
+
+_sbn = _rust.sbn
+
 #: The length of a datagram's header.
-HEADER_BYTES = 13
-
+HEADER_BYTES = _sbn.HEADER_BYTES
 #: The length of ``SBN_IDENT``.
-IDENT_BYTES = 48
-
-#: What one subscription takes in a subscription message.
-SUBSCRIPTION_BYTES = 6
-
+IDENT_BYTES = _sbn.IDENT_BYTES
 #: A subscription: the message IDs the sender wants.
-SUBSCRIBE = 1
+SUBSCRIBE = _sbn.SUBSCRIBE
 #: An unsubscription: message IDs it no longer wants.
-UNSUBSCRIBE = 2
+UNSUBSCRIBE = _sbn.UNSUBSCRIBE
 #: An application's message: a cFS packet, carried whole.
-APPLICATION = 3
+APPLICATION = _sbn.APPLICATION
 #: SBN's protocol version, one byte.
-PROTOCOL = 4
+PROTOCOL = _sbn.PROTOCOL
 #: The UDP module's heartbeat, which carries nothing.
-HEARTBEAT = 0xA0
+HEARTBEAT = _sbn.HEARTBEAT
 #: Its announcement, which carries nothing.
-ANNOUNCE = 0xA1
+ANNOUNCE = _sbn.ANNOUNCE
 #: Its disconnect, which carries nothing.
-DISCONNECT = 0xA2
-
+DISCONNECT = _sbn.DISCONNECT
 #: How long a peer may go without sending before it sends a heartbeat, in
 #: seconds.
-HEARTBEAT_AFTER = 5.0
-
+HEARTBEAT_AFTER = _sbn.HEARTBEAT_AFTER
 #: How long a peer may be silent before it is disconnected, in seconds.
-SILENCE = 10.0
-
+SILENCE = _sbn.SILENCE
 #: How often a peer not yet connected is announced to, in seconds.
-ANNOUNCE_EVERY = 1.0
+ANNOUNCE_EVERY = _sbn.ANNOUNCE_EVERY
+#: A subscription opened with another ident: the far end was built from
+#: another SBN. A :class:`ValueError`, whose :attr:`carried` is the 48 bytes
+#: it opened with.
+IdentRefused = _sbn.IdentRefused
+IdentRefused.carried = property(lambda refused: refused.args[1])
 
 
 @dataclass(frozen=True)
@@ -63,7 +63,7 @@ class Release:
 
 
 #: Every release spoken: the release decides the layout of every message.
-RELEASES = (Release("v7.0.1", 11),)
+RELEASES = tuple(Release(*release) for release in _sbn.RELEASES)
 
 
 def release_of(said):
@@ -79,15 +79,7 @@ def release_of(said):
         ValueError: It is not a release spoken here, naming the ones that
                     are.
     """
-    said = said.strip()
-    for release in RELEASES:
-        if release.name == said:
-            return release
-    spoken = ", ".join(r.name for r in RELEASES)
-    raise ValueError(
-        f'sbn.release is "{said}", which this library does not speak: the '
-        f"release decides the layout of every message, and it speaks {spoken}"
-    )
+    return Release(*_sbn.release_of(said))
 
 
 @dataclass(frozen=True)
@@ -107,8 +99,8 @@ class Header:
         Returns:
             The datagram, as bytes.
         """
-        return struct.pack(">IBII", len(message), self.kind,
-                           self.processor_id, self.spacecraft_id) + message
+        return _sbn.write(self.kind, self.processor_id, self.spacecraft_id,
+                          bytes(message))
 
     @staticmethod
     def read(datagram):
@@ -125,13 +117,8 @@ class Header:
             ValueError: It is shorter than a header, or its length is not
                         what follows it.
         """
-        if len(datagram) < HEADER_BYTES:
-            raise ValueError("shorter than an SBN header")
-        length, kind, processor, spacecraft = struct.unpack(
-            ">IBII", datagram[:HEADER_BYTES])
-        if length != len(datagram) - HEADER_BYTES:
-            raise ValueError("of a length its SBN header does not say")
-        return Header(kind, processor, spacecraft), datagram[HEADER_BYTES:]
+        header, message = _sbn.read(bytes(datagram))
+        return Header(*header), message
 
 
 def ident_of(said):
@@ -147,15 +134,7 @@ def ident_of(said):
     Raises:
         ValueError: It is not 40 hexadecimal digits.
     """
-    said = said.strip()
-    if len(said) != 40 or any(c not in "0123456789abcdefABCDEF"
-                              for c in said):
-        raise ValueError(
-            f'sbn.ident is "{said}", which is not the 40 hexadecimal digits '
-            "of the far end's SBN_IDENT: copy the hash SBN prints in its "
-            "start-up event on the cFS side"
-        )
-    return b"$Id: " + said.lower().encode("ascii") + b" $\0"
+    return _sbn.ident_of(said)
 
 
 def write_subscriptions(ident, msgids):
@@ -173,24 +152,7 @@ def write_subscriptions(ident, msgids):
         ValueError: There are more message IDs than a count of two bytes
                     holds.
     """
-    msgids = list(msgids)
-    if len(msgids) > 0xFFFF:
-        raise ValueError("more message IDs than one subscription holds")
-    return (ident + struct.pack(">H", len(msgids))
-            + b"".join(struct.pack(">IBB", m, 0, 0) for m in msgids))
-
-
-class IdentRefused(ValueError):
-    """A subscription opened with another ident: the far end was built from
-    another SBN.
-
-    Args:
-        carried: The 48 bytes it carried.
-    """
-
-    def __init__(self, carried):
-        super().__init__("a subscription with another ident")
-        self.carried = carried
+    return _sbn.write_subscriptions(bytes(ident), list(msgids))
 
 
 def read_subscriptions(message, ident):
@@ -208,19 +170,7 @@ def read_subscriptions(message, ident):
         IdentRefused: It opens with another ident.
         ValueError:   It is not laid out as a subscription is.
     """
-    if len(message) < IDENT_BYTES + 2:
-        raise ValueError("a subscription shorter than its ident and count")
-    if message[:IDENT_BYTES] != ident:
-        raise IdentRefused(bytes(message[:IDENT_BYTES]))
-    (count,) = struct.unpack(">H", message[IDENT_BYTES:IDENT_BYTES + 2])
-    entries = message[IDENT_BYTES + 2:]
-    if len(entries) != count * SUBSCRIPTION_BYTES:
-        raise ValueError("a subscription whose count is not how many it lists")
-    out = []
-    for at in range(0, len(entries), SUBSCRIPTION_BYTES):
-        (msgid,) = struct.unpack(">I", entries[at:at + 4])
-        out.append(msgid if msgid <= 0xFFFF else None)
-    return out
+    return _sbn.read_subscriptions(bytes(message), bytes(ident))
 
 
 def ground_processor_id(processor_id, peer_processor_id):
@@ -237,4 +187,4 @@ def ground_processor_id(processor_id, peer_processor_id):
     Returns:
         The ground station's processor ID, which is neither.
     """
-    return min(max(processor_id, peer_processor_id) + 1, 0xFFFFFFFF)
+    return _sbn.ground_processor_id(processor_id, peer_processor_id)

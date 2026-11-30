@@ -382,6 +382,16 @@ const MOST_BYTES: usize = crate::graph::largest::MOST_ANY;
 /// as `types.xtce` states it.
 pub const COUNT_BYTES: usize = 4;
 
+/// The most bytes a count in groups of seven bits takes: the count of the
+/// largest datum there is, one UDP datagram over IPv6
+/// ([`crate::graph::largest::MOST_ANY`]), in three groups. A buffer for a
+/// datum and its count is sized by it.
+pub const MOST_GROUP_BYTES: usize = 3;
+
+// Three groups of seven bits hold the largest datum's count.
+const _: () =
+    assert!(crate::graph::largest::MOST_ANY < 1 << (7 * MOST_GROUP_BYTES));
+
 impl LinkType {
     /// Says whether a datum of this type is sent the ground after a count
     /// of its bytes: a string's or bytes', whose length its type does not

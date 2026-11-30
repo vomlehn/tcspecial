@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tcsprotocol import configuration, fixed, fixed_packet  # noqa: E402
+from tcsprotocol import configuration, fixed  # noqa: E402
 from tcsprotocol import interface  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -92,12 +92,16 @@ class FixedCommandsTest(unittest.TestCase):
         answer = (bytes([4, 0, 0, 0, 7, 0]) + bytes(6) + bytes([1, 2])
                   + checksum + bytes([1, 2, 3, 0, 0, 0, 40]))
         read = fixed.answer(answer)
-        self.assertIsInstance(read, fixed_packet.ConnectAnswer)
+        self.assertEqual(read.kind, "connect")
         self.assertEqual(read.sequence, 7)
-        self.assertEqual(read.timestamp, 0x0102)
+        self.assertEqual(read.status, fixed.SUCCESS)
         self.assertEqual(bytes(read.running), checksum)
-        self.assertEqual((read.major, read.minor, read.patch), (1, 2, 3))
+        self.assertEqual(read.version, (1, 2, 3))
         self.assertEqual(read.newest_taken, 40)
+        # And the vehicle's half answers with that layout.
+        self.assertEqual(fixed.read_connect(packed), (7, checksum))
+        self.assertEqual(fixed.answer(fixed.connect_answer(
+            7, checksum, (1, 2, 3), 40)), read)
 
     def test_an_answer_of_the_wrong_length_is_refused(self):
         answer = (bytes([4, 0, 0, 0, 7, 0]) + bytes(8) + bytes(16)

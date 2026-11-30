@@ -7,7 +7,6 @@ Run from the repository's root::
     python3 -m pytest examples/ping-yamcs/test_ping_yamcs.py
 """
 
-import dataclasses
 import re
 import sys
 import shutil
@@ -22,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import ping_yamcs  # noqa: E402
-from tcsprotocol import configuration, ping, ping_packet  # noqa: E402
+from tcsprotocol import configuration, ping  # noqa: E402
 from tcsprotocol import yamcs as generated  # noqa: E402
 
 
@@ -324,13 +323,12 @@ class FakeYamcs:
         """
         self.issued.append((command, args))
         if command == PING_COMMAND and self.answer:
-            data = ping_packet.Ping(
-                count=args["Count"], sent_seconds=args["SentSeconds"],
-                sent_nanoseconds=args["SentNanoseconds"]).to_bytes()
+            data = ping.from_fields({
+                "count": args["Count"], "sent_seconds": args["SentSeconds"],
+                "sent_nanoseconds": args["SentNanoseconds"]})
             sent = ping.read_message(data).sent
-            answer = ping_packet.PingReply.decode(
-                ping.reply(data, sent + 500_000))
-            self.reply = ({name: getattr(answer, field) for field, name
+            answer = ping.reply_fields_of(ping.reply(data, sent + 500_000))
+            self.reply = ({name: answer[field] for field, name
                            in zip(ping_yamcs.REPLY_PARAMETERS, PING_REPLY)},
                           sent + 1_000_000)
 
@@ -384,12 +382,9 @@ class YamcsPingerTest(unittest.TestCase):
         self.assertEqual([name for name in held[1:]
                           if name not in ("ReplyPrefix", "ReplySpace")],
                          list(ping_yamcs.REPLY_PARAMETERS.values()))
-        self.assertEqual(list(ping_yamcs.REPLY_PARAMETERS),
-                         [field.name for field in dataclasses.fields(
-                             ping_packet.PingReply)])
-        self.assertEqual(list(ping_yamcs.PING_ARGUMENTS),
-                         [field.name for field in dataclasses.fields(
-                             ping_packet.Ping)])
+        self.assertEqual(tuple(ping_yamcs.REPLY_PARAMETERS),
+                         ping.REPLY_FIELDS)
+        self.assertEqual(tuple(ping_yamcs.PING_ARGUMENTS), ping.PING_FIELDS)
 
     def test_no_answer_is_no_answer(self):
         pinger = ping_yamcs.YamcsPinger(FakeYamcs(answer=False),

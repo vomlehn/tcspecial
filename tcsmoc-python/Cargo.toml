@@ -28,6 +28,9 @@ doctest = false
 # loads it rather than linking one of its own.
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }
 tcsprotocol = { path = "../tcsprotocol" }
+# The runtime of the code tcs-xtce generates, which the ping's fields are
+# split and joined with: see src/ping.rs. At the release tcsprotocol pins.
+tcsxtce = "=0.7.0"
 
 [lints]
 workspace = true

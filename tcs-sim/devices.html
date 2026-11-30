@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>The devices tcs-sim simulates</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">The devices tcs-sim simulates</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<h2 id="toc-title">Table of Contents</h2>
+<ul>
+<li><a href="#sensors" id="toc-sensors">Sensors</a></li>
+<li><a href="#actuators" id="toc-actuators">Actuators</a></li>
+<li><a href="#sensorsactuators"
+id="toc-sensorsactuators">Sensors/actuators</a></li>
+<li><a href="#see-also" id="toc-see-also">See also</a></li>
+</ul>
+</nav>
+<!-- Written by tcs-sim/tests/devices.rs from
+tcsprotocol/src/node/chip/mod.rs: run the tests with
+TCS_SIM_WRITE_DEVICES=1 to write it again, and do not edit it by
+hand. -->
+<p>Every part TCS knows, by what it does: a sensor is read, an actuator
+is driven, and a sensor/actuator is both. A configuration names a part
+by its manufacturer and part number, as the last two columns write them,
+and tcs-sim simulates a node of it over the interface its type gives – a
+serial line, an I2C or SPI bus, GPIO lines. A part simulated register by
+register, as its datasheet lays the registers out, says so in its
+description. The parts, and these tables, come from one list, in
+<code>tcsprotocol/src/node/chip/mod.rs</code>.</p>
+<p>What a node of a part is in a running configuration is still what it
+is joined to: tcs-sim’s and tcs-cfge’s windows call a node a sensor
+where its readings go towards the ground, and an actuator where commands
+reach it.</p>
+<h1 id="sensors">Sensors</h1>
+<p>Parts that are only read: what each says goes towards the ground.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Name</th>
+<th>Description</th>
+<th>Manufacturer</th>
+<th>Part number</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Oxygen Optode 4831</td>
+<td>Dissolved oxygen optode</td>
+<td>Aanderaa (<code>aanderaa</code>)</td>
+<td><code>4831</code></td>
+</tr>
+<tr>
+<td>TF-Luna</td>
+<td>Laser rangefinder</td>
+<td>Benewake (<code>benewake</code>)</td>
+<td><code>tf-luna</code></td>
+</tr>
+<tr>
+<td>Ping Sonar Altimeter and Echosounder</td>
+<td>Sonar altimeter and echosounder</td>
+<td>Blue Robotics (<code>blue-robotics</code>)</td>
+<td><code>ping2</code></td>
+</tr>
+<tr>
+<td>Ping360</td>
+<td>Scanning imaging sonar</td>
+<td>Blue Robotics (<code>blue-robotics</code>)</td>
+<td><code>ping360</code></td>
+</tr>
+<tr>
+<td>Power Sense Module</td>
+<td>Analog voltage and current sensor</td>
+<td>Blue Robotics (<code>blue-robotics</code>)</td>
+<td><code>power-sense-module</code></td>
+</tr>
+<tr>
+<td>SOS Leak Sensor</td>
+<td>Leak sensor</td>
+<td>Blue Robotics (<code>blue-robotics</code>)</td>
+<td><code>sos-leak-sensor</code></td>
+</tr>
+<tr>
+<td>BNO055</td>
+<td>Nine-axis orientation sensor</td>
+<td>Bosch Sensortec (<code>bosch</code>)</td>
+<td><code>bno055</code></td>
+</tr>
+<tr>
+<td>LIDAR-Lite v3</td>
+<td>Laser rangefinder</td>
+<td>Garmin (<code>garmin</code>)</td>
+<td><code>lidar-lite-v3</code></td>
+</tr>
+<tr>
+<td>WindSonic M</td>
+<td>Ultrasonic wind sensor</td>
+<td>Gill Instruments (<code>gill</code>)</td>
+<td><code>windsonic-m</code></td>
+</tr>
+<tr>
+<td>MTi-630</td>
+<td>Attitude and heading reference system</td>
+<td>Movella (Xsens) (<code>movella</code>)</td>
+<td><code>mti-630</code></td>
+</tr>
+<tr>
+<td>Signature1000</td>
+<td>Acoustic Doppler current profiler</td>
+<td>Nortek (<code>nortek</code>)</td>
+<td><code>signature1000</code></td>
+</tr>
+<tr>
+<td>OEM719</td>
+<td>Multi-frequency GNSS receiver</td>
+<td>NovAtel (<code>novatel</code>)</td>
+<td><code>oem719</code></td>
+</tr>
+<tr>
+<td>SMART7</td>
+<td>GNSS receiver and antenna</td>
+<td>NovAtel (<code>novatel</code>)</td>
+<td><code>smart7</code></td>
+</tr>
+<tr>
+<td>RM3100</td>
+<td>Magnetometer</td>
+<td>PNI Sensor (<code>pni</code>)</td>
+<td><code>rm3100</code></td>
+</tr>
+<tr>
+<td>RBRlegato3</td>
+<td>Conductivity, temperature and depth sensor</td>
+<td>RBR (<code>rbr</code>)</td>
+<td><code>legato3</code></td>
+</tr>
+<tr>
+<td>ST-16RT2</td>
+<td>Star tracker</td>
+<td>Rocket Lab (<code>rocket-lab</code>)</td>
+<td><code>st-16rt2</code></td>
+</tr>
+<tr>
+<td>STIM210</td>
+<td>Gyro</td>
+<td>Safran (<code>safran</code>)</td>
+<td><code>stim210</code></td>
+</tr>
+<tr>
+<td>STIM300</td>
+<td>Inertial measurement unit</td>
+<td>Safran (<code>safran</code>)</td>
+<td><code>stim300</code></td>
+</tr>
+<tr>
+<td>ECO FLBBCD</td>
+<td>Fluorescence, backscatter and CDOM sensor</td>
+<td>Sea-Bird Scientific (<code>sea-bird</code>)</td>
+<td><code>eco-flbbcd</code></td>
+</tr>
+<tr>
+<td>GPCTD</td>
+<td>Glider payload CTD</td>
+<td>Sea-Bird Scientific (<code>sea-bird</code>)</td>
+<td><code>gpctd</code></td>
+</tr>
+<tr>
+<td>SBE 37 MicroCAT</td>
+<td>Moored conductivity, temperature and depth recorder</td>
+<td>Sea-Bird Scientific (<code>sea-bird</code>)</td>
+<td><code>sbe37</code></td>
+</tr>
+<tr>
+<td>SBE 63</td>
+<td>Dissolved oxygen sensor</td>
+<td>Sea-Bird Scientific (<code>sea-bird</code>)</td>
+<td><code>sbe63</code></td>
+</tr>
+<tr>
+<td>RPLIDAR A2</td>
+<td>2D lidar</td>
+<td>Slamtec (<code>slamtec</code>)</td>
+<td><code>rplidar-a2</code></td>
+</tr>
+<tr>
+<td>MS5837-30BA</td>
+<td>Pressure sensor</td>
+<td>TE Connectivity (<code>te</code>)</td>
+<td><code>ms5837-30ba</code></td>
+</tr>
+<tr>
+<td>Lepton 3.5</td>
+<td>Radiometric thermal camera core</td>
+<td>Teledyne FLIR (<code>teledyne-flir</code>)</td>
+<td><code>lepton-3.5</code></td>
+</tr>
+<tr>
+<td>Pathfinder DVL</td>
+<td>Doppler velocity log</td>
+<td>Teledyne RD Instruments (<code>teledyne-rdi</code>)</td>
+<td><code>pathfinder</code></td>
+</tr>
+<tr>
+<td>Workhorse Sentinel ADCP</td>
+<td>Acoustic Doppler current profiler</td>
+<td>Teledyne RD Instruments (<code>teledyne-rdi</code>)</td>
+<td><code>workhorse-sentinel</code></td>
+</tr>
+<tr>
+<td>INA226</td>
+<td>Current and power monitor, simulated register by register</td>
+<td>Texas Instruments (<code>ti</code>)</td>
+<td><code>ina226</code></td>
+</tr>
+<tr>
+<td>LM71</td>
+<td>Temperature sensor</td>
+<td>Texas Instruments (<code>ti</code>)</td>
+<td><code>lm71</code></td>
+</tr>
+<tr>
+<td>TMP101</td>
+<td>Temperature sensor</td>
+<td>Texas Instruments (<code>ti</code>)</td>
+<td><code>tmp101</code></td>
+</tr>
+<tr>
+<td>PA500</td>
+<td>Altimeter</td>
+<td>Tritech (<code>tritech</code>)</td>
+<td><code>pa500</code></td>
+</tr>
+<tr>
+<td>MAX-M10S</td>
+<td>GNSS receiver</td>
+<td>u-blox (<code>u-blox</code>)</td>
+<td><code>max-m10s</code></td>
+</tr>
+<tr>
+<td>NEO-M8N</td>
+<td>GNSS receiver</td>
+<td>u-blox (<code>u-blox</code>)</td>
+<td><code>neo-m8n</code></td>
+</tr>
+<tr>
+<td>ZED-F9P</td>
+<td>Multi-band RTK GNSS receiver</td>
+<td>u-blox (<code>u-blox</code>)</td>
+<td><code>zed-f9p</code></td>
+</tr>
+<tr>
+<td>WXT536</td>
+<td>Weather transmitter</td>
+<td>Vaisala (<code>vaisala</code>)</td>
+<td><code>wxt536</code></td>
+</tr>
+</tbody>
+</table>
+<h1 id="actuators">Actuators</h1>
+<p>Parts that are only driven: what the ground or a computation sends
+reaches them.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Name</th>
+<th>Description</th>
+<th>Manufacturer</th>
+<th>Part number</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slocum ejection weight</td>
+<td>Emergency ejection weight, dropped by a burn wire</td>
+<td>Teledyne Webb Research (<code>teledyne-webb</code>)</td>
+<td><code>slocum-ejection-weight</code></td>
+</tr>
+</tbody>
+</table>
+<h1 id="sensorsactuators">Sensors/actuators</h1>
+<p>Parts that are both read and driven: each reports, and takes
+commands.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Name</th>
+<th>Description</th>
+<th>Manufacturer</th>
+<th>Part number</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RoboClaw 2x30A</td>
+<td>Dual brushed motor controller</td>
+<td>Basicmicro (<code>basicmicro</code>)</td>
+<td><code>roboclaw-2x30a</code></td>
+</tr>
+<tr>
+<td>NanoPower P31u</td>
+<td>Power system</td>
+<td>GomSpace (<code>gomspace</code>)</td>
+<td><code>nanopower-p31u</code></td>
+</tr>
+<tr>
+<td>Iridium 9603N</td>
+<td>Short Burst Data satellite modem</td>
+<td>Iridium (<code>iridium</code>)</td>
+<td><code>9603n</code></td>
+</tr>
+<tr>
+<td>ANTS</td>
+<td>Antenna system</td>
+<td>ISISpace (<code>isispace</code>)</td>
+<td><code>ants</code></td>
+</tr>
+<tr>
+<td>ODrive S1</td>
+<td>Brushless motor controller</td>
+<td>ODrive Robotics (<code>odrive</code>)</td>
+<td><code>odrive-s1</code></td>
+</tr>
+<tr>
+<td>RFD900x</td>
+<td>Telemetry radio</td>
+<td>RFDesign (<code>rfdesign</code>)</td>
+<td><code>rfd900x</code></td>
+</tr>
+<tr>
+<td>Dynamixel XM430-W350</td>
+<td>Smart servo</td>
+<td>ROBOTIS (<code>robotis</code>)</td>
+<td><code>xm430-w350</code></td>
+</tr>
+<tr>
+<td>TPS2553-1</td>
+<td>Current limiter</td>
+<td>Texas Instruments (<code>ti</code>)</td>
+<td><code>tps2553-1</code></td>
+</tr>
+<tr>
+<td>Micro-Modem 2</td>
+<td>Acoustic modem</td>
+<td>Woods Hole Oceanographic Institution (<code>whoi</code>)</td>
+<td><code>micromodem-2</code></td>
+</tr>
+</tbody>
+</table>
+<h1 id="see-also">See also</h1>
+<ul>
+<li><a
+href="https://vomlehn.github.io/tcspecial/tcs-sim/index.html">tcs-sim</a>:
+the simulator these are simulated by.</li>
+<li><a href="https://vomlehn.github.io/tcspecial/docs/tcs-sim.html">The
+tcs-sim manual</a>.</li>
+<li><a
+href="https://vomlehn.github.io/tcspecial/docs/tcs-sim-design.html">The
+tcs-sim design</a>, whose “Simulated Chips” says how a part is simulated
+register by register.</li>
+</ul>
+</body>
+</html>

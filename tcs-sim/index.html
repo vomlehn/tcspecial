@@ -189,7 +189,11 @@ simulator file, which says what simulating it takes – how fast it sends,
 what it gets wrong, and which terminal of a physical model it reads or
 drives, so that what a sensor reports follows from what the actuators
 did. A register-mapped chip, such as an INA226, is simulated as its
-part, through the kernel’s i2c-stub.</p>
+part, through the kernel’s i2c-stub. <a
+href="https://vomlehn.github.io/tcspecial/tcs-sim/devices.html">The
+devices tcs-sim simulates</a> lists every part it knows, as tables of
+its sensors, its actuators and its sensors/actuators, with each part’s
+name, description, manufacturer and part number.</p>
 <p>It is a verification tool, and runs only when the simulator file says
 the run simulates.</p>
 <h1 id="building">Building</h1>
@@ -197,12 +201,17 @@ the run simulates.</p>
 workspace:</p>
 <pre><code>cargo build -p tcs-sim</code></pre>
 <p><code>make</code> in this directory builds <code>index.html</code>
-from this file, and <code>make clean</code> removes it.</p>
+from this file and <code>devices.html</code> from
+<code>devices.md</code>, and <code>make clean</code> removes them.</p>
 <h1 id="see-also">See also</h1>
 <ul>
 <li><a
 href="https://vomlehn.github.io/tcspecial/tcs-sim/index.html">This page
 as HTML</a>.</li>
+<li><a
+href="https://vomlehn.github.io/tcspecial/tcs-sim/devices.html">The
+devices tcs-sim simulates</a>: its sensors, actuators and
+sensors/actuators, by part.</li>
 <li><a href="https://vomlehn.github.io/tcspecial/">TCSpecial</a>: the
 project this crate is part of.</li>
 <li><a

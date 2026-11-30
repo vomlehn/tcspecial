@@ -8,7 +8,11 @@ and the simulator file, which says what simulating it takes -- how fast it
 sends, what it gets wrong, and which terminal of a physical model it reads or
 drives, so that what a sensor reports follows from what the actuators did. A
 register-mapped chip, such as an INA226, is simulated as its part, through
-the kernel's i2c-stub.
+the kernel's i2c-stub. [The devices tcs-sim
+simulates](https://vomlehn.github.io/tcspecial/tcs-sim/devices.html) lists
+every part it knows, as tables of its sensors, its actuators and its
+sensors/actuators, with each part's name, description, manufacturer and part
+number.
 
 It is a verification tool, and runs only when the simulator file says the
 run simulates.
@@ -21,11 +25,14 @@ Cargo builds it from the repository's root, as part of the workspace:
 cargo build -p tcs-sim
 ```
 
-`make` in this directory builds `index.html` from this file, and `make clean` removes it.
+`make` in this directory builds `index.html` from this file and
+`devices.html` from `devices.md`, and `make clean` removes them.
 
 ## See also
 
 - [This page as HTML](https://vomlehn.github.io/tcspecial/tcs-sim/index.html).
+- [The devices tcs-sim simulates](https://vomlehn.github.io/tcspecial/tcs-sim/devices.html):
+  its sensors, actuators and sensors/actuators, by part.
 - [TCSpecial](https://vomlehn.github.io/tcspecial/): the project this crate is part of.
 - [tcsos](https://vomlehn.github.io/tcspecial/tcsos/index.html): what the TCS programs ask of the operating system.
 - [tcsprotocol](https://vomlehn.github.io/tcspecial/tcsprotocol/index.html): the protocol and configuration files the ground and the vehicle share.

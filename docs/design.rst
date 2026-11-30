@@ -9,6 +9,22 @@ TCSpecial Design
 How TCSpecial works inside, and why. Each of its programs has a design
 document of its own, as it has a manual of its own.
 
+Philosophy
+==========
+
+TCSpecial, like the rest of TCS, is developed primarily with and for Rust.
+Its executables are all Rust executables. Its libraries for C, C++ and
+Python have the full functionality of its Rust libraries, because they are
+simply front ends to them: each language gets what the Rust library does,
+with nothing of its own to write, test or keep in step. C and C++ share one
+such library, libtcsmoc-c; Python's is the extension module
+``tcsprotocol._rust``, which the ``tcsmoc-python`` crate builds. Where
+TCSpecial does not yet work this way it is moving to it: the Python
+packages' beacon, ping, configuration, SBN, cFS and fixed-command code
+calls the Rust, and their ground-station pieces -- the beacon listener, the
+cFS bus peer, the station that only listens, the wait for the simulator --
+and tcs-ui's Python beacon panel rules are still Python of their own.
+
 Operational code
 ================
 

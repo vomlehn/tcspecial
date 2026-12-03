@@ -52,21 +52,23 @@ dual licensed as above, without any additional terms or conditions.
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.
 - **rpm:**
-  - `tcspecial-test`, the test ground station and the simulator: `tcs-moc`,
-    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps (not yet
-    published). Needs:
+  - [`tcspecial-test`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the test ground station and the simulator: `tcs-moc`,
+    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcspecial`, the same version: this project; installed with it.
+    - `tcspecial`, the same version: the same release; not fetched, so
+      install it with this one, in one dnf command.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
 - **deb:**
-  - `tcspecial-test`, the test ground station and the simulator: `tcs-moc`,
-    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps (not yet
-    published). Needs:
+  - [`tcspecial-test`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the test ground station and the simulator: `tcs-moc`,
+    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcspecial`, the same version: this project; installed with it.
+    - `tcspecial`, the same version: the same release; not fetched, so
+      install it with this one, in one apt command.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
 

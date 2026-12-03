@@ -745,18 +745,21 @@ not supplied.</li>
 </ul></li>
 <li><strong>rpm:</strong>
 <ul>
-<li><code>tcspecial</code>, the flight software: the
-<code>tcspecial</code> program and its systemd unit,
-<code>tcspecial.service</code> (not yet published). Needs:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial</code></a>,
+0.3.1 on GitHub, the flight software: the <code>tcspecial</code> program
+and its systemd unit, <code>tcspecial.service</code>. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
 </ul></li>
-<li><code>tcsmoc</code>, what a ground station is built on:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcsmoc</code></a>,
+0.3.1 on GitHub, what a ground station is built on:
 <code>libtcsmoc-c</code>, shared and static, its header
 <code>tcsmoc-c.h</code> and <code>tcsmoc-c.pc</code>; the Python
 packages <code>tcsprotocol</code> and <code>tcsmoc</code>; the
-configuration schemas (not yet published). Needs:
+configuration schemas. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
@@ -765,69 +768,78 @@ distribution; installed with it.</li>
 <li>pkgconf (<code>pkgconf-pkg-config</code>): the distribution;
 recommended, so installed unless weak dependencies are off.</li>
 </ul></li>
-<li><code>tcs-tools</code>, the configuration editor and checkers:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcs-tools</code></a>,
+0.3.1 on GitHub, the configuration editor and checkers:
 <code>tcs-cfge</code>, <code>tcs-verify</code> and
-<code>tcs-conflict</code>, and the Python package <code>tcs_ui</code>
-(not yet published). Needs:
+<code>tcs-conflict</code>, and the Python package <code>tcs_ui</code>.
+Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
-<li><code>tcsmoc</code>, the same version: this project; installed with
-it.</li>
+<li><code>tcsmoc</code>, the same version: the same release; not
+fetched, so install it with this one, in one dnf command.</li>
 <li>the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
 OpenGL, Wayland): the distribution; installed with it.</li>
 <li>Tk for Python (<code>python3-tkinter</code>): the distribution;
 recommended, so installed unless weak dependencies are off.</li>
 </ul></li>
-<li><code>tcspecial-test</code>, the test ground station and the
-simulator: <code>tcs-moc</code>, <code>tcs-sim</code>,
-<code>tcs-relay</code> and <code>segsend</code>, and the five test apps
-(not yet published). Needs:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-test</code></a>,
+0.3.1 on GitHub, the test ground station and the simulator:
+<code>tcs-moc</code>, <code>tcs-sim</code>, <code>tcs-relay</code> and
+<code>segsend</code>, and the five test apps. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
-<li><code>tcspecial</code>, the same version: this project; installed
-with it.</li>
+<li><code>tcspecial</code>, the same version: the same release; not
+fetched, so install it with this one, in one dnf command.</li>
 <li>the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
 OpenGL, Wayland): the distribution; installed with it.</li>
 </ul></li>
-<li><code>tcspecial-examples</code>, the examples – configurations in
-both spellings, simulator files, diagrams, the Python ground stations,
-the <code>beacon</code> and <code>lorem_gateway</code> programs – and
-<code>tcsx</code>, which runs them (not yet published). Needs:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-examples</code></a>,
+0.3.1 on GitHub, the examples – configurations in both spellings,
+simulator files, diagrams, the Python ground stations, the
+<code>beacon</code> and <code>lorem_gateway</code> programs – and
+<code>tcsx</code>, which runs them. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
 <li><code>tcspecial-test</code>, <code>tcs-tools</code> and
-<code>tcsmoc</code>, the same version: this project; installed with
-it.</li>
+<code>tcsmoc</code>, the same version: the same release; not fetched, so
+install it with this one, in one dnf command.</li>
 <li>Python 3.10 or later and Tk for Python (<code>python3</code>,
 <code>python3-tkinter</code>), and procps-ng: the distribution;
 installed with it.</li>
 <li>the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
 OpenGL, Wayland): the distribution; installed with it.</li>
 </ul></li>
-<li><code>tcspecial-doc</code>, the manuals and designs, as HTML and PDF
-(not yet published). Needs:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-doc</code></a>,
+0.3.1 on GitHub, the manuals and designs, as HTML and PDF. Needs:
 <ul>
-<li><code>tcspecial-examples</code>, the same version: this project;
-installed with it.</li>
+<li><code>tcspecial-examples</code>, the same version: the same release;
+not fetched, so install it with this one, in one dnf command.</li>
 </ul></li>
 </ul></li>
 <li><strong>deb:</strong>
 <ul>
-<li><code>tcspecial</code>, the flight software: the
-<code>tcspecial</code> program and its systemd unit,
-<code>tcspecial.service</code> (not yet published). Needs:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial</code></a>,
+0.3.1 on GitHub, the flight software: the <code>tcspecial</code> program
+and its systemd unit, <code>tcspecial.service</code>. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
 </ul></li>
-<li><code>tcsmoc</code>, what a ground station is built on:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcsmoc</code></a>,
+0.3.1 on GitHub, what a ground station is built on:
 <code>libtcsmoc-c</code>, shared and static, its header
 <code>tcsmoc-c.h</code> and <code>tcsmoc-c.pc</code>; the Python
 packages <code>tcsprotocol</code> and <code>tcsmoc</code>; the
-configuration schemas (not yet published). Needs:
+configuration schemas. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
@@ -836,54 +848,60 @@ distribution; installed with it.</li>
 <li>pkgconf: the distribution; recommended, so installed unless
 recommends are off.</li>
 </ul></li>
-<li><code>tcs-tools</code>, the configuration editor and checkers:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcs-tools</code></a>,
+0.3.1 on GitHub, the configuration editor and checkers:
 <code>tcs-cfge</code>, <code>tcs-verify</code> and
-<code>tcs-conflict</code>, and the Python package <code>tcs_ui</code>
-(not yet published). Needs:
+<code>tcs-conflict</code>, and the Python package <code>tcs_ui</code>.
+Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
-<li><code>tcsmoc</code>, the same version: this project; installed with
-it.</li>
+<li><code>tcsmoc</code>, the same version: the same release; not
+fetched, so install it with this one, in one apt command.</li>
 <li>Python 3.10 or later: the distribution; installed with it.</li>
 <li>the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
 OpenGL, Wayland): the distribution; installed with it.</li>
 <li>Tk for Python (<code>python3-tk</code>): the distribution;
 recommended, so installed unless recommends are off.</li>
 </ul></li>
-<li><code>tcspecial-test</code>, the test ground station and the
-simulator: <code>tcs-moc</code>, <code>tcs-sim</code>,
-<code>tcs-relay</code> and <code>segsend</code>, and the five test apps
-(not yet published). Needs:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-test</code></a>,
+0.3.1 on GitHub, the test ground station and the simulator:
+<code>tcs-moc</code>, <code>tcs-sim</code>, <code>tcs-relay</code> and
+<code>segsend</code>, and the five test apps. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
-<li><code>tcspecial</code>, the same version: this project; installed
-with it.</li>
+<li><code>tcspecial</code>, the same version: the same release; not
+fetched, so install it with this one, in one apt command.</li>
 <li>the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
 OpenGL, Wayland): the distribution; installed with it.</li>
 </ul></li>
-<li><code>tcspecial-examples</code>, the examples – configurations in
-both spellings, simulator files, diagrams, the Python ground stations,
-the <code>beacon</code> and <code>lorem_gateway</code> programs – and
-<code>tcsx</code>, which runs them (not yet published). Needs:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-examples</code></a>,
+0.3.1 on GitHub, the examples – configurations in both spellings,
+simulator files, diagrams, the Python ground stations, the
+<code>beacon</code> and <code>lorem_gateway</code> programs – and
+<code>tcsx</code>, which runs them. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
 <li><code>tcspecial-test</code>, <code>tcs-tools</code> and
-<code>tcsmoc</code>, the same version: this project; installed with
-it.</li>
+<code>tcsmoc</code>, the same version: the same release; not fetched, so
+install it with this one, in one apt command.</li>
 <li>Python 3.10 or later and Tk for Python (<code>python3</code>,
 <code>python3-tk</code>), and procps: the distribution; installed with
 it.</li>
 <li>the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
 OpenGL, Wayland): the distribution; installed with it.</li>
 </ul></li>
-<li><code>tcspecial-doc</code>, the manuals and designs, as HTML and PDF
-(not yet published). Needs:
+<li><a
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-doc</code></a>,
+0.3.1 on GitHub, the manuals and designs, as HTML and PDF. Needs:
 <ul>
-<li><code>tcspecial-examples</code>, the same version: this project;
-installed with it.</li>
+<li><code>tcspecial-examples</code>, the same version: the same release;
+not fetched, so install it with this one, in one apt command.</li>
 </ul></li>
 </ul></li>
 <li><strong>PyPI:</strong>

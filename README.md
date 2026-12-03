@@ -509,104 +509,110 @@ Deliverables
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.
 - **rpm:**
-  - `tcspecial`, the flight software: the `tcspecial` program and its
-    systemd unit, `tcspecial.service` (not yet published). Needs:
+  - [`tcspecial`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the flight software: the `tcspecial` program and its
+    systemd unit, `tcspecial.service`. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
-    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
-    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
-    published). Needs:
+  - [`tcsmoc`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, what a ground station is built on: `libtcsmoc-c`,
+    shared and static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python
+    packages `tcsprotocol` and `tcsmoc`; the configuration schemas. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
     - Python 3.10 or later and PyYAML (`python3`, `python3-pyyaml`): the
       distribution; installed with it.
     - pkgconf (`pkgconf-pkg-config`): the distribution; recommended, so
       installed unless weak dependencies are off.
-  - `tcs-tools`, the configuration editor and checkers: `tcs-cfge`,
-    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui` (not
-    yet published). Needs:
+  - [`tcs-tools`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the configuration editor and checkers: `tcs-cfge`,
+    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui`. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcsmoc`, the same version: this project; installed with it.
+    - `tcsmoc`, the same version: the same release; not fetched, so install
+      it with this one, in one dnf command.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
     - Tk for Python (`python3-tkinter`): the distribution; recommended, so
       installed unless weak dependencies are off.
-  - `tcspecial-test`, the test ground station and the simulator: `tcs-moc`,
-    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps (not yet
-    published). Needs:
+  - [`tcspecial-test`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the test ground station and the simulator: `tcs-moc`,
+    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcspecial`, the same version: this project; installed with it.
+    - `tcspecial`, the same version: the same release; not fetched, so
+      install it with this one, in one dnf command.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
-  - `tcspecial-examples`, the examples -- configurations in both spellings,
+  - [`tcspecial-examples`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the examples -- configurations in both spellings,
     simulator files, diagrams, the Python ground stations, the `beacon` and
-    `lorem_gateway` programs -- and `tcsx`, which runs them (not yet
-    published). Needs:
+    `lorem_gateway` programs -- and `tcsx`, which runs them. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcspecial-test`, `tcs-tools` and `tcsmoc`, the same version: this
-      project; installed with it.
+    - `tcspecial-test`, `tcs-tools` and `tcsmoc`, the same version: the same
+      release; not fetched, so install it with this one, in one dnf command.
     - Python 3.10 or later and Tk for Python (`python3`, `python3-tkinter`),
       and procps-ng: the distribution; installed with it.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
-  - `tcspecial-doc`, the manuals and designs, as HTML and PDF (not yet
-    published). Needs:
-    - `tcspecial-examples`, the same version: this project; installed with
-      it.
+  - [`tcspecial-doc`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the manuals and designs, as HTML and PDF. Needs:
+    - `tcspecial-examples`, the same version: the same release; not fetched,
+      so install it with this one, in one dnf command.
 - **deb:**
-  - `tcspecial`, the flight software: the `tcspecial` program and its
-    systemd unit, `tcspecial.service` (not yet published). Needs:
+  - [`tcspecial`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the flight software: the `tcspecial` program and its
+    systemd unit, `tcspecial.service`. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
-    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
-    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
-    published). Needs:
+  - [`tcsmoc`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, what a ground station is built on: `libtcsmoc-c`,
+    shared and static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python
+    packages `tcsprotocol` and `tcsmoc`; the configuration schemas. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
     - Python 3.10 or later and PyYAML (`python3`, `python3-yaml`): the
       distribution; installed with it.
     - pkgconf: the distribution; recommended, so installed unless recommends
       are off.
-  - `tcs-tools`, the configuration editor and checkers: `tcs-cfge`,
-    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui` (not
-    yet published). Needs:
+  - [`tcs-tools`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the configuration editor and checkers: `tcs-cfge`,
+    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui`. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcsmoc`, the same version: this project; installed with it.
+    - `tcsmoc`, the same version: the same release; not fetched, so install
+      it with this one, in one apt command.
     - Python 3.10 or later: the distribution; installed with it.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
     - Tk for Python (`python3-tk`): the distribution; recommended, so
       installed unless recommends are off.
-  - `tcspecial-test`, the test ground station and the simulator: `tcs-moc`,
-    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps (not yet
-    published). Needs:
+  - [`tcspecial-test`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the test ground station and the simulator: `tcs-moc`,
+    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcspecial`, the same version: this project; installed with it.
+    - `tcspecial`, the same version: the same release; not fetched, so
+      install it with this one, in one apt command.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
-  - `tcspecial-examples`, the examples -- configurations in both spellings,
+  - [`tcspecial-examples`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the examples -- configurations in both spellings,
     simulator files, diagrams, the Python ground stations, the `beacon` and
-    `lorem_gateway` programs -- and `tcsx`, which runs them (not yet
-    published). Needs:
+    `lorem_gateway` programs -- and `tcsx`, which runs them. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcspecial-test`, `tcs-tools` and `tcsmoc`, the same version: this
-      project; installed with it.
+    - `tcspecial-test`, `tcs-tools` and `tcsmoc`, the same version: the same
+      release; not fetched, so install it with this one, in one apt command.
     - Python 3.10 or later and Tk for Python (`python3`, `python3-tk`), and
       procps: the distribution; installed with it.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
-  - `tcspecial-doc`, the manuals and designs, as HTML and PDF (not yet
-    published). Needs:
-    - `tcspecial-examples`, the same version: this project; installed with
-      it.
+  - [`tcspecial-doc`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the manuals and designs, as HTML and PDF. Needs:
+    - `tcspecial-examples`, the same version: the same release; not fetched,
+      so install it with this one, in one apt command.
 - **PyPI:**
   - `tcspecial-moc`, the Python packages `tcsprotocol` and `tcsmoc`:
     tcsprotocol and tcsmoc for ground stations written in Python (not yet

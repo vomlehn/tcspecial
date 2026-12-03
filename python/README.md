@@ -109,10 +109,10 @@ The ping example, `examples/ping`, is the ground station built on them.
 ## Deliverables
 
 - **rpm:**
-  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
-    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
-    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
-    published). Needs:
+  - [`tcsmoc`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, what a ground station is built on: `libtcsmoc-c`,
+    shared and static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python
+    packages `tcsprotocol` and `tcsmoc`; the configuration schemas. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
     - Python 3.10 or later and PyYAML (`python3`, `python3-pyyaml`): the
@@ -120,10 +120,10 @@ The ping example, `examples/ping`, is the ground station built on them.
     - pkgconf (`pkgconf-pkg-config`): the distribution; recommended, so
       installed unless weak dependencies are off.
 - **deb:**
-  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
-    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
-    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
-    published). Needs:
+  - [`tcsmoc`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, what a ground station is built on: `libtcsmoc-c`,
+    shared and static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python
+    packages `tcsprotocol` and `tcsmoc`; the configuration schemas. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
     - Python 3.10 or later and PyYAML (`python3`, `python3-yaml`): the

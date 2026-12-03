@@ -47,23 +47,25 @@ dual licensed as above, without any additional terms or conditions.
       supplied.
     - `tcsverify`, `tcsprotocol` and `tcsos`: crates.io; Cargo fetches them.
 - **rpm:**
-  - `tcs-tools`, the configuration editor and checkers: `tcs-cfge`,
-    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui` (not
-    yet published). Needs:
+  - [`tcs-tools`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the configuration editor and checkers: `tcs-cfge`,
+    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui`. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcsmoc`, the same version: this project; installed with it.
+    - `tcsmoc`, the same version: the same release; not fetched, so install
+      it with this one, in one dnf command.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.
     - Tk for Python (`python3-tkinter`): the distribution; recommended, so
       installed unless weak dependencies are off.
 - **deb:**
-  - `tcs-tools`, the configuration editor and checkers: `tcs-cfge`,
-    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui` (not
-    yet published). Needs:
+  - [`tcs-tools`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
+    0.3.1 on GitHub, the configuration editor and checkers: `tcs-cfge`,
+    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui`. Needs:
     - the C library and the other shared libraries it links: the
       distribution; installed with it.
-    - `tcsmoc`, the same version: this project; installed with it.
+    - `tcsmoc`, the same version: the same release; not fetched, so install
+      it with this one, in one apt command.
     - Python 3.10 or later: the distribution; installed with it.
     - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
       OpenGL, Wayland): the distribution; installed with it.

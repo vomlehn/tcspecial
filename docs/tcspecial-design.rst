@@ -1763,7 +1763,7 @@ device over any of the interfaces in `Devices`_ from a configuration
 alone, and check that configuration before it flies -- is what a flight
 computer running cFS or F´ does not have: there, each instrument is an
 application or a component written, built and tested for it. So tcspecial is
-also to run as the device processor beside such a computer, answering to it
+also to run as the payload processor beside such a computer, answering to it
 rather than to the ground, and the computer answers to the ground in turn.
 Whatever tcspecial answers to is its commander, reached through a gateway
 node, and there are three kinds of gateway:
@@ -1876,7 +1876,7 @@ link is UDP, which it will remain.
 cFS: ``gateway_cfs``
 ~~~~~~~~~~~~~~~~~~~~
 
-tcspecial is a process of its own on a device processor, and cFS's software
+tcspecial is a process of its own on a payload processor, and cFS's software
 bus is a set of calls inside the cFS process; nothing outside can call them.
 What cFS already has for a bus that spans processors is SBN, the Software Bus
 Network application: each cFS that runs it is a peer, and a message one peer
@@ -5614,7 +5614,7 @@ systems as follows:
    ===========================:==================================================
                               :
    +=======================+  :   +===========================+   +=============+
-   ||  Ground Ops         ||  :   ||  Flight Software        ||   ||  Device Bay||
+   ||  Ground Ops         ||  :   ||  Flight Software        ||   || Payload Bay||
    +=======================+  :   +===========================+   +=============+
    |  +---------+          |  :   |tcspecial (tcsprotocol)    |   |             |
    |  | Mission |          |  :   |  +---------------------+  |   |             |

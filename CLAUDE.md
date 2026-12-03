@@ -118,8 +118,10 @@ categories, for every TCS project.
   over an interface: usually hardware, a sensor or an actuator, but it may
   be a program or another computer at the far end of a link. It was
   `payload`, and `payloads:`, `- payload:`, `simulated_payloads`,
-  `PayloadConfig` and the rest are `device` now; "payload" is kept only for
-  the bytes a frame or a segment carries.
+  `PayloadConfig` and the rest are `device` now. "Payload" is kept only for
+  the bytes a frame or a segment carries, and for the mission's own sense:
+  the Payload Bay a spacecraft carries its instruments in, and the payload
+  processor tcspecial runs on beside a flight computer.
 - **sensor** and **actuator**: a device known to be one, and only then. Say
   "sensor/actuator" where either could be meant and a label must say so;
   "device" otherwise. Windows say "sensor" or "actuator" where the program

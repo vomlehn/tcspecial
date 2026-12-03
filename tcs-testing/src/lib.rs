@@ -14,14 +14,21 @@
 //! given for its program.
 //!
 //! Within a process, that is, which is where the tests of a crate run, all
-//! at once. Another program on the machine can still bind a port between
-//! [`free`] giving it and the program it was for binding it: only that
-//! program binding port 0 itself would rule that out.
+//! at once. A port the kernel chose for port 0 was also one any socket on
+//! the machine bound to port 0 could be given, between [`free`] giving it
+//! and the program it was for binding it -- a program the test itself had
+//! started, the tests' own sockets, anything -- and then the program could
+//! not bind it and the test failed, now and then, under load. So [`free`]
+//! gives ports from below the kernel's ephemeral range instead, which the
+//! kernel never gives for port 0: only a program asking for that very
+//! number can take one, and each process starts looking at a place of its
+//! own, so that two test processes at once seldom meet.
 //!
 //! A dev-dependency only: it is a verification tool, and nothing that flies
 //! is built from it.
 
 use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use tcsos::net::UdpSocket;
@@ -84,7 +91,9 @@ pub fn bound() -> UdpSocket {
 }
 
 /// A port nothing holds and no test in this process has been given, for a
-/// program a test starts to bind. Given once, never again in this process.
+/// program a test starts to bind, from below the kernel's ephemeral range,
+/// so that no socket bound to port 0 can be given it before the program
+/// binds it. Given once, never again in this process.
 ///
 /// # Returns
 ///
@@ -94,10 +103,80 @@ pub fn bound() -> UdpSocket {
 ///
 /// If no port can be bound.
 pub fn free() -> u16 {
-    let socket = bound();
-    let port = port(&socket);
-    given().insert(port);
-    port
+    let (low, high) = unchosen();
+    let span = u32::from(high - low);
+    // A place of this process's own to start from, so that test processes
+    // running at once do not all try the same ports first.
+    let start = std::process::id().wrapping_mul(7919) % span;
+    let mut given = given();
+    // Ports a base is counted up from -- a gateway's ground_base plus each
+    // node id -- must not reach another port given, so the first choice is
+    // a port at least SPACED from every one given; only when none is left
+    // is a port nearer one taken.
+    for spaced in [true, false] {
+        // Once no spaced port is left, none will be: say so once, and look
+        // no more.
+        if spaced && SPACING_SPENT.load(Ordering::Relaxed) {
+            continue;
+        }
+        for step in 0..span {
+            // A stride prime to the span visits every port once, in an
+            // order that spreads them, as the kernel's choices were spread.
+            let port = low + ((start + step * STRIDE) % span) as u16;
+            // A port given within SPACED of this one, found in the ordered
+            // set without walking all of it.
+            let near = given
+                .range(
+                    port.saturating_sub(SPACED - 1)
+                        ..=port.saturating_add(SPACED - 1),
+                )
+                .next()
+                .is_some();
+            if given.contains(&port) || (spaced && near) {
+                continue;
+            }
+            if UdpSocket::bind(("127.0.0.1", port)).is_ok() {
+                given.insert(port);
+                return port;
+            }
+        }
+        if spaced {
+            SPACING_SPENT.store(true, Ordering::Relaxed);
+        }
+    }
+    panic!("no port from {low} to {high} is free to give")
+}
+
+/// Whether every port [`free`] could give spaced has been given, so that it
+/// looks for none again.
+static SPACING_SPENT: AtomicBool = AtomicBool::new(false);
+
+/// How far apart [`free`] keeps the ports it gives, while it can: more than
+/// a configuration counts up from a base.
+const SPACED: u16 = 64;
+
+/// The step [`free`] walks the ports with: prime, and so prime to any span
+/// it does not divide.
+const STRIDE: u32 = 7919;
+
+/// The ports the kernel never chooses for a socket bound to port 0: those
+/// below its ephemeral range, from 10000 up, or from 1024 where the range
+/// starts lower.
+///
+/// # Returns
+///
+/// The first and one past the last, `10000` and `32768` where the range
+/// cannot be read.
+fn unchosen() -> (u16, u16) {
+    let range =
+        tcsos::fs::read_to_string("/proc/sys/net/ipv4/ip_local_port_range")
+            .ok()
+            .and_then(|said| {
+                said.split_whitespace().next()?.parse::<u16>().ok()
+            });
+    let high = range.unwrap_or(32768);
+    let low = if high > 11024 { 10000 } else { 1024 };
+    (low, high.max(low + 1))
 }
 
 #[cfg(test)]

@@ -374,6 +374,52 @@ To Do
   create network, device, and, eventually, stackable DHs. The later part has to
   consider how to dynamically load code.
 
+License
+=======
+Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)
+or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
+([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.
+
+Each package lists the Rust crates compiled into its programs and
+libraries, with their licences and the notices those require, in
+`/opt/tcs/share/doc/<package>/THIRD-PARTY-NOTICES`.
+
+The graphical programs -- tcs-cfge, tcs-moc, tcs-sim and tcspecial's visual
+window -- are built with [Slint](https://slint.dev), under its
+royalty-free licence for desktop applications, which asks for this
+attribution:
+
+[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
+
+That licence does not cover embedded systems, which is one more reason the
+visual window is never in a tcspecial that flies.
+
+Mandatory Note About the Name
+=============================
+The TCSpecial name indicates that it is a central process
+for handling telemetry and commands. Yet, it is strangely similar to the TC
+Special on the menu of Jose Arrendo's Uptown Enchilada Bar, an item which
+brings back very fond memories even after 30 years.
+
+Deliverables
+============
+* **crates.io:** `tcspecial`, the flight software; `tcsprotocol`, `tcsmoc`,
+  `tcsos`, `tcsverify` and `tcsapp`, the libraries it and the ground are
+  built on; `tcs-ui` and `tcs-diagram`, the windows' pieces; `tcs-cfge`,
+  `tcs-verify`, `tcs-conflict`, `tcs-moc` and `tcs-sim`, the tools. Not yet
+  published.
+* **deb:** `tcspecial`, the flight software; `tcsmoc`, what a ground
+  station is built on (libtcsmoc-c and the Python packages); `tcs-tools`,
+  the editor and checkers; `tcspecial-test`, tcs-moc, tcs-sim and the test
+  apps; `tcspecial-examples`; `tcspecial-doc`. Not yet published.
+* **rpm:** the same six packages. Not yet published.
+* **PyPI:** `tcspecial-moc`, tcsprotocol and tcsmoc for Python; `tcs-ui`,
+  the Tk window pieces. Not yet published.
+
 See also
 ========
 * [TCS Design and Documentation](https://vomlehn.github.io/tcspecial/docs/manual.html):
@@ -415,34 +461,3 @@ manual](https://vomlehn.github.io/tcspecial/docs/tcspecial.html):
 * [Parts to simulate](https://vomlehn.github.io/tcspecial/docs/simulated-parts.html): the real sensors and
   actuators tcs-sim could simulate next, for cubesats and small undersea
   vehicles, each the part its field uses.
-
-License
-=======
-Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)
-or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
-([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
-
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
-dual licensed as above, without any additional terms or conditions.
-
-Each package lists the Rust crates compiled into its programs and
-libraries, with their licences and the notices those require, in
-`/opt/tcs/share/doc/<package>/THIRD-PARTY-NOTICES`.
-
-The graphical programs -- tcs-cfge, tcs-moc, tcs-sim and tcspecial's visual
-window -- are built with [Slint](https://slint.dev), under its
-royalty-free licence for desktop applications, which asks for this
-attribution:
-
-[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
-
-That licence does not cover embedded systems, which is one more reason the
-visual window is never in a tcspecial that flies.
-
-Mandatory Note About the Name
-=============================
-The TCSpecial name indicates that it is a central process
-for handling telemetry and commands. Yet, it is strangely similar to the TC
-Special on the menu of Jose Arrendo's Uptown Enchilada Bar, an item which
-brings back very fond memories even after 30 years.

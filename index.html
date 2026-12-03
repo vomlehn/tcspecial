@@ -568,6 +568,55 @@ and uses tcsmoc to verify the behavior of TCSpecial.</li>
 and dynamically create network, device, and, eventually, stackable DHs.
 The later part has to consider how to dynamically load code.</p></li>
 </ul>
+<p>License</p>
+<p>Licensed under either of the Apache License, Version 2.0 (<a
+href="LICENSE-APACHE">LICENSE-APACHE</a> or <a
+href="http://www.apache.org/licenses/LICENSE-2.0"
+class="uri">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
+license (<a href="LICENSE-MIT">LICENSE-MIT</a> or <a
+href="http://opensource.org/licenses/MIT"
+class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
+<p>Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms
+or conditions.</p>
+<p>Each package lists the Rust crates compiled into its programs and
+libraries, with their licences and the notices those require, in
+<code>/opt/tcs/share/doc/&lt;package&gt;/THIRD-PARTY-NOTICES</code>.</p>
+<p>The graphical programs – tcs-cfge, tcs-moc, tcs-sim and tcspecial’s
+visual window – are built with <a href="https://slint.dev">Slint</a>,
+under its royalty-free licence for desktop applications, which asks for
+this attribution:</p>
+<p><a href="https://slint.dev"><img
+src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png"
+alt="Made with Slint" /></a></p>
+<p>That licence does not cover embedded systems, which is one more
+reason the visual window is never in a tcspecial that flies.</p>
+<p>Mandatory Note About the Name</p>
+<p>The TCSpecial name indicates that it is a central process for
+handling telemetry and commands. Yet, it is strangely similar to the TC
+Special on the menu of Jose Arrendo’s Uptown Enchilada Bar, an item
+which brings back very fond memories even after 30 years.</p>
+<p>Deliverables</p>
+<ul>
+<li><strong>crates.io:</strong> <code>tcspecial</code>, the flight
+software; <code>tcsprotocol</code>, <code>tcsmoc</code>,
+<code>tcsos</code>, <code>tcsverify</code> and <code>tcsapp</code>, the
+libraries it and the ground are built on; <code>tcs-ui</code> and
+<code>tcs-diagram</code>, the windows’ pieces; <code>tcs-cfge</code>,
+<code>tcs-verify</code>, <code>tcs-conflict</code>, <code>tcs-moc</code>
+and <code>tcs-sim</code>, the tools. Not yet published.</li>
+<li><strong>deb:</strong> <code>tcspecial</code>, the flight software;
+<code>tcsmoc</code>, what a ground station is built on (libtcsmoc-c and
+the Python packages); <code>tcs-tools</code>, the editor and checkers;
+<code>tcspecial-test</code>, tcs-moc, tcs-sim and the test apps;
+<code>tcspecial-examples</code>; <code>tcspecial-doc</code>. Not yet
+published.</li>
+<li><strong>rpm:</strong> the same six packages. Not yet published.</li>
+<li><strong>PyPI:</strong> <code>tcspecial-moc</code>, tcsprotocol and
+tcsmoc for Python; <code>tcs-ui</code>, the Tk window pieces. Not yet
+published.</li>
+</ul>
 <p>See also</p>
 <ul>
 <li><p><a
@@ -631,34 +680,5 @@ to simulate</a>: the real sensors and actuators tcs-sim could simulate
 next, for cubesats and small undersea vehicles, each the part its field
 uses.</p></li>
 </ul>
-<p>License</p>
-<p>Licensed under either of the Apache License, Version 2.0 (<a
-href="LICENSE-APACHE">LICENSE-APACHE</a> or <a
-href="http://www.apache.org/licenses/LICENSE-2.0"
-class="uri">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
-license (<a href="LICENSE-MIT">LICENSE-MIT</a> or <a
-href="http://opensource.org/licenses/MIT"
-class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
-<p>Unless you explicitly state otherwise, any contribution intentionally
-submitted for inclusion in the work by you, as defined in the Apache-2.0
-license, shall be dual licensed as above, without any additional terms
-or conditions.</p>
-<p>Each package lists the Rust crates compiled into its programs and
-libraries, with their licences and the notices those require, in
-<code>/opt/tcs/share/doc/&lt;package&gt;/THIRD-PARTY-NOTICES</code>.</p>
-<p>The graphical programs – tcs-cfge, tcs-moc, tcs-sim and tcspecial’s
-visual window – are built with <a href="https://slint.dev">Slint</a>,
-under its royalty-free licence for desktop applications, which asks for
-this attribution:</p>
-<p><a href="https://slint.dev"><img
-src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png"
-alt="Made with Slint" /></a></p>
-<p>That licence does not cover embedded systems, which is one more
-reason the visual window is never in a tcspecial that flies.</p>
-<p>Mandatory Note About the Name</p>
-<p>The TCSpecial name indicates that it is a central process for
-handling telemetry and commands. Yet, it is strangely similar to the TC
-Special on the menu of Jose Arrendo’s Uptown Enchilada Bar, an item
-which brings back very fond memories even after 30 years.</p>
 </body>
 </html>

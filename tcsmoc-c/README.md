@@ -275,6 +275,41 @@ header alone is also compiled as C99 and as C++11.
 
 `make` in this directory builds `index.html` from this file.
 
+## License
+
+Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE)
+or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
+([LICENSE-MIT](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.
+
+## Deliverables
+
+- **rpm:**
+  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
+    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
+    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - Python 3.10 or later and PyYAML (`python3`, `python3-pyyaml`): the
+      distribution; installed with it.
+    - pkgconf (`pkgconf-pkg-config`): the distribution; recommended, so
+      installed unless weak dependencies are off.
+- **deb:**
+  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
+    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
+    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - Python 3.10 or later and PyYAML (`python3`, `python3-yaml`): the
+      distribution; installed with it.
+    - pkgconf: the distribution; recommended, so installed unless recommends
+      are off.
+
 ## See also
 
 - [This page as HTML](https://vomlehn.github.io/tcspecial/tcsmoc-c/index.html).
@@ -285,13 +320,3 @@ header alone is also compiled as C99 and as C++11.
 - [The tcspecial
 manual](https://vomlehn.github.io/tcspecial/docs/tcspecial.html) and
 [design](https://vomlehn.github.io/tcspecial/docs/design.html).
-
-## License
-
-Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE)
-or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
-([LICENSE-MIT](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
-
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
-dual licensed as above, without any additional terms or conditions.

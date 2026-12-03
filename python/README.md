@@ -106,6 +106,42 @@ python3 -m unittest discover -s python/tests -t python
 
 The ping example, `examples/ping`, is the ground station built on them.
 
+## Deliverables
+
+- **rpm:**
+  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
+    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
+    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - Python 3.10 or later and PyYAML (`python3`, `python3-pyyaml`): the
+      distribution; installed with it.
+    - pkgconf (`pkgconf-pkg-config`): the distribution; recommended, so
+      installed unless weak dependencies are off.
+- **deb:**
+  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
+    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
+    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - Python 3.10 or later and PyYAML (`python3`, `python3-yaml`): the
+      distribution; installed with it.
+    - pkgconf: the distribution; recommended, so installed unless recommends
+      are off.
+- **PyPI:**
+  - `tcspecial-moc`, the Python packages `tcsprotocol` and `tcsmoc`:
+    tcsprotocol and tcsmoc for ground stations written in Python (not yet
+    published). Needs:
+    - Python 3.10 or later: the system; not supplied.
+    - PyYAML: PyPI; pip installs it.
+    - `tcsprotocol._rust`, the Rust it calls, built by the `tcsmoc-python`
+      crate: this project; not yet in the distribution, which
+      `make install-tcsmoc` installs with it.
+    - `libtcsmoc-c`, which it reads a configuration's links through: the
+      `tcsmoc` deb or rpm, or this project's build; not supplied.
+
 ## See also
 
 - [TCSpecial](https://vomlehn.github.io/tcspecial/): the project these

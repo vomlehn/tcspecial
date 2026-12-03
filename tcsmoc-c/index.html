@@ -187,8 +187,9 @@ version</a></li>
 id="toc-how-the-header-is-kept-honest">How the header is kept
 honest</a></li>
 <li><a href="#known-limits" id="toc-known-limits">Known limits</a></li>
-<li><a href="#see-also" id="toc-see-also">See also</a></li>
 <li><a href="#license" id="toc-license">License</a></li>
+<li><a href="#deliverables" id="toc-deliverables">Deliverables</a></li>
+<li><a href="#see-also" id="toc-see-also">See also</a></li>
 </ul>
 </nav>
 <p><strong>tcsmoc-c is tcsmoc, the TCSpecial MOC Correspondent, for C
@@ -495,6 +496,54 @@ say why.</li>
 </ul>
 <p><code>make</code> in this directory builds <code>index.html</code>
 from this file.</p>
+<h1 id="license">License</h1>
+<p>Licensed under either of the Apache License, Version 2.0 (<a
+href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
+or <a href="http://www.apache.org/licenses/LICENSE-2.0"
+class="uri">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
+license (<a
+href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT">LICENSE-MIT</a>
+or <a href="http://opensource.org/licenses/MIT"
+class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
+<p>Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms
+or conditions.</p>
+<h1 id="deliverables">Deliverables</h1>
+<ul>
+<li><strong>rpm:</strong>
+<ul>
+<li><code>tcsmoc</code>, what a ground station is built on:
+<code>libtcsmoc-c</code>, shared and static, its header
+<code>tcsmoc-c.h</code> and <code>tcsmoc-c.pc</code>; the Python
+packages <code>tcsprotocol</code> and <code>tcsmoc</code>; the
+configuration schemas (not yet published). Needs:
+<ul>
+<li>the C library and the other shared libraries it links: the
+distribution; installed with it.</li>
+<li>Python 3.10 or later and PyYAML (<code>python3</code>,
+<code>python3-pyyaml</code>): the distribution; installed with it.</li>
+<li>pkgconf (<code>pkgconf-pkg-config</code>): the distribution;
+recommended, so installed unless weak dependencies are off.</li>
+</ul></li>
+</ul></li>
+<li><strong>deb:</strong>
+<ul>
+<li><code>tcsmoc</code>, what a ground station is built on:
+<code>libtcsmoc-c</code>, shared and static, its header
+<code>tcsmoc-c.h</code> and <code>tcsmoc-c.pc</code>; the Python
+packages <code>tcsprotocol</code> and <code>tcsmoc</code>; the
+configuration schemas (not yet published). Needs:
+<ul>
+<li>the C library and the other shared libraries it links: the
+distribution; installed with it.</li>
+<li>Python 3.10 or later and PyYAML (<code>python3</code>,
+<code>python3-yaml</code>): the distribution; installed with it.</li>
+<li>pkgconf: the distribution; recommended, so installed unless
+recommends are off.</li>
+</ul></li>
+</ul></li>
+</ul>
 <h1 id="see-also">See also</h1>
 <ul>
 <li><a
@@ -515,18 +564,5 @@ href="https://vomlehn.github.io/tcspecial/docs/tcspecial.html">The
 tcspecial manual</a> and <a
 href="https://vomlehn.github.io/tcspecial/docs/design.html">design</a>.</li>
 </ul>
-<h1 id="license">License</h1>
-<p>Licensed under either of the Apache License, Version 2.0 (<a
-href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
-or <a href="http://www.apache.org/licenses/LICENSE-2.0"
-class="uri">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
-license (<a
-href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT">LICENSE-MIT</a>
-or <a href="http://opensource.org/licenses/MIT"
-class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
-<p>Unless you explicitly state otherwise, any contribution intentionally
-submitted for inclusion in the work by you, as defined in the Apache-2.0
-license, shall be dual licensed as above, without any additional terms
-or conditions.</p>
 </body>
 </html>

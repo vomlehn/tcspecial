@@ -114,6 +114,28 @@ cargo doc -p tcsprotocol --open
 `make` in this directory builds `index.html` from this file, and
 `make clean` removes it.
 
+## License
+
+Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE)
+or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
+([LICENSE-MIT](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.
+
+## Deliverables
+
+- **crates.io:**
+  - `tcsprotocol`, what the ground and the vehicle share: the command and
+    telemetry protocol, the beacon, and how every configuration file is read
+    and checked (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsos`, `tcsxtce`, `serde`, `serde_json`, `serde_norway`,
+      `quick-xml`, `md5`, `leb128` and `thiserror`: crates.io; Cargo fetches
+      them.
+
 ## See also
 
 - [This page as HTML](https://vomlehn.github.io/tcspecial/tcsprotocol/index.html).
@@ -124,13 +146,3 @@ cargo doc -p tcsprotocol --open
 - [The tcspecial
 manual](https://vomlehn.github.io/tcspecial/docs/tcspecial.html) and
 [design](https://vomlehn.github.io/tcspecial/docs/design.html).
-
-## License
-
-Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE)
-or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
-([LICENSE-MIT](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
-
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
-dual licensed as above, without any additional terms or conditions.

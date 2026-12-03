@@ -28,6 +28,48 @@ cargo build -p tcs-sim
 `make` in this directory builds `index.html` from this file and
 `devices.html` from `devices.md`, and `make clean` removes them.
 
+## License
+
+Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE)
+or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
+([LICENSE-MIT](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.
+
+## Deliverables
+
+- **crates.io:**
+  - `tcs-sim`, the device simulator, the `tcs-sim` program (not yet
+    published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol`, `tcsos`,
+      `slint`, `serde`, `rand`, `rand_distr` and `getrandom`: crates.io;
+      Cargo fetches them.
+    - to build and run its windows, the system's display libraries
+      (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
+      distribution; not supplied.
+- **rpm:**
+  - `tcspecial-test`, the test ground station and the simulator: `tcs-moc`,
+    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - `tcspecial`, the same version: this project; installed with it.
+    - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+      OpenGL, Wayland): the distribution; installed with it.
+- **deb:**
+  - `tcspecial-test`, the test ground station and the simulator: `tcs-moc`,
+    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - `tcspecial`, the same version: this project; installed with it.
+    - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+      OpenGL, Wayland): the distribution; installed with it.
+
 ## See also
 
 - [This page as HTML](https://vomlehn.github.io/tcspecial/tcs-sim/index.html).
@@ -42,13 +84,3 @@ cargo build -p tcs-sim
 - [tcs-verify](https://vomlehn.github.io/tcspecial/tcs-verify/index.html): the program that prints a configuration's problems.
 - [The tcs-sim manual](https://vomlehn.github.io/tcspecial/docs/tcs-sim.html).
 - [The tcs-sim design](https://vomlehn.github.io/tcspecial/docs/tcs-sim-design.html).
-
-## License
-
-Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE)
-or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
-([LICENSE-MIT](https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
-
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
-dual licensed as above, without any additional terms or conditions.

@@ -175,6 +175,7 @@
 <nav id="TOC" role="doc-toc">
 <h2 id="toc-title">Table of Contents</h2>
 <ul>
+<li><a href="#deliverables" id="toc-deliverables">Deliverables</a></li>
 <li><a href="#see-also" id="toc-see-also">See also</a></li>
 </ul>
 </nav>
@@ -429,6 +430,58 @@ Python’s own tests alone, build those, then run them:</p>
 python3 -m unittest discover -s python/tests -t python</code></pre>
 <p>The ping example, <code>examples/ping</code>, is the ground station
 built on them.</p>
+<h1 id="deliverables">Deliverables</h1>
+<ul>
+<li><strong>rpm:</strong>
+<ul>
+<li><code>tcsmoc</code>, what a ground station is built on:
+<code>libtcsmoc-c</code>, shared and static, its header
+<code>tcsmoc-c.h</code> and <code>tcsmoc-c.pc</code>; the Python
+packages <code>tcsprotocol</code> and <code>tcsmoc</code>; the
+configuration schemas (not yet published). Needs:
+<ul>
+<li>the C library and the other shared libraries it links: the
+distribution; installed with it.</li>
+<li>Python 3.10 or later and PyYAML (<code>python3</code>,
+<code>python3-pyyaml</code>): the distribution; installed with it.</li>
+<li>pkgconf (<code>pkgconf-pkg-config</code>): the distribution;
+recommended, so installed unless weak dependencies are off.</li>
+</ul></li>
+</ul></li>
+<li><strong>deb:</strong>
+<ul>
+<li><code>tcsmoc</code>, what a ground station is built on:
+<code>libtcsmoc-c</code>, shared and static, its header
+<code>tcsmoc-c.h</code> and <code>tcsmoc-c.pc</code>; the Python
+packages <code>tcsprotocol</code> and <code>tcsmoc</code>; the
+configuration schemas (not yet published). Needs:
+<ul>
+<li>the C library and the other shared libraries it links: the
+distribution; installed with it.</li>
+<li>Python 3.10 or later and PyYAML (<code>python3</code>,
+<code>python3-yaml</code>): the distribution; installed with it.</li>
+<li>pkgconf: the distribution; recommended, so installed unless
+recommends are off.</li>
+</ul></li>
+</ul></li>
+<li><strong>PyPI:</strong>
+<ul>
+<li><code>tcspecial-moc</code>, the Python packages
+<code>tcsprotocol</code> and <code>tcsmoc</code>: tcsprotocol and tcsmoc
+for ground stations written in Python (not yet published). Needs:
+<ul>
+<li>Python 3.10 or later: the system; not supplied.</li>
+<li>PyYAML: PyPI; pip installs it.</li>
+<li><code>tcsprotocol._rust</code>, the Rust it calls, built by the
+<code>tcsmoc-python</code> crate: this project; not yet in the
+distribution, which <code>make install-tcsmoc</code> installs with
+it.</li>
+<li><code>libtcsmoc-c</code>, which it reads a configuration’s links
+through: the <code>tcsmoc</code> deb or rpm, or this project’s build;
+not supplied.</li>
+</ul></li>
+</ul></li>
+</ul>
 <h1 id="see-also">See also</h1>
 <ul>
 <li><a href="https://vomlehn.github.io/tcspecial/">TCSpecial</a>: the

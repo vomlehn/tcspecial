@@ -17,7 +17,8 @@ description = "The beacon panel and the Tk theme of tcspecial's windows"
 readme = "README.md"
 license = { text = "MIT OR Apache-2.0" }
 authors = [{ name = "David VomLehn", email = "dvomlehn@gmail.com" }]
-requires-python = ">=3.9"
+# 3.10, as tcspecial-moc, which it imports, requires.
+requires-python = ">=3.10"
 # tkinter is part of the standard library, but packaged on its own by most
 # distributions, and is not something pip can install.
 dependencies = ["tcspecial-moc"]

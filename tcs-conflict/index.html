@@ -176,8 +176,9 @@
 <h2 id="toc-title">Table of Contents</h2>
 <ul>
 <li><a href="#building" id="toc-building">Building</a></li>
-<li><a href="#see-also" id="toc-see-also">See also</a></li>
 <li><a href="#license" id="toc-license">License</a></li>
+<li><a href="#deliverables" id="toc-deliverables">Deliverables</a></li>
+<li><a href="#see-also" id="toc-see-also">See also</a></li>
 </ul>
 </nav>
 <p><strong>tcs-conflict checks whether two tcspecial configurations can
@@ -195,6 +196,68 @@ workspace:</p>
 <pre><code>cargo build -p tcs-conflict</code></pre>
 <p><code>make</code> in this directory builds <code>index.html</code>
 from this file, and <code>make clean</code> removes it.</p>
+<h1 id="license">License</h1>
+<p>Licensed under either of the Apache License, Version 2.0 (<a
+href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
+or <a href="http://www.apache.org/licenses/LICENSE-2.0"
+class="uri">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
+license (<a
+href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT">LICENSE-MIT</a>
+or <a href="http://opensource.org/licenses/MIT"
+class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
+<p>Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms
+or conditions.</p>
+<h1 id="deliverables">Deliverables</h1>
+<ul>
+<li><strong>crates.io:</strong>
+<ul>
+<li><code>tcs-conflict</code>, the <code>tcs-conflict</code> program,
+which says whether two configurations can run at once (not yet
+published). Needs:
+<ul>
+<li>a Rust toolchain: <a href="https://rustup.rs">rustup</a> or the
+system; not supplied.</li>
+<li><code>tcsverify</code>: crates.io; Cargo fetches it.</li>
+</ul></li>
+</ul></li>
+<li><strong>rpm:</strong>
+<ul>
+<li><code>tcs-tools</code>, the configuration editor and checkers:
+<code>tcs-cfge</code>, <code>tcs-verify</code> and
+<code>tcs-conflict</code>, and the Python package <code>tcs_ui</code>
+(not yet published). Needs:
+<ul>
+<li>the C library and the other shared libraries it links: the
+distribution; installed with it.</li>
+<li><code>tcsmoc</code>, the same version: this project; installed with
+it.</li>
+<li>the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+OpenGL, Wayland): the distribution; installed with it.</li>
+<li>Tk for Python (<code>python3-tkinter</code>): the distribution;
+recommended, so installed unless weak dependencies are off.</li>
+</ul></li>
+</ul></li>
+<li><strong>deb:</strong>
+<ul>
+<li><code>tcs-tools</code>, the configuration editor and checkers:
+<code>tcs-cfge</code>, <code>tcs-verify</code> and
+<code>tcs-conflict</code>, and the Python package <code>tcs_ui</code>
+(not yet published). Needs:
+<ul>
+<li>the C library and the other shared libraries it links: the
+distribution; installed with it.</li>
+<li><code>tcsmoc</code>, the same version: this project; installed with
+it.</li>
+<li>Python 3.10 or later: the distribution; installed with it.</li>
+<li>the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+OpenGL, Wayland): the distribution; installed with it.</li>
+<li>Tk for Python (<code>python3-tk</code>): the distribution;
+recommended, so installed unless recommends are off.</li>
+</ul></li>
+</ul></li>
+</ul>
 <h1 id="see-also">See also</h1>
 <ul>
 <li><a
@@ -212,18 +275,5 @@ tcs-conflict manual</a>.</li>
 href="https://vomlehn.github.io/tcspecial/docs/tcs-conflict-design.html">The
 tcs-conflict design</a>.</li>
 </ul>
-<h1 id="license">License</h1>
-<p>Licensed under either of the Apache License, Version 2.0 (<a
-href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
-or <a href="http://www.apache.org/licenses/LICENSE-2.0"
-class="uri">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
-license (<a
-href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT">LICENSE-MIT</a>
-or <a href="http://opensource.org/licenses/MIT"
-class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
-<p>Unless you explicitly state otherwise, any contribution intentionally
-submitted for inclusion in the work by you, as defined in the Apache-2.0
-license, shall be dual licensed as above, without any additional terms
-or conditions.</p>
 </body>
 </html>

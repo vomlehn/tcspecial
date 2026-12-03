@@ -176,8 +176,9 @@
 <h2 id="toc-title">Table of Contents</h2>
 <ul>
 <li><a href="#building" id="toc-building">Building</a></li>
-<li><a href="#see-also" id="toc-see-also">See also</a></li>
 <li><a href="#license" id="toc-license">License</a></li>
+<li><a href="#deliverables" id="toc-deliverables">Deliverables</a></li>
+<li><a href="#see-also" id="toc-see-also">See also</a></li>
 </ul>
 </nav>
 <p><strong>tcsos is everything the TCS programs ask of the operating
@@ -202,16 +203,6 @@ workspace:</p>
 <pre><code>cargo build -p tcsos</code></pre>
 <p><code>make</code> in this directory builds <code>index.html</code>
 from this file, and <code>make clean</code> removes it.</p>
-<h1 id="see-also">See also</h1>
-<ul>
-<li><a href="https://vomlehn.github.io/tcspecial/tcsos/index.html">This
-page as HTML</a>.</li>
-<li><a href="https://vomlehn.github.io/tcspecial/">TCSpecial</a>: the
-project this crate is part of.</li>
-<li><a
-href="https://vomlehn.github.io/tcspecial/docs/tcspecial-design.html">The
-tcspecial design</a>.</li>
-</ul>
 <h1 id="license">License</h1>
 <p>Licensed under either of the Apache License, Version 2.0 (<a
 href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
@@ -225,5 +216,32 @@ class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
 submitted for inclusion in the work by you, as defined in the Apache-2.0
 license, shall be dual licensed as above, without any additional terms
 or conditions.</p>
+<h1 id="deliverables">Deliverables</h1>
+<ul>
+<li><strong>crates.io:</strong>
+<ul>
+<li><code>tcsos</code>, what the TCS programs ask of the operating
+system, on Linux and in a web page (not yet published). Needs:
+<ul>
+<li>a Rust toolchain: <a href="https://rustup.rs">rustup</a> or the
+system; not supplied.</li>
+<li><code>libc</code> and <code>signal-hook</code>: crates.io; Cargo
+fetches them.</li>
+<li>in a web page, <code>wasm-bindgen</code>, <code>wasm_thread</code>,
+<code>web-sys</code> and <code>web-time</code>: crates.io; Cargo fetches
+them.</li>
+</ul></li>
+</ul></li>
+</ul>
+<h1 id="see-also">See also</h1>
+<ul>
+<li><a href="https://vomlehn.github.io/tcspecial/tcsos/index.html">This
+page as HTML</a>.</li>
+<li><a href="https://vomlehn.github.io/tcspecial/">TCSpecial</a>: the
+project this crate is part of.</li>
+<li><a
+href="https://vomlehn.github.io/tcspecial/docs/tcspecial-design.html">The
+tcspecial design</a>.</li>
+</ul>
 </body>
 </html>

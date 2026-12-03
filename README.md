@@ -407,18 +407,223 @@ brings back very fond memories even after 30 years.
 
 Deliverables
 ============
-* **crates.io:** `tcspecial`, the flight software; `tcsprotocol`, `tcsmoc`,
-  `tcsos`, `tcsverify` and `tcsapp`, the libraries it and the ground are
-  built on; `tcs-ui` and `tcs-diagram`, the windows' pieces; `tcs-cfge`,
-  `tcs-verify`, `tcs-conflict`, `tcs-moc` and `tcs-sim`, the tools. Not yet
-  published.
-* **deb:** `tcspecial`, the flight software; `tcsmoc`, what a ground
-  station is built on (libtcsmoc-c and the Python packages); `tcs-tools`,
-  the editor and checkers; `tcspecial-test`, tcs-moc, tcs-sim and the test
-  apps; `tcspecial-examples`; `tcspecial-doc`. Not yet published.
-* **rpm:** the same six packages. Not yet published.
-* **PyPI:** `tcspecial-moc`, tcsprotocol and tcsmoc for Python; `tcs-ui`,
-  the Tk window pieces. Not yet published.
+- **crates.io:**
+  - `tcspecial`, the flight software, the `tcspecial` program, and with the
+    `visual` feature its window, which never flies (not yet published).
+    Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsprotocol`, `tcsverify`, `tcsapp`, `tcsos`, `tcslog`, `serde`,
+      `log`, `env_logger`, `thiserror` and `socket2`: crates.io; Cargo
+      fetches them.
+    - with `visual`, `tcs-diagram` and `slint`: crates.io; Cargo fetches
+      them.
+    - with `visual`, for its window, the system's display libraries
+      (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
+      distribution; not supplied.
+  - `tcsprotocol`, what the ground and the vehicle share: the command and
+    telemetry protocol, the beacon, and how every configuration file is read
+    and checked (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsos`, `tcsxtce`, `serde`, `serde_json`, `serde_norway`,
+      `quick-xml`, `md5`, `leb128` and `thiserror`: crates.io; Cargo fetches
+      them.
+  - `tcsmoc`, what a ground station is built on: commands, the vehicle's
+    data from a gateway node, beacons, the cFS software bus (not yet
+    published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsprotocol`, `tcsos`, `serde` and `thiserror`: crates.io; Cargo
+      fetches them.
+  - `tcsos`, what the TCS programs ask of the operating system, on Linux and
+    in a web page (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `libc` and `signal-hook`: crates.io; Cargo fetches them.
+    - in a web page, `wasm-bindgen`, `wasm_thread`, `web-sys` and
+      `web-time`: crates.io; Cargo fetches them.
+  - `tcsverify`, the checks of a configuration, every problem with its file
+    and line (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsprotocol`, `tcsos` and `serde_json`: crates.io; Cargo fetches
+      them.
+  - `tcsapp`, the file interfaces an app node's program is run with, both
+    ends (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsos`: crates.io; Cargo fetches it.
+  - `tcs-ui`, the window pieces the ground programs share: the beacon panel
+    and what to show on it (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsmoc`, `tcsos` and `slint`: crates.io; Cargo fetches them.
+    - to build and run its windows, the system's display libraries
+      (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
+      distribution; not supplied.
+  - `tcs-diagram`, how a configuration is drawn: panes, node shapes, link
+    routes and colours (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsprotocol`: crates.io; Cargo fetches it.
+  - `tcs-cfge`, the configuration editor, the `tcs-cfge` program (not yet
+    published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsprotocol`, `tcsverify`, `tcs-diagram`, `tcsos`, `slint`, `rfd`,
+      `serde`, `serde_norway`, `quick-xml`, `md5`, `miniz_oxide`,
+      `path-clean` and `similar`: crates.io; Cargo fetches them.
+    - to build and run its windows, the system's display libraries
+      (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
+      distribution; not supplied.
+    - for its file dialogs, D-Bus and an XDG desktop portal: the
+      distribution; not supplied.
+  - `tcs-verify`, the `tcs-verify` program, which prints a configuration's
+    problems (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsverify`, `tcsprotocol` and `tcsos`: crates.io; Cargo fetches them.
+  - `tcs-conflict`, the `tcs-conflict` program, which says whether two
+    configurations can run at once (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsverify`: crates.io; Cargo fetches it.
+  - `tcs-moc`, the test ground station, the `tcs-moc` program (not yet
+    published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol`, `tcsos`,
+      `slint` and `serde`: crates.io; Cargo fetches them.
+    - to build and run its windows, the system's display libraries
+      (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
+      distribution; not supplied.
+  - `tcs-sim`, the device simulator, the `tcs-sim` program (not yet
+    published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol`, `tcsos`,
+      `slint`, `serde`, `rand`, `rand_distr` and `getrandom`: crates.io;
+      Cargo fetches them.
+    - to build and run its windows, the system's display libraries
+      (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
+      distribution; not supplied.
+- **rpm:**
+  - `tcspecial`, the flight software: the `tcspecial` program and its
+    systemd unit, `tcspecial.service` (not yet published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
+    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
+    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - Python 3.10 or later and PyYAML (`python3`, `python3-pyyaml`): the
+      distribution; installed with it.
+    - pkgconf (`pkgconf-pkg-config`): the distribution; recommended, so
+      installed unless weak dependencies are off.
+  - `tcs-tools`, the configuration editor and checkers: `tcs-cfge`,
+    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui` (not
+    yet published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - `tcsmoc`, the same version: this project; installed with it.
+    - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+      OpenGL, Wayland): the distribution; installed with it.
+    - Tk for Python (`python3-tkinter`): the distribution; recommended, so
+      installed unless weak dependencies are off.
+  - `tcspecial-test`, the test ground station and the simulator: `tcs-moc`,
+    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - `tcspecial`, the same version: this project; installed with it.
+    - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+      OpenGL, Wayland): the distribution; installed with it.
+  - `tcspecial-examples`, the examples -- configurations in both spellings,
+    simulator files, diagrams, the Python ground stations, the `beacon` and
+    `lorem_gateway` programs -- and `tcsx`, which runs them (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - `tcspecial-test`, `tcs-tools` and `tcsmoc`, the same version: this
+      project; installed with it.
+    - Python 3.10 or later and Tk for Python (`python3`, `python3-tkinter`),
+      and procps-ng: the distribution; installed with it.
+    - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+      OpenGL, Wayland): the distribution; installed with it.
+  - `tcspecial-doc`, the manuals and designs, as HTML and PDF (not yet
+    published). Needs:
+    - `tcspecial-examples`, the same version: this project; installed with
+      it.
+- **deb:**
+  - `tcspecial`, the flight software: the `tcspecial` program and its
+    systemd unit, `tcspecial.service` (not yet published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+  - `tcsmoc`, what a ground station is built on: `libtcsmoc-c`, shared and
+    static, its header `tcsmoc-c.h` and `tcsmoc-c.pc`; the Python packages
+    `tcsprotocol` and `tcsmoc`; the configuration schemas (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - Python 3.10 or later and PyYAML (`python3`, `python3-yaml`): the
+      distribution; installed with it.
+    - pkgconf: the distribution; recommended, so installed unless recommends
+      are off.
+  - `tcs-tools`, the configuration editor and checkers: `tcs-cfge`,
+    `tcs-verify` and `tcs-conflict`, and the Python package `tcs_ui` (not
+    yet published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - `tcsmoc`, the same version: this project; installed with it.
+    - Python 3.10 or later: the distribution; installed with it.
+    - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+      OpenGL, Wayland): the distribution; installed with it.
+    - Tk for Python (`python3-tk`): the distribution; recommended, so
+      installed unless recommends are off.
+  - `tcspecial-test`, the test ground station and the simulator: `tcs-moc`,
+    `tcs-sim`, `tcs-relay` and `segsend`, and the five test apps (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - `tcspecial`, the same version: this project; installed with it.
+    - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+      OpenGL, Wayland): the distribution; installed with it.
+  - `tcspecial-examples`, the examples -- configurations in both spellings,
+    simulator files, diagrams, the Python ground stations, the `beacon` and
+    `lorem_gateway` programs -- and `tcsx`, which runs them (not yet
+    published). Needs:
+    - the C library and the other shared libraries it links: the
+      distribution; installed with it.
+    - `tcspecial-test`, `tcs-tools` and `tcsmoc`, the same version: this
+      project; installed with it.
+    - Python 3.10 or later and Tk for Python (`python3`, `python3-tk`), and
+      procps: the distribution; installed with it.
+    - the display libraries (xkbcommon, X11, Xcursor, Xi, Xrender, EGL,
+      OpenGL, Wayland): the distribution; installed with it.
+  - `tcspecial-doc`, the manuals and designs, as HTML and PDF (not yet
+    published). Needs:
+    - `tcspecial-examples`, the same version: this project; installed with
+      it.
+- **PyPI:**
+  - `tcspecial-moc`, the Python packages `tcsprotocol` and `tcsmoc`:
+    tcsprotocol and tcsmoc for ground stations written in Python (not yet
+    published). Needs:
+    - Python 3.10 or later: the system; not supplied.
+    - PyYAML: PyPI; pip installs it.
+    - `tcsprotocol._rust`, the Rust it calls, built by the `tcsmoc-python`
+      crate: this project; not yet in the distribution, which
+      `make install-tcsmoc` installs with it.
+    - `libtcsmoc-c`, which it reads a configuration's links through: the
+      `tcsmoc` deb or rpm, or this project's build; not supplied.
+  - `tcs-ui`, the Python package `tcs_ui`: the beacon panel, the theme and
+    the fonts of the Tk windows the examples' ground stations show (not yet
+    published). Needs:
+    - Python 3.10 or later: the system; not supplied.
+    - `tcspecial-moc`: PyPI; pip installs it.
+    - Tk for Python: the system; not supplied.
 
 See also
 ========

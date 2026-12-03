@@ -176,8 +176,9 @@
 <h2 id="toc-title">Table of Contents</h2>
 <ul>
 <li><a href="#building" id="toc-building">Building</a></li>
-<li><a href="#see-also" id="toc-see-also">See also</a></li>
 <li><a href="#license" id="toc-license">License</a></li>
+<li><a href="#deliverables" id="toc-deliverables">Deliverables</a></li>
+<li><a href="#see-also" id="toc-see-also">See also</a></li>
 </ul>
 </nav>
 <p><strong>tcs-ui is the window pieces the TCSpecial ground programs
@@ -200,6 +201,47 @@ workspace:</p>
 <pre><code>cargo build -p tcs-ui</code></pre>
 <p><code>make</code> in this directory builds <code>index.html</code>
 from this file, and <code>make clean</code> removes it.</p>
+<h1 id="license">License</h1>
+<p>Licensed under either of the Apache License, Version 2.0 (<a
+href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
+or <a href="http://www.apache.org/licenses/LICENSE-2.0"
+class="uri">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
+license (<a
+href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT">LICENSE-MIT</a>
+or <a href="http://opensource.org/licenses/MIT"
+class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
+<p>Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms
+or conditions.</p>
+<h1 id="deliverables">Deliverables</h1>
+<ul>
+<li><strong>crates.io:</strong>
+<ul>
+<li><code>tcs-ui</code>, the window pieces the ground programs share:
+the beacon panel and what to show on it (not yet published). Needs:
+<ul>
+<li>a Rust toolchain: <a href="https://rustup.rs">rustup</a> or the
+system; not supplied.</li>
+<li><code>tcsmoc</code>, <code>tcsos</code> and <code>slint</code>:
+crates.io; Cargo fetches them.</li>
+<li>to build and run its windows, the system’s display libraries
+(fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the distribution;
+not supplied.</li>
+</ul></li>
+</ul></li>
+<li><strong>PyPI:</strong>
+<ul>
+<li><code>tcs-ui</code>, the Python package <code>tcs_ui</code>: the
+beacon panel, the theme and the fonts of the Tk windows the examples’
+ground stations show (not yet published). Needs:
+<ul>
+<li>Python 3.10 or later: the system; not supplied.</li>
+<li><code>tcspecial-moc</code>: PyPI; pip installs it.</li>
+<li>Tk for Python: the system; not supplied.</li>
+</ul></li>
+</ul></li>
+</ul>
 <h1 id="see-also">See also</h1>
 <ul>
 <li><a href="https://vomlehn.github.io/tcspecial/tcs-ui/index.html">This
@@ -215,18 +257,5 @@ what a ground station is built on.</li>
 <li><a href="https://vomlehn.github.io/tcspecial/docs/tcs-moc.html">The
 tcs-moc manual</a>.</li>
 </ul>
-<h1 id="license">License</h1>
-<p>Licensed under either of the Apache License, Version 2.0 (<a
-href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
-or <a href="http://www.apache.org/licenses/LICENSE-2.0"
-class="uri">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
-license (<a
-href="https://github.com/vomlehn/tcspecial/blob/main/LICENSE-MIT">LICENSE-MIT</a>
-or <a href="http://opensource.org/licenses/MIT"
-class="uri">http://opensource.org/licenses/MIT</a>), at your option.</p>
-<p>Unless you explicitly state otherwise, any contribution intentionally
-submitted for inclusion in the work by you, as defined in the Apache-2.0
-license, shall be dual licensed as above, without any additional terms
-or conditions.</p>
 </body>
 </html>

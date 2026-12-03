@@ -42,8 +42,9 @@ packages = ["tcsprotocol", "tcsprotocol.handler", "tcsprotocol.sim_handler",
 # And the part of a Yamcs mission database no configuration changes: see
 # tcsprotocol/yamcs.py; and the Yamcs server's and instance's configurations
 # a ground station fills in: see tcsmoc/yamcs_ground.py. And the Rust it is
-# all built on, tcsprotocol._rust, which `make install` puts beside them:
-# see tcsprotocol/__init__.py.
+# all built on, tcsprotocol._rust, which `make install` and `make
+# python-wheel` put beside them: see tcsprotocol/__init__.py; and, in a
+# wheel, libtcsmoc-c, which tcsprotocol/library.py loads from beside itself.
 tcsprotocol = ["xtce/*.xtce", "schema/tcspecial.schema.json", "yamcs.xtce",
-               "_rust.abi3.so"]
+               "_rust.abi3.so", "libtcsmoc-c.so"]
 tcsmoc = ["yamcs-templates/*.in"]

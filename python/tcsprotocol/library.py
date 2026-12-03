@@ -9,13 +9,15 @@ it, through the C library every ground station may be built on. So the
 rules are stated in one place, and a Python station runs on operational code
 alone: tcs-verify is a software tool, and a station does not run one.
 
-The library is this tree's build where there is one, and otherwise where it
+The library is this tree's build where there is one; then the copy beside
+this module, which a wheel of the package carries; and otherwise where it
 is installed. Each function is given its types once, when the library is
 first loaded.
 """
 
 import ctypes
 import ctypes.util
+from pathlib import Path
 
 from tcsprotocol.configuration import find_built
 
@@ -25,13 +27,16 @@ BUILT = "libtcsmoc_c.so"
 #: The library's name, where it is installed.
 INSTALLED = "tcsmoc-c"
 
+#: The library's file beside this module, where a wheel carries it.
+BESIDE = Path(__file__).resolve().parent / "libtcsmoc-c.so"
+
 #: The library, once loaded.
 _loaded = None
 
 
 def library():
-    """Loads libtcsmoc-c: this tree's build first, then where it is
-    installed.
+    """Loads libtcsmoc-c: this tree's build first, then the copy beside
+    this module, then where it is installed.
 
     Returns:
         The library, its functions given their types.
@@ -42,7 +47,9 @@ def library():
     global _loaded
     if _loaded is not None:
         return _loaded
-    path = find_built(BUILT) or ctypes.util.find_library(INSTALLED)
+    path = (find_built(BUILT)
+            or (str(BESIDE) if BESIDE.is_file() else None)
+            or ctypes.util.find_library(INSTALLED))
     if path is None:
         raise OSError(
             "libtcsmoc-c, which a Python ground station reads its "

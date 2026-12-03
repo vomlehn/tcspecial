@@ -1082,6 +1082,39 @@ install-tcspecial: tcs-helpers
 # in include/ itself, as <tcsmoc-c.h>. The library is not executable, as
 # Debian wants a shared library to be; the RPM spec makes it so, as rpm wants.
 #
+# A wheel of the Python package, tcspecial-moc, with the Rust it is built
+# on beside its modules -- tcsprotocol._rust and libtcsmoc-c -- so that pip
+# installs a ground station that needs nothing else from this tree, in
+# $(WHEEL_DIR). It is tagged as what it holds: CPython 3.10 and later, by
+# the stable ABI, on this machine's Linux. PyPI refuses a linux_* tag, so
+# the wheel cannot be uploaded by mistake: the package is not published
+# until it is tested and stable.
+WHEEL_DIR = $(or $(CARGO_TARGET_DIR),target)/wheels
+.PHONY: python-wheel
+python-wheel:
+	cd $(RUST) && cargo build --release -p tcsmoc-c -p tcsmoc-python
+	set -e; \
+	tmp=$$(mktemp -d -t tcspecial-wheel.XXXXXXXXXX); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	cp -RL python "$$tmp/"; \
+	rm -rf "$$tmp/python/build" "$$tmp/python/tests" \
+		"$$tmp"/python/*.egg-info; \
+	find "$$tmp" -name __pycache__ -type d -prune -exec rm -rf {} +; \
+	install -m 644 $(RELEASE_DIR)/libtcsmoc_python.so \
+		"$$tmp/python/tcsprotocol/_rust.abi3.so"; \
+	install -m 644 $(RELEASE_DIR)/libtcsmoc_c.so \
+		"$$tmp/python/tcsprotocol/libtcsmoc-c.so"; \
+	strip --strip-unneeded "$$tmp/python/tcsprotocol/_rust.abi3.so" \
+		"$$tmp/python/tcsprotocol/libtcsmoc-c.so"; \
+	python3 -m pip wheel --quiet --no-deps --no-build-isolation \
+		-w "$$tmp/wheel" "$$tmp/python"; \
+	python3 -m wheel tags --remove --python-tag cp310 --abi-tag abi3 \
+		--platform-tag linux_$$(uname -m) "$$tmp"/wheel/*.whl \
+		> /dev/null; \
+	mkdir -p $(WHEEL_DIR); \
+	mv "$$tmp"/wheel/*.whl $(WHEEL_DIR)/
+	@ls $(WHEEL_DIR)/tcspecial_moc-*.whl
+
 # The Python is installed by pip into a directory of its own, with the
 # extension module tcsmoc-python builds, the Rust it is built on, put in the
 # copy as tcsprotocol/_rust.abi3.so -- abi3, so one file serves every python3

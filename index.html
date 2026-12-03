@@ -912,13 +912,9 @@ for ground stations written in Python (not yet published). Needs:
 <ul>
 <li>Python 3.10 or later: the system; not supplied.</li>
 <li>PyYAML: PyPI; pip installs it.</li>
-<li><code>tcsprotocol._rust</code>, the Rust it calls, built by the
-<code>tcsmoc-python</code> crate: this project; not yet in the
-distribution, which <code>make install-tcsmoc</code> installs with
-it.</li>
-<li><code>libtcsmoc-c</code>, which it reads a configuration’s links
-through: the <code>tcsmoc</code> deb or rpm, or this project’s build;
-not supplied.</li>
+<li><code>tcsprotocol._rust</code> and <code>libtcsmoc-c</code>, the
+Rust it calls: this project; carried in the wheel
+<code>make python-wheel</code> builds, and installed with it.</li>
 </ul></li>
 <li><code>tcs-ui</code>, the Python package <code>tcs_ui</code>: the
 beacon panel, the theme and the fonts of the Tk windows the examples’

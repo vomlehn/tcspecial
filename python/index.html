@@ -399,11 +399,20 @@ nothing from the source tree.</p>
 distribution, <code>tcspecial-moc</code>, at the workspace’s version,
 which <code>tests/test_version.py</code> holds it to:</p>
 <pre><code>pip install ./python</code></pre>
-<p>pip installs the Python alone. <code>make install-tcsmoc</code>
-installs it with <code>tcsprotocol._rust</code>, built by
-<code>cargo build --release -p tcsmoc-python</code> and put in the
-package as <code>_rust.abi3.so</code>; a package installed without it
-cannot be imported, and says so.</p>
+<p>From a checkout, pip installs the Python alone, which runs on this
+tree’s cargo build. <code>make python-wheel</code> builds a wheel that
+carries the Rust as well – <code>tcsprotocol._rust</code>, from the
+<code>tcsmoc-python</code> crate, and libtcsmoc-c – beside the modules,
+in <code>target/wheels</code>, which pip installs anywhere:</p>
+<pre><code>make python-wheel
+pip install target/wheels/tcspecial_moc-*.whl</code></pre>
+<p>It is tagged for CPython 3.10 and later on this machine’s Linux, a
+tag PyPI refuses, so it is not uploaded by mistake: the package is not
+published until it is tested and stable.
+<code>make install-tcsmoc</code> installs the package with
+<code>tcsprotocol._rust</code> too, and libtcsmoc-c beside it in the
+system’s library directory. A package without
+<code>tcsprotocol._rust</code> cannot be imported, and says so.</p>
 <p>The <code>tcsmoc</code> system package installs them, and
 <code>tcs-tools</code> installs <code>tcs_ui</code>, in
 <code>/opt/tcs/lib/python3/site-packages</code>, a path that names no
@@ -476,13 +485,9 @@ for ground stations written in Python (not yet published). Needs:
 <ul>
 <li>Python 3.10 or later: the system; not supplied.</li>
 <li>PyYAML: PyPI; pip installs it.</li>
-<li><code>tcsprotocol._rust</code>, the Rust it calls, built by the
-<code>tcsmoc-python</code> crate: this project; not yet in the
-distribution, which <code>make install-tcsmoc</code> installs with
-it.</li>
-<li><code>libtcsmoc-c</code>, which it reads a configuration’s links
-through: the <code>tcsmoc</code> deb or rpm, or this project’s build;
-not supplied.</li>
+<li><code>tcsprotocol._rust</code> and <code>libtcsmoc-c</code>, the
+Rust it calls: this project; carried in the wheel
+<code>make python-wheel</code> builds, and installed with it.</li>
 </ul></li>
 </ul></li>
 </ul>

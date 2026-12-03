@@ -73,10 +73,23 @@ holds it to:
 pip install ./python
 ```
 
-pip installs the Python alone. `make install-tcsmoc` installs it with
-`tcsprotocol._rust`, built by `cargo build --release -p tcsmoc-python` and
-put in the package as `_rust.abi3.so`; a package installed without it cannot
-be imported, and says so.
+From a checkout, pip installs the Python alone, which runs on this tree's
+cargo build. `make python-wheel` builds a wheel that carries the Rust as
+well -- `tcsprotocol._rust`, from the `tcsmoc-python` crate, and
+libtcsmoc-c -- beside the modules, in `target/wheels`, which pip installs
+anywhere:
+
+```
+make python-wheel
+pip install target/wheels/tcspecial_moc-*.whl
+```
+
+It is tagged for CPython 3.10 and later on this machine's Linux, a tag PyPI
+refuses, so it is not uploaded by mistake: the package is not published
+until it is tested and stable. `make install-tcsmoc` installs the package
+with `tcsprotocol._rust` too, and libtcsmoc-c beside it in the system's
+library directory. A package without `tcsprotocol._rust` cannot be
+imported, and says so.
 
 The `tcsmoc` system package installs them, and `tcs-tools` installs
 `tcs_ui`, in `/opt/tcs/lib/python3/site-packages`, a path that names no
@@ -136,11 +149,9 @@ The ping example, `examples/ping`, is the ground station built on them.
     published). Needs:
     - Python 3.10 or later: the system; not supplied.
     - PyYAML: PyPI; pip installs it.
-    - `tcsprotocol._rust`, the Rust it calls, built by the `tcsmoc-python`
-      crate: this project; not yet in the distribution, which
-      `make install-tcsmoc` installs with it.
-    - `libtcsmoc-c`, which it reads a configuration's links through: the
-      `tcsmoc` deb or rpm, or this project's build; not supplied.
+    - `tcsprotocol._rust` and `libtcsmoc-c`, the Rust it calls: this
+      project; carried in the wheel `make python-wheel` builds, and
+      installed with it.
 
 ## See also
 

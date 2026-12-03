@@ -619,11 +619,9 @@ Deliverables
     published). Needs:
     - Python 3.10 or later: the system; not supplied.
     - PyYAML: PyPI; pip installs it.
-    - `tcsprotocol._rust`, the Rust it calls, built by the `tcsmoc-python`
-      crate: this project; not yet in the distribution, which
-      `make install-tcsmoc` installs with it.
-    - `libtcsmoc-c`, which it reads a configuration's links through: the
-      `tcsmoc` deb or rpm, or this project's build; not supplied.
+    - `tcsprotocol._rust` and `libtcsmoc-c`, the Rust it calls: this
+      project; carried in the wheel `make python-wheel` builds, and
+      installed with it.
   - `tcs-ui`, the Python package `tcs_ui`: the beacon panel, the theme and
     the fonts of the Tk windows the examples' ground stations show (not yet
     published). Needs:

@@ -398,8 +398,7 @@ A device's window has a **Datasheet** button under its type. Press it, and
 the datasheet of the node's part opens in your web browser: tcs-cfge hands
 the address to ``xdg-open`` and does not wait for it. Where TCS knows no
 address for the part -- an ``unk-`` part of your own, or one whose maker's
-copy has gone -- the window says "No datasheet is known for this part."
-instead. If nothing opens, look in the terminal tcs-cfge was started from:
+copy has gone -- the window says "No datasheet found" instead. If nothing opens, look in the terminal tcs-cfge was started from:
 an opener that cannot be started is reported there.
 
 .. figure:: shots/tcs-cfge-device.png

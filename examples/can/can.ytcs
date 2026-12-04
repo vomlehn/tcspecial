@@ -48,26 +48,30 @@ gateways:
         world-in: [motor_status]
 
 devices:
-  # A motor controller on the CAN bus vcan0, which sends its status in frames
-  # carrying the identifier 0x123 and takes commands in frames carrying 0x124:
-  # two identifiers, so two devices, each of whose sockets hears its own
-  # identifier and nothing else on the bus. vcan0 is the kernel's virtual
-  # bus, which bin/mk-kernel-dummies makes; on a vehicle it is the
-  # controller's interface, such as can0.
+  # A motor controller, an ODrive S1, on the CAN bus vcan0. It speaks ODrive's
+  # CANSimple protocol as node 9, and a frame's identifier is its node times
+  # 32 plus the message's command: it sends its Heartbeat, command 0x01, in
+  # frames carrying 0x121, and takes Set_Axis_State, command 0x07, in frames
+  # carrying 0x127. Two identifiers, so two devices, each of whose sockets
+  # hears its own identifier and nothing else on the bus. vcan0 is the
+  # kernel's virtual bus, which bin/mk-kernel-dummies makes; on a vehicle it
+  # is the controller's interface, such as can0. ODrive's numbers are
+  # little endian, so each device passes its frame's bytes as they are.
   - type can:
-      - manufacturer unknown:
-          - part unk-8:
-              # Each command the ground sends goes to the motor as one frame, so
-              # a command is at most eight bytes, which is all a classic frame
-              # carries.
+      - manufacturer odrive:
+          - part odrive-s1:
+              # Each command the ground sends goes to the motor as one frame:
+              # Set_Axis_State's state, four bytes, 8 to run the motor under
+              # closed-loop control and 1 to stop it.
               - device: motor_command
-                can_id: "0x124"
+                can_id: "0x127"
                 interface: "vcan0"
                 moc-in: [moc]
-          - part unk-9:
-              # Each status frame goes to the ground as it arrives.
+              # Each Heartbeat goes to the ground as it arrives: four bytes of
+              # errors, then the axis's state, its last procedure's result and
+              # whether its trajectory is done, a byte each.
               - device: motor_status
-                can_id: "0x123"
+                can_id: "0x121"
                 interface: "vcan0"
                 world-out:
                   - moc.motor_status

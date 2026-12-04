@@ -2705,7 +2705,8 @@ produced them, so it applies to every type of device alike.</p>
 <tt class="docutils literal">tcspecial</tt> section: three sensors of one place, two on an I<sup>2</sup>C
 bus and one on SPI, read together as a group, and two sets of heater lines
 driven by what the vehicle decides. It is <tt class="docutils literal">tests/manual/thermostat.ytcs</tt>;
-the shipped <tt class="docutils literal">examples/thermostat</tt> has the same sensors, which on a desk
+the shipped <tt class="docutils literal">examples/thermostat</tt> has sensors in the same places, named
+as the parts they are, which on a desk
 tcs-sim plays on the kernel's dummy I<sup>2</sup>C bus and, for
 <tt class="docutils literal">temp_3</tt>, over UDP (see <a class="reference internal" href="#the-thermostat-example">The thermostat example</a>). Each device is named for what it is,
 which is what a panel in the MOC shows.</p>
@@ -3174,9 +3175,12 @@ hardware. Flown, the buses and the chip are opened. The thermostat-yamcs
 example has the same sensors and switches as this, at the same addresses, so
 it and this are not run at once.</p>
 <p>The three are sensors of <em>one place</em>, separated only because two parts cannot
-occupy one point. <tt class="docutils literal">temp_3</tt> is a different part, reporting three unsigned
-bytes on a scale of its own where the first two report two signed bytes on
-theirs, so that no one part number can take the whole trio out.</p>
+occupy one point. <tt class="docutils literal">temp_1</tt> and <tt class="docutils literal">temp_2</tt> are TI TMP117s, and <tt class="docutils literal">temp_3</tt> is a
+different part on a different bus, a TI LM71, so that no one part number and
+no one bus can take the whole trio out. Each part sends two signed bytes, big
+endian, at 7.8125 thousandths of a degree a count: the TMP117's temperature
+register, and the LM71's fourteen-bit reading in the top of its two bytes.
+The heaters' lines are the enables of two TI TPS2553-1 power switches.</p>
 <p>Each reading is converted to kelvin by its own <tt class="docutils literal">to_kelvin</tt> node,
 <tt class="docutils literal">to_k1</tt>, <tt class="docutils literal">to_k2</tt> or <tt class="docutils literal">to_k3</tt>, and each converted reading goes two ways:
 to the ground through the gateway node -- at its <tt class="docutils literal">ground_base</tt>,
@@ -4292,26 +4296,30 @@ message ID above the block allotted tcspecial.</p>
 <div class="section" id="the-can-example">
 <h2><a class="toc-backref" href="#toc-entry-59">The can example</a></h2>
 <div class="figure">
-<object data="../examples/can/can.svg" style="width: 100%;" type="image/svg+xml">The can example: frames carrying 0x123 on the kernel's virtual CAN
-bus vcan0 are read by motor_status and go to ground, a gateway_radio
-node, and down to the MOC; a command the MOC sends up to ground
-leaves it for motor_command, which puts it on the bus as a frame
-carrying 0x124.</object>
+<object data="../examples/can/can.svg" style="width: 100%;" type="image/svg+xml">The can example: an ODrive S1's Heartbeat frames, carrying 0x121 on
+the kernel's virtual CAN bus vcan0, are read by motor_status and go
+to moc, a gateway_radio node, and down to the MOC; a command the
+MOC sends up to moc leaves it for motor_command, which puts it on
+the bus as a Set_Axis_State frame carrying 0x127.</object>
 <p class="caption"><tt class="docutils literal">examples/can</tt>: a motor controller on a CAN bus.</p>
 </div>
 <p>Its configuration, printed by tcs-cfge:
 <a class="reference external" href="../examples/can/can.pdf">can.pdf</a>.</p>
-<p>A motor controller on the CAN bus <tt class="docutils literal">vcan0</tt>, which sends its status in frames
-carrying the identifier <tt class="docutils literal">0x123</tt> and takes commands in frames carrying
-<tt class="docutils literal">0x124</tt>. Two identifiers make two devices: each opens a socket of its own
-on the bus, filtered to its identifier, so <tt class="docutils literal">motor_status</tt> hears the status
-frames and nothing else, and <tt class="docutils literal">motor_command</tt> hears nothing it has not sent.
-Each status frame's data goes by <tt class="docutils literal">motor_status</tt>'s <tt class="docutils literal"><span class="pre">world-out</span></tt> to the
+<p>A motor controller, an ODrive S1, on the CAN bus <tt class="docutils literal">vcan0</tt>. It speaks
+ODrive's CANSimple protocol as node 9, where a frame's identifier is the node
+times 32 plus the message's command, so it sends its Heartbeat (command
+<tt class="docutils literal">0x01</tt>) in frames carrying <tt class="docutils literal">0x121</tt> and takes Set_Axis_State (command
+<tt class="docutils literal">0x07</tt>) in frames carrying <tt class="docutils literal">0x127</tt>. Two identifiers make two devices: each opens a socket of its own
+on the bus, filtered to its identifier, so <tt class="docutils literal">motor_status</tt> hears the
+Heartbeats and nothing else, and <tt class="docutils literal">motor_command</tt> hears nothing it has not sent.
+Each Heartbeat's eight bytes go by <tt class="docutils literal">motor_status</tt>'s <tt class="docutils literal"><span class="pre">world-out</span></tt> to the
 gateway node <tt class="docutils literal">moc</tt> and down to the MOC at <tt class="docutils literal">ground_base</tt> plus its
 node id, <tt class="docutils literal">127.0.0.9:3702</tt>. What the ground sends up to <tt class="docutils literal">moc</tt>, which
 binds <tt class="docutils literal">127.0.0.10:3600</tt>, leaves it by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> for
-<tt class="docutils literal">motor_command</tt> and goes out as one frame, so a command is at most eight
-bytes.</p>
+<tt class="docutils literal">motor_command</tt> and goes out as one frame: Set_Axis_State's state, a
+four-byte little-endian number, 8 to run the motor under closed-loop control
+and 1 to stop it. ODrive's numbers are little endian, so both devices pass
+their frames' bytes as they are, untyped.</p>
 <p><tt class="docutils literal">vcan0</tt> is the kernel's virtual bus, which <tt class="docutils literal">sudo <span class="pre">bin/mk-kernel-dummies</span></tt>
 makes; on a vehicle the interface is the controller's, such as <tt class="docutils literal">can0</tt>, and
 nothing else changes. <tt class="docutils literal">make <span class="pre">-C</span> examples <span class="pre">run-can</span></tt> runs tcs-moc on the example,
@@ -4332,12 +4340,14 @@ which drives line 1 to it.</object>
 <p>Its configuration, printed by tcs-cfge:
 <a class="reference external" href="../examples/gpio/gpio.pdf">gpio.pdf</a>.</p>
 <p>Two lines of one chip, each a device of its own because one is read and the
-other driven, and a device's lines all go one way. <tt class="docutils literal">switch</tt> watches line 0
-and twice a second reports it, as the <tt class="docutils literal">u8</tt> the line is bit 0 of, by its
-<tt class="docutils literal"><span class="pre">world-out</span></tt> to <tt class="docutils literal">moc</tt> and down to the MOC at <tt class="docutils literal">127.0.0.19:3722</tt>. <tt class="docutils literal">lamp</tt>
-drives line 1: what the ground sends up to <tt class="docutils literal">127.0.0.20:3620</tt> leaves <tt class="docutils literal">moc</tt>
-by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> for it, the <tt class="docutils literal">u8</tt> 1 lighting the lamp and 0 putting it
-out.</p>
+other driven, and a device's lines all go one way. <tt class="docutils literal">switch</tt> watches line 0,
+the output of a TI DRV5032 Hall switch, which is low while a magnet is near
+it -- a lid shut, say -- and twice a second reports it, as the <tt class="docutils literal">u8</tt> the
+line is bit 0 of, by its <tt class="docutils literal"><span class="pre">world-out</span></tt> to <tt class="docutils literal">moc</tt> and down to the MOC at
+<tt class="docutils literal">127.0.0.19:3722</tt>. <tt class="docutils literal">lamp</tt> drives line 1, the ON input of a TI TPS22918
+load switch that powers the lamp: what the ground sends up to
+<tt class="docutils literal">127.0.0.20:3620</tt> leaves <tt class="docutils literal">moc</tt> by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> for it, the <tt class="docutils literal">u8</tt> 1
+lighting the lamp and 0 putting it out.</p>
 <p>The chip is one of the kernel's <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>, which <tt class="docutils literal">sudo
 <span class="pre">bin/mk-kernel-dummies</span></tt> makes. The configuration names <tt class="docutils literal">/dev/gpiochip1</tt>,
 which is what that chip is on a host with one chip of its own; the number is

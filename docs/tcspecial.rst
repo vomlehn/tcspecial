@@ -2347,7 +2347,8 @@ This is the thermostat example as it would be aboard, without its
 ``tcspecial`` section: three sensors of one place, two on an I\ :superscript:`2`\ C
 bus and one on SPI, read together as a group, and two sets of heater lines
 driven by what the vehicle decides. It is ``tests/manual/thermostat.ytcs``;
-the shipped ``examples/thermostat`` has the same sensors, which on a desk
+the shipped ``examples/thermostat`` has sensors in the same places, named
+as the parts they are, which on a desk
 tcs-sim plays on the kernel's dummy I\ :superscript:`2`\ C bus and, for
 ``temp_3``, over UDP (see `The thermostat example`_). Each device is named for what it is,
 which is what a panel in the MOC shows.
@@ -2824,9 +2825,12 @@ example has the same sensors and switches as this, at the same addresses, so
 it and this are not run at once.
 
 The three are sensors of *one place*, separated only because two parts cannot
-occupy one point. ``temp_3`` is a different part, reporting three unsigned
-bytes on a scale of its own where the first two report two signed bytes on
-theirs, so that no one part number can take the whole trio out.
+occupy one point. ``temp_1`` and ``temp_2`` are TI TMP117s, and ``temp_3`` is a
+different part on a different bus, a TI LM71, so that no one part number and
+no one bus can take the whole trio out. Each part sends two signed bytes, big
+endian, at 7.8125 thousandths of a degree a count: the TMP117's temperature
+register, and the LM71's fourteen-bit reading in the top of its two bytes.
+The heaters' lines are the enables of two TI TPS2553-1 power switches.
 
 Each reading is converted to kelvin by its own ``to_kelvin`` node,
 ``to_k1``, ``to_k2`` or ``to_k3``, and each converted reading goes two ways:
@@ -4078,11 +4082,11 @@ message ID above the block allotted tcspecial.
 The can example
 ---------------
 .. figure:: ../examples/can/can.svg
-   :alt: The can example: frames carrying 0x123 on the kernel's virtual CAN
-         bus vcan0 are read by motor_status and go to ground, a gateway_radio
-         node, and down to the MOC; a command the MOC sends up to ground
-         leaves it for motor_command, which puts it on the bus as a frame
-         carrying 0x124.
+   :alt: The can example: an ODrive S1's Heartbeat frames, carrying 0x121 on
+         the kernel's virtual CAN bus vcan0, are read by motor_status and go
+         to moc, a gateway_radio node, and down to the MOC; a command the
+         MOC sends up to moc leaves it for motor_command, which puts it on
+         the bus as a Set_Axis_State frame carrying 0x127.
    :width: 100%
 
    ``examples/can``: a motor controller on a CAN bus.
@@ -4090,17 +4094,21 @@ The can example
 Its configuration, printed by tcs-cfge:
 `can.pdf <../examples/can/can.pdf>`__.
 
-A motor controller on the CAN bus ``vcan0``, which sends its status in frames
-carrying the identifier ``0x123`` and takes commands in frames carrying
-``0x124``. Two identifiers make two devices: each opens a socket of its own
-on the bus, filtered to its identifier, so ``motor_status`` hears the status
-frames and nothing else, and ``motor_command`` hears nothing it has not sent.
-Each status frame's data goes by ``motor_status``'s ``world-out`` to the
+A motor controller, an ODrive S1, on the CAN bus ``vcan0``. It speaks
+ODrive's CANSimple protocol as node 9, where a frame's identifier is the node
+times 32 plus the message's command, so it sends its Heartbeat (command
+``0x01``) in frames carrying ``0x121`` and takes Set_Axis_State (command
+``0x07``) in frames carrying ``0x127``. Two identifiers make two devices: each opens a socket of its own
+on the bus, filtered to its identifier, so ``motor_status`` hears the
+Heartbeats and nothing else, and ``motor_command`` hears nothing it has not sent.
+Each Heartbeat's eight bytes go by ``motor_status``'s ``world-out`` to the
 gateway node ``moc`` and down to the MOC at ``ground_base`` plus its
 node id, ``127.0.0.9:3702``. What the ground sends up to ``moc``, which
 binds ``127.0.0.10:3600``, leaves it by its ``moc-out`` for
-``motor_command`` and goes out as one frame, so a command is at most eight
-bytes.
+``motor_command`` and goes out as one frame: Set_Axis_State's state, a
+four-byte little-endian number, 8 to run the motor under closed-loop control
+and 1 to stop it. ODrive's numbers are little endian, so both devices pass
+their frames' bytes as they are, untyped.
 
 ``vcan0`` is the kernel's virtual bus, which ``sudo bin/mk-kernel-dummies``
 makes; on a vehicle the interface is the controller's, such as ``can0``, and
@@ -4125,12 +4133,14 @@ Its configuration, printed by tcs-cfge:
 `gpio.pdf <../examples/gpio/gpio.pdf>`__.
 
 Two lines of one chip, each a device of its own because one is read and the
-other driven, and a device's lines all go one way. ``switch`` watches line 0
-and twice a second reports it, as the ``u8`` the line is bit 0 of, by its
-``world-out`` to ``moc`` and down to the MOC at ``127.0.0.19:3722``. ``lamp``
-drives line 1: what the ground sends up to ``127.0.0.20:3620`` leaves ``moc``
-by its ``moc-out`` for it, the ``u8`` 1 lighting the lamp and 0 putting it
-out.
+other driven, and a device's lines all go one way. ``switch`` watches line 0,
+the output of a TI DRV5032 Hall switch, which is low while a magnet is near
+it -- a lid shut, say -- and twice a second reports it, as the ``u8`` the
+line is bit 0 of, by its ``world-out`` to ``moc`` and down to the MOC at
+``127.0.0.19:3722``. ``lamp`` drives line 1, the ON input of a TI TPS22918
+load switch that powers the lamp: what the ground sends up to
+``127.0.0.20:3620`` leaves ``moc`` by its ``moc-out`` for it, the ``u8`` 1
+lighting the lamp and 0 putting it out.
 
 The chip is one of the kernel's ``gpio-sim``, which ``sudo
 bin/mk-kernel-dummies`` makes. The configuration names ``/dev/gpiochip1``,

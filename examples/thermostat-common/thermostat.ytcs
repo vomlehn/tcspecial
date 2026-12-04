@@ -54,13 +54,14 @@ vehicle:
           - gpio-out-tmass1.thermostat
           - gpio-out-tmass2.thermostat
         world-in: [consensus_temp]
-      # Each sensor's reading, to kelvin, for the vote and the gateway node:
-      # the parts differ in format and scale, so each has a conversion of
-      # its own.
+      # Each sensor's reading, to kelvin, for the vote and the gateway node,
+      # one conversion each, so that the vote and the ground see each sensor
+      # apart. The two parts count in the same 7.8125 thousandths of a
+      # degree.
       - compute: to_k1
         function: "to_kelvin"
         offset: "273.15"
-        scale: "0.0625"
+        scale: "0.0078125"
         type-in: "i16"
         world-out:
           - consensus_temp.in0
@@ -69,7 +70,7 @@ vehicle:
       - compute: to_k2
         function: "to_kelvin"
         offset: "273.15"
-        scale: "0.0625"
+        scale: "0.0078125"
         type-in: "i16"
         world-out:
           - consensus_temp.in1
@@ -77,9 +78,9 @@ vehicle:
         world-in: [temp_2]
       - compute: to_k3
         function: "to_kelvin"
-        offset: "255.37"
-        scale: "0.0078"
-        type-in: "u32"
+        offset: "273.15"
+        scale: "0.0078125"
+        type-in: "i16"
         world-out:
           - consensus_temp.in2
           - gateway.to_k3
@@ -91,14 +92,15 @@ devices:
   # sim_address, so that no dummy chip is needed; flown, the chip is
   # opened.
   - type gpio_inout:
-      - manufacturer unknown:
-          - part unk-13:
-              # Each a line the thermostat drives -- 1 for on, 0 for off -- and
-              # tells the heater it switches, and every second the ground what
+      - manufacturer ti:
+          - part tps2553-1:
+              # Each heater's switch, a TI TPS2553-1 current-limited power
+              # switch: a line the thermostat drives, the switch's enable -- 1
+              # for on, 0 for off -- which tells the ground every second what
               # it was last told, so the ground follows the heaters on a beat
               # and a lost report is made good by the next. One device each, so
               # that one can be stopped from the ground while the other goes on
-              # warming the mass.
+              # warming the mass. The switch's fault output is not wired here.
               - device: gpio-out-tmass1
                 lines: "4"
                 path: "/dev/gpiochip1"
@@ -107,7 +109,6 @@ devices:
                 moc-in: [thermostat]
                 world-out:
                   - gateway.gpio-out-tmass1
-          - part unk-14:
               - device: gpio-out-tmass2
                 lines: "5"
                 path: "/dev/gpiochip1"
@@ -122,11 +123,13 @@ devices:
   # tcs-sim answers with the zone's temperature, so that no bus and no dummy
   # device is needed; flown, the buses are opened.
   - type i2c_tmass:
-      - manufacturer unknown:
-          - part unk-15:
+      - manufacturer ti:
+          - part tmp117:
               # One of three sensors of the same place, a trio, so that the
-              # temperature survives one of them going wrong. Two bytes, signed,
-              # big endian.
+              # temperature survives one of them going wrong. A TI TMP117: its
+              # temperature register, which a read gives from power-up, is two
+              # bytes, signed, big endian, 7.8125 thousandths of a degree a
+              # count.
               - device: temp_1
                 address: "0x48"
                 group: "zone_temps"
@@ -136,7 +139,6 @@ devices:
                 world-out-type: "i16"
                 world-out:
                   - to_k1.temp_1
-          - part unk-16:
               # The second of the trio; the same part as temp_1, on the same
               # bus.
               - device: temp_2
@@ -149,20 +151,22 @@ devices:
                 world-out:
                   - to_k2.temp_2
   - type spi_tmass:
-      - manufacturer unknown:
-          - part unk-17:
-              # The third. A different part on a different bus: three bytes,
-              # unsigned, its own scale and so its own conversion, so that no
-              # one bus and no one part number can take the whole trio out.
+      - manufacturer ti:
+          - part lm71:
+              # The third. A different part on a different bus, so that no one
+              # bus and no one part number can take the whole trio out: a TI
+              # LM71, which clocks out its temperature with no command, two
+              # bytes, the top fourteen bits signed at a thirty-second of a
+              # degree, so a quarter of that a count of the whole.
               - device: temp_3
-                format: "u24_be"
+                format: "i16_be"
                 group: "zone_temps"
                 max_speed: "1000000"
                 path: "/dev/spidev0.0"
-                read_size: "3"
+                read_size: "2"
                 spi_mode: "0"
                 sim_address: "127.0.0.4:5203"
-                world-out-type: "u32"
+                world-out-type: "i16"
                 world-out:
                   - to_k3.temp_3
 

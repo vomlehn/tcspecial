@@ -39,39 +39,35 @@ simulated_device_groups:
 
 simulated_devices:
   - type gpio_inout:
-      - manufacturer unknown:
-          - part unk-13:
+      - manufacturer ti:
+          - part tps2553-1:
               - device: gpio-out-tmass1
                 connects: zone.heater_1
                 simulate: true
-          - part unk-14:
-
               - device: gpio-out-tmass2
                 connects: zone.heater_2
                 simulate: true
 
   - type i2c_tmass:
-      - manufacturer unknown:
-          - part unk-15:
+      - manufacturer ti:
+          - part tmp117:
               - device: temp_1
-                accuracy: 0.5 K
+                accuracy: 0.1 K
                 group: zone_temps
                 lag: 4 s
                 noise: 0.03 K
-          - part unk-16:
-
               - device: temp_2
-                accuracy: 0.5 K
+                accuracy: 0.1 K
                 group: zone_temps
                 lag: 4 s
                 noise: 0.03 K
                 offset: +0.2 K
 
   - type spi_tmass:
-      - manufacturer unknown:
-          - part unk-17:
+      - manufacturer ti:
+          - part lm71:
               - device: temp_3
-                accuracy: 0.25 K
+                accuracy: 1.5 K
                 group: zone_temps
                 lag: 6 s
                 noise: 0.02 K

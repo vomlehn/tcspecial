@@ -1113,22 +1113,20 @@ connections:
 
     /// A temperature encodes as the bytes the vehicle reads it back from.
     ///
-    /// Against the example's two parts, in their own formats and scales:
-    /// this is the one piece of arithmetic in the simulator whose answer
+    /// Against two formats and scales, two bytes and three: this is the one piece of arithmetic in the simulator whose answer
     /// another program checks, so what it is held to is the round trip.
     #[test]
     fn a_value_encodes_as_the_bytes_the_vehicle_reads_back() {
         let parts = [
-            // temp_1 and temp_2: two bytes, a sixteenth of a kelvin a
-            // count, above freezing.
+            // Two bytes, a sixteenth of a kelvin a count, above freezing.
             ToValueParams {
                 format: Format::I16Be,
                 scale: 0.0625,
                 offset: 273.15,
                 unit: Unit::Kelvin,
             },
-            // temp_3: three bytes, eight thousandths of a kelvin, its own
-            // offset.
+            // Three bytes, eight thousandths of a kelvin, an offset of its
+            // own.
             ToValueParams {
                 format: Format::U24Be,
                 scale: 0.0078,
@@ -1304,8 +1302,8 @@ connections:
         let (world, place) = zone_world();
         let temperature = place("zone.temperature");
 
-        // The two encodings of the example, so that what is voted over is
-        // readings of one temperature in different formats.
+        // Two encodings, so that what is voted over is readings of one
+        // temperature in different formats.
         let two_byte = ToValueParams {
             format: Format::I16Be,
             scale: 0.0625,

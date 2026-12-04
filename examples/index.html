@@ -896,17 +896,18 @@ Nothing either does survives a reboot.</p>
 <tbody>
 <tr>
 <td><code>can</code></td>
-<td>A motor controller on the CAN bus <code>vcan0</code>, as two
-devices: its status frames, identifier 0x123, go to the ground, and each
-command the ground sends goes to it as one frame with identifier
-0x124.</td>
+<td>A motor controller, an ODrive S1, on the CAN bus <code>vcan0</code>,
+as two devices: its Heartbeat frames, identifier 0x121, go to the
+ground, and each command the ground sends goes to it as a Set_Axis_State
+frame, identifier 0x127.</td>
 </tr>
 <tr>
 <td><code>gpio</code></td>
-<td>Two lines of a GPIO chip: a switch on line 0, a
+<td>Two lines of a GPIO chip: a TI DRV5032 Hall switch on line 0, a
 <code>gpio_in</code>, reports its level to the ground twice a second as
 a <code>u8</code>, and a <code>u8</code> 1 or 0 from the ground drives a
-lamp on line 1, a <code>gpio_out</code>.</td>
+lamp on line 1, a <code>gpio_out</code>, through a TI TPS22918 load
+switch.</td>
 </tr>
 <tr>
 <td><code>iio</code></td>
@@ -979,11 +980,11 @@ what is done with it aboard and on the ground.</p>
 <tbody>
 <tr>
 <td><code>thermostat</code></td>
-<td>Three temperature sensors on a thermal mass, two on I2C and one on
-SPI, converted to kelvin, voted on, and fed to a thermostat that drives
-two heaters, every one simulated by tcs-sim, so that it runs on any
-desk. The setpoint is commanded from the ground, and tcs-moc plots the
-temperatures and the heaters.</td>
+<td>Three temperature sensors on a thermal mass, two TI TMP117s on I2C
+and a TI LM71 on SPI, converted to kelvin, voted on, and fed to a
+thermostat that drives two heaters, every one simulated by tcs-sim, so
+that it runs on any desk. The setpoint is commanded from the ground, and
+tcs-moc plots the temperatures and the heaters.</td>
 </tr>
 <tr>
 <td><code>thermostat-yamcs</code></td>

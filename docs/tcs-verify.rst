@@ -260,6 +260,14 @@ compared with ``diff``. The summary of the thermostat example:
       9  to_k2
      10  to_k3
 
+   Parts
+     node             manufacturer  part       checked
+     gpio-out-tmass1  ti            tps2553-1  yes
+     gpio-out-tmass2  ti            tps2553-1  yes
+     temp_1           ti            tmp117     yes
+     temp_2           ti            tmp117     yes
+     temp_3           ti            lm71       yes
+
    Message IDs
      none: the configuration is not on a software bus
 
@@ -276,6 +284,9 @@ compared with ``diff``. The summary of the thermostat example:
      to_k3 to gateway               <=1            4      <=4  one per datum from temp_3
      beacon                         0.2            ?        ?  beacon.default_interval 5 s
      total                        <=8.2                  <=26
+
+   Consolidators
+     none
 
 The cfs example's lists its message IDs instead, beginning:
 

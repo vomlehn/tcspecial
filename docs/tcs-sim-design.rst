@@ -1025,31 +1025,27 @@ no dummy device is needed. Shortened:
 
    simulated_devices:
      - type gpio_inout:
-         - manufacturer unknown:
-             - part unk-1:
+         - manufacturer ti:
+             - part tps2553-1:
                  - device: gpio-out-tmass1
                    connects: zone.heater_1
                    simulate: true
-             - part unk-2:
-
                  - device: gpio-out-tmass2
                    connects: zone.heater_2
                    simulate: true
 
      - type i2c_tmass:
-         - manufacturer unknown:
-             - part unk-3:
+         - manufacturer ti:
+             - part tmp117:
                  - device: temp_1
                    group: zone_temps
-             - part unk-4:
-
                  - device: temp_2
                    group: zone_temps
                    offset: +0.2 K
 
      - type spi_tmass:
-         - manufacturer unknown:
-             - part unk-5:
+         - manufacturer ti:
+             - part lm71:
                  - device: temp_3
                    group: zone_temps
                    offset: -0.3 K

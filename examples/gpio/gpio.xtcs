@@ -56,8 +56,8 @@
     </gateways>
     <devices>
         <type name="gpio_in">
-            <manufacturer name="unknown">
-                <part name="unk-10">
+            <manufacturer name="ti">
+                <part name="drv5032">
                     <!-- Two lines of one chip: a lamp the ground drives, a
                          gpio_out, and a switch the ground is told about, a
                          gpio_in. The chip here is /dev/gpiochip1, which is
@@ -65,9 +65,12 @@
                          host with one chip of its own;
                          bin/mk-kernel-dummies makes that chip and prints
                          the number it was given, which is the path to write
-                         here.  A switch on line 0. Twice a second what it
-                         is goes to the ground, as the u8 its one line is
-                         bit 0 of. -->
+                         here.  A switch on line 0: a TI DRV5032 Hall
+                         switch, say on a lid with a magnet in it, whose
+                         output is low while the magnet is near, so 0 for
+                         shut and 1 for open. Twice a second what it is goes
+                         to the ground, as the u8 its one line is bit 0
+                         of. -->
                     <device name="switch">
                         <lines>0</lines>
                         <path>/dev/gpiochip1</path>
@@ -78,11 +81,12 @@
             </manufacturer>
         </type>
         <type name="gpio_out">
-            <manufacturer name="unknown">
-                <part name="unk-11">
-                    <!-- A lamp on line 1, driven by what the ground sends:
-                         the u8 1 to light it, 0 to put it out, and anything
-                         else refused. -->
+            <manufacturer name="ti">
+                <part name="tps22918">
+                    <!-- A lamp on line 1, powered through a TI TPS22918
+                         load switch whose ON input the line drives, by
+                         what the ground sends: the u8 1 to light it, 0 to
+                         put it out, and anything else refused. -->
                     <device name="lamp">
                         <lines>1</lines>
                         <path>/dev/gpiochip1</path>

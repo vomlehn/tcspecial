@@ -961,12 +961,8 @@ fn printing() {
 
 /// A device's window, opened without a simulator file and then with one:
 /// its part's Datasheet button, and the simulator's settings below its own.
-///
-/// The thermostat's first two zone sensors are given a part TCS knows, a TI
-/// TMP102, in the copy: every shipped example's devices are `unk-` parts,
-/// which have no datasheet, and these two are what a TMP102 is -- two
-/// bytes, signed, at 0x48 and 0x49. The copy's XML spelling is removed, so
-/// that the YAML, changed, is the one spelling.
+/// The thermostat's first zone sensor is a TI TMP117, whose datasheet TCS
+/// knows.
 ///
 /// # Arguments
 ///
@@ -974,27 +970,7 @@ fn printing() {
 /// * `work` - The scratch directory.
 fn a_devices_window(out: &Path, work: &Path) {
     let dir = copy_example(work, "thermostat");
-    let common = copy_example(work, "thermostat-common");
-    for spelled in [dir.join("thermostat.xtcs"), common.join("thermostat.xtcs")]
-    {
-        std::fs::remove_file(spelled).expect("the XML spelling goes");
-    }
-    for file in ["thermostat.ytcs", "thermostat-sim.yaml"] {
-        let path = common.join(file);
-        let text = std::fs::read_to_string(&path).expect("the file");
-        let known = text
-            .replacen(
-                "- manufacturer unknown:\n          - part unk-15:",
-                "- manufacturer ti:\n          - part tmp102:",
-                1,
-            )
-            .replacen("          - part unk-16:\n", "", 1);
-        assert_ne!(
-            known, text,
-            "{file}: the sensors' part is not where it was"
-        );
-        std::fs::write(&path, known).expect("the file is written");
-    }
+    copy_example(work, "thermostat-common");
     let top = dir.join("thermostat.ytcs");
     let node = "thermostat-common/temp_1";
 

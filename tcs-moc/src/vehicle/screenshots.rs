@@ -1208,15 +1208,16 @@ impl Zone {
         self.tick += 1;
         let warming = if self.heating { 0.045 } else { 0.0 };
         self.kelvin += warming - 0.004 * (self.kelvin - Self::AMBIENT);
-        // Three sensors that read a little apart, each to its own step.
+        // Three sensors that read a little apart.
         let noise = |seed: u64| {
             let x = (self.tick.wrapping_mul(2654435761) ^ seed) % 1000;
             (x as f64 / 1000.0 - 0.5) * 0.12
         };
         let step = |value: f64, by: f64| (value / by).round() * by;
-        let k1 = step(self.kelvin + noise(17), 0.0625);
-        let k2 = step(self.kelvin + noise(91) - 0.05, 0.0625);
-        let k3 = step(self.kelvin + noise(53) + 0.25, 0.0078);
+        // Each to the parts' step, 7.8125 thousandths of a degree.
+        let k1 = step(self.kelvin + noise(17), 0.0078125);
+        let k2 = step(self.kelvin + noise(91) - 0.05, 0.0078125);
+        let k3 = step(self.kelvin + noise(53) + 0.25, 0.0078125);
         let mut sorted = [k1, k2, k3];
         sorted.sort_by(f64::total_cmp);
         let vote = sorted[1];

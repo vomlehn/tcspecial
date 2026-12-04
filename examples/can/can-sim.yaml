@@ -21,15 +21,15 @@ tcs-sim:
 # bin/mk-kernel-dummies sees to.
 simulated_devices:
   - type can:
-      - manufacturer unknown:
-          - part unk-8:
+      - manufacturer odrive:
+          - part odrive-s1:
               # Driven and never read: tcs-sim sends nothing and counts what the
               # vehicle sends it, so that its panel shows each command reaching
               # it.
               - device: motor_command
                 simulate: true
-          - part unk-9:
-              # A status frame a second.
+              # A Heartbeat a second, where an ODrive sends one every 100 ms
+              # unless set otherwise.
               - device: motor_status
                 packet_interval: 1 s
                 simulate: true

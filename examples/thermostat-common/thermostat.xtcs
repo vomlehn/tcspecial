@@ -65,12 +65,13 @@
                 <world-in>consensus_temp</world-in>
             </compute>
             <!-- Each sensor's reading, to kelvin, for the vote and the gateway
-                 node: the parts differ in format and scale, so each has a
-                 conversion of its own. -->
+                 node, one conversion each, so that the vote and the ground
+                 see each sensor apart. The two parts count in the same
+                 7.8125 thousandths of a degree. -->
             <compute name="to_k1">
                 <function>to_kelvin</function>
                 <offset>273.15</offset>
-                <scale>0.0625</scale>
+                <scale>0.0078125</scale>
                 <type-in>i16</type-in>
                 <world-out>consensus_temp.in0</world-out>
                 <world-out>gateway.to_k1</world-out>
@@ -79,7 +80,7 @@
             <compute name="to_k2">
                 <function>to_kelvin</function>
                 <offset>273.15</offset>
-                <scale>0.0625</scale>
+                <scale>0.0078125</scale>
                 <type-in>i16</type-in>
                 <world-out>consensus_temp.in1</world-out>
                 <world-out>gateway.to_k2</world-out>
@@ -87,9 +88,9 @@
             </compute>
             <compute name="to_k3">
                 <function>to_kelvin</function>
-                <offset>255.37</offset>
-                <scale>0.0078</scale>
-                <type-in>u32</type-in>
+                <offset>273.15</offset>
+                <scale>0.0078125</scale>
+                <type-in>i16</type-in>
                 <world-out>consensus_temp.in2</world-out>
                 <world-out>gateway.to_k3</world-out>
                 <world-in>temp_3</world-in>
@@ -102,15 +103,17 @@
              their sim_address, so that no dummy chip is needed; flown, the
              chip is opened. -->
         <type name="gpio_inout">
-            <manufacturer name="unknown">
-                <part name="unk-13">
-                    <!-- Each a line the thermostat drives, 1 for on and 0
-                         for off, and tells the heater it switches, and
-                         every second the ground what it was last told, so
+            <manufacturer name="ti">
+                <part name="tps2553-1">
+                    <!-- Each heater's switch, a TI TPS2553-1 current-limited
+                         power switch: a line the thermostat drives, the
+                         switch's enable, 1 for on and 0 for off, which tells
+                         the ground every second what it was last told, so
                          the ground follows the heaters on a beat and a lost
                          report is made good by the next. One device each,
                          so that one can be stopped from the ground while
-                         the other goes on warming the mass. -->
+                         the other goes on warming the mass. The switch's
+                         fault output is not wired here. -->
                     <device name="gpio-out-tmass1">
                         <lines>4</lines>
                         <path>/dev/gpiochip1</path>
@@ -119,8 +122,6 @@
                         <moc-in>thermostat</moc-in>
                         <world-out>gateway.gpio-out-tmass1</world-out>
                     </device>
-                </part>
-                <part name="unk-14">
                     <device name="gpio-out-tmass2">
                         <lines>5</lines>
                         <path>/dev/gpiochip1</path>
@@ -138,11 +139,14 @@
              where tcs-sim answers with the zone's temperature, so that no bus
              and no dummy device is needed; flown, the buses are opened. -->
         <type name="i2c_tmass">
-            <manufacturer name="unknown">
-                <part name="unk-15">
+            <manufacturer name="ti">
+                <part name="tmp117">
                     <!-- One of three sensors of the same place, a trio, so
                          that the temperature survives one of them going
-                         wrong. Two bytes, signed, big endian. -->
+                         wrong. A TI TMP117: its temperature register, which
+                         a read gives from power-up, is two bytes, signed,
+                         big endian, 7.8125 thousandths of a degree a
+                         count. -->
                     <device name="temp_1">
                         <address>0x48</address>
                         <group>zone_temps</group>
@@ -152,8 +156,6 @@
                         <world-out-type>i16</world-out-type>
                         <world-out>to_k1.temp_1</world-out>
                     </device>
-                </part>
-                <part name="unk-16">
                     <!-- The second of the trio; the same part as temp_1, on
                          the same bus. -->
                     <device name="temp_2">
@@ -169,21 +171,24 @@
             </manufacturer>
         </type>
         <type name="spi_tmass">
-            <manufacturer name="unknown">
-                <part name="unk-17">
-                    <!-- The third. A different part on a different bus:
-                         three bytes, unsigned, its own scale and so its own
-                         conversion, so that no one bus and no one part
-                         number can take the whole trio out. -->
+            <manufacturer name="ti">
+                <part name="lm71">
+                    <!-- The third. A different part on a different bus, so
+                         that no one bus and no one part number can take the
+                         whole trio out: a TI LM71, which clocks out its
+                         temperature with no command, two bytes, the top
+                         fourteen bits signed at a thirty-second of a
+                         degree, so a quarter of that a count of the
+                         whole. -->
                     <device name="temp_3">
-                        <format>u24_be</format>
+                        <format>i16_be</format>
                         <group>zone_temps</group>
                         <max_speed>1000000</max_speed>
                         <path>/dev/spidev0.0</path>
-                        <read_size>3</read_size>
+                        <read_size>2</read_size>
                         <sim_address>127.0.0.4:5203</sim_address>
                         <spi_mode>0</spi_mode>
-                        <world-out-type>u32</world-out-type>
+                        <world-out-type>i16</world-out-type>
                         <world-out>to_k3.temp_3</world-out>
                     </device>
                 </part>

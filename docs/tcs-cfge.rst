@@ -418,9 +418,7 @@ started is reported there.
          Close button.
 
    A device's window with no simulator file: its own fields only. Here
-   ``temp_1``, of the thermostat example, given a TI TMP102 as its part so
-   that it has a datasheet; the shipped example's sensors are ``unk-``
-   parts.
+   ``temp_1``, of the thermostat example, a TI TMP117.
 
 .. figure:: shots/tcs-cfge-device-sim.png
    :target: shots/tcs-cfge-device-sim.png
@@ -428,7 +426,7 @@ started is reported there.
          type, Datasheet button and fields, and below them, under the
          heading simulated sensor/actuator, the simulator's settings in two
          columns, their names in italic: group holding zone_temps, noise
-         0.03 K, accuracy 0.5 K, lag 4 s, and the rest, simulate, protocol,
+         0.03 K, accuracy 0.1 K, lag 4 s, and the rest, simulate, protocol,
          packet_interval, drop_percent, drift and others, empty; then the
          comment, About and Close.
 

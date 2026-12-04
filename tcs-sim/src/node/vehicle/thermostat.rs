@@ -241,7 +241,7 @@ mod tests {
     use tcsprotocol::node::physical::Place;
     use tcsprotocol::node::vehicle::compute::Format;
 
-    /// The thermostat example's sensor's encoding.
+    /// A temperature sensor's encoding.
     ///
     /// # Returns
     ///

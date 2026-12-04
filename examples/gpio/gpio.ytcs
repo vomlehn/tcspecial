@@ -54,10 +54,12 @@ devices:
   # host with one chip of its own; bin/mk-kernel-dummies makes that chip and
   # prints the number it was given, which is the path to write here.
   - type gpio_in:
-      - manufacturer unknown:
-          - part unk-10:
-              # A switch on line 0. Twice a second what it is goes to the
-              # ground, as the u8 its one line is bit 0 of.
+      - manufacturer ti:
+          - part drv5032:
+              # A switch on line 0: a TI DRV5032 Hall switch, say on a lid with
+              # a magnet in it, whose output is low while the magnet is near,
+              # so 0 for shut and 1 for open. Twice a second what it is goes to
+              # the ground, as the u8 its one line is bit 0 of.
               - device: switch
                 lines: "0"
                 path: "/dev/gpiochip1"
@@ -65,10 +67,11 @@ devices:
                 world-out:
                   - moc.switch
   - type gpio_out:
-      - manufacturer unknown:
-          - part unk-11:
-              # A lamp on line 1, driven by what the ground sends: the u8 1 to
-              # light it, 0 to put it out, and anything else refused.
+      - manufacturer ti:
+          - part tps22918:
+              # A lamp on line 1, powered through a TI TPS22918 load switch
+              # whose ON input the line drives, by what the ground sends: the
+              # u8 1 to light it, 0 to put it out, and anything else refused.
               - device: lamp
                 lines: "1"
                 path: "/dev/gpiochip1"

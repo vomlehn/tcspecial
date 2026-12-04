@@ -339,10 +339,11 @@ fn skipped(why: &str) {
 
 // ---------------------------------------------------------------- CAN
 
-/// The identifiers the CAN example's devices use: the motor's status, which
-/// goes to the ground, and its commands, which come from it.
-const STATUS_ID: u32 = 0x123;
-const COMMAND_ID: u32 = 0x124;
+/// The identifiers the CAN example's devices use, an ODrive S1's as node 9:
+/// its Heartbeat, which goes to the ground, and Set_Axis_State, which comes
+/// from it.
+const STATUS_ID: u32 = 0x121;
+const COMMAND_ID: u32 = 0x127;
 
 /// Finds a virtual CAN interface that is up, as tcspecial judges one.
 ///
@@ -456,29 +457,29 @@ fn a_can_device_is_flown_over_a_virtual_bus() {
         Flown::fly("can", 0, ("\"vcan0\"", &format!("\"{interface}\""), 2));
     let ground = flown.ground_of("motor_status");
 
-    // A status frame, sent until one reaches the ground: frames sent before
-    // tcspecial had joined the bus reach nobody.
-    let reading = [0xCA, 0xFE, 0x00, 0x2A];
+    // A Heartbeat, sent until one reaches the ground: frames sent before
+    // tcspecial had joined the bus reach nobody. No errors, the axis in
+    // closed-loop control (8), the last procedure a success and the
+    // trajectory done.
+    let reading = [0, 0, 0, 0, 8, 0, 1, 0];
     // Bytes, which reach the ground after the count of them, in groups of
     // seven bits.
     heard_while(
         &ground,
         || status.send(STATUS_ID, &reading),
-        |datum| datum[..1] == [4] && datum[1..] == reading,
+        |datum| datum[..1] == [8] && datum[1..] == reading,
     );
 
     // A command, sent up until it is on the bus as a frame carrying the
-    // command identifier.
+    // command identifier: Set_Axis_State, closed-loop control, little
+    // endian.
+    let run = [8, 0, 0, 0];
     let mut got = None;
-    flown.command_until(b"spin", || {
+    flown.command_until(&run, || {
         got = commands.received();
         got.is_some()
     });
-    assert_eq!(
-        got.as_deref(),
-        Some(&b"spin"[..]),
-        "the command, as a frame"
-    );
+    assert_eq!(got.as_deref(), Some(&run[..]), "the command, as a frame");
 }
 
 // ---------------------------------------------------------------- GPIO

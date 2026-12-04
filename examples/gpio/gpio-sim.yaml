@@ -20,16 +20,16 @@ tcs-sim:
 # user who ran that.
 simulated_devices:
   - type gpio_in:
-      - manufacturer unknown:
-          - part unk-10:
+      - manufacturer ti:
+          - part drv5032:
               # The switch is pulled the other way every second, so that what
               # the ground is told of it changes every other report.
               - device: switch
                 packet_interval: 1 s
                 simulate: true
   - type gpio_out:
-      - manufacturer unknown:
-          - part unk-11:
+      - manufacturer ti:
+          - part tps22918:
               # Driven and never read: tcs-sim watches the dummy chip's line and
               # counts each change the vehicle drives it to, so that its panel
               # shows each command reaching it.

@@ -3079,9 +3079,9 @@ tcs-cfge:
             root,
             &[(
                 common,
-                "temp_1\n                accuracy: 0.5 K\n                \
+                "temp_1\n                accuracy: 0.1 K\n                \
                  group: zone_temps\n                lag: 4 s\n",
-                "temp_1\n                accuracy: 0.5 K\n                \
+                "temp_1\n                accuracy: 0.1 K\n                \
                  group: zone_temps\n                lag: 5 s\n",
             )],
         );
@@ -3102,13 +3102,13 @@ tcs-cfge:
 
         // A value its author left unquoted, which stays so.
         let before = every_file(root);
-        set(&mut editor, "accuracy", Some("0.5 K"), Some("0.4 K"));
+        set(&mut editor, "accuracy", Some("0.1 K"), Some("0.4 K"));
         only_changed(
             &before,
             root,
             &[(
                 common,
-                "- device: temp_1\n                accuracy: 0.5 K\n",
+                "- device: temp_1\n                accuracy: 0.1 K\n",
                 "- device: temp_1\n                accuracy: 0.4 K\n",
             )],
         );

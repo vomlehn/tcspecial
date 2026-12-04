@@ -118,7 +118,8 @@ class SimHandlerTest(unittest.TestCase):
             sorted({p.part for p in file.devices if p.part}),
             sorted(set(re.findall(r"- part ([a-z0-9-]+):", text))))
         self.assertEqual(
-            {p.manufacturer for p in file.devices if p.part}, {"unknown"})
+            {p.manufacturer for p in file.devices if p.part},
+            set(re.findall(r"- manufacturer ([a-z0-9-]+):", text)))
         # A network device is under no part.
         self.assertEqual(
             [(p.manufacturer, p.part)

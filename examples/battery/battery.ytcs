@@ -102,22 +102,6 @@ devices:
   # end of a UDP socket, and the power monitor as a chip on the kernel's
   # i2c-stub bus, which `sudo bin/mk-kernel-dummies i2c` makes before the
   # example is run.
-  - type network:
-      # The science instrument's power switch, driven by what shedding decides
-      # -- 1 to shed it, 0 to restore it.
-      - device: science
-        address: "127.0.0.6:5302"
-        moc-in-type: "u8"
-        protocol: "udp"
-        moc-in: [shedding]
-      # The shunt in the battery's lead, which sends its current twice a
-      # second of its own accord.
-      - device: shunt
-        address: "127.0.0.6:5301"
-        protocol: "udp"
-        world-out-type: "i16"
-        world-out:
-          - battery_amps.shunt
   - type i2c:
       - manufacturer ti:
           - part ina226:
@@ -139,6 +123,22 @@ devices:
                 world-out:
                   - bus_volts.monitor
 
+  - type network:
+      # The science instrument's power switch, driven by what shedding decides
+      # -- 1 to shed it, 0 to restore it.
+      - device: science
+        address: "127.0.0.6:5302"
+        moc-in-type: "u8"
+        protocol: "udp"
+        moc-in: [shedding]
+      # The shunt in the battery's lead, which sends its current twice a
+      # second of its own accord.
+      - device: shunt
+        address: "127.0.0.6:5301"
+        protocol: "udp"
+        world-out-type: "i16"
+        world-out:
+          - battery_amps.shunt
 commands:
   # the state of charge the science load is shed around, as a fraction
   - { from: gateway, sets: shedding.setpoint }

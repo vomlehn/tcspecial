@@ -181,9 +181,11 @@ class TreeTest(unittest.TestCase):
                             for node in typed.nodes))
 
     def test_each_device_carries_the_maker_and_part_it_is_under(self):
-        for suffix, language, said in (
-                (".ytcs", "yaml", r"- part ([a-z0-9-]+):"),
-                (".xtcs", "xml", r'<part name="([a-z0-9-]+)">')):
+        for suffix, language, said, maker in (
+                (".ytcs", "yaml", r"- part ([a-z0-9-]+):",
+                 r"- manufacturer ([a-z0-9-]+):"),
+                (".xtcs", "xml", r'<part name="([a-z0-9-]+)">',
+                 r'<manufacturer name="([a-z0-9-]+)">')):
             with self.subTest(suffix=suffix):
                 text = THERMOSTAT.with_suffix(suffix).read_text()
                 file = handler.parse(text, language)
@@ -202,7 +204,7 @@ class TreeTest(unittest.TestCase):
                     sorted(set(re.findall(said, text))))
                 self.assertEqual(
                     {node.manufacturer for node in nodes if node.part},
-                    {"unknown"})
+                    set(re.findall(maker, text)))
 
     def test_a_parts_datasheet_reaches_each_of_its_devices(self):
         sheet = "https://example.com/unk-1.pdf"

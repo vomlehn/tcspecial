@@ -107,24 +107,6 @@
         </type>
     </vehicle>
     <devices>
-        <type name="network">
-            <!-- The science instrument's power switch, driven by what shedding
-                 decides: 1 to shed it, 0 to restore it. -->
-            <device name="science">
-                <address>127.0.0.6:5302</address>
-                <moc-in-type>u8</moc-in-type>
-                <protocol>udp</protocol>
-                <moc-in>shedding</moc-in>
-            </device>
-            <!-- The shunt in the battery's lead, which sends its current
-                 twice a second of its own accord. -->
-            <device name="shunt">
-                <address>127.0.0.6:5301</address>
-                <protocol>udp</protocol>
-                <world-out-type>i16</world-out-type>
-                <world-out>battery_amps.shunt</world-out>
-            </device>
-        </type>
         <type name="i2c">
             <manufacturer name="ti">
                 <part name="ina226">
@@ -151,6 +133,24 @@
                     </device>
                 </part>
             </manufacturer>
+        </type>
+        <type name="network">
+            <!-- The science instrument's power switch, driven by what shedding
+                 decides: 1 to shed it, 0 to restore it. -->
+            <device name="science">
+                <address>127.0.0.6:5302</address>
+                <moc-in-type>u8</moc-in-type>
+                <protocol>udp</protocol>
+                <moc-in>shedding</moc-in>
+            </device>
+            <!-- The shunt in the battery's lead, which sends its current
+                 twice a second of its own accord. -->
+            <device name="shunt">
+                <address>127.0.0.6:5301</address>
+                <protocol>udp</protocol>
+                <world-out-type>i16</world-out-type>
+                <world-out>battery_amps.shunt</world-out>
+            </device>
         </type>
     </devices>
     <commands>

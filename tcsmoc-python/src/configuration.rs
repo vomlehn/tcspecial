@@ -402,6 +402,11 @@ fn parse_interval(text: &str) -> PyResult<u128> {
 ///
 /// Whether it came from there. A sender whose address is not an IP address
 /// came from nowhere a configuration names.
+///
+/// # Errors
+///
+/// `TypeError` or `IndexError` if `sender` is not a sequence of an address
+/// and a port, as a socket gives it.
 #[pyfunction]
 fn came_from(
     stated: (String, u16),

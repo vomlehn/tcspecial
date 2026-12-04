@@ -310,7 +310,7 @@ impl Station {
     /// # Arguments
     ///
     /// * `device` - The device: `restart` or `sky_quench`.
-    /// * `data`    - What it carries.
+    /// * `data`   - What it carries.
     pub fn send(&self, device: &str, data: &[u8]) {
         let _ = self.going.send(Going {
             due: Instant::now() + self.delay,

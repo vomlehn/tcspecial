@@ -197,8 +197,8 @@ pub fn physical_list_share(physical: i32, gateway: i32, vehicle: i32) -> i32 {
 ///
 /// # Arguments
 ///
-/// * `gateway` - The share asked for the gateway list, in per cent.
-/// * `vehicle` - The share asked for the vehicle list, in per cent.
+/// * `gateway`  - The share asked for the gateway list, in per cent.
+/// * `vehicle`  - The share asked for the vehicle list, in per cent.
 /// * `physical` - The share asked for the physical list, in per cent.
 ///
 /// # Returns
@@ -476,9 +476,10 @@ fn percent_in(text: &str, whose: &str, name: &str, default: i32) -> i32 {
 fn renamed_percent_in(
     text: &str,
     whose: &str,
-    (name, old): (&str, &str),
+    names: (&str, &str),
     default: i32,
 ) -> i32 {
+    let (name, old) = names;
     let said = if element(text, name).is_some() {
         name
     } else {

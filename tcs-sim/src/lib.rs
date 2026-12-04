@@ -213,9 +213,9 @@ fn show_traffic(
 ///
 /// # Arguments
 ///
-/// * `ui`       - The main window, whose presses are handled.
+/// * `ui`      - The main window, whose presses are handled.
 /// * `devices` - The simulated devices, in the panels' order.
-/// * `model`    - The panels' rows, whose statuses are read and set.
+/// * `model`   - The panels' rows, whose statuses are read and set.
 fn handle_transfer_button(
     ui: &MainWindow,
     devices: Arc<Mutex<Vec<SimulatedDevice>>>,
@@ -265,7 +265,7 @@ fn handle_transfer_button(
 /// # Arguments
 ///
 /// * `devices` - The simulated devices, in the panels' order.
-/// * `model`    - The panels' rows.
+/// * `model`   - The panels' rows.
 fn show_progress(
     devices: &Mutex<Vec<SimulatedDevice>>,
     model: &Rc<VecModel<DeviceInfo>>,
@@ -815,11 +815,11 @@ type Loaded = (
 /// # Arguments
 ///
 /// * `device_paths` - The tcspecial configuration files: one, or several
-///                     simulated together in one world, which the simulator
-///                     file is then shared by.
-/// * `sim_path`      - The simulator file.
-/// * `mode`          - The run's simulation mode.
-/// * `startup`       - Where each problem found is said.
+///                    simulated together in one world, which the simulator
+///                    file is then shared by.
+/// * `sim_path`     - The simulator file.
+/// * `mode`         - The run's simulation mode.
+/// * `startup`      - Where each problem found is said.
 ///
 /// # Returns
 ///
@@ -999,8 +999,8 @@ fn load(
 /// # Arguments
 ///
 /// * `device_paths` - The configuration files, beside `graphs`.
-/// * `graphs`        - Their graphs.
-/// * `sim_file`      - The simulator file they share.
+/// * `graphs`       - Their graphs.
+/// * `sim_file`     - The simulator file they share.
 ///
 /// # Errors
 ///
@@ -1160,9 +1160,9 @@ fn simulation_refused(
 /// # Arguments
 ///
 /// * `device_paths` - The tcspecial configuration files.
-/// * `sim_path`      - The simulator file.
-/// * `sim_file`      - The simulator file as read, which gives the address.
-/// * `mode`          - The run's simulation mode.
+/// * `sim_path`     - The simulator file.
+/// * `sim_file`     - The simulator file as read, which gives the address.
+/// * `mode`         - The run's simulation mode.
 ///
 /// # Returns
 ///
@@ -1190,8 +1190,8 @@ fn ready_socket(
 /// # Arguments
 ///
 /// * `device_paths` - The tcspecial configuration files.
-/// * `sim_path`      - The simulator file.
-/// * `mode`          - The run's simulation mode.
+/// * `sim_path`     - The simulator file.
+/// * `mode`         - The run's simulation mode.
 ///
 /// # Returns
 ///
@@ -1404,10 +1404,10 @@ fn device_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
 /// # Arguments
 ///
 /// * `device_paths` - The tcspecial configuration files, in the order the
-///                     simulator was given them.
-/// * `sim_path`      - The simulator file, which says where to ask.
-/// * `mode`          - The simulation mode the simulator must have.
-/// * `patience`      - How long to wait.
+///                    simulator was given them.
+/// * `sim_path`     - The simulator file, which says where to ask.
+/// * `mode`         - The simulation mode the simulator must have.
+/// * `patience`     - How long to wait.
 ///
 /// # Returns
 ///
@@ -1804,7 +1804,7 @@ pub fn main() {
 /// * `count`     - How many devices there are.
 /// * `lander`    - The lander's world, where there is one, to show beside
 ///                 the panels.
-/// * `devices`  - The simulated devices, in the panels' order.
+/// * `devices`   - The simulated devices, in the panels' order.
 /// * `signalled` - The quit signal taken, or 0.
 /// * `closed`    - What to say the window has closed with: see
 ///                 [`tcs_ui::windows`].

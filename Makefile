@@ -320,7 +320,7 @@ test:
 # language's own convention. The checker is tcs-xtce's, run from its
 # checkout; it checks every file git tracks but target/.
 .PHONY: doc-headers
-doc-headers: tcs-xtce
+doc-headers: tcs-xtce-checkout
 	python3 -I $(TCS_XTCE)/tests/doc_headers.py
 
 # Stop, saying what to do, unless the tcs-xtce checkout beside this one is
@@ -330,6 +330,12 @@ doc-headers: tcs-xtce
 .PHONY: tcs-xtce
 tcs-xtce:
 	@$(MAKE) --no-print-directory -C tcsprotocol tcs-xtce
+
+# Stop, saying what to do, unless the tcs-xtce checkout is there, at any
+# version: see the target of that name in tcsprotocol/Makefile.
+.PHONY: tcs-xtce-checkout
+tcs-xtce-checkout:
+	@$(MAKE) --no-print-directory -C tcsprotocol tcs-xtce-checkout
 
 # Stop, saying what to do, unless the tcs-helpers checkout is there and
 # at least TCS_HELPERS_REQUIRED.
@@ -1495,7 +1501,8 @@ endif
 # same thing: a change made to one and not the other leaves both files valid,
 # and an edit by hand is made to one file at a time. And the names held to
 # what they say: operational code is built only from operational code, and
-# categories.toml puts every directory in a category.
+# categories.toml puts every directory in a category. And every function's
+# header held to the TCS rule, by tcs-xtce's checker.
 #
 # And last, every test, which is the slowest step. A change
 # that left a test failing while all of the above passed has been pushed,
@@ -1526,6 +1533,7 @@ check:
 	$(MAKE) --no-print-directory comparespellings
 	$(MAKE) --no-print-directory xtce-check
 	$(MAKE) --no-print-directory operational-names
+	$(MAKE) --no-print-directory doc-headers
 	$(MAKE) --no-print-directory html-check
 	$(MAKE) --no-print-directory -C container check
 	cd $(RUST) && cargo test -q

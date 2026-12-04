@@ -290,9 +290,9 @@ impl Simulator {
     ///
     /// # Arguments
     ///
-    /// * `path`     - The file the configuration is to be written to.
+    /// * `path`    - The file the configuration is to be written to.
     /// * `devices` - The configuration's devices that can be simulated,
-    ///                each with its type.
+    ///               each with its type.
     ///
     /// # Returns
     ///
@@ -408,7 +408,7 @@ impl Simulator {
     /// # Arguments
     ///
     /// * `device` - Whether the fields are a device's, which adds `group`,
-    ///               rather than a group's.
+    ///              rather than a group's.
     ///
     /// # Returns
     ///
@@ -953,7 +953,7 @@ pub fn read(path: &Path) -> Result<Simulator, Trouble> {
 /// # Arguments
 ///
 /// * `simulator` - The simulator configuration to write.
-/// * `devices`  - The configuration's device nodes, each with its type.
+/// * `devices`   - The configuration's device nodes, each with its type.
 ///
 /// # Returns
 ///

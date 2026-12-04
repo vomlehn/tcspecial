@@ -126,7 +126,7 @@ def file_of(description, sections, world, groups, devices, editor):
         sections:    Each section of settings made: ``(name, settings)``.
         world:       Its world.
         groups:      Its groups.
-        devices:    Each type's devices.
+        devices:     Each type's devices.
         editor:      The editor's section.
 
     Returns:

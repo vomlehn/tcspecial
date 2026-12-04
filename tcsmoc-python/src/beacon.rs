@@ -66,6 +66,7 @@ fn digest(what: &str, bytes: &[u8]) -> PyResult<[u8; 16]> {
 ///
 /// # Arguments
 ///
+/// * `py`       - The interpreter.
 /// * `datagram` - The bytes that arrived on the beacon link.
 ///
 /// # Returns
@@ -96,6 +97,7 @@ fn read<'py>(py: Python<'py>, datagram: &[u8]) -> PyResult<Fields<'py>> {
 ///
 /// # Arguments
 ///
+/// * `py`           - The interpreter.
 /// * `sequence`     - Which beacon this is, counted from one.
 /// * `version`      - The sender's version: major, minor and patch.
 /// * `digest`       - The configuration's digest, sixteen bytes.

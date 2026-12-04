@@ -590,7 +590,7 @@ fn nought_says(e: SimConfigError, instead: &str) -> SimConfigError {
 ///
 /// # Arguments
 ///
-/// * `device` - The device's name, for the complaint.
+/// * `device`  - The device's name, for the complaint.
 /// * `setting` - The setting's name, for the complaint.
 /// * `given`   - The percentage, if the file stated one.
 ///
@@ -1024,7 +1024,7 @@ fn what_it_is(
 ///
 /// # Arguments
 ///
-/// * `device` - The device's name, for the message.
+/// * `device`  - The device's name, for the message.
 /// * `said`    - Its `own_address`.
 /// * `by_path` - Whether its socket is named by a path.
 ///
@@ -1968,7 +1968,7 @@ pub fn terminals_of(said: &str) -> impl Iterator<Item = &str> {
 ///
 /// # Arguments
 ///
-/// * `device`  - The device's name, for the complaint.
+/// * `device`   - The device's name, for the complaint.
 /// * `attached` - What [`SimConfig::attachment`] made of its `connects`.
 /// * `endpoint` - Its node's endpoint.
 ///
@@ -2049,7 +2049,7 @@ fn lined(
 ///
 /// # Arguments
 ///
-/// * `device`  - The device's name, for the complaint.
+/// * `device`   - The device's name, for the complaint.
 /// * `attached` - What it is joined to.
 /// * `settings` - Its settings, laid over its group's.
 /// * `dh`       - Its node.
@@ -2709,7 +2709,7 @@ impl SimConfigFile {
     ///
     /// # Arguments
     ///
-    /// * `device`  - The device's name, for the complaint.
+    /// * `device`   - The device's name, for the complaint.
     /// * `settings` - Its settings, laid over its group's.
     /// * `model`    - The physical model, if the file has one.
     ///

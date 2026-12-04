@@ -355,11 +355,11 @@ impl Report {
 /// # Arguments
 ///
 /// * `device_path` - The configuration.
-/// * `sim_path`     - The simulator file, if there is one.
-/// * `limits`       - tcs-verify's `--error-limit` and `--warnings`, and the
-///                    report passes or fails -- [`Report::status`] -- as
-///                    tcs-verify would under them. [`Limits::EVERYTHING`]
-///                    looks at everything.
+/// * `sim_path`    - The simulator file, if there is one.
+/// * `limits`      - tcs-verify's `--error-limit` and `--warnings`, and the
+///                   report passes or fails -- [`Report::status`] -- as
+///                   tcs-verify would under them. [`Limits::EVERYTHING`]
+///                   looks at everything.
 ///
 /// # Returns
 ///
@@ -389,9 +389,9 @@ pub fn verify(
 /// # Arguments
 ///
 /// * `device_path` - The configuration.
-/// * `sim_path`     - The simulator file, if there is one.
-/// * `limits`       - The run's limits, as for [`verify`].
-/// * `built`        - The optional device types the tcspecial has.
+/// * `sim_path`    - The simulator file, if there is one.
+/// * `limits`      - The run's limits, as for [`verify`].
+/// * `built`       - The optional device types the tcspecial has.
 ///
 /// # Returns
 ///
@@ -1680,9 +1680,9 @@ mod tests {
     /// # Arguments
     ///
     /// * `device_ext` - The configuration's extension, with its dot, which
-    ///                   says its format.
+    ///                  says its format.
     /// * `device`     - The configuration's text.
-    /// * `sim`         - The simulator file's text, written as YAML.
+    /// * `sim`        - The simulator file's text, written as YAML.
     ///
     /// # Returns
     ///

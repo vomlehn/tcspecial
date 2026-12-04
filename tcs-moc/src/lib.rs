@@ -526,10 +526,10 @@ fn update_row(
 ///
 /// # Arguments
 ///
-/// * `name`         - The binary to run, `tcspecial` or `tcs-sim`.
+/// * `name`        - The binary to run, `tcspecial` or `tcs-sim`.
 /// * `device_path` - The tcspecial configuration the child is to read.
-/// * `installed`    - The directory an installed MOC is in, or `None` for
-///                    one run out of a source tree.
+/// * `installed`   - The directory an installed MOC is in, or `None` for
+///                   one run out of a source tree.
 ///
 /// # Returns
 ///
@@ -571,10 +571,10 @@ static NO_MEMLOCK: tcsos::sync::OnceLock<bool> = tcsos::sync::OnceLock::new();
 ///
 /// # Arguments
 ///
-/// * `name`         - The binary, `tcspecial` or `tcs-sim`.
+/// * `name`        - The binary, `tcspecial` or `tcs-sim`.
 /// * `device_path` - The tcspecial configuration it is to read.
-/// * `no_memlock`   - Whether tcspecial is to run without locking its
-///                    memory; tcs-sim locks nothing, and is not told.
+/// * `no_memlock`  - Whether tcspecial is to run without locking its
+///                   memory; tcs-sim locks nothing, and is not told.
 ///
 /// # Returns
 ///
@@ -728,7 +728,7 @@ impl ProcessManager {
     ///
     /// # Arguments
     ///
-    /// * `name`         - The binary to start, `tcspecial` or `tcs-sim`.
+    /// * `name`        - The binary to start, `tcspecial` or `tcs-sim`.
     /// * `device_path` - The tcspecial configuration the child is to read.
     ///
     /// # Panics

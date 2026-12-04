@@ -202,7 +202,7 @@ impl Ina226 {
     ///
     /// # Arguments
     ///
-    /// * `bus` - The bus voltage, in volts.
+    /// * `bus`     - The bus voltage, in volts.
     /// * `current` - The current through the shunt, in amperes.
     /// * `seconds` - The simulated time.
     pub fn step(&mut self, bus: f64, current: f64, seconds: f64) {

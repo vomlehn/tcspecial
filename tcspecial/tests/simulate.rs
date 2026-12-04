@@ -88,8 +88,8 @@ fn stderr_of(command: &mut Command) -> String {
 ///
 /// # Arguments
 ///
-/// * `dir`      - The directory to write it in; its log and state file are
-///                named there too.
+/// * `dir`     - The directory to write it in; its log and state file are
+///               named there too.
 /// * `devices` - The configuration's `devices` section, without its key.
 ///
 /// # Returns
@@ -194,8 +194,8 @@ fn sim(mode: &str) -> String {
 ///
 /// # Arguments
 ///
-/// * `mode`     - The simulation mode its simulator file states; `None`
-///                for no simulator file.
+/// * `mode`    - The simulation mode its simulator file states; `None`
+///               for no simulator file.
 /// * `devices` - The configuration's `devices` section.
 ///
 /// # Returns

@@ -320,7 +320,7 @@ pub fn main() {
 /// # Arguments
 ///
 /// * `device_path` - The configuration on the command line.
-/// * `built`        - The device types this build contains.
+/// * `built`       - The device types this build contains.
 ///
 /// # Returns
 ///

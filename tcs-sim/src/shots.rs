@@ -167,9 +167,9 @@ impl Scene {
     ///
     /// # Arguments
     ///
-    /// * `windows`      - The windows the platform has made.
+    /// * `windows`     - The windows the platform has made.
     /// * `device_path` - The tcspecial configuration.
-    /// * `sim_path`     - The simulator file.
+    /// * `sim_path`    - The simulator file.
     ///
     /// # Returns
     ///

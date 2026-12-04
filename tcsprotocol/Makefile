@@ -63,20 +63,26 @@ XTCE_PIN := $(shell sed -n 's/^tcsxtce = "=\(.*\)"$$/\1/p' Cargo.toml)
 XTCE_COMPILE := cd $(TCS_XTCE)/python && python3 -m tcs_xtce
 XTCE_DIGEST := cd $(TCS_XTCE)/python && python3 -m tcs_xtce.digest_cli
 
-# Stop, saying what to do, unless the tcs-xtce checkout is there, its
-# runtime, rust/tcsxtce, at the version Cargo.toml pins the crate to -- the
-# runtime's own version, which tcs-xtce's may pass when only the compiler
-# changes -- and has its XML binding,
-# python/tcs_xtce/generated.py, which git does not keep and the generator
-# reads XTCE with.
-.PHONY: tcs-xtce
-tcs-xtce:
+# Stop, saying what to do, unless the tcs-xtce checkout is there, at any
+# version: what its checkers need, such as the doc-header check, which
+# reads no generated code and so does not care which version it is.
+.PHONY: tcs-xtce-checkout
+tcs-xtce-checkout:
 	@if [ ! -f "$(TCS_XTCE)/pyproject.toml" ]; then \
 		echo "No tcs-xtce checkout at $(TCS_XTCE): clone" \
 			"https://github.com/vomlehn/tcs-xtce beside this" \
 			"repository." >&2; \
 		exit 1; \
 	fi
+
+# Stop, saying what to do, unless the tcs-xtce checkout is there, its
+# runtime, rust/tcsxtce, at the version Cargo.toml pins the crate to -- the
+# runtime's own version, which tcs-xtce's may pass when only the compiler
+# changes -- and has its XML binding,
+# python/tcs_xtce/generated.py, which git does not keep and the generator
+# reads XTCE with: what generating the codecs needs.
+.PHONY: tcs-xtce
+tcs-xtce: tcs-xtce-checkout
 	@version=$$(sed -n 's/^version = "\(.*\)"$$/\1/p' \
 		"$(TCS_XTCE)/rust/tcsxtce/Cargo.toml"); \
 	if [ "$$version" != "$(XTCE_PIN)" ]; then \

@@ -3397,7 +3397,7 @@ fn drag_physical_list_divider(
 ///
 /// * `(gateway, vehicle)` - The gateway list's and the vehicle list's
 ///                          shares of the column now, in per cent.
-/// * `physical`            - The physical list's share, which neither line
+/// * `physical`           - The physical list's share, which neither line
 ///                          moves but which the device list's room is
 ///                          what is left after.
 /// * `which`              - The list above the line that moved:

@@ -931,12 +931,12 @@ const WAIT_FOR_SIMULATOR: tcsos::time::Duration =
 ///
 /// # Arguments
 ///
-/// * `graph`        - The configuration.
+/// * `graph`       - The configuration.
 /// * `device_path` - The configuration's path, for tcs-sim and for messages.
-/// * `sim_path`     - The simulator file's path, if the set has one.
-/// * `mode`         - The run's simulation mode.
-/// * `pm_tcs_sim`   - What starts tcs-sim, and is asked whether it has
-///                    exited.
+/// * `sim_path`    - The simulator file's path, if the set has one.
+/// * `mode`        - The run's simulation mode.
+/// * `pm_tcs_sim`  - What starts tcs-sim, and is asked whether it has
+///                   exited.
 ///
 /// # Errors
 ///
@@ -3121,9 +3121,9 @@ fn ping_node(
 /// # Arguments
 ///
 /// * `device_path` - The tcspecial configuration's path.
-/// * `sim_path`     - The simulator file's path, if the set has one.
-/// * `mode`         - The run's simulation mode, given to what this starts.
-/// * `startup`      - What has been found so far, to which this adds.
+/// * `sim_path`    - The simulator file's path, if the set has one.
+/// * `mode`        - The run's simulation mode, given to what this starts.
+/// * `startup`     - What has been found so far, to which this adds.
 ///
 /// # Panics
 ///
@@ -3288,10 +3288,10 @@ pub fn run(
 ///
 /// # Arguments
 ///
-/// * `graph`        - The configuration, whose nodes are the sources.
+/// * `graph`       - The configuration, whose nodes are the sources.
 /// * `device_path` - Its path, which names it among the configurations a
-///                    simulator file may serve.
-/// * `sim_path`     - The simulator file, if the run has one.
+///                   simulator file may serve.
+/// * `sim_path`    - The simulator file, if the run has one.
 ///
 /// # Returns
 ///

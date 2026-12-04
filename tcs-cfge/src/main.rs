@@ -2355,6 +2355,15 @@ fn wire(
         });
     }
     {
+        // File > New: the desktop's own Save dialog, and the configuration
+        // named begun in this window in place of this one. See new_asked.
+        let editor = editor.clone();
+        let views = views.clone();
+        window.on_new_clicked(move || {
+            new_asked(&editor, &views);
+        });
+    }
+    {
         // File > Open: the desktop's own dialog, and the files chosen
         // opened in this window in place of these. See open_asked.
         let editor = editor.clone();
@@ -5529,6 +5538,101 @@ fn open_asked(editor: &Rc<RefCell<Editor>>, views: &Rc<RefCell<Views>>) {
     if let Err(e) = asked {
         eprintln!("tcs-cfge: the Open dialog cannot be shown: {e}");
     }
+}
+
+/// Asks what to call a new configuration, in the desktop's own Save dialog,
+/// and begins it in this window: File > New.
+///
+/// The dialog starts where the configuration open now is. What it answers
+/// is begun by [`begun`], and opened once the configuration open now owes
+/// nothing, as Open's is: see [`leave`].
+///
+/// # Arguments
+///
+/// * `editor` - The session.
+/// * `views`  - The windows.
+fn new_asked(editor: &Rc<RefCell<Editor>>, views: &Rc<RefCell<Views>>) {
+    let mut dialog = rfd::AsyncFileDialog::new()
+        .set_title("Name a new configuration")
+        .add_filter("tcspecial configuration", &["ytcs", "xtcs"])
+        .set_file_name("new.ytcs");
+    if editor.borrow().is_open() {
+        let now = editor.borrow().files().0.to_path_buf();
+        if let Some(directory) = std::path::absolute(&now)
+            .ok()
+            .and_then(|now| now.parent().map(|parent| parent.to_path_buf()))
+        {
+            dialog = dialog.set_directory(directory);
+        }
+    }
+    let editor = editor.clone();
+    let views = views.clone();
+    let asked = slint::spawn_local(async move {
+        let Some(chosen) = dialog.save_file().await else {
+            return;
+        };
+        let dividers = views.borrow().divider.get();
+        match begun(chosen.path(), dividers) {
+            Ok(next) => leave(&editor, &views, Next::Open(Box::new(next))),
+            Err(why) => views.borrow().say(
+                "The new configuration could not be begun.",
+                &why,
+                "Nothing has changed: the configuration open before is \
+                 still open.",
+            ),
+        }
+    });
+    if let Err(e) = asked {
+        eprintln!("tcs-cfge: the New dialog cannot be shown: {e}");
+    }
+}
+
+/// Begins a new configuration of the name given, as the command line
+/// begins one it names that is not there.
+///
+/// A name with no extension is given `.ytcs`. A file that is there already
+/// is refused rather than opened or written over: New that opened it would
+/// be Open under another name, and New that replaced it would lose it.
+///
+/// # Arguments
+///
+/// * `path`     - What the new configuration is to be called.
+/// * `dividers` - Where the working panes meet.
+///
+/// # Returns
+///
+/// The session, nothing in it and nothing yet written.
+///
+/// # Errors
+///
+/// A sentence saying what is wrong: a file of that name already there, an
+/// extension that is not a configuration's, or one the editor cannot
+/// begin.
+fn begun(path: &std::path::Path, dividers: Dividers) -> Result<Editor, String> {
+    let mut path = path.to_path_buf();
+    match path.extension().and_then(|e| e.to_str()) {
+        None => {
+            path.set_extension("ytcs");
+        }
+        Some("ytcs" | "xtcs") => {}
+        Some(other) => {
+            return Err(format!(
+                "{} ends in .{other}, and a configuration ends in .ytcs or \
+                 .xtcs",
+                path.display()
+            ));
+        }
+    }
+    if tcsos::fs::exists(&path).unwrap_or(true) {
+        return Err(format!(
+            "{} is there already: choose another name, or File > Open to \
+             edit it",
+            path.display()
+        ));
+    }
+    let mut next = Editor::open(&path, dividers)?;
+    next.set_read_only(read_only());
+    Ok(next)
 }
 
 /// Opens the files chosen in the Open dialog, in place of the configuration
@@ -10366,6 +10470,32 @@ mod tests {
     /// with.
     fn dividers() -> Dividers {
         dividers_for(settings::DEFAULT_GATEWAY, settings::DEFAULT_VEHICLE)
+    }
+
+    /// New begins a configuration of a name not there, giving a name with
+    /// no extension `.ytcs`, and refuses a file that is there, or a name
+    /// that is not a configuration's, writing nothing.
+    #[test]
+    fn new_begins_only_what_is_not_there() {
+        let dir = tempfile::tempdir().expect("a directory");
+        let bare = dir.path().join("orbit");
+        let next = begun(&bare, dividers()).expect("begun");
+        assert_eq!(next.files().0, dir.path().join("orbit.ytcs"));
+        assert!(
+            !tcsos::fs::exists(dir.path().join("orbit.ytcs")).expect("asked"),
+            "nothing written"
+        );
+
+        let there = dir.path().join("there.ytcs");
+        std::fs::write(&there, "x").expect("written");
+        let why = begun(&there, dividers()).err().expect("refused");
+        assert!(why.contains("there already"), "{why}");
+        assert_eq!(std::fs::read_to_string(&there).expect("read"), "x");
+
+        let why = begun(&dir.path().join("a.yaml"), dividers())
+            .err()
+            .expect("refused");
+        assert!(why.contains(".ytcs or .xtcs"), "{why}");
     }
 
     /// The physical list's share the list tests take, which neither line

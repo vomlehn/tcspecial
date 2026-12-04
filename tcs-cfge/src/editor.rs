@@ -136,8 +136,8 @@ impl Editor {
     ///
     /// Read-only as well as empty, so that nothing it is asked to do can
     /// write a file, a history, or anything else: there is no file it could
-    /// rightly write to. The window greys everything but Open and Exit, and
-    /// this is what holds if something it did not grey asks anyway.
+    /// rightly write to. The window greys everything but New, Open and Exit,
+    /// and this is what holds if something it did not grey asks anyway.
     ///
     /// # Returns
     ///

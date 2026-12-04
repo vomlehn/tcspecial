@@ -239,7 +239,8 @@ The menus
 ---------
 
 **File**
-    **Open...** (Ctrl+O) and **Close** (Ctrl+W), **Save**, **Save as...**,
+    **New...** (Ctrl+N), **Open...** (Ctrl+O) and **Close** (Ctrl+W),
+    **Save**, **Save as...**,
     **Autosave** (a check box), **Edit sensor/actuator groups**, **Edit simulated
     sensor/actuator groups** (greyed when no simulator file was given), **Print...**,
     and **Exit**. See `Opening and closing`_.
@@ -1038,6 +1039,14 @@ its heading apart: it prints as the window draws, colours and all.
 Opening and closing
 -------------------
 
+**File -> New...** (Ctrl+N) begins a new configuration in the window, in
+place of the one there. The desktop's Save dialog asks what to call it; a
+name with no extension is given ``.ytcs``, and one ending in ``.xtcs`` is
+written in XML. Nothing is written until the first edit, as for a name on
+the command line that is not there yet. A file of that name already there is
+refused, said in an alert, and left as it is: open it with **Open...**
+instead.
+
 **File -> Open...** (Ctrl+O) opens another configuration in the window, in
 place of the one there. The desktop's Open dialog asks for it: choose one
 configuration, ending in ``.ytcs`` or ``.xtcs``, and, to edit its simulator's
@@ -1046,10 +1055,10 @@ takes them. Files that cannot be opened are said in an alert, and the
 configuration open before is still open, unchanged.
 
 **File -> Close** (Ctrl+W) puts the configuration away. The window stays,
-saying that no configuration is open, with only **Open...** and **Exit** to
-choose.
+saying that no configuration is open, with only **New...**, **Open...** and
+**Exit** to choose.
 
-Either one, when the files do not have everything, first makes the offer Exit
+Any of them, when the files do not have everything, first makes the offer Exit
 makes (see `Leaving`_), with **Save and close**, **Save as and close...**,
 **Close without saving** and **Stay**. The windows about the configuration --
 its subdiagrams' pages, its nodes' windows, the groups -- close with it, and

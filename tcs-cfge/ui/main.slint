@@ -2445,12 +2445,14 @@ export component MainWindow inherits Window {
     pure callback extent(bool) -> Extent;
     // Print, from the File menu: see print.rs.
     callback print-clicked();
-    // Open and Close, from the File menu: another configuration in this
-    // window in place of this one, and none. See open_asked and leave.
+    // New, Open and Close, from the File menu: another configuration in
+    // this window in place of this one, begun or read, and none. See
+    // new_asked, open_asked and leave.
+    callback new-clicked();
     callback open-clicked();
     callback close-clicked();
-    // Whether no configuration is open: after Close, until Open. Everything
-    // but Open and Exit is greyed then, there being nothing for it to act
+    // Whether no configuration is open: after Close, until New or Open. Everything
+    // but New, Open and Exit is greyed then, there being nothing for it to act
     // on.
     in property <bool> closed: false;
     // Cut, Copy, Paste and Select all, from the Edit menu: see clipboard.rs.
@@ -2512,6 +2514,17 @@ export component MainWindow inherits Window {
             // file if that is to be edited too, and opened once this one
             // owes nothing -- the offer to save first where it does. Not
             // while a question about the one open is waiting.
+            // A configuration begun, in this window in place of this one:
+            // named in the desktop's Save dialog, it is what naming a file
+            // that is not there on the command line begins. The same offer
+            // to save this one first, and the same wait while a question
+            // about it is open.
+            MenuItem {
+                enabled: !root.inert && !root.printing;
+                title: "New...";
+                shortcut: @keys(Control + N);
+                activated => { root.new-clicked(); }
+            }
             MenuItem {
                 enabled: !root.inert && !root.printing;
                 title: "Open...";
@@ -2520,7 +2533,7 @@ export component MainWindow inherits Window {
             }
             // This configuration put away, the window kept for the next:
             // the same offer first, and then a window with nothing in it
-            // but Open and Exit.
+            // but New, Open and Exit.
             MenuItem {
                 enabled: root.working;
                 title: "Close";

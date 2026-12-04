@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1300" height="900" viewBox="0 0 1300 900" role="img" aria-labelledby="title desc">
   <title id="title">The descent example</title>
-  <desc id="desc">A lander's terminal descent. radar, a radar altimeter at the far end of a UDP socket at 127.0.0.16:5401, sends the altitude ten times a second, which altitude makes a value in metres. doppler, a Doppler velocimeter at 127.0.0.16:5402, sends the velocity five times a second, which descent_rate makes a value in metres a second. guidance, a program, flies a descent from the altitude alone and answers a throttle, a ratio, which goes by its gateway-out link to engine, at 127.0.0.16:5404, the engine's throttle. touchdown, a switch on a landing leg at 127.0.0.16:5403, says 1 when the lander is on the ground. Every value, and the switch, goes to the gateway node on the ground. tcs-sim simulates the four payloads, joined to a physical model of an engine and the body it brakes. tcspecial sends what altitude, descent_rate, guidance and touchdown produce as UDP datagrams to the gateway node's ground_base, 127.0.0.15:5100, plus each source's device id.</desc>
+  <desc id="desc">A lander's terminal descent. radar, a radar altimeter at the far end of a UDP socket at 127.0.0.16:5401, sends the altitude ten times a second, which altitude makes a value in metres. doppler, a Doppler velocimeter at 127.0.0.16:5402, sends the velocity five times a second, which descent_rate makes a value in metres a second. guidance, a program, flies a descent from the altitude alone and answers a throttle, a ratio, which goes by its moc-out link to engine, at 127.0.0.16:5404, the engine's throttle. touchdown, a switch on a landing leg at 127.0.0.16:5403, says 1 when the lander is on the ground. Every value, and the switch, goes to the gateway node on the ground. tcs-sim simulates the four devices, joined to a physical model of an engine and the body it brakes. tcspecial sends what altitude, descent_rate, guidance and touchdown produce as UDP datagrams to the gateway node's ground_base, 127.0.0.15:5100, plus each source's node id.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -11,7 +11,7 @@
       .heading { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
       .label { font-size: 12px; fill: #1f2937; }
       .note { font-size: 12px; fill: #4b5563; }
-      .payload { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
+      .device { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
       .vehicle { fill: #f5f0fc; stroke: #7e57c2; stroke-width: 1.6; }
       .gateway { fill: #e9f6ee; stroke: #2e7d4f; stroke-width: 1.6; }
       .ground { fill: #f3f4f6; stroke: #4b5563; stroke-width: 1.6; }
@@ -39,29 +39,29 @@
   <rect width="1300" height="790" fill="#ffffff"/>
 
   <!-- Column headings -->
-  <text class="heading" x="60" y="40">PAYLOADS</text>
+  <text class="heading" x="60" y="40">DEVICES</text>
 
   <!-- tcspecial, the vehicle -->
   <rect class="boundary" x="270" y="52" width="710" height="580" rx="16"/>
   <text class="heading" x="290" y="78">TCSPECIAL (VEHICLE)</text>
 
-  <!-- Payloads -->
-  <rect class="payload" x="60" y="100" width="170" height="74" rx="10"/>
+  <!-- Devices -->
+  <rect class="device" x="60" y="100" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="124">radar</text>
   <text class="kind" x="74" y="144">network, udp</text>
   <text class="detail" x="74" y="162">127.0.0.16:5401</text>
 
-  <rect class="payload" x="60" y="220" width="170" height="74" rx="10"/>
+  <rect class="device" x="60" y="220" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="244">doppler</text>
   <text class="kind" x="74" y="264">network, udp</text>
   <text class="detail" x="74" y="282">127.0.0.16:5402</text>
 
-  <rect class="payload" x="60" y="340" width="170" height="74" rx="10"/>
+  <rect class="device" x="60" y="340" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="364">touchdown</text>
   <text class="kind" x="74" y="384">network, udp</text>
   <text class="detail" x="74" y="402">127.0.0.16:5403</text>
 
-  <rect class="payload" x="60" y="500" width="170" height="74" rx="10"/>
+  <rect class="device" x="60" y="500" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="524">engine</text>
   <text class="kind" x="74" y="544">network, udp</text>
   <text class="detail" x="74" y="562">127.0.0.16:5404</text>
@@ -100,7 +100,7 @@
   <text class="kind" x="1044" y="477">processing and display</text>
   <text class="detail" x="1044" y="496">from altitude ... touchdown</text>
 
-  <!-- The payloads to their conversions -->
+  <!-- The devices to their conversions -->
   <path class="groundward" d="M230,137 L296,137" marker-end="url(#arrow-blue)"/>
   <path class="groundward" d="M230,257 L296,257" marker-end="url(#arrow-blue)"/>
 
@@ -115,9 +115,9 @@
 
   <!-- Guidance throttles the engine -->
   <path class="vehicleward" d="M865,374 L865,606 L145,606 L145,578" marker-end="url(#arrow-orange)"/>
-  <text class="label" x="560" y="598">gateway-out: the throttle, a ratio</text>
+  <text class="label" x="560" y="598">moc-out: the throttle, a ratio</text>
 
-  <!-- Each source's port on the ground: ground_base plus its device id -->
+  <!-- Each source's port on the ground: ground_base plus its node id -->
   <text class="portno" x="985" y="113">5100</text>
   <text class="portno" x="985" y="128">5101</text>
   <text class="portno" x="985" y="143">5105</text>
@@ -136,8 +136,8 @@
   <text class="label" x="390" y="714">data link, toward the vehicle</text>
   <path class="call" d="M610,710 L660,710" marker-end="url(#arrow-call)"/>
   <text class="label" x="670" y="714">function call, from tcsmoc::gateway</text>
-  <rect class="payload" x="50" y="740" width="22" height="16" rx="4"/>
-  <text class="label" x="80" y="753">payload</text>
+  <rect class="device" x="50" y="740" width="22" height="16" rx="4"/>
+  <text class="label" x="80" y="753">device</text>
   <rect class="vehicle" x="170" y="740" width="22" height="16" rx="4"/>
   <text class="label" x="200" y="753">vehicle node</text>
   <rect class="gateway" x="320" y="740" width="22" height="16" rx="4"/>

@@ -40,20 +40,20 @@
   <!-- The gateway node, Yamcs's end of the link to the ping nodes -->
   <rect class="socket" x="55" y="80" width="230" height="96" rx="10"/>
   <text class="name" x="71" y="107">gateway</text>
-  <text class="kind" x="71" y="128">gateway_yamcs, device id 0</text>
+  <text class="kind" x="71" y="128">gateway_yamcs, node id 0</text>
   <text class="detail" x="71" y="148">binds 127.0.0.26:18600</text>
   <text class="detail" x="71" y="166">a thread of its own</text>
 
   <!-- The three ping nodes, each a thread of its own -->
   <rect class="vehicle" x="55" y="196" width="230" height="64" rx="10"/>
   <text class="name" x="71" y="222">ping1</text>
-  <text class="kind" x="71" y="243">ping node, device id 1</text>
+  <text class="kind" x="71" y="243">ping node, node id 1</text>
   <rect class="vehicle" x="55" y="276" width="230" height="64" rx="10"/>
   <text class="name" x="71" y="302">ping2</text>
-  <text class="kind" x="71" y="323">ping node, device id 2</text>
+  <text class="kind" x="71" y="323">ping node, node id 2</text>
   <rect class="vehicle" x="55" y="356" width="230" height="64" rx="10"/>
   <text class="name" x="71" y="382">ping3</text>
-  <text class="kind" x="71" y="403">ping node, device id 3</text>
+  <text class="kind" x="71" y="403">ping node, node id 3</text>
 
   <!-- What the commands thread measures -->
   <rect class="socket" x="330" y="150" width="245" height="190" rx="10"/>

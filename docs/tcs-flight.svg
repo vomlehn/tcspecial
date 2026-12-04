@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="560" viewBox="0 0 1040 560" role="img" aria-labelledby="title desc">
   <title id="title">TCSpecial in flight</title>
-  <desc id="desc">A vehicle runs tcspecial, the TCSpecial Flight Executive. On its left are its payloads, each on an interface of its own: temperature sensors on an I2C bus, a battery monitor on a SPI bus, an altimeter on a serial line, a motor controller on a CAN bus, heaters on GPIO lines, and a science program aboard reached through a socket. tcspecial reads and drives each through a device node, computes from what they read in compute nodes, keeps a record aboard, in a log kept by tcslog, the TCS Onboard Log, of what it sends to the ground, and sends it to the ground through a gateway node. The vehicle and the mission operations center talk over the space link: telemetry and beacons go down, commands go up. On the ground, Yamcs is the mission control system, and it uses tcsmoc, the TCSpecial MOC Correspondent, for its end of the link: tcsmoc sends commands and receives the telemetry, and its mission database is generated from the vehicle's configuration.</desc>
+  <desc id="desc">A vehicle runs tcspecial, the TCSpecial Flight Executive. On its left are its devices, each on an interface of its own: temperature sensors on an I2C bus, a battery monitor on a SPI bus, an altimeter on a serial line, a motor controller on a CAN bus, heaters on GPIO lines, and a science program aboard reached through a socket. tcspecial reads and drives each through a device node, computes from what they read in compute nodes, keeps a record aboard, in a log kept by tcslog, the TCS Onboard Log, of what it sends to the ground, and sends it to the ground through a gateway node. The vehicle and the mission operations center talk over the space link: telemetry and beacons go down, commands go up. On the ground, Yamcs is the mission control system, and it uses tcsmoc, the TCSpecial MOC Correspondent, for its end of the link: tcsmoc sends commands and receives the telemetry, and its mission database is generated from the vehicle's configuration.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -9,7 +9,7 @@
       .kind { font-size: 12px; fill: #374151; }
       .label { font-size: 12px; fill: #1f2937; }
       .heading { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
-      .payload { fill: #fdf1dd; stroke: #E69F00; stroke-width: 1.5; }
+      .device { fill: #fdf1dd; stroke: #E69F00; stroke-width: 1.5; }
       .vehicle { fill: #f7f9fc; stroke: #0072B2; stroke-width: 2; }
       .soft { fill: #e3f0f9; stroke: #0072B2; stroke-width: 1.5; }
       .node { fill: #ffffff; stroke: #0072B2; stroke-width: 1.2; }
@@ -27,25 +27,25 @@
   </defs>
   <rect width="1040" height="560" fill="#ffffff"/>
 
-  <!-- Payloads -->
-  <text class="heading" x="20" y="34">PAYLOADS</text>
+  <!-- Devices -->
+  <text class="heading" x="20" y="34">DEVICES</text>
   <g>
-    <rect class="payload" x="20" y="50" width="190" height="56" rx="6"/>
+    <rect class="device" x="20" y="50" width="190" height="56" rx="6"/>
     <text class="label" x="32" y="73">Temperature sensors</text>
     <text class="kind" x="32" y="93">I²C bus</text>
-    <rect class="payload" x="20" y="120" width="190" height="56" rx="6"/>
+    <rect class="device" x="20" y="120" width="190" height="56" rx="6"/>
     <text class="label" x="32" y="143">Battery monitor</text>
     <text class="kind" x="32" y="163">SPI bus</text>
-    <rect class="payload" x="20" y="190" width="190" height="56" rx="6"/>
+    <rect class="device" x="20" y="190" width="190" height="56" rx="6"/>
     <text class="label" x="32" y="213">Altimeter</text>
     <text class="kind" x="32" y="233">serial line</text>
-    <rect class="payload" x="20" y="260" width="190" height="56" rx="6"/>
+    <rect class="device" x="20" y="260" width="190" height="56" rx="6"/>
     <text class="label" x="32" y="283">Motor controller</text>
     <text class="kind" x="32" y="303">CAN bus</text>
-    <rect class="payload" x="20" y="330" width="190" height="56" rx="6"/>
+    <rect class="device" x="20" y="330" width="190" height="56" rx="6"/>
     <text class="label" x="32" y="353">Heaters</text>
     <text class="kind" x="32" y="373">GPIO lines</text>
-    <rect class="payload" x="20" y="400" width="190" height="56" rx="6"/>
+    <rect class="device" x="20" y="400" width="190" height="56" rx="6"/>
     <text class="label" x="32" y="423">Science program aboard</text>
     <text class="kind" x="32" y="443">socket</text>
   </g>
@@ -67,7 +67,7 @@
   <text class="label" x="288" y="116">device</text>
   <text class="label" x="288" y="132">nodes</text>
   <text class="kind" x="288" y="156">one for each</text>
-  <text class="kind" x="288" y="172">payload: read,</text>
+  <text class="kind" x="288" y="172">device: read,</text>
   <text class="kind" x="288" y="188">written, timed</text>
 
   <rect class="node" x="404" y="160" width="76" height="120" rx="6"/>
@@ -94,7 +94,7 @@
   <path class="flow" d="M480,220 H498"/>
   <path class="flow" d="M380,150 C440,120 520,120 538,158"/>
   <path class="flow" d="M539,282 V328"/>
-  <text class="kind" x="268" y="492">Each payload is a device node; what joins two</text>
+  <text class="kind" x="268" y="492">Each device is a node of the devices section; what joins two</text>
   <text class="kind" x="268" y="508">nodes is a link. Both come from the configuration.</text>
 
   <!-- Ground -->

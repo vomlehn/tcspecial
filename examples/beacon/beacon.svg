@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" role="img" aria-labelledby="title desc">
   <title id="title">The beacon example</title>
-  <desc id="desc">tcspecial sends a beacon every five seconds from 127.0.0.8:5650 to the ground station beacon, which receives it at 127.0.0.7:5750 and shows it on the beacon panel: an indicator saying how stale the last one is, the time it arrived, and what it said. The payload, sensor, is there because a configuration describes a vehicle; its readings go to the ground over its own telemetry link and have nothing to do with the beacon.</desc>
+  <desc id="desc">tcspecial sends a beacon every five seconds from 127.0.0.8:5650 to the ground station beacon, which receives it at 127.0.0.7:5750 and shows it on the beacon panel: an indicator saying how stale the last one is, the time it arrived, and what it said. The device, sensor, is there because a configuration describes a vehicle; its readings go to the ground over its own telemetry link and have nothing to do with the beacon.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -10,7 +10,7 @@
       .heading { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
       .label { font-size: 12px; fill: #1f2937; }
       .note { font-size: 12px; fill: #4b5563; }
-      .payload { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
+      .device { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
       .socket { fill: #ffffff; stroke: #2f6db5; stroke-width: 1.4; stroke-dasharray: 5 3; }
       .ground { fill: #f3f4f6; stroke: #4b5563; stroke-width: 1.6; }
       .boundary { fill: #fbfbfd; stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 7 5; }
@@ -30,29 +30,29 @@
   <rect width="900" height="420" fill="#ffffff"/>
 
   <!-- Column headings -->
-  <text class="heading" x="45" y="44">PAYLOAD</text>
+  <text class="heading" x="45" y="44">DEVICE</text>
   <text class="heading" x="660" y="44">MOC</text>
 
   <!-- tcspecial, the vehicle -->
   <rect class="boundary" x="280" y="58" width="320" height="230" rx="14"/>
   <text class="heading" x="298" y="84">TCSPECIAL (VEHICLE)</text>
 
-  <!-- The beacon itself, which is tcspecial's own and no payload's -->
+  <!-- The beacon itself, which is tcspecial's own and no device's -->
   <rect class="socket" x="330" y="100" width="220" height="80" rx="10"/>
   <text class="name" x="346" y="127">beacon</text>
   <text class="kind" x="346" y="148">every 5 s, while it runs</text>
   <text class="detail" x="346" y="167">sends from 127.0.0.8:5650</text>
 
   <!-- sensor -->
-  <rect class="payload" x="45" y="208" width="190" height="80" rx="10"/>
+  <rect class="device" x="45" y="208" width="190" height="80" rx="10"/>
   <text class="name" x="61" y="235">sensor</text>
-  <text class="kind" x="61" y="256">network payload, UDP</text>
+  <text class="kind" x="61" y="256">network device, UDP</text>
   <text class="detail" x="61" y="275">127.0.0.8:5101</text>
 
   <!-- sensor's telemetry link, aboard -->
   <rect class="socket" x="330" y="208" width="220" height="80" rx="10"/>
   <text class="name" x="346" y="235">sensor telemetry</text>
-  <text class="kind" x="346" y="256">telemetry link, device id 0</text>
+  <text class="kind" x="346" y="256">telemetry link, node id 0</text>
   <text class="detail" x="346" y="275">sends from 127.0.0.8:6200</text>
 
   <!-- The ground station: the panel and nothing else -->
@@ -84,8 +84,8 @@
   <text class="label" x="105" y="356">beacon, from the tcspecial section</text>
   <path class="telemetry" d="M330,352 L380,352" marker-end="url(#arrow-blue)"/>
   <text class="label" x="390" y="356">telemetry link, likewise</text>
-  <rect class="payload" x="45" y="376" width="22" height="16" rx="4"/>
-  <text class="label" x="75" y="389">payload</text>
+  <rect class="device" x="45" y="376" width="22" height="16" rx="4"/>
+  <text class="label" x="75" y="389">device</text>
   <rect class="socket" x="160" y="376" width="22" height="16" rx="4"/>
   <text class="label" x="190" y="389">opened by tcspecial</text>
   <rect class="ground" x="340" y="376" width="22" height="16" rx="4"/>

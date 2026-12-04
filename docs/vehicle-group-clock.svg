@@ -14,7 +14,7 @@
     </style>
   </defs>
   <rect width="860" height="520" fill="#ffffff"/>
-  <text class="head" x="20" y="36" text-anchor="start">Stage 4: each payload on a clock of its own</text>
+  <text class="head" x="20" y="36" text-anchor="start">Stage 4: each device on a clock of its own</text>
   <text class="name" x="20" y="75" text-anchor="start">seismometer</text>
   <line class="row" x1="230" y1="70" x2="810" y2="70"/>
   <circle cx="250.3" cy="70" r="7" fill="#0072B2"/>

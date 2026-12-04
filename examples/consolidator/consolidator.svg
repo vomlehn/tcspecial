@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="530" viewBox="0 0 900 530" role="img" aria-labelledby="title desc">
   <title id="title">The consolidator example</title>
-  <desc id="desc">Three payloads, UDP sockets: sun, a u16, at 127.0.0.14:5001, every second; wheel, an i32, at 5002, four times a second; and battery, a u8, at 5003, every five seconds. Each sends its readings to housekeeping, a consolidator aboard tcspecial, at its inputs sun, wheel and battery. The battery's readings go to battery_age too, an app_all_veh node, a program aboard, which sends every second how many seconds it has been since the battery last reported, to housekeeping's fourth input, battery_age. housekeeping sends one datum, a consolidation, when all four are new or every two seconds: a structure of the four, nine bytes, each input's default -- 65535, 0, 255 and 65535 -- until it has reported and its latest reading, held, after. It goes down through the gateway node, gateway, to 127.0.0.13:5102: ground_base, 5100, plus housekeeping's device id, 2. On the ground the datum is housekeeping's, decoded as a structure by the configuration's own XTCE.</desc>
+  <desc id="desc">Three devices, UDP sockets: sun, a u16, at 127.0.0.14:5001, every second; wheel, an i32, at 5002, four times a second; and battery, a u8, at 5003, every five seconds. Each sends its readings to housekeeping, a consolidator aboard tcspecial, at its inputs sun, wheel and battery. The battery's readings go to battery_age too, an app_all_veh node, a program aboard, which sends every second how many seconds it has been since the battery last reported, to housekeeping's fourth input, battery_age. housekeeping sends one datum, a consolidation, when all four are new or every two seconds: a structure of the four, nine bytes, each input's default -- 65535, 0, 255 and 65535 -- until it has reported and its latest reading, held, after. It goes down through the gateway node, gateway, to 127.0.0.13:5102: ground_base, 5100, plus housekeeping's node id, 2. On the ground the datum is housekeeping's, decoded as a structure by the configuration's own XTCE.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -10,7 +10,7 @@
       .heading { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
       .label { font-size: 12px; fill: #1f2937; }
       .note { font-size: 12px; fill: #4b5563; }
-      .payload { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
+      .device { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
       .compute { fill: #fff7e6; stroke: #b7791f; stroke-width: 1.6; }
       .app { fill: #fff7e6; stroke: #b7791f; stroke-width: 1.6; stroke-dasharray: 6 3; }
       .gateway { fill: #ecfdf5; stroke: #047857; stroke-width: 1.6; }
@@ -32,7 +32,7 @@
   <rect width="900" height="530" fill="#ffffff"/>
 
   <!-- Column headings -->
-  <text class="heading" x="30" y="40">PAYLOADS</text>
+  <text class="heading" x="30" y="40">DEVICES</text>
   <text class="heading" x="700" y="40">MOC</text>
 
   <!-- tcspecial, the vehicle -->
@@ -40,17 +40,17 @@
   <text class="heading" x="233" y="80">TCSPECIAL (VEHICLE)</text>
 
   <!-- The three sensors -->
-  <rect class="payload" x="30" y="70" width="160" height="66" rx="10"/>
+  <rect class="device" x="30" y="70" width="160" height="66" rx="10"/>
   <text class="name" x="44" y="94">sun</text>
   <text class="kind" x="44" y="112">u16, every 1 s</text>
   <text class="detail" x="44" y="128">127.0.0.14:5001</text>
 
-  <rect class="payload" x="30" y="156" width="160" height="66" rx="10"/>
+  <rect class="device" x="30" y="156" width="160" height="66" rx="10"/>
   <text class="name" x="44" y="180">wheel</text>
   <text class="kind" x="44" y="198">i32, every 250 ms</text>
   <text class="detail" x="44" y="214">127.0.0.14:5002</text>
 
-  <rect class="payload" x="30" y="242" width="160" height="66" rx="10"/>
+  <rect class="device" x="30" y="242" width="160" height="66" rx="10"/>
   <text class="name" x="44" y="266">battery</text>
   <text class="kind" x="44" y="284">u8, every 5 s</text>
   <text class="detail" x="44" y="300">127.0.0.14:5003</text>
@@ -73,7 +73,7 @@
   <rect class="gateway" x="525" y="150" width="120" height="72" rx="10"/>
   <text class="name" x="539" y="176">gateway</text>
   <text class="kind" x="539" y="196">gateway_radio</text>
-  <text class="detail" x="539" y="212">device id 2</text>
+  <text class="detail" x="539" y="212">node id 2</text>
 
   <!-- The ground station -->
   <rect class="ground" x="700" y="120" width="180" height="132" rx="10"/>
@@ -111,8 +111,8 @@
   <text class="label" x="90" y="456">a reading, to an input</text>
   <path class="packed" d="M270,452 L320,452" marker-end="url(#arrow-thick)"/>
   <text class="label" x="330" y="456">the consolidation: one datum, thick line</text>
-  <rect class="payload" x="30" y="480" width="22" height="16" rx="4"/>
-  <text class="label" x="60" y="493">payload</text>
+  <rect class="device" x="30" y="480" width="22" height="16" rx="4"/>
+  <text class="label" x="60" y="493">device</text>
   <rect class="compute" x="150" y="480" width="22" height="16" rx="4"/>
   <text class="label" x="180" y="493">computation</text>
   <rect class="gateway" x="300" y="480" width="22" height="16" rx="4"/>

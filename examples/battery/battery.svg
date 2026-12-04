@@ -11,7 +11,7 @@
       .heading { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
       .label { font-size: 12px; fill: #1f2937; }
       .note { font-size: 12px; fill: #4b5563; }
-      .payload { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
+      .device { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
       .vehicle { fill: #f5f0fc; stroke: #7e57c2; stroke-width: 1.6; }
       .gateway { fill: #e9f6ee; stroke: #2e7d4f; stroke-width: 1.6; }
       .ground { fill: #f3f4f6; stroke: #4b5563; stroke-width: 1.6; }
@@ -45,19 +45,19 @@
   <rect class="boundary" x="270" y="52" width="710" height="580" rx="16"/>
   <text class="heading" x="290" y="78">TCSPECIAL (VEHICLE)</text>
 
-  <!-- Payloads -->
-  <rect class="payload" x="60" y="100" width="170" height="74" rx="10"/>
+  <!-- Devices -->
+  <rect class="device" x="60" y="100" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="124">monitor</text>
   <text class="kind" x="74" y="144">i2c, TI INA226</text>
   <text class="detail" x="74" y="162">address 0x40</text>
   <text class="note" x="60" y="192">bus voltage every 500 ms</text>
 
-  <rect class="payload" x="60" y="220" width="170" height="74" rx="10"/>
+  <rect class="device" x="60" y="220" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="244">shunt</text>
   <text class="kind" x="74" y="264">network, udp</text>
   <text class="detail" x="74" y="282">127.0.0.6:5301</text>
 
-  <rect class="payload" x="60" y="500" width="170" height="74" rx="10"/>
+  <rect class="device" x="60" y="500" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="524">science</text>
   <text class="kind" x="74" y="544">network, udp</text>
   <text class="detail" x="74" y="562">127.0.0.6:5302</text>
@@ -146,7 +146,7 @@
   <text class="label" x="670" y="714">command binding</text>
   <path class="call" d="M830,710 L880,710" marker-end="url(#arrow-call)"/>
   <text class="label" x="890" y="714">function call, from tcsmoc::gateway</text>
-  <rect class="payload" x="50" y="740" width="22" height="16" rx="4"/>
+  <rect class="device" x="50" y="740" width="22" height="16" rx="4"/>
   <text class="label" x="80" y="753">device</text>
   <rect class="vehicle" x="170" y="740" width="22" height="16" rx="4"/>
   <text class="label" x="200" y="753">vehicle node</text>

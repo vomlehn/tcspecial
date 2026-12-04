@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-labelledby="title desc">
   <title id="title">A node's four terminals</title>
-  <desc id="desc">One node, drawn large, with a terminal at each corner. Across the top, readings travel from left to right, towards the ground: they arrive at world-in, the upper left corner, and leave at world-out, the upper right corner. Across the bottom, what the ground sends back travels from right to left: it arrives at moc-in, the lower right corner, and leaves at moc-out, the lower left corner. The top line is solid and blue and labelled readings; the bottom line is dashed and vermillion and labelled commands. Payloads are on the left, the ground on the right.</desc>
+  <desc id="desc">One node, drawn large, with a terminal at each corner. Across the top, readings travel from left to right, towards the ground: they arrive at world-in, the upper left corner, and leave at world-out, the upper right corner. Across the bottom, what the ground sends back travels from right to left: it arrives at moc-in, the lower right corner, and leaves at moc-out, the lower left corner. The top line is solid and blue and labelled readings; the bottom line is dashed and vermillion and labelled commands. Devices are on the left, the ground on the right.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -20,7 +20,7 @@
   </defs>
   <rect width="760" height="420" fill="#ffffff"/>
 
-  <text class="side" x="40" y="40">PAYLOADS</text>
+  <text class="side" x="40" y="40">DEVICES</text>
   <text class="side" x="700" y="40" text-anchor="end">THE GROUND</text>
 
   <!-- The node. -->
@@ -49,7 +49,7 @@
   <path class="moc" d="M700,310 L546,310" marker-end="url(#moc-head)"/>
   <path class="moc" d="M214,310 L60,310" marker-end="url(#moc-head)"/>
   <text class="label" x="700" y="338" text-anchor="end">commands arrive from the ground</text>
-  <text class="label" x="60" y="338">commands leave, to a payload</text>
+  <text class="label" x="60" y="338">commands leave, to a device</text>
 
   <!-- Key. -->
   <line class="world" x1="60" y1="385" x2="110" y2="385"/>

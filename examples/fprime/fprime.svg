@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="655" viewBox="0 0 900 655" role="img" aria-labelledby="title desc">
   <title id="title">The fprime example</title>
-  <desc id="desc">The vehicle answers to an F´ flight computer rather than to the ground. The thermometer's readings go by its payload-out links to fsw, a gateway_fprime node, and to zone_temp, a to_kelvin compute node that makes each reading a temperature and sends it on to fsw too, and to heater_wanted, a thermostat compute node that decides whether the heater is wanted, on below 283.65 K and off above 284.65 K, and sends each change of decision to fsw. fsw sends each to the F´ deployment's TcsBridge component at its bridge_base, 9700, plus the sender's device id: the thermometer's, 3, at 127.0.0.17:9703, zone_temp's, 4, at 127.0.0.17:9704, and heater_wanted's, 2, at 127.0.0.17:9702. The bridge gives each the F´ ID fprime_id_base, 0x3000, plus the same id: the thermometer's bytes are channel 0x3003, zone_temp's temperature, in kelvin, channel 0x3004, and heater_wanted's decision, true for on, channel 0x3002. heater_wanted is advice and drives nothing. A command from the bridge, 1 or 0, goes up to fsw, which tcspecial binds at 127.0.0.18:9600, and leaves it by its gateway-out link for the heater.</desc>
+  <desc id="desc">The vehicle answers to an F´ flight computer rather than to the ground. The thermometer's readings go by its world-out links to fsw, a gateway_fprime node, and to zone_temp, a to_kelvin compute node that makes each reading a temperature and sends it on to fsw too, and to heater_wanted, a thermostat compute node that decides whether the heater is wanted, on below 283.65 K and off above 284.65 K, and sends each change of decision to fsw. fsw sends each to the F´ deployment's TcsBridge component at its bridge_base, 9700, plus the sender's node id: the thermometer's, 3, at 127.0.0.17:9703, zone_temp's, 4, at 127.0.0.17:9704, and heater_wanted's, 2, at 127.0.0.17:9702. The bridge gives each the F´ ID fprime_id_base, 0x3000, plus the same id: the thermometer's bytes are channel 0x3003, zone_temp's temperature, in kelvin, channel 0x3004, and heater_wanted's decision, true for on, channel 0x3002. heater_wanted is advice and drives nothing. A command from the bridge, 1 or 0, goes up to fsw, which tcspecial binds at 127.0.0.18:9600, and leaves it by its moc-out link for the heater.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -36,13 +36,13 @@
   <!-- The heater, driven -->
   <rect class="socket" x="55" y="80" width="200" height="80" rx="10"/>
   <text class="name" x="71" y="107">heater</text>
-  <text class="kind" x="71" y="128">network payload, id 1</text>
+  <text class="kind" x="71" y="128">network device, node id 1</text>
   <text class="detail" x="71" y="147">udp 127.0.0.18:9001</text>
 
   <!-- The thermometer, read -->
   <rect class="socket" x="55" y="200" width="200" height="80" rx="10"/>
   <text class="name" x="71" y="227">thermometer</text>
-  <text class="kind" x="71" y="248">network payload, id 3</text>
+  <text class="kind" x="71" y="248">network device, node id 3</text>
   <text class="detail" x="71" y="267">udp 127.0.0.18:9002</text>
 
   <!-- The conversion, which makes a reading a temperature -->
@@ -84,16 +84,16 @@
   <path class="up" d="M636,140 L564,140" marker-end="url(#arrow-amber)"/>
   <text class="label" x="574" y="131">1 or 0</text>
   <path class="up" d="M340,130 L259,120" marker-end="url(#arrow-amber)"/>
-  <text class="label" x="268" y="112">gateway-out</text>
+  <text class="label" x="268" y="112">moc-out</text>
 
   <!-- Down: a reading, to fsw and to zone_temp, and the temperature to
        fsw, and both on to the bridge -->
   <path class="down" d="M255,240 L336,232" marker-end="url(#arrow-blue)"/>
-  <text class="label" x="262" y="226">payload-out</text>
+  <text class="label" x="262" y="226">world-out</text>
   <path class="down" d="M155,280 L155,311" marker-end="url(#arrow-blue)"/>
-  <text class="label" x="163" y="301">payload-out</text>
+  <text class="label" x="163" y="301">world-out</text>
   <path class="down" d="M255,355 L380,355 L380,304" marker-end="url(#arrow-blue)"/>
-  <text class="label" x="262" y="347">payload-out</text>
+  <text class="label" x="262" y="347">world-out</text>
   <path class="down" d="M560,195 L636,195" marker-end="url(#arrow-blue)"/>
   <text class="label" x="566" y="187">reading</text>
   <text class="detail" x="566" y="209">:9703</text>
@@ -106,9 +106,9 @@
 
   <!-- Down: the temperature to heater_wanted, and its decisions to fsw -->
   <path class="down" d="M155,395 L155,426" marker-end="url(#arrow-blue)"/>
-  <text class="label" x="163" y="416">payload-out</text>
+  <text class="label" x="163" y="416">world-out</text>
   <path class="down" d="M255,470 L470,470 L470,304" marker-end="url(#arrow-blue)"/>
-  <text class="label" x="262" y="462">payload-out</text>
+  <text class="label" x="262" y="462">world-out</text>
 
   <!-- Legend -->
   <line x1="45" y1="550" x2="860" y2="550" stroke="#e5e7eb" stroke-width="1"/>

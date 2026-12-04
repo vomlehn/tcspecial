@@ -28,7 +28,7 @@
   <rect width="900" height="500" fill="#ffffff"/>
 
   <!-- Column headings -->
-  <text class="heading" x="20" y="44">PAYLOADS</text>
+  <text class="heading" x="20" y="44">DEVICES</text>
   <text class="heading" x="245" y="44">TCSPECIAL (VEHICLE)</text>
   <text class="heading" x="690" y="44">MOC</text>
 

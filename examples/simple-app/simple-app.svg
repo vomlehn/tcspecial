@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1020" height="470" viewBox="0 0 1020 470" role="img" aria-labelledby="title desc">
   <title id="title">The simple-app example</title>
-  <desc id="desc">One payload that is a program, lorem, an app_pl node that tcspecial starts as the Python 3 program examples/simple-app/lorem_pl.py with the argument 1. tcspecial sends each word it produces as a UDP datagram to the gateway node on the ground, gateway-1, at its ground_base, 127.0.0.31:5100, plus lorem's device id, 1: port 5101. The ground program lorem_gateway gets the words from gateway-1 with a function call, tcsmoc's GatewayReceiver::receive, and prints the line.</desc>
+  <desc id="desc">One device that is a program, lorem, an app_dev node that tcspecial starts as the Python 3 program examples/simple-app/lorem_pl.py with the argument 1. tcspecial sends each word it produces as a UDP datagram to the gateway node on the ground, gateway-1, at its ground_base, 127.0.0.31:5100, plus lorem's node id, 1: port 5101. The ground program lorem_gateway gets the words from gateway-1 with a function call, tcsmoc's GatewayReceiver::receive, and prints the line.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -11,7 +11,7 @@
       .heading { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
       .label { font-size: 12px; fill: #1f2937; }
       .note { font-size: 12px; fill: #4b5563; }
-      .payload { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
+      .device { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
       .gateway { fill: #e9f6ee; stroke: #2e7d4f; stroke-width: 1.6; }
       .socket { fill: #ffffff; stroke: #2f6db5; stroke-width: 1.4; stroke-dasharray: 5 3; }
       .ground { fill: #f3f4f6; stroke: #4b5563; stroke-width: 1.6; }
@@ -31,7 +31,7 @@
   <rect width="1020" height="470" fill="#ffffff"/>
 
   <!-- Column heading -->
-  <text class="heading" x="45" y="44">PAYLOAD</text>
+  <text class="heading" x="45" y="44">DEVICE</text>
 
   <!-- tcspecial, the vehicle -->
   <rect class="boundary" x="280" y="58" width="300" height="230" rx="16"/>
@@ -41,10 +41,10 @@
   <rect class="groundside" x="640" y="58" width="340" height="300" rx="16"/>
   <text class="heading" x="658" y="84">MOC</text>
 
-  <!-- lorem, the payload that is a program -->
-  <rect class="payload" x="45" y="110" width="200" height="80" rx="10"/>
+  <!-- lorem, the device that is a program -->
+  <rect class="device" x="45" y="110" width="200" height="80" rx="10"/>
   <text class="name" x="61" y="136">lorem</text>
-  <text class="kind" x="61" y="157">app_pl, Python 3, id 1</text>
+  <text class="kind" x="61" y="157">app_dev, Python 3, id 1</text>
   <text class="detail" x="61" y="176">lorem_pl.py, line 1</text>
 
   <!-- lorem's link to the gateway node, which tcspecial opens -->
@@ -54,7 +54,7 @@
   <text class="detail" x="326" y="176">to 127.0.0.31:5101</text>
 
   <text class="note" x="298" y="226">5101 is gateway-1's ground_base port,</text>
-  <text class="note" x="298" y="242">5100, plus lorem's device id, 1.</text>
+  <text class="note" x="298" y="242">5100, plus lorem's node id, 1.</text>
 
   <!-- The gateway node, on the ground -->
   <rect class="gateway" x="670" y="110" width="280" height="80" rx="10"/>
@@ -83,8 +83,8 @@
   <text class="label" x="105" y="426">data toward the MOC</text>
   <path class="call" d="M300,422 L350,422" marker-end="url(#arrow-call)"/>
   <text class="label" x="360" y="426">function call, from tcsmoc::gateway</text>
-  <rect class="payload" x="45" y="444" width="22" height="16" rx="4"/>
-  <text class="label" x="75" y="457">payload</text>
+  <rect class="device" x="45" y="444" width="22" height="16" rx="4"/>
+  <text class="label" x="75" y="457">device</text>
   <rect class="socket" x="160" y="444" width="22" height="16" rx="4"/>
   <text class="label" x="190" y="457">opened by tcspecial</text>
   <rect class="gateway" x="340" y="444" width="22" height="16" rx="4"/>

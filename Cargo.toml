@@ -75,3 +75,37 @@ authors = ["TCSpecial Team"]
 license = "MIT OR Apache-2.0"
 #log = "0.4"
 #env_logger = "0.10"
+
+# The release build, which is what is packaged and flown. Link-time
+# optimisation across every crate, in one code unit, makes every program
+# smaller and none slower. tcspecial, and the operational crates it is
+# built from, are optimised for size besides: the child that runs the
+# nodes locks all of its memory into RAM, code included, and its code is
+# most of what it locks before it loads a configuration -- 2 MB less this
+# way. The ground programs, which draw their windows in software, keep the
+# default optimisation for speed. See the design's requirement that
+# tcspecial locks its memory.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+[profile.release.package.tcspecial]
+opt-level = "s"
+
+[profile.release.package.tcsprotocol]
+opt-level = "s"
+
+[profile.release.package.tcsverify]
+opt-level = "s"
+
+[profile.release.package.tcsos]
+opt-level = "s"
+
+[profile.release.package.tcsapp]
+opt-level = "s"
+
+[profile.release.package.tcslog]
+opt-level = "s"
+
+[profile.release.package.tcsxtce]
+opt-level = "s"

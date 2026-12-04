@@ -25,7 +25,15 @@ tcsverify = { path = "../tcsverify" }
 serde = { version = "1.0", features = ["derive"] }
 thiserror = "1.0"
 log = "0.4"
-env_logger = "0.10"
+# Without its regex feature, which only lets RUST_LOG pick messages by a
+# regular expression after its "/", matching plain text instead: the regex
+# crates are half a megabyte of code, and every byte of code is locked into
+# RAM with the rest of tcspecial: see the design's requirement that it
+# locks its memory.
+env_logger = { version = "0.10", default-features = false, features = [
+    "auto-color",
+    "humantime",
+] }
 tcslog = "0.3.1"
 # For the visual window only: see the `visual` feature.
 slint = { version = "1.18", optional = true }

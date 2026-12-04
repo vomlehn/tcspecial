@@ -1304,6 +1304,26 @@ Requirement
     desk, give ``--no-memlock``, since the desks they run on may not let it
     lock.
 
+Requirement
+    What is locked is mostly code: before a configuration is loaded, the
+    child's machine code and its libraries' are nearly all it has mapped,
+    and ``mlockall`` locks every page of a mapping, used or not. So the
+    release build, which is what is flown, is built small: link-time
+    optimisation across every crate in one code unit, and tcspecial and the
+    operational crates it is built from optimised for size, and nothing in
+    it that tcspecial does not use -- ``env_logger`` without the regular
+    expressions a ``RUST_LOG`` filter may otherwise use. Panics still
+    unwind, since a node's panic is caught and reported against it rather
+    than ending the pass. A debug build's code, unoptimised, is several
+    times larger, which is one more reason a desk run on a debug build is
+    given ``--no-memlock`` or a raised limit.
+
+    **Built** (2026-12-03): ``[profile.release]`` in the workspace's
+    ``Cargo.toml``. On the minimal example the child maps 7.9 MB running,
+    where it mapped 10.4 MB, and so locks under the 8 MB that a desktop
+    distribution lets a user lock by default; a vehicle's unit raises the
+    limit all the same, since buffers grow with the configuration.
+
 A lock can fail at two moments, and only the second depends on the
 configuration. The call itself locks everything the process has mapped
 already -- its code, its libraries, what the allocator has set aside --

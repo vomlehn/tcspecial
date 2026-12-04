@@ -220,13 +220,14 @@ impl Session {
     /// # Arguments
     ///
     /// * `top`       - The configuration.
-    /// * `simulator` - The simulator file.
+    /// * `simulator` - The simulator file, or `None` for a configuration
+    ///                 opened without one.
     /// * `autosave`  - Whether every edit is written as it is made.
     ///
     /// # Returns
     ///
     /// The session, its main window shown.
-    fn open(top: &Path, simulator: &Path, autosave: bool) -> Session {
+    fn open(top: &Path, simulator: Option<&Path>, autosave: bool) -> Session {
         let settings = settings::Settings {
             autosave,
             ..Default::default()
@@ -242,10 +243,12 @@ impl Session {
         let editor = Editor::open(top, divider.get()).expect("it opens");
         let editor = Rc::new(RefCell::new(editor));
         editor.borrow_mut().set_autosave(autosave);
-        editor
-            .borrow_mut()
-            .open_simulator(simulator)
-            .expect("the simulator file opens");
+        if let Some(simulator) = simulator {
+            editor
+                .borrow_mut()
+                .open_simulator(simulator)
+                .expect("the simulator file opens");
+        }
         editor.borrow_mut().recover();
         seed(&mut editor.borrow_mut());
         let (ui, views) =
@@ -469,7 +472,7 @@ fn the_window(out: &Path, work: &Path) {
     let dir = copy_example(work, "battery");
     let session = Session::open(
         &dir.join("battery.ytcs"),
-        &dir.join("battery-sim.yaml"),
+        Some(&dir.join("battery-sim.yaml")),
         true,
     );
     let at = LogicalPosition::new;
@@ -504,7 +507,7 @@ fn placing_and_joining(out: &Path, work: &Path) {
     let dir = copy_example(work, "battery");
     let session = Session::open(
         &dir.join("battery.ytcs"),
-        &dir.join("battery-sim.yaml"),
+        Some(&dir.join("battery-sim.yaml")),
         true,
     );
     let ui = &session.ui;
@@ -632,7 +635,7 @@ fn an_error_and_undo(out: &Path, work: &Path) {
     let dir = copy_example(work, "battery");
     let session = Session::open(
         &dir.join("battery.ytcs"),
-        &dir.join("battery-sim.yaml"),
+        Some(&dir.join("battery-sim.yaml")),
         true,
     );
     let ui = &session.ui;
@@ -761,7 +764,8 @@ fn opening_with_errors(out: &Path, work: &Path) {
     let wrong = text.replacen(":5301<", ":99999<", 1);
     assert_ne!(text, wrong, "the shunt's port is where it was, in XML");
     std::fs::write(&xml, wrong).expect("the other spelling is changed");
-    let session = Session::open(&top, &dir.join("battery-sim.yaml"), true);
+    let session =
+        Session::open(&top, Some(&dir.join("battery-sim.yaml")), true);
     assert!(session.ui.get_problems_up(), "the question is asked");
     Shot {
         name: "open-errors",
@@ -785,7 +789,7 @@ fn saving_and_leaving(out: &Path, work: &Path) {
     let dir = copy_example(work, "battery");
     let session = Session::open(
         &dir.join("battery.ytcs"),
-        &dir.join("battery-sim.yaml"),
+        Some(&dir.join("battery-sim.yaml")),
         true,
     );
     let ui = &session.ui;
@@ -850,7 +854,7 @@ fn recovering(out: &Path, work: &Path) {
         // With Autosave off, two edits that reach the history and not the
         // files, and then no tidy exit: the session is dropped, as one
         // that crashed is, and its history kept.
-        let session = Session::open(&top, &sim, false);
+        let session = Session::open(&top, Some(&sim), false);
         let node = session.node_window("bus_volts");
         node.invoke_attribute_set("scale".into(), "0.0011".into());
         node.invoke_attribute_set("offset".into(), "0.05".into());
@@ -858,7 +862,7 @@ fn recovering(out: &Path, work: &Path) {
         assert!(session.editor.borrow().unsaved());
         session.close();
     }
-    let session = Session::open(&top, &sim, true);
+    let session = Session::open(&top, Some(&sim), true);
     let said = session
         .editor
         .borrow()
@@ -905,7 +909,7 @@ fn printing() {
     let dir = copy_example(&work, "battery");
     let session = Session::open(
         &dir.join("battery.ytcs"),
-        &dir.join("battery-sim.yaml"),
+        Some(&dir.join("battery-sim.yaml")),
         true,
     );
     let pages =
@@ -955,6 +959,70 @@ fn printing() {
     std::fs::remove_dir_all(&work).expect("the scratch directory goes");
 }
 
+/// A device's window, opened without a simulator file and then with one:
+/// its part's Datasheet button, and the simulator's settings below its own.
+///
+/// The thermostat's first two zone sensors are given a part TCS knows, a TI
+/// TMP102, in the copy: every shipped example's devices are `unk-` parts,
+/// which have no datasheet, and these two are what a TMP102 is -- two
+/// bytes, signed, at 0x48 and 0x49. The copy's XML spelling is removed, so
+/// that the YAML, changed, is the one spelling.
+///
+/// # Arguments
+///
+/// * `out`  - Where the pictures go.
+/// * `work` - The scratch directory.
+fn a_devices_window(out: &Path, work: &Path) {
+    let dir = copy_example(work, "thermostat");
+    let common = copy_example(work, "thermostat-common");
+    for spelled in [dir.join("thermostat.xtcs"), common.join("thermostat.xtcs")]
+    {
+        std::fs::remove_file(spelled).expect("the XML spelling goes");
+    }
+    for file in ["thermostat.ytcs", "thermostat-sim.yaml"] {
+        let path = common.join(file);
+        let text = std::fs::read_to_string(&path).expect("the file");
+        let known = text
+            .replacen(
+                "- manufacturer unknown:\n          - part unk-15:",
+                "- manufacturer ti:\n          - part tmp102:",
+                1,
+            )
+            .replacen("          - part unk-16:\n", "", 1);
+        assert_ne!(
+            known, text,
+            "{file}: the sensors' part is not where it was"
+        );
+        std::fs::write(&path, known).expect("the file is written");
+    }
+    let top = dir.join("thermostat.ytcs");
+    let node = "thermostat-common/temp_1";
+
+    // Without a simulator file, the node's own fields and its datasheet;
+    // with one, the simulator's settings for it too, in two columns.
+    let sim = dir.join("thermostat-sim.yaml");
+    // Each drawn as large as it opens at, the simulator's two columns
+    // making the second wider and taller: a picture larger than that
+    // would spread what is in it apart.
+    let shots = [
+        ("device", None, (520, 960)),
+        ("device-sim", Some(&*sim), (780, 1420)),
+    ];
+    for (name, simulator, size) in shots {
+        let session = Session::open(&top, simulator, true);
+        let window = session.node_window(node);
+        Shot {
+            name,
+            window: window.window(),
+            size,
+            part: None,
+            markers: Vec::new(),
+        }
+        .take(out);
+        session.close();
+    }
+}
+
 /// Takes the manual's screenshots, writing `docs/shots/tcs-cfge-*.png`.
 #[test]
 #[ignore = "takes the manual's screenshots: make screenshots-tcs-cfge"]
@@ -980,6 +1048,7 @@ fn screenshots() {
     an_error_and_undo(&out, &work.join("error"));
     opening_with_errors(&out, &work.join("opening"));
     saving_and_leaving(&out, &work.join("leaving"));
+    a_devices_window(&out, &work.join("device"));
     recovering(&out, &work.join("recovering"));
 
     std::fs::remove_dir_all(&work).expect("the scratch directory goes");

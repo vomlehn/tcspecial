@@ -402,6 +402,37 @@ copy has gone -- the window says "No datasheet is known for this part."
 instead. If nothing opens, look in the terminal tcs-cfge was started from:
 an opener that cannot be started is reported there.
 
+.. figure:: shots/tcs-cfge-device.png
+   :target: shots/tcs-cfge-device.png
+   :alt: temp_1's window, opened without a simulator file: the name temp_1
+         in a field with an x beside it; under it Sensor (i2c_tmass) and a
+         Datasheet button; then the fields path, marked with an asterisk and
+         holding /dev/i2c-1, address, marked and holding 0x48, group holding
+         zone_temps, read_size holding 2, sim_address holding
+         127.0.0.4:5201, world-out-type holding i16, two tick boxes, ten_bit
+         and pec, unticked, and the rest empty; a comment box; under About,
+         A temperature sensor on an I2C bus, fixed to a thermal mass; and a
+         Close button.
+
+   A device's window with no simulator file: its own fields only. Here
+   ``temp_1``, of the thermostat example, given a TI TMP102 as its part so
+   that it has a datasheet; the shipped example's sensors are ``unk-``
+   parts.
+
+.. figure:: shots/tcs-cfge-device-sim.png
+   :target: shots/tcs-cfge-device-sim.png
+   :alt: The same window with the example's simulator file: the same name,
+         type, Datasheet button and fields, and below them, under the
+         heading simulated sensor/actuator, the simulator's settings in two
+         columns, their names in italic: group holding zone_temps, noise
+         0.03 K, accuracy 0.5 K, lag 4 s, and the rest, simulate, protocol,
+         packet_interval, drop_percent, drift and others, empty; then the
+         comment, About and Close.
+
+   The same window with the simulator file open too: the simulator's
+   settings for the device follow in two columns, in italic, because they
+   are written to the other file.
+
 A value is taken when you are done with it -- on Enter, on leaving the field,
 on Close, or when the window is closed -- not at each keystroke. A tick box
 is taken at once. A cleared field leaves the attribute out of the file, which

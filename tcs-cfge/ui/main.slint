@@ -3345,6 +3345,11 @@ export component NodeWindow inherits Window {
     // Why the name last typed was refused, if it was.
     in property <string> name-trouble: "";
     in property <string> node-type: "";
+    // Whether it is a device's node, written under a maker and a part, and
+    // where that part's datasheet is: empty where TCS knows no address for
+    // it, a part of its own or the maker's copy gone.
+    in property <bool> has-part: false;
+    in property <string> datasheet: "";
     in property <string> comment: "";
     in property <[FieldView]> fields: [];
     // Where the simulator's settings go on into their second column: the
@@ -3437,6 +3442,8 @@ export component NodeWindow inherits Window {
     // A name typed and done with, which may be the one it had.
     callback renamed(string);
     callback closed();
+    // The datasheet asked for, by its address.
+    callback open-datasheet(string);
 
     // How large what it holds wants to be, which tcs-cfge grows the window to
     // when what is shown grows: see SimWindow. The width its narrowest, the
@@ -3468,6 +3475,24 @@ export component NodeWindow inherits Window {
             text: root.node-type;
             font-size: Type.small;
             color: #6b7280;
+        }
+        // A device's part's datasheet, opened in the desktop's browser. A
+        // part with no address known says so in words, rather than offering
+        // a button that does nothing or leaving somebody to wonder where it
+        // went.
+        if root.has-part: HorizontalLayout {
+            spacing: Space.step;
+            if root.datasheet != "": Button {
+                text: "Datasheet";
+                clicked => { root.open-datasheet(root.datasheet); }
+            }
+            if root.datasheet == "": Text {
+                text: "No datasheet is known for this part.";
+                font-size: Type.small;
+                font-italic: true;
+                color: #6b7280;
+            }
+            Rectangle { }
         }
         if root.fault != "": Text {
             text: root.fault;

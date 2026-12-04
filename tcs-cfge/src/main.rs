@@ -79,6 +79,7 @@ use pane::{
 use style::NodeType;
 use subdiagram::{Home, Qualified};
 use tcsprotocol::graph::check::{Problem, Severity};
+use tcsprotocol::node::chip;
 
 slint::include_modules!();
 
@@ -2816,6 +2817,15 @@ fn put_node(window: &NodeWindow, editor: &Editor, node: &str) {
         None => node_type,
     };
     window.set_node_type(shown.into());
+    // Its part's datasheet, from the parts table, for a device's node.
+    let document = editor.document();
+    let part = document.node(node).and_then(|n| document.part_of(n));
+    let datasheet = part
+        .as_ref()
+        .and_then(|p| chip::maker(&p.manufacturer)?.part(&p.part))
+        .map_or("", |p| p.datasheet);
+    window.set_has_part(part.is_some());
+    window.set_datasheet(datasheet.into());
     window.set_comment(comment.into());
     window.set_about(about.into());
     // Where the simulator's settings, under the node's own, go on into
@@ -3045,6 +3055,14 @@ fn wire_node(
             views.borrow().refresh(&editor.borrow());
         });
     }
+    // The part's datasheet, in the desktop's browser, which tcs-cfge does
+    // not wait for. Where none can be started, the terminal is told, as
+    // for a printed PDF that cannot be shown.
+    window.on_open_datasheet(|address| {
+        if let Err(why) = print::open_in_viewer(address.as_str()) {
+            eprintln!("tcs-cfge: {address} cannot be opened: {why}");
+        }
+    });
     {
         // Closing takes a press of its own, which is the point of a window
         // per node: one that closed itself when another node was pressed
@@ -13962,6 +13980,42 @@ mod tests {
             tightened.contains("if root.field.kind != \"boolean\": LineEdit {"),
             "the other kinds are not offered with a box to write in"
         );
+    }
+
+    /// A device's node's window is given its part's datasheet from the parts
+    /// table: the address for a part TCS knows one for, none for a part of
+    /// the configuration's own, and no part at all for a node that is not a
+    /// device's.
+    #[test]
+    fn a_node_window_is_given_its_parts_datasheet() {
+        let where_ = tempfile::tempdir().expect("a directory");
+        let path = where_.path().join("vehicle.ytcs");
+        std::fs::write(
+            &path,
+            "devices:\n  - type i2c:\n      - manufacturer ti:\n          \
+             - part ina226:\n              - device: power\n      \
+             - manufacturer unknown:\n          - part unk-1:\n              \
+             - device: mystery\n  - type app_dev:\n      - device: bay\n        \
+             executable: /bin/true\n",
+        )
+        .expect("a configuration");
+        let editor = Editor::open(&path, dividers()).expect("it opens");
+        let ina226 = chip::maker("ti")
+            .and_then(|ti| ti.part("ina226"))
+            .expect("the INA226 is in the parts table");
+        assert!(!ina226.datasheet.is_empty());
+
+        i_slint_backend_testing::init_no_event_loop();
+        let window = NodeWindow::new().expect("a window");
+        put_node(&window, &editor, "power");
+        assert!(window.get_has_part());
+        assert_eq!(window.get_datasheet(), ina226.datasheet);
+        put_node(&window, &editor, "mystery");
+        assert!(window.get_has_part());
+        assert_eq!(window.get_datasheet(), "");
+        put_node(&window, &editor, "bay");
+        assert!(!window.get_has_part());
+        assert_eq!(window.get_datasheet(), "");
     }
 
     /// What the description tree says about a node, and about each of its

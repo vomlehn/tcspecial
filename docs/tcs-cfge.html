@@ -753,6 +753,13 @@ the configuration requires is marked beside its name; while a field has the
 focus, what the description tree says about it is shown at the foot of the
 window. Several windows may be open at once, so two nodes can be compared side
 by side, and each stays open until its <strong>Close</strong> button is pressed.</p>
+<p>A device's window has a <strong>Datasheet</strong> button under its type. Press it, and
+the datasheet of the node's part opens in your web browser: tcs-cfge hands
+the address to <tt class="docutils literal"><span class="pre">xdg-open</span></tt> and does not wait for it. Where TCS knows no
+address for the part -- an <tt class="docutils literal">unk-</tt> part of your own, or one whose maker's
+copy has gone -- the window says &quot;No datasheet is known for this part.&quot;
+instead. If nothing opens, look in the terminal tcs-cfge was started from:
+an opener that cannot be started is reported there.</p>
 <p>A value is taken when you are done with it -- on Enter, on leaving the field,
 on Close, or when the window is closed -- not at each keystroke. A tick box
 is taken at once. A cleared field leaves the attribute out of the file, which

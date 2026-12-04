@@ -2515,6 +2515,15 @@ one. A node placed new is put under <tt class="docutils literal">unknown</tt> an
 number until it is given its part. The
 canvas does not show the layers: a node is drawn as before, its part
 shown in its window and in what it says about itself.</dd>
+<dt>Requirement</dt>
+<dd>A device node's window offers its part's datasheet: a <strong>Datasheet</strong>
+button, for a part <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt> gives an address for,
+opens it in the desktop's browser without waiting for it; a part with
+none, <tt class="docutils literal">unk-</tt> parts among them, says in words that none is known. The
+addresses are the parts table's, one per part, and nowhere else: each
+is its maker's copy, or a kept copy where the maker's has gone, and was
+fetched when it was written down. An <tt class="docutils literal">unk-</tt> part's datasheet given in
+the configuration itself is not yet supported.</dd>
 </dl>
 <p>Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the

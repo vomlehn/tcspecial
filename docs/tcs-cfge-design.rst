@@ -2294,6 +2294,16 @@ Requirement
     canvas does not show the layers: a node is drawn as before, its part
     shown in its window and in what it says about itself.
 
+Requirement
+    A device node's window offers its part's datasheet: a **Datasheet**
+    button, for a part ``tcsprotocol::node::chip`` gives an address for,
+    opens it in the desktop's browser without waiting for it; a part with
+    none, ``unk-`` parts among them, says in words that none is known. The
+    addresses are the parts table's, one per part, and nowhere else: each
+    is its maker's copy, or a kept copy where the maker's has gone, and was
+    fetched when it was written down. An ``unk-`` part's datasheet given in
+    the configuration itself is not yet supported.
+
 Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the
 last edit touched. Every setting is optional -- what a device does not state

@@ -368,17 +368,20 @@ pub fn pdf_path(name: &str) -> PathBuf {
     std::env::temp_dir().join(format!("tcs-cfge-print-{stem}.pdf"))
 }
 
-/// Opens a file in the desktop's own program for it, without waiting for
-/// that program.
+/// Opens a file, or a web address, in the desktop's own program for it,
+/// without waiting for that program: a PDF in its viewer, a datasheet's
+/// address in the browser.
 ///
 /// # Arguments
 ///
-/// * `path` - The file.
+/// * `path` - The file or the address.
 ///
 /// # Errors
 ///
 /// Where the opener cannot be started.
-fn open_in_viewer(path: &Path) -> std::io::Result<()> {
+pub fn open_in_viewer(
+    path: impl AsRef<std::ffi::OsStr>,
+) -> std::io::Result<()> {
     let mut command = if cfg!(target_os = "macos") {
         std::process::Command::new("open")
     } else if cfg!(target_os = "windows") {
@@ -388,7 +391,7 @@ fn open_in_viewer(path: &Path) -> std::io::Result<()> {
     } else {
         std::process::Command::new("xdg-open")
     };
-    command.arg(path).spawn().map(|_| ())
+    command.arg(path.as_ref()).spawn().map(|_| ())
 }
 
 /// One page of the configuration to print: which, and what it is headed.

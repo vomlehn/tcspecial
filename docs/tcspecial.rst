@@ -2228,20 +2228,22 @@ that runs the tests:
    $ make kernel-dummies-test
 
 With no arguments the first makes the CAN bus, the GPIO chip and the
-I\ :superscript:`2`\ C stub bus; named types -- ``can``, ``gpio``, ``i2c``
-and ``iio`` -- are made alone, so ``sudo bin/mk-kernel-dummies iio`` makes
-the IIO sensor; and ``all`` makes every one the kernel can. It checks that
-the kernel has every module the types asked for need -- ``vcan`` and
-``can-raw``; ``gpio-sim``; ``i2c-dev`` and ``i2c-stub``;
-``industrialio-configfs``, ``iio-trig-hrtimer`` and an ``iio_dummy`` with
-its buffer. Where types are named it refuses, making nothing, if it lacks
-one, naming the type and what is missing; under ``all`` it says which types
-it cannot make and makes the rest. It runs ``bin/mkvcan``, ``bin/mkgpio``,
-``bin/mki2c`` and ``bin/mkiio``, which give what they make -- the chip and
-its lines' pulls, the sensor's buffer -- to the user who ran sudo, since the
-kernel makes them root's and the tests are run as the user; a raw CAN socket
-is anyone's to open, so the bus needs nothing. The GPIO chip and the sensor
-are numbered as devices appear, and the scripts print the numbers they got.
+I\ :superscript:`2`\ C stub bus, and gives you ``/dev/uinput``, which tcs-sim
+makes a simulated input device through; named types -- ``can``, ``gpio``,
+``i2c``, ``iio`` and ``uinput`` -- are made alone, so ``sudo
+bin/mk-kernel-dummies iio`` makes the IIO sensor; and ``all`` makes every one
+the kernel can. It checks that the kernel has every module the types asked for
+need -- ``vcan`` and ``can-raw``; ``gpio-sim``; ``i2c-dev`` and ``i2c-stub``;
+``industrialio-configfs``, ``iio-trig-hrtimer`` and an ``iio_dummy`` with its
+buffer; ``uinput``. Where types are named it refuses, making nothing, if it
+lacks one, naming the type and what is missing; under ``all`` it says which
+types it cannot make and makes the rest. It runs ``bin/mkvcan``,
+``bin/mkgpio``, ``bin/mki2c``, ``bin/mkiio`` and ``bin/mkuinput``, which give
+what they make -- the chip and its lines' pulls, the sensor's buffer -- to the
+user who ran sudo, since the kernel makes them root's and the tests are run as
+the user; a raw CAN socket is anyone's to open, so the bus needs nothing. The
+GPIO chip and the sensor are numbered as devices appear, and the scripts print
+the numbers they got.
 
 The second runs ``tcspecial/tests/kernel-dummies.rs`` alone, saying which tests
 flew and which skipped. ``cargo test`` runs the same tests; one whose device is

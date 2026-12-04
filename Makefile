@@ -636,6 +636,10 @@ mkvcan:
 # others, and one script that made all four could fail on a type nobody had
 # asked for.
 #
+# A fifth, bin/mkuinput, makes nothing: tcs-sim makes its simulated input
+# devices itself, through the kernel's uinput, and the script gives the
+# user that and the event devices it makes.
+#
 # This target is the convenience of having them all, by way of
 # bin/mk-kernel-dummies all, which makes every type this kernel can and says
 # which it cannot. For one type alone, run its script, or the mkvcan target
@@ -668,7 +672,8 @@ mkstubs:
 # and the sensor this tree made, by name, since a host's own sit in the same
 # numbering, and leave another program's alone. rmi2c is the blunt one: an
 # i2c-stub adapter *is* the module, so there is no way to take away one chip
-# and leave another.
+# and leave another. rmuinput removes its udev rule and leaves uinput loaded,
+# since other programs make input devices through it too.
 #
 # All of them take a dummy device out from under anything using it, so none is
 # for a moment when a tcs-sim is running. rmstubs is bin/rm-kernel-dummies,

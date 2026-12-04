@@ -2588,20 +2588,22 @@ that runs the tests:</p>
 </span><span class="generic prompt">$ </span>make<span class="whitespace"> </span>kernel-dummies-test
 </pre>
 <p>With no arguments the first makes the CAN bus, the GPIO chip and the
-I<sup>2</sup>C stub bus; named types -- <tt class="docutils literal">can</tt>, <tt class="docutils literal">gpio</tt>, <tt class="docutils literal">i2c</tt>
-and <tt class="docutils literal">iio</tt> -- are made alone, so <tt class="docutils literal">sudo <span class="pre">bin/mk-kernel-dummies</span> iio</tt> makes
-the IIO sensor; and <tt class="docutils literal">all</tt> makes every one the kernel can. It checks that
-the kernel has every module the types asked for need -- <tt class="docutils literal">vcan</tt> and
-<tt class="docutils literal"><span class="pre">can-raw</span></tt>; <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>; <tt class="docutils literal"><span class="pre">i2c-dev</span></tt> and <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>;
-<tt class="docutils literal"><span class="pre">industrialio-configfs</span></tt>, <tt class="docutils literal"><span class="pre">iio-trig-hrtimer</span></tt> and an <tt class="docutils literal">iio_dummy</tt> with
-its buffer. Where types are named it refuses, making nothing, if it lacks
-one, naming the type and what is missing; under <tt class="docutils literal">all</tt> it says which types
-it cannot make and makes the rest. It runs <tt class="docutils literal">bin/mkvcan</tt>, <tt class="docutils literal">bin/mkgpio</tt>,
-<tt class="docutils literal">bin/mki2c</tt> and <tt class="docutils literal">bin/mkiio</tt>, which give what they make -- the chip and
-its lines' pulls, the sensor's buffer -- to the user who ran sudo, since the
-kernel makes them root's and the tests are run as the user; a raw CAN socket
-is anyone's to open, so the bus needs nothing. The GPIO chip and the sensor
-are numbered as devices appear, and the scripts print the numbers they got.</p>
+I<sup>2</sup>C stub bus, and gives you <tt class="docutils literal">/dev/uinput</tt>, which tcs-sim
+makes a simulated input device through; named types -- <tt class="docutils literal">can</tt>, <tt class="docutils literal">gpio</tt>,
+<tt class="docutils literal">i2c</tt>, <tt class="docutils literal">iio</tt> and <tt class="docutils literal">uinput</tt> -- are made alone, so <tt class="docutils literal">sudo
+<span class="pre">bin/mk-kernel-dummies</span> iio</tt> makes the IIO sensor; and <tt class="docutils literal">all</tt> makes every one
+the kernel can. It checks that the kernel has every module the types asked for
+need -- <tt class="docutils literal">vcan</tt> and <tt class="docutils literal"><span class="pre">can-raw</span></tt>; <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>; <tt class="docutils literal"><span class="pre">i2c-dev</span></tt> and <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>;
+<tt class="docutils literal"><span class="pre">industrialio-configfs</span></tt>, <tt class="docutils literal"><span class="pre">iio-trig-hrtimer</span></tt> and an <tt class="docutils literal">iio_dummy</tt> with its
+buffer; <tt class="docutils literal">uinput</tt>. Where types are named it refuses, making nothing, if it
+lacks one, naming the type and what is missing; under <tt class="docutils literal">all</tt> it says which
+types it cannot make and makes the rest. It runs <tt class="docutils literal">bin/mkvcan</tt>,
+<tt class="docutils literal">bin/mkgpio</tt>, <tt class="docutils literal">bin/mki2c</tt>, <tt class="docutils literal">bin/mkiio</tt> and <tt class="docutils literal">bin/mkuinput</tt>, which give
+what they make -- the chip and its lines' pulls, the sensor's buffer -- to the
+user who ran sudo, since the kernel makes them root's and the tests are run as
+the user; a raw CAN socket is anyone's to open, so the bus needs nothing. The
+GPIO chip and the sensor are numbered as devices appear, and the scripts print
+the numbers they got.</p>
 <p>The second runs <tt class="docutils literal"><span class="pre">tcspecial/tests/kernel-dummies.rs</span></tt> alone, saying which tests
 flew and which skipped. <tt class="docutils literal">cargo test</tt> runs the same tests; one whose device is
 not there, or not this user's to use, passes having tested nothing, and says so

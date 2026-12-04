@@ -1,9 +1,10 @@
 #!/bin/bash
 #
 # Make the kernel's dummy devices the CAN, GPIO, I2C and IIO tests and
-# examples fly tcspecial against, and give them to the user who ran this:
+# examples fly tcspecial against, and give them, and the uinput device
+# tcs-sim makes simulated input devices through, to the user who ran this:
 #
-#   sudo bin/mk-kernel-dummies                # can gpio i2c
+#   sudo bin/mk-kernel-dummies                # can gpio i2c uinput
 #   sudo bin/mk-kernel-dummies can iio        # only those named
 #   sudo bin/mk-kernel-dummies all            # every one this kernel can
 #
@@ -20,15 +21,15 @@
 # and, where it is not there, skips and names this script. This is run
 # once, with sudo, and the tests then run as the user.
 #
-# One script per type does the making -- bin/mkvcan, bin/mkgpio, bin/mki2c
-# and bin/mkiio -- and this calls them rather than carrying a copy. What
-# this adds is the check, before anything is changed, that this kernel has
-# every module the types asked for need: a type named that it cannot make
-# is refused, by name and with what is missing, and nothing at all is made,
-# so that a run is never left half done. "all" asks for whatever this
-# kernel can make, so a type it cannot is said and left out, and the rest
-# are made. Those scripts give what they make to $SUDO_USER, which is who
-# runs the tests.
+# One script per type does the making -- bin/mkvcan, bin/mkgpio,
+# bin/mki2c, bin/mkiio and bin/mkuinput -- and this calls them rather than
+# carrying a copy. What this adds is the check, before anything is
+# changed, that this kernel has every module the types asked for need: a
+# type named that it cannot make is refused, by name and with what is
+# missing, and nothing at all is made, so that a run is never left half
+# done. "all" asks for whatever this kernel can make, so a type it cannot
+# is said and left out, and the rest are made. Those scripts give what
+# they make to $SUDO_USER, which is who runs the tests.
 #
 # Nothing here survives a reboot, so it is run again after one;
 # bin/rm-kernel-dummies takes it all away.
@@ -55,22 +56,23 @@ fi
 
 # Every type, in the order they are made, which rm-kernel-dummies undoes in
 # reverse.
-every=(can gpio i2c iio)
+every=(can gpio i2c iio uinput)
 
 wanted=("$@")
 everything=no
 if [ "${#wanted[@]}" -eq 0 ]; then
-	wanted=(can gpio i2c)
+	wanted=(can gpio i2c uinput)
 elif [ "${#wanted[@]}" -eq 1 ] && [ "${wanted[0]}" = all ]; then
 	wanted=("${every[@]}")
 	everything=yes
 fi
 for kind in "${wanted[@]}"; do
 	case "$kind" in
-	can | gpio | i2c | iio) ;;
+	can | gpio | i2c | iio | uinput) ;;
 	*)
-		echo "$me: \"$kind\" is not one of can, gpio, i2c and iio, the" \
-			"types this makes dummy devices for, or all, alone" >&2
+		echo "$me: \"$kind\" is not one of can, gpio, i2c, iio and" \
+			"uinput, the types this makes dummy devices for, or" \
+			"all, alone" >&2
 		exit 2
 		;;
 	esac
@@ -114,6 +116,7 @@ missing_for() {
 	gpio) set -- gpio-sim ;;
 	i2c) set -- i2c-dev i2c-stub ;;
 	iio) set -- industrialio-configfs iio-trig-hrtimer iio_dummy ;;
+	uinput) set -- uinput ;;
 	esac
 	for module in "$@"; do
 		has_module "$module" || lacking+=("$module")
@@ -198,6 +201,7 @@ for kind in "${wanted[@]}"; do
 	gpio) "$here/mkgpio" ;;
 	i2c) "$here/mki2c" ;;
 	iio) "$here/mkiio" ;;
+	uinput) "$here/mkuinput" ;;
 	esac
 done
 

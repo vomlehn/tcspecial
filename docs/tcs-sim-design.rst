@@ -1175,6 +1175,10 @@ Requirement
     ``bin/rmuinput`` takes it away. Where it has not been run, tcs-sim
     refuses the device, naming the script.
 
+    **Built** (2026-12-03), the scripts: ``bin/mkuinput`` and
+    ``bin/rmuinput``, which share the rule's path in ``bin/uinput-rule``.
+    tcs-sim's input device, and its refusal, are not built yet.
+
 Two lander tcspecials read one joystick: ``lander-a`` its ``ABS_X`` and
 ``lander-b`` its ``ABS_Y``. An event device may be opened by any number of
 readers, so both devices' ``dummy`` paths name one event device, ``tcs-sim

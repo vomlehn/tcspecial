@@ -1519,13 +1519,17 @@ axis's range.</dd>
 virtual input device of anything else, such as a remote-desktop
 program's, is judged hardware: it is not tcs-sim's to drive.</dd>
 <dt>Requirement</dt>
-<dd><tt class="docutils literal">/dev/uinput</tt> and the event devices it makes are root's, so
+<dd><p class="first"><tt class="docutils literal">/dev/uinput</tt> and the event devices it makes are root's, so
 <tt class="docutils literal">bin/mkuinput</tt> gives them to the user who runs it, until the next
 boot: it lets that user write <tt class="docutils literal">/dev/uinput</tt>, and adds a udev rule,
 under <tt class="docutils literal">/run/udev</tt>, giving that user the event devices named
 <tt class="docutils literal"><span class="pre">tcs-sim</span></tt>. <tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt> runs it with the others, and
 <tt class="docutils literal">bin/rmuinput</tt> takes it away. Where it has not been run, tcs-sim
-refuses the device, naming the script.</dd>
+refuses the device, naming the script.</p>
+<p class="last"><strong>Built</strong> (2026-12-03), the scripts: <tt class="docutils literal">bin/mkuinput</tt> and
+<tt class="docutils literal">bin/rmuinput</tt>, which share the rule's path in <tt class="docutils literal"><span class="pre">bin/uinput-rule</span></tt>.
+tcs-sim's input device, and its refusal, are not built yet.</p>
+</dd>
 </dl>
 <p>Two lander tcspecials read one joystick: <tt class="docutils literal"><span class="pre">lander-a</span></tt> its <tt class="docutils literal">ABS_X</tt> and
 <tt class="docutils literal"><span class="pre">lander-b</span></tt> its <tt class="docutils literal">ABS_Y</tt>. An event device may be opened by any number of

@@ -7,11 +7,12 @@
 #   sudo bin/rm-kernel-dummies all          # every one, as with none named
 #
 # Each type's own script does the removing -- bin/rmvcan, bin/rmgpio,
-# bin/rmi2c and bin/rmiio -- and says so and does nothing where there is
-# nothing of its own to remove; each removes only what this tree made,
-# leaving a host's own chips and sensors alone, but for rmi2c, which unloads
-# i2c-stub because the stub's bus is the module. In the reverse of the order
-# they are made in, which costs nothing and reads as undoing.
+# bin/rmi2c, bin/rmiio and bin/rmuinput -- and says so and does nothing
+# where there is nothing of its own to remove; each removes only what this
+# tree made, leaving a host's own chips and sensors alone, but for rmi2c,
+# which unloads i2c-stub because the stub's bus is the module. In the
+# reverse of the order they are made in, which costs nothing and reads as
+# undoing.
 #
 # One that fails does not stop the rest: what it said is passed on, it is
 # named at the end, and this exits non-zero, so that a host is cleaned as
@@ -31,7 +32,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 # Every type, in the reverse of the order mk-kernel-dummies makes them.
-every=(iio i2c gpio can)
+every=(uinput iio i2c gpio can)
 
 wanted=("$@")
 if [ "${#wanted[@]}" -eq 0 ] ||
@@ -40,10 +41,11 @@ if [ "${#wanted[@]}" -eq 0 ] ||
 fi
 for kind in "${wanted[@]}"; do
 	case "$kind" in
-	can | gpio | i2c | iio) ;;
+	can | gpio | i2c | iio | uinput) ;;
 	*)
-		echo "$me: \"$kind\" is not one of can, gpio, i2c and iio, the" \
-			"types this removes dummy devices for, or all, alone" >&2
+		echo "$me: \"$kind\" is not one of can, gpio, i2c, iio and" \
+			"uinput, the types this removes dummy devices for, or" \
+			"all, alone" >&2
 		exit 2
 		;;
 	esac
@@ -57,6 +59,7 @@ for kind in "${wanted[@]}"; do
 	gpio) script=rmgpio ;;
 	i2c) script=rmi2c ;;
 	iio) script=rmiio ;;
+	uinput) script=rmuinput ;;
 	esac
 	if ! "$here/$script"; then
 		echo "$me: removing the $kind dummy device failed; going on" \

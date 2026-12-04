@@ -10026,22 +10026,22 @@ whose rules are tested and whose code has never met a device is a type
 whose first meeting with one is in flight, which the ranking of
 reliability first forbids.</dd>
 <dt>Requirement</dt>
-<dd><p class="first">Making a dummy device needs root, so a test never makes one. One
-script, <tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt>, run once with sudo, makes them --
-the CAN bus, the GPIO chip and the I<sup>2</sup>C stub bus unless told
-otherwise, the IIO sensor where it is named (see <a class="reference internal" href="#iio-stays-experimental">IIO stays
-experimental</a>), and with <tt class="docutils literal">all</tt> every one the kernel can -- and gives
-them to the user who ran it, and <tt class="docutils literal"><span class="pre">bin/rm-kernel-dummies</span></tt> removes them,
-all or those named, going on past one that fails and naming it. The script checks, before it changes anything, that the
-kernel has every module the types asked for need -- <tt class="docutils literal">vcan</tt> and
-<tt class="docutils literal"><span class="pre">can-raw</span></tt>; <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>; <tt class="docutils literal"><span class="pre">industrialio-configfs</span></tt>,
-<tt class="docutils literal"><span class="pre">iio-trig-hrtimer</span></tt> and an <tt class="docutils literal">iio_dummy</tt> built with
-<tt class="docutils literal">CONFIG_IIO_SIMPLE_DUMMY_BUFFER</tt> -- and refuses, making nothing, where
-it lacks one, naming the type and what is missing. A test whose device is
-not there, or not the user's to use, skips, saying which device and the
-command that makes it, so that <tt class="docutils literal">cargo test</tt> passes on a host never set
-up. What it then shows about that type on that host is nothing, which is
-why the skip is said.</p>
+<dd><p class="first">Making a dummy device needs root, so a test never makes one. One script,
+<tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt>, run once with sudo, makes them -- the CAN bus,
+the GPIO chip and the I<sup>2</sup>C stub bus, and the user's hold on
+<tt class="docutils literal">uinput</tt>, unless told otherwise, the IIO sensor where it is named (see
+<a class="reference internal" href="#iio-stays-experimental">IIO stays experimental</a>), and with <tt class="docutils literal">all</tt> every one the kernel can --
+and gives them to the user who ran it, and <tt class="docutils literal"><span class="pre">bin/rm-kernel-dummies</span></tt>
+removes them, all or those named, going on past one that fails and naming
+it. The script checks, before it changes anything, that the kernel has
+every module the types asked for need -- <tt class="docutils literal">vcan</tt> and <tt class="docutils literal"><span class="pre">can-raw</span></tt>;
+<tt class="docutils literal"><span class="pre">gpio-sim</span></tt>; <tt class="docutils literal"><span class="pre">industrialio-configfs</span></tt>, <tt class="docutils literal"><span class="pre">iio-trig-hrtimer</span></tt> and an
+<tt class="docutils literal">iio_dummy</tt> built with <tt class="docutils literal">CONFIG_IIO_SIMPLE_DUMMY_BUFFER</tt>; <tt class="docutils literal">uinput</tt> --
+and refuses, making nothing, where it lacks one, naming the type and what
+is missing. A test whose device is not there, or not the user's to use,
+skips, saying which device and the command that makes it, so that <tt class="docutils literal">cargo
+test</tt> passes on a host never set up. What it then shows about that type on
+that host is nothing, which is why the skip is said.</p>
 <p class="last">What a dummy device does not show is a real controller, chip or sensor: a
 bus's bitrate and error handling, a line's electrical behaviour, a
 driver's own channels. Supported means the code is right against the

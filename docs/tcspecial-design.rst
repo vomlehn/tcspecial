@@ -9761,22 +9761,22 @@ Requirement
     reliability first forbids.
 
 Requirement
-    Making a dummy device needs root, so a test never makes one. One
-    script, ``bin/mk-kernel-dummies``, run once with sudo, makes them --
-    the CAN bus, the GPIO chip and the I\ :sup:`2`\ C stub bus unless told
-    otherwise, the IIO sensor where it is named (see `IIO stays
-    experimental`_), and with ``all`` every one the kernel can -- and gives
-    them to the user who ran it, and ``bin/rm-kernel-dummies`` removes them,
-    all or those named, going on past one that fails and naming it. The script checks, before it changes anything, that the
-    kernel has every module the types asked for need -- ``vcan`` and
-    ``can-raw``; ``gpio-sim``; ``industrialio-configfs``,
-    ``iio-trig-hrtimer`` and an ``iio_dummy`` built with
-    ``CONFIG_IIO_SIMPLE_DUMMY_BUFFER`` -- and refuses, making nothing, where
-    it lacks one, naming the type and what is missing. A test whose device is
-    not there, or not the user's to use, skips, saying which device and the
-    command that makes it, so that ``cargo test`` passes on a host never set
-    up. What it then shows about that type on that host is nothing, which is
-    why the skip is said.
+    Making a dummy device needs root, so a test never makes one. One script,
+    ``bin/mk-kernel-dummies``, run once with sudo, makes them -- the CAN bus,
+    the GPIO chip and the I\ :sup:`2`\ C stub bus, and the user's hold on
+    ``uinput``, unless told otherwise, the IIO sensor where it is named (see
+    `IIO stays experimental`_), and with ``all`` every one the kernel can --
+    and gives them to the user who ran it, and ``bin/rm-kernel-dummies``
+    removes them, all or those named, going on past one that fails and naming
+    it. The script checks, before it changes anything, that the kernel has
+    every module the types asked for need -- ``vcan`` and ``can-raw``;
+    ``gpio-sim``; ``industrialio-configfs``, ``iio-trig-hrtimer`` and an
+    ``iio_dummy`` built with ``CONFIG_IIO_SIMPLE_DUMMY_BUFFER``; ``uinput`` --
+    and refuses, making nothing, where it lacks one, naming the type and what
+    is missing. A test whose device is not there, or not the user's to use,
+    skips, saying which device and the command that makes it, so that ``cargo
+    test`` passes on a host never set up. What it then shows about that type on
+    that host is nothing, which is why the skip is said.
 
     What a dummy device does not show is a real controller, chip or sensor: a
     bus's bitrate and error handling, a line's electrical behaviour, a

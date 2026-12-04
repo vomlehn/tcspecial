@@ -1496,6 +1496,11 @@ endif
 # and an edit by hand is made to one file at a time. And the names held to
 # what they say: operational code is built only from operational code, and
 # categories.toml puts every directory in a category.
+#
+# And last, every test, which is the slowest step. A change
+# that left a test failing while all of the above passed has been pushed,
+# when an example was changed and a test elsewhere still expected the old
+# one.
 .PHONY: check
 check:
 	@$(MAKE) --no-print-directory rust-current
@@ -1523,6 +1528,7 @@ check:
 	$(MAKE) --no-print-directory operational-names
 	$(MAKE) --no-print-directory html-check
 	$(MAKE) --no-print-directory -C container check
+	cd $(RUST) && cargo test -q
 
 # The F´ bridge, which F´'s own tools build rather than cargo: see
 # fprime/Makefile, which says where it looks for F´ and how to say

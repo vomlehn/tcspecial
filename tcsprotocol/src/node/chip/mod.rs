@@ -1742,6 +1742,100 @@ impl Maker {
     }
 }
 
+/// What a search for a part asks: each part of it optional, an empty text
+/// or no role asking nothing of that category.
+///
+/// What tcs-cfge's part finder sends, and the one statement of how a part
+/// is matched, so that whatever else searches the table finds the same
+/// parts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PartQuery<'q> {
+    /// Whether it is read, driven or both, as its datasheet says; `None`
+    /// for any.
+    pub role: Option<Role>,
+    /// Text found anywhere in what it is, its [`Part::what`]: `pressure`
+    /// finds a barometric pressure sensor.
+    pub kind: &'q str,
+    /// Text found anywhere in its maker's name, as a configuration writes
+    /// it or as the maker calls itself: `ti` or `texas`.
+    pub maker: &'q str,
+    /// Text found anywhere in its number, as a configuration writes it or
+    /// as its maker writes it: `ina2` or `INA226`.
+    pub part: &'q str,
+}
+
+impl PartQuery<'_> {
+    /// Whether a part of a maker answers this query.
+    ///
+    /// # Arguments
+    ///
+    /// * `maker` - The part's maker.
+    /// * `part`  - The part.
+    ///
+    /// # Returns
+    ///
+    /// Whether every category the query asks about matches, text without
+    /// regard to its case.
+    pub fn matches(&self, maker: &Maker, part: &Part) -> bool {
+        self.role.is_none_or(|role| role == part.role)
+            && holds(part.what, self.kind)
+            && (holds(maker.name, self.maker)
+                || holds(maker.called, self.maker))
+            && (holds(part.number, self.part) || holds(part.called, self.part))
+    }
+}
+
+/// Whether `text` holds `wanted` anywhere, without regard to case; empty
+/// `wanted` is in every text.
+///
+/// Without allocating, which lowering both to compare would: the table's
+/// names are ASCII, and a letter outside it is compared as it is.
+///
+/// # Arguments
+///
+/// * `text`   - What is searched.
+/// * `wanted` - What is searched for, trimmed of spaces at either end.
+///
+/// # Returns
+///
+/// Whether it is there.
+fn holds(text: &str, wanted: &str) -> bool {
+    let wanted = wanted.trim().as_bytes();
+    let text = text.as_bytes();
+    wanted.is_empty()
+        || text
+            .windows(wanted.len())
+            .any(|here| here.eq_ignore_ascii_case(wanted))
+}
+
+/// The parts a node of a type can be that answer a query, in the table's
+/// order: makers in name order, and each maker's parts in name order.
+///
+/// # Arguments
+///
+/// * `kind`  - The node's type: only parts that can be one are found.
+/// * `query` - What is asked of them.
+///
+/// # Returns
+///
+/// Each maker and part found. Each is as the table spells it, whatever
+/// case the query was typed in, since that spelling is what a
+/// configuration writes.
+pub fn search<'q>(
+    kind: DHType,
+    query: PartQuery<'q>,
+) -> impl Iterator<Item = (&'static Maker, &'static Part)> + 'q {
+    MAKERS.iter().flat_map(move |maker| {
+        maker
+            .parts
+            .iter()
+            .filter(move |part| {
+                part.kinds.contains(&kind) && query.matches(maker, part)
+            })
+            .map(move |part| (maker, part))
+    })
+}
+
 /// The maker TCS knows a part number as, whoever a file says made it.
 ///
 /// For a message to a file that puts a part under the wrong maker, which is
@@ -2065,6 +2159,80 @@ pub fn register_refused(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An empty query finds every part a node of the type can be, and only
+    /// those; each category narrows it, text without regard to case; and
+    /// what is found is spelled as the table spells it, whatever was typed.
+    #[test]
+    fn a_search_finds_parts_of_the_type_by_each_category_in_any_case() {
+        let every: Vec<_> = search(DHType::I2c, PartQuery::default()).collect();
+        let i2c = MAKERS
+            .iter()
+            .flat_map(|maker| maker.parts.iter())
+            .filter(|part| part.kinds.contains(&DHType::I2c))
+            .count();
+        assert_eq!(every.len(), i2c);
+        assert!(i2c > 0);
+
+        let numbers = |query: PartQuery<'_>| -> Vec<(&str, &str)> {
+            search(DHType::I2c, query)
+                .map(|(maker, part)| (maker.name, part.number))
+                .collect()
+        };
+        // By part, as a configuration writes it or as its maker does.
+        for (typed, wanted) in [
+            ("INA226", vec![("ti", "ina226")]),
+            ("ina226", vec![("ti", "ina226")]),
+            // Part of a number finds every number that holds it.
+            ("Ina22", vec![("ti", "ina226"), ("ti", "ina228")]),
+        ] {
+            let found = numbers(PartQuery {
+                part: typed,
+                maker: "TEXAS",
+                ..PartQuery::default()
+            });
+            assert_eq!(found, wanted, "{typed}");
+        }
+        // By kind, which narrows to parts whose description holds it.
+        for (maker, number) in numbers(PartQuery {
+            kind: "PRESSURE",
+            ..PartQuery::default()
+        }) {
+            let part = known(maker, number).expect("in the table");
+            assert!(part.what.contains("pressure"), "{number}");
+        }
+        // By role, exactly.
+        let sensors = search(
+            DHType::I2c,
+            PartQuery {
+                role: Some(Role::Sensor),
+                ..PartQuery::default()
+            },
+        );
+        for (_, part) in sensors {
+            assert_eq!(part.role, Role::Sensor, "{}", part.number);
+        }
+        // And never a part the type cannot be: the INA226 is I2C alone.
+        assert_eq!(
+            search(
+                DHType::Spi,
+                PartQuery {
+                    part: "ina226",
+                    ..PartQuery::default()
+                }
+            )
+            .count(),
+            0
+        );
+        // Text that is in nothing finds nothing.
+        assert_eq!(
+            numbers(PartQuery {
+                maker: "no such maker",
+                ..PartQuery::default()
+            }),
+            vec![]
+        );
+    }
 
     #[test]
     fn makers_and_their_parts_are_in_name_order_and_named_well() {

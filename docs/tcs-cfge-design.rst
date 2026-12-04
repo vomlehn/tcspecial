@@ -2274,25 +2274,40 @@ Requirement
     the way a desk run reaches a device is not something the flight file
     says.
 
-Partly implemented: a device's maker and part, from `Devices by Maker and
-Part <tcspecial-design.html#devices-by-maker-and-part>`__. The editor reads
-them, keeps them through undo, writes each device's node under them in both
+A device's maker and part, from `Devices by Maker and Part
+<tcspecial-design.html#devices-by-maker-and-part>`__. The editor reads them,
+keeps them through undo, writes each device's node under them in both
 spellings and its simulated device under the same in the simulator file,
 and writes a device's node that has none -- one just placed -- under
-``unknown`` and the next ``unk-`` number. Not yet: the window's lists below,
-so a part is changed in the file.
+``unknown`` and the next ``unk-`` number.
 
 Requirement
-    A device node's window offers its maker and part, as two lists of the
-    ones ``tcsprotocol::node::chip`` states for the node's type, the makers
-    with ``unknown`` and each maker's parts with "a new unknown part", and
-    a field for a part number the statement does not have. Choosing "a new
-    unknown part" gives the next ``unk-`` number; choosing one moves the
-    node under that maker and part in both files, as one edit, undone as
-    one. A node placed new is put under ``unknown`` and a new ``unk-``
-    number until it is given its part. The
-    canvas does not show the layers: a node is drawn as before, its part
-    shown in its window and in what it says about itself.
+    A device node's window says the part it is under, and offers a part
+    finder that chooses another from the parts ``tcsprotocol::node::chip``
+    states. A search is made of four categories: the part's broad type --
+    sensor, actuator or sensor/actuator, as its datasheet says -- what
+    kind of thing it is, its maker and its part number. Any of them may be
+    left unspecified, which asks nothing of that category, so that a search
+    with none finds every part a node of the type can be; a category given
+    is a permissive search, text found anywhere in what the table says of
+    the part -- its description, its maker's two names, its number as a
+    configuration and as its maker write it -- and the role chosen
+    exactly. The match does not consider case; what is found, and what is
+    written when it is chosen, is spelled exactly as the table spells it.
+    Only parts a node of the node's type can be are found. What was typed
+    is kept, and a second search starts from it, for as long as the node's
+    window stays open; a window opened again starts empty. Choosing a part
+    moves the node under that maker and part in both files, as one edit,
+    undone as one. A node placed new is put under ``unknown`` and a new
+    ``unk-`` number until it is given its part. The canvas does not show
+    the layers: a node is drawn as before, its part shown in its window and
+    in what it says about itself.
+
+    **Built** (2026-12-03): ``chip::search`` and ``chip::PartQuery``, the
+    one statement of how a part is matched; ``Edit::SetPart``; and the
+    finder in ``NodeWindow``. Not yet: the finder offers only parts TCS
+    knows, so going back to ``unknown``, or to a number the table does not
+    have, is still done in the file.
 
 Requirement
     A device node's window offers its part's datasheet: a **Datasheet**

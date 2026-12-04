@@ -999,6 +999,37 @@ fn a_devices_window(out: &Path, work: &Path) {
     }
 }
 
+/// A device's window with its part finder open, having searched for the
+/// parts the battery example's power monitor could be that measure
+/// current: what the manual's part finder section shows.
+///
+/// # Arguments
+///
+/// * `out`  - Where the picture goes.
+/// * `work` - The scratch directory.
+fn finding_a_part(out: &Path, work: &Path) {
+    let dir = copy_example(work, "battery");
+    let session = Session::open(&dir.join("battery.ytcs"), None, true);
+    let window = session.node_window("monitor");
+    window.set_finding(true);
+    window.set_find_kind("current".into());
+    window.invoke_find(
+        window.get_find_role(),
+        window.get_find_kind(),
+        window.get_find_maker(),
+        window.get_find_part(),
+    );
+    Shot {
+        name: "part-finder",
+        window: window.window(),
+        size: (620, 1000),
+        part: None,
+        markers: Vec::new(),
+    }
+    .take(out);
+    session.close();
+}
+
 /// Takes the manual's screenshots, writing `docs/shots/tcs-cfge-*.png`.
 #[test]
 #[ignore = "takes the manual's screenshots: make screenshots-tcs-cfge"]
@@ -1025,6 +1056,7 @@ fn screenshots() {
     opening_with_errors(&out, &work.join("opening"));
     saving_and_leaving(&out, &work.join("leaving"));
     a_devices_window(&out, &work.join("device"));
+    finding_a_part(&out, &work.join("finding"));
     recovering(&out, &work.join("recovering"));
 
     std::fs::remove_dir_all(&work).expect("the scratch directory goes");

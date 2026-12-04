@@ -72,6 +72,17 @@ export struct PaletteEntry {
 }
 
 // One field of the panel: an attribute of the selected node.
+// One part the part finder found, which a node can be put under.
+export struct PartFound {
+    // The maker's name, as a configuration writes it: what Use writes.
+    maker: string,
+    // The part's number, as a configuration writes it: what Use writes.
+    number: string,
+    // What its row says: the maker's and the part's own names, what it is
+    // and whether it is read or driven.
+    shown: string,
+}
+
 export struct FieldView {
     name: string,
     value: string,
@@ -3353,6 +3364,31 @@ export component NodeWindow inherits Window {
     // Where to give the part one, where it has none: each file, and the
     // line its part's entry is on.
     in property <string> datasheet-hint: "";
+    // The part it is written under, in words: its maker's and its own
+    // names and what it is, or the names a part TCS does not know has.
+    in property <string> part-shown: "";
+    // The part finder: whether it is open, what is asked of it, and what it
+    // found. What is asked stays while this node is in the window, so a
+    // second search starts from the first one's words; tcs-cfge empties it
+    // when another node is put here. The role is an index into the
+    // finder's list: 0 any, 1 sensor, 2 actuator, 3 sensor/actuator.
+    in-out property <bool> finding: false;
+    in-out property <int> find-role: 0;
+    in-out property <string> find-kind: "";
+    in-out property <string> find-maker: "";
+    in-out property <string> find-part: "";
+    in property <[PartFound]> found: [];
+    // Whether a search has been made since the finder was last emptied,
+    // so that finding nothing can be said rather than shown as nothing.
+    in property <bool> searched: false;
+    // A search asked for, with the role, kind, maker and part.
+    callback find(int, string, string, string);
+    // A part chosen, by its maker's name and its number.
+    callback use-part(string, string);
+    function search() {
+        root.find(root.find-role, root.find-kind, root.find-maker,
+            root.find-part);
+    }
     in property <string> comment: "";
     in property <[FieldView]> fields: [];
     // Where the simulator's settings go on into their second column: the
@@ -3503,6 +3539,117 @@ export component NodeWindow inherits Window {
             font-size: Type.small;
             color: #6b7280;
             wrap: word-wrap;
+        }
+        // The part it is under, and the finder that chooses another: by
+        // whether it is a sensor or an actuator, what kind of thing it is,
+        // its maker and its number, any of them left empty to ask nothing
+        // of it, and none minding the case it is typed in.
+        if root.has-part: HorizontalLayout {
+            spacing: Space.step;
+            Text {
+                text: "Part: " + root.part-shown;
+                font-size: Type.small;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Button {
+                text: root.finding ? "Close the finder" : "Find a part";
+                clicked => { root.finding = !root.finding; }
+            }
+        }
+        if root.has-part && root.finding: VerticalLayout {
+            spacing: Space.tight;
+            GridLayout {
+                spacing: Space.tight;
+                Row {
+                    Text {
+                        text: "Is a";
+                        font-size: Type.small;
+                        vertical-alignment: center;
+                    }
+                    ComboBox {
+                        model: ["sensor, actuator or both", "sensor",
+                            "actuator", "sensor/actuator"];
+                        current-index <=> root.find-role;
+                    }
+                }
+                Row {
+                    Text {
+                        text: "Kind";
+                        font-size: Type.small;
+                        vertical-alignment: center;
+                    }
+                    LineEdit {
+                        text <=> root.find-kind;
+                        placeholder-text: "any: temperature, pressure...";
+                        accepted => { root.search(); }
+                    }
+                }
+                Row {
+                    Text {
+                        text: "Maker";
+                        font-size: Type.small;
+                        vertical-alignment: center;
+                    }
+                    LineEdit {
+                        text <=> root.find-maker;
+                        placeholder-text: "any: ti, Texas Instruments...";
+                        accepted => { root.search(); }
+                    }
+                }
+                Row {
+                    Text {
+                        text: "Part";
+                        font-size: Type.small;
+                        vertical-alignment: center;
+                    }
+                    LineEdit {
+                        text <=> root.find-part;
+                        placeholder-text: "any: tmp117, INA2...";
+                        accepted => { root.search(); }
+                    }
+                }
+            }
+            HorizontalLayout {
+                Button {
+                    text: "Search";
+                    clicked => { root.search(); }
+                }
+                Rectangle { }
+            }
+            if root.searched && root.found.length == 0: Text {
+                text: "No part TCS knows that this node can be matches.";
+                font-size: Type.small;
+                font-italic: true;
+                color: #6b7280;
+                wrap: word-wrap;
+            }
+            // In a scrolling box no taller than a dozen rows, so that a
+            // search that asks nothing does not make the window taller
+            // than the screen.
+            if root.found.length > 0: ScrollView {
+                height: min(root.found.length * 32px, 12 * 32px);
+                VerticalLayout {
+                    alignment: start;
+                    for p in root.found: HorizontalLayout {
+                        spacing: Space.step;
+                        height: 32px;
+                        Text {
+                            text: p.shown;
+                            font-size: Type.small;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        Button {
+                            text: "Use";
+                            enabled: !Session.read-only;
+                            clicked => { root.use-part(p.maker, p.number); }
+                        }
+                    }
+                }
+            }
         }
         if root.fault != "": Text {
             text: root.fault;

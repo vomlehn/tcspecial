@@ -100,6 +100,15 @@ pub enum Edit {
         was: Option<String>,
         now: Option<String>,
     },
+    /// The maker and part a device's node is written under was changed, as
+    /// the part finder does. Both values, so the inverse is a lookup;
+    /// `None` is a node given no part, written under `unknown` and the next
+    /// `unk-` number.
+    SetPart {
+        node: String,
+        was: Option<tcsprotocol::graph::PartOf>,
+        now: Option<tcsprotocol::graph::PartOf>,
+    },
     /// What somebody wrote about a connection was changed.
     SetLinkComment {
         link: Link,
@@ -570,6 +579,11 @@ impl Edit {
                 was: now.clone(),
                 now: was.clone(),
             },
+            Edit::SetPart { node, was, now } => Edit::SetPart {
+                node: node.clone(),
+                was: now.clone(),
+                now: was.clone(),
+            },
             Edit::SetTcspecial {
                 attribute,
                 was,
@@ -899,6 +913,13 @@ impl Edit {
             Edit::SetNodeComment { node, now, .. } => match now {
                 Some(_) => format!("comment on \"{node}\""),
                 None => format!("remove the comment on \"{node}\""),
+            },
+            Edit::SetPart { node, now, .. } => match now {
+                Some(now) => format!(
+                    "make \"{node}\" a {} {}",
+                    now.manufacturer, now.part
+                ),
+                None => format!("give \"{node}\" no part"),
             },
             Edit::SetLinkComment { link, now, .. } => match now {
                 Some(_) => {

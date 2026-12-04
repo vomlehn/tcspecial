@@ -3112,6 +3112,11 @@ impl Document {
                     node.comment = now.clone();
                 }
             }
+            Edit::SetPart { node, now, .. } => {
+                if let Some(node) = self.node_mut(node) {
+                    node.part = now.clone();
+                }
+            }
             Edit::SetLinkComment { link, now, .. } => {
                 if let Some(existing) =
                     self.links.iter_mut().find(|l| l.same_connection(link))
@@ -6191,6 +6196,7 @@ mod tests {
                 Edit::RemoveLink { .. } => (),
                 Edit::MoveLink { .. } => (),
                 Edit::SetNodeComment { .. } => (),
+                Edit::SetPart { .. } => (),
                 Edit::SetLinkComment { .. } => (),
                 Edit::MoveNode { .. } => (),
                 Edit::Arrange { .. } => (),
@@ -6336,6 +6342,14 @@ mod tests {
                 node: "a".into(),
                 was: Some("the fore sensor".into()),
                 now: Some("the fore sensor, 0x49 after the rework".into()),
+            },
+            Edit::SetPart {
+                node: "a".into(),
+                was: None,
+                now: Some(tcsprotocol::graph::PartOf {
+                    manufacturer: "ti".into(),
+                    part: "tmp117".into(),
+                }),
             },
             Edit::SetLinkComment {
                 link: Link::new("a", "b", Some("in0")),

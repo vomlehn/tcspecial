@@ -2496,25 +2496,39 @@ simulator file. The configuration's own fields are not touched, since
 the way a desk run reaches a device is not something the flight file
 says.</dd>
 </dl>
-<p>Partly implemented: a device's maker and part, from <a class="reference external" href="tcspecial-design.html#devices-by-maker-and-part">Devices by Maker and
-Part</a>. The editor reads
-them, keeps them through undo, writes each device's node under them in both
+<p>A device's maker and part, from <a class="reference external" href="tcspecial-design.html#devices-by-maker-and-part">Devices by Maker and Part</a>. The editor reads them,
+keeps them through undo, writes each device's node under them in both
 spellings and its simulated device under the same in the simulator file,
 and writes a device's node that has none -- one just placed -- under
-<tt class="docutils literal">unknown</tt> and the next <tt class="docutils literal">unk-</tt> number. Not yet: the window's lists below,
-so a part is changed in the file.</p>
+<tt class="docutils literal">unknown</tt> and the next <tt class="docutils literal">unk-</tt> number.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
-<dd>A device node's window offers its maker and part, as two lists of the
-ones <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt> states for the node's type, the makers
-with <tt class="docutils literal">unknown</tt> and each maker's parts with &quot;a new unknown part&quot;, and
-a field for a part number the statement does not have. Choosing &quot;a new
-unknown part&quot; gives the next <tt class="docutils literal">unk-</tt> number; choosing one moves the
-node under that maker and part in both files, as one edit, undone as
-one. A node placed new is put under <tt class="docutils literal">unknown</tt> and a new <tt class="docutils literal">unk-</tt>
-number until it is given its part. The
-canvas does not show the layers: a node is drawn as before, its part
-shown in its window and in what it says about itself.</dd>
+<dd><p class="first">A device node's window says the part it is under, and offers a part
+finder that chooses another from the parts <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt>
+states. A search is made of four categories: the part's broad type --
+sensor, actuator or sensor/actuator, as its datasheet says -- what
+kind of thing it is, its maker and its part number. Any of them may be
+left unspecified, which asks nothing of that category, so that a search
+with none finds every part a node of the type can be; a category given
+is a permissive search, text found anywhere in what the table says of
+the part -- its description, its maker's two names, its number as a
+configuration and as its maker write it -- and the role chosen
+exactly. The match does not consider case; what is found, and what is
+written when it is chosen, is spelled exactly as the table spells it.
+Only parts a node of the node's type can be are found. What was typed
+is kept, and a second search starts from it, for as long as the node's
+window stays open; a window opened again starts empty. Choosing a part
+moves the node under that maker and part in both files, as one edit,
+undone as one. A node placed new is put under <tt class="docutils literal">unknown</tt> and a new
+<tt class="docutils literal">unk-</tt> number until it is given its part. The canvas does not show
+the layers: a node is drawn as before, its part shown in its window and
+in what it says about itself.</p>
+<p class="last"><strong>Built</strong> (2026-12-03): <tt class="docutils literal"><span class="pre">chip::search</span></tt> and <tt class="docutils literal"><span class="pre">chip::PartQuery</span></tt>, the
+one statement of how a part is matched; <tt class="docutils literal"><span class="pre">Edit::SetPart</span></tt>; and the
+finder in <tt class="docutils literal">NodeWindow</tt>. Not yet: the finder offers only parts TCS
+knows, so going back to <tt class="docutils literal">unknown</tt>, or to a number the table does not
+have, is still done in the file.</p>
+</dd>
 <dt>Requirement</dt>
 <dd>A device node's window offers its part's datasheet: a <strong>Datasheet</strong>
 button, for a part <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt> gives an address for,

@@ -409,7 +409,9 @@ started is reported there.
    :target: shots/tcs-cfge-device.png
    :alt: temp_1's window, opened without a simulator file: the name temp_1
          in a field with an x beside it; under it Sensor (i2c_tmass) and a
-         Datasheet button; then the fields path, marked with an asterisk and
+         Datasheet button; the line Part: Texas Instruments TMP117,
+         high-accuracy temperature sensor (sensor), with a Find a part
+         button beside it; then the fields path, marked with an asterisk and
          holding /dev/i2c-1, address, marked and holding 0x48, group holding
          zone_temps, read_size holding 2, sim_address holding
          127.0.0.4:5201, world-out-type holding i16, two tick boxes, ten_bit
@@ -423,7 +425,7 @@ started is reported there.
 .. figure:: shots/tcs-cfge-device-sim.png
    :target: shots/tcs-cfge-device-sim.png
    :alt: The same window with the example's simulator file: the same name,
-         type, Datasheet button and fields, and below them, under the
+         type, Datasheet button, part line and fields, and below them, under the
          heading simulated sensor, the simulator's settings in two
          columns, their names in italic: group holding zone_temps, noise
          0.03 K, accuracy 0.1 K, lag 4 s, and the rest, simulate, protocol,
@@ -433,6 +435,71 @@ started is reported there.
    The same window with the simulator file open too: the simulator's
    settings for the device follow in two columns, in italic, because they
    are written to the other file.
+
+Choosing a device's part
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Under the Datasheet button, a device's window says which part the node is:
+its maker, the part, what the part is and whether it is a sensor, an
+actuator or both. A node just placed is a part TCS does not know,
+``unknown`` and an ``unk-`` number, until you choose one. To choose one:
+
+#. Press **Find a part**. Four fields open under the part line, with a
+   **Search** button.
+
+#. Say as much about the part as you know, and leave the rest empty:
+
+   **Is a**
+      Sensor, actuator or sensor/actuator, as the part's datasheet says,
+      or any of them.
+   **Kind**
+      Words from what the part is: ``temperature``, ``pressure``,
+      ``current``, ``load switch``.
+   **Maker**
+      The maker's short name, as a configuration writes it, or its own
+      name: ``ti``, ``Texas``.
+   **Part**
+      The part number, as a configuration writes it or as its maker does:
+      ``tmp117``, ``INA2``.
+
+   Part of a word is enough, and case does not matter: ``ina2`` finds the
+   INA219, the INA226, the INA228 and the INA260.
+
+#. Press **Search**, or Enter in a field. The parts that match are listed
+   under it, one to a row, as their makers write them. Only parts a node
+   of this type can be are listed: an ``i2c`` node is offered I\ :sup:`2`\ C
+   parts, never a SPI-only one. If nothing matches, the window says so;
+   ask less and search again. With every field empty, every part the node
+   could be is listed.
+
+#. Press **Use** beside the part. The part line changes, and the node is
+   written under that maker and part in the configuration, in both its
+   spellings, and in the simulator file if one is open. **Undo** takes it
+   back in one step.
+
+What you typed stays in the fields while the node's window is open, so a
+second search starts from the first; open the window again and they are
+empty. **Close the finder** hides the fields without emptying them.
+
+.. figure:: shots/tcs-cfge-part-finder.png
+   :target: shots/tcs-cfge-part-finder.png
+   :alt: The battery example's monitor window with the finder open. Under
+         the part line, Texas Instruments INA226, current and power monitor
+         (sensor), and a Close the finder button, are the fields Is a,
+         showing sensor, actuator or both; Kind, holding current; Maker
+         and Part, empty, showing what may be typed there; and a Search
+         button. Under them four rows, each with a Use button: Analog
+         Devices LTC2991, octal voltage, current and temperature monitor;
+         Texas Instruments INA219, INA226 and INA260, current and power
+         monitors. The node's own fields follow.
+
+   The finder, having searched for parts that measure current: four that
+   an ``i2c`` node can be.
+
+Only parts TCS knows are offered. A part it does not know is still written
+by hand under its maker, or under ``unknown`` and an ``unk-`` number, as
+the manual's "Devices" section shows; ``tcs-verify --summary`` lists every
+such part, so that what flies unchecked is in one place.
 
 A value is taken when you are done with it -- on Enter, on leaving the field,
 on Close, or when the window is closed -- not at each keystroke. A tick box

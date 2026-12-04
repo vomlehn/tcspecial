@@ -2883,6 +2883,9 @@ fn put_node(window: &NodeWindow, editor: &Editor, node: &str) {
         _ => (String::new(), String::new()),
     };
     window.set_has_part(part.is_some());
+    window.set_part_shown(
+        part.as_ref().map(part_shown).unwrap_or_default().into(),
+    );
     window.set_datasheet(datasheet.into());
     window.set_datasheet_hint(hint.into());
     window.set_comment(comment.into());
@@ -2901,6 +2904,117 @@ fn put_node(window: &NodeWindow, editor: &Editor, node: &str) {
     window.set_fault(fault.into());
     window.set_trouble(editor.trouble().unwrap_or_default().into());
     fit!(window);
+}
+
+/// A part as the node window's part line says it: its maker's and its own
+/// names, what it is and whether it is read or driven, where TCS knows it;
+/// the names it is written under, where it does not.
+///
+/// # Arguments
+///
+/// * `part` - The maker and part a node is written under.
+///
+/// # Returns
+///
+/// The line.
+fn part_shown(part: &tcsprotocol::graph::PartOf) -> String {
+    match chip::maker(&part.manufacturer)
+        .and_then(|m| m.part(&part.part).map(|p| (m, p)))
+    {
+        Some((maker, known)) => described_part(maker, known),
+        None => format!(
+            "{} {}, which TCS does not know",
+            part.manufacturer, part.part
+        ),
+    }
+}
+
+/// A part of the table in words, for the part line and the finder's rows:
+/// "Texas Instruments TMP117, temperature sensor (sensor)".
+///
+/// # Arguments
+///
+/// * `maker` - Its maker.
+/// * `part`  - The part.
+///
+/// # Returns
+///
+/// The words.
+fn described_part(maker: &chip::Maker, part: &chip::Part) -> String {
+    format!(
+        "{} {}, {} ({})",
+        maker.called,
+        part.called,
+        part.what,
+        part.role.word()
+    )
+}
+
+/// The parts the part finder finds for a node, as its rows: see
+/// `chip::search`, which matches them.
+///
+/// # Arguments
+///
+/// * `node_type` - The node's type, as written: only parts a node of it
+///                 can be are found, and none for a type that is not
+///                 hardware.
+/// * `role`      - The finder's role, as its list's index: 0 any, 1
+///                 sensor, 2 actuator, 3 sensor/actuator.
+/// * `kind`      - Text to find in what the part is.
+/// * `maker`     - Text to find in its maker's names.
+/// * `number`    - Text to find in its numbers.
+///
+/// # Returns
+///
+/// The rows, in the table's order.
+fn parts_found(
+    node_type: &str,
+    role: i32,
+    kind: &str,
+    maker: &str,
+    number: &str,
+) -> Vec<PartFound> {
+    use tcsprotocol::graph::role::Role;
+    let Some(kind_of_node) = tcsprotocol::types::DHType::ALL
+        .into_iter()
+        .find(|t| t.spelling() == node_type)
+    else {
+        return Vec::new();
+    };
+    let query = chip::PartQuery {
+        role: match role {
+            1 => Some(Role::Sensor),
+            2 => Some(Role::Actuator),
+            3 => Some(Role::SensorActuator),
+            _ => None,
+        },
+        kind,
+        maker,
+        part: number,
+    };
+    chip::search(kind_of_node, query)
+        .map(|(maker, part)| PartFound {
+            maker: maker.name.into(),
+            number: part.number.into(),
+            shown: described_part(maker, part).into(),
+        })
+        .collect()
+}
+
+/// Empties a node window's part finder and closes it, as it is when the
+/// window is first made: what it asked belonged to the node being open.
+///
+/// # Arguments
+///
+/// * `window` - The node's window.
+fn empty_finder(window: &NodeWindow) {
+    window.set_finding(false);
+    window.set_find_role(0);
+    window.set_find_kind("".into());
+    window.set_find_maker("".into());
+    window.set_find_part("".into());
+    window.set_found(ModelRc::default());
+    window.set_searched(false);
 }
 
 /// Shows what a node says about itself, making the window if there is not
@@ -3114,6 +3228,53 @@ fn wire_node(
             views.borrow().refresh(&editor.borrow());
         });
     }
+    {
+        // A search in the part finder, among the parts a node of this one's
+        // type can be. What was asked stays in the finder's fields.
+        let editor = editor.clone();
+        let node = node.clone();
+        let weak = window.as_weak();
+        window.on_find(move |role, kind, maker, number| {
+            let node_type = editor
+                .borrow()
+                .document()
+                .node(&node.borrow())
+                .map(|n| n.node_type.clone())
+                .unwrap_or_default();
+            let found = parts_found(&node_type, role, &kind, &maker, &number);
+            if let Some(window) = weak.upgrade() {
+                window.set_found(ModelRc::from(Rc::new(VecModel::from(found))));
+                window.set_searched(true);
+            }
+        });
+    }
+    {
+        // A part chosen in the finder: the node is written under it, as one
+        // edit that Undo takes back, spelled as the table spells it.
+        let editor = editor.clone();
+        let views = views.clone();
+        let node = node.clone();
+        window.on_use_part(move |maker, number| {
+            {
+                let node = node.borrow().clone();
+                let mut editor = editor.borrow_mut();
+                let Some(was) =
+                    editor.document().node(&node).map(|n| n.part.clone())
+                else {
+                    return;
+                };
+                let now = Some(tcsprotocol::graph::PartOf {
+                    manufacturer: maker.to_string(),
+                    part: number.to_string(),
+                });
+                if was == now {
+                    return;
+                }
+                editor.edit(Edit::SetPart { node, was, now });
+            }
+            views.borrow().refresh(&editor.borrow());
+        });
+    }
     // The part's datasheet, in the desktop's browser, which tcs-cfge does
     // not wait for. Where none can be started, the terminal is told, as
     // for a printed PDF that cannot be shown.
@@ -3161,6 +3322,13 @@ fn wire_node(
                 window.invoke_take();
                 !window.get_name_trouble().is_empty()
             });
+            // Hidden and kept, unlike a window Close drops, so its finder
+            // is emptied here: a node opened again starts afresh.
+            if !refused {
+                if let Some(window) = weak.upgrade() {
+                    empty_finder(&window);
+                }
+            }
             // And checked again, as Close checks it.
             views.borrow().refresh(&editor.borrow());
             // Kept open while the name typed is refused, as Close keeps it.
@@ -14082,6 +14250,142 @@ mod tests {
             heading("thermostat-common/gpio-out-tmass1").as_deref(),
             Some("simulated sensor/actuator")
         );
+    }
+
+    /// The part finder finds the parts a node of its type can be, by role,
+    /// kind, maker and part, any left empty and none minding case; what
+    /// it asked stays while the node is open; a part used is written as
+    /// the table spells it, as one edit Undo takes back; and the finder is
+    /// emptied for the node's next opening.
+    #[test]
+    fn the_part_finder_finds_and_uses_a_part() {
+        let where_ = tempfile::tempdir().expect("a directory");
+        let path = where_.path().join("vehicle.ytcs");
+        std::fs::write(
+            &path,
+            "devices:\n  - type i2c:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - device: power\n                \
+             address: \"0x40\"\n                path: /dev/i2c-1\n",
+        )
+        .expect("a configuration");
+        let sim = where_.path().join("vehicle-sim.yaml");
+        std::fs::write(
+            &sim,
+            "simulated_devices:\n  - type i2c:\n      \
+             - manufacturer unknown:\n          - part unk-1:\n              \
+             - device: power\n                simulate: true\n",
+        )
+        .expect("its simulated device");
+        let mut opened = Editor::open(&path, dividers()).expect("it opens");
+        opened.open_simulator(&sim).expect("it opens");
+        let editor = Rc::new(RefCell::new(opened));
+        i_slint_backend_testing::init_no_event_loop();
+        let ui = MainWindow::new().expect("a window");
+        let views = views_for(&ui);
+        show_node(&editor, &views, "power");
+        let window = views
+            .borrow()
+            .attributes
+            .get("power")
+            .map(|window| window.as_weak())
+            .and_then(|window| window.upgrade())
+            .expect("its window");
+        assert!(window.get_has_part());
+        assert!(
+            window.get_part_shown().contains("which TCS does not know"),
+            "{}",
+            window.get_part_shown()
+        );
+
+        // Nothing asked: every part an i2c node can be.
+        let search = |window: &NodeWindow| {
+            window.invoke_find(
+                window.get_find_role(),
+                window.get_find_kind(),
+                window.get_find_maker(),
+                window.get_find_part(),
+            );
+            window
+                .get_found()
+                .iter()
+                .map(|p| (p.maker.to_string(), p.number.to_string()))
+                .collect::<Vec<_>>()
+        };
+        let i2c = chip::search(
+            tcsprotocol::types::DHType::I2c,
+            chip::PartQuery::default(),
+        )
+        .count();
+        assert_eq!(search(&window).len(), i2c);
+        assert!(window.get_searched());
+
+        // Asked in any case, found as the table spells it.
+        window.set_find_maker("TEXAS".into());
+        window.set_find_part("INA226".into());
+        window.set_find_role(1);
+        assert_eq!(search(&window), [("ti".into(), "ina226".into())]);
+        // An actuator it is not.
+        window.set_find_role(2);
+        assert_eq!(search(&window), []);
+        window.set_find_role(1);
+        search(&window);
+
+        // Used: one edit, the node under ti and ina226, and the finder's
+        // words still there for the next search.
+        let depth = editor.borrow().undo_depth();
+        window.invoke_use_part("ti".into(), "ina226".into());
+        assert_eq!(editor.borrow().undo_depth(), depth + 1);
+        let part = |editor: &Rc<RefCell<Editor>>| {
+            editor
+                .borrow()
+                .document()
+                .node("power")
+                .and_then(|n| n.part.clone())
+        };
+        assert_eq!(
+            part(&editor),
+            Some(tcsprotocol::graph::PartOf {
+                manufacturer: "ti".into(),
+                part: "ina226".into(),
+            })
+        );
+        assert!(
+            window
+                .get_part_shown()
+                .starts_with("Texas Instruments INA226"),
+            "{}",
+            window.get_part_shown()
+        );
+        assert_eq!(window.get_find_part(), "INA226");
+        assert_eq!(window.get_find_maker(), "TEXAS");
+        // And both files, written after the edit, say so: the simulated
+        // device goes under its node's part.
+        for file in [&path, &sim] {
+            let written = std::fs::read_to_string(file).expect("written");
+            assert!(written.contains("- manufacturer ti:"), "{written}");
+            assert!(written.contains("- part ina226:"), "{written}");
+            assert!(!written.contains("unk-1"), "{written}");
+        }
+        // Used again, it is the same part, and no edit.
+        window.invoke_use_part("ti".into(), "ina226".into());
+        assert_eq!(editor.borrow().undo_depth(), depth + 1);
+
+        // Undone, the node is back under the part the file wrote it under.
+        assert!(editor.borrow_mut().undo());
+        assert_eq!(
+            part(&editor),
+            Some(tcsprotocol::graph::PartOf {
+                manufacturer: "unknown".into(),
+                part: "unk-1".into(),
+            })
+        );
+
+        // Emptied for the next opening.
+        empty_finder(&window);
+        assert_eq!(window.get_find_part(), "");
+        assert_eq!(window.get_find_role(), 0);
+        assert_eq!(window.get_found().row_count(), 0);
+        assert!(!window.get_searched());
     }
 
     #[test]

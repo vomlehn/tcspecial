@@ -2143,9 +2143,10 @@ undoes exactly what it did. Where all of them are wanted,
 
    $ make mkstubs
 
-runs the four, and ``make rmstubs`` runs the four that undo them: the stub
-module unloaded, and the simulated chip and dummy sensor this tree made taken
-down while another program's is left alone. It prints the bus to name in a configuration, which is
+runs ``sudo bin/mk-kernel-dummies all``, and ``make rmstubs`` runs ``sudo
+bin/rm-kernel-dummies``, which undoes them all: the stub module unloaded, and
+the simulated chip and dummy sensor this tree made taken down while another
+program's is left alone. It prints the bus to name in a configuration, which is
 numbered as adapters appear and so is not the same from one run to the next.
 The stub's chips are fixed when the module is loaded, which is why their
 addresses are the script's arguments rather than something a configuration can
@@ -2226,14 +2227,17 @@ that runs the tests:
    $ sudo bin/mk-kernel-dummies
    $ make kernel-dummies-test
 
-With no arguments the first makes the CAN bus and the GPIO chip; named
-types are made alone, and ``sudo bin/mk-kernel-dummies iio`` makes the
-IIO sensor, or ``can gpio iio`` all three. It checks that the kernel has
-every module the types asked for need -- ``vcan`` and ``can-raw``;
-``gpio-sim``; ``industrialio-configfs``, ``iio-trig-hrtimer`` and an
-``iio_dummy`` with its buffer -- and refuses, making nothing, where it lacks
-one, naming the type and what is missing. It runs ``bin/mkvcan``,
-``bin/mkgpio`` and ``bin/mkiio``, which give what they make -- the chip and
+With no arguments the first makes the CAN bus, the GPIO chip and the
+I\ :superscript:`2`\ C stub bus; named types -- ``can``, ``gpio``, ``i2c``
+and ``iio`` -- are made alone, so ``sudo bin/mk-kernel-dummies iio`` makes
+the IIO sensor; and ``all`` makes every one the kernel can. It checks that
+the kernel has every module the types asked for need -- ``vcan`` and
+``can-raw``; ``gpio-sim``; ``i2c-dev`` and ``i2c-stub``;
+``industrialio-configfs``, ``iio-trig-hrtimer`` and an ``iio_dummy`` with
+its buffer. Where types are named it refuses, making nothing, if it lacks
+one, naming the type and what is missing; under ``all`` it says which types
+it cannot make and makes the rest. It runs ``bin/mkvcan``, ``bin/mkgpio``,
+``bin/mki2c`` and ``bin/mkiio``, which give what they make -- the chip and
 its lines' pulls, the sensor's buffer -- to the user who ran sudo, since the
 kernel makes them root's and the tests are run as the user; a raw CAN socket
 is anyone's to open, so the bus needs nothing. The GPIO chip and the sensor
@@ -2247,8 +2251,10 @@ it. The tests bind no fixed port, so they run beside anything else; they do use
 the devices, and ``make simulated-devices-test`` uses the same bus and chip, so
 the two are not run at once.
 
-``sudo bin/rm-kernel-dummies`` takes away whichever were made. Nothing either
-does survives a reboot, so the first is run again after one.
+``sudo bin/rm-kernel-dummies`` takes away whichever were made, or only the
+types named. One that fails to go does not stop the others: what it said is
+shown, it is named at the end, and the script exits with a failure. Nothing
+either does survives a reboot, so the first is run again after one.
 
 What the Configuration Will Not Let Pass
 ----------------------------------------
@@ -2942,7 +2948,7 @@ simulated chip.
 The battery example
 -------------------
 .. figure:: ../examples/battery/battery.svg
-   :alt: The battery example: a power monitor on a serial line and a shunt
+   :alt: The battery example: a power monitor on an I2C bus and a shunt
          on a UDP socket, their readings made volts and amperes, the
          amperes counted into a state of charge by a program, and a
          thermostat shedding the science load when the charge runs low.
@@ -2955,13 +2961,17 @@ The battery example
 Its configuration, printed by tcs-cfge:
 `battery.pdf <../examples/battery/battery.pdf>`__.
 
-A spacecraft's power system, and the example of a device that is asked, of
-a computation that is a program, and of physical with events in it.
+A spacecraft's power system, and the example of a chip read register by
+register, of a computation that is a program, and of physical with events in
+it.
 
-``monitor`` is a power monitor on a serial line, ``/tmp/tcs-battery-monitor``.
-It answers only when asked: its ``trigger``, ``"V?\r"``, goes out every
-``trigger_interval``, 500 ms, and it answers two bytes, millivolts, which
-``bus_volts`` -- a ``to_value`` node in volts -- makes the bus's voltage.
+``monitor`` is a TI INA226 power monitor at ``0x40`` on an
+I\ :superscript:`2`\ C bus, read as "Reading a chip register by register"
+under An I\ :superscript:`2`\ C Device describes.
+Each time it is opened its ``setup`` writes its configuration register, and
+every ``poll_interval``, 500 ms, it is read for its bus voltage register: two
+bytes, 1.25 millivolts a count, which ``bus_volts`` -- a ``to_value`` node in
+volts -- makes the bus's voltage.
 ``shunt``, the shunt in the battery's lead, is the far end of a UDP socket
 and sends the battery's current twice a second of its own accord, in
 milliamperes, which ``battery_amps`` makes a value in amperes: more than
@@ -2997,8 +3007,12 @@ recovers, and the load comes back above half. Each change -- into shadow and
 out, full, empty -- is an event of the model's, foreseen and met at its
 moment: see **How the world moves** below.
 
-``make -C examples run-battery`` runs it, on any desk: tcs-sim makes a
-pseudo-terminal for the power monitor at its path, and sockets for the rest.
+``make -C examples run-battery`` runs it, once ``sudo bin/mk-kernel-dummies
+i2c`` has made the kernel's ``i2c-stub`` bus, whose chip at ``0x40`` tcs-sim
+keeps written as the INA226's registers and points the monitor's path at; it
+makes sockets for the rest. Loading the stub needs root, so this is the one
+example of the desk runs that needs it, the price of flying a chip's
+registers as they are.
 
 The descent example
 -------------------

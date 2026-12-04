@@ -464,13 +464,19 @@ the account that runs the examples and the tests:
 sudo bin/mk-kernel-dummies
 ```
 
-With no arguments it makes the CAN bus and the GPIO chip; `sudo
-bin/mk-kernel-dummies iio` makes the IIO sensor, and `can gpio iio` all
-three. It refuses, and makes nothing, where this kernel lacks a module one
-of the types named needs, saying which. It gives what it makes to the user
-who ran it, and prints the number the kernel gave the GPIO chip and the IIO
-sensor. `sudo bin/rm-kernel-dummies` takes away whichever were made.
-Nothing either does survives a reboot.
+With no arguments it makes the CAN bus, the GPIO chip and the I2C stub bus;
+`sudo bin/mk-kernel-dummies iio` makes the IIO sensor alone, and `all` makes
+every one this kernel can, saying which it cannot. Where types are named, it
+refuses, and makes nothing, if this kernel lacks a module one of them needs,
+saying which. It gives what it makes to the user who ran it, and prints the
+number the kernel gave the GPIO chip, the I2C bus and the IIO sensor. Each
+type also has a script of its own -- `bin/mkvcan`, `bin/mkgpio`, `bin/mki2c`
+and `bin/mkiio`.
+
+`sudo bin/rm-kernel-dummies` takes away whichever were made, or the types
+named; one that fails to go is reported and the rest are still removed. Each
+type's own is `bin/rmvcan`, `bin/rmgpio`, `bin/rmi2c` or `bin/rmiio`. Nothing
+any of them does survives a reboot.
 
 | Directory | Description |
 |---|---|
@@ -543,7 +549,7 @@ with it aboard and on the ground.
 |---|---|
 | `thermostat` | Three temperature sensors on a thermal mass, two TI TMP117s on I2C and a TI LM71 on SPI, converted to kelvin, voted on, and fed to a thermostat that drives two heaters, every one simulated by tcs-sim, so that it runs on any desk. The setpoint is commanded from the ground, and tcs-moc plots the temperatures and the heaters. |
 | `thermostat-yamcs` | The thermostat, with Yamcs as its ground station, over CCSDS packets: the zone's temperature and the three readings arrive in Yamcs as temperatures in kelvin, and the thermostat's decision as on or off, each a parameter the configuration types, and a Python 3 program shows them. |
-| `battery` | A power bus through an orbit: a power monitor asked over a serial line, a shunt, the battery's charge counted by a Python 3 program, and the science load shed in eclipse by a thermostat. tcs-sim simulates every device, joined to a physical model of a sun, a solar array, loads, a bus and a battery. |
+| `battery` | A power bus through an orbit: a TI INA226 power monitor read over I2C, a shunt, the battery's charge counted by a Python 3 program, and the science load shed in eclipse by a thermostat. tcs-sim simulates every device, joined to a physical model of a sun, a solar array, loads, a bus and a battery. |
 | `descent` | A lander's terminal descent: a radar altimeter's altitude flown down by a Python 3 guidance program throttling the engine, a Doppler velocimeter, and a touchdown switch that speaks the moment the lander is down. tcs-sim simulates every device, joined to a physical model of an engine and the body it brakes. |
 | `simple-app` | A device that is a program rather than hardware: an `app_dev` node sending a line of text one word per packet, and a ground station that prints the line. Two programs of its own beside the configuration: the device in Python 3, the ground station in Rust. |
 
@@ -751,12 +757,14 @@ Languages:
 
 Its configuration, printed by tcs-cfge: [`battery.pdf`](battery/battery.pdf).
 
-A spacecraft's power bus through an orbit: the example of a device that is
-asked, of a computation that is a program, and of physical with events in it.
+A spacecraft's power bus through an orbit: the example of a chip read
+register by register, of a computation that is a program, and of physical
+with events in it.
 
-`monitor`, a power monitor on a serial line at `/tmp/tcs-battery-monitor`, is
-asked for the bus voltage twice a second -- its `trigger` is `"V?\r"` -- and
-`bus_volts` makes its two bytes volts. `shunt`, the shunt in the battery's
+`monitor`, a TI INA226 power monitor at 0x40 on an I2C bus, has its
+configuration register written as it opens and is read for its bus voltage
+register twice a second, and `bus_volts` makes its two bytes, 1.25 millivolts
+a count, volts. `shunt`, the shunt in the battery's
 lead, sends the battery's current twice a second over UDP, port 5301, and
 `battery_amps` makes it amperes. `charge` is a `process` node running
 `charge.py`, a Python 3 program beside the configuration that counts the
@@ -773,7 +781,11 @@ charge and fill, the eclipse drain it, the science load shed and the sun bring
 it back. Going into shadow and out, and the battery reaching full, are events
 of the model's, met at their moments.
 
+The monitor is a chip on the kernel's `i2c-stub` bus, which needs root to
+make, once a boot:
+
 ```
+sudo bin/mk-kernel-dummies i2c
 make run-battery
 ```
 
@@ -786,8 +798,8 @@ Languages:
 - Vehicle: Rust -- tcspecial, whose conversions, thermostat and log are its
   own nodes -- and Python 3, the charge count, which is a program of the
   example's.
-- Device: Rust -- tcs-sim simulates the power monitor, with a
-  pseudo-terminal at its path, the shunt and the science switch.
+- Device: Rust -- tcs-sim simulates the power monitor, as the INA226's
+  registers on the stub bus, the shunt and the science switch.
 
 ### descent
 

@@ -874,14 +874,21 @@ kernel whose <code>iio_dummy</code> has no buffer, such as Ubuntu’s: see
 so nothing here makes them. Run this once, from the account that runs
 the examples and the tests:</p>
 <pre><code>sudo bin/mk-kernel-dummies</code></pre>
-<p>With no arguments it makes the CAN bus and the GPIO chip;
-<code>sudo bin/mk-kernel-dummies iio</code> makes the IIO sensor, and
-<code>can gpio iio</code> all three. It refuses, and makes nothing,
-where this kernel lacks a module one of the types named needs, saying
-which. It gives what it makes to the user who ran it, and prints the
-number the kernel gave the GPIO chip and the IIO sensor.
-<code>sudo bin/rm-kernel-dummies</code> takes away whichever were made.
-Nothing either does survives a reboot.</p>
+<p>With no arguments it makes the CAN bus, the GPIO chip and the I2C
+stub bus; <code>sudo bin/mk-kernel-dummies iio</code> makes the IIO
+sensor alone, and <code>all</code> makes every one this kernel can,
+saying which it cannot. Where types are named, it refuses, and makes
+nothing, if this kernel lacks a module one of them needs, saying which.
+It gives what it makes to the user who ran it, and prints the number the
+kernel gave the GPIO chip, the I2C bus and the IIO sensor. Each type
+also has a script of its own – <code>bin/mkvcan</code>,
+<code>bin/mkgpio</code>, <code>bin/mki2c</code> and
+<code>bin/mkiio</code>.</p>
+<p><code>sudo bin/rm-kernel-dummies</code> takes away whichever were
+made, or the types named; one that fails to go is reported and the rest
+are still removed. Each type’s own is <code>bin/rmvcan</code>,
+<code>bin/rmgpio</code>, <code>bin/rmi2c</code> or
+<code>bin/rmiio</code>. Nothing any of them does survives a reboot.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -996,8 +1003,8 @@ them.</td>
 </tr>
 <tr>
 <td><code>battery</code></td>
-<td>A power bus through an orbit: a power monitor asked over a serial
-line, a shunt, the battery’s charge counted by a Python 3 program, and
+<td>A power bus through an orbit: a TI INA226 power monitor read over
+I2C, a shunt, the battery’s charge counted by a Python 3 program, and
 the science load shed in eclipse by a thermostat. tcs-sim simulates
 every device, joined to a physical model of a sun, a solar array, loads,
 a bus and a battery.</td>
@@ -1253,13 +1260,13 @@ Yamcs (Java)</li>
 <h2 id="battery">battery</h2>
 <p>Its configuration, printed by tcs-cfge: <a
 href="battery/battery.pdf"><code>battery.pdf</code></a>.</p>
-<p>A spacecraft’s power bus through an orbit: the example of a device
-that is asked, of a computation that is a program, and of physical with
-events in it.</p>
-<p><code>monitor</code>, a power monitor on a serial line at
-<code>/tmp/tcs-battery-monitor</code>, is asked for the bus voltage
-twice a second – its <code>trigger</code> is <code>"V?\r"</code> – and
-<code>bus_volts</code> makes its two bytes volts. <code>shunt</code>,
+<p>A spacecraft’s power bus through an orbit: the example of a chip read
+register by register, of a computation that is a program, and of
+physical with events in it.</p>
+<p><code>monitor</code>, a TI INA226 power monitor at 0x40 on an I2C
+bus, has its configuration register written as it opens and is read for
+its bus voltage register twice a second, and <code>bus_volts</code>
+makes its two bytes, 1.25 millivolts a count, volts. <code>shunt</code>,
 the shunt in the battery’s lead, sends the battery’s current twice a
 second over UDP, port 5301, and <code>battery_amps</code> makes it
 amperes. <code>charge</code> is a <code>process</code> node running
@@ -1277,7 +1284,10 @@ battery small, so that a run sees, in one orbit, the battery charge and
 fill, the eclipse drain it, the science load shed and the sun bring it
 back. Going into shadow and out, and the battery reaching full, are
 events of the model’s, met at their moments.</p>
-<pre><code>make run-battery</code></pre>
+<p>The monitor is a chip on the kernel’s <code>i2c-stub</code> bus,
+which needs root to make, once a boot:</p>
+<pre><code>sudo bin/mk-kernel-dummies i2c
+make run-battery</code></pre>
 <p>Press Connect in tcs-moc, and Enable on each device in tcs-sim, to
 start the data.</p>
 <p>Languages:</p>
@@ -1286,8 +1296,8 @@ start the data.</p>
 <li>Vehicle: Rust – tcspecial, whose conversions, thermostat and log are
 its own nodes – and Python 3, the charge count, which is a program of
 the example’s.</li>
-<li>Device: Rust – tcs-sim simulates the power monitor, with a
-pseudo-terminal at its path, the shunt and the science switch.</li>
+<li>Device: Rust – tcs-sim simulates the power monitor, as the INA226’s
+registers on the stub bus, the shunt and the science switch.</li>
 </ul>
 <h2 id="descent">descent</h2>
 <p>Its configuration, printed by tcs-cfge: <a

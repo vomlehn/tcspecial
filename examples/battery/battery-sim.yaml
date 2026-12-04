@@ -107,14 +107,17 @@ simulated_devices:
         protocol: udp
         simulate: true
 
-  - type serial:
-      - manufacturer unknown:
-          - part unk-7:
-              # Asked, and answering: a triggered device has no rate of its own
-              # here. Accurate to twenty millivolts, with five of noise on each
-              # reading.
+  - type i2c:
+      - manufacturer ti:
+          - part ina226:
+              # A chip on the stub bus, which tcs-sim keeps its registers
+              # written as the INA226's: the bus voltage from the battery's,
+              # and the current through a 2 milliohm shunt from the battery's
+              # current, though the vehicle reads only the voltage. The
+              # registers are written again ten times a second, and the vehicle
+              # reads them when it polls.
               - device: monitor
-                accuracy: "0.02 V"
-                connects: battery.voltage
-                noise: "0.005 V"
+                connects: { bus_voltage: battery.voltage, current: battery.current }
+                packet_interval: 100 ms
+                shunt: "2 mohm"
                 simulate: true

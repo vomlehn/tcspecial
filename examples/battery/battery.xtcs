@@ -2,7 +2,7 @@
 <configuration
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../tcsprotocol/schema/tcspecial.xsd">
-    <description>A spacecraft's power bus: a solar array and a battery, a power monitor asked over a serial line, the battery's charge counted by a program, and a load shed when the charge runs low</description>
+    <description>A spacecraft's power bus: a solar array and a battery, a power monitor read over I2C, the battery's charge counted by a program, and a load shed when the charge runs low</description>
     <tcspecial>
         <beacon>
             <default_interval>5 s</default_interval>
@@ -62,12 +62,14 @@
                 <world-out>gateway.battery_amps</world-out>
                 <world-in>shunt</world-in>
             </compute>
-            <!-- The power monitor's two bytes are millivolts, unsigned, most
-                 significant first: up to 65 volts, which is twice the bus. -->
+            <!-- The power monitor's bus voltage register: two bytes,
+                 unsigned, most significant first, 1.25 millivolts a count,
+                 up to 40.96 volts, which is above the bus's 33.2 at full
+                 charge. -->
             <compute name="bus_volts">
                 <function>to_value</function>
                 <offset>0</offset>
-                <scale>0.001</scale>
+                <scale>0.00125</scale>
                 <type-in>u16</type-in>
                 <type-out>volt</type-out>
                 <world-out>gateway.bus_volts</world-out>
@@ -123,20 +125,27 @@
                 <world-out>battery_amps.shunt</world-out>
             </device>
         </type>
-        <type name="serial">
-            <manufacturer name="unknown">
-                <part name="unk-7">
-                    <!-- The power monitor, on a serial line: asked for the
-                         bus voltage twice a second, it answers two bytes. -->
+        <type name="i2c">
+            <manufacturer name="ti">
+                <part name="ina226">
+                    <!-- The power monitor, a TI INA226 at 0x40, read
+                         register by register: set up for continuous
+                         conversions of the shunt and the bus, its
+                         configuration register's value at reset, and read
+                         for its bus voltage register each time it is
+                         polled, twice a second. The path is where tcs-sim
+                         points at the stub bus; on a vehicle it is the bus
+                         the monitor is on, such as /dev/i2c-1. -->
                     <device name="monitor">
-                        <byte_length>8</byte_length>
-                        <datarate>9600</datarate>
-                        <max_length>2</max_length>
-                        <path>/tmp/tcs-battery-monitor</path>
-                        <read_timeout>none</read_timeout>
-                        <stop_bits>1</stop_bits>
-                        <trigger>"V?\r"</trigger>
-                        <trigger_interval>500 ms</trigger_interval>
+                        <address>0x40</address>
+                        <path>/tmp/tcs-battery-i2c</path>
+                        <poll_interval>500 ms</poll_interval>
+                        <setup>
+                            <register>0x00</register>
+                            <bytes>2</bytes>
+                            <value>0x4127</value>
+                        </setup>
+                        <reads><register>0x02</register><bytes>2</bytes></reads>
                         <world-out-type>u16</world-out-type>
                         <world-out>bus_volts.monitor</world-out>
                     </device>

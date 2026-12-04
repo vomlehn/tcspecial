@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1300" height="900" viewBox="0 0 1300 900" role="img" aria-labelledby="title desc">
   <title id="title">The battery example</title>
-  <desc id="desc">A spacecraft's power bus. monitor, a power monitor on the serial line /tmp/tcs-battery-monitor, is asked for the bus voltage twice a second with the trigger "V?\r" and answers two bytes of millivolts, which bus_volts makes a value in volts. shunt, the shunt in the battery's lead, the far end of a UDP socket at 127.0.0.6:5301, sends the battery's current twice a second, which battery_amps makes a value in amperes. charge, a program, counts the current into a state of charge, a ratio; shedding, a thermostat around 0.4 with a half band of 0.1, sheds the science load by driving science, at 127.0.0.6:5302, below the band and restores it above. Every value and decision goes to the gateway node on the ground. tcs-sim simulates the three payloads, joined to a physical model of a sun, a solar array, two loads, a bus and a battery. tcspecial sends what each of bus_volts, battery_amps, charge and shedding produces as UDP datagrams to the gateway node's ground_base, 127.0.0.5:5100, plus the source's device id: ports 5101, 5100, 5102 and 5106. The ground sets shedding's setpoint through a command binding on the gateway node, sent to 127.0.0.6:5000.</desc>
+  <desc id="desc">A spacecraft's power bus. monitor, a TI INA226 power monitor at 0x40 on an I2C bus, is read for its bus voltage register twice a second, two bytes of 1.25 millivolts a count, which bus_volts makes a value in volts. shunt, the shunt in the battery's lead, the far end of a UDP socket at 127.0.0.6:5301, sends the battery's current twice a second, which battery_amps makes a value in amperes. charge, a program, counts the current into a state of charge, a ratio; shedding, a thermostat around 0.4 with a half band of 0.1, sheds the science load by driving science, at 127.0.0.6:5302, below the band and restores it above. Every value and decision goes to the gateway node on the ground. tcs-sim simulates the three devices, joined to a physical model of a sun, a solar array, two loads, a bus and a battery. tcspecial sends what each of bus_volts, battery_amps, charge and shedding produces as UDP datagrams to the gateway node's ground_base, 127.0.0.5:5100, plus the source's node id: ports 5101, 5100, 5102 and 5106. The ground sets shedding's setpoint through a command binding on the gateway node, sent to 127.0.0.6:5000.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -39,7 +39,7 @@
   <rect width="1300" height="790" fill="#ffffff"/>
 
   <!-- Column headings -->
-  <text class="heading" x="60" y="40">PAYLOADS</text>
+  <text class="heading" x="60" y="40">DEVICES</text>
 
   <!-- tcspecial, the vehicle -->
   <rect class="boundary" x="270" y="52" width="710" height="580" rx="16"/>
@@ -48,9 +48,9 @@
   <!-- Payloads -->
   <rect class="payload" x="60" y="100" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="124">monitor</text>
-  <text class="kind" x="74" y="144">serial, 9600</text>
-  <text class="detail" x="74" y="162">/tmp/tcs-battery-…</text>
-  <text class="note" x="60" y="192">asked "V?\r" every 500 ms</text>
+  <text class="kind" x="74" y="144">i2c, TI INA226</text>
+  <text class="detail" x="74" y="162">address 0x40</text>
+  <text class="note" x="60" y="192">bus voltage every 500 ms</text>
 
   <rect class="payload" x="60" y="220" width="170" height="74" rx="10"/>
   <text class="name" x="74" y="244">shunt</text>
@@ -102,7 +102,7 @@
   <text class="kind" x="1044" y="477">processing and display</text>
   <text class="detail" x="1044" y="496">from bus_volts ... shedding</text>
 
-  <!-- The payloads to their conversions -->
+  <!-- The devices to their conversions -->
   <path class="groundward" d="M230,137 L296,137" marker-end="url(#arrow-blue)"/>
   <path class="groundward" d="M230,257 L296,257" marker-end="url(#arrow-blue)"/>
 
@@ -118,9 +118,9 @@
 
   <!-- The shedding drives the science load's switch -->
   <path class="vehicleward" d="M865,414 L865,606 L145,606 L145,578" marker-end="url(#arrow-orange)"/>
-  <text class="label" x="560" y="598">gateway-out: shed below the band</text>
+  <text class="label" x="560" y="598">moc-out: shed below the band</text>
 
-  <!-- Each source's port on the ground: ground_base plus its device id -->
+  <!-- Each source's port on the ground: ground_base plus its node id -->
   <text class="portno" x="985" y="113">5101</text>
   <text class="portno" x="985" y="128">5100</text>
   <text class="portno" x="985" y="143">5102</text>
@@ -147,7 +147,7 @@
   <path class="call" d="M830,710 L880,710" marker-end="url(#arrow-call)"/>
   <text class="label" x="890" y="714">function call, from tcsmoc::gateway</text>
   <rect class="payload" x="50" y="740" width="22" height="16" rx="4"/>
-  <text class="label" x="80" y="753">payload</text>
+  <text class="label" x="80" y="753">device</text>
   <rect class="vehicle" x="170" y="740" width="22" height="16" rx="4"/>
   <text class="label" x="200" y="753">vehicle node</text>
   <rect class="gateway" x="320" y="740" width="22" height="16" rx="4"/>

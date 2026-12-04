@@ -2512,9 +2512,10 @@ undoes exactly what it did. Where all of them are wanted,</p>
 <pre class="code console literal-block">
 <span class="generic prompt">$ </span>make<span class="whitespace"> </span>mkstubs
 </pre>
-<p>runs the four, and <tt class="docutils literal">make rmstubs</tt> runs the four that undo them: the stub
-module unloaded, and the simulated chip and dummy sensor this tree made taken
-down while another program's is left alone. It prints the bus to name in a configuration, which is
+<p>runs <tt class="docutils literal">sudo <span class="pre">bin/mk-kernel-dummies</span> all</tt>, and <tt class="docutils literal">make rmstubs</tt> runs <tt class="docutils literal">sudo
+<span class="pre">bin/rm-kernel-dummies</span></tt>, which undoes them all: the stub module unloaded, and
+the simulated chip and dummy sensor this tree made taken down while another
+program's is left alone. It prints the bus to name in a configuration, which is
 numbered as adapters appear and so is not the same from one run to the next.
 The stub's chips are fixed when the module is loaded, which is why their
 addresses are the script's arguments rather than something a configuration can
@@ -2586,14 +2587,17 @@ that runs the tests:</p>
 <span class="generic prompt">$ </span>sudo<span class="whitespace"> </span>bin/mk-kernel-dummies<span class="whitespace">
 </span><span class="generic prompt">$ </span>make<span class="whitespace"> </span>kernel-dummies-test
 </pre>
-<p>With no arguments the first makes the CAN bus and the GPIO chip; named
-types are made alone, and <tt class="docutils literal">sudo <span class="pre">bin/mk-kernel-dummies</span> iio</tt> makes the
-IIO sensor, or <tt class="docutils literal">can gpio iio</tt> all three. It checks that the kernel has
-every module the types asked for need -- <tt class="docutils literal">vcan</tt> and <tt class="docutils literal"><span class="pre">can-raw</span></tt>;
-<tt class="docutils literal"><span class="pre">gpio-sim</span></tt>; <tt class="docutils literal"><span class="pre">industrialio-configfs</span></tt>, <tt class="docutils literal"><span class="pre">iio-trig-hrtimer</span></tt> and an
-<tt class="docutils literal">iio_dummy</tt> with its buffer -- and refuses, making nothing, where it lacks
-one, naming the type and what is missing. It runs <tt class="docutils literal">bin/mkvcan</tt>,
-<tt class="docutils literal">bin/mkgpio</tt> and <tt class="docutils literal">bin/mkiio</tt>, which give what they make -- the chip and
+<p>With no arguments the first makes the CAN bus, the GPIO chip and the
+I<sup>2</sup>C stub bus; named types -- <tt class="docutils literal">can</tt>, <tt class="docutils literal">gpio</tt>, <tt class="docutils literal">i2c</tt>
+and <tt class="docutils literal">iio</tt> -- are made alone, so <tt class="docutils literal">sudo <span class="pre">bin/mk-kernel-dummies</span> iio</tt> makes
+the IIO sensor; and <tt class="docutils literal">all</tt> makes every one the kernel can. It checks that
+the kernel has every module the types asked for need -- <tt class="docutils literal">vcan</tt> and
+<tt class="docutils literal"><span class="pre">can-raw</span></tt>; <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>; <tt class="docutils literal"><span class="pre">i2c-dev</span></tt> and <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>;
+<tt class="docutils literal"><span class="pre">industrialio-configfs</span></tt>, <tt class="docutils literal"><span class="pre">iio-trig-hrtimer</span></tt> and an <tt class="docutils literal">iio_dummy</tt> with
+its buffer. Where types are named it refuses, making nothing, if it lacks
+one, naming the type and what is missing; under <tt class="docutils literal">all</tt> it says which types
+it cannot make and makes the rest. It runs <tt class="docutils literal">bin/mkvcan</tt>, <tt class="docutils literal">bin/mkgpio</tt>,
+<tt class="docutils literal">bin/mki2c</tt> and <tt class="docutils literal">bin/mkiio</tt>, which give what they make -- the chip and
 its lines' pulls, the sensor's buffer -- to the user who ran sudo, since the
 kernel makes them root's and the tests are run as the user; a raw CAN socket
 is anyone's to open, so the bus needs nothing. The GPIO chip and the sensor
@@ -2605,8 +2609,10 @@ not there, or not this user's to use, passes having tested nothing, and says so
 it. The tests bind no fixed port, so they run beside anything else; they do use
 the devices, and <tt class="docutils literal">make <span class="pre">simulated-devices-test</span></tt> uses the same bus and chip, so
 the two are not run at once.</p>
-<p><tt class="docutils literal">sudo <span class="pre">bin/rm-kernel-dummies</span></tt> takes away whichever were made. Nothing either
-does survives a reboot, so the first is run again after one.</p>
+<p><tt class="docutils literal">sudo <span class="pre">bin/rm-kernel-dummies</span></tt> takes away whichever were made, or only the
+types named. One that fails to go does not stop the others: what it said is
+shown, it is named at the end, and the script exits with a failure. Nothing
+either does survives a reboot, so the first is run again after one.</p>
 </div>
 <div class="section" id="what-the-configuration-will-not-let-pass">
 <h2><a class="toc-backref" href="#toc-entry-35">What the Configuration Will Not Let Pass</a></h2>
@@ -3282,7 +3288,7 @@ simulated chip.</p>
 <div class="section" id="the-battery-example">
 <h2><a class="toc-backref" href="#toc-entry-45">The battery example</a></h2>
 <div class="figure">
-<object data="../examples/battery/battery.svg" style="width: 100%;" type="image/svg+xml">The battery example: a power monitor on a serial line and a shunt
+<object data="../examples/battery/battery.svg" style="width: 100%;" type="image/svg+xml">The battery example: a power monitor on an I2C bus and a shunt
 on a UDP socket, their readings made volts and amperes, the
 amperes counted into a state of charge by a program, and a
 thermostat shedding the science load when the charge runs low.
@@ -3292,12 +3298,16 @@ aboard and its science load shed in eclipse.</p>
 </div>
 <p>Its configuration, printed by tcs-cfge:
 <a class="reference external" href="../examples/battery/battery.pdf">battery.pdf</a>.</p>
-<p>A spacecraft's power system, and the example of a device that is asked, of
-a computation that is a program, and of physical with events in it.</p>
-<p><tt class="docutils literal">monitor</tt> is a power monitor on a serial line, <tt class="docutils literal"><span class="pre">/tmp/tcs-battery-monitor</span></tt>.
-It answers only when asked: its <tt class="docutils literal">trigger</tt>, <tt class="docutils literal"><span class="pre">&quot;V?\r&quot;</span></tt>, goes out every
-<tt class="docutils literal">trigger_interval</tt>, 500 ms, and it answers two bytes, millivolts, which
-<tt class="docutils literal">bus_volts</tt> -- a <tt class="docutils literal">to_value</tt> node in volts -- makes the bus's voltage.
+<p>A spacecraft's power system, and the example of a chip read register by
+register, of a computation that is a program, and of physical with events in
+it.</p>
+<p><tt class="docutils literal">monitor</tt> is a TI INA226 power monitor at <tt class="docutils literal">0x40</tt> on an
+I<sup>2</sup>C bus, read as &quot;Reading a chip register by register&quot;
+under An I<sup>2</sup>C Device describes.
+Each time it is opened its <tt class="docutils literal">setup</tt> writes its configuration register, and
+every <tt class="docutils literal">poll_interval</tt>, 500 ms, it is read for its bus voltage register: two
+bytes, 1.25 millivolts a count, which <tt class="docutils literal">bus_volts</tt> -- a <tt class="docutils literal">to_value</tt> node in
+volts -- makes the bus's voltage.
 <tt class="docutils literal">shunt</tt>, the shunt in the battery's lead, is the far end of a UDP socket
 and sends the battery's current twice a second of its own accord, in
 milliamperes, which <tt class="docutils literal">battery_amps</tt> makes a value in amperes: more than
@@ -3329,8 +3339,12 @@ the science load is shed, halving the drain; and the sun returns, the battery
 recovers, and the load comes back above half. Each change -- into shadow and
 out, full, empty -- is an event of the model's, foreseen and met at its
 moment: see <strong>How the world moves</strong> below.</p>
-<p><tt class="docutils literal">make <span class="pre">-C</span> examples <span class="pre">run-battery</span></tt> runs it, on any desk: tcs-sim makes a
-pseudo-terminal for the power monitor at its path, and sockets for the rest.</p>
+<p><tt class="docutils literal">make <span class="pre">-C</span> examples <span class="pre">run-battery</span></tt> runs it, once <tt class="docutils literal">sudo <span class="pre">bin/mk-kernel-dummies</span>
+i2c</tt> has made the kernel's <tt class="docutils literal"><span class="pre">i2c-stub</span></tt> bus, whose chip at <tt class="docutils literal">0x40</tt> tcs-sim
+keeps written as the INA226's registers and points the monitor's path at; it
+makes sockets for the rest. Loading the stub needs root, so this is the one
+example of the desk runs that needs it, the price of flying a chip's
+registers as they are.</p>
 </div>
 <div class="section" id="the-descent-example">
 <h2><a class="toc-backref" href="#toc-entry-46">The descent example</a></h2>

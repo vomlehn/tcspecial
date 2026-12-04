@@ -62,6 +62,7 @@ use crate::node::vehicle::app_all_veh::AppAllVeh;
 use crate::node::vehicle::app_device_veh::AppDeviceVeh;
 use crate::node::vehicle::app_gateway_veh::AppGatewayVeh;
 use crate::node::vehicle::compute::{self, Function, Out};
+use crate::node::vehicle::framing::Codec;
 use crate::node::vehicle::log::LogNode;
 use crate::node::vehicle::ping::Answers;
 use crate::node::vehicle::tee_gateway::Through;
@@ -1387,6 +1388,109 @@ impl Port for TeePort {
     /// node.
     fn ready(&self) -> bool {
         self.through.waiting()
+    }
+}
+
+/// A framing node, `cobs` or `length-framed`, as a node of the graph.
+///
+/// Two queues, one for each stream: what the frames arriving at its
+/// `world-in` held, groundward, and the frames made of what arrived at its
+/// `moc-in`, vehicleward. Each is made when the node is, with buffers for
+/// the largest datum it makes, so that framing and unframing allocate
+/// nothing. See [`crate::node::vehicle::framing`].
+pub struct FramingPort {
+    /// The node's name in the configuration, which every complaint names.
+    what: String,
+    /// What the node does to a frame, and to what is to be framed.
+    codec: Codec,
+    /// What the frames that arrived held, for the node's `world-out`.
+    unframed: Through,
+    /// The frames made, for the node's `moc-out`.
+    framed: Through,
+    /// The stream last taken from, so that neither waits on the other.
+    last: Option<Stream>,
+}
+
+impl FramingPort {
+    /// Makes a framing node that holds nothing.
+    ///
+    /// # Arguments
+    ///
+    /// * `what`    - The node's name, which every complaint names.
+    /// * `codec`   - What it does to frames.
+    /// * `largest` - The largest datum that may arrive at it.
+    ///
+    /// # Returns
+    ///
+    /// The node.
+    pub fn of(what: &str, codec: Codec, largest: usize) -> FramingPort {
+        let framed = Through::new(codec.framed_most(largest));
+        FramingPort {
+            what: what.to_string(),
+            codec,
+            unframed: Through::new(largest),
+            framed,
+            last: None,
+        }
+    }
+}
+
+impl Port for FramingPort {
+    /// One datum from one of its two queues, saying which stream it is on,
+    /// the one not taken from last first.
+    fn take(&mut self, buffer: &mut [u8]) -> Result<Taken, String> {
+        let order = match self.last {
+            Some(Stream::Groundward) => {
+                [Stream::Vehicleward, Stream::Groundward]
+            }
+            _ => [Stream::Groundward, Stream::Vehicleward],
+        };
+        for stream in order {
+            let queue = match stream {
+                Stream::Groundward => &mut self.unframed,
+                Stream::Vehicleward => &mut self.framed,
+            };
+            if queue.waiting() {
+                let len = queue.take(&self.what, buffer)?;
+                self.last = Some(stream);
+                return Ok(Taken::on(len, stream));
+            }
+        }
+        Ok(Taken::NOTHING)
+    }
+
+    /// A frame from the device, to be unframed, or data for it, to be
+    /// framed, as the stream it arrives on says.
+    ///
+    /// A frame that is not one is refused, saying why, and the frames
+    /// after it are read afresh: each arrives whole, as the device's line
+    /// split it.
+    fn give(
+        &mut self,
+        arriving: Arriving<'_>,
+        data: &[u8],
+    ) -> Result<(), String> {
+        let codec = &self.codec;
+        match arriving.stream {
+            Some(Stream::Groundward) => self
+                .unframed
+                .give_made(data.len(), |out| codec.unframe(data, out)),
+            Some(Stream::Vehicleward) => {
+                self.framed.give_made(codec.framed_most(data.len()), |out| {
+                    codec.frame(data, out)
+                })
+            }
+            // The configuration check settles every link's stream at a
+            // node with both: this is the backstop.
+            None => Err("nothing says which stream it arrived on".into()),
+        }
+        .map_err(|why| format!("{}: {why}", self.what))
+    }
+
+    /// It has something to pass on as a consequence of what arrived, as a
+    /// tee does, and never on a schedule of its own.
+    fn ready(&self) -> bool {
+        self.unframed.waiting() || self.framed.waiting()
     }
 }
 
@@ -2798,6 +2902,40 @@ mod tests {
             .expect_err("not a ping");
         assert!(why.starts_with("pinger: "), "{why}");
         assert!(!port.ready(), "and nothing is answered");
+    }
+
+    /// A framing node unframes what arrives groundward and frames what
+    /// arrives vehicleward, handing each on on its own stream; a frame that
+    /// is not one is refused and leaves nothing behind.
+    #[test]
+    fn a_framing_node_unframes_one_way_and_frames_the_other() {
+        let mut port = FramingPort::of("unstuffer", Codec::Cobs, 64);
+        assert!(!port.ready());
+
+        let frame = [0x03, 0x11, 0x22, 0x02, 0x33, 0x00];
+        assert_eq!(port.give(Arriving::on(Stream::Groundward), &frame), Ok(()));
+        assert_eq!(
+            port.give(Arriving::on(Stream::Vehicleward), &[0x00, 0x44]),
+            Ok(())
+        );
+        let mut buffer = [0u8; 64];
+        let taken = port.take(&mut buffer).expect("the unframed");
+        assert_eq!(taken.stream, Some(Stream::Groundward));
+        assert_eq!(&buffer[..taken.bytes], &[0x11, 0x22, 0x00, 0x33]);
+        let taken = port.take(&mut buffer).expect("the framed");
+        assert_eq!(taken.stream, Some(Stream::Vehicleward));
+        assert_eq!(&buffer[..taken.bytes], &[0x01, 0x02, 0x44, 0x00]);
+        assert!(!port.ready());
+
+        let why = port
+            .give(Arriving::on(Stream::Groundward), &[0x05, 0x11, 0x00])
+            .expect_err("not a frame");
+        assert!(why.starts_with("unstuffer: "), "{why}");
+        assert!(!port.ready(), "and nothing is handed on");
+
+        // A frame of nothing is nothing to say.
+        assert_eq!(port.give(Arriving::on(Stream::Groundward), &[0]), Ok(()));
+        assert!(!port.ready());
     }
 
     /// A tee hands on what arrives, in order and unchanged, on no stream in

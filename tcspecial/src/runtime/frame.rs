@@ -284,7 +284,8 @@ impl Framer {
 /// How long the prefixed frame these bytes begin is, prefix and all, once
 /// they hold the whole of its prefix.
 fn frame_length(prefix: LengthPrefix, held: &[u8]) -> Option<usize> {
-    (held.len() >= prefix.width()).then(|| prefix.width() + prefix.length(held))
+    (held.len() >= prefix.width())
+        .then(|| prefix.width().saturating_add(prefix.length(held)))
 }
 
 fn timed_out(began: Instant, now: Instant, timeout: Duration) -> bool {
@@ -581,6 +582,21 @@ mod tests {
             after(&mut little, &[0x00, 0x00], now),
             Some(vec![0x00, 0x00])
         );
+    }
+
+    /// The four-byte prefixes likewise, each in its own order.
+    #[test]
+    fn four_byte_prefixes_are_read_in_their_own_order() {
+        let now = Instant::now();
+        let mut big = Framer::new(prefixed(16, None, LengthPrefix::U32Be));
+        assert_eq!(after(&mut big, &[0, 0, 0, 2], now), None);
+        assert_eq!(
+            after(&mut big, b"hi", now),
+            Some(vec![0, 0, 0, 2, b'h', b'i'])
+        );
+        let mut little = Framer::new(prefixed(16, None, LengthPrefix::U32Le));
+        assert_eq!(after(&mut little, &[1, 0, 0, 0], now), None);
+        assert_eq!(after(&mut little, b"x", now), Some(vec![1, 0, 0, 0, b'x']));
     }
 
     /// A prefixed frame its timeout ends is let go, not delivered, and the

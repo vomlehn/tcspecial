@@ -351,6 +351,8 @@ const VEHICLE_TYPES: &[&str] = &[
     "tee-gateway",
     "tee-device",
     "ping",
+    "cobs",
+    "length-framed",
 ];
 
 /// Lists every node type a section may hold, as a file spells them.

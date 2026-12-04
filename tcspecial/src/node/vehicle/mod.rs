@@ -15,9 +15,12 @@
 pub mod app_all_veh;
 pub mod app_device_veh;
 pub mod app_gateway_veh;
+pub mod cobs;
 // Computation aboard: the arithmetic, the control loops, and the program a
 // configuration may run.
 pub mod compute;
+pub mod framing;
+pub mod length_framed;
 // Somewhere data stops rather than being passed on.
 pub mod log;
 // The nodes that take one stream and drop it.

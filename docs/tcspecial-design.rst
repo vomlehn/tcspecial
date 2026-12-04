@@ -804,6 +804,12 @@ gateway links
 ``app_all_veh``
     all four, a program with both interfaces: see `App nodes`_.
 
+``cobs``, ``length-framed``
+    all four, as an ``app_all_veh``: a device's frames arrive at
+    ``world-in`` and what they held leaves by ``world-out``, and what
+    arrives at ``moc-in`` leaves framed by ``moc-out``. See `Framing
+    nodes`_.
+
 ``ping``
     ``moc-in`` and ``world-out``, a device's pair: what the ground sends
     arrives, and the answer leaves groundward, to arrive at a gateway link.
@@ -1028,6 +1034,11 @@ Requirement
        * - ``tee-device``, ``tee-gateway``
          - what it ``carries``, ``bytes`` where it states none
          - the same, at both sources
+       * - ``cobs``, ``length-framed``
+         - ``bytes`` at ``world-in``, the frames; what it ``carries`` at
+           ``moc-in``, ``bytes`` where it states none
+         - what it ``carries`` at ``world-out``; ``bytes`` at ``moc-out``,
+           the frames
        * - app nodes
          - ``world-in-type``, ``moc-in-type``, as it has those terminals
          - ``world-out-type``, ``moc-out-type``, likewise
@@ -2995,6 +3006,111 @@ Requirement
     there are. Which of the four replaces one depends on which of its streams
     the configuration used, and that is a choice the file's author makes, not
     the reader.
+
+Framing nodes
+-------------
+
+Two vehicle nodes stand between a device that frames what it sends and
+everything that reads it. A ``cobs`` node handles frames stuffed with
+Consistent Overhead Byte Stuffing, each ending in a zero; a
+``length-framed`` node handles frames that start with their length of 1, 2
+or 4 bytes and may end with a checksum. Each takes the device's frames at
+its ``world-in`` and sends what they held on by its ``world-out``, and
+frames what arrives at its ``moc-in`` and sends it to the device by its
+``moc-out``.
+
+.. code-block:: yaml
+
+   devices:
+     - type serial:
+         - manufacturer unknown:
+             - part unk-3:
+                 - device: modem
+                   path: /dev/ttyS2
+                   datarate: 115200
+                   byte_length: 8
+                   stop_bits: 1
+                   max_length: 260
+                   length_prefix: u16be
+                   read_timeout: 50 ms
+                   world-out: [frames.modem]
+                   moc-in: [frames]
+   vehicle:
+     - type length-framed:
+         - compute: frames
+           length_bytes: "2"
+           byte_order: big
+           length_counts: data_and_checksum
+           checksum: CRC-16/KERMIT
+           world-in: [modem]
+           world-out: [ground]
+           moc-out: [modem.frames]
+
+Requirement
+    The arithmetic of both kinds of frame is ``tcsprotocol``'s
+    (``node::vehicle::cobs`` and ``node::vehicle::length_framed``), and
+    allocates nothing; tcspecial's nodes call it, and so does anything else
+    that speaks to such a device.
+
+    Why: a frame made one way aboard and read another way by a simulator
+    or a test is a device that works on a desk and not in flight.
+
+Requirement
+    Each datum arriving at a framing node's ``world-in`` is one whole frame,
+    as the device's line split it. A ``cobs`` node's source may split its
+    reads at the terminator ``[00]`` and no other, or by its timeout alone;
+    a ``length-framed`` node's may split them by its timeout alone, or by a
+    ``length_prefix`` that counts what the node's length counts -- the same
+    bytes, in the same order, counting every byte after it, unadjusted. Any
+    other line is refused when the configuration is loaded, naming both
+    nodes and what to change.
+
+    Why: a node handed half a frame, or two, refuses every frame it is
+    given. Found on a desk, that is a line to correct; found in flight, it
+    is a device lost.
+
+Requirement
+    A frame that is not one -- a zero inside a COBS frame, a code byte that
+    counts past its end, a length its bytes do not make, a checksum its bytes
+    do not give -- is refused, saying which and naming the node, and nothing
+    of it is sent on. The frames after it are read afresh. A COBS frame of
+    nothing, which two zeros in a row make, is nothing to send on.
+
+Requirement
+    A ``length-framed`` node states the shape of its frames, each part an
+    attribute of its own:
+
+    - ``length_bytes``, required: ``1``, ``2`` or ``4``.
+    - ``byte_order``: ``big`` or ``little``, for the length and the checksum
+      alike, required where either is more than one byte.
+    - ``length_counts``: ``data``, ``data_and_checksum`` or ``whole_frame``;
+      ``data`` where it says nothing.
+    - ``length_adjust``: a whole number added to what the length counts to
+      make the length written; ``0`` where it says nothing.
+    - ``checksum``: a checksum named as tcscrc names it, a CRC of its
+      catalogue by its name or any alias, in any case, or one of its simple
+      checksums, ``SUM-8``, ``SUM-16``, ``SUM-32`` or ``XOR-8``; none where
+      it says nothing. It always follows the data, in as many bytes as it is
+      wide, rounded up.
+    - ``checksum_covers``: ``data`` or ``length_and_data``, and only with a
+      ``checksum``; ``data`` where it says nothing.
+
+    Why: devices that frame by length agree on almost nothing else, and one
+    node type that takes them all, with the commonest choice where one is
+    common and the order stated where none is, is fewer things to learn than
+    a type for each. The checksum's names are tcscrc's so that a CRC is
+    called one thing across the TCS software.
+
+Requirement
+    A ``cobs`` node takes only ``carries``, and a ``length-framed`` node its
+    own attributes and ``carries``: what the frames hold, ``bytes`` where it
+    says nothing. Any other attribute is refused, by name.
+
+Requirement
+    A framing node makes nothing on a schedule of its own: it sends on what
+    arrived. What it holds waits in buffers made when it is opened, sized
+    for the largest datum that may arrive at it framed or unframed, so that
+    passing data through it allocates nothing.
 
 The ping node
 -------------
@@ -11085,7 +11201,8 @@ network node whose protocol is ``tcp`` or ``unix_stream``.
 |               | below    | trigger is written in, any of which ends a read  |
 +---------------+----------+--------------------------------------------------+
 | length_prefix | See      | What a read's first bytes say its length is:     |
-|               | below    | ``u8``, ``u16be`` or ``u16le``                   |
+|               | below    | ``u8``, ``u16be``, ``u16le``, ``u32be`` or       |
+|               |          | ``u32le``                                        |
 +---------------+----------+--------------------------------------------------+
 
 Requirement
@@ -11141,7 +11258,9 @@ Requirement
 
 Requirement
     A length prefix is ``u8``, one byte; ``u16be``, two bytes, the more
-    significant first; or ``u16le``, two bytes, the less significant first.
+    significant first; ``u16le``, two bytes, the less significant first;
+    ``u32be``, four bytes, the more significant first; or ``u32le``, four
+    bytes, the less significant first.
     The length it gives counts the bytes after the prefix. A read ends when
     it holds the prefix and that many bytes, and is delivered prefix and
     all, as a read ended by a terminator keeps its terminator.

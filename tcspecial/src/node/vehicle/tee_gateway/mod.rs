@@ -76,6 +76,52 @@ impl Through {
         self.waiting.push_back(buffer);
     }
 
+    /// Holds what a function makes of what arrived, made in a spare buffer:
+    /// for a node that hands on something other than what arrived, as a
+    /// framing node does, so that it allocates no more than one that hands
+    /// on the datum itself.
+    ///
+    /// # Arguments
+    ///
+    /// * `most` - The most the function may write.
+    /// * `make` - Writes what is to be held into the buffer it is given,
+    ///            `most` bytes long, from the start, and says how many bytes
+    ///            it wrote; nought is nothing to hold.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` once what was made is held.
+    ///
+    /// # Errors
+    ///
+    /// What `make` returns; nothing is held then.
+    pub fn give_made<E>(
+        &mut self,
+        most: usize,
+        make: impl FnOnce(&mut [u8]) -> Result<usize, E>,
+    ) -> Result<(), E> {
+        let mut buffer = self.spare.pop().unwrap_or_default();
+        buffer.clear();
+        // Within the buffer's capacity, which the node sized for the most it
+        // makes, so this allocates nothing.
+        buffer.resize(most, 0);
+        match make(&mut buffer) {
+            Ok(made) if made > 0 => {
+                buffer.truncate(made);
+                self.waiting.push_back(buffer);
+                Ok(())
+            }
+            Ok(_) => {
+                self.spare.push(buffer);
+                Ok(())
+            }
+            Err(why) => {
+                self.spare.push(buffer);
+                Err(why)
+            }
+        }
+    }
+
     /// Whether anything is waiting to be handed on.
     pub fn waiting(&self) -> bool {
         !self.waiting.is_empty()

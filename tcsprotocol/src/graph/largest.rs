@@ -167,8 +167,9 @@ fn one_read(node: &Node) -> Option<usize> {
 ///
 /// The width of the type it sends, where every datum of it is one width; a
 /// string's or bytes' most, where it states one; a ping node's reply; a
-/// tee's sources' largest; what one read of a device delivers; and
-/// otherwise the most any datum may be, [`most_datum`], unbounded.
+/// tee's sources' largest, and a framing node's world-in sources'; what one
+/// read of a device delivers; and otherwise the most any datum may be,
+/// [`most_datum`], unbounded.
 ///
 /// # Arguments
 ///
@@ -237,13 +238,22 @@ fn largest_of(
     if node_type == "ping" {
         return bounded(crate::node::vehicle::ping::REPLY_BYTES);
     }
-    if node_type == "tee-gateway" || node_type == "tee-device" {
+    // A tee sends on what arrives, and a framing node what the frames
+    // arriving at its world-in held, which is less than they were: each is
+    // no larger than the largest of its sources'. A framing node's sources
+    // are those of its world-in alone, what arrives at its moc-in leaving by
+    // its moc-out.
+    let framing = crate::node::vehicle::is_framing(node_type);
+    if framing || node_type == "tee-gateway" || node_type == "tee-device" {
         if !seen.insert(node.name.clone()) {
             return unbounded;
         }
         let sources: Vec<&Node> = graph
             .links
             .iter()
+            .filter(|link| {
+                !framing || link.origin().input.as_deref() != Some("moc-out")
+            })
             .filter(|link| {
                 link.to
                     .each()

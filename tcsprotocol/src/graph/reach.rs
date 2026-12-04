@@ -1326,8 +1326,8 @@ fn kind_of(node: &Node) -> Result<DHType, String> {
              are i2c, spi, serial, hdlc, can, iio, rpmsg, gpio, device-file \
              and network; a gateway is gateway_radio, gateway_yamcs, \
              gateway_fprime or gateway_cfs; and compute, log, \
-             null-gateway, null-device, tee-gateway, tee-device, ping and \
-             the app nodes are the rest",
+             null-gateway, null-device, tee-gateway, tee-device, ping, \
+             cobs, length-framed and the app nodes are the rest",
             node.name
         )),
     }
@@ -3318,6 +3318,8 @@ mod tests {
             ("u8", LengthPrefix::U8),
             ("u16be", LengthPrefix::U16Be),
             ("U16LE", LengthPrefix::U16Le),
+            ("u32be", LengthPrefix::U32Be),
+            ("u32le", LengthPrefix::U32Le),
         ] {
             let stream = line_stream(&[
                 ("max_length", "64"),

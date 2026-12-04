@@ -59,8 +59,8 @@ attributes:
     required: false
     about: >
       What a read's first bytes say its length is, counting the bytes after
-      them: u8, or u16be or u16le for two bytes with the more or the less
-      significant first. The read is delivered prefix and all. Needs a
+      them: u8, u16be or u16le for two bytes, or u32be or u32le for four,
+      with the more or the less significant first. The read is delivered prefix and all. Needs a
       read_timeout, which may be none.
   - name: group
     required: false

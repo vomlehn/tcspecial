@@ -15,15 +15,83 @@
 //! kinds are devices, so the rule about any of them sits beside both
 //! families rather than inside one.
 
+// Consistent Overhead Byte Stuffing, for a device whose frames end in a zero.
+pub mod cobs;
 // Computation aboard: what a compute node may say, the arithmetic being
 // tcspecial's.
 pub mod compute;
+// Frames that start with their length, perhaps with a CRC after them.
+pub mod length_framed;
 // Somewhere data stops rather than being passed on.
 pub mod log;
 // What a ping from the ground says, and the answer the vehicle sends back.
 pub mod ping;
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
+
+use crate::Scalar;
+
+/// Whether a node type is a framing node's: one that takes frames from a
+/// device and sends on what they framed, and frames what goes to it.
+///
+/// # Arguments
+///
+/// * `node_type` - The type, as a configuration spells it.
+///
+/// # Returns
+///
+/// True for `cobs` and `length-framed`.
+pub fn is_framing(node_type: &str) -> bool {
+    node_type == cobs::NODE_TYPE || node_type == length_framed::NODE_TYPE
+}
+
+/// Refuses every attribute of a node that is not one of its type's.
+///
+/// An attribute nothing reads is most likely a misspelling, and a node
+/// whose misspelled attribute was ignored would run with the default and
+/// look exactly like one configured: so it is refused, by name, with the
+/// right spelling where it is a hyphen or an underscore away.
+///
+/// # Arguments
+///
+/// * `what`       - The node's name, for the message.
+/// * `node_type`  - Its type, for the message.
+/// * `own`        - The attributes its type takes.
+/// * `attributes` - The node's attributes as the file states them.
+///
+/// # Returns
+///
+/// `Ok(())` where every attribute is one of `own`.
+///
+/// # Errors
+///
+/// A message naming the first attribute that is not.
+pub fn only_these(
+    what: &str,
+    node_type: &str,
+    own: &[&str],
+    attributes: &BTreeMap<String, Scalar>,
+) -> Result<(), String> {
+    let Some(stray) = attributes.keys().find(|a| !own.contains(&a.as_str()))
+    else {
+        return Ok(());
+    };
+    Err(
+        match crate::graph::spelled(stray, |other| own.contains(&other)) {
+            Some(hint) => format!(
+                "\"{what}\": there is nothing called \"{stray}\" on a \
+                 {node_type} node: {hint}"
+            ),
+            None => format!(
+                "\"{what}\": there is nothing called \"{stray}\" on a \
+                 {node_type} node. It takes {}",
+                own.join(", ")
+            ),
+        },
+    )
+}
 
 /// Whether a program a node runs is started again when it stops.
 ///

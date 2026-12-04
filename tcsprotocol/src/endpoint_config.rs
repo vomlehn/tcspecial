@@ -371,7 +371,7 @@ impl StreamParams {
 ///
 /// The length counts the bytes after the prefix, not the prefix itself, and
 /// the read that is delivered is the whole of it, prefix and all -- as a
-/// read ended by a terminator keeps its terminator. Three shapes and no
+/// read ended by a terminator keeps its terminator. Five shapes and no
 /// more: a fixed list a file names one of is a list a reader can check,
 /// where a width, an order and an offset stated separately would be three
 /// things to get wrong together.
@@ -383,12 +383,21 @@ pub enum LengthPrefix {
     U16Be,
     /// Two bytes, the less significant first.
     U16Le,
+    /// Four bytes, the most significant first.
+    U32Be,
+    /// Four bytes, the least significant first.
+    U32Le,
 }
 
 impl LengthPrefix {
     /// Every prefix, in the order the documentation gives them.
-    pub const ALL: [LengthPrefix; 3] =
-        [LengthPrefix::U8, LengthPrefix::U16Be, LengthPrefix::U16Le];
+    pub const ALL: [LengthPrefix; 5] = [
+        LengthPrefix::U8,
+        LengthPrefix::U16Be,
+        LengthPrefix::U16Le,
+        LengthPrefix::U32Be,
+        LengthPrefix::U32Le,
+    ];
 
     /// Spells this prefix as a configuration file does.
     ///
@@ -400,6 +409,8 @@ impl LengthPrefix {
             LengthPrefix::U8 => "u8",
             LengthPrefix::U16Be => "u16be",
             LengthPrefix::U16Le => "u16le",
+            LengthPrefix::U32Be => "u32be",
+            LengthPrefix::U32Le => "u32le",
         }
     }
 
@@ -412,6 +423,7 @@ impl LengthPrefix {
         match self {
             LengthPrefix::U8 => 1,
             LengthPrefix::U16Be | LengthPrefix::U16Le => 2,
+            LengthPrefix::U32Be | LengthPrefix::U32Le => 4,
         }
     }
 
@@ -438,6 +450,16 @@ impl LengthPrefix {
             LengthPrefix::U16Le => {
                 u16::from_le_bytes([bytes[0], bytes[1]]) as usize
             }
+            // Saturating where a usize is narrower than four bytes: a frame
+            // that long is longer than any max_length, and is refused as one.
+            LengthPrefix::U32Be => usize::try_from(u32::from_be_bytes([
+                bytes[0], bytes[1], bytes[2], bytes[3],
+            ]))
+            .unwrap_or(usize::MAX),
+            LengthPrefix::U32Le => usize::try_from(u32::from_le_bytes([
+                bytes[0], bytes[1], bytes[2], bytes[3],
+            ]))
+            .unwrap_or(usize::MAX),
         }
     }
 }
@@ -884,9 +906,9 @@ fn parse_length_prefix(
             bad(
                 group,
                 &format!(
-                    "length_prefix: \"{}\" is not one of u8, u16be or u16le -- \
-                     one byte, or two with the more or the less significant \
-                     first",
+                    "length_prefix: \"{}\" is not one of u8, u16be, u16le, \
+                     u32be or u32le -- one byte, or two or four with the \
+                     more or the less significant first",
                     s.as_str()
                 ),
             )

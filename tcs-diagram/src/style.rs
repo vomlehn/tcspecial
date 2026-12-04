@@ -1275,6 +1275,13 @@ pub enum NodeType {
     /// A vehicle node that answers each ping from the ground with the
     /// vehicle's time. See `tcsprotocol::node::vehicle::ping`.
     Ping,
+    /// A vehicle node that unstuffs a device's COBS frames and stuffs what
+    /// is sent it. See `tcsprotocol::node::vehicle::cobs`.
+    Cobs,
+    /// A vehicle node that takes the data out of a device's frames that
+    /// start with their length, and frames what is sent it. See
+    /// `tcsprotocol::node::vehicle::length_framed`.
+    LengthFramed,
     Log,
     /// A program of the vehicle's own, taking part in the graph over the file
     /// interfaces `tcsapp` describes. Three of them, which differ in which of
@@ -1305,7 +1312,7 @@ pub enum NodeType {
 
 impl NodeType {
     /// Every type, for the palette and for the tests.
-    pub const ALL: [NodeType; 31] = [
+    pub const ALL: [NodeType; 33] = [
         NodeType::I2c,
         NodeType::Spi,
         NodeType::I2cTmass,
@@ -1324,6 +1331,8 @@ impl NodeType {
         NodeType::TeeGateway,
         NodeType::TeeDevice,
         NodeType::Ping,
+        NodeType::Cobs,
+        NodeType::LengthFramed,
         NodeType::Log,
         NodeType::NullGateway,
         NodeType::NullDevice,
@@ -1368,6 +1377,8 @@ impl NodeType {
             NodeType::TeeGateway => "tee-gateway",
             NodeType::TeeDevice => "tee-device",
             NodeType::Ping => "ping",
+            NodeType::Cobs => "cobs",
+            NodeType::LengthFramed => "length-framed",
             NodeType::Log => "log",
             NodeType::AppDeviceVeh => "app_device_veh",
             NodeType::AppGatewayVeh => "app_gateway_veh",
@@ -1679,6 +1690,18 @@ impl NodeType {
             // fixed by the format of a ping, and the check refuses an
             // attribute on one as it does on a null node.
             NodeType::Ping => &[],
+            // What each says of its frames: `cobs` only the type it unframes,
+            // a COBS frame having nothing else to choose.
+            NodeType::Cobs => &[("carries", false)],
+            NodeType::LengthFramed => &[
+                ("length_bytes", true),
+                ("byte_order", false),
+                ("length_counts", false),
+                ("length_adjust", false),
+                ("checksum", false),
+                ("checksum_covers", false),
+                ("carries", false),
+            ],
             NodeType::Log => &[("directory", true), ("format", true)],
             // Read from the rules rather than repeated, as the terminals are:
             // what an app node may say is `tcsprotocol::node::app`'s, and
@@ -1836,6 +1859,9 @@ impl NodeType {
             NodeType::TeeGateway | NodeType::TeeDevice => "Pass-through",
             NodeType::NullGateway | NodeType::NullDevice => "Ends of the graph",
             NodeType::Ping => "Link checks",
+            // What stands between a device that frames what it sends and
+            // everything that reads it.
+            NodeType::Cobs | NodeType::LengthFramed => "Framing",
             // Two families of one, because they are two kinds of end and now
             // two shapes: the log is where the data stops on board and the
             // ground station is where it leaves the vehicle. They are also in
@@ -1915,6 +1941,8 @@ impl NodeType {
             | NodeType::TeeGateway
             | NodeType::TeeDevice
             | NodeType::Ping
+            | NodeType::Cobs
+            | NodeType::LengthFramed
             | NodeType::Log
             | NodeType::AppDeviceVeh
             | NodeType::AppGatewayVeh
@@ -2149,6 +2177,31 @@ impl NodeType {
                 outline: Rounded,
                 edge: Dashed,
                 weight: Narrow,
+                size: (WIDTH, HEIGHT),
+            },
+            // The framing nodes: rounded, being software aboard, with the
+            // dash-dotted line no other node aboard has, which is what says
+            // "framing"; narrow and light for COBS, wide, large and bold for frames
+            // that start with their length, which is what tells the two
+            // apart.
+            NodeType::Cobs => Appearance {
+                face: Face::Plain,
+                label_size: 12,
+                label_weight: 400,
+                label_italic: false,
+                outline: Rounded,
+                edge: DashDotted,
+                weight: Narrow,
+                size: (WIDTH, HEIGHT),
+            },
+            NodeType::LengthFramed => Appearance {
+                face: Face::Plain,
+                label_size: 14,
+                label_weight: 700,
+                label_italic: false,
+                outline: Rounded,
+                edge: DashDotted,
+                weight: Wide,
                 size: (WIDTH, HEIGHT),
             },
             NodeType::Compute => Appearance {
@@ -3120,8 +3173,12 @@ mod tests {
                 continue;
             }
             // A tee says only the type it carries, which may be left to be
-            // bytes: see "Typed links" in the design.
-            if matches!(t, NodeType::TeeGateway | NodeType::TeeDevice) {
+            // bytes: see "Typed links" in the design. So does a COBS node,
+            // a COBS frame having nothing else to choose.
+            if matches!(
+                t,
+                NodeType::TeeGateway | NodeType::TeeDevice | NodeType::Cobs
+            ) {
                 assert_eq!(
                     attributes,
                     &[("carries", false)],

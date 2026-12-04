@@ -316,7 +316,13 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
         // shape: the same table, because it is the same fact. See
         // `crate::node::vehicle::ping`.
         "app_gateway_veh" | "ping" => Some(APP_GATEWAY),
-        "app_all_veh" => Some(APP_ALL),
+        // A framing node takes frames from a device at its world-in and
+        // sends what they framed on from its world-out, and frames what
+        // arrives at its moc-in for the device, from its moc-out: both
+        // streams through it, each its own way, which is an
+        // `app_all_veh`'s shape. See `crate::node::vehicle::cobs` and
+        // `crate::node::vehicle::length_framed`.
+        "app_all_veh" | "cobs" | "length-framed" => Some(APP_ALL),
         "app_dev" => Some(APP_PL),
         // A device that is a program and is asked, which is a device: the
         // same table rather than a copy of it, because the two are the same

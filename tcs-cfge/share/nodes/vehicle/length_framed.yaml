@@ -1,0 +1,52 @@
+# A vehicle node that stands between a device whose frames start with their
+# length, and perhaps end with a checksum, and everything that reads it. A
+# frame arriving at its world-in is checked and its data leaves by its
+# world-out; what arrives at its moc-in is framed and leaves by its moc-out
+# for the device.
+#
+# Its Rust is tcspecial/src/node/vehicle/framing/, and the frames' rules
+# tcsprotocol/src/node/vehicle/length_framed/.
+node: length-framed
+type: length-framed
+about: >
+  Takes the data out of frames that start with their length, and frames
+  what is sent back.
+world-in: true
+world-out: true
+moc-in: true
+moc-out: true
+attributes:
+  - name: length_bytes
+    required: true
+    about: How many bytes the length is, 1, 2 or 4.
+  - name: byte_order
+    required: false
+    about: >
+      Which byte of the length and the checksum comes first: big or little.
+      Needed where either is more than one byte.
+  - name: length_counts
+    required: false
+    about: >
+      What the length counts: data (the default), data_and_checksum or
+      whole_frame.
+  - name: length_adjust
+    required: false
+    about: >
+      A whole number added to what the length counts to make the length
+      written: 0 where unstated, -1 for a length one less.
+  - name: checksum
+    required: false
+    about: >
+      The checksum after the data: a CRC by any of its names in tcscrc's
+      catalogue, such as CRC-16/KERMIT or crc32, or SUM-8, SUM-16, SUM-32
+      or XOR-8. None where unstated.
+  - name: checksum_covers
+    required: false
+    about: >
+      What the checksum is computed over: data (the default) or
+      length_and_data.
+  - name: carries
+    required: false
+    about: >
+      The type of what the frames hold, which it sends on and is sent:
+      bytes where unstated.

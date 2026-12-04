@@ -254,6 +254,8 @@ pub fn came_later(node_type: NodeType) -> u8 {
         // was split, gpio_in keeping its place and its colour: each takes a
         // colour already in use, as every type that came later does.
         NodeType::GpioOut | NodeType::GpioInout => 3,
+        // And the framing nodes, which came after those.
+        NodeType::Cobs | NodeType::LengthFramed => 4,
         _ => 0,
     }
 }

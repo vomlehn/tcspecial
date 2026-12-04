@@ -28,6 +28,11 @@ tcsxtce = "=0.7.0"
 # Writes and reads the count before a string or bytes sent the ground where
 # no XTCE decodes it: unsigned LEB128. See link_type::Count.
 leb128 = "0.2"
+# Every CRC a framing node may name, found by its name or any alias: see
+# node::vehicle::length_framed. tcscrc is the TCS software's one CRC, in a
+# repository of its own; until it is on crates.io it is taken from the
+# checkout beside this tree, as tcs-helpers is.
+tcscrc = { version = "=0.1.0", path = "../../tcscrc/tcscrc" }
 
 [dev-dependencies]
 tempfile = "3"

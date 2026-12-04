@@ -1,0 +1,22 @@
+# A vehicle node that stands between a device whose frames are stuffed with
+# Consistent Overhead Byte Stuffing and everything that reads it. A frame
+# arriving at its world-in is unstuffed and leaves by its world-out; what
+# arrives at its moc-in is stuffed, a zero added to end it, and leaves by its
+# moc-out for the device.
+#
+# The device's line splits its reads at the zero: terminators: '[00]'. Its
+# Rust is tcspecial/src/node/vehicle/framing/, and the arithmetic
+# tcsprotocol/src/node/vehicle/cobs/.
+node: cobs
+type: cobs
+about: Unstuffs a device's COBS frames, and stuffs what is sent to it.
+world-in: true
+world-out: true
+moc-in: true
+moc-out: true
+attributes:
+  - name: carries
+    required: false
+    about: >
+      The type of what the frames hold, which it sends on and is sent:
+      bytes where unstated.

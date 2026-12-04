@@ -42,14 +42,15 @@ use std::sync::Arc;
 
 use crate::endpoint::{bind_oc_pair, CcsdsWriter, EndpointWritable};
 use crate::node::vehicle::compute::consolidator::ConsolidatorPort;
+use crate::node::vehicle::framing::Codec;
 use crate::node::vehicle::log::LogNode;
 use crate::runtime::bus::{Bus, BusDownlink, BusGatewayPort};
 use crate::runtime::fabric::{Arriving, Fabric, Moved, Port, Read, Taken};
 use crate::runtime::matched::Matched;
 use crate::runtime::node_state::{Abandon, NodeStates, Nudge};
 use crate::runtime::port::{
-    AppPort, ComputePort, EndpointPort, LogPort, NullPort, PingPort, TeePort,
-    Use,
+    AppPort, ComputePort, EndpointPort, FramingPort, LogPort, NullPort,
+    PingPort, TeePort, Use,
 };
 use crate::runtime::route::Routes;
 use crate::runtime::schedule::Schedule;
@@ -1000,13 +1001,20 @@ fn is_polled(
     node.group.is_none()
         && port.produces()
         && routes.fan_out(&node.name) > 0
-        // A computation, a tee and a `ping` node produce because something
+        // A computation, a tee, a framing node and a `ping` node produce
+        // because something
         // arrived, which `Port::ready` has already said and the pass has
         // already taken: polling one would be asking a question whose answer
         // is gone. (A null node produces nothing, and says so.)
         && !matches!(
             node.node_type.as_str(),
-            "compute" | "log" | "tee-gateway" | "tee-device" | "ping"
+            "compute"
+                | "log"
+                | "tee-gateway"
+                | "tee-device"
+                | "ping"
+                | "cobs"
+                | "length-framed"
         )
 }
 
@@ -1335,6 +1343,25 @@ pub fn open(
         // A node that answers the ground's pings. Nothing is opened for it
         // either: what it hears and where its answers go are its links.
         "ping" => Ok(Box::new(PingPort::of(&node.name))),
+        // A node that unframes what a device sends and frames what is sent
+        // it, which is nothing opened either: its links are its device. See
+        // `crate::node::vehicle::framing`.
+        "cobs" => Ok(Box::new(FramingPort::of(
+            &node.name,
+            Codec::Cobs,
+            routes.largest_of(&node.name).unwrap_or(routes.most()),
+        ))),
+        "length-framed" => {
+            let framing = tcsprotocol::node::vehicle::length_framed::params_of(
+                &node.name,
+                &node.attributes,
+            )?;
+            Ok(Box::new(FramingPort::of(
+                &node.name,
+                Codec::Length(Box::new(framing)),
+                routes.largest_of(&node.name).unwrap_or(routes.most()),
+            )))
+        }
         // A ground link is where the ground's commands and lines arrive.
         // What goes to the ground does not pass through it: each source has
         // a link of its own to the node's ground_base, opened beside it --
@@ -1404,6 +1431,12 @@ pub fn described(graph: &Graph) -> BTreeMap<String, String> {
                     "sends what arrives both ways".to_string()
                 }
                 "ping" => "answers pings".to_string(),
+                "cobs" => "unstuffs COBS frames, and stuffs what goes back"
+                    .to_string(),
+                "length-framed" => "takes the data out of frames that start \
+                                    with their length, and frames what goes \
+                                    back"
+                    .to_string(),
                 // An app node is a program of its own, and what it does with
                 // what arrives is in that program: nothing here can say more
                 // than which of the two streams it is run with, which its type

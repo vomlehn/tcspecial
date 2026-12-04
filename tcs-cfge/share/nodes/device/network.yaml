@@ -68,7 +68,7 @@ attributes:
     required: false
     about: >
       What a packet's first bytes say its length is, counting the bytes after
-      them: u8, or u16be or u16le. Over tcp or unix_stream only. Needs a
+      them: u8, u16be, u16le, u32be or u32le. Over tcp or unix_stream only. Needs a
       read_timeout, which may be none.
   - name: group
     required: false

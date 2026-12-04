@@ -124,6 +124,8 @@
       <xs:enumeration value="tee-gateway"/>
       <xs:enumeration value="tee-device"/>
       <xs:enumeration value="ping"/>
+      <xs:enumeration value="cobs"/>
+      <xs:enumeration value="length-framed"/>
       <xs:enumeration value="app_device_veh"/>
       <xs:enumeration value="app_gateway_veh"/>
       <xs:enumeration value="app_all_veh"/>
@@ -333,6 +335,13 @@
       <xs:element name="app-device-arg" type="xs:string"/>
       <xs:element name="app-gateway-arg" type="xs:string"/>
       <xs:element name="restart" type="xs:string"/>
+      <!-- A length-framed node: the shape of its frames. -->
+      <xs:element name="length_bytes" type="xs:string"/>
+      <xs:element name="byte_order" type="xs:string"/>
+      <xs:element name="length_counts" type="xs:string"/>
+      <xs:element name="length_adjust" type="xs:string"/>
+      <xs:element name="checksum" type="xs:string"/>
+      <xs:element name="checksum_covers" type="xs:string"/>
       <!-- A log. -->
       <xs:element name="directory" type="xs:string"/>
       <xs:element name="segment_bytes" type="xs:string"/>

@@ -337,11 +337,13 @@
           }
         },
         "length_prefix": {
-          "description": "What a packet's first bytes say its length is, counting the bytes after them: u8, or u16be or u16le for two bytes with the more or the less significant first. The packet is delivered prefix and all. Needs a read_timeout, which may be none, and is not beside terminators.",
+          "description": "What a packet's first bytes say its length is, counting the bytes after them: u8, u16be or u16le for two bytes, or u32be or u32le for four, with the more or the less significant first. The packet is delivered prefix and all. Needs a read_timeout, which may be none, and is not beside terminators.",
           "enum": [
             "u8",
             "u16be",
-            "u16le"
+            "u16le",
+            "u32be",
+            "u32le"
           ]
         },
         "datarate": {
@@ -691,7 +693,7 @@
           ]
         },
         "carries": {
-          "description": "For a `vote` or a tee: the type it takes and sends, one of tcsprotocol/xtce/types.xtce's -- `kelvin`, `u8`, `bytes` -- or a structure of them, `x: i16, y: i16`. See \"Typed links\" in docs/tcs-cfge-design.rst.",
+          "description": "For a `vote`, a tee or a framing node: the type it takes and sends (a framing node's, what its frames hold), one of tcsprotocol/xtce/types.xtce's -- `kelvin`, `u8`, `bytes` -- or a structure of them, `x: i16, y: i16`. See \"Typed links\" in docs/tcs-cfge-design.rst.",
           "type": [
             "string",
             "number",
@@ -1021,11 +1023,13 @@
           }
         },
         "length_prefix": {
-          "description": "What a packet's first bytes say its length is, counting the bytes after them: u8, or u16be or u16le for two bytes with the more or the less significant first. The packet is delivered prefix and all. Needs a read_timeout, which may be none, and is not beside terminators.",
+          "description": "What a packet's first bytes say its length is, counting the bytes after them: u8, u16be or u16le for two bytes, or u32be or u32le for four, with the more or the less significant first. The packet is delivered prefix and all. Needs a read_timeout, which may be none, and is not beside terminators.",
           "enum": [
             "u8",
             "u16be",
-            "u16le"
+            "u16le",
+            "u32be",
+            "u32le"
           ]
         },
         "datarate": {
@@ -1383,6 +1387,55 @@
             "null"
           ]
         },
+        "length_bytes": {
+          "description": "For a length-framed node: how many bytes its frames' length is, 1, 2 or 4.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "byte_order": {
+          "description": "For a length-framed node: which byte of the length and the checksum comes first. Needed where either is more than one byte.",
+          "enum": [
+            "big",
+            "little"
+          ]
+        },
+        "length_counts": {
+          "description": "For a length-framed node: what its frames' length counts. data where unstated.",
+          "enum": [
+            "data",
+            "data_and_checksum",
+            "whole_frame"
+          ]
+        },
+        "length_adjust": {
+          "description": "For a length-framed node: a whole number added to what the length counts to make the length written; 0 where unstated, -1 for a length one less.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "checksum": {
+          "description": "For a length-framed node: the checksum after the data -- a CRC by any of its names in tcscrc's catalogue, in any case, such as CRC-16/KERMIT or crc32, or SUM-8, SUM-16, SUM-32 or XOR-8. None where unstated.",
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "checksum_covers": {
+          "description": "For a length-framed node: what the checksum is computed over. data where unstated.",
+          "enum": [
+            "data",
+            "length_and_data"
+          ]
+        },
         "type-in": {
           "description": "For a conversion, a `thermostat` or a `process`: the type it takes.",
           "type": [
@@ -1503,7 +1556,7 @@
       "additionalProperties": false
     },
     "vehicleType": {
-      "description": "The key an entry of the section groups its nodes by: the word type, one space, and the configuration's own word for the type, which is every node's under it. One of the vehicle's own: a computation, a log, a node that drops one stream, a tee that sends one stream on both ways, a node that answers pings, or a program of the vehicle's. The order of the entries, and of the nodes under each, means nothing.",
+      "description": "The key an entry of the section groups its nodes by: the word type, one space, and the configuration's own word for the type, which is every node's under it. One of the vehicle's own: a computation, a log, a node that drops one stream, a tee that sends one stream on both ways, a node that answers pings, a node that takes a device's frames apart and frames what is sent it, or a program of the vehicle's. The order of the entries, and of the nodes under each, means nothing.",
       "type": "string",
       "enum": [
         "type compute",
@@ -1513,6 +1566,8 @@
         "type tee-gateway",
         "type tee-device",
         "type ping",
+        "type cobs",
+        "type length-framed",
         "type app_device_veh",
         "type app_gateway_veh",
         "type app_all_veh"
@@ -1743,11 +1798,13 @@
           }
         },
         "length_prefix": {
-          "description": "What a packet's first bytes say its length is, counting the bytes after them: u8, or u16be or u16le for two bytes with the more or the less significant first. The packet is delivered prefix and all. Needs a read_timeout, which may be none, and is not beside terminators.",
+          "description": "What a packet's first bytes say its length is, counting the bytes after them: u8, u16be or u16le for two bytes, or u32be or u32le for four, with the more or the less significant first. The packet is delivered prefix and all. Needs a read_timeout, which may be none, and is not beside terminators.",
           "enum": [
             "u8",
             "u16be",
-            "u16le"
+            "u16le",
+            "u32be",
+            "u32le"
           ]
         },
         "datarate": {

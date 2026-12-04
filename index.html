@@ -347,11 +347,13 @@ them, in <code>share/examples/tcspecial</code>, and
 examples’ diagrams, so <code>tcspecial-doc</code> depends on it.</li>
 </ul>
 <p>Building them needs checkouts of <a
-href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a> and <a
-href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a> beside this one,
-the second with its <code>python/tcs_xtce/generated.py</code> made;
-<code>make tcs-helpers</code> and <code>make tcs-xtce</code> say what is
-missing. To build them, install them, or install without them:</p>
+href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a>, <a
+href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a> and <a
+href="https://github.com/vomlehn/tcscrc">tcscrc</a> beside this one, the
+second with its <code>python/tcs_xtce/generated.py</code> made, and the
+third until tcscrc is on crates.io; <code>make tcs-helpers</code> and
+<code>make tcs-xtce</code> say what is missing. To build them, install
+them, or install without them:</p>
 <pre><code> make deb                                # build/packages/*.deb
  make rpm                                # build/packages/*.rpm
  make install                            # with apt-get, dnf or zypper
@@ -628,6 +630,11 @@ system; not supplied.</li>
 <code>serde_json</code>, <code>serde_norway</code>,
 <code>quick-xml</code>, <code>md5</code>, <code>leb128</code> and
 <code>thiserror</code>: crates.io; Cargo fetches them.</li>
+<li><code>tcscrc</code>, every CRC and simple checksum by name, which a
+framing node’s <code>checksum</code> names: <a
+href="https://github.com/vomlehn/tcscrc">tcscrc</a>, a deliverable of
+its own; taken from its checkout beside this tree until it is on
+crates.io.</li>
 </ul></li>
 <li><code>tcsmoc</code>, what a ground station is built on: commands,
 the vehicle’s data from a gateway node, beacons, the cFS software bus

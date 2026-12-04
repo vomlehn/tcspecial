@@ -2041,6 +2041,24 @@ impl Graph {
             }
         }
 
+        // The framing nodes: what each says of its frames, and whether the
+        // line of each device whose frames reach it splits its reads where
+        // the frames end. Checked here because a node handed half a frame,
+        // or two, refuses every one of them: on a desk that is a
+        // configuration to correct, and in flight it is a device lost.
+        for node in self
+            .nodes
+            .iter()
+            .filter(|n| crate::node::vehicle::is_framing(&n.node_type))
+        {
+            if let Err(why) = self.framing_problem(node) {
+                problems.push(Problem::BadNode {
+                    node: node.name.clone(),
+                    why,
+                });
+            }
+        }
+
         // The apps: each is the program it names, and what else it may be told
         // is `node::app`'s to say -- one rule for all five kinds, the three
         // that are the vehicle's own and the two that are devices. Checked
@@ -2415,6 +2433,91 @@ impl Graph {
             }
         }
         inputs
+    }
+
+    /// Says what is wrong with a framing node, if anything: what it says
+    /// of its frames, and how the lines of the devices sending it frames
+    /// split their reads.
+    ///
+    /// A COBS frame ends in a zero, so a line split by a length prefix, or by
+    /// terminators other than that zero alone, splits frames in the wrong
+    /// places; so does any terminator for frames that start with their
+    /// length, which may hold any byte, and a length prefix that does not
+    /// count what theirs counts. A line split by its timeout alone is left
+    /// to the device: one that leaves a gap between its frames is split
+    /// there.
+    ///
+    /// # Arguments
+    ///
+    /// * `node` - The framing node.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` where nothing is wrong.
+    ///
+    /// # Errors
+    ///
+    /// The first thing that is, naming the node and what to change.
+    fn framing_problem(&self, node: &super::Node) -> Result<(), String> {
+        use crate::node::vehicle::{cobs, length_framed};
+        let framing = if node.node_type == cobs::NODE_TYPE {
+            cobs::params_of(&node.name, &node.attributes)?;
+            None
+        } else {
+            Some(length_framed::params_of(&node.name, &node.attributes)?)
+        };
+        for link in &self.links {
+            let origin = link.origin();
+            if origin.input.as_deref() == Some("moc-out") {
+                continue;
+            }
+            let arrives = link
+                .to
+                .each()
+                .iter()
+                .any(|to| super::Destination::parse(to).node == node.name);
+            let Some(source) = self.node(&origin.node).filter(|_| arrives)
+            else {
+                continue;
+            };
+            let Some(stream) =
+                super::reach::reach_of(source).ok().and_then(|r| r.stream)
+            else {
+                continue;
+            };
+            let split = match (&framing, stream.length_prefix) {
+                (None, Some(prefix)) => Err(format!(
+                    "its line splits its reads by a length_prefix of \
+                     {prefix}, and a COBS frame ends in a zero: say \
+                     terminators: '[00]' in place of length_prefix"
+                )),
+                (None, None) if stream.terminators.is_empty() => Ok(()),
+                (None, None)
+                    if stream.terminators == [vec![cobs::DELIMITER]] =>
+                {
+                    Ok(())
+                }
+                (None, None) => Err("its line splits its reads at \
+                     terminators other than the zero that ends a COBS frame: \
+                     say terminators: '[00]' and no other"
+                    .to_string()),
+                (Some(_), None) if !stream.terminators.is_empty() => Err(
+                    "its line splits its reads at terminators, and a frame \
+                     that starts with its length may hold any byte: give the \
+                     device a length_prefix, or read_timeout alone"
+                        .to_string(),
+                ),
+                (Some(_), None) => Ok(()),
+                (Some(framing), Some(prefix)) => framing.split_by(prefix),
+            };
+            split.map_err(|why| {
+                format!(
+                    "\"{}\" takes frames from \"{}\", and {why}",
+                    node.name, source.name
+                )
+            })?;
+        }
+        Ok(())
     }
 
     /// Every node whose output arrives at this one.
@@ -5318,6 +5421,68 @@ mod tests {
             )),
             "{problems:?}"
         );
+    }
+
+    /// A framing node is refused where the line of the device sending it
+    /// frames splits its reads anywhere but where the frames end, and where
+    /// it says what its type does not take; and taken where the line splits
+    /// them right.
+    #[test]
+    fn a_framing_node_needs_its_device_split_where_its_frames_end() {
+        // The problems naming the framing node, with the device's line
+        // split as `split` says and the node saying `says`.
+        let problems = |kind: &str,
+                        split: &[(&str, &str)],
+                        says: &[(&str, &str)]| {
+            let mut modem = node("modem", "serial");
+            for (k, v) in [("max_length", "64"), ("read_timeout", "50 ms")]
+                .iter()
+                .chain(split)
+            {
+                modem.attributes.insert(k.to_string(), Scalar::of(*v));
+            }
+            let mut framer = node("f", kind);
+            for (k, v) in says {
+                framer.attributes.insert(k.to_string(), Scalar::of(*v));
+            }
+            let g = graph(
+                vec![modem, framer, node("c", "gateway_radio")],
+                vec![
+                    link("modem.world-out", &["f.world-in"]),
+                    link("f.world-out", &["c.world-in"]),
+                ],
+            );
+            g.check()
+                .into_iter()
+                .filter_map(|p| match p {
+                    Problem::BadNode { node, why } if node == "f" => Some(why),
+                    _ => None,
+                })
+                .collect::<Vec<String>>()
+        };
+        let two = [("length_bytes", "2"), ("byte_order", "big")];
+
+        assert_eq!(problems("cobs", &[("terminators", "[00]")], &[]), [""; 0]);
+        assert_eq!(problems("cobs", &[], &[]), [""; 0], "a timeout alone");
+        let why = problems("cobs", &[("terminators", "\"\\r\\n\"")], &[]);
+        assert!(why.iter().any(|w| w.contains("'[00]'")), "{why:?}");
+        let why = problems("cobs", &[("length_prefix", "u8")], &[]);
+        assert!(why.iter().any(|w| w.contains("length_prefix")), "{why:?}");
+        let why =
+            problems("cobs", &[("terminators", "[00]")], &[("delimiter", "0")]);
+        assert!(why.iter().any(|w| w.contains("\"delimiter\"")), "{why:?}");
+
+        assert_eq!(
+            problems("length-framed", &[("length_prefix", "u16be")], &two),
+            [""; 0]
+        );
+        let why =
+            problems("length-framed", &[("length_prefix", "u16le")], &two);
+        assert!(why.iter().any(|w| w.contains("u16le")), "{why:?}");
+        let why = problems("length-framed", &[("terminators", "[0A]")], &two);
+        assert!(why.iter().any(|w| w.contains("terminators")), "{why:?}");
+        let why = problems("length-framed", &[], &[("length_bytes", "3")]);
+        assert!(why.iter().any(|w| w.contains("length_bytes")), "{why:?}");
     }
 
     /// A link whose ends carry opposite streams is refused.

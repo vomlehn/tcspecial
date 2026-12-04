@@ -489,6 +489,13 @@ terminal
 
     They take no attributes.
 
+``cobs`` and ``length-framed`` nodes
+    Vehicle nodes that stand between a device that frames what it sends and
+    everything that reads it: each takes the device's frames at its
+    ``world-in`` and sends what they held on by its ``world-out``, and
+    frames what arrives at its ``moc-in`` for the device, by its
+    ``moc-out``. See `Framing Nodes`_.
+
 ``ping`` node
     A vehicle node that answers the ground. Link a gateway link's
     ``moc-out`` to it and its ``world-out`` back to the gateway link. Each
@@ -1953,8 +1960,8 @@ record, never half of one.
                   as a trigger is -- '"\r\n"', '[03]'
 
    length_prefix  what a read's first bytes say its length is: u8 for one
-                  byte, u16be or u16le for two with the more or the less
-                  significant first
+                  byte, u16be or u16le for two and u32be or u32le for four,
+                  with the more or the less significant first
 
 A read ends on whichever comes first: a terminator, which is the read's last
 bytes; ``max_length`` bytes; or ``read_timeout``. Whatever arrived after a
@@ -2039,6 +2046,119 @@ Nothing else has a rule for where a read ends. A master on a bus clocks
 exactly as many bytes as it asks for, so a transfer is already bounded; a
 datagram -- ``udp``, ``unix_dgram``, ``raw`` -- is already a packet, and a
 node on one that gives the attributes is refused.
+
+Framing Nodes
+-------------
+Many devices frame what they send, so that the reader can tell where one
+message ends and the next begins and whether it arrived whole. tcspecial
+takes the frames apart, and makes frames of what is sent back, in a vehicle
+node that stands between the device and everything that reads it:
+
+``cobs``
+    for frames stuffed with Consistent Overhead Byte Stuffing (COBS): every
+    zero byte taken out of the message, and the frame ended by a zero.
+
+``length-framed``
+    for frames that start with their length, in 1, 2 or 4 bytes, and may end
+    with a checksum.
+
+A framing node takes the device's frames at its ``world-in`` and sends what
+they held on from its ``world-out``; what arrives at its ``moc-in`` it
+frames, and sends to the device from its ``moc-out``. A frame that is not
+one -- damaged, cut short, or of another shape -- is dropped, and tcspecial
+logs a warning naming the node and what was wrong.
+
+To put one in front of a device:
+
+1. Make the device's line split its reads where the frames end, so that each
+   read is one whole frame:
+
+   - for COBS, ``terminators: '[00]'``, the zero that ends each frame, and
+     no other terminator;
+   - for frames that start with their length, a ``length_prefix`` of the
+     same size and byte order, where the length counts every byte after
+     itself (see step 2); otherwise give the line ``read_timeout`` alone,
+     which splits it where the device pauses between frames.
+
+2. Add the node to the ``vehicle`` section. A ``cobs`` node needs nothing
+   but its name. A ``length-framed`` node says how its frames are made:
+
+   .. code-block:: text
+
+      length_bytes     1, 2 or 4: how many bytes the length is. Required.
+      byte_order       big or little: which byte of the length and of the
+                       checksum comes first. Required where either is more
+                       than one byte.
+      length_counts    what the length counts: data (the default), the
+                       data alone; data_and_checksum, every byte after the
+                       length; or whole_frame, every byte, the length's own
+                       included.
+      length_adjust    a whole number added to what the length counts to
+                       make the length the device writes: 0 by default, -1
+                       for a device whose length is one less.
+      checksum         the checksum after the data, by name: any CRC in
+                       tcscrc's catalogue, by its name or an alias, in any
+                       case -- CRC-16/KERMIT, crc-16/ccitt, CRC-32 -- or
+                       SUM-8, SUM-16 or SUM-32 (the sum of the bytes) or
+                       XOR-8 (their exclusive or). None by default.
+      checksum_covers  what the checksum covers: data (the default), or
+                       length_and_data.
+      carries          the type of what the frames hold: bytes by default.
+
+   A device's interface document gives each of these; tcscrc's user guide
+   lists the CRCs by name and says how to tell which CRC a device uses from
+   its check value.
+
+3. Link the device's ``world-out`` to the node's ``world-in``, and the
+   node's ``moc-out`` to the device's ``moc-in``; then link the node's
+   ``world-out`` wherever the device's data was to go.
+
+4. Check the configuration: ``tcs-verify <configuration>``. It refuses a
+   line that splits the frames anywhere else, naming the device, the node
+   and what to change.
+
+A modem whose frames are a two-byte length, most significant byte first,
+counting the data and the CRC after it, which is CRC-16/KERMIT:
+
+.. code-block:: yaml
+
+   devices:
+     - type serial:
+         - manufacturer unknown:
+             - part unk-3:
+                 - device: modem
+                   path: /dev/ttyS2
+                   datarate: 115200
+                   byte_length: 8
+                   stop_bits: 1
+                   max_length: 260
+                   length_prefix: u16be
+                   read_timeout: 50 ms
+                   world-out: [frames.modem]
+                   moc-in: [frames]
+   vehicle:
+     - type length-framed:
+         - compute: frames
+           length_bytes: "2"
+           byte_order: big
+           length_counts: data_and_checksum
+           checksum: CRC-16/KERMIT
+           world-in: [modem]
+           world-out: [ground]
+           moc-out: [modem.frames]
+
+What can go wrong:
+
+- **Every frame is dropped, the warning saying the length is wrong.**
+  ``length_counts`` or ``length_adjust`` is not what the device does.
+  Compare one frame, as a hex dump, with what the node says the length
+  should be.
+- **Every frame is dropped, the warning saying the checksum is wrong.** The
+  CRC, ``checksum_covers`` or ``byte_order`` is not the device's. Compute the
+  checksum of one frame by hand -- tcscrc's Python package does it in a line
+  -- for each choice until one matches.
+- **The warning says a zero is inside a COBS frame.** The line is not split
+  at ``[00]``, or the device does not use COBS.
 
 An I\ :superscript:`2`\ C Device
 ---------------------------------

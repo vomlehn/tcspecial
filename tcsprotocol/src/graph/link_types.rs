@@ -244,6 +244,17 @@ pub fn carries(node: &Node, terminal: &str) -> Result<Carries, String> {
     if kind == "ping" {
         return only(LinkType::Basic(Basic::String(None)));
     }
+    if crate::node::vehicle::is_framing(kind) {
+        // Frames, at the side a device is on, are bytes whatever they frame;
+        // what they frame is of the type the node states, as a tee's is.
+        return match terminal {
+            "world-in" | "moc-out" => only(LinkType::Basic(Basic::Bytes(None))),
+            _ => only(
+                optional(node, "carries")?
+                    .unwrap_or(LinkType::Basic(Basic::Bytes(None))),
+            ),
+        };
+    }
     if let Some(gpio) = crate::node::device::gpio::Kind::of(kind) {
         // A watched set takes anything at its world-in, as a request for a
         // report of its lines.

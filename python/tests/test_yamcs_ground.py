@@ -331,11 +331,19 @@ class YamcsDiesWithThisProgramTest(unittest.TestCase):
                 try:
                     program.send_signal(signal.SIGKILL)
                     program.wait()
-                    select.select([gone], [], [], 5)
+                    # The kernel kills it as the program ends, but on a
+                    # machine busy with every other test that can take
+                    # seconds: thirty is a bound for a failure, not a
+                    # pause, since the pidfd wakes this as it exits.
+                    select.select([gone], [], [], 30)
                 finally:
                     os.close(gone)
                 if alive(yamcs):
-                    os.kill(yamcs, signal.SIGKILL)
+                    # It may end between the look and the kill.
+                    try:
+                        os.kill(yamcs, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
                     self.fail("Yamcs outlived the program that ran it")
             finally:
                 if program.poll() is None:

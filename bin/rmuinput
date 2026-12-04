@@ -29,8 +29,9 @@ if [ -e "$rule" ]; then
 	udevadm control --reload
 	# Announced again, so that the system's own rules decide its owner.
 	if [ -e /dev/uinput ]; then
-		udevadm trigger --subsystem-match=misc --sysname-match=uinput
-		udevadm settle
+		# Waiting for that event alone: see bin/mkuinput.
+		udevadm trigger --settle --subsystem-match=misc \
+			--sysname-match=uinput
 	fi
 else
 	echo "$me: no rule of mkuinput's to remove"

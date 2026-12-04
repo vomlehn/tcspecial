@@ -129,10 +129,11 @@ fi
 # Give the stub's node to whoever asked for it, where that was someone running
 # this under sudo, for the reason bin/mkgpio gives its chip: the kernel makes
 # the node root's, and tcs-sim and tcspecial are run as the user. udev is let
-# finish first, so that it does not set the owner back afterwards.
+# finish first, with this node, as bin/mkgpio waits for its chip, so that it
+# does not set the owner back afterwards.
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
 	if command -v udevadm > /dev/null; then
-		udevadm settle
+		udevadm trigger --settle "/dev/i2c-$stub"
 	fi
 	chown "$SUDO_USER" "/dev/i2c-$stub"
 	echo "mki2c: /dev/i2c-$stub is now $SUDO_USER's"

@@ -192,10 +192,11 @@ fi
 # Give the buffer to whoever asked for it, where that was someone running
 # this under sudo, for the reason bin/mkgpio gives its chip: the kernel makes
 # the node root's, and tcspecial and the tests are run as the user. udev is
-# let finish first, so that it does not set the owner back afterwards.
+# let finish first, with this node, as bin/mkgpio waits for its chip, so
+# that it does not set the owner back afterwards.
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
 	if command -v udevadm > /dev/null; then
-		udevadm settle
+		udevadm trigger --settle "/dev/$node"
 	fi
 	chown "$SUDO_USER" "/dev/$node"
 	echo "mkiio: /dev/$node is now $SUDO_USER's to read"

@@ -46,17 +46,24 @@ modprobe uinput
 # Whose /dev/uinput is, and whose each tcs-sim event device is as it is
 # made, by udev, so that a device made after this is the user's too.
 mkdir -p "$(dirname -- "$rule")"
-cat > "$rule" <<EOF
-# Written by tcspecial's bin/mkuinput for $user; bin/rmuinput removes it.
-KERNEL=="uinput", SUBSYSTEM=="misc", OWNER="$user", MODE="0600"
-KERNEL=="event*", SUBSYSTEM=="input", ATTRS{name}=="tcs-sim*", \
-	OWNER="$user", MODE="0600"
-EOF
+# Each rule on one line, so that the file reads as udev reads it: a
+# backslash ending a line of a here-document joined the two lines, with
+# the tab that began the second between them.
+{
+	echo "# Written by tcspecial's bin/mkuinput for $user;" \
+		"bin/rmuinput removes it."
+	echo "KERNEL==\"uinput\", SUBSYSTEM==\"misc\", OWNER=\"$user\"," \
+		"MODE=\"0600\""
+	echo "KERNEL==\"event*\", SUBSYSTEM==\"input\"," \
+		"ATTRS{name}==\"tcs-sim*\", OWNER=\"$user\", MODE=\"0600\""
+} > "$rule"
 udevadm control --reload
 # And now for /dev/uinput, which is already there: udev applies a rule to
-# a device as it is announced, so it is announced again.
-udevadm trigger --subsystem-match=misc --sysname-match=uinput
-udevadm settle
+# a device as it is announced, so it is announced again, waiting for that
+# event alone. Not udevadm settle, which waits for every event through an
+# inotify watch on /run/udev and fails, "No space left on device", where
+# root's inotify watches are all in use.
+udevadm trigger --settle --subsystem-match=misc --sysname-match=uinput
 
 owner="$(stat -c %U /dev/uinput)"
 if [ "$owner" != "$user" ]; then

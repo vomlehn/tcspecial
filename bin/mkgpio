@@ -98,9 +98,15 @@ fi
 # this only root could open the chip -- and the tests, tcspecial and tcs-sim
 # are run as the user, not as root. udev is let finish first, because it sets
 # a new node's owner itself and would otherwise undo this after the fact.
+#
+# Finished with this node, and not with every event: udev takes one device's
+# events in order, so an event triggered for it and waited for comes after
+# the one that made it. udevadm settle waits for every event through an
+# inotify watch on /run/udev, and fails, "No space left on device", where
+# root's inotify watches are all in use.
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
 	if command -v udevadm > /dev/null; then
-		udevadm settle
+		udevadm trigger --settle "/dev/$chip"
 	fi
 	chown "$SUDO_USER" "/dev/$chip" "$bank"/sim_gpio*/pull
 	echo "mkgpio: /dev/$chip and its lines' pulls are now $SUDO_USER's"

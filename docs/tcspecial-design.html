@@ -9994,10 +9994,11 @@ reliability first forbids.</dd>
 <dt>Requirement</dt>
 <dd><p class="first">Making a dummy device needs root, so a test never makes one. One
 script, <tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt>, run once with sudo, makes them --
-the CAN bus and the GPIO chip unless told otherwise, and the IIO sensor
-where it is named (see <a class="reference internal" href="#iio-stays-experimental">IIO stays experimental</a>) -- and gives them to
-the user who ran it, and <tt class="docutils literal"><span class="pre">bin/rm-kernel-dummies</span></tt>
-removes them. The script checks, before it changes anything, that the
+the CAN bus, the GPIO chip and the I<sup>2</sup>C stub bus unless told
+otherwise, the IIO sensor where it is named (see <a class="reference internal" href="#iio-stays-experimental">IIO stays
+experimental</a>), and with <tt class="docutils literal">all</tt> every one the kernel can -- and gives
+them to the user who ran it, and <tt class="docutils literal"><span class="pre">bin/rm-kernel-dummies</span></tt> removes them,
+all or those named, going on past one that fails and naming it. The script checks, before it changes anything, that the
 kernel has every module the types asked for need -- <tt class="docutils literal">vcan</tt> and
 <tt class="docutils literal"><span class="pre">can-raw</span></tt>; <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>; <tt class="docutils literal"><span class="pre">industrialio-configfs</span></tt>,
 <tt class="docutils literal"><span class="pre">iio-trig-hrtimer</span></tt> and an <tt class="docutils literal">iio_dummy</tt> built with

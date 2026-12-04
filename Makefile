@@ -176,8 +176,8 @@ help:
 	@echo "  make verify      - Check one version 2 configuration"
 	@echo "  make mkvcan      - Make the virtual CAN bus a CAN device" \
 		"needs"
-	@echo "  make mkstubs     - Make every dummy device: I2C, GPIO, IIO" \
-		"and virtual CAN"
+	@echo "  make mkstubs     - Make every dummy device this kernel can:" \
+		"I2C, GPIO, IIO and virtual CAN"
 	@echo "  make rmvcan      - Remove the virtual CAN buses"
 	@echo "  make rmstubs     - Remove every dummy device those made"
 	@echo "  make fprime-build - Build the F´ bridge and its test" \
@@ -630,9 +630,10 @@ mkvcan:
 # others, and one script that made all four could fail on a type nobody had
 # asked for.
 #
-# This target is the convenience of having them all: four commands, in any
-# order, each saying what it made. For one type alone, run its script, or the
-# mkvcan target above.
+# This target is the convenience of having them all, by way of
+# bin/mk-kernel-dummies all, which makes every type this kernel can and says
+# which it cannot. For one type alone, run its script, or the mkvcan target
+# above.
 #
 # Not a prerequisite of anything, for the reasons mkvcan is not, and for one
 # more: apart from the CAN tests, no test is gated on these. The scans that
@@ -644,10 +645,7 @@ mkvcan:
 # are not the same from one run to the next.
 .PHONY: mkstubs
 mkstubs:
-	bin/mki2c
-	bin/mkgpio
-	bin/mkiio
-	bin/mkvcan
+	sudo bin/mk-kernel-dummies all
 
 # Put the host back the way it was found.
 #
@@ -667,18 +665,16 @@ mkstubs:
 # and leave another.
 #
 # All of them take a dummy device out from under anything using it, so none is
-# for a moment when a tcs-sim is running. The rmstubs order is the reverse of
-# making them, which costs nothing and reads as undoing.
+# for a moment when a tcs-sim is running. rmstubs is bin/rm-kernel-dummies,
+# which removes them in the reverse of making them and goes on past one that
+# fails, saying which.
 .PHONY: rmvcan
 rmvcan:
 	bin/rmvcan
 
 .PHONY: rmstubs
 rmstubs:
-	bin/rmvcan
-	bin/rmiio
-	bin/rmgpio
-	bin/rmi2c
+	sudo bin/rm-kernel-dummies
 
 # Check one version 2 configuration.
 #

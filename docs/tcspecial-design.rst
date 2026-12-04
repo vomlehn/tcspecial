@@ -9729,10 +9729,11 @@ Requirement
 Requirement
     Making a dummy device needs root, so a test never makes one. One
     script, ``bin/mk-kernel-dummies``, run once with sudo, makes them --
-    the CAN bus and the GPIO chip unless told otherwise, and the IIO sensor
-    where it is named (see `IIO stays experimental`_) -- and gives them to
-    the user who ran it, and ``bin/rm-kernel-dummies``
-    removes them. The script checks, before it changes anything, that the
+    the CAN bus, the GPIO chip and the I\ :sup:`2`\ C stub bus unless told
+    otherwise, the IIO sensor where it is named (see `IIO stays
+    experimental`_), and with ``all`` every one the kernel can -- and gives
+    them to the user who ran it, and ``bin/rm-kernel-dummies`` removes them,
+    all or those named, going on past one that fails and naming it. The script checks, before it changes anything, that the
     kernel has every module the types asked for need -- ``vcan`` and
     ``can-raw``; ``gpio-sim``; ``industrialio-configfs``,
     ``iio-trig-hrtimer`` and an ``iio_dummy`` built with

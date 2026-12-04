@@ -1,10 +1,14 @@
 #!/bin/bash
 #
-# Make the kernel's dummy devices the CAN, GPIO and IIO tests fly tcspecial
-# against, and give them to the user who ran this:
+# Make the kernel's dummy devices the CAN, GPIO, I2C and IIO tests and
+# examples fly tcspecial against, and give them to the user who ran this:
 #
-#   sudo bin/mk-kernel-dummies                # can gpio
-#   sudo bin/mk-kernel-dummies can gpio iio   # only those named
+#   sudo bin/mk-kernel-dummies                # can gpio i2c
+#   sudo bin/mk-kernel-dummies can iio        # only those named
+#   sudo bin/mk-kernel-dummies all            # every one this kernel can
+#
+# I2C is the kernel's i2c-stub bus, with chips at bin/mki2c's addresses,
+# which the battery example's INA226 is read on.
 #
 # CAN and GPIO are supported because tcspecial's own node code is run against
 # the kernel's dummy device for each -- vcan for a CAN bus, gpio-sim for a GPIO
@@ -16,13 +20,15 @@
 # and, where it is not there, skips and names this script. This is run
 # once, with sudo, and the tests then run as the user.
 #
-# One script per type does the making -- bin/mkvcan, bin/mkgpio and
-# bin/mkiio, which `make mkstubs` also runs -- and this calls them rather
-# than carrying a copy. What this adds is the check, before anything is
-# changed, that this kernel has every module the types asked for need: a
-# type it cannot make is refused, by name and with what is missing, and
-# nothing at all is made, so that a run is never left half done. Those
-# scripts give what they make to $SUDO_USER, which is who runs the tests.
+# One script per type does the making -- bin/mkvcan, bin/mkgpio, bin/mki2c
+# and bin/mkiio -- and this calls them rather than carrying a copy. What
+# this adds is the check, before anything is changed, that this kernel has
+# every module the types asked for need: a type named that it cannot make
+# is refused, by name and with what is missing, and nothing at all is made,
+# so that a run is never left half done. "all" asks for whatever this
+# kernel can make, so a type it cannot is said and left out, and the rest
+# are made. Those scripts give what they make to $SUDO_USER, which is who
+# runs the tests.
 #
 # Nothing here survives a reboot, so it is run again after one;
 # bin/rm-kernel-dummies takes it all away.
@@ -47,16 +53,24 @@ if [ -z "$user" ] || [ "$user" = root ]; then
 	exit 1
 fi
 
+# Every type, in the order they are made, which rm-kernel-dummies undoes in
+# reverse.
+every=(can gpio i2c iio)
+
 wanted=("$@")
+everything=no
 if [ "${#wanted[@]}" -eq 0 ]; then
-	wanted=(can gpio)
+	wanted=(can gpio i2c)
+elif [ "${#wanted[@]}" -eq 1 ] && [ "${wanted[0]}" = all ]; then
+	wanted=("${every[@]}")
+	everything=yes
 fi
 for kind in "${wanted[@]}"; do
 	case "$kind" in
-	can | gpio | iio) ;;
+	can | gpio | i2c | iio) ;;
 	*)
-		echo "$me: \"$kind\" is not one of can, gpio and iio, the" \
-			"types this makes dummy devices for" >&2
+		echo "$me: \"$kind\" is not one of can, gpio, i2c and iio, the" \
+			"types this makes dummy devices for, or all, alone" >&2
 		exit 2
 		;;
 	esac
@@ -98,6 +112,7 @@ missing_for() {
 	case "$kind" in
 	can) set -- vcan can-raw ;;
 	gpio) set -- gpio-sim ;;
+	i2c) set -- i2c-dev i2c-stub ;;
 	iio) set -- industrialio-configfs iio-trig-hrtimer iio_dummy ;;
 	esac
 	for module in "$@"; do
@@ -135,7 +150,21 @@ for kind in "${wanted[@]}"; do
 		refused+=("$kind")
 	fi
 done
-if [ "${#refused[@]}" -gt 0 ]; then
+if [ "${#refused[@]}" -gt 0 ] && [ "$everything" = yes ]; then
+	rest=()
+	for kind in "${wanted[@]}"; do
+		case " ${refused[*]} " in
+		*" $kind "*) ;;
+		*) rest+=("$kind") ;;
+		esac
+	done
+	if [ "${#rest[@]}" -eq 0 ]; then
+		echo "$me: this kernel can make none of them; nothing was made" >&2
+		exit 1
+	fi
+	echo "$me: making the others: ${rest[*]}" >&2
+	wanted=("${rest[@]}")
+elif [ "${#refused[@]}" -gt 0 ]; then
 	rest=()
 	for kind in "${wanted[@]}"; do
 		case " ${refused[*]} " in
@@ -167,6 +196,7 @@ for kind in "${wanted[@]}"; do
 		"$here/mkvcan"
 		;;
 	gpio) "$here/mkgpio" ;;
+	i2c) "$here/mki2c" ;;
 	iio) "$here/mkiio" ;;
 	esac
 done

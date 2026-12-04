@@ -25,11 +25,12 @@ set -euo pipefail
 
 # The chips the stub answers for, one an address.
 #
-# 0x48 and 0x49 by default, the thermostat's two sensors on I2C, temp_1 and
-# temp_2, which are where the examples and the manual's fixture put them;
-# 0x48 is also the address every message in the source offers as the example,
-# so a configuration written from those messages works against this without
-# being told a different number.
+# 0x40, 0x48 and 0x49 by default: the battery example's INA226 power
+# monitor, and the thermostat's two sensors on I2C, temp_1 and temp_2, which
+# are where the manual's fixture puts them. 0x48 is also the address every
+# message in the source offers as the example, so a configuration written
+# from those messages works against this without being told a different
+# number.
 #
 # The stub's chips are fixed when the module is loaded, so the addresses given
 # here are applied by reloading it. That is why they are worth passing:
@@ -37,7 +38,7 @@ set -euo pipefail
 if [ "$#" -gt 0 ]; then
 	addresses=("$@")
 else
-	addresses=(0x48 0x49)
+	addresses=(0x40 0x48 0x49)
 fi
 
 # The stub takes at most ten chips, each at a 7-bit address outside the ones

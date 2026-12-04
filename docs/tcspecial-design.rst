@@ -5872,6 +5872,20 @@ knows them, which a station that only listens could not if a command it did
 not see had changed them. A mission that wants the vehicle to beacon at
 another interval flies a configuration that says so.
 
+Requirement
+    A start sends its first beacon only once its command links are open. A
+    beacon tells the ground the vehicle is up, and a ground that answers
+    the first one with a CONNECT, as tcs-moc does, must find the link open:
+    a CONNECT sent into a port not yet bound is lost, and with it the
+    match the beacons' restart flag waits for. The sender is made and bound
+    as the vehicle opens, so that a beacon address that will not bind
+    still stops the start, and is started after the command links.
+
+    **Built** (2026-12-03): ``BeaconSend::start``, called by
+    ``runtime::start`` after ``command_links``. Found by
+    ``tests/restart.rs``, whose command after the first beacon went
+    unanswered on a loaded machine.
+
 Asynchronous Telemetry
 ----------------------
 Beacon

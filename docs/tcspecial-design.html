@@ -6149,6 +6149,21 @@ the configuration's, <tt class="docutils literal">beacon.default_interval</tt> a
 knows them, which a station that only listens could not if a command it did
 not see had changed them. A mission that wants the vehicle to beacon at
 another interval flies a configuration that says so.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd><p class="first">A start sends its first beacon only once its command links are open. A
+beacon tells the ground the vehicle is up, and a ground that answers
+the first one with a CONNECT, as tcs-moc does, must find the link open:
+a CONNECT sent into a port not yet bound is lost, and with it the
+match the beacons' restart flag waits for. The sender is made and bound
+as the vehicle opens, so that a beacon address that will not bind
+still stops the start, and is started after the command links.</p>
+<p class="last"><strong>Built</strong> (2026-12-03): <tt class="docutils literal"><span class="pre">BeaconSend::start</span></tt>, called by
+<tt class="docutils literal"><span class="pre">runtime::start</span></tt> after <tt class="docutils literal">command_links</tt>. Found by
+<tt class="docutils literal">tests/restart.rs</tt>, whose command after the first beacon went
+unanswered on a loaded machine.</p>
+</dd>
+</dl>
 </div>
 </div>
 <div class="section" id="asynchronous-telemetry">

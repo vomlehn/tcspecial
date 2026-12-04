@@ -246,7 +246,8 @@ pub fn run_graph(
         .map_err(|why| vec![format!("{path}: {why}")])?;
 
     // Beacons, once everything has opened: a vehicle that will not start has
-    // nothing to announce. Held until the vehicle stops.
+    // nothing to announce. Made here and started below, once the command
+    // links are open. Held until the vehicle stops.
     let beacon = beacons(
         graph,
         digest,
@@ -279,6 +280,12 @@ pub fn run_graph(
         bus,
     )
     .map_err(|why| vec![format!("{path}: {why}")])?;
+
+    // Only now the first beacon, which tells the ground the vehicle is up:
+    // a ground that answers it with a CONNECT finds the command links open.
+    if let Some(beacon) = &beacon {
+        beacon.start();
+    }
 
     listen_for_stop();
 

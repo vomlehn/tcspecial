@@ -99,11 +99,16 @@ pub struct BeaconSend {
     /// beacon: settled before the first beacon, since a sender cannot be
     /// made without them. See `crate::flight_checks`.
     flight_check: FlightCheck,
+    /// What beacons go out of, until [`BeaconSend::start`] hands it to the
+    /// thread that sends them: made and bound with the sender, so that
+    /// everything that could stop beacons for good is found as the vehicle
+    /// opens, but not sending until the vehicle can be commanded.
+    unstarted: Arc<Mutex<Option<Out>>>,
 }
 
 impl BeaconSend {
-    /// Binds where beacons come from, finds where they go, and starts
-    /// sending.
+    /// Binds where beacons come from and finds where they go, ready for
+    /// [`BeaconSend::start`].
     ///
     /// The socket is bound and the destination resolved here, on the caller's
     /// thread, and not on the thread that sends: a `beacon.send` some other
@@ -291,7 +296,7 @@ impl BeaconSend {
         ))
     }
 
-    /// Starts the thread that sends, out of `out`.
+    /// Makes the sender, holding `out` until [`BeaconSend::start`].
     ///
     /// # Arguments
     ///
@@ -308,8 +313,7 @@ impl BeaconSend {
     ///
     /// # Returns
     ///
-    /// The sender, whose thread is already sending, at the restart
-    /// interval until a matching CONNECT is taken.
+    /// The sender, which sends nothing until it is started.
     //
     // Ten, each a different thing the sender is made of: a structure
     // holding them would only be these arguments again.
@@ -333,7 +337,7 @@ impl BeaconSend {
             cvar: Condvar::new(),
         });
 
-        let b = BeaconSend {
+        BeaconSend {
             sent: Arc::new(AtomicU32::new(0)),
             pair,
             interval: Arc::new(Mutex::new(interval)),
@@ -347,17 +351,38 @@ impl BeaconSend {
             digest,
             links,
             flight_check: checked.found(),
-        };
+            unstarted: Arc::new(Mutex::new(Some(out))),
+        }
+    }
 
-        let b_clone = b.clone();
+    /// Starts the thread that sends: the first beacon at once, then one at
+    /// the restart interval until a matching CONNECT is taken.
+    ///
+    /// Called once the vehicle can be commanded, never before: a beacon
+    /// tells the ground the vehicle is up, and a ground that answers the
+    /// first one with a CONNECT must find the command link open, or the
+    /// CONNECT is lost. A second call does nothing.
+    ///
+    /// # Panics
+    ///
+    /// If the thread cannot be started, which is the system refusing a
+    /// thread at startup.
+    pub fn start(&self) {
+        let out = match self.unstarted.lock() {
+            Ok(mut unstarted) => unstarted.take(),
+            Err(poisoned) => poisoned.into_inner().take(),
+        };
+        let Some(out) = out else {
+            return;
+        };
+        let sender = self.clone();
         crate::runtime::thread::spawn(
             tcsprotocol::ThreadRole::Beacons,
             tcsprotocol::NO_NODE,
             "beacons",
-            move || b_clone.beacon_send(out),
+            move || sender.beacon_send(out),
         )
         .expect("the beacon thread starts");
-        b
     }
 
     /// Sends a beacon now, and then one every interval, for as long as the
@@ -678,7 +703,7 @@ mod tests {
         )
         .expect("a log that logs nothing");
 
-        let _beacon = BeaconSend::new(
+        let beacon = BeaconSend::new(
             fifty(),
             // From a port of the system's choosing, to where the ground
             // socket above is bound.
@@ -700,6 +725,7 @@ mod tests {
         )
         .expect("a sender")
         .expect("an interval that sends");
+        beacon.start();
 
         let mut buffer = [0u8; 65535];
         for expected in 1..=3u32 {
@@ -745,6 +771,28 @@ mod tests {
     fn sending(
         timing: BeaconTiming,
     ) -> (tcsos::net::UdpSocket, BeaconSend, Matched) {
+        let (ground, sender, matched) = made(timing);
+        sender.start();
+        (ground, sender, matched)
+    }
+
+    /// Makes a ground socket, and a sender, not yet started, that will
+    /// beacon to it from a port of its own with `timing`.
+    ///
+    /// # Arguments
+    ///
+    /// * `timing` - How often the sender is to beacon.
+    ///
+    /// # Returns
+    ///
+    /// The ground socket, the sender, and whether the start is matched.
+    ///
+    /// # Panics
+    ///
+    /// If either socket cannot be made.
+    fn made(
+        timing: BeaconTiming,
+    ) -> (tcsos::net::UdpSocket, BeaconSend, Matched) {
         let matched = Matched::at_a_start();
         let ground = tcsos::net::UdpSocket::bind("127.0.0.1:0")
             .expect("a ground socket");
@@ -770,6 +818,34 @@ mod tests {
         .expect("a sender")
         .expect("an interval that sends");
         (ground, sender, matched)
+    }
+
+    /// A sender made sends nothing until it is started: it holds what its
+    /// beacons go out of, so that tcspecial can make it as the vehicle opens
+    /// and start it once the command links are, and a ground that answers
+    /// the first beacon finds them open. Started, it hands that to its
+    /// thread and beacons; started again, it does nothing more.
+    #[test]
+    fn a_sender_sends_nothing_until_it_is_started() {
+        let (ground, sender, _matched) = made(BeaconTiming {
+            default_interval: Duration::from_secs(60),
+            reset_interval: Duration::from_secs(60),
+        });
+        let holding = |sender: &BeaconSend| {
+            sender.unstarted.lock().expect("not poisoned").is_some()
+        };
+        assert!(holding(&sender), "made, it has not handed its socket on");
+        assert_eq!(sender.sent.load(Ordering::SeqCst), 0);
+
+        sender.start();
+        assert!(!holding(&sender), "started, its thread has the socket");
+        let first = next(&ground, Duration::from_secs(5)).expect("a beacon");
+        assert_eq!(first.sequence, 1);
+
+        // A second start is not a second thread: at a minute's interval,
+        // nothing more arrives.
+        sender.start();
+        assert!(next(&ground, Duration::from_millis(200)).is_none());
     }
 
     /// Reads the next beacon to arrive.

@@ -6460,9 +6460,15 @@ fn panel_of(
             // By its own name, as the simulator's file keys it: see
             // `sim::Simulator::key_of`.
             let said = simulator.devices.get(&node.name).unwrap_or(&empty);
+            // Named for what the device is, where that can be told: a
+            // simulated sensor, a simulated actuator.
+            let role = editor
+                .document()
+                .role_of(&absolute)
+                .unwrap_or(tcsprotocol::graph::role::Role::SensorActuator);
             fields.push(FieldView {
                 about: Default::default(),
-                name: "simulated sensor/actuator".into(),
+                name: format!("simulated {}", role.word()).into(),
                 value: String::new().into(),
                 required: false,
                 is_heading: true,
@@ -14045,6 +14051,39 @@ mod tests {
     /// table: the address for a part TCS knows one for, none for a part of
     /// the configuration's own, and no part at all for a node that is not a
     /// device's.
+    /// The simulator's settings for a device are headed by what the device
+    /// is, where that can be told: the thermostat's temperature sensors are
+    /// simulated sensors, and the heaters' switches, which the thermostat
+    /// drives and which report what they were told, sensor/actuators.
+    #[test]
+    fn the_simulators_settings_are_headed_by_what_the_device_is() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../examples");
+        let mut editor = Editor::open(
+            &examples.join("thermostat/thermostat.ytcs"),
+            dividers(),
+        )
+        .expect("the example opens");
+        editor
+            .open_simulator(&examples.join("thermostat/thermostat-sim.yaml"))
+            .expect("its simulator file opens");
+        let heading = |node: &str| {
+            let (_, _, _, fields, _) = panel_of(&editor, &None, Some(node));
+            fields
+                .into_iter()
+                .find(|field| field.is_heading && field.simulated)
+                .map(|field| field.name.to_string())
+        };
+        assert_eq!(
+            heading("thermostat-common/temp_1").as_deref(),
+            Some("simulated sensor")
+        );
+        assert_eq!(
+            heading("thermostat-common/gpio-out-tmass1").as_deref(),
+            Some("simulated sensor/actuator")
+        );
+    }
+
     #[test]
     fn a_node_window_is_given_its_parts_datasheet() {
         let where_ = tempfile::tempdir().expect("a directory");

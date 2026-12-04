@@ -809,10 +809,12 @@ impl Document {
             link.from == name
                 && link.origin.as_deref().is_none_or(|t| t == "world-out")
         });
-        let driven = node
-            .attributes
-            .get("moc-in")
-            .is_some_and(|names| !names.trim().is_empty());
+        // Its moc-in as the file writes it: the names it lists and the lines
+        // drawn into it, which a configuration read in holds as lines.
+        let driven = self
+            .sinks(node, &node.home)
+            .iter()
+            .any(|(sink, _)| *sink == "moc-in");
         Some(tcsprotocol::graph::role::role(
             &node.node_type,
             sends,

@@ -424,7 +424,7 @@ started is reported there.
    :target: shots/tcs-cfge-device-sim.png
    :alt: The same window with the example's simulator file: the same name,
          type, Datasheet button and fields, and below them, under the
-         heading simulated sensor/actuator, the simulator's settings in two
+         heading simulated sensor, the simulator's settings in two
          columns, their names in italic: group holding zone_temps, noise
          0.03 K, accuracy 0.1 K, lag 4 s, and the rest, simulate, protocol,
          packet_interval, drop_percent, drift and others, empty; then the
@@ -769,7 +769,7 @@ Here, in the battery example, a port that cannot be one is typed into the
       :alt: The shunt's window: its name, its type network, the same
             sentence about port 99999 in red italic, and its fields --
             protocol udp, address 127.0.0.1, port 99999 and the rest --
-            with, under them, the heading simulated sensor/actuator and the
+            with, under them, the heading simulated sensor and the
             simulator's settings in two columns, in italic.
 
       Choose the first. The ``shunt`` is selected in the middle of the

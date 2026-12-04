@@ -68,11 +68,20 @@ members = [
 [workspace.lints.clippy]
 doc_overindented_list_items = "allow"
 
+# What every member takes, as `edition.workspace = true` and
+# `license.workspace = true`, so that each is stated once.
 [workspace.package]
-version = "0.3.1"
 edition = "2021"
-authors = ["TCSpecial Team"]
 license = "MIT OR Apache-2.0"
+
+# The version of the project's releases: the .deb and .rpm packages the
+# Makefile builds, and the Python distributions, whose pyproject.toml files
+# python/tests/test_version.py holds to it. Not a crate's version: each
+# crate states its own, which is what crates.io and Cargo.lock know it by.
+# Here and not under [workspace.package], which is only for what members
+# inherit, so that cargo does not call it unused.
+[workspace.metadata.tcs]
+version = "0.3.1"
 #log = "0.4"
 #env_logger = "0.10"
 

@@ -913,7 +913,7 @@ TEST_CRATES := tcs-moc tcs-sim tcspecial $(TEST_LIBEXEC)
 RELEASE_DIR = $(or $(CARGO_TARGET_DIR),target)/release
 
 # The versions, read from where each is stated so that it is stated once: the
-# workspace's Cargo.toml for the packages, tcsmoc-c's for libtcsmoc-c's
+# workspace's Cargo.toml, [workspace.metadata.tcs], for the packages, tcsmoc-c's for libtcsmoc-c's
 # own, which tcsmoc-c.pc says, and tcsmoc-c/abi-version for
 # libtcsmoc-c's ABI version, which is its soname -- libtcsmoc-c.so.<ABI>
 # -- and the name its file is installed under. The ABI version goes up only when
@@ -921,7 +921,7 @@ RELEASE_DIR = $(or $(CARGO_TARGET_DIR),target)/release
 # library: see tcsmoc-c/build.rs, which reads the same file to set the
 # soname, for exactly when.
 VERSION := $(shell sed -n \
-	   '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' \
+	   '/^\[workspace.metadata.tcs\]/,/^\[/s/^version = "\(.*\)"/\1/p' \
 	   Cargo.toml)
 LIBTCS_VERSION := $(shell sed -n 's/^version *= *"\(.*\)"/\1/p' \
 		    tcsmoc-c/Cargo.toml)

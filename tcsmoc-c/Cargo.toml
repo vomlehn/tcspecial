@@ -1,7 +1,7 @@
 [package]
 name = "tcsmoc-c"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 license.workspace = true
 # Not on crates.io: no published program is built on it. It reaches users
 # as libtcsmoc-c, in the tcsmoc system package.

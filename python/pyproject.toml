@@ -14,7 +14,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tcspecial-moc"
-# The workspace's version, [workspace.package] in ../Cargo.toml.
+# The workspace's version, [workspace.metadata.tcs] in ../Cargo.toml.
 # tests/test_version.py fails when the two differ.
 version = "0.3.1"
 description = """\

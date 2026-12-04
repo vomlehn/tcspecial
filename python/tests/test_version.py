@@ -1,8 +1,8 @@
 """The distributions' versions are the workspace's.
 
 python/pyproject.toml and tcs-ui/python/pyproject.toml state the versions
-pip installs, and the workspace's Cargo.toml the one every crate and
-system package carries. A version is
+pip installs, and the workspace's Cargo.toml, under
+``[workspace.metadata.tcs]``, the one every system package carries. A version is
 stated once wherever it can be, but pyproject.toml has to state its own, so
 this holds the two together instead.
 """
@@ -40,7 +40,7 @@ def stated(path, section):
 
 class VersionTest(unittest.TestCase):
     def test_the_distributions_are_the_workspaces_version(self):
-        workspace = stated(ROOT / "Cargo.toml", "[workspace.package]")
+        workspace = stated(ROOT / "Cargo.toml", "[workspace.metadata.tcs]")
         self.assertIsNotNone(workspace)
         for project in (ROOT / "python", ROOT / "tcs-ui" / "python"):
             distribution = stated(project / "pyproject.toml", "[project]")

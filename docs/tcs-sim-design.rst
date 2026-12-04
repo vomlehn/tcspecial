@@ -744,6 +744,284 @@ across in -- caught at the document, a scroll not rising from its frame --
 as the page is resized, and as the window's canvas is, and says it through
 tcs-ui's ``windows::watch_view``.
 
+**The vehicle in its surroundings**
+
+**Experimental and provisional.** Everything under this heading is
+experimental: it is not yet checked against a vehicle that flew, and its
+figures are an engineer's first estimate, not a thermal analysis. It is
+also provisional: it may change in ways a file written for it does not
+survive, or be removed altogether, depending on whether it proves useful.
+Feedback is wanted -- what you modelled, what was hard to state, what it got
+wrong and what you missed -- as an issue at
+https://github.com/vomlehn/tcspecial/issues.
+
+Not built yet: the requirements below are for review, and say what a model
+will be able to state. Until they are built, a zone's surroundings are the
+world's ``ambient_temp``, a sun's light is one or nought, and a simulated
+device works whatever the model says of its supply or its temperature.
+
+Requirement
+    A simulator file that uses any of what is under this heading is read as
+    any other, and the program reading it -- tcs-sim, tcs-verify, tcs-cfge
+    -- says once, in its log or its window, that it uses experimental and
+    provisional parts of the model, naming them, that they may be changed or
+    removed, and where to send feedback. A user building on them should
+    know it, and the only way to learn whether they are worth keeping is to
+    hear from the people who used them.
+
+A model so far is a vehicle on its own: its zones lose heat to one fixed
+temperature, its sun is on or off, and its devices work whatever happens to
+its power and heat. A vehicle's worst days are the ones where those meet --
+a battery run down in a long eclipse, a box cooling through a lunar night
+until it stops answering -- and those are the days tcspecial's timeouts,
+reconnection and shedding exist for. These requirements join the parts to
+each other, to the Sun and the body the vehicle is at, and to the
+simulated devices, while keeping what the model is: exact, the same
+however often it is asked, and allocating nothing once it runs.
+``structure``, ``thermal_link``, ``surface`` and the body table join the
+types above as they are built.
+
+Most users want the first of these and none of the rest: a box in an
+orbit, with things inside it, warmed by the Sun and its own electronics
+and cooled by what it radiates. So a model says that much in a few words
+-- a ``structure``, its size, its attitude and what each face is covered
+with -- and every part says where in it it is. The pieces that do the work,
+zones, surfaces and links, can still be written by hand by somebody who
+needs a shape a box does not give.
+
+*The spacecraft's structure*
+
+Requirement
+    A ``structure`` is the vehicle's outside and inside: a box of the
+    ``size`` it states, three lengths along X, Y and Z (``"1 m, 1 m,
+    1.5 m"``), made into seven thermal masses -- its six panels, named by
+    the way each faces, ``+x``, ``-x``, ``+y``, ``-y``, ``+z`` and ``-z``,
+    and its ``interior`` -- each panel with one surface facing out, and a
+    link from each panel to the interior and to each panel it meets along
+    an edge. Each is named as the structure and the place, ``bus.+x`` and
+    ``bus.interior``, wherever a model names a mass.
+
+Requirement
+    A structure works out its masses' heat capacities and its links'
+    conductances from its size, using an aluminium honeycomb panel's
+    figures per square metre and an edge joint's per metre, which
+    tcsprotocol states once; ``panel_capacity``, ``interior_capacity``
+    and ``conductance`` override them. A user who knows only how big the
+    vehicle is gets a model whose temperatures move at about the pace a
+    real one's do, and one who has a thermal analysis can give its figures.
+
+Requirement
+    A part of the model, or a simulated device, says where in the vehicle
+    it is with ``at``, naming a mass: ``at: bus.+x`` for a box bolted to the
+    +X panel, ``at: bus.interior`` for one inside with nothing of its own
+    to say. Its temperature is that mass's. What a heater, a load or a
+    battery's losses give off as heat is added to that mass's, so that a
+    vehicle's own electronics warm it, which is most of the heat inside a
+    spacecraft; a solar array's power, which leaves as current, is not.
+
+*Attitude*
+
+Requirement
+    A structure states its ``attitude``, which way it points, as one of
+    four words: ``sun_pointing``, +Z towards the Sun; ``nadir_pointing``,
+    -Z towards the body it orbits and +X along its path; ``inertial``,
+    fixed among the stars, its faces stated against the Sun's direction
+    at the start; and ``landed``, on a body's surface, +Z up and +X north.
+    From the attitude and the sun's orbit or day, tcs-sim works out how
+    much of the sunlight, the body's reflected light and its infrared falls
+    on each face, as each changes through the orbit or the day: the user
+    names no angle.
+
+Requirement
+    The light on a face is the light on a face square to its source times
+    the cosine of the angle between them, and nought while the source is
+    behind it. Through an orbit or a day the cosine is a sine of the time,
+    so it is advanced exactly, as the zone's swing is; the moments the
+    source passes behind or comes round a face are foreseen, as events, as
+    an eclipse is. The body's light and infrared on a face that sees only
+    part of the body use the view factor of a flat plate to a sphere, which
+    has a closed form.
+
+Requirement
+    Left out, and said so here so that nobody relies on them: a structure
+    turning from one attitude to another; one part shading another; heat
+    radiated between parts inside the vehicle, for which the links to the
+    interior stand; and heat pipes and loops. Each can be added if
+    feedback asks for it; a turn between attitudes would be an input
+    tcspecial drives.
+
+*Coatings*
+
+Requirement
+    What a face is covered with is named, not given in figures: a face of
+    a structure, under ``faces``, or a ``surface``, as its ``coating``, is
+    ``white_paint``, ``black_paint``, ``radiator``, ``mli``, ``solar_cells``
+    or ``bare_aluminium``, each a pair of an absorptivity and an
+    emissivity tcsprotocol states once, from published values: white paint
+    absorbing little of the Sun and giving off much heat, so it runs cool
+    in sunlight; black paint absorbing nearly all of it; a radiator, an
+    optical solar reflector, absorbing almost none and giving off much,
+    which is what gets rid of heat; and a multi-layer blanket, which does
+    neither and so keeps heat in. ``others`` names the coating of every
+    face not named. ``absorptivity`` and ``emissivity`` override either
+    figure, and a coating TCS does not know is refused, naming the ones it
+    knows.
+
+Requirement
+    Solar cells turn part of the sunlight they absorb into power. A face
+    covered in them may name the ``solar_array`` it is, and what that array
+    gives out as current is then taken from the heat the face absorbs, so
+    that a panel carrying its power away runs cooler than one that
+    cannot.
+
+*Sunlight*
+
+Requirement
+    A sun may state where the vehicle is: its ``distance`` from the Sun, in
+    astronomical units (``"1.52 AU"``), or the ``body`` it orbits or stands
+    on, which gives that body's mean distance. Its ``light`` is then the
+    sunlight on a face square to the Sun as a fraction of the Sun's at 1 AU,
+    1361 W/m²: 1 at Earth, about 0.43 at Mars, and nought in shadow. A sun
+    stating neither is at 1 AU, so every model written before gives the
+    light it gave. The distance is fixed for a run: over the hours of a
+    desk run the vehicle's distance from the Sun changes by nothing a
+    reading would show.
+
+Requirement
+    A solar array's ``current`` is its current in full sunlight at 1 AU, as
+    an array's datasheet gives it, and it gives out that times its light,
+    so the same array gives less at Mars without being written again.
+
+Requirement
+    A sun in orbit round a ``body`` may state the orbit's ``altitude`` and
+    its ``beta`` angle, between the orbit's plane and the direction of the
+    Sun, in place of ``period`` and ``eclipse``, which are then worked out:
+    the period from the body's mass and radius, and the fraction in shadow
+    as ``acos(sqrt(h² + 2Rh) / ((R + h) cos β)) / π``, nought where β is
+    past the angle beyond which the orbit never meets the shadow. Stating
+    both is refused, naming the two: the figures could disagree. The
+    light still changes all at once; the penumbra, seconds of a ninety
+    minute orbit, is left out, as it is now.
+
+Requirement
+    A sun on a body's surface states ``surface`` and the ``latitude`` it is
+    at, and may state the Sun's ``declination``, nought unless stated, the
+    season; its day is the body's solar day, the Moon's 29.5 Earth days or
+    Mars' sol of 24 h 39 min, or ``day`` where it states one. It gives out
+    ``light``, on a face square to the Sun, and ``overhead``, on a level
+    face, the light times the sine of the Sun's elevation; both are nought
+    while the Sun is down. Sunrise and sunset are its events, foreseen from
+    the latitude and the declination, and a latitude where the Sun does not
+    set or does not rise that day has none.
+
+Requirement
+    A sun in orbit also gives out what the body sends: ``albedo``, the
+    sunlight the body reflects, at its strongest over the point beneath the
+    Sun and nought in eclipse, and ``infrared``, the body's own heat, the
+    same all the way round. Each is a fraction of the Sun's light at 1 AU,
+    so that one unit serves the three; each is what falls on a face square
+    to the body, before how much of the sky the body fills.
+
+Requirement
+    The bodies are a table, stated once in tcsprotocol: Mercury, Venus,
+    Earth, the Moon, Mars and Jupiter, each with its radius, its mass, its
+    mean distance from the Sun, its solar day, its albedo and the heat it
+    gives off. A body the table does not have is refused, naming the ones it
+    has. A figure stated in the model overrides the body's.
+
+*Heat from and to space*
+
+Requirement
+    A ``surface`` is one face of the vehicle, on one thermal mass, which it
+    names with ``at``. It states its ``area`` and its ``coating``, or its
+    ``absorptivity``, the fraction of sunlight it absorbs, and its
+    ``emissivity``, the fraction of a black body's heat it gives off and of
+    the body's infrared it absorbs. A structure makes its own; a surface
+    written by hand is for a shape a box does not give.
+    It takes the light that falls on it from a sun's ``light`` or
+    ``overhead``, so that one face can track the Sun and another lie level;
+    and, where it faces the body it orbits, ``albedo`` and ``infrared``,
+    times the fraction of its sky the body fills: its ``view_factor``, or,
+    unstated, ``(R / (R + h))²``, which is that fraction for a face looking
+    straight down. A face joined to none of these, a radiator facing deep
+    space, only gives heat off.
+
+Requirement
+    A surface gives off heat as a black body does, its emissivity times
+    σ T⁴ over its area, into space, whose own temperature is taken as
+    nought. Fourth powers have no closed form once masses are joined, so a
+    surface states the temperature it is meant to run near, ``reference``,
+    and its loss is that line which touches the curve there,
+    ``εσA(T_ref⁴ + 4 T_ref³ (T - T_ref))``. The model stays linear, so it
+    is advanced exactly and the same however often it is asked. The cost is
+    an error that grows away from the reference, and always the same way:
+    a line touching T⁴ lies under it, so the loss is understated and the
+    mass runs warm. With a reference of 300 K it is 4% short at 30 K above
+    and 9% at 30 K below, and half at 60 K below, where little is given
+    off at all. A surface whose mass runs more than 30 K from its reference
+    says so, once, in the log, naming both, so that a model showing the
+    wrong temperature is not believed.
+
+Requirement
+    A thermal mass may leave out its ``time_constant``. It then loses no heat
+    to surroundings of its own, only through its surfaces and its links,
+    which is how a vehicle in space is; and the world's ``ambient_temp``
+    is required only where some mass has a time constant.
+
+*Heat between zones*
+
+Requirement
+    A ``thermal_link`` joins two thermal masses, which it names with
+    ``between``, and carries heat from the warmer to the cooler at its
+    ``conductance`` times their difference, in W/K: a strap, a bolted
+    joint, the legs of a lander standing on the ground. One mass named
+    twice, or a mass the model does not have, is refused, naming it.
+
+Requirement
+    The masses joined by links, and their surfaces, are advanced together as
+    one linear system, by its matrix exponential, which is its closed form,
+    with what drives it -- heaters held, sunlight held, or following the
+    sine of the orbit or the day -- solved with it, as a zone's swing is
+    now. Each group's room is fixed when the world is made, as the event
+    queue's is, so nothing is allocated once it runs. Advanced a mass at a
+    time, with each link's heat held from the start of an interval, a
+    model's temperatures would depend on how often somebody looked.
+
+*Devices the model can stop*
+
+Requirement
+    A simulated device may state what it runs from, ``powered_by``, a
+    voltage the model gives out (``battery.voltage``), and the least it
+    runs on, ``min_voltage``. Below it the device goes silent, keeping its
+    link open, as a silent device does under the faults below, because a
+    part that has browned out answers nothing; a stream's connection is
+    closed and listened for again, because the part at the other end has
+    started again from nothing. When the voltage is back above it, the
+    device starts as it started the run.
+
+Requirement
+    A simulated device placed with ``at`` may state the range it works in,
+    ``min_temp`` and ``max_temp``. Outside it the device goes silent as an
+    unpowered one does, and comes back when its mass's temperature is back
+    in its range.
+
+Requirement
+    Power and temperature are looked at whenever the device looks at the
+    world, every packet interval, and not foreseen as events. A device's
+    silence shows only in the packets it does not send, which are sent only
+    at those moments, so foreseeing the crossing would change nothing a
+    reading shows.
+
+Requirement
+    A heater or a load may take its ``supply``, a voltage, in place of the
+    steady one it states. A heater's heat then goes as the square of its
+    supply over its nominal voltage, and its current as the supply, as its
+    ``ripple`` already has them go; a load states whether it is
+    ``resistive``, its current going as its supply, or ``regulated``, its
+    power steady and its current going as the inverse. A supply is held
+    over an interval as every input is, and a bus whose loads and battery
+    each answer the other is given again until it settles.
+
 **What the bytes are**
 
 A sensor has to send bytes the vehicle will read back as what it reports, and

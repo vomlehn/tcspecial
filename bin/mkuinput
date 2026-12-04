@@ -3,12 +3,14 @@
 # Give the user who runs this the kernel's uinput device, and the event
 # devices tcs-sim makes through it, until the next boot.
 #
-# An input device -- a joystick, a keyboard -- is simulated the way the
-# kernel lets user space make one: tcs-sim writes /dev/uinput, and the
-# kernel makes an event device, /dev/input/eventN, that tcspecial reads as
-# it would a real one. Both are root's. This lets the user write
-# /dev/uinput and adds a udev rule, under /run/udev and so gone at the next
-# boot, giving the user every event device whose name begins "tcs-sim":
+# An input device's dummy device -- a joystick's, a keyboard's -- is made
+# the way the kernel lets user space make one: tcs-sim writes /dev/uinput,
+# and the kernel makes an event device, /dev/input/eventN, that tcspecial
+# reads as it would a real one. A dummy device and not a simulated one,
+# being the kernel's, though tcs-sim makes it. Both are root's. This lets
+# the user write /dev/uinput and adds a udev rule, under /run/udev and so
+# gone at the next boot, giving the user every event device whose name
+# begins "tcs-sim":
 # only tcs-sim's, never a real keyboard's or another program's virtual
 # one, which is the same line tcspecial draws when it judges an event
 # device a dummy device. See "Which Types Can Be Simulated" in

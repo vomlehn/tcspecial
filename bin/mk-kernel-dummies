@@ -2,7 +2,7 @@
 #
 # Make the kernel's dummy devices the CAN, GPIO, I2C and IIO tests and
 # examples fly tcspecial against, and give them, and the uinput device
-# tcs-sim makes simulated input devices through, to the user who ran this:
+# tcs-sim makes dummy input devices through, to the user who ran this:
 #
 #   sudo bin/mk-kernel-dummies                # can gpio i2c uinput
 #   sudo bin/mk-kernel-dummies can iio        # only those named

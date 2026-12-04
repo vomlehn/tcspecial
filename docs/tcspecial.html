@@ -2589,7 +2589,7 @@ that runs the tests:</p>
 </pre>
 <p>With no arguments the first makes the CAN bus, the GPIO chip and the
 I<sup>2</sup>C stub bus, and gives you <tt class="docutils literal">/dev/uinput</tt>, which tcs-sim
-makes a simulated input device through; named types -- <tt class="docutils literal">can</tt>, <tt class="docutils literal">gpio</tt>,
+makes an input device's dummy device through; named types -- <tt class="docutils literal">can</tt>, <tt class="docutils literal">gpio</tt>,
 <tt class="docutils literal">i2c</tt>, <tt class="docutils literal">iio</tt> and <tt class="docutils literal">uinput</tt> -- are made alone, so <tt class="docutils literal">sudo
 <span class="pre">bin/mk-kernel-dummies</span> iio</tt> makes the IIO sensor; and <tt class="docutils literal">all</tt> makes every one
 the kernel can. It checks that the kernel has every module the types asked for

@@ -45,10 +45,10 @@
                  aboard, and leaves it by moc-out for the tee. What
                  comes down arrives at ground_base plus the node id of the
                  node that sent it. -->
-            <gateway name="moc">
+            <gateway name="gateway">
                 <address>127.0.0.34:8600</address>
                 <ground_base>127.0.0.33:8700</ground_base>
-                <moc-out>echo.moc</moc-out>
+                <moc-out>echo.gateway</moc-out>
                 <world-in>echo</world-in>
                 <world-in>readings</world-in>
             </gateway>
@@ -100,8 +100,8 @@
                  two data sources, so each link names its own. -->
             <compute name="echo">
                 <moc-out>heater.echo</moc-out>
-                <world-out>moc.echo</world-out>
-                <moc-in>moc</moc-in>
+                <world-out>gateway.echo</world-out>
+                <moc-in>gateway</moc-in>
             </compute>
         </type>
         <type name="tee-device">
@@ -111,7 +111,7 @@
                  be. -->
             <compute name="readings">
                 <moc-out>dropped.readings</moc-out>
-                <world-out>moc.readings</world-out>
+                <world-out>gateway.readings</world-out>
                 <world-in>sensor</world-in>
             </compute>
         </type>
@@ -120,7 +120,7 @@
         <nodes>
             <node name="dropped" x="234" y="134"/>
             <node name="echo" x="34" y="34"/>
-            <node name="moc" x="469" y="34"/>
+            <node name="gateway" x="469" y="34"/>
             <node name="heater" x="34" y="34"/>
             <node name="readings" x="34" y="134"/>
             <node name="sensor" x="34" y="134"/>

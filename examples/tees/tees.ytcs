@@ -38,11 +38,11 @@ gateways:
       # to address:port, which this node binds aboard, and leaves it by
       # moc-out for the tee. What comes down arrives at ground_base plus the
       # node id of the node that sent it.
-      - gateway: moc
+      - gateway: gateway
         address: "127.0.0.34:8600"
         ground_base: "127.0.0.33:8700"
         moc-out:
-          - echo.moc
+          - echo.gateway
         world-in: [echo, readings]
 
 devices:
@@ -85,8 +85,8 @@ vehicle:
         moc-out:
           - heater.echo
         world-out:
-          - moc.echo
-        moc-in: [moc]
+          - gateway.echo
+        moc-in: [gateway]
   - type tee-device:
       # Each reading goes on to the ground, as it was going, and again
       # vehicleward -- here to a node that drops it, standing where something
@@ -95,14 +95,14 @@ vehicle:
         moc-out:
           - dropped.readings
         world-out:
-          - moc.readings
+          - gateway.readings
         world-in: [sensor]
 
 tcs-cfge:
   nodes:
     - { node: dropped, x: 234, y: 134 }
     - { node: echo, x: 34, y: 34 }
-    - { node: moc, x: 469, y: 34 }
+    - { node: gateway, x: 469, y: 34 }
     - { node: heater, x: 34, y: 34 }
     - { node: readings, x: 34, y: 134 }
     - { node: sensor, x: 34, y: 134 }

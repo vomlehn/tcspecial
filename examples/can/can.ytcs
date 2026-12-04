@@ -40,11 +40,11 @@ gateways:
       # moc-out for the motor's commands. What comes down arrives at
       # ground_base plus the node id of the node that sent it: the motor's
       # status, node id 2, at 127.0.0.9:3702.
-      - gateway: moc
+      - gateway: gateway
         address: "127.0.0.10:3600"
         ground_base: "127.0.0.9:3700"
         moc-out:
-          - motor_command.moc
+          - motor_command.gateway
         world-in: [motor_status]
 
 devices:
@@ -66,7 +66,7 @@ devices:
               - device: motor_command
                 can_id: "0x127"
                 interface: "vcan0"
-                moc-in: [moc]
+                moc-in: [gateway]
               # Each Heartbeat goes to the ground as it arrives: four bytes of
               # errors, then the axis's state, its last procedure's result and
               # whether its trajectory is done, a byte each.
@@ -74,10 +74,10 @@ devices:
                 can_id: "0x121"
                 interface: "vcan0"
                 world-out:
-                  - moc.motor_status
+                  - gateway.motor_status
 
 tcs-cfge:
   nodes:
-    - { node: moc, x: 469, y: 34 }
+    - { node: gateway, x: 469, y: 34 }
     - { node: motor_command, x: 34, y: 134 }
     - { node: motor_status, x: 34, y: 34 }

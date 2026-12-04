@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500" role="img" aria-labelledby="title desc">
   <title id="title">The tees example</title>
-  <desc id="desc">The ground sends a command up to the gateway node moc, which tcspecial binds at 127.0.0.34:8600. It leaves moc by its gateway-out link for echo, a tee-gateway, which sends it on by its gateway-out to the heater, as it was going, and again by its payload-out back to moc, and so down at 127.0.0.33:8701: ground_base, 8700, plus echo's device id, 1. The sensor's readings arrive at readings, a tee-payload, which sends each on by its payload-out to moc, arriving at 127.0.0.33:8704, and again by its gateway-out to dropped, a null-gateway, which drops it. The spare payload's data goes to unheard, a null-payload, which drops it.</desc>
+  <desc id="desc">The ground sends a command up to the gateway node, gateway, which tcspecial binds at 127.0.0.34:8600. It leaves gateway by its moc-out link for echo, a tee-gateway, which sends it on by its moc-out to the heater, as it was going, and again by its world-out back to gateway, and so down at 127.0.0.33:8701: ground_base, 8700, plus echo's node id, 1. The sensor's readings arrive at readings, a tee-device, which sends each on by its world-out to gateway, arriving at 127.0.0.33:8704, and again by its moc-out to dropped, a null-gateway, which drops it. The spare device's data goes to unheard, a null-device, which drops it.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -34,7 +34,7 @@
 
   <rect class="boundary" x="230" y="58" width="420" height="330" rx="14"/>
 
-  <!-- The payloads, each the far end of a UDP socket tcspecial opens -->
+  <!-- The devices, each the far end of a UDP socket tcspecial opens -->
   <rect class="socket" x="20" y="80" width="170" height="70" rx="10"/>
   <text class="name" x="34" y="105">heater</text>
   <text class="kind" x="34" y="124">driven</text>
@@ -58,7 +58,7 @@
 
   <rect class="vehicle" x="260" y="190" width="160" height="70" rx="10"/>
   <text class="name" x="274" y="215">readings</text>
-  <text class="kind" x="274" y="234">tee-payload, id 4</text>
+  <text class="kind" x="274" y="234">tee-device, id 4</text>
   <text class="detail" x="274" y="251">sends both ways</text>
 
   <rect class="vehicle" x="470" y="190" width="160" height="70" rx="10"/>
@@ -68,12 +68,12 @@
 
   <rect class="vehicle" x="260" y="300" width="160" height="70" rx="10"/>
   <text class="name" x="274" y="325">unheard</text>
-  <text class="kind" x="274" y="344">null-payload</text>
+  <text class="kind" x="274" y="344">null-device</text>
   <text class="detail" x="274" y="361">drops what arrives</text>
 
   <!-- The gateway node, the ground's end of the link both ways -->
   <rect class="socket" x="470" y="72" width="160" height="96" rx="10"/>
-  <text class="name" x="484" y="97">moc</text>
+  <text class="name" x="484" y="97">gateway</text>
   <text class="kind" x="484" y="116">gateway node, id 2</text>
   <text class="detail" x="484" y="135">binds :8600</text>
   <text class="detail" x="484" y="152">ground_base :8700</text>
@@ -89,13 +89,13 @@
        the heater -->
   <path class="up" d="M686,90 L634,90" marker-end="url(#arrow-amber)"/>
   <path class="up" d="M470,98 L424,98" marker-end="url(#arrow-amber)"/>
-  <text class="label" x="426" y="90">gateway-out</text>
+  <text class="label" x="426" y="90">moc-out</text>
   <path class="up" d="M260,105 L194,105" marker-end="url(#arrow-amber)"/>
-  <text class="label" x="198" y="97">gateway-out</text>
+  <text class="label" x="198" y="97">moc-out</text>
 
   <!-- Down: the command's copy, from the tee back to the gateway node and down -->
   <path class="down" d="M420,132 L466,132" marker-end="url(#arrow-blue)"/>
-  <text class="label" x="368" y="166">payload-out</text>
+  <text class="label" x="368" y="166">world-out</text>
   <path class="down" d="M630,130 L686,130" marker-end="url(#arrow-blue)"/>
   <text class="detail" x="640" y="124">:8701</text>
 
@@ -105,7 +105,7 @@
   <path class="down" d="M630,155 L660,155 L660,150 L686,150" marker-end="url(#arrow-blue)"/>
   <text class="detail" x="640" y="176">:8704</text>
   <path class="up" d="M420,240 L466,240" marker-end="url(#arrow-amber)"/>
-  <text class="label" x="424" y="276">gateway-out</text>
+  <text class="label" x="424" y="276">moc-out</text>
 
   <!-- The spare's data, to the node that drops it -->
   <path class="down" d="M190,335 L256,335" marker-end="url(#arrow-blue)"/>
@@ -120,7 +120,7 @@
   <path class="up" d="M20,437 L70,437" marker-end="url(#arrow-amber)"/>
   <text class="label" x="80" y="441">toward the vehicle: what the MOC sends</text>
   <path class="down" d="M330,437 L380,437" marker-end="url(#arrow-blue)"/>
-  <text class="label" x="390" y="441">toward the MOC: payload data</text>
+  <text class="label" x="390" y="441">toward the MOC: device data</text>
   <rect class="vehicle" x="20" y="461" width="22" height="16" rx="4"/>
   <text class="label" x="50" y="474">vehicle node</text>
   <rect class="socket" x="175" y="461" width="22" height="16" rx="4"/>

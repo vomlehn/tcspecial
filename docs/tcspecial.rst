@@ -3670,11 +3670,11 @@ Its configuration, printed by tcs-cfge:
 `tees.pdf <../examples/tees/tees.pdf>`__.
 
 The four nodes that do nothing to what passes, each taking one stream. What
-the ground sends goes up to the gateway node ``moc``, which binds
+the ground sends goes up to the gateway node ``gateway``, which binds
 ``127.0.0.34:8600`` aboard, and leaves it for ``echo``, a ``tee-gateway``. The
 tee sends each command on by its ``moc-out`` to the ``heater``, as it was
-going, and again by its ``world-out`` back to ``moc`` -- so the ground sees
-what the vehicle was told, arriving at ``ground_base`` plus ``echo``'s device
+going, and again by its ``world-out`` back to ``gateway`` -- so the ground sees
+what the vehicle was told, arriving at ``ground_base`` plus ``echo``'s node
 id, ``127.0.0.33:8701``. The ``sensor``'s readings go to ``readings``, a
 ``tee-device``, which sends each down to the ground at ``127.0.0.33:8704`` and
 again by its ``moc-out`` to ``dropped``, a ``null-gateway``, standing where
@@ -4098,8 +4098,8 @@ The can example
 .. figure:: ../examples/can/can.svg
    :alt: The can example: an ODrive S1's Heartbeat frames, carrying 0x121 on
          the kernel's virtual CAN bus vcan0, are read by motor_status and go
-         to moc, a gateway_radio node, and down to the MOC; a command the
-         MOC sends up to moc leaves it for motor_command, which puts it on
+         to gateway, a gateway_radio node, and down to the MOC; a command the
+         MOC sends up to gateway leaves it for motor_command, which puts it on
          the bus as a Set_Axis_State frame carrying 0x127.
    :width: 100%
 
@@ -4116,8 +4116,8 @@ times 32 plus the message's command, so it sends its Heartbeat (command
 on the bus, filtered to its identifier, so ``motor_status`` hears the
 Heartbeats and nothing else, and ``motor_command`` hears nothing it has not sent.
 Each Heartbeat's eight bytes go by ``motor_status``'s ``world-out`` to the
-gateway node ``moc`` and down to the MOC at ``ground_base`` plus its
-node id, ``127.0.0.9:3702``. What the ground sends up to ``moc``, which
+gateway node ``gateway`` and down to the MOC at ``ground_base`` plus its
+node id, ``127.0.0.9:3702``. What the ground sends up to ``gateway``, which
 binds ``127.0.0.10:3600``, leaves it by its ``moc-out`` for
 ``motor_command`` and goes out as one frame: Set_Axis_State's state, a
 four-byte little-endian number, 8 to run the motor under closed-loop control
@@ -4150,10 +4150,10 @@ Two lines of one chip, each a device of its own because one is read and the
 other driven, and a device's lines all go one way. ``switch`` watches line 0,
 the output of a TI DRV5032 Hall switch, which is low while a magnet is near
 it -- a lid shut, say -- and twice a second reports it, as the ``u8`` the
-line is bit 0 of, by its ``world-out`` to ``moc`` and down to the MOC at
+line is bit 0 of, by its ``world-out`` to ``gateway`` and down to the MOC at
 ``127.0.0.19:3722``. ``lamp`` drives line 1, the ON input of a TI TPS22918
 load switch that powers the lamp: what the ground sends up to
-``127.0.0.20:3620`` leaves ``moc`` by its ``moc-out`` for it, the ``u8`` 1
+``127.0.0.20:3620`` leaves ``gateway`` by its ``moc-out`` for it, the ``u8`` 1
 lighting the lamp and 0 putting it out.
 
 The chip is one of the kernel's ``gpio-sim``, which ``sudo
@@ -4181,8 +4181,8 @@ Its configuration, printed by tcs-cfge:
 
 A sensor's buffer, which hands over whole sample sets as they are taken.
 ``sensor`` reads it and each read's sets go by its ``world-out`` to
-``moc`` and down to the MOC at ``127.0.0.21:3741``. Nothing goes up: a
-buffer is read and never written, so ``moc`` has no ``moc-out``. Which
+``gateway`` and down to the MOC at ``127.0.0.21:3741``. Nothing goes up: a
+buffer is read and never written, so ``gateway`` has no ``moc-out``. Which
 channels are in a set and how often one is taken are the sensor's settings,
 made in ``sysfs`` by whoever brings it up, and nothing in the configuration.
 

@@ -40,11 +40,11 @@ gateways:
       # moc-out for the lamp. What comes down arrives at ground_base plus
       # the node id of the node that sent it: the switch, node id 2, at
       # 127.0.0.19:3722.
-      - gateway: moc
+      - gateway: gateway
         address: "127.0.0.20:3620"
         ground_base: "127.0.0.19:3720"
         moc-out:
-          - lamp.moc
+          - lamp.gateway
         world-in: [switch]
 
 devices:
@@ -65,7 +65,7 @@ devices:
                 path: "/dev/gpiochip1"
                 state_interval: "500 ms"
                 world-out:
-                  - moc.switch
+                  - gateway.switch
   - type gpio_out:
       - manufacturer ti:
           - part tps22918:
@@ -75,10 +75,10 @@ devices:
               - device: lamp
                 lines: "1"
                 path: "/dev/gpiochip1"
-                moc-in: [moc]
+                moc-in: [gateway]
 
 tcs-cfge:
   nodes:
-    - { node: moc, x: 469, y: 34 }
+    - { node: gateway, x: 469, y: 34 }
     - { node: lamp, x: 34, y: 134 }
     - { node: switch, x: 34, y: 34 }

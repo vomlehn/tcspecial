@@ -39,7 +39,7 @@ gateways:
       # read and never written, so nothing leaves this node by moc-out; what
       # comes down arrives at ground_base plus the node id of the node that
       # sent it: the sensor, node id 1, at 127.0.0.21:3741.
-      - gateway: moc
+      - gateway: gateway
         address: "127.0.0.22:3640"
         ground_base: "127.0.0.21:3740"
         world-in: [sensor]
@@ -60,9 +60,9 @@ devices:
                 read_size: "16"
                 path: "/dev/iio:device1"
                 world-out:
-                  - moc.sensor
+                  - gateway.sensor
 
 tcs-cfge:
   nodes:
-    - { node: moc, x: 469, y: 34 }
+    - { node: gateway, x: 469, y: 34 }
     - { node: sensor, x: 34, y: 34 }

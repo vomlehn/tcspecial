@@ -46,10 +46,10 @@
                  commands. What comes down arrives at ground_base plus the
                  node id of the node that sent it: the motor's status,
                  node id 2, at 127.0.0.9:3702. -->
-            <gateway name="moc">
+            <gateway name="gateway">
                 <address>127.0.0.10:3600</address>
                 <ground_base>127.0.0.9:3700</ground_base>
-                <moc-out>motor_command.moc</moc-out>
+                <moc-out>motor_command.gateway</moc-out>
                 <world-in>motor_status</world-in>
             </gateway>
         </type>
@@ -78,7 +78,7 @@
                     <device name="motor_command">
                         <can_id>0x127</can_id>
                         <interface>vcan0</interface>
-                        <moc-in>moc</moc-in>
+                        <moc-in>gateway</moc-in>
                     </device>
                     <!-- Each Heartbeat goes to the ground as it arrives:
                          four bytes of errors, then the axis's state, its
@@ -87,7 +87,7 @@
                     <device name="motor_status">
                         <can_id>0x121</can_id>
                         <interface>vcan0</interface>
-                        <world-out>moc.motor_status</world-out>
+                        <world-out>gateway.motor_status</world-out>
                     </device>
                 </part>
             </manufacturer>
@@ -95,7 +95,7 @@
     </devices>
     <tcs-cfge>
         <nodes>
-            <node name="moc" x="469" y="34"/>
+            <node name="gateway" x="469" y="34"/>
             <node name="motor_command" x="34" y="134"/>
             <node name="motor_status" x="34" y="34"/>
         </nodes>

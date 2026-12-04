@@ -46,10 +46,10 @@
                  comes down arrives at ground_base plus the node id of the
                  node that sent it: the switch, node id 2, at
                  127.0.0.19:3722. -->
-            <gateway name="moc">
+            <gateway name="gateway">
                 <address>127.0.0.20:3620</address>
                 <ground_base>127.0.0.19:3720</ground_base>
-                <moc-out>lamp.moc</moc-out>
+                <moc-out>lamp.gateway</moc-out>
                 <world-in>switch</world-in>
             </gateway>
         </type>
@@ -75,7 +75,7 @@
                         <lines>0</lines>
                         <path>/dev/gpiochip1</path>
                         <state_interval>500 ms</state_interval>
-                        <world-out>moc.switch</world-out>
+                        <world-out>gateway.switch</world-out>
                     </device>
                 </part>
             </manufacturer>
@@ -90,7 +90,7 @@
                     <device name="lamp">
                         <lines>1</lines>
                         <path>/dev/gpiochip1</path>
-                        <moc-in>moc</moc-in>
+                        <moc-in>gateway</moc-in>
                     </device>
                 </part>
             </manufacturer>
@@ -98,7 +98,7 @@
     </devices>
     <tcs-cfge>
         <nodes>
-            <node name="moc" x="469" y="34"/>
+            <node name="gateway" x="469" y="34"/>
             <node name="lamp" x="34" y="134"/>
             <node name="switch" x="34" y="34"/>
         </nodes>

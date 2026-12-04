@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-labelledby="title desc">
   <title id="title">The can example</title>
-  <desc id="desc">A motor controller, an ODrive S1, on the kernel's virtual CAN bus, vcan0, reached as two devices, one for each identifier its frames carry. Each Heartbeat frame, carrying 0x121, is read by motor_status, node id 2, and goes by its world-out link to moc, a gateway_radio node, and down to the MOC at 127.0.0.9:3702: ground_base, 3700, plus the id. A command the MOC sends up to 127.0.0.10:3600, which moc binds, leaves it by its moc-out link for motor_command, node id 1, which puts it on the bus as one Set_Axis_State frame, carrying 0x127.</desc>
+  <desc id="desc">A motor controller, an ODrive S1, on the kernel's virtual CAN bus, vcan0, reached as two devices, one for each identifier its frames carry. Each Heartbeat frame, carrying 0x121, is read by motor_status, node id 2, and goes by its world-out link to gateway, a gateway_radio node, and down to the MOC at 127.0.0.9:3702: ground_base, 3700, plus the id. A command the MOC sends up to 127.0.0.10:3600, which gateway binds, leaves it by its moc-out link for motor_command, node id 1, which puts it on the bus as one Set_Axis_State frame, carrying 0x127.</desc>
   <defs>
     <style>
       text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
@@ -57,7 +57,7 @@
   <text class="detail" x="261" y="278">can_id 0x127</text>
 
   <rect class="socket" x="470" y="110" width="170" height="150" rx="10"/>
-  <text class="name" x="486" y="137">moc</text>
+  <text class="name" x="486" y="137">gateway</text>
   <text class="kind" x="486" y="158">gateway_radio, id 0</text>
   <text class="detail" x="486" y="178">binds 127.0.0.10:3600</text>
   <text class="detail" x="486" y="198">ground_base</text>

@@ -3921,11 +3921,11 @@ aboard, and data dropped.</p>
 <p>Its configuration, printed by tcs-cfge:
 <a class="reference external" href="../examples/tees/tees.pdf">tees.pdf</a>.</p>
 <p>The four nodes that do nothing to what passes, each taking one stream. What
-the ground sends goes up to the gateway node <tt class="docutils literal">moc</tt>, which binds
+the ground sends goes up to the gateway node <tt class="docutils literal">gateway</tt>, which binds
 <tt class="docutils literal">127.0.0.34:8600</tt> aboard, and leaves it for <tt class="docutils literal">echo</tt>, a <tt class="docutils literal"><span class="pre">tee-gateway</span></tt>. The
 tee sends each command on by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> to the <tt class="docutils literal">heater</tt>, as it was
-going, and again by its <tt class="docutils literal"><span class="pre">world-out</span></tt> back to <tt class="docutils literal">moc</tt> -- so the ground sees
-what the vehicle was told, arriving at <tt class="docutils literal">ground_base</tt> plus <tt class="docutils literal">echo</tt>'s device
+going, and again by its <tt class="docutils literal"><span class="pre">world-out</span></tt> back to <tt class="docutils literal">gateway</tt> -- so the ground sees
+what the vehicle was told, arriving at <tt class="docutils literal">ground_base</tt> plus <tt class="docutils literal">echo</tt>'s node
 id, <tt class="docutils literal">127.0.0.33:8701</tt>. The <tt class="docutils literal">sensor</tt>'s readings go to <tt class="docutils literal">readings</tt>, a
 <tt class="docutils literal"><span class="pre">tee-device</span></tt>, which sends each down to the ground at <tt class="docutils literal">127.0.0.33:8704</tt> and
 again by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> to <tt class="docutils literal">dropped</tt>, a <tt class="docutils literal"><span class="pre">null-gateway</span></tt>, standing where
@@ -4312,8 +4312,8 @@ message ID above the block allotted tcspecial.</p>
 <div class="figure">
 <object data="../examples/can/can.svg" style="width: 100%;" type="image/svg+xml">The can example: an ODrive S1's Heartbeat frames, carrying 0x121 on
 the kernel's virtual CAN bus vcan0, are read by motor_status and go
-to moc, a gateway_radio node, and down to the MOC; a command the
-MOC sends up to moc leaves it for motor_command, which puts it on
+to gateway, a gateway_radio node, and down to the MOC; a command the
+MOC sends up to gateway leaves it for motor_command, which puts it on
 the bus as a Set_Axis_State frame carrying 0x127.</object>
 <p class="caption"><tt class="docutils literal">examples/can</tt>: a motor controller on a CAN bus.</p>
 </div>
@@ -4327,8 +4327,8 @@ times 32 plus the message's command, so it sends its Heartbeat (command
 on the bus, filtered to its identifier, so <tt class="docutils literal">motor_status</tt> hears the
 Heartbeats and nothing else, and <tt class="docutils literal">motor_command</tt> hears nothing it has not sent.
 Each Heartbeat's eight bytes go by <tt class="docutils literal">motor_status</tt>'s <tt class="docutils literal"><span class="pre">world-out</span></tt> to the
-gateway node <tt class="docutils literal">moc</tt> and down to the MOC at <tt class="docutils literal">ground_base</tt> plus its
-node id, <tt class="docutils literal">127.0.0.9:3702</tt>. What the ground sends up to <tt class="docutils literal">moc</tt>, which
+gateway node <tt class="docutils literal">gateway</tt> and down to the MOC at <tt class="docutils literal">ground_base</tt> plus its
+node id, <tt class="docutils literal">127.0.0.9:3702</tt>. What the ground sends up to <tt class="docutils literal">gateway</tt>, which
 binds <tt class="docutils literal">127.0.0.10:3600</tt>, leaves it by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> for
 <tt class="docutils literal">motor_command</tt> and goes out as one frame: Set_Axis_State's state, a
 four-byte little-endian number, 8 to run the motor under closed-loop control
@@ -4357,10 +4357,10 @@ which drives line 1 to it.</object>
 other driven, and a device's lines all go one way. <tt class="docutils literal">switch</tt> watches line 0,
 the output of a TI DRV5032 Hall switch, which is low while a magnet is near
 it -- a lid shut, say -- and twice a second reports it, as the <tt class="docutils literal">u8</tt> the
-line is bit 0 of, by its <tt class="docutils literal"><span class="pre">world-out</span></tt> to <tt class="docutils literal">moc</tt> and down to the MOC at
+line is bit 0 of, by its <tt class="docutils literal"><span class="pre">world-out</span></tt> to <tt class="docutils literal">gateway</tt> and down to the MOC at
 <tt class="docutils literal">127.0.0.19:3722</tt>. <tt class="docutils literal">lamp</tt> drives line 1, the ON input of a TI TPS22918
 load switch that powers the lamp: what the ground sends up to
-<tt class="docutils literal">127.0.0.20:3620</tt> leaves <tt class="docutils literal">moc</tt> by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> for it, the <tt class="docutils literal">u8</tt> 1
+<tt class="docutils literal">127.0.0.20:3620</tt> leaves <tt class="docutils literal">gateway</tt> by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> for it, the <tt class="docutils literal">u8</tt> 1
 lighting the lamp and 0 putting it out.</p>
 <p>The chip is one of the kernel's <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>, which <tt class="docutils literal">sudo
 <span class="pre">bin/mk-kernel-dummies</span></tt> makes. The configuration names <tt class="docutils literal">/dev/gpiochip1</tt>,
@@ -4384,8 +4384,8 @@ ground, a gateway_radio node, and down to the MOC.</object>
 <a class="reference external" href="../examples/iio/iio.pdf">iio.pdf</a>.</p>
 <p>A sensor's buffer, which hands over whole sample sets as they are taken.
 <tt class="docutils literal">sensor</tt> reads it and each read's sets go by its <tt class="docutils literal"><span class="pre">world-out</span></tt> to
-<tt class="docutils literal">moc</tt> and down to the MOC at <tt class="docutils literal">127.0.0.21:3741</tt>. Nothing goes up: a
-buffer is read and never written, so <tt class="docutils literal">moc</tt> has no <tt class="docutils literal"><span class="pre">moc-out</span></tt>. Which
+<tt class="docutils literal">gateway</tt> and down to the MOC at <tt class="docutils literal">127.0.0.21:3741</tt>. Nothing goes up: a
+buffer is read and never written, so <tt class="docutils literal">gateway</tt> has no <tt class="docutils literal"><span class="pre">moc-out</span></tt>. Which
 channels are in a set and how often one is taken are the sensor's settings,
 made in <tt class="docutils literal">sysfs</tt> by whoever brings it up, and nothing in the configuration.</p>
 <p>The <tt class="docutils literal">iio</tt> type is experimental, and this example is what its test flies:

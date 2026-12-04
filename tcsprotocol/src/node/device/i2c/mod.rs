@@ -449,7 +449,9 @@ pub(crate) fn setup_of(
 }
 
 /// The name the kernel's `i2c-stub` gives the adapter it makes, which is how
-/// `bin/mki2c` finds it and how a dummy bus is told from a real one.
+/// a dummy bus is told from a real one, and how tcs-sim finds the bus it
+/// simulates on. `bin/mki2c` keeps a copy, being a shell script, which a
+/// test in tcs-sim holds to this.
 pub const STUB_ADAPTER: &str = "SMBus stub driver";
 
 /// What a simulated run asks to change on an I2C node that is a real device.

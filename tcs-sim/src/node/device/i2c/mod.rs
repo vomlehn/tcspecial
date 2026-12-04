@@ -28,6 +28,9 @@ use tcsos::fs::File;
 use tcsos::sync::atomic::{AtomicBool, Ordering};
 use tcsos::sync::Arc;
 use tcsos::time::Instant;
+// The stub's adapter is found by tcsprotocol's name for it, which judges a
+// bus by it, so that the bus tcs-sim simulates on is the one judged a dummy.
+use tcsprotocol::node::device::i2c::STUB_ADAPTER;
 use tcsprotocol::simulate::{Judged, Verdict};
 
 use crate::device::{
@@ -36,12 +39,11 @@ use crate::device::{
     DeviceStats, Pacing, Produce,
 };
 
-/// Where the kernel lists its I2C adapters, and what the stub's is called.
+/// Where the kernel lists its I2C adapters.
 ///
 /// A constant so that a test can look at a tree of its own: the scan is the
 /// part of this that can be tested without the module loaded.
 const I2C_ADAPTERS: &str = "/sys/bus/i2c/devices";
-const STUB_NAME: &str = "SMBus stub driver";
 
 /// The most bytes one SMBus block transfer carries, so the most a segment of a
 /// packet can be on this kind of endpoint.
@@ -216,7 +218,7 @@ fn find_stub(adapters: &Path) -> Result<String, String> {
             Ok(said) => said,
             Err(_) => continue,
         };
-        if said.trim() == STUB_NAME {
+        if said.trim() == STUB_ADAPTER {
             found.push((number, name));
         }
     }
@@ -723,7 +725,7 @@ mod tests {
     fn the_stub_is_found_by_name_among_the_real_adapters() {
         let root = adapters(&[
             ("i2c-0", "Synopsys DesignWare I2C adapter"),
-            ("i2c-7", STUB_NAME),
+            ("i2c-7", STUB_ADAPTER),
             ("i2c-9", "i915 gmbus tc5"),
         ]);
 
@@ -735,6 +737,23 @@ mod tests {
 
     /// With no stub loaded, the refusal is the command that loads one. A
     /// module nobody has loaded is the ordinary case, not a fault.
+    /// bin/mki2c, a shell script and so unable to use the constant, finds
+    /// the stub it loaded by the same adapter name tcs-sim and tcsprotocol
+    /// use: a stub the script made and tcs-sim did not recognise would be
+    /// worse than none.
+    #[test]
+    fn mki2c_finds_the_stub_by_the_same_name() {
+        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../bin/mki2c");
+        let text = tcsos::fs::read_to_string(&script).expect("bin/mki2c");
+        let said = format!("stub_name=\"{STUB_ADAPTER}\"");
+        assert_eq!(
+            text.matches(&said).count(),
+            1,
+            "bin/mki2c should set {said}, as \
+             tcsprotocol::node::device::i2c::STUB_ADAPTER says"
+        );
+    }
+
     /// A simulated I2C device whose path has nothing at it yet is a dummy
     /// device where a stub is loaded, since tcs-sim makes the path lead to
     /// it, and so is not refused; with no stub, or not simulated, or of
@@ -749,7 +768,8 @@ mod tests {
                 "fix it",
             )
         };
-        let stub = adapters(&[("i2c-3", "i915 gmbus"), ("i2c-22", STUB_NAME)]);
+        let stub =
+            adapters(&[("i2c-3", "i915 gmbus"), ("i2c-22", STUB_ADAPTER)]);
         let none = adapters(&[("i2c-3", "i915 gmbus")]);
 
         let judged =
@@ -820,7 +840,8 @@ mod tests {
     /// before i2c-11, which it does not by spelling.
     #[test]
     fn the_lowest_numbered_stub_is_chosen() {
-        let root = adapters(&[("i2c-11", STUB_NAME), ("i2c-4", STUB_NAME)]);
+        let root =
+            adapters(&[("i2c-11", STUB_ADAPTER), ("i2c-4", STUB_ADAPTER)]);
         assert_eq!(find_stub(root.path()).expect("a stub"), "/dev/i2c-4");
     }
 }

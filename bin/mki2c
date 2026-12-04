@@ -67,9 +67,11 @@ for address in "${addresses[@]}"; do
 done
 chip_addr="$(IFS=,; echo "${addresses[*]}")"
 
-# What find_stub() in tcs-sim matches an adapter's name against. The same
-# string, because a stub this script made and a stub tcs-sim will not recognise
-# is worse than no stub at all.
+# What tcs-sim and tcspecial match an adapter's name against:
+# tcsprotocol::node::device::i2c::STUB_ADAPTER, which a shell script cannot
+# use, so a test in tcs-sim holds this copy to it. The same string, because a
+# stub this script made and a stub tcs-sim will not recognise is worse than
+# no stub at all.
 stub_name="SMBus stub driver"
 
 if [ "$(id -u)" -ne 0 ]; then

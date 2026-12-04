@@ -12109,7 +12109,13 @@ other than a simulated or dummy device, which is a configuration
 pointing at hardware in a file that says it is simulated. A dummy
 device -- <tt class="docutils literal"><span class="pre">i2c-stub</span></tt>, <tt class="docutils literal"><span class="pre">gpio-sim</span></tt>, <tt class="docutils literal">vcan</tt>, <tt class="docutils literal">iio_dummy</tt> -- must
 be there already, made by the scripts in <tt class="docutils literal">bin/</tt>, and one that is not
-is refused, saying which script makes it.</li>
+is refused, saying which script makes it. An I<sup>2</sup>C device's
+<tt class="docutils literal">path</tt> is the one exception to its needing something there: where a
+stub bus is loaded, tcs-sim makes the path a link to it, so a
+configuration may name a path such as <tt class="docutils literal"><span class="pre">/tmp/tcs-battery-i2c</span></tt> rather
+than the stub's own number, which differs from host to host. Only
+tcs-sim judges it so, since only tcs-sim makes the link; tcspecial,
+started after it, finds the link.</li>
 <li><tt class="docutils literal">simulate: false</tt> where the endpoint is a simulated or dummy device
 is refused: a device meant to be real that the run would in fact
 simulate.</li>

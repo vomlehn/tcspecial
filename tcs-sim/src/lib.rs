@@ -1109,6 +1109,13 @@ fn simulation_refused(
                 .iter()
                 .find(|simulated| simulated.name == node.name)
                 .and_then(|simulated| sim_file.simulate_of(simulated).ok());
+            // An I2C path tcs-sim will make lead to the stub has nothing at
+            // it until then.
+            let found = crate::node::device::i2c::linked_to_a_stub(
+                &node.node_type,
+                said,
+                found,
+            );
             disagreements.extend(disagreement(
                 &node.name,
                 &node.node_type,

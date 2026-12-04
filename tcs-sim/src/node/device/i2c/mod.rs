@@ -28,6 +28,7 @@ use tcsos::fs::File;
 use tcsos::sync::atomic::{AtomicBool, Ordering};
 use tcsos::sync::Arc;
 use tcsos::time::Instant;
+use tcsprotocol::simulate::{Judged, Verdict};
 
 use crate::device::{
     a_packet, could_not_simulate, lateness, make_the_path_lead_to,
@@ -231,6 +232,75 @@ fn find_stub(adapters: &Path) -> Result<String, String> {
                 .to_string())
         }
     }
+}
+
+/// Judges again an I2C device tcs-sim is to simulate whose path has nothing
+/// at it: where a stub bus is loaded, it is a dummy device, because tcs-sim
+/// makes the path a link to the stub as it opens it -- see
+/// [`SimulatedBus::open`] -- so a configuration may name a path such as
+/// /tmp/tcs-battery-i2c and need not name the stub's own number, which
+/// differs from host to host. Where none is loaded the judgement stands, and
+/// the device is refused, saying how to make one.
+///
+/// tcs-sim's and not the rule's in `tcsprotocol::simulate`, which tcspecial
+/// uses too: only tcs-sim makes the link, so for tcspecial a path with
+/// nothing at it stays neither simulated nor real.
+///
+/// # Arguments
+///
+/// * `node_type` - The device's node type.
+/// * `simulate`  - Its `simulate` in the simulator file, if it is named.
+/// * `found`     - What was found at its endpoint.
+/// * `adapters`  - Where the kernel lists its I2C adapters.
+///
+/// # Returns
+///
+/// The judgement, a dummy device where tcs-sim will make the path lead to a
+/// stub, and `found` unchanged otherwise.
+pub(crate) fn as_linked_to_a_stub(
+    node_type: &str,
+    simulate: Option<bool>,
+    found: Judged,
+    adapters: &Path,
+) -> Judged {
+    if node_type != "i2c"
+        || simulate != Some(true)
+        || found.verdict != Verdict::Absent
+    {
+        return found;
+    }
+    match find_stub(adapters) {
+        Ok(stub) => Judged::dummy(
+            format!(
+                "{}, which tcs-sim makes lead to the i2c-stub's adapter, \
+                 {stub}",
+                found.found
+            ),
+            found.attribute,
+            found.to_simulate,
+        ),
+        Err(_) => found,
+    }
+}
+
+/// Judges again an I2C device tcs-sim is to simulate whose path has nothing
+/// at it, against the adapters this host has: see [`as_linked_to_a_stub`].
+///
+/// # Arguments
+///
+/// * `node_type` - The device's node type.
+/// * `simulate`  - Its `simulate` in the simulator file, if it is named.
+/// * `found`     - What was found at its endpoint.
+///
+/// # Returns
+///
+/// The judgement.
+pub(crate) fn linked_to_a_stub(
+    node_type: &str,
+    simulate: Option<bool>,
+    found: Judged,
+) -> Judged {
+    as_linked_to_a_stub(node_type, simulate, found, Path::new(I2C_ADAPTERS))
 }
 
 /// Makes one SMBus block write to the data register.
@@ -665,6 +735,47 @@ mod tests {
 
     /// With no stub loaded, the refusal is the command that loads one. A
     /// module nobody has loaded is the ordinary case, not a fault.
+    /// A simulated I2C device whose path has nothing at it yet is a dummy
+    /// device where a stub is loaded, since tcs-sim makes the path lead to
+    /// it, and so is not refused; with no stub, or not simulated, or of
+    /// another type, nothing at the path is judged as it was.
+    #[test]
+    fn a_path_with_nothing_at_it_is_linked_to_a_loaded_stub() {
+        use tcsprotocol::simulate::disagreement;
+        let absent = || {
+            Judged::absent(
+                "nothing is at /tmp/tcs-battery-i2c".into(),
+                "path",
+                "fix it",
+            )
+        };
+        let stub = adapters(&[("i2c-3", "i915 gmbus"), ("i2c-22", STUB_NAME)]);
+        let none = adapters(&[("i2c-3", "i915 gmbus")]);
+
+        let judged =
+            as_linked_to_a_stub("i2c", Some(true), absent(), stub.path());
+        assert!(judged.is_dummy(), "{}", judged.found);
+        assert!(
+            judged.found.ends_with("adapter, /dev/i2c-22"),
+            "{}",
+            judged.found
+        );
+        assert_eq!(disagreement("monitor", "i2c", Some(true), &judged), None);
+
+        let judged =
+            as_linked_to_a_stub("i2c", Some(true), absent(), none.path());
+        assert_eq!(judged.verdict, Verdict::Absent);
+        assert!(disagreement("monitor", "i2c", Some(true), &judged).is_some());
+
+        for (node_type, simulate) in
+            [("i2c", Some(false)), ("i2c", None), ("gpio_in", Some(true))]
+        {
+            let judged =
+                as_linked_to_a_stub(node_type, simulate, absent(), stub.path());
+            assert_eq!(judged.verdict, Verdict::Absent, "{node_type}");
+        }
+    }
+
     #[test]
     fn with_no_stub_the_refusal_says_how_to_make_one() {
         let root = adapters(&[("i2c-0", "Synopsys DesignWare I2C adapter")]);

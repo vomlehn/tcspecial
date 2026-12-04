@@ -11738,7 +11738,13 @@ Requirement
       pointing at hardware in a file that says it is simulated. A dummy
       device -- ``i2c-stub``, ``gpio-sim``, ``vcan``, ``iio_dummy`` -- must
       be there already, made by the scripts in ``bin/``, and one that is not
-      is refused, saying which script makes it.
+      is refused, saying which script makes it. An I\ :sup:`2`\ C device's
+      ``path`` is the one exception to its needing something there: where a
+      stub bus is loaded, tcs-sim makes the path a link to it, so a
+      configuration may name a path such as ``/tmp/tcs-battery-i2c`` rather
+      than the stub's own number, which differs from host to host. Only
+      tcs-sim judges it so, since only tcs-sim makes the link; tcspecial,
+      started after it, finds the link.
     * ``simulate: false`` where the endpoint is a simulated or dummy device
       is refused: a device meant to be real that the run would in fact
       simulate.

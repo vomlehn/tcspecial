@@ -2782,46 +2782,6 @@ macro_rules! fit {
     }};
 }
 
-/// Where to write a part's datasheet, for a window that has none to offer:
-/// a line for each file, in its own spelling.
-///
-/// # Arguments
-///
-/// * `part`  - The maker and part.
-/// * `files` - Each file the part's entry is to be written in, and the line
-///             it is on where it was found.
-///
-/// # Returns
-///
-/// The lines, joined.
-fn datasheet_hint(
-    part: &tcsprotocol::graph::PartOf,
-    files: &[(std::path::PathBuf, Option<usize>)],
-) -> String {
-    files
-        .iter()
-        .map(|(file, line)| {
-            let at = line
-                .map(|line| format!(", line {line}"))
-                .unwrap_or_default();
-            let xml = file.extension().is_some_and(|e| e == "xtcs");
-            let what = if xml {
-                format!(
-                    "datasheet=\"<address>\" to <part name=\"{}\">",
-                    part.part
-                )
-            } else {
-                format!(
-                    "- datasheet: <address> first under - part {}:",
-                    part.part
-                )
-            };
-            format!("Add {what} in {}{at}.", file.display())
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
 /// Puts what a node says about itself into its own window.
 ///
 /// Everything its type declares, whatever else it holds, and -- below a rule
@@ -2858,36 +2818,31 @@ fn put_node(window: &NodeWindow, editor: &Editor, node: &str) {
     };
     window.set_node_type(shown.into());
     // Its part's datasheet, for a device's node: the parts table's, or the
-    // one its file gives the part; and where none is, where to give one.
+    // one its file gives the part; and, where the table has none, the
+    // address the file gives, to be typed over.
     let document = editor.document();
     let found = document.node(node);
     let part = found.and_then(|n| document.part_of(n));
-    let (datasheet, hint) = match (found, &part) {
+    let (datasheet, takes, given) = match (found, &part) {
         (Some(found), Some(part)) => {
             let given = document.datasheet_given(found, part);
-            match chip::datasheet(&part.manufacturer, &part.part, given) {
-                Some(address) => (address.to_string(), String::new()),
-                None => (
-                    String::new(),
-                    datasheet_hint(
-                        part,
-                        &document.where_datasheet_goes(
-                            found,
-                            part,
-                            editor.files().0,
-                        ),
-                    ),
-                ),
-            }
+            (
+                chip::datasheet(&part.manufacturer, &part.part, given)
+                    .unwrap_or_default()
+                    .to_string(),
+                chip::known_datasheet(&part.manufacturer, &part.part).is_none(),
+                given.unwrap_or_default().to_string(),
+            )
         }
-        _ => (String::new(), String::new()),
+        _ => (String::new(), false, String::new()),
     };
     window.set_has_part(part.is_some());
     window.set_part_shown(
         part.as_ref().map(part_shown).unwrap_or_default().into(),
     );
     window.set_datasheet(datasheet.into());
-    window.set_datasheet_hint(hint.into());
+    window.set_datasheet_takes(takes);
+    window.set_datasheet_given(given.into());
     window.set_comment(comment.into());
     window.set_about(about.into());
     // Where the simulator's settings, under the node's own, go on into
@@ -2975,10 +2930,7 @@ fn parts_found(
     number: &str,
 ) -> Vec<PartFound> {
     use tcsprotocol::graph::role::Role;
-    let Some(kind_of_node) = tcsprotocol::types::DHType::ALL
-        .into_iter()
-        .find(|t| t.spelling() == node_type)
-    else {
+    let Some(kind_of_node) = node_kind(node_type) else {
         return Vec::new();
     };
     let query = chip::PartQuery {
@@ -3001,6 +2953,158 @@ fn parts_found(
         .collect()
 }
 
+/// The kind of device a node's type is, where it is one.
+///
+/// # Arguments
+///
+/// * `node_type` - The node's type, as written.
+///
+/// # Returns
+///
+/// The kind, or `None` for a type that is not hardware's.
+fn node_kind(node_type: &str) -> Option<tcsprotocol::types::DHType> {
+    tcsprotocol::types::DHType::ALL
+        .into_iter()
+        .find(|t| t.spelling() == node_type)
+}
+
+/// The part a node is to be written under, from the maker and part number
+/// typed in the part finder, for a part no search finds: a maker left
+/// empty is `unknown`. Held to what the configuration's readers hold a
+/// part's place to, so that nothing is written that the file would be
+/// refused for.
+///
+/// # Arguments
+///
+/// * `node_type` - The node's type, as written.
+/// * `maker`     - The maker typed.
+/// * `number`    - The part number typed.
+///
+/// # Returns
+///
+/// The maker and part.
+///
+/// # Errors
+///
+/// What is wrong with what was typed, in words: no part number, a name
+/// in capitals or with spaces, or a part TCS knows under another maker or
+/// for another kind of node.
+fn typed_part(
+    node_type: &str,
+    maker: &str,
+    number: &str,
+) -> Result<tcsprotocol::graph::PartOf, String> {
+    let maker = match maker.trim() {
+        "" => chip::UNKNOWN,
+        maker => maker,
+    };
+    let number = number.trim();
+    if number.is_empty() {
+        return Err("Type the part number in Part, or press A new unknown \
+                    part."
+            .to_string());
+    }
+    if let Some(why) = chip::maker_refused(maker) {
+        return Err(why);
+    }
+    let Some(kind) = node_kind(node_type) else {
+        return Err(format!("a {node_type} node is not a device's"));
+    };
+    if let Some(why) = chip::part_refused(kind, maker, number) {
+        return Err(why);
+    }
+    Ok(tcsprotocol::graph::PartOf {
+        manufacturer: maker.to_string(),
+        part: number.to_string(),
+    })
+}
+
+/// Writes a node under a part, as one edit that Undo takes back; nothing,
+/// where it is under that part already.
+///
+/// # Arguments
+///
+/// * `editor` - The session.
+/// * `node`   - The node's qualified name.
+/// * `now`    - The part.
+fn set_part(editor: &mut Editor, node: &str, now: tcsprotocol::graph::PartOf) {
+    let Some(was) = editor.document().node(node).map(|n| n.part.clone()) else {
+        return;
+    };
+    let now = Some(now);
+    if was != now {
+        editor.edit(Edit::SetPart {
+            node: node.to_string(),
+            was,
+            now,
+        });
+    }
+}
+
+/// Gives a node's part the datasheet typed in its window, or takes it
+/// away where the field was emptied: one edit that Undo takes back, and
+/// none where the address is the one it has. A node not yet given a part
+/// -- one placed in this session, numbered only as it is written -- is
+/// given the one it is shown under in the same edit, so that the address
+/// stays with that part.
+///
+/// # Arguments
+///
+/// * `editor`  - The session.
+/// * `node`    - The node's qualified name.
+/// * `address` - What was typed.
+///
+/// # Errors
+///
+/// What is wrong with the address, in words.
+fn give_datasheet(
+    editor: &mut Editor,
+    node: &str,
+    address: &str,
+) -> Result<(), String> {
+    let document = editor.document();
+    let Some(found) = document.node(node) else {
+        return Ok(());
+    };
+    let Some(part) = document.part_of(found) else {
+        return Ok(());
+    };
+    let address = address.trim();
+    let now = (!address.is_empty()).then(|| address.to_string());
+    if let Some(now) = &now {
+        if let Some(why) =
+            chip::datasheet_refused(&part.manufacturer, &part.part, now)
+        {
+            return Err(why);
+        }
+    }
+    let was = document.datasheet_given(found, &part).map(str::to_string);
+    if was == now {
+        return Ok(());
+    }
+    let given = Edit::SetDatasheet {
+        home: found.home.clone(),
+        part: part.clone(),
+        was,
+        now,
+    };
+    let edit = match &found.part {
+        Some(_) => given,
+        None => Edit::Group {
+            edits: vec![
+                Edit::SetPart {
+                    node: node.to_string(),
+                    was: None,
+                    now: Some(part),
+                },
+                given,
+            ],
+        },
+    };
+    editor.edit(edit);
+    Ok(())
+}
+
 /// Empties a node window's part finder and closes it, as it is when the
 /// window is first made: what it asked belonged to the node being open.
 ///
@@ -3015,6 +3119,7 @@ fn empty_finder(window: &NodeWindow) {
     window.set_find_part("".into());
     window.set_found(ModelRc::default());
     window.set_searched(false);
+    window.set_part_trouble("".into());
 }
 
 /// Shows what a node says about itself, making the window if there is not
@@ -3254,23 +3359,80 @@ fn wire_node(
         let editor = editor.clone();
         let views = views.clone();
         let node = node.clone();
+        let weak = window.as_weak();
         window.on_use_part(move |maker, number| {
-            {
-                let node = node.borrow().clone();
-                let mut editor = editor.borrow_mut();
-                let Some(was) =
-                    editor.document().node(&node).map(|n| n.part.clone())
-                else {
-                    return;
-                };
-                let now = Some(tcsprotocol::graph::PartOf {
-                    manufacturer: maker.to_string(),
-                    part: number.to_string(),
-                });
-                if was == now {
-                    return;
+            let now = tcsprotocol::graph::PartOf {
+                manufacturer: maker.to_string(),
+                part: number.to_string(),
+            };
+            set_part(&mut editor.borrow_mut(), &node.borrow(), now);
+            if let Some(window) = weak.upgrade() {
+                window.set_part_trouble("".into());
+            }
+            views.borrow().refresh(&editor.borrow());
+        });
+    }
+    {
+        // A part TCS does not know, given the next `unk-` number.
+        let editor = editor.clone();
+        let views = views.clone();
+        let node = node.clone();
+        let weak = window.as_weak();
+        window.on_new_unknown_part(move || {
+            let now = editor.borrow().document().new_unknown_part();
+            set_part(&mut editor.borrow_mut(), &node.borrow(), now);
+            if let Some(window) = weak.upgrade() {
+                window.set_part_trouble("".into());
+            }
+            views.borrow().refresh(&editor.borrow());
+        });
+    }
+    {
+        // A part TCS does not know, by the maker and number typed in the
+        // finder, held to what the file would be held to; what is wrong
+        // with them is said under the finder, and nothing is written.
+        let editor = editor.clone();
+        let views = views.clone();
+        let node = node.clone();
+        let weak = window.as_weak();
+        window.on_use_typed_part(move |maker, number| {
+            let node_type = editor
+                .borrow()
+                .document()
+                .node(&node.borrow())
+                .map(|n| n.node_type.clone())
+                .unwrap_or_default();
+            let trouble = match typed_part(&node_type, &maker, &number) {
+                Ok(now) => {
+                    set_part(&mut editor.borrow_mut(), &node.borrow(), now);
+                    String::new()
                 }
-                editor.edit(Edit::SetPart { node, was, now });
+                Err(why) => why,
+            };
+            if let Some(window) = weak.upgrade() {
+                window.set_part_trouble(trouble.into());
+            }
+            views.borrow().refresh(&editor.borrow());
+        });
+    }
+    {
+        // A datasheet typed for a part the table has none for, or emptied.
+        // An address refused is said under the field, which keeps what was
+        // typed so that it can be put right.
+        let editor = editor.clone();
+        let views = views.clone();
+        let node = node.clone();
+        let weak = window.as_weak();
+        window.on_give_datasheet(move |address| {
+            let given = give_datasheet(
+                &mut editor.borrow_mut(),
+                &node.borrow(),
+                &address,
+            );
+            if let Some(window) = weak.upgrade() {
+                window.set_datasheet_trouble(
+                    given.err().unwrap_or_default().into(),
+                );
             }
             views.borrow().refresh(&editor.borrow());
         });
@@ -14215,10 +14377,6 @@ mod tests {
         );
     }
 
-    /// A device's node's window is given its part's datasheet from the parts
-    /// table: the address for a part TCS knows one for, none for a part of
-    /// the configuration's own, and no part at all for a node that is not a
-    /// device's.
     /// The simulator's settings for a device are headed by what the device
     /// is, where that can be told: the thermostat's temperature sensors are
     /// simulated sensors, and the heaters' switches, which the thermostat
@@ -14388,6 +14546,164 @@ mod tests {
         assert!(!window.get_searched());
     }
 
+    /// A part TCS does not know is chosen in the finder, as the next `unk-`
+    /// number or as typed, held to what a file is held to; and a datasheet
+    /// typed for such a part is given it, refused where it is no address,
+    /// taken away when emptied, and given with the part it is shown under
+    /// to a node placed new, all as edits Undo takes back.
+    #[test]
+    fn the_window_gives_parts_tcs_does_not_know_and_their_datasheets() {
+        let where_ = tempfile::tempdir().expect("a directory");
+        let path = where_.path().join("vehicle.ytcs");
+        std::fs::write(
+            &path,
+            "devices:\n  - type i2c:\n      - manufacturer unknown:\n          \
+             - part unk-1:\n              - device: power\n                \
+             address: \"0x40\"\n                path: /dev/i2c-1\n          \
+             - part unk-4:\n              - device: spare\n                \
+             address: \"0x41\"\n                path: /dev/i2c-1\n",
+        )
+        .expect("a configuration");
+        let editor = Rc::new(RefCell::new(
+            Editor::open(&path, dividers()).expect("it opens"),
+        ));
+        i_slint_backend_testing::init_no_event_loop();
+        let ui = MainWindow::new().expect("a window");
+        let views = views_for(&ui);
+        let window_of = |node: &str| {
+            show_node(&editor, &views, node);
+            views
+                .borrow()
+                .attributes
+                .get(node)
+                .map(|window| window.as_weak())
+                .and_then(|window| window.upgrade())
+                .expect("its window")
+        };
+        let part_of = |node: &str| {
+            let editor = editor.borrow();
+            let document = editor.document();
+            document.node(node).and_then(|n| document.part_of(n))
+        };
+        let of = |maker: &str, part: &str| {
+            Some(tcsprotocol::graph::PartOf {
+                manufacturer: maker.into(),
+                part: part.into(),
+            })
+        };
+        let window = window_of("power");
+        let depth = editor.borrow().undo_depth();
+
+        // A new unknown part: after the highest any node is under.
+        window.invoke_new_unknown_part();
+        assert_eq!(part_of("power"), of("unknown", "unk-5"));
+        assert_eq!(editor.borrow().undo_depth(), depth + 1);
+        assert!(editor.borrow_mut().undo());
+        assert_eq!(part_of("power"), of("unknown", "unk-1"));
+
+        // As typed: refused, saying why, and nothing written.
+        for (maker, number, says) in [
+            ("acme", " ", "Type the part number"),
+            ("ACME", "x-100", "lower case"),
+            ("acme", "ina226", "manufacturer ti"),
+        ] {
+            window.invoke_use_typed_part(maker.into(), number.into());
+            let trouble = window.get_part_trouble().to_string();
+            assert!(trouble.contains(says), "{maker} {number}: {trouble}");
+            assert_eq!(part_of("power"), of("unknown", "unk-1"));
+        }
+        assert_eq!(editor.borrow().undo_depth(), depth);
+        // And taken, a maker left empty being unknown.
+        window.invoke_use_typed_part("".into(), "unk-7".into());
+        assert_eq!(window.get_part_trouble(), "");
+        assert_eq!(part_of("power"), of("unknown", "unk-7"));
+        window.invoke_use_typed_part("acme".into(), "x-100".into());
+        assert_eq!(part_of("power"), of("acme", "x-100"));
+        assert!(window.get_part_shown().contains("which TCS does not know"));
+
+        // A datasheet typed for it: one that is no address is refused and
+        // nothing is written; one that is, is given, offered and saved.
+        assert!(window.get_datasheet_takes());
+        let depth = editor.borrow().undo_depth();
+        window.invoke_give_datasheet("ftp://acme.example/x-100".into());
+        assert!(
+            window.get_datasheet_trouble().contains("https://"),
+            "{}",
+            window.get_datasheet_trouble()
+        );
+        assert_eq!(editor.borrow().undo_depth(), depth);
+        let sheet = "https://acme.example/x-100.pdf";
+        window.invoke_give_datasheet(format!(" {sheet} ").into());
+        assert_eq!(window.get_datasheet_trouble(), "");
+        assert_eq!(editor.borrow().undo_depth(), depth + 1);
+        assert_eq!(window.get_datasheet(), sheet);
+        assert_eq!(window.get_datasheet_given(), sheet);
+        let written = std::fs::read_to_string(&path).expect("written");
+        assert!(
+            written.contains(&format!(
+                "- part x-100:\n              - datasheet: \"{sheet}\"\n"
+            )),
+            "{written}"
+        );
+        // The same again is no edit; emptied, it is taken away; undone,
+        // it is back.
+        window.invoke_give_datasheet(sheet.into());
+        assert_eq!(editor.borrow().undo_depth(), depth + 1);
+        window.invoke_give_datasheet("".into());
+        assert_eq!(window.get_datasheet(), "");
+        assert!(editor.borrow_mut().undo());
+        views.borrow().refresh(&editor.borrow());
+        assert_eq!(window.get_datasheet(), sheet);
+
+        // A part the table has an address for takes none typed.
+        window.invoke_use_part("ti".into(), "ina226".into());
+        assert!(!window.get_datasheet_takes());
+
+        // A node placed new has no part until it is given one, and is
+        // shown under the next `unk-` number; a datasheet given it gives it
+        // that part too, in the same edit.
+        editor.borrow_mut().edit(Edit::AddNode {
+            name: "new".into(),
+            node_type: "i2c".into(),
+            home: None,
+        });
+        let shown = part_of("new");
+        assert_eq!(
+            editor
+                .borrow()
+                .document()
+                .node("new")
+                .and_then(|n| n.part.clone()),
+            None
+        );
+        let window = window_of("new");
+        let depth = editor.borrow().undo_depth();
+        window.invoke_give_datasheet(sheet.into());
+        assert_eq!(editor.borrow().undo_depth(), depth + 1);
+        assert_eq!(
+            editor
+                .borrow()
+                .document()
+                .node("new")
+                .and_then(|n| n.part.clone()),
+            shown
+        );
+        assert_eq!(window.get_datasheet(), sheet);
+        assert!(editor.borrow_mut().undo());
+        assert_eq!(
+            editor
+                .borrow()
+                .document()
+                .node("new")
+                .and_then(|n| n.part.clone()),
+            None
+        );
+    }
+
+    /// A device's node's window is given its part's datasheet from the parts
+    /// table: the address for a part TCS knows one for, none for a part of
+    /// the configuration's own, which takes one typed, and no part at all
+    /// for a node that is not a device's.
     #[test]
     fn a_node_window_is_given_its_parts_datasheet() {
         let where_ = tempfile::tempdir().expect("a directory");
@@ -14412,17 +14728,17 @@ mod tests {
         put_node(&window, &editor, "power");
         assert!(window.get_has_part());
         assert_eq!(window.get_datasheet(), ina226.datasheet);
+        // Known to the table, so not one to type.
+        assert!(!window.get_datasheet_takes());
         put_node(&window, &editor, "mystery");
         assert!(window.get_has_part());
         assert_eq!(window.get_datasheet(), "");
-        // Where to give it one: the file, and the line of its part.
-        let hint = window.get_datasheet_hint().to_string();
-        assert!(hint.contains("- datasheet: <address>"), "{hint}");
-        assert!(hint.contains("vehicle.ytcs, line 7"), "{hint}");
+        assert!(window.get_datasheet_takes());
+        assert_eq!(window.get_datasheet_given(), "");
         put_node(&window, &editor, "bay");
         assert!(!window.get_has_part());
         assert_eq!(window.get_datasheet(), "");
-        assert_eq!(window.get_datasheet_hint(), "");
+        assert!(!window.get_datasheet_takes());
 
         // Given one, it is offered, and saving keeps it, in both spellings.
         let sheet = "https://example.com/mystery.pdf";
@@ -14434,7 +14750,7 @@ mod tests {
         let mut editor = Editor::open(&path, dividers()).expect("it opens");
         put_node(&window, &editor, "mystery");
         assert_eq!(window.get_datasheet(), sheet);
-        assert_eq!(window.get_datasheet_hint(), "");
+        assert_eq!(window.get_datasheet_given(), sheet);
         let files = editor
             .document()
             .files(&path.with_extension("xtcs"))

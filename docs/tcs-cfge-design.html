@@ -2523,23 +2523,34 @@ undone as one. A node placed new is put under <tt class="docutils literal">unkno
 <tt class="docutils literal">unk-</tt> number until it is given its part. The canvas does not show
 the layers: a node is drawn as before, its part shown in its window and
 in what it says about itself.</p>
+<p>The finder also gives a part no search finds: <tt class="docutils literal">unknown</tt> and the next
+<tt class="docutils literal">unk-</tt> number, after the highest any node is written under, or a
+maker and part number as typed, <tt class="docutils literal">unknown</tt> for a maker left empty,
+held to what a configuration's readers hold a part's place to
+(<tt class="docutils literal"><span class="pre">chip::maker_refused</span></tt>, <tt class="docutils literal"><span class="pre">chip::part_refused</span></tt>) and refused, saying
+why, where they would refuse it.</p>
 <p class="last"><strong>Built</strong> (2026-12-03): <tt class="docutils literal"><span class="pre">chip::search</span></tt> and <tt class="docutils literal"><span class="pre">chip::PartQuery</span></tt>, the
 one statement of how a part is matched; <tt class="docutils literal"><span class="pre">Edit::SetPart</span></tt>; and the
-finder in <tt class="docutils literal">NodeWindow</tt>. Not yet: the finder offers only parts TCS
-knows, so going back to <tt class="docutils literal">unknown</tt>, or to a number the table does not
-have, is still done in the file.</p>
+finder in <tt class="docutils literal">NodeWindow</tt>. The unknown and typed parts, 2026-12-04.</p>
 </dd>
 <dt>Requirement</dt>
-<dd>A device node's window offers its part's datasheet: a <strong>Datasheet</strong>
+<dd><p class="first">A device node's window offers its part's datasheet: a <strong>Datasheet</strong>
 button, for a part <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt> gives an address for,
 opens it in the desktop's browser without waiting for it; a part with
-none says so in words, and where to give it one: each spelling's file
-and the line its part's entry is on. An address is the parts table's
+none says so in words. An address is the parts table's
 where it has one -- its maker's copy, or a kept copy where the maker's
 has gone, fetched when it was written down -- and otherwise the one the
 part's entry in the node's own file gives, which is kept per file and
-written back there, whatever is done to the part's nodes. Not yet: the
-window does not take a datasheet typed into it.</dd>
+written back there, whatever is done to the part's nodes. Where the
+table has no address, the window takes one typed: held to
+<tt class="docutils literal"><span class="pre">chip::datasheet_refused</span></tt> and refused, saying why, where a file's
+would be; given as one edit, <tt class="docutils literal"><span class="pre">Edit::SetDatasheet</span></tt>, undone as one;
+and taken away when the field is emptied. A node not yet given a part
+is given the one it is shown under in the same edit, so that the
+address stays with it. A part the table has an address for takes none
+typed.</p>
+<p class="last"><strong>Built</strong> (2026-12-04).</p>
+</dd>
 </dl>
 <p>Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the

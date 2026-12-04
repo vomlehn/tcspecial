@@ -2303,23 +2303,35 @@ Requirement
     the layers: a node is drawn as before, its part shown in its window and
     in what it says about itself.
 
+    The finder also gives a part no search finds: ``unknown`` and the next
+    ``unk-`` number, after the highest any node is written under, or a
+    maker and part number as typed, ``unknown`` for a maker left empty,
+    held to what a configuration's readers hold a part's place to
+    (``chip::maker_refused``, ``chip::part_refused``) and refused, saying
+    why, where they would refuse it.
+
     **Built** (2026-12-03): ``chip::search`` and ``chip::PartQuery``, the
     one statement of how a part is matched; ``Edit::SetPart``; and the
-    finder in ``NodeWindow``. Not yet: the finder offers only parts TCS
-    knows, so going back to ``unknown``, or to a number the table does not
-    have, is still done in the file.
+    finder in ``NodeWindow``. The unknown and typed parts, 2026-12-04.
 
 Requirement
     A device node's window offers its part's datasheet: a **Datasheet**
     button, for a part ``tcsprotocol::node::chip`` gives an address for,
     opens it in the desktop's browser without waiting for it; a part with
-    none says so in words, and where to give it one: each spelling's file
-    and the line its part's entry is on. An address is the parts table's
+    none says so in words. An address is the parts table's
     where it has one -- its maker's copy, or a kept copy where the maker's
     has gone, fetched when it was written down -- and otherwise the one the
     part's entry in the node's own file gives, which is kept per file and
-    written back there, whatever is done to the part's nodes. Not yet: the
-    window does not take a datasheet typed into it.
+    written back there, whatever is done to the part's nodes. Where the
+    table has no address, the window takes one typed: held to
+    ``chip::datasheet_refused`` and refused, saying why, where a file's
+    would be; given as one edit, ``Edit::SetDatasheet``, undone as one;
+    and taken away when the field is emptied. A node not yet given a part
+    is given the one it is shown under in the same edit, so that the
+    address stays with it. A part the table has an address for takes none
+    typed.
+
+    **Built** (2026-12-04).
 
 Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the

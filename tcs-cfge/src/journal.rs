@@ -109,6 +109,18 @@ pub enum Edit {
         was: Option<tcsprotocol::graph::PartOf>,
         now: Option<tcsprotocol::graph::PartOf>,
     },
+    /// The datasheet a file gives a part was given, changed or taken away,
+    /// as a device's window does for a part the parts table has no address
+    /// for. Kept by the page whose file gives it and the part, as
+    /// `crate::document::Datasheet` is, and not by a node: it is the
+    /// part's. Both values, so the inverse is a lookup; `None` is no
+    /// datasheet given.
+    SetDatasheet {
+        home: crate::subdiagram::Home,
+        part: tcsprotocol::graph::PartOf,
+        was: Option<String>,
+        now: Option<String>,
+    },
     /// What somebody wrote about a connection was changed.
     SetLinkComment {
         link: Link,
@@ -584,6 +596,17 @@ impl Edit {
                 was: now.clone(),
                 now: was.clone(),
             },
+            Edit::SetDatasheet {
+                home,
+                part,
+                was,
+                now,
+            } => Edit::SetDatasheet {
+                home: home.clone(),
+                part: part.clone(),
+                was: now.clone(),
+                now: was.clone(),
+            },
             Edit::SetTcspecial {
                 attribute,
                 was,
@@ -920,6 +943,16 @@ impl Edit {
                     now.manufacturer, now.part
                 ),
                 None => format!("give \"{node}\" no part"),
+            },
+            Edit::SetDatasheet { part, now, .. } => match now {
+                Some(_) => format!(
+                    "give {} {} a datasheet",
+                    part.manufacturer, part.part
+                ),
+                None => format!(
+                    "take {} {}'s datasheet away",
+                    part.manufacturer, part.part
+                ),
             },
             Edit::SetLinkComment { link, now, .. } => match now {
                 Some(_) => {

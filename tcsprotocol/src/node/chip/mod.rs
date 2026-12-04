@@ -2007,6 +2007,23 @@ pub fn known(maker: &str, number: &str) -> Option<&'static Part> {
     self::maker(maker)?.part(number)
 }
 
+/// The address this table gives a part's datasheet, where it gives one.
+///
+/// # Arguments
+///
+/// * `maker`  - The maker the part is under.
+/// * `number` - The part number.
+///
+/// # Returns
+///
+/// The address, or `None` for a part TCS does not know or one it knows no
+/// address for: the parts a configuration may give a datasheet.
+pub fn known_datasheet(maker: &str, number: &str) -> Option<&'static str> {
+    known(maker, number)
+        .map(|part| part.datasheet)
+        .filter(|address| !address.is_empty())
+}
+
 /// What is wrong with a datasheet a configuration gives a part, at the
 /// part's layer.
 ///
@@ -2030,14 +2047,11 @@ pub fn datasheet_refused(
     number: &str,
     address: &str,
 ) -> Option<String> {
-    if let Some(part) = known(maker, number) {
-        if !part.datasheet.is_empty() {
-            return Some(format!(
-                "part {number}'s datasheet is known already, at {}: leave \
-                 datasheet out",
-                part.datasheet
-            ));
-        }
+    if let Some(known) = known_datasheet(maker, number) {
+        return Some(format!(
+            "part {number}'s datasheet is known already, at {known}: leave \
+             datasheet out"
+        ));
     }
     if !address.starts_with("https://")
         || address.len() == "https://".len()
@@ -2068,10 +2082,7 @@ pub fn datasheet<'a>(
     number: &str,
     given: Option<&'a str>,
 ) -> Option<&'a str> {
-    known(maker, number)
-        .map(|part| part.datasheet)
-        .filter(|address| !address.is_empty())
-        .or(given)
+    known_datasheet(maker, number).or(given)
 }
 
 /// Whether an I2C address is one a part can answer at.

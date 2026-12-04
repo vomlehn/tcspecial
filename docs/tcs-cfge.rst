@@ -398,12 +398,23 @@ A device's window has a **Datasheet** button under its type. Press it, and
 the datasheet of the node's part opens in your web browser: tcs-cfge hands
 the address to ``xdg-open`` and does not wait for it. Where TCS knows no
 address for the part -- an ``unk-`` part of your own, or one whose maker's
-copy has gone -- the window says "No datasheet found" instead, and under it
-where to give the part one: the file, and the line its ``- part`` entry is
-on, in each spelling. Write the datasheet there by hand, as the manual's
-"Devices" section shows, and open the configuration again. If nothing opens,
-look in the terminal tcs-cfge was started from: an opener that cannot be
-started is reported there.
+copy has gone -- the window says "No datasheet found" instead, and gives a
+**Datasheet address** field under it. To give the part a datasheet:
+
+#. Type its whole address in **Datasheet address**, starting ``https://``.
+
+#. Press Enter, or move to another field. The **Datasheet** button appears,
+   and the address is written at the part's entry in the configuration, in
+   both its spellings: once for the part, however many nodes are under it.
+   **Undo** takes it back.
+
+An address that is not one -- not starting ``https://``, or with a space in
+it -- is refused, and the window says why under the field, which keeps what
+you typed so you can put it right. To take a datasheet away, empty the field
+and press Enter. A part whose datasheet TCS knows has no field: its address
+is TCS's to give. If nothing opens when you press **Datasheet**, look in the
+terminal tcs-cfge was started from: an opener that cannot be started is
+reported there.
 
 .. figure:: shots/tcs-cfge-device.png
    :target: shots/tcs-cfge-device.png
@@ -491,15 +502,32 @@ empty. **Close the finder** hides the fields without emptying them.
          button. Under them four rows, each with a Use button: Analog
          Devices LTC2991, octal voltage, current and temperature monitor;
          Texas Instruments INA219, INA226 and INA260, current and power
-         monitors. The node's own fields follow.
+         monitors. Then Not a part TCS knows, with two buttons, A new
+         unknown part and Use Maker and Part as typed. The node's own
+         fields follow.
 
    The finder, having searched for parts that measure current: four that
    an ``i2c`` node can be.
 
-Only parts TCS knows are offered. A part it does not know is still written
-by hand under its maker, or under ``unknown`` and an ``unk-`` number, as
-the manual's "Devices" section shows; ``tcs-verify --summary`` lists every
-such part, so that what flies unchecked is in one place.
+A search finds only parts TCS knows. Under the results, **Not a part TCS
+knows** offers two buttons for a part it does not:
+
+**A new unknown part**
+   Puts the node under ``unknown`` and the next ``unk-`` number, after the
+   highest any node of the configuration has. Use it for a part you have
+   not chosen yet, or one no maker's number fits.
+**Use Maker and Part as typed**
+   Puts the node under the maker and part number in the **Maker** and
+   **Part** fields, exactly as you typed them, with ``unknown`` for a maker
+   left empty. Use it for a real part TCS does not have, such as
+   ``acme`` and ``x-100``. Names are written in lower case, with no spaces;
+   one in capitals, a part TCS knows under another maker -- ``acme`` and
+   ``ina226`` -- or no part number at all is refused, and the window says
+   why under the buttons.
+
+Either is one edit, which **Undo** takes back. ``tcs-verify --summary``
+lists every part TCS does not know, so that what flies unchecked is in one
+place.
 
 A value is taken when you are done with it -- on Enter, on leaving the field,
 on Close, or when the window is closed -- not at each keystroke. A tick box

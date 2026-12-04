@@ -451,51 +451,6 @@ pub fn line_of_node(
         .map(|(at, _)| at + 1)
 }
 
-/// The line a part's entry is on, under its maker: `- part unk-1:` after
-/// `- manufacturer unknown:` in YAML, `<part name="unk-1"` after
-/// `<manufacturer name="unknown">` in XML. Where a part's datasheet is
-/// written, for a window that says where to write one.
-///
-/// A scan and not a parse, as [`line_of_node`]'s is: the first entry of the
-/// part after the first of its maker, which is the one a part written under
-/// one maker in one type has.
-///
-/// # Arguments
-///
-/// * `path`   - The file.
-/// * `maker`  - The maker's name.
-/// * `number` - The part number.
-///
-/// # Returns
-///
-/// The line, from 1, or `None` where the file cannot be read or the entry
-/// is not found.
-pub fn line_of_part(
-    path: &std::path::Path,
-    maker: &str,
-    number: &str,
-) -> Option<usize> {
-    let text = tcsos::fs::read_to_string(path).ok()?;
-    let layer = |line: &str, word: &str, name: &str| {
-        let line = super::reshaped::uncommented(line);
-        let said = line.trim_start().trim_start_matches("- ").trim_end();
-        said.strip_suffix(':')
-            .and_then(|key| key.strip_prefix(word))
-            .and_then(|rest| rest.strip_prefix(' '))
-            .is_some_and(|named| named.trim() == name)
-            || line.contains(&format!("<{word} name=\"{name}\""))
-    };
-    // From the maker's line itself, which in XML may hold its parts too.
-    let lines: Vec<&str> = text.lines().collect();
-    let from = lines
-        .iter()
-        .position(|line| layer(line, "manufacturer", maker))?;
-    lines[from..]
-        .iter()
-        .position(|line| layer(line, "part", number))
-        .map(|at| from + at + 1)
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::{Graph, GraphFile};
@@ -1131,10 +1086,6 @@ mod tests {
         .expect("a datasheet first is read");
         assert_eq!(graph.datasheets["a"], sheet);
         assert_eq!(graph.datasheets["b"], sheet);
-        assert_eq!(
-            super::line_of_part(&dir.path().join("a.ytcs"), "unknown", "unk-3"),
-            Some(4)
-        );
         let graph = read(
             "a.xtcs",
             &format!(
@@ -1146,10 +1097,6 @@ mod tests {
         )
         .expect("a datasheet on the part is read");
         assert_eq!(graph.datasheets["a"], sheet);
-        assert_eq!(
-            super::line_of_part(&dir.path().join("a.xtcs"), "unknown", "unk-3"),
-            Some(1)
-        );
 
         // After a node, twice, with another key, not an address, and for a
         // part whose datasheet is known already.

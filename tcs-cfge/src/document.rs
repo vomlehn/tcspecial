@@ -900,44 +900,6 @@ impl Document {
         file
     }
 
-    /// Where a part's datasheet is to be written for a node, for a window
-    /// that has none to offer: the file the node's page is written in, and
-    /// its other spelling where that is beside it, each with the line its
-    /// part's entry is on where the file holds it.
-    ///
-    /// # Arguments
-    ///
-    /// * `node` - The node.
-    /// * `part` - Its maker and part.
-    /// * `top`  - The top file.
-    ///
-    /// # Returns
-    ///
-    /// Each file, and the line where it is found.
-    pub fn where_datasheet_goes(
-        &self,
-        node: &Node,
-        part: &tcsprotocol::graph::PartOf,
-        top: &std::path::Path,
-    ) -> Vec<(std::path::PathBuf, Option<usize>)> {
-        let file = match &node.home {
-            Some(home) => self.file_of(home, top),
-            None => top.to_path_buf(),
-        };
-        let other = swapped(&file).filter(|other| tcsos::fs::is_file(other));
-        std::iter::once(file)
-            .chain(other)
-            .map(|file| {
-                let line = tcsprotocol::graph::grouped::line_of_part(
-                    &file,
-                    &part.manufacturer,
-                    &part.part,
-                );
-                (file, line)
-            })
-            .collect()
-    }
-
     /// Where a node on one page is seen from another: on it, inside one of
     /// its boxes at any depth, or outside it altogether.
     ///
@@ -1256,6 +1218,29 @@ impl Document {
             manufacturer: chip::UNKNOWN.to_string(),
             part: format!("{}{}", chip::UNK_PREFIX, highest + 1 + at),
         })
+    }
+
+    /// A part number for a part TCS does not know that no device's node is
+    /// under: `unknown` and the `unk-` number after the highest any node
+    /// is written under, those not yet given one counted as
+    /// [`Document::part_of`] numbers them.
+    ///
+    /// # Returns
+    ///
+    /// The maker and part.
+    pub fn new_unknown_part(&self) -> tcsprotocol::graph::PartOf {
+        use tcsprotocol::node::chip;
+        let highest = self
+            .nodes
+            .iter()
+            .filter_map(|n| self.part_of(n))
+            .filter_map(|p| chip::unk_number(&p.part)?.ok())
+            .max()
+            .unwrap_or(0);
+        tcsprotocol::graph::PartOf {
+            manufacturer: chip::UNKNOWN.to_string(),
+            part: format!("{}{}", chip::UNK_PREFIX, highest + 1),
+        }
     }
 
     /// The datasheet a node's file gives its part, where it gives one.
@@ -3115,6 +3100,20 @@ impl Document {
             Edit::SetPart { node, now, .. } => {
                 if let Some(node) = self.node_mut(node) {
                     node.part = now.clone();
+                }
+            }
+            Edit::SetDatasheet {
+                home, part, now, ..
+            } => {
+                self.datasheets.retain(|given| {
+                    !(&given.home == home && &given.part == part)
+                });
+                if let Some(address) = now {
+                    self.datasheets.push(Datasheet {
+                        home: home.clone(),
+                        part: part.clone(),
+                        address: address.clone(),
+                    });
                 }
             }
             Edit::SetLinkComment { link, now, .. } => {
@@ -6197,6 +6196,7 @@ mod tests {
                 Edit::MoveLink { .. } => (),
                 Edit::SetNodeComment { .. } => (),
                 Edit::SetPart { .. } => (),
+                Edit::SetDatasheet { .. } => (),
                 Edit::SetLinkComment { .. } => (),
                 Edit::MoveNode { .. } => (),
                 Edit::Arrange { .. } => (),
@@ -6350,6 +6350,15 @@ mod tests {
                     manufacturer: "ti".into(),
                     part: "tmp117".into(),
                 }),
+            },
+            Edit::SetDatasheet {
+                home: None,
+                part: tcsprotocol::graph::PartOf {
+                    manufacturer: "unknown".into(),
+                    part: "unk-1".into(),
+                },
+                was: None,
+                now: Some("https://example.com/unk-1.pdf".into()),
             },
             Edit::SetLinkComment {
                 link: Link::new("a", "b", Some("in0")),

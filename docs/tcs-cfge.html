@@ -757,12 +757,22 @@ by side, and each stays open until its <strong>Close</strong> button is pressed.
 the datasheet of the node's part opens in your web browser: tcs-cfge hands
 the address to <tt class="docutils literal"><span class="pre">xdg-open</span></tt> and does not wait for it. Where TCS knows no
 address for the part -- an <tt class="docutils literal">unk-</tt> part of your own, or one whose maker's
-copy has gone -- the window says &quot;No datasheet found&quot; instead, and under it
-where to give the part one: the file, and the line its <tt class="docutils literal">- part</tt> entry is
-on, in each spelling. Write the datasheet there by hand, as the manual's
-&quot;Devices&quot; section shows, and open the configuration again. If nothing opens,
-look in the terminal tcs-cfge was started from: an opener that cannot be
-started is reported there.</p>
+copy has gone -- the window says &quot;No datasheet found&quot; instead, and gives a
+<strong>Datasheet address</strong> field under it. To give the part a datasheet:</p>
+<ol class="arabic simple">
+<li>Type its whole address in <strong>Datasheet address</strong>, starting <tt class="docutils literal"><span class="pre">https://</span></tt>.</li>
+<li>Press Enter, or move to another field. The <strong>Datasheet</strong> button appears,
+and the address is written at the part's entry in the configuration, in
+both its spellings: once for the part, however many nodes are under it.
+<strong>Undo</strong> takes it back.</li>
+</ol>
+<p>An address that is not one -- not starting <tt class="docutils literal"><span class="pre">https://</span></tt>, or with a space in
+it -- is refused, and the window says why under the field, which keeps what
+you typed so you can put it right. To take a datasheet away, empty the field
+and press Enter. A part whose datasheet TCS knows has no field: its address
+is TCS's to give. If nothing opens when you press <strong>Datasheet</strong>, look in the
+terminal tcs-cfge was started from: an opener that cannot be started is
+reported there.</p>
 <div class="figure">
 <a class="reference external image-reference" href="shots/tcs-cfge-device.png">
 <img alt="temp_1's window, opened without a simulator file: the name temp_1 in a field with an x beside it; under it Sensor (i2c_tmass) and a Datasheet button; the line Part: Texas Instruments TMP117, high-accuracy temperature sensor (sensor), with a Find a part button beside it; then the fields path, marked with an asterisk and holding /dev/i2c-1, address, marked and holding 0x48, group holding zone_temps, read_size holding 2, sim_address holding 127.0.0.4:5201, world-out-type holding i16, two tick boxes, ten_bit and pec, unticked, and the rest empty; a comment box; under About, A temperature sensor on an I2C bus, fixed to a thermal mass; and a Close button." src="shots/tcs-cfge-device.png" />
@@ -828,15 +838,30 @@ second search starts from the first; open the window again and they are
 empty. <strong>Close the finder</strong> hides the fields without emptying them.</p>
 <div class="figure">
 <a class="reference external image-reference" href="shots/tcs-cfge-part-finder.png">
-<img alt="The battery example's monitor window with the finder open. Under the part line, Texas Instruments INA226, current and power monitor (sensor), and a Close the finder button, are the fields Is a, showing sensor, actuator or both; Kind, holding current; Maker and Part, empty, showing what may be typed there; and a Search button. Under them four rows, each with a Use button: Analog Devices LTC2991, octal voltage, current and temperature monitor; Texas Instruments INA219, INA226 and INA260, current and power monitors. The node's own fields follow." src="shots/tcs-cfge-part-finder.png" />
+<img alt="The battery example's monitor window with the finder open. Under the part line, Texas Instruments INA226, current and power monitor (sensor), and a Close the finder button, are the fields Is a, showing sensor, actuator or both; Kind, holding current; Maker and Part, empty, showing what may be typed there; and a Search button. Under them four rows, each with a Use button: Analog Devices LTC2991, octal voltage, current and temperature monitor; Texas Instruments INA219, INA226 and INA260, current and power monitors. Then Not a part TCS knows, with two buttons, A new unknown part and Use Maker and Part as typed. The node's own fields follow." src="shots/tcs-cfge-part-finder.png" />
 </a>
 <p class="caption">The finder, having searched for parts that measure current: four that
 an <tt class="docutils literal">i2c</tt> node can be.</p>
 </div>
-<p>Only parts TCS knows are offered. A part it does not know is still written
-by hand under its maker, or under <tt class="docutils literal">unknown</tt> and an <tt class="docutils literal">unk-</tt> number, as
-the manual's &quot;Devices&quot; section shows; <tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--summary</span></tt> lists every
-such part, so that what flies unchecked is in one place.</p>
+<p>A search finds only parts TCS knows. Under the results, <strong>Not a part TCS
+knows</strong> offers two buttons for a part it does not:</p>
+<dl class="docutils">
+<dt><strong>A new unknown part</strong></dt>
+<dd>Puts the node under <tt class="docutils literal">unknown</tt> and the next <tt class="docutils literal">unk-</tt> number, after the
+highest any node of the configuration has. Use it for a part you have
+not chosen yet, or one no maker's number fits.</dd>
+<dt><strong>Use Maker and Part as typed</strong></dt>
+<dd>Puts the node under the maker and part number in the <strong>Maker</strong> and
+<strong>Part</strong> fields, exactly as you typed them, with <tt class="docutils literal">unknown</tt> for a maker
+left empty. Use it for a real part TCS does not have, such as
+<tt class="docutils literal">acme</tt> and <tt class="docutils literal"><span class="pre">x-100</span></tt>. Names are written in lower case, with no spaces;
+one in capitals, a part TCS knows under another maker -- <tt class="docutils literal">acme</tt> and
+<tt class="docutils literal">ina226</tt> -- or no part number at all is refused, and the window says
+why under the buttons.</dd>
+</dl>
+<p>Either is one edit, which <strong>Undo</strong> takes back. <tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--summary</span></tt>
+lists every part TCS does not know, so that what flies unchecked is in one
+place.</p>
 <p>A value is taken when you are done with it -- on Enter, on leaving the field,
 on Close, or when the window is closed -- not at each keystroke. A tick box
 is taken at once. A cleared field leaves the attribute out of the file, which

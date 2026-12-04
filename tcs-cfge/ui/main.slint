@@ -705,6 +705,35 @@ component Surface inherits Rectangle {
     // The view's top is said as canvas-offset, in the sheet's pixels, and
     // not only as the viewport's offset: the change of zoom moves the
     // viewport back to canvas-offset, so that is the one that must be right.
+    // What Delete takes, from the key or from Edit > Delete: a line at
+    // once, a node after asking, as its menu's Delete does, and a physical
+    // component as its menu's does. The one statement of it, so that the
+    // key and the menu cannot come to differ.
+    //
+    // Whether there was anything it could take.
+    public function delete-selected() -> bool {
+        if (Session.read-only || root.joining != "" || root.printing) {
+            return false;
+        }
+        if (root.selected-link >= 0) {
+            root.link-delete(root.selected-link);
+        } else if (root.selected-physical != "") {
+            root.physical-delete(root.selected-physical);
+        } else if (root.selected != "") {
+            root.node-delete(root.selected);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    // A step nearer or further, keeping the middle of the view where it
+    // is: View > Zoom in and Zoom out. A quarter more or less at a time,
+    // within the bounds zoom-onto keeps to.
+    public function zoom-by(factor: float) {
+        root.zoom-to(max(0.25, min(2.0, root.zoom * factor)));
+    }
+
     public function zoom-onto(area: Extent) {
         if (area.width <= 0) {
             return;
@@ -1876,20 +1905,7 @@ component Surface inherits Rectangle {
                             && event.text != Key.Backspace) {
                             return reject;
                         }
-                        if (Session.read-only || root.joining != ""
-                            || root.printing) {
-                            return reject;
-                        }
-                        if (root.selected-link >= 0) {
-                            root.link-delete(root.selected-link);
-                        } else if (root.selected-physical != "") {
-                            root.physical-delete(root.selected-physical);
-                        } else if (root.selected != "") {
-                            root.node-delete(root.selected);
-                        } else {
-                            return reject;
-                        }
-                        return accept;
+                        return root.delete-selected() ? accept : reject;
                     }
                 }
 
@@ -2450,6 +2466,23 @@ export component MainWindow inherits Window {
     // new_asked, open_asked and leave.
     callback new-clicked();
     callback open-clicked();
+    // File > Open recent: the files last opened, begun or saved, newest
+    // first, by full path, and one of them chosen, or the list cleared. See
+    // recent.rs.
+    in property <[string]> recent: [];
+    callback recent-chosen(int);
+    callback recent-cleared();
+    // Edit > Find: the bar along the top of the drawing, while it is up;
+    // what was asked for; and what the last search found, or did not. A
+    // node of any page, by its name, taken to as the errors list takes to
+    // one. See find.rs.
+    in-out property <bool> finding: false;
+    in-out property <string> find-text: "";
+    in property <string> find-said: "";
+    callback find-next(string);
+    // Help: the manual, in the desktop's browser, and what this is.
+    callback manual-asked();
+    callback about-asked();
     callback close-clicked();
     // Whether no configuration is open: after Close, until New or Open. Everything
     // but New, Open and Exit is greyed then, there being nothing for it to act
@@ -2531,6 +2564,23 @@ export component MainWindow inherits Window {
                 shortcut: @keys(Control + O);
                 activated => { root.open-clicked(); }
             }
+            // The files last worked on, to go back to without the dialog.
+            // Greyed where there are none rather than hidden, as the
+            // simulator's groups are.
+            Menu {
+                enabled: !root.inert && !root.printing;
+                title: "Open recent";
+                for path[i] in root.recent: MenuItem {
+                    title: path;
+                    activated => { root.recent-chosen(i); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    enabled: root.recent.length > 0;
+                    title: "Clear the list";
+                    activated => { root.recent-cleared(); }
+                }
+            }
             // This configuration put away, the window kept for the next:
             // the same offer first, and then a window with nothing in it
             // but New, Open and Exit.
@@ -2552,6 +2602,7 @@ export component MainWindow inherits Window {
             MenuItem {
                 enabled: root.working && !Session.read-only;
                 title: "Save";
+                shortcut: @keys(Control + S);
                 activated => { root.save-clicked(); }
             }
             // Every file of the session written somewhere else, and the
@@ -2560,6 +2611,7 @@ export component MainWindow inherits Window {
             MenuItem {
                 enabled: root.working && !Session.read-only;
                 title: "Save as...";
+                shortcut: @keys(Control + Shift + S);
                 activated => { root.save-as-clicked(); }
             }
             // Whether every edit is written as it is made. Off, the files
@@ -2615,11 +2667,31 @@ export component MainWindow inherits Window {
             MenuItem {
                 enabled: !root.inert && !root.printing;
                 title: "Exit";
+                shortcut: @keys(Control + Q);
                 activated => { root.exit-requested(); }
             }
         }
         Menu {
             title: "Edit";
+            // The buttons above the drawing, in the menu as well, where
+            // every other program has them, with what each would do.
+            MenuItem {
+                enabled: root.working && !Session.read-only
+                    && root.undo-depth > 0;
+                title: root.undo-label == "" ? "Undo"
+                    : "Undo " + root.undo-label;
+                shortcut: @keys(Control + Z);
+                activated => { root.undo-clicked(); }
+            }
+            MenuItem {
+                enabled: root.working && !Session.read-only
+                    && root.redo-depth > 0;
+                title: root.redo-label == "" ? "Redo"
+                    : "Redo " + root.redo-label;
+                shortcut: @keys(Control + Shift + Z);
+                activated => { root.redo-clicked(); }
+            }
+            MenuSeparator { }
             // The usual four, on the nodes selected on this page: see
             // clipboard.rs. What is copied is the nodes and the lines
             // between them, and it is kept by the editor rather than the
@@ -2650,6 +2722,29 @@ export component MainWindow inherits Window {
                 title: "Select all";
                 shortcut: @keys(Control + A);
                 activated => { root.select-all(); }
+            }
+            // What the Delete key takes, which is the selection's: see
+            // delete-selected. No shortcut shown, the key being the
+            // drawing's.
+            MenuItem {
+                enabled: root.working && !Session.read-only
+                    && (root.selected != "" || root.selected-link >= 0
+                        || root.selected-physical != "");
+                title: "Delete";
+                activated => { surface.delete-selected(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                enabled: root.working;
+                title: "Find...";
+                shortcut: @keys(Control + F);
+                activated => { root.finding = true; }
+            }
+            MenuItem {
+                enabled: root.working && root.find-text != "";
+                title: "Find next";
+                shortcut: @keys(F3);
+                activated => { root.find-next(root.find-text); }
             }
             MenuSeparator { }
             MenuItem {
@@ -2697,6 +2792,30 @@ export component MainWindow inherits Window {
                 enabled: root.working;
                 title: "Fit the width";
                 activated => { surface.zoom-to-width(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                enabled: root.working;
+                title: "Zoom in";
+                shortcut: @keys(Control + "=");
+                activated => { surface.zoom-by(1.25); }
+            }
+            MenuItem {
+                enabled: root.working;
+                title: "Zoom out";
+                shortcut: @keys(Control + "-");
+                activated => { surface.zoom-by(0.8); }
+            }
+        }
+        Menu {
+            title: "Help";
+            MenuItem {
+                title: "tcs-cfge manual";
+                activated => { root.manual-asked(); }
+            }
+            MenuItem {
+                title: "About tcs-cfge";
+                activated => { root.about-asked(); }
             }
         }
     }
@@ -2854,6 +2973,58 @@ export component MainWindow inherits Window {
     // And in front of the veil, whichever is asking: never behind the window
     // waiting for it, being in it. Centred, and no larger than the window
     // leaves room for.
+    // The find bar, at the top right of the drawing, over it. Return finds
+    // the next node whose name has what is typed in it; Escape or the
+    // button puts the bar away, keeping what was asked, for Find next.
+    if root.finding: Rectangle {
+        x: parent.width - self.width - 3 * Space.step;
+        y: 3 * Space.step;
+        width: find-row.preferred-width + 2 * Space.step;
+        height: find-row.preferred-height + 2 * Space.step;
+        background: Colors.window;
+        border-width: 1px;
+        border-color: #6b7280;
+        border-radius: 4px;
+        find-row := HorizontalLayout {
+            padding: Space.step;
+            spacing: Space.step;
+            Text {
+                text: "Find a node:";
+                vertical-alignment: center;
+            }
+            // Made afresh each time the bar comes up, so taking the focus as
+            // it is made is taking it each time Find is chosen.
+            LineEdit {
+                init => { self.focus(); }
+                min-width: 180px;
+                text <=> root.find-text;
+                placeholder-text: "part of its name";
+                accepted => { root.find-next(self.text); }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.finding = false;
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+            Button {
+                text: "Next";
+                enabled: root.find-text != "";
+                clicked => { root.find-next(root.find-text); }
+            }
+            Text {
+                text: root.find-said;
+                vertical-alignment: center;
+                font-size: Type.small;
+            }
+            Button {
+                text: "Close";
+                clicked => { root.finding = false; }
+            }
+        }
+    }
+
     if root.problems-up: ProblemsPanel {
         width: min(self.preferred-width, root.width - 2 * Space.wide);
         height: min(self.preferred-height, root.height - 2 * Space.wide);

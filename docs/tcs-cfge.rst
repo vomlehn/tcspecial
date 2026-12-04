@@ -239,17 +239,21 @@ The menus
 ---------
 
 **File**
-    **New...** (Ctrl+N), **Open...** (Ctrl+O) and **Close** (Ctrl+W),
-    **Save**, **Save as...**,
+    **New...** (Ctrl+N), **Open...** (Ctrl+O), **Open recent**, and **Close**
+    (Ctrl+W), **Save** (Ctrl+S), **Save as...** (Ctrl+Shift+S),
     **Autosave** (a check box), **Edit sensor/actuator groups**, **Edit simulated
     sensor/actuator groups** (greyed when no simulator file was given), **Print...**,
-    and **Exit**. See `Opening and closing`_.
+    and **Exit** (Ctrl+Q). See `Opening and closing`_.
 
 **Edit**
-    **Cut** (Ctrl+X), **Copy** (Ctrl+C), **Paste** (Ctrl+V) and **Select
-    all** (Ctrl+A), on the nodes selected on the page (see `Copying, cutting
-    and pasting`_); then **Edit tcspecial parameters** and **Arrange the
-    nodes**.
+    **Undo** (Ctrl+Z) and **Redo** (Ctrl+Shift+Z), as the buttons above the
+    drawing do, each saying what it would undo or redo; **Cut** (Ctrl+X),
+    **Copy** (Ctrl+C), **Paste** (Ctrl+V) and **Select all** (Ctrl+A), on the
+    nodes selected on the page (see `Copying, cutting and pasting`_);
+    **Delete**, which takes what is selected as the Delete key does: a line
+    at once, a node after asking, a physical component; **Find...** (Ctrl+F)
+    and **Find next** (F3), see `Finding a node`_; then **Edit tcspecial
+    parameters** and **Arrange the nodes**.
 
 **View**
     **Zoom to the drawing** fits every node and physical component in the
@@ -257,9 +261,17 @@ The menus
     and is greyed while nothing is; **Actual size** draws the sheet at its own
     size; **Fit the width**, which is how a window starts, draws the sheet as
     wide as the window allows. A window narrower than the sheet draws the
-    sheet smaller rather than cutting panes off. Only the drawing is scaled:
-    positions written to the file are in the sheet's own pixels whatever the
-    zoom.
+    sheet smaller rather than cutting panes off. **Zoom in** (Ctrl+=) and
+    **Zoom out** (Ctrl+-) draw it a quarter larger or smaller, keeping the
+    middle of the view where it is, between a quarter of its size and twice
+    it. Only the drawing is scaled: positions written to the file are in the
+    sheet's own pixels whatever the zoom.
+
+**Help**
+    **tcs-cfge manual** opens this manual in the desktop's browser: the copy
+    in the checkout tcs-cfge was built in, where there is one, which is the
+    manual of that build and needs no network, and otherwise the published
+    one. **About tcs-cfge** says which release it is, and its licence.
 
 While a question tcs-cfge asked at startup is waiting for an answer, the main
 window is greyed and takes no presses, and the menus are disabled.
@@ -1065,6 +1077,26 @@ its subdiagrams' pages, its nodes' windows, the groups -- close with it, and
 its undo history is deleted, as on a tidy exit. A configuration opened is
 started as one named on the command line is, its problems asked about first.
 With ``--read-only``, every configuration opened is read-only too.
+
+**File -> Open recent** lists the last ten configurations opened, begun or
+saved somewhere else with **Save as...**, newest first, each with its
+simulator file where it was edited with one, which opens with it. It is
+kept in ``~/.tcs-cfge/recent``, beside the settings. One that is no longer
+there is said, and taken off the list; **Clear the list** empties it.
+
+Finding a node
+--------------
+
+**Edit -> Find...** (Ctrl+F) puts a bar at the top right of the drawing.
+Type part of a node's name and press Return, or **Next**: the next node,
+on any page, whose name has it, in any case, is shown in the middle of its
+page and chosen, its subdiagram's page opened where it is on one. The bar
+says which match it is, *2 of 5*, and its whole name. Each press goes on to
+the next, round to the first after the last, by the nodes' whole names, so
+that the top page's come before a subdiagram's. **Edit -> Find next** (F3)
+does the same with the bar put away. Escape or **Close** puts the bar away.
+Unlike choosing an error, Find does not open the node's window, so that
+going through many matches does not leave a window for each.
 
 Leaving
 -------

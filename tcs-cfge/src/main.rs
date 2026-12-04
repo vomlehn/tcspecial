@@ -37,12 +37,14 @@ mod clipboard;
 mod document;
 mod editor;
 mod faithful;
+mod find;
 mod headless;
 mod history;
 mod journal;
 mod nodes;
 mod print;
 mod read;
+mod recent;
 mod save;
 mod settings;
 /// The screenshots in the manual: an ignored test, `make
@@ -1456,6 +1458,7 @@ fn open_main(
     views.borrow_mut().drawing = drawing.clone();
     wire(&ui, editor, &views, &drawing, &chosen, &None);
     wire_physical(&ui, editor, &views, &None);
+    remembered(editor, &views);
 
     // And the warning about whatever is wrong with the file as it arrived,
     // in front of the window that is already up: see `warn_of_errors`.
@@ -2355,6 +2358,97 @@ fn wire(
         });
     }
     {
+        // File > Open recent: a session the list keeps, and the list
+        // emptied.
+        let editor = editor.clone();
+        let views = views.clone();
+        window.on_recent_chosen(move |which| {
+            open_recent(&editor, &views, usize::try_from(which).unwrap_or(0));
+        });
+    }
+    {
+        let views = views.clone();
+        window.on_recent_cleared(move || {
+            recent::store(&[]);
+            show_recent(&views, &[]);
+        });
+    }
+    {
+        // Edit > Find, and Find next: the next node of any page whose name
+        // has what was typed, brought into view on its page, chosen. What
+        // was last found is this window's, and a search for something else
+        // starts again from the first.
+        let editor = editor.clone();
+        let views = views.clone();
+        let drawing = drawing.clone();
+        let chosen = chosen.clone();
+        let window_weak = window.as_weak();
+        let last: Rc<RefCell<(String, Option<String>)>> =
+            Rc::new(RefCell::new((String::new(), None)));
+        window.on_find_next(move |wanted| {
+            let after = {
+                let last = last.borrow();
+                (last.0 == wanted.as_str())
+                    .then(|| last.1.clone())
+                    .flatten()
+            };
+            let found = find::next(
+                editor.borrow().document(),
+                &wanted,
+                after.as_deref(),
+            );
+            let said = match &found {
+                Some(found) => {
+                    format!("{} of {}: {}", found.place, found.of, found.node)
+                }
+                None => "no node's name has that in it".to_string(),
+            };
+            *last.borrow_mut() =
+                (wanted.to_string(), found.as_ref().map(|f| f.node.clone()));
+            if let Some(window) = window_weak.upgrade() {
+                window.set_find_said(said.into());
+            }
+            if let Some(found) = found {
+                bring_into_view(
+                    &editor,
+                    &views,
+                    &drawing,
+                    &chosen,
+                    &found.node,
+                );
+            }
+        });
+    }
+    {
+        // Help: the manual, and what this is.
+        let views = views.clone();
+        window.on_manual_asked(move || {
+            let manual = manual_place();
+            if let Err(why) = print::open_in_viewer(&manual) {
+                views.borrow().say(
+                    "The manual could not be opened.",
+                    &format!("{manual}: {why}"),
+                    "Open it in a browser yourself.",
+                );
+            }
+        });
+    }
+    {
+        let views = views.clone();
+        window.on_about_asked(move || {
+            views.borrow().say(
+                &format!("tcs-cfge {}", env!("TCS_VERSION")),
+                "The TCS configuration editor: it draws a tcspecial \
+                 configuration as the graph it is, and edits it.",
+                &format!(
+                    "Free software, under the MIT or the Apache 2.0 \
+                     licence, at your choice. Its source is at {SOURCE}, \
+                     and its manual under Help."
+                ),
+            );
+        });
+    }
+    {
         // File > New: the desktop's own Save dialog, and the configuration
         // named begun in this window in place of this one. See new_asked.
         let editor = editor.clone();
@@ -2607,6 +2701,9 @@ fn open_page(
     let home = Some(name.to_string());
     wire(&window, editor, views, drawing, chosen, &home);
     wire_physical(&window, editor, views, &home);
+    if let Some(top) = views.borrow().top.upgrade() {
+        window.set_recent(top.get_recent());
+    }
     if let Err(e) = window.show() {
         eprintln!("tcs-cfge: {name} cannot be shown: {e}");
         return;
@@ -4086,6 +4183,28 @@ fn go_to_node(
     chosen: &Rc<RefCell<BTreeMap<String, String>>>,
     node: &str,
 ) {
+    bring_into_view(editor, views, drawing, chosen, node);
+    show_node(editor, views, node);
+}
+
+/// Shows a node on its page, in the middle of the window and chosen,
+/// without opening its window: what Find does, which goes from node to
+/// node, and what [`go_to_node`] does first.
+///
+/// # Arguments
+///
+/// * `editor`  - The session the node is in.
+/// * `views`   - The windows.
+/// * `drawing` - The gesture in hand, which a page opened is wired to.
+/// * `chosen`  - Which node each window shows as chosen.
+/// * `node`    - The node's qualified name.
+fn bring_into_view(
+    editor: &Rc<RefCell<Editor>>,
+    views: &Rc<RefCell<Views>>,
+    drawing: &Rc<RefCell<Option<Drawing>>>,
+    chosen: &Rc<RefCell<BTreeMap<String, String>>>,
+    node: &str,
+) {
     let home = Qualified::parse(node).in_;
     if let Some(name) = &home {
         open_page(editor, views, drawing, chosen, name);
@@ -4103,7 +4222,6 @@ fn go_to_node(
     if let Some(middle) = middle {
         centre_on(&views.borrow(), &home, middle);
     }
-    show_node(editor, views, node);
 }
 
 /// Scrolls a page's window so that a height on its sheet is in the middle of
@@ -5495,6 +5613,79 @@ fn replace_session(
     let waiting = startup_waiting(views, None);
     top.set_inert(waiting);
     on_top(views, waiting);
+    remembered(editor, views);
+}
+
+/// Puts the session open now first in File > Open recent, and shows every
+/// window the list as it then is: as a session is opened, begun or saved
+/// somewhere else. Nothing for a window with nothing open.
+///
+/// # Arguments
+///
+/// * `editor` - The session.
+/// * `views`  - The windows.
+fn remembered(editor: &Rc<RefCell<Editor>>, views: &Rc<RefCell<Views>>) {
+    let list = {
+        let editor = editor.borrow();
+        if !editor.is_open() {
+            return;
+        }
+        let (configuration, simulator) = editor.files();
+        recent::remember(configuration, simulator)
+    };
+    show_recent(views, &list);
+}
+
+/// Shows every window File > Open recent's list.
+///
+/// # Arguments
+///
+/// * `views` - The windows.
+/// * `list`  - The sessions, newest first.
+fn show_recent(views: &Rc<RefCell<Views>>, list: &[recent::Recent]) {
+    let titles: Vec<slint::SharedString> =
+        list.iter().map(|one| one.title().into()).collect();
+    let model = ModelRc::from(Rc::new(VecModel::from(titles)));
+    let views = views.borrow();
+    if let Some(top) = views.top.upgrade() {
+        top.set_recent(model.clone());
+    }
+    for window in views.open.values() {
+        window.set_recent(model.clone());
+    }
+}
+
+/// Opens one of File > Open recent's sessions, as Open would open its
+/// files; one whose configuration is no longer there is said, and taken
+/// off the list.
+///
+/// # Arguments
+///
+/// * `editor` - The session.
+/// * `views`  - The windows.
+/// * `which`  - Its place in the list the menu shows.
+fn open_recent(
+    editor: &Rc<RefCell<Editor>>,
+    views: &Rc<RefCell<Views>>,
+    which: usize,
+) {
+    let Some(chosen) = recent::load().into_iter().nth(which) else {
+        return;
+    };
+    if !tcsos::fs::path_exists(&chosen.configuration) {
+        let list = recent::forget(&chosen.configuration);
+        show_recent(views, &list);
+        views.borrow().say(
+            "The configuration is not there any more.",
+            &format!("{} cannot be found.", chosen.configuration.display()),
+            "It has been taken off File > Open recent. Nothing else has \
+             changed: the configuration open before is still open.",
+        );
+        return;
+    }
+    let mut paths = vec![chosen.configuration];
+    paths.extend(chosen.simulator);
+    open_chosen(editor, views, &paths);
 }
 
 /// Asks which configuration to open, in the desktop's own Open dialog, and
@@ -5585,6 +5776,57 @@ fn new_asked(editor: &Rc<RefCell<Editor>>, views: &Rc<RefCell<Views>>) {
     if let Err(e) = asked {
         eprintln!("tcs-cfge: the New dialog cannot be shown: {e}");
     }
+}
+
+/// Where tcs-cfge's source is published, for Help > About.
+const SOURCE: &str = "https://github.com/vomlehn/tcspecial";
+
+/// Where the manual is published, for a tcs-cfge with no copy beside it.
+const MANUAL: &str = "https://vomlehn.github.io/tcspecial/docs/tcs-cfge.html";
+
+/// Where Help's manual is: the copy in the checkout this tcs-cfge was built
+/// in, or run from, so that it is the manual of this build and is there
+/// without a network; and otherwise the published one.
+///
+/// # Returns
+///
+/// A path or an address, for the desktop's opener.
+fn manual_place() -> String {
+    let mut tried = Vec::new();
+    // A build's program is in target/debug or target/release of its
+    // checkout.
+    if let Some(checkout) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| tcsos::fs::canonicalize(exe).ok())
+        .and_then(|exe| Some(exe.parent()?.parent()?.parent()?.to_path_buf()))
+    {
+        tried.push(checkout.join("docs/tcs-cfge.html"));
+    }
+    tried.push(std::path::PathBuf::from("docs/tcs-cfge.html"));
+    manual_among(&tried)
+}
+
+/// The first of some places a manual may be that it is, or the published
+/// one: [`manual_place`]'s choice, apart from where it looks.
+///
+/// # Arguments
+///
+/// * `tried` - The places, in the order to try them.
+///
+/// # Returns
+///
+/// The first that is there, as a full path, or [`MANUAL`].
+fn manual_among(tried: &[std::path::PathBuf]) -> String {
+    tried
+        .iter()
+        .find(|path| tcsos::fs::path_exists(path))
+        .map(|path| {
+            std::path::absolute(path)
+                .unwrap_or_else(|_| path.clone())
+                .display()
+                .to_string()
+        })
+        .unwrap_or_else(|| MANUAL.to_string())
 }
 
 /// Begins a new configuration of the name given, as the command line
@@ -5888,6 +6130,11 @@ fn write_as(
     if !replacing.is_empty() {
         ask_replace(editor, views, to, &replacing, leaving);
         return;
+    }
+    // Remembered where the session went, which is the file it now is.
+    let moved = editor.borrow().files().0 == to;
+    if moved {
+        remembered(editor, views);
     }
     views.borrow().refresh(&editor.borrow());
     if !leaving {
@@ -10470,6 +10717,21 @@ mod tests {
     /// with.
     fn dividers() -> Dividers {
         dividers_for(settings::DEFAULT_GATEWAY, settings::DEFAULT_VEHICLE)
+    }
+
+    /// Help's manual is the first copy that is there, and the published one
+    /// where none is.
+    #[test]
+    fn the_manual_is_the_nearest_copy() {
+        let dir = tempfile::tempdir().expect("a directory");
+        let missing = dir.path().join("missing.html");
+        let there = dir.path().join("tcs-cfge.html");
+        std::fs::write(&there, "<html/>").expect("written");
+        assert_eq!(manual_among(std::slice::from_ref(&missing)), MANUAL);
+        assert_eq!(
+            manual_among(&[missing, there.clone()]),
+            there.display().to_string()
+        );
     }
 
     /// New begins a configuration of a name not there, giving a name with

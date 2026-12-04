@@ -164,13 +164,11 @@ Everything installs under `/opt/tcs`, as six packages, each built as a
   the examples' diagrams, so `tcspecial-doc` depends on it.
 
 Building them needs checkouts of
-[tcs-helpers](https://github.com/vomlehn/tcs-helpers),
-[tcs-xtce](https://github.com/vomlehn/tcs-xtce) and
-[tcscrc](https://github.com/vomlehn/tcscrc) beside this one, the second
-with its `python/tcs_xtce/generated.py` made, and the third until tcscrc is
-on crates.io; `make tcs-helpers` and `make
-tcs-xtce` say what is missing. To build them, install them, or install
-without them:
+[tcs-helpers](https://github.com/vomlehn/tcs-helpers) and
+[tcs-xtce](https://github.com/vomlehn/tcs-xtce) beside this one, the
+second with its `python/tcs_xtce/generated.py` made; `make tcs-helpers`
+and `make tcs-xtce` say what is missing. To build them, install them, or
+install without them:
 
      make deb                                # build/packages/*.deb
      make rpm                                # build/packages/*.rpm

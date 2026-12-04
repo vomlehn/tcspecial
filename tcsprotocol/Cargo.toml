@@ -30,9 +30,8 @@ tcsxtce = "=0.7.0"
 leb128 = "0.2"
 # Every CRC a framing node may name, found by its name or any alias: see
 # node::vehicle::length_framed. tcscrc is the TCS software's one CRC, in a
-# repository of its own; until it is on crates.io it is taken from the
-# checkout beside this tree, as tcs-helpers is.
-tcscrc = { version = "=0.1.0", path = "../../tcscrc/tcscrc" }
+# repository of its own, published on crates.io.
+tcscrc = "=0.1.0"
 
 [dev-dependencies]
 tempfile = "3"

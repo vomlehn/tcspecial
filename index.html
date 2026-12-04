@@ -347,13 +347,11 @@ them, in <code>share/examples/tcspecial</code>, and
 examples’ diagrams, so <code>tcspecial-doc</code> depends on it.</li>
 </ul>
 <p>Building them needs checkouts of <a
-href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a>, <a
-href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a> and <a
-href="https://github.com/vomlehn/tcscrc">tcscrc</a> beside this one, the
-second with its <code>python/tcs_xtce/generated.py</code> made, and the
-third until tcscrc is on crates.io; <code>make tcs-helpers</code> and
-<code>make tcs-xtce</code> say what is missing. To build them, install
-them, or install without them:</p>
+href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a> and <a
+href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a> beside this one,
+the second with its <code>python/tcs_xtce/generated.py</code> made;
+<code>make tcs-helpers</code> and <code>make tcs-xtce</code> say what is
+missing. To build them, install them, or install without them:</p>
 <pre><code> make deb                                # build/packages/*.deb
  make rpm                                # build/packages/*.rpm
  make install                            # with apt-get, dnf or zypper

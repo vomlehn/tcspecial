@@ -5020,6 +5020,8 @@ dependencies = [
 [[package]]
 name = "tcscrc"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8b7a695b2f44a2cdfa856af71973a738bd24fbe0db2e5d74c99553fb386bcba"
 
 [[package]]
 name = "tcslog"

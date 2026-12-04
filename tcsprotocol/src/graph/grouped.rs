@@ -451,6 +451,51 @@ pub fn line_of_node(
         .map(|(at, _)| at + 1)
 }
 
+/// The line a part's entry is on, under its maker: `- part unk-1:` after
+/// `- manufacturer unknown:` in YAML, `<part name="unk-1"` after
+/// `<manufacturer name="unknown">` in XML. Where a part's datasheet is
+/// written, for a window that says where to write one.
+///
+/// A scan and not a parse, as [`line_of_node`]'s is: the first entry of the
+/// part after the first of its maker, which is the one a part written under
+/// one maker in one type has.
+///
+/// # Arguments
+///
+/// * `path`   - The file.
+/// * `maker`  - The maker's name.
+/// * `number` - The part number.
+///
+/// # Returns
+///
+/// The line, from 1, or `None` where the file cannot be read or the entry
+/// is not found.
+pub fn line_of_part(
+    path: &std::path::Path,
+    maker: &str,
+    number: &str,
+) -> Option<usize> {
+    let text = tcsos::fs::read_to_string(path).ok()?;
+    let layer = |line: &str, word: &str, name: &str| {
+        let line = super::reshaped::uncommented(line);
+        let said = line.trim_start().trim_start_matches("- ").trim_end();
+        said.strip_suffix(':')
+            .and_then(|key| key.strip_prefix(word))
+            .and_then(|rest| rest.strip_prefix(' '))
+            .is_some_and(|named| named.trim() == name)
+            || line.contains(&format!("<{word} name=\"{name}\""))
+    };
+    // From the maker's line itself, which in XML may hold its parts too.
+    let lines: Vec<&str> = text.lines().collect();
+    let from = lines
+        .iter()
+        .position(|line| layer(line, "manufacturer", maker))?;
+    lines[from..]
+        .iter()
+        .position(|line| layer(line, "part", number))
+        .map(|at| from + at + 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{Graph, GraphFile};
@@ -1049,6 +1094,122 @@ mod tests {
             "{}",
             address.describe()
         );
+    }
+
+    /// A part's datasheet, given at its layer in either spelling, reaches
+    /// every node of the part; and each way one can be wrong is refused,
+    /// as it is read or, for two entries that disagree, by the checks.
+    #[test]
+    fn a_part_may_be_given_its_datasheet() {
+        use crate::graph::check::Problem;
+        let sheet = "https://example.com/unk-3.pdf";
+        let dir = tempfile::tempdir().expect("a directory");
+        let read = |name: &str, text: &str| {
+            let path = dir.path().join(name);
+            tcsos::fs::write(&path, text).expect("written");
+            Graph::load(&path).map_err(|why| why.to_string())
+        };
+        let yaml = |under: &str, part: &str| {
+            format!(
+                "devices:\n  - type i2c:\n      - manufacturer {under}:\n          \
+                 - part {part}:\n"
+            )
+        };
+        let node = |name: &str| format!("              - device: {name}\n");
+        let given = |address: &str| {
+            format!("              - datasheet: \"{address}\"\n")
+        };
+
+        // First in the part's list, in YAML; on the part, in XML.
+        let graph = read(
+            "a.ytcs",
+            &(yaml("unknown", "unk-3")
+                + &given(sheet)
+                + &node("a")
+                + &node("b")),
+        )
+        .expect("a datasheet first is read");
+        assert_eq!(graph.datasheets["a"], sheet);
+        assert_eq!(graph.datasheets["b"], sheet);
+        assert_eq!(
+            super::line_of_part(&dir.path().join("a.ytcs"), "unknown", "unk-3"),
+            Some(4)
+        );
+        let graph = read(
+            "a.xtcs",
+            &format!(
+                "<configuration><devices><type name=\"i2c\">\
+                 <manufacturer name=\"unknown\"><part name=\"unk-3\" \
+                 datasheet=\"{sheet}\"><device name=\"a\"/></part>\
+                 </manufacturer></type></devices></configuration>"
+            ),
+        )
+        .expect("a datasheet on the part is read");
+        assert_eq!(graph.datasheets["a"], sheet);
+        assert_eq!(
+            super::line_of_part(&dir.path().join("a.xtcs"), "unknown", "unk-3"),
+            Some(1)
+        );
+
+        // After a node, twice, with another key, not an address, and for a
+        // part whose datasheet is known already.
+        for (text, says) in [
+            (
+                yaml("unknown", "unk-3") + &node("a") + &given(sheet),
+                "after its nodes",
+            ),
+            (
+                yaml("unknown", "unk-3")
+                    + &given(sheet)
+                    + &given(sheet)
+                    + &node("a"),
+                "twice",
+            ),
+            (
+                yaml("unknown", "unk-3")
+                    + &given(sheet)
+                    + "                address: \"0x48\"\n"
+                    + &node("a"),
+                "an entry of its own",
+            ),
+            (
+                yaml("unknown", "unk-3") + &given("example.com") + &node("a"),
+                "not a web address",
+            ),
+            (
+                yaml("ti", "ina226") + &given(sheet) + &node("a"),
+                "known already",
+            ),
+        ] {
+            let why = read("bad.ytcs", &text).expect_err(&text);
+            assert!(why.contains(says), "{why}");
+        }
+        let why = read(
+            "bad.xtcs",
+            "<configuration><devices><type name=\"i2c\">\
+             <manufacturer name=\"ti\"><part name=\"ina226\" \
+             datasheet=\"https://example.com/x.pdf\"><device name=\"a\"/>\
+             </part></manufacturer></type></devices></configuration>",
+        )
+        .expect_err("a known part's datasheet in XML");
+        assert!(why.contains("known already"), "{why}");
+
+        // Two entries of one part, disagreeing.
+        let graph = read(
+            "two.ytcs",
+            &(yaml("unknown", "unk-3")
+                + &given(sheet)
+                + &node("a")
+                + "  - type spi:\n      - manufacturer unknown:\n          \
+                   - part unk-3:\n"
+                + &given("https://example.com/other.pdf")
+                + &node("b")),
+        )
+        .expect("it reads");
+        assert!(graph
+            .check()
+            .iter()
+            .any(|p| matches!(p, Problem::DatasheetTwice { .. })));
     }
 
     /// A register-mapped device under a part TCS knows the registers of is

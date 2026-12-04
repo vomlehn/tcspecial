@@ -394,12 +394,21 @@
     <xs:attribute name="name" type="partName" use="required"/>
   </xs:complexType>
 
-  <!-- One part of a maker, and its nodes. -->
+  <!-- A part's datasheet: a whole https address, with no spaces. -->
+  <xs:simpleType name="datasheetAddress">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="https://\S+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- One part of a maker, and its nodes; and its datasheet, for a part
+       tcsprotocol::node::chip gives none for. -->
   <xs:complexType name="part">
     <xs:sequence>
       <xs:element name="device" type="node" maxOccurs="unbounded"/>
     </xs:sequence>
     <xs:attribute name="name" type="partName" use="required"/>
+    <xs:attribute name="datasheet" type="datasheetAddress"/>
   </xs:complexType>
 
   <!-- And each section, its types. -->

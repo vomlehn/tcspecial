@@ -204,6 +204,27 @@ class TreeTest(unittest.TestCase):
                     {node.manufacturer for node in nodes if node.part},
                     {"unknown"})
 
+    def test_a_parts_datasheet_reaches_each_of_its_devices(self):
+        sheet = "https://example.com/unk-1.pdf"
+        for language, text in (
+                ("yaml",
+                 "devices:\n  - type i2c:\n      - manufacturer unknown:\n"
+                 "          - part unk-1:\n"
+                 f"              - datasheet: \"{sheet}\"\n"
+                 "              - device: a\n              - device: b\n"),
+                ("xml",
+                 "<configuration><devices><type name=\"i2c\">"
+                 "<manufacturer name=\"unknown\">"
+                 f"<part name=\"unk-1\" datasheet=\"{sheet}\">"
+                 "<device name=\"a\"/><device name=\"b\"/></part>"
+                 "</manufacturer></type></devices></configuration>")):
+            with self.subTest(language=language):
+                file = handler.parse(text, language)
+                nodes = [node for typed in file.devices
+                         for node in typed.nodes]
+                self.assertEqual([node.datasheet for node in nodes],
+                                 [sheet, sheet])
+
 
 class HandlerTest(unittest.TestCase):
     def test_a_handler_of_its_own_is_given_every_node(self):

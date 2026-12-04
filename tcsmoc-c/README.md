@@ -204,6 +204,10 @@ is `TCS_SECTION_DEVICES`, `tcs_sim_yaml_payload` and its kin are
 `tcs_sim_yaml_device`, and the members and callbacks named for payloads
 are named for devices.
 
+It went from 6 to 7 when a part's entry came to give its datasheet:
+`tcs_yaml_node` and `tcs_xml_node` gained `datasheet` after `part`, the
+address its part's entry gives, NULL where it gives none.
+
 `examples/ground.c` is a ground station in C, and `examples/ground.cpp` the
 same one in C++: each reads the configuration, waits for the first beacon,
 connects and pings, asks about a node and sets one of its attributes,

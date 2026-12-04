@@ -628,6 +628,10 @@ pub struct NodeFile {
     /// The maker and part it is written under, for a hardware node; `None`
     /// for any other. See [`PartOf`].
     pub part: Option<PartOf>,
+    /// The datasheet its part's entry gives, for a part the parts table has
+    /// none for: see [`crate::node::chip::datasheet_refused`]. `None` where
+    /// it gives none, and for any node not a part's.
+    pub datasheet: Option<String>,
     /// Where this node's groundward data goes: each line its `world-out`
     /// sends, as the node it reaches and the name it arrives by,
     /// `k_1.reading`.
@@ -969,6 +973,9 @@ pub struct Graph {
     /// The maker and part of each hardware node, by node name: see
     /// [`PartOf`]. A node of any other kind has no entry.
     pub parts: BTreeMap<String, PartOf>,
+    /// The datasheet each hardware node's part's entry gives, by node name,
+    /// where it gives one: see [`NodeFile::datasheet`].
+    pub datasheets: BTreeMap<String, String>,
 }
 
 /// The names the files give the arriving ends of their links.
@@ -1031,6 +1038,7 @@ impl Graph {
             exports: BTreeMap::new(),
             includes: Vec::new(),
             parts: Default::default(),
+            datasheets: Default::default(),
         };
 
         // What the files record at the arriving ends of their links, gathered
@@ -1330,6 +1338,9 @@ impl Graph {
                 self.homes.insert(name.clone(), from.to_path_buf());
                 if let Some(part) = &said.part {
                     self.parts.insert(name.clone(), part.clone());
+                }
+                if let Some(address) = &said.datasheet {
+                    self.datasheets.insert(name.clone(), address.clone());
                 }
                 self.nodes.push(said.node.clone());
                 self.links.extend(said.links());

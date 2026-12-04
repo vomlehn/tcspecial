@@ -2825,6 +2825,7 @@ vehicle:
             exports: Default::default(),
             includes: Vec::new(),
             parts: Default::default(),
+            datasheets: Default::default(),
         };
 
         let mut fabric = Fabric::new(Routes::of(&graph), 64);
@@ -3027,6 +3028,7 @@ vehicle:
             exports: Default::default(),
             includes: Vec::new(),
             parts: Default::default(),
+            datasheets: Default::default(),
         })
     }
 

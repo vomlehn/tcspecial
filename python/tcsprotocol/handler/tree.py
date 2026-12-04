@@ -77,6 +77,8 @@ class Node:
     #: The part number it is written under, ``ina226`` or ``unk-1``, for
     #: a device; None for any other type.
     part: Optional[str] = None
+    #: The datasheet its part's entry gives, where it gives one.
+    datasheet: Optional[str] = None
 
 
 @dataclass

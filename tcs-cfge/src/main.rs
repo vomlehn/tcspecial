@@ -2782,6 +2782,46 @@ macro_rules! fit {
     }};
 }
 
+/// Where to write a part's datasheet, for a window that has none to offer:
+/// a line for each file, in its own spelling.
+///
+/// # Arguments
+///
+/// * `part`  - The maker and part.
+/// * `files` - Each file the part's entry is to be written in, and the line
+///             it is on where it was found.
+///
+/// # Returns
+///
+/// The lines, joined.
+fn datasheet_hint(
+    part: &tcsprotocol::graph::PartOf,
+    files: &[(std::path::PathBuf, Option<usize>)],
+) -> String {
+    files
+        .iter()
+        .map(|(file, line)| {
+            let at = line
+                .map(|line| format!(", line {line}"))
+                .unwrap_or_default();
+            let xml = file.extension().is_some_and(|e| e == "xtcs");
+            let what = if xml {
+                format!(
+                    "datasheet=\"<address>\" to <part name=\"{}\">",
+                    part.part
+                )
+            } else {
+                format!(
+                    "- datasheet: <address> first under - part {}:",
+                    part.part
+                )
+            };
+            format!("Add {what} in {}{at}.", file.display())
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// Puts what a node says about itself into its own window.
 ///
 /// Everything its type declares, whatever else it holds, and -- below a rule
@@ -2817,15 +2857,34 @@ fn put_node(window: &NodeWindow, editor: &Editor, node: &str) {
         None => node_type,
     };
     window.set_node_type(shown.into());
-    // Its part's datasheet, from the parts table, for a device's node.
+    // Its part's datasheet, for a device's node: the parts table's, or the
+    // one its file gives the part; and where none is, where to give one.
     let document = editor.document();
-    let part = document.node(node).and_then(|n| document.part_of(n));
-    let datasheet = part
-        .as_ref()
-        .and_then(|p| chip::maker(&p.manufacturer)?.part(&p.part))
-        .map_or("", |p| p.datasheet);
+    let found = document.node(node);
+    let part = found.and_then(|n| document.part_of(n));
+    let (datasheet, hint) = match (found, &part) {
+        (Some(found), Some(part)) => {
+            let given = document.datasheet_given(found, part);
+            match chip::datasheet(&part.manufacturer, &part.part, given) {
+                Some(address) => (address.to_string(), String::new()),
+                None => (
+                    String::new(),
+                    datasheet_hint(
+                        part,
+                        &document.where_datasheet_goes(
+                            found,
+                            part,
+                            editor.files().0,
+                        ),
+                    ),
+                ),
+            }
+        }
+        _ => (String::new(), String::new()),
+    };
     window.set_has_part(part.is_some());
     window.set_datasheet(datasheet.into());
+    window.set_datasheet_hint(hint.into());
     window.set_comment(comment.into());
     window.set_about(about.into());
     // Where the simulator's settings, under the node's own, go on into
@@ -14013,9 +14072,43 @@ mod tests {
         put_node(&window, &editor, "mystery");
         assert!(window.get_has_part());
         assert_eq!(window.get_datasheet(), "");
+        // Where to give it one: the file, and the line of its part.
+        let hint = window.get_datasheet_hint().to_string();
+        assert!(hint.contains("- datasheet: <address>"), "{hint}");
+        assert!(hint.contains("vehicle.ytcs, line 7"), "{hint}");
         put_node(&window, &editor, "bay");
         assert!(!window.get_has_part());
         assert_eq!(window.get_datasheet(), "");
+        assert_eq!(window.get_datasheet_hint(), "");
+
+        // Given one, it is offered, and saving keeps it, in both spellings.
+        let sheet = "https://example.com/mystery.pdf";
+        let given = std::fs::read_to_string(&path).expect("the file").replace(
+            "- part unk-1:\n",
+            &format!("- part unk-1:\n              - datasheet: {sheet}\n"),
+        );
+        std::fs::write(&path, given).expect("the datasheet written");
+        let mut editor = Editor::open(&path, dividers()).expect("it opens");
+        put_node(&window, &editor, "mystery");
+        assert_eq!(window.get_datasheet(), sheet);
+        assert_eq!(window.get_datasheet_hint(), "");
+        let files = editor
+            .document()
+            .files(&path.with_extension("xtcs"))
+            .expect("the XML spelling");
+        let xml = files
+            .iter()
+            .find(|(file, _)| file.extension().is_some_and(|e| e == "xtcs"))
+            .expect("an XML file");
+        assert!(
+            xml.1.contains(&format!("datasheet=\"{sheet}\"")),
+            "{}",
+            xml.1
+        );
+        editor.save();
+        let saved = Editor::open(&path, dividers()).expect("it opens again");
+        put_node(&window, &saved, "mystery");
+        assert_eq!(window.get_datasheet(), sheet);
     }
 
     /// What the description tree says about a node, and about each of its

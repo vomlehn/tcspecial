@@ -2048,6 +2048,7 @@ mod tests {
             exports: Default::default(),
             includes: Vec::new(),
             parts: Default::default(),
+            datasheets: Default::default(),
         };
         let mut port =
             EndpointPort::open(&gps, &Routes::of(&graph), &Abandon::nothing())
@@ -2149,6 +2150,7 @@ mod tests {
             exports: Default::default(),
             includes: Vec::new(),
             parts: Default::default(),
+            datasheets: Default::default(),
         };
         let routes = Routes::of(&graph);
 
@@ -2403,6 +2405,7 @@ mod tests {
                 exports: Default::default(),
                 includes: Vec::new(),
                 parts: Default::default(),
+                datasheets: Default::default(),
             })
         };
 
@@ -2495,6 +2498,7 @@ mod tests {
             exports: Default::default(),
             includes: Vec::new(),
             parts: Default::default(),
+            datasheets: Default::default(),
         });
         let mut port = EndpointPort::open(&node, &routes, &Abandon::nothing())
             .expect("the vehicle waits for the device");
@@ -2582,6 +2586,7 @@ mod tests {
             exports: Default::default(),
             includes: Vec::new(),
             parts: Default::default(),
+            datasheets: Default::default(),
         });
 
         let _port = EndpointPort::open(&node, &routes, &Abandon::nothing())

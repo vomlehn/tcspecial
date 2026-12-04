@@ -3350,6 +3350,9 @@ export component NodeWindow inherits Window {
     // it, a part of its own or the maker's copy gone.
     in property <bool> has-part: false;
     in property <string> datasheet: "";
+    // Where to give the part one, where it has none: each file, and the
+    // line its part's entry is on.
+    in property <string> datasheet-hint: "";
     in property <string> comment: "";
     in property <[FieldView]> fields: [];
     // Where the simulator's settings go on into their second column: the
@@ -3493,6 +3496,13 @@ export component NodeWindow inherits Window {
                 color: #6b7280;
             }
             Rectangle { }
+        }
+        if root.has-part && root.datasheet == ""
+                && root.datasheet-hint != "": Text {
+            text: root.datasheet-hint;
+            font-size: Type.small;
+            color: #6b7280;
+            wrap: word-wrap;
         }
         if root.fault != "": Text {
             text: root.fault;

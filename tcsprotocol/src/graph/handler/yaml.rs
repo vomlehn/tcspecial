@@ -304,6 +304,10 @@ pub struct NodeParts {
     /// The maker and part it is written under, for a hardware node: the
     /// layers between its type and it. `None` for any other node.
     pub part: Option<PartOf>,
+    /// The datasheet its part's entry gives, `- datasheet: <address>` first
+    /// in the part's list, where it gives one: see
+    /// [`chip::datasheet_refused`].
+    pub datasheet: Option<String>,
     /// Its type, from the key of the entry it is written under.
     pub node_type: String,
     /// The scalar under the key that names it -- the section's word,
@@ -559,6 +563,7 @@ impl Handler for Tree {
             name: parts.name,
             node_type: parts.node_type,
             part: parts.part,
+            datasheet: parts.datasheet,
             group: parts.group,
             attributes: parts.attributes,
             listed: parts.listed,
@@ -2196,13 +2201,18 @@ impl<'de, H: Handler> Visitor<'de> for NodesSeed<'_, '_, H> {
             })? {}
             return Ok(all);
         }
-        while let Some(node) = seq.next_element_seed(NodeSeed {
+        while let Some(entry) = seq.next_element_seed(NodeSeed {
             h: &mut *self.h,
             section: self.section,
             node_type: self.node_type,
             part: None,
+            datasheet: None,
         })? {
-            all.push(node);
+            // No datasheet entry is taken where there is no part, so each
+            // is a node.
+            if let Listed::Node(node) = entry {
+                all.push(node);
+            }
         }
         Ok(all)
     }
@@ -2553,20 +2563,55 @@ impl<'de, H: Handler> Visitor<'de> for PartNodesSeed<'_, '_, H> {
         self,
         mut seq: A,
     ) -> Result<Vec<H::Node>, A::Error> {
+        let part = self.part;
         let mut all = Vec::new();
-        while let Some(node) = seq.next_element_seed(NodeSeed {
+        let mut datasheet: Option<String> = None;
+        while let Some(entry) = seq.next_element_seed(NodeSeed {
             h: &mut *self.h,
             section: self.section,
             node_type: self.node_type,
-            part: Some(self.part),
+            part: Some(part),
+            datasheet: Some(datasheet.as_deref()),
         })? {
-            all.push(node);
+            match entry {
+                Listed::Node(node) => all.push(node),
+                // First, so that every node of the part is read knowing
+                // it, and once.
+                Listed::Datasheet(address) => {
+                    if datasheet.is_some() || !all.is_empty() {
+                        return Err(refuse(format!(
+                            "part {}'s datasheet is written after its nodes \
+                             or twice: write `- datasheet: <address>` once, \
+                             first under `- part {}:`",
+                            part.part, part.part
+                        )));
+                    }
+                    if let Some(why) = chip::datasheet_refused(
+                        &part.manufacturer,
+                        &part.part,
+                        &address,
+                    ) {
+                        return Err(refuse(why));
+                    }
+                    datasheet = Some(address);
+                }
+            }
         }
         Ok(all)
     }
 }
 
-/// One node, of a type its entry has said.
+/// One entry of a list of nodes: a node, or, first in a part's list, the
+/// part's datasheet.
+enum Listed<N> {
+    /// A node, as the handler made it.
+    Node(N),
+    /// `- datasheet: <address>`, the address as written.
+    Datasheet(String),
+}
+
+/// One node, of a type its entry has said; or, in a part's list, the
+/// part's datasheet.
 struct NodeSeed<'h, 'n, H> {
     /// The handler.
     h: &'h mut H,
@@ -2576,15 +2621,18 @@ struct NodeSeed<'h, 'n, H> {
     node_type: &'n str,
     /// Its maker and part, for a hardware node.
     part: Option<&'n PartOf>,
+    /// In a part's list, the datasheet its entry has given so far, if any:
+    /// `Some` where an entry may be the datasheet, `None` elsewhere.
+    datasheet: Option<Option<&'n str>>,
 }
 
 impl<'de, H: Handler> DeserializeSeed<'de> for NodeSeed<'_, '_, H> {
-    type Value = H::Node;
+    type Value = Listed<H::Node>;
 
     fn deserialize<D: Deserializer<'de>>(
         self,
         d: D,
-    ) -> Result<H::Node, D::Error> {
+    ) -> Result<Listed<H::Node>, D::Error> {
         d.deserialize_map(self)
     }
 }
@@ -2601,7 +2649,7 @@ impl<H> NodeSeed<'_, '_, H> {
 }
 
 impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
-    type Value = H::Node;
+    type Value = Listed<H::Node>;
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "a {} node, written {}", self.node_type, self.spelled())
@@ -2610,7 +2658,7 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
     fn visit_map<A: MapAccess<'de>>(
         self,
         mut map: A,
-    ) -> Result<H::Node, A::Error> {
+    ) -> Result<Listed<H::Node>, A::Error> {
         let word = self.section.node_word();
         let node_type = self.node_type;
         let mut name: Option<String> = None;
@@ -2624,6 +2672,25 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
         let mut moc_in = Vec::new();
 
         while let Some(key) = map.next_key::<String>()? {
+            // A part's datasheet, `- datasheet: <address>`, an entry of its
+            // own: the key alone in its entry, where a node's first key
+            // is its name.
+            if key == "datasheet" && seen.is_empty() && self.datasheet.is_some()
+            {
+                let address = map
+                    .next_value_seed(Value {
+                        what: "a datasheet",
+                    })?
+                    .unwrap_or_default();
+                if let Some(more) = map.next_key::<String>()? {
+                    return Err(refuse(format!(
+                        "a part's datasheet is an entry of its own, \
+                         `- datasheet: <address>`, and this one says {more} \
+                         as well"
+                    )));
+                }
+                return Ok(Listed::Datasheet(address.trim().to_string()));
+            }
             let whom = who(name.as_deref(), node_type);
             once(&mut seen, &key, &whom)?;
             match key.as_str() {
@@ -2733,6 +2800,7 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
             .node(NodeParts {
                 section: self.section,
                 part: self.part.cloned(),
+                datasheet: self.datasheet.flatten().map(str::to_string),
                 node_type: node_type.to_string(),
                 name,
                 group,
@@ -2743,6 +2811,7 @@ impl<'de, H: Handler> Visitor<'de> for NodeSeed<'_, '_, H> {
                 world_in,
                 moc_in,
             })
+            .map(Listed::Node)
             .map_err(refuse)
     }
 }

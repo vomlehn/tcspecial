@@ -442,6 +442,12 @@ pub fn interpretation_of_graph(
             if let Some(part) = graph.parts.get(&node.name) {
                 said["part"] = part_value(part);
             }
+            // And its part's datasheet, only where its entry gives one, for
+            // the same reason; so that the two spellings must agree about
+            // it too.
+            if let Some(address) = graph.datasheets.get(&node.name) {
+                said["datasheet"] = Value::String(address.clone());
+            }
             said
         })
         .collect();

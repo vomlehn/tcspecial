@@ -2298,11 +2298,13 @@ Requirement
     A device node's window offers its part's datasheet: a **Datasheet**
     button, for a part ``tcsprotocol::node::chip`` gives an address for,
     opens it in the desktop's browser without waiting for it; a part with
-    none, ``unk-`` parts among them, says in words that none is known. The
-    addresses are the parts table's, one per part, and nowhere else: each
-    is its maker's copy, or a kept copy where the maker's has gone, and was
-    fetched when it was written down. An ``unk-`` part's datasheet given in
-    the configuration itself is not yet supported.
+    none says so in words, and where to give it one: each spelling's file
+    and the line its part's entry is on. An address is the parts table's
+    where it has one -- its maker's copy, or a kept copy where the maker's
+    has gone, fetched when it was written down -- and otherwise the one the
+    part's entry in the node's own file gives, which is kept per file and
+    written back there, whatever is done to the part's nodes. Not yet: the
+    window does not take a datasheet typed into it.
 
 Both files are one session. They are edited together, checked together and must
 agree, so one Save writes both and one Undo takes back whichever of them the

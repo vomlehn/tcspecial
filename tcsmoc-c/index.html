@@ -409,6 +409,10 @@ which are NULL for a type that is not hardware.</p>
 <code>tcs_sim_yaml_payload</code> and its kin are
 <code>tcs_sim_yaml_device</code>, and the members and callbacks named
 for payloads are named for devices.</p>
+<p>It went from 6 to 7 when a part’s entry came to give its datasheet:
+<code>tcs_yaml_node</code> and <code>tcs_xml_node</code> gained
+<code>datasheet</code> after <code>part</code>, the address its part’s
+entry gives, NULL where it gives none.</p>
 <p><code>examples/ground.c</code> is a ground station in C, and
 <code>examples/ground.cpp</code> the same one in C++: each reads the
 configuration, waits for the first beacon, connects and pings, asks

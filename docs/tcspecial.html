@@ -1219,18 +1219,38 @@ and the node:</p>
 </pre>
 <p>and in XML <tt class="docutils literal">&lt;manufacturer <span class="pre">name=&quot;ti&quot;&gt;</span></tt> holding <tt class="docutils literal">&lt;part <span class="pre">name=&quot;tmp101&quot;&gt;</span></tt>
 holding the node. To write one:</p>
-<ol class="arabic simple">
-<li>Find the maker's short name and the part number on the part's datasheet,
+<ol class="arabic">
+<li><p class="first">Find the maker's short name and the part number on the part's datasheet,
 and write both in lower case, as <tt class="docutils literal">ti</tt> and <tt class="docutils literal">tmp101</tt>. The ones TCS knows
-are listed in <tt class="docutils literal">tcsprotocol/src/node/chip/mod.rs</tt>.</li>
-<li>Where the maker is not known, write <tt class="docutils literal">- manufacturer unknown:</tt>. Where the
+are listed in <tt class="docutils literal">tcsprotocol/src/node/chip/mod.rs</tt>.</p>
+</li>
+<li><p class="first">Where the maker is not known, write <tt class="docutils literal">- manufacturer unknown:</tt>. Where the
 part number is not known, write <tt class="docutils literal">- part unk-</tt> and a number: one more
 than the highest <tt class="docutils literal">unk-</tt> number the configuration and its included files
-already have, starting at <tt class="docutils literal"><span class="pre">unk-1</span></tt>. Each such number stands for one part.</li>
-<li>Write the devices that are the same part under one <tt class="docutils literal">- part</tt> entry.</li>
-<li>In the simulator file, write each simulated device under the same maker
-and part as its node: the two files must agree.</li>
-<li>Check the pair with <tt class="docutils literal"><span class="pre">tcs-verify</span></tt>. It prints nothing when they agree.</li>
+already have, starting at <tt class="docutils literal"><span class="pre">unk-1</span></tt>. Each such number stands for one part.</p>
+</li>
+<li><p class="first">Write the devices that are the same part under one <tt class="docutils literal">- part</tt> entry.</p>
+</li>
+<li><p class="first">Where TCS knows no datasheet for the part -- every <tt class="docutils literal">unk-</tt> part, and a
+few it knows -- you may give the part's, as the first entry under its
+<tt class="docutils literal">- part</tt>, which tcs-cfge's Datasheet button then opens:</p>
+<pre class="code yaml literal-block">
+<span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-1</span><span class="punctuation">:</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">datasheet</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;https://example.com/our-sensor.pdf&quot;</span><span class="whitespace">
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_1</span>
+</pre>
+<p>In XML it is the part's attribute, <tt class="docutils literal">&lt;part <span class="pre">name=&quot;unk-1&quot;</span>
+<span class="pre">datasheet=&quot;https://example.com/our-sensor.pdf&quot;&gt;</span></tt>. Write the whole
+address, starting <tt class="docutils literal"><span class="pre">https://</span></tt>. A datasheet for a part TCS already knows
+one for is refused, and says where TCS's is.</p>
+</li>
+<li><p class="first">In the simulator file, write each simulated device under the same maker
+and part as its node: the two files must agree. The simulator file gives
+no datasheet.</p>
+</li>
+<li><p class="first">Check the pair with <tt class="docutils literal"><span class="pre">tcs-verify</span></tt>. It prints nothing when they agree.</p>
+</li>
 </ol>
 <p>A part TCS knows is checked: a part under another maker, a part of a type it
 cannot be -- an INA226 under <tt class="docutils literal">spi</tt> -- and an I2C device at an address its
@@ -4448,7 +4468,7 @@ in <tt class="docutils literal">/opt/tcs/bin</tt>, beside tcspecial (see <a clas
 go</a>).</dd>
 <dt><tt class="docutils literal">tcsmoc</tt></dt>
 <dd>Operational code: what a ground station is built on.
-<tt class="docutils literal"><span class="pre">lib/libtcsmoc-c.so.6</span></tt> and <tt class="docutils literal"><span class="pre">lib/libtcsmoc-c.a</span></tt> with
+<tt class="docutils literal"><span class="pre">lib/libtcsmoc-c.so.7</span></tt> and <tt class="docutils literal"><span class="pre">lib/libtcsmoc-c.a</span></tt> with
 <tt class="docutils literal"><span class="pre">include/tcsmoc-c.h</span></tt> and <tt class="docutils literal"><span class="pre">lib/pkgconfig/tcsmoc-c.pc</span></tt>; the Python
 packages <tt class="docutils literal">tcsprotocol</tt> and <tt class="docutils literal">tcsmoc</tt> in <tt class="docutils literal"><span class="pre">lib/python3/site-packages</span></tt>;
 and the XTCS, YTCS and simulator schemas in <tt class="docutils literal">share/tcspecial/schema</tt>.
@@ -4515,9 +4535,9 @@ under a supervisor</a>).</p>
 Debian's machine-readable format, and <tt class="docutils literal">changelog.Debian.gz</tt>, both made as the
 package is built, from <tt class="docutils literal"><span class="pre">LICENSE-MIT</span></tt> and the version; and lintian's overrides,
 in <tt class="docutils literal"><span class="pre">/usr/share/lintian/overrides/&lt;package&gt;</span></tt>. <tt class="docutils literal">tcsmoc</tt> also has a
-trigger that has dpkg run <tt class="docutils literal">ldconfig</tt> once <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.6</span></tt> is
+trigger that has dpkg run <tt class="docutils literal">ldconfig</tt> once <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.7</span></tt> is
 installed or removed. The RPMs say the same in their own <tt class="docutils literal">License</tt>,
-<tt class="docutils literal">%changelog</tt>, <tt class="docutils literal">%post</tt> and <tt class="docutils literal">%postun</tt>. <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.6</span></tt> is not
+<tt class="docutils literal">%changelog</tt>, <tt class="docutils literal">%post</tt> and <tt class="docutils literal">%postun</tt>. <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.7</span></tt> is not
 executable in the .deb, as Debian wants a shared library to be, and is in the
 RPM, where rpm reads what a library provides only from an executable file;
 otherwise the two hold the same files under <tt class="docutils literal">/opt/tcs</tt>.</p>
@@ -4634,7 +4654,7 @@ was copied.</p>
 </span><span class="generic prompt">$ </span>make<span class="whitespace"> </span>install-files<span class="whitespace"> </span><span class="name variable">PREFIX</span><span class="operator">=</span><span class="name variable">$HOME</span>/tcs
 </pre>
 <p>Everything <tt class="docutils literal">make <span class="pre">install-files</span></tt> installs, and so everything in the packages,
-is stripped: the programs and <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.6</span></tt> with <tt class="docutils literal">strip
+is stripped: the programs and <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.7</span></tt> with <tt class="docutils literal">strip
 <span class="pre">--strip-unneeded</span></tt>, which leaves what they need to be run and linked with, and
 <tt class="docutils literal"><span class="pre">libtcsmoc-c.a</span></tt> with <tt class="docutils literal">strip <span class="pre">--strip-debug</span></tt>, which keeps the symbols a
 program linked with it needs. That takes a fifth to a quarter off what each
@@ -4719,7 +4739,7 @@ package's profile script puts it there -- a station includes
 <span class="generic prompt">$ </span>cc<span class="whitespace">  </span>station.c<span class="whitespace">   </span><span class="keyword">$(</span>pkg-config<span class="whitespace"> </span>--cflags<span class="whitespace"> </span>--libs<span class="whitespace"> </span>tcsmoc-c<span class="keyword">)</span><span class="whitespace">
 </span><span class="generic prompt">$ </span>c++<span class="whitespace"> </span>station.cpp<span class="whitespace"> </span><span class="keyword">$(</span>pkg-config<span class="whitespace"> </span>--cflags<span class="whitespace"> </span>--libs<span class="whitespace"> </span>tcsmoc-c<span class="keyword">)</span>
 </pre>
-<p>That links with <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.6</span></tt>, which the loader finds through the
+<p>That links with <tt class="docutils literal"><span class="pre">libtcsmoc-c.so.7</span></tt>, which the loader finds through the
 ground package's <tt class="docutils literal">ld.so.conf.d</tt> file. The <tt class="docutils literal">4</tt> is libtcsmoc-c's ABI
 version, which is not the package's: it goes up only when a station built
 against the old <tt class="docutils literal"><span class="pre">tcsmoc-c.h</span></tt> would not work with the new library, so an

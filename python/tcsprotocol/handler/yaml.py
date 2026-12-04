@@ -102,6 +102,8 @@ class NodeParts:
     #: The part number it is written under, ``ina226`` or ``unk-1``, for
     #: a device; None for any other type.
     part: Optional[str] = None
+    #: The datasheet its part's entry gives, where it gives one.
+    datasheet: Optional[str] = None
 
 
 @dataclass
@@ -378,7 +380,7 @@ class Tree(Handler):
                           dict(parts.listed),
                           parts.world_out, parts.moc_out, parts.world_in,
                           parts.moc_in, manufacturer=parts.manufacturer,
-                          part=parts.part)
+                          part=parts.part, datasheet=parts.datasheet)
 
     def typed(self, parts):
         """Makes a type's nodes.
@@ -538,6 +540,8 @@ class _Node(ctypes.Structure):
                 ("node_type", ctypes.c_char_p),  # its type
                 ("manufacturer", ctypes.c_char_p),  # its maker, or NULL
                 ("part", ctypes.c_char_p),  # its part number, or NULL
+                # the datasheet its part's entry gives, or NULL
+                ("datasheet", ctypes.c_char_p),
                 ("name", ctypes.c_char_p),  # its name
                 ("group", ctypes.c_char_p),  # its group, or NULL
                 ("attributes", _c.Pairs),  # its attributes
@@ -641,7 +645,7 @@ _SLOTS = (
          _c.text(s.group), _c.pairs(s.attributes), _c.listeds(s.listed),
          _c.texts(s.world_out), _c.texts(s.moc_out), _c.texts(s.world_in),
          _c.texts(s.moc_in), manufacturer=_c.text(s.manufacturer),
-         part=_c.text(s.part))),
+         part=_c.text(s.part), datasheet=_c.text(s.datasheet))),
     ("typed", _Typed,
      lambda r, s: TypedParts(_c.SECTIONS[s.section], _c.text(s.key),
                             _c.text(s.node_type), r.handles(s.nodes))),

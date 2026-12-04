@@ -363,6 +363,16 @@ pub enum Problem {
         /// A node of it under another maker, and that maker.
         second: (String, String),
     },
+    /// One part given two datasheets: two of its entries, in one file or
+    /// two, each giving one, and not the same. A part has one datasheet.
+    DatasheetTwice {
+        /// Its maker and part.
+        part: crate::graph::PartOf,
+        /// A node of it, and the datasheet its entry gives.
+        first: (String, String),
+        /// A node of it under another entry, and the other datasheet.
+        second: (String, String),
+    },
     /// A device at an I2C address its part cannot answer at.
     NotAtPartAddress {
         /// The node.
@@ -404,7 +414,20 @@ impl Graph {
         use crate::types::DHType;
         let mut problems = Vec::new();
         let mut unknown: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
+        let mut sheets: BTreeMap<&crate::graph::PartOf, (&str, &str)> =
+            BTreeMap::new();
         for (node, part) in &self.parts {
+            if let Some(address) = self.datasheets.get(node) {
+                let here = (node.as_str(), address.as_str());
+                let first = *sheets.entry(part).or_insert(here);
+                if first.1 != here.1 {
+                    problems.push(Problem::DatasheetTwice {
+                        part: part.clone(),
+                        first: (first.0.to_string(), first.1.to_string()),
+                        second: (node.clone(), address.clone()),
+                    });
+                }
+            }
             if chip::unk_number(&part.part).is_some() {
                 let here = (node.as_str(), part.manufacturer.as_str());
                 let first = *unknown.entry(part.part.as_str()).or_insert(here);
@@ -535,6 +558,9 @@ impl Problem {
         match self {
             Problem::DuplicateNode { name } => About::Node(name.clone()),
             Problem::UnknownPartTwice { second, .. } => {
+                About::Node(second.0.clone())
+            }
+            Problem::DatasheetTwice { second, .. } => {
                 About::Node(second.0.clone())
             }
             Problem::NotAtPartAddress { node, .. } => About::Node(node.clone()),
@@ -680,6 +706,19 @@ impl Problem {
                  in use",
                 first.1, first.0, second.1, second.0
             ),
+            Problem::DatasheetTwice {
+                part,
+                first,
+                second,
+            } => {
+                format!(
+                "part {} of manufacturer {} is given datasheet {} where node \
+                 \"{}\" is, and {} where node \"{}\" is: a part has one \
+                 datasheet, so give the same in both, or leave one out",
+                part.part, part.manufacturer, first.1, first.0, second.1,
+                second.0
+            )
+            }
             Problem::NotAtPartAddress {
                 node,
                 part,
@@ -2731,6 +2770,7 @@ mod tests {
             exports: Default::default(),
             includes: Vec::new(),
             parts: Default::default(),
+            datasheets: Default::default(),
         }
     }
 

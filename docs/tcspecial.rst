@@ -795,9 +795,25 @@ holding the node. To write one:
    than the highest ``unk-`` number the configuration and its included files
    already have, starting at ``unk-1``. Each such number stands for one part.
 3. Write the devices that are the same part under one ``- part`` entry.
-4. In the simulator file, write each simulated device under the same maker
-   and part as its node: the two files must agree.
-5. Check the pair with ``tcs-verify``. It prints nothing when they agree.
+4. Where TCS knows no datasheet for the part -- every ``unk-`` part, and a
+   few it knows -- you may give the part's, as the first entry under its
+   ``- part``, which tcs-cfge's Datasheet button then opens:
+
+   .. code-block:: yaml
+
+      - manufacturer unknown:
+          - part unk-1:
+              - datasheet: "https://example.com/our-sensor.pdf"
+              - device: temp_1
+
+   In XML it is the part's attribute, ``<part name="unk-1"
+   datasheet="https://example.com/our-sensor.pdf">``. Write the whole
+   address, starting ``https://``. A datasheet for a part TCS already knows
+   one for is refused, and says where TCS's is.
+5. In the simulator file, write each simulated device under the same maker
+   and part as its node: the two files must agree. The simulator file gives
+   no datasheet.
+6. Check the pair with ``tcs-verify``. It prints nothing when they agree.
 
 A part TCS knows is checked: a part under another maker, a part of a type it
 cannot be -- an INA226 under ``spi`` -- and an I2C device at an address its
@@ -4248,7 +4264,7 @@ software <manual.html#the-categories-of-tcs-software>`__):
    go`_).
 ``tcsmoc``
    Operational code: what a ground station is built on.
-   ``lib/libtcsmoc-c.so.6`` and ``lib/libtcsmoc-c.a`` with
+   ``lib/libtcsmoc-c.so.7`` and ``lib/libtcsmoc-c.a`` with
    ``include/tcsmoc-c.h`` and ``lib/pkgconfig/tcsmoc-c.pc``; the Python
    packages ``tcsprotocol`` and ``tcsmoc`` in ``lib/python3/site-packages``;
    and the XTCS, YTCS and simulator schemas in ``share/tcspecial/schema``.
@@ -4319,9 +4335,9 @@ Each .deb also carries what Debian expects of every package, outside
 Debian's machine-readable format, and ``changelog.Debian.gz``, both made as the
 package is built, from ``LICENSE-MIT`` and the version; and lintian's overrides,
 in ``/usr/share/lintian/overrides/<package>``. ``tcsmoc`` also has a
-trigger that has dpkg run ``ldconfig`` once ``libtcsmoc-c.so.6`` is
+trigger that has dpkg run ``ldconfig`` once ``libtcsmoc-c.so.7`` is
 installed or removed. The RPMs say the same in their own ``License``,
-``%changelog``, ``%post`` and ``%postun``. ``libtcsmoc-c.so.6`` is not
+``%changelog``, ``%post`` and ``%postun``. ``libtcsmoc-c.so.7`` is not
 executable in the .deb, as Debian wants a shared library to be, and is in the
 RPM, where rpm reads what a library provides only from an executable file;
 otherwise the two hold the same files under ``/opt/tcs``.
@@ -4453,7 +4469,7 @@ was copied.
    $ make install-files PREFIX=$HOME/tcs
 
 Everything ``make install-files`` installs, and so everything in the packages,
-is stripped: the programs and ``libtcsmoc-c.so.6`` with ``strip
+is stripped: the programs and ``libtcsmoc-c.so.7`` with ``strip
 --strip-unneeded``, which leaves what they need to be run and linked with, and
 ``libtcsmoc-c.a`` with ``strip --strip-debug``, which keeps the symbols a
 program linked with it needs. That takes a fifth to a quarter off what each
@@ -4553,7 +4569,7 @@ package's profile script puts it there -- a station includes
    $ cc  station.c   $(pkg-config --cflags --libs tcsmoc-c)
    $ c++ station.cpp $(pkg-config --cflags --libs tcsmoc-c)
 
-That links with ``libtcsmoc-c.so.6``, which the loader finds through the
+That links with ``libtcsmoc-c.so.7``, which the loader finds through the
 ground package's ``ld.so.conf.d`` file. The ``4`` is libtcsmoc-c's ABI
 version, which is not the package's: it goes up only when a station built
 against the old ``tcsmoc-c.h`` would not work with the new library, so an

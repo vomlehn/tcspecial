@@ -318,6 +318,10 @@ pub struct NodeParts {
     /// The maker and part it is written under, for a hardware node: the
     /// layers between its type and it. `None` for any other node.
     pub part: Option<PartOf>,
+    /// The datasheet its part's element gives, `<part name="unk-1"
+    /// datasheet="...">`, where it gives one: see
+    /// [`chip::datasheet_refused`].
+    pub datasheet: Option<String>,
     /// Its type, from the `<type>` it is in.
     pub node_type: String,
     /// The `name` attribute, trimmed.
@@ -609,6 +613,7 @@ impl Handler for Tree {
             name: parts.name,
             node_type: parts.node_type,
             part: parts.part,
+            datasheet: parts.datasheet,
             group: parts.group,
             attributes: parts.attributes,
             listed: parts.listed,
@@ -1883,7 +1888,7 @@ impl<'t> Reader<'t> {
                         child.name
                     )));
                 }
-                nodes.push(r.node(h, &child, section, &name, None)?);
+                nodes.push(r.node(h, &child, section, &name, None, None)?);
                 Ok(())
             })?;
         }
@@ -1983,6 +1988,15 @@ impl<'t> Reader<'t> {
             if let Some(why) = chip::part_refused(kind, &maker, &number) {
                 return Err(child.fail(why));
             }
+            let datasheet =
+                child.attribute("datasheet").map(|a| a.trim().to_string());
+            if let Some(address) = &datasheet {
+                if let Some(why) =
+                    chip::datasheet_refused(&maker, &number, address)
+                {
+                    return Err(child.fail(why));
+                }
+            }
             if !parts.insert(number.clone()) {
                 return Err(child.fail(format!(
                     "part {number} is written twice in manufacturer \
@@ -2008,6 +2022,7 @@ impl<'t> Reader<'t> {
                     section,
                     node_type,
                     Some(&part),
+                    datasheet.as_deref(),
                 )?);
                 Ok(())
             })?;
@@ -2028,7 +2043,8 @@ impl<'t> Reader<'t> {
         Ok(())
     }
 
-    /// The name a maker's or a part's element gives, its one attribute.
+    /// The name a maker's or a part's element gives, its one attribute
+    /// but for a part's `datasheet`.
     ///
     /// # Arguments
     ///
@@ -2043,12 +2059,19 @@ impl<'t> Reader<'t> {
     ///
     /// An element with another attribute, or with no name.
     fn layer_name(&self, element: &Element, what: &str) -> Step<String> {
+        let allowed = |name: &str| {
+            name == "name" || (what == "part" && name == "datasheet")
+        };
         if let Some((odd, _)) =
-            element.attributes.iter().find(|(name, _)| name != "name")
+            element.attributes.iter().find(|(name, _)| !allowed(name))
         {
+            let only = if what == "part" {
+                "a name attribute and a datasheet, and nothing else"
+            } else {
+                "a name attribute and nothing else"
+            };
             return Err(element.fail(format!(
-                "a <{what}> has a name attribute and nothing else: this one \
-                 has the attribute {odd}"
+                "a <{what}> has {only}: this one has the attribute {odd}"
             )));
         }
         element.attribute("name").ok_or_else(|| {
@@ -2067,6 +2090,7 @@ impl<'t> Reader<'t> {
     /// * `section`   - The section it is in.
     /// * `node_type` - Its type.
     /// * `part`      - Its maker and part, for a hardware node.
+    /// * `datasheet` - The datasheet its part's element gives, if any.
     ///
     /// # Returns
     ///
@@ -2084,6 +2108,7 @@ impl<'t> Reader<'t> {
         section: Section,
         node_type: &str,
         part: Option<&PartOf>,
+        datasheet: Option<&str>,
     ) -> Step<H::Node> {
         let word = section.node_word();
         let spelled = format!("<{word} name=\"...\">");
@@ -2111,6 +2136,7 @@ impl<'t> Reader<'t> {
         let mut parts = NodeParts {
             section,
             part: part.cloned(),
+            datasheet: datasheet.map(str::to_string),
             node_type: node_type.to_string(),
             name: name.clone().unwrap_or_default(),
             group: None,

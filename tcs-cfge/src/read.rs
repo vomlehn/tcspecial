@@ -186,6 +186,24 @@ pub fn read(path: &Path) -> Result<Document, String> {
             }
         }
 
+        // The datasheet its file gives its part, once for the part in that
+        // file, as the file says it once.
+        if let (Some(part), Some(address)) = (
+            graph.parts.get(&node.name),
+            graph.datasheets.get(&node.name),
+        ) {
+            let known = document
+                .datasheets
+                .iter()
+                .any(|given| given.home == home && &given.part == part);
+            if !known {
+                document.datasheets.push(crate::document::Datasheet {
+                    home: home.clone(),
+                    part: part.clone(),
+                    address: address.clone(),
+                });
+            }
+        }
         document.nodes.push(Node {
             part: graph.parts.get(&node.name).cloned(),
             // Its own name: the home says which page it is on, and the two

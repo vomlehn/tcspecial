@@ -311,6 +311,8 @@ typedef struct tcs_yaml_node {
 	                           * for a type that is not hardware */
 	const char *part;         /* its part number, "ina226" or "unk-1";
 	                           * NULL for a type that is not hardware */
+	const char *datasheet;    /* the datasheet its part's entry gives,
+	                           * or NULL */
 	const char *name;      /* the scalar under its section's word */
 	const char *group;     /* the group scalar, or NULL */
 	tcs_pairs attributes;  /* every other scalar: its attributes */
@@ -463,6 +465,8 @@ typedef struct tcs_xml_node {
 	                           * for a type that is not hardware */
 	const char *part;         /* its part number, "ina226" or "unk-1";
 	                           * NULL for a type that is not hardware */
+	const char *datasheet;    /* the datasheet its part's entry gives,
+	                           * or NULL */
 	const char *name;      /* the name attribute */
 	const char *group;     /* the <group>'s text, or NULL */
 	tcs_pairs attributes;  /* every other element with text */

@@ -2263,8 +2263,20 @@
         }
       }
     },
+    "datasheetEntry": {
+      "description": "A part's datasheet, first in its list: `- datasheet: <address>`, a whole https address with no spaces. Only for a part tcsprotocol::node::chip gives none for.",
+      "type": "object",
+      "required": ["datasheet"],
+      "additionalProperties": false,
+      "properties": {
+        "datasheet": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        }
+      }
+    },
     "partEntry": {
-      "description": "One part of a maker: one key, the word part, one space and the part number in lower case -- `part ina226`, or `part unk-1` where it is not known -- whose value is the list of that part's nodes.",
+      "description": "One part of a maker: one key, the word part, one space and the part number in lower case -- `part ina226`, or `part unk-1` where it is not known -- whose value is the list of that part's nodes, and first, where the part has one to give, its datasheet.",
       "type": "object",
       "minProperties": 1,
       "maxProperties": 1,
@@ -2276,7 +2288,10 @@
         "type": "array",
         "minItems": 1,
         "items": {
-          "$ref": "#/$defs/deviceNode"
+          "oneOf": [
+            { "$ref": "#/$defs/deviceNode" },
+            { "$ref": "#/$defs/datasheetEntry" }
+          ]
         }
       }
     }

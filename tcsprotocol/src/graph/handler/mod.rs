@@ -481,6 +481,8 @@ pub(crate) struct NodeSaid {
     pub node_type: String,
     /// The maker and part it is written under, for a hardware node.
     pub part: Option<PartOf>,
+    /// The datasheet its part's entry gives, where it gives one.
+    pub datasheet: Option<String>,
     /// The device group it is read with, if any.
     pub group: Option<String>,
     /// Its attributes, other than the listed ones, each said once.
@@ -536,6 +538,7 @@ pub(crate) fn node_file(said: NodeSaid) -> NodeFile {
             attributes,
         },
         part: said.part,
+        datasheet: said.datasheet,
         world_out: said.world_out,
         moc_out: said.moc_out,
         world_in: said.world_in,

@@ -569,9 +569,26 @@ configuration and of the simulator file, the makers and parts are
 ``tcsprotocol::node::chip``, the checks across files are
 ``Graph::check``'s, and tcs-cfge writes them. The C library's handlers give
 each node and simulated device its ``manufacturer`` and ``part``, NULL for
-a type that is not a device (ABI version 5), and the Python package's give
-them as ``manufacturer`` and ``part``, None likewise. Not yet: tcs-cfge's
-node window does not offer them, so a part is changed in the file.
+a type that is not a device, and each node its part's ``datasheet``, NULL
+where its part's entry gives none (ABI version 7); the Python package's
+give them by the same names, None likewise. Not yet: tcs-cfge's node window
+does not offer them, so a part is changed in the file.
+
+Requirement
+    A part's entry may give the part's datasheet, for a part the parts table
+    (``tcsprotocol::node::chip``) gives none for: an ``unk-`` part, or one
+    TCS knows without an address that answers. In YAML it is the first entry
+    of the part's list, ``- datasheet: <address>``; in XML, the part's
+    ``datasheet`` attribute. The address is a whole ``https`` address with
+    no spaces, handed to a browser as it stands. A datasheet for a part the
+    table has one for, one after the part's nodes, one written twice in an
+    entry, and one that is not such an address are refused as the file is
+    read, by ``chip::datasheet_refused``, the one statement of the rule; two
+    entries of one part giving different datasheets are a problem
+    ``Graph::check`` finds, ``DatasheetTwice``. The address is in what the
+    configuration's digest is taken over, so the two spellings must agree
+    about it. tcspecial reads it and does nothing with it: it is for the
+    people and the tools that look at a configuration.
 
 A device is a particular part, by its maker and part number: an INA226 from
 Texas Instruments, an MS5837-30BA from TE Connectivity. Every device's node

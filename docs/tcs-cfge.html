@@ -757,8 +757,12 @@ by side, and each stays open until its <strong>Close</strong> button is pressed.
 the datasheet of the node's part opens in your web browser: tcs-cfge hands
 the address to <tt class="docutils literal"><span class="pre">xdg-open</span></tt> and does not wait for it. Where TCS knows no
 address for the part -- an <tt class="docutils literal">unk-</tt> part of your own, or one whose maker's
-copy has gone -- the window says &quot;No datasheet found&quot; instead. If nothing opens, look in the terminal tcs-cfge was started from:
-an opener that cannot be started is reported there.</p>
+copy has gone -- the window says &quot;No datasheet found&quot; instead, and under it
+where to give the part one: the file, and the line its <tt class="docutils literal">- part</tt> entry is
+on, in each spelling. Write the datasheet there by hand, as the manual's
+&quot;Devices&quot; section shows, and open the configuration again. If nothing opens,
+look in the terminal tcs-cfge was started from: an opener that cannot be
+started is reported there.</p>
 <div class="figure">
 <a class="reference external image-reference" href="shots/tcs-cfge-device.png">
 <img alt="temp_1's window, opened without a simulator file: the name temp_1 in a field with an x beside it; under it Sensor (i2c_tmass) and a Datasheet button; then the fields path, marked with an asterisk and holding /dev/i2c-1, address, marked and holding 0x48, group holding zone_temps, read_size holding 2, sim_address holding 127.0.0.4:5201, world-out-type holding i16, two tick boxes, ten_bit and pec, unticked, and the rest empty; a comment box; under About, A temperature sensor on an I2C bus, fixed to a thermal mass; and a Close button." src="shots/tcs-cfge-device.png" />

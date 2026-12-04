@@ -136,14 +136,16 @@ fn deeper(text: &str, by: usize) -> String {
 ///
 /// # Arguments
 ///
-/// * `out`     - The file so far.
-/// * `current` - The maker and part the last node was inside.
-/// * `part`    - This node's, or `None` for a node that is no device's.
-/// * `written` - Its XML, written at a node's depth inside a type.
+/// * `out`       - The file so far.
+/// * `current`   - The maker and part the last node was inside.
+/// * `part`      - This node's, or `None` for a node that is no device's.
+/// * `datasheet` - The datasheet its file gives its part, if any.
+/// * `written`   - Its XML, written at a node's depth inside a type.
 fn xml_layered(
     out: &mut String,
     current: &mut Option<tcsprotocol::graph::PartOf>,
     part: Option<tcsprotocol::graph::PartOf>,
+    datasheet: Option<&str>,
     written: &str,
 ) {
     let Some(part) = part else {
@@ -169,8 +171,11 @@ fn xml_layered(
         ));
     }
     if part_changed {
+        let sheet = datasheet
+            .map(|address| format!(" datasheet=\"{}\"", escape(address)))
+            .unwrap_or_default();
         out.push_str(&format!(
-            "                <part name=\"{}\">\n",
+            "                <part name=\"{}\"{sheet}>\n",
             escape(&part.part)
         ));
     }
@@ -511,6 +516,24 @@ pub struct Document {
     /// [`Document::tcspecial`] is.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tcspecial_comments: BTreeMap<String, String>,
+    /// The datasheets the files give parts, each where its file gives it:
+    /// see `tcsprotocol::node::chip::datasheet_refused`. Apart from the
+    /// nodes because it is the part's, written at the part's layer; kept
+    /// whatever happens to the part's nodes, and written while the part
+    /// has a node in that file.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub datasheets: Vec<Datasheet>,
+}
+
+/// A datasheet a file gives a part.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Datasheet {
+    /// The page whose file gives it: `None` for the top file.
+    pub home: Home,
+    /// The maker and part.
+    pub part: tcsprotocol::graph::PartOf,
+    /// Its address, as written.
+    pub address: String,
 }
 
 /// One attribute a group may set on all of its devices.
@@ -875,6 +898,44 @@ impl Document {
         file
     }
 
+    /// Where a part's datasheet is to be written for a node, for a window
+    /// that has none to offer: the file the node's page is written in, and
+    /// its other spelling where that is beside it, each with the line its
+    /// part's entry is on where the file holds it.
+    ///
+    /// # Arguments
+    ///
+    /// * `node` - The node.
+    /// * `part` - Its maker and part.
+    /// * `top`  - The top file.
+    ///
+    /// # Returns
+    ///
+    /// Each file, and the line where it is found.
+    pub fn where_datasheet_goes(
+        &self,
+        node: &Node,
+        part: &tcsprotocol::graph::PartOf,
+        top: &std::path::Path,
+    ) -> Vec<(std::path::PathBuf, Option<usize>)> {
+        let file = match &node.home {
+            Some(home) => self.file_of(home, top),
+            None => top.to_path_buf(),
+        };
+        let other = swapped(&file).filter(|other| tcsos::fs::is_file(other));
+        std::iter::once(file)
+            .chain(other)
+            .map(|file| {
+                let line = tcsprotocol::graph::grouped::line_of_part(
+                    &file,
+                    &part.manufacturer,
+                    &part.part,
+                );
+                (file, line)
+            })
+            .collect()
+    }
+
     /// Where a node on one page is seen from another: on it, inside one of
     /// its boxes at any depth, or outside it altogether.
     ///
@@ -1195,6 +1256,27 @@ impl Document {
         })
     }
 
+    /// The datasheet a node's file gives its part, where it gives one.
+    ///
+    /// # Arguments
+    ///
+    /// * `node` - The node.
+    /// * `part` - Its maker and part.
+    ///
+    /// # Returns
+    ///
+    /// The address, as written, or `None`.
+    pub fn datasheet_given(
+        &self,
+        node: &Node,
+        part: &tcsprotocol::graph::PartOf,
+    ) -> Option<&str> {
+        self.datasheets
+            .iter()
+            .find(|given| given.home == node.home && &given.part == part)
+            .map(|given| given.address.as_str())
+    }
+
     /// A type's nodes in the order they are written: by maker, then part,
     /// then name, for a device's, and by name for any other.
     ///
@@ -1242,6 +1324,12 @@ impl Document {
         }
         if maker_changed || current.as_ref() != Some(&part) {
             out.push_str(&format!("          - part {}:\n", plain(&part.part)));
+            if let Some(address) = self.datasheet_given(node, &part) {
+                out.push_str(&format!(
+                    "              - datasheet: {}\n",
+                    plain(address)
+                ));
+            }
         }
         out.push_str(&deeper(written, 8));
         *current = Some(part);
@@ -3775,10 +3863,15 @@ impl Document {
                         out.push_str(&format!("            </{word}>\n"));
                     }
                     let written = std::mem::replace(&mut out, outer);
+                    let part = self.part_of(node);
+                    let datasheet = part
+                        .as_ref()
+                        .and_then(|part| self.datasheet_given(node, part));
                     xml_layered(
                         &mut out,
                         &mut current,
-                        self.part_of(node),
+                        part.clone(),
+                        datasheet,
                         &written,
                     );
                 }

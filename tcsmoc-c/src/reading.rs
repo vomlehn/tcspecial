@@ -564,6 +564,8 @@ pub struct tcs_yaml_node {
     manufacturer: *const c_char,
     /// Its part number, `ina226` or `unk-1`, for a device; NULL otherwise.
     part: *const c_char,
+    /// The datasheet its part's entry gives, or NULL.
+    datasheet: *const c_char,
     /// Its name.
     name: *const c_char,
     /// Its group, or NULL.
@@ -758,6 +760,7 @@ impl yaml::Handler for Calling<'_, tcs_yaml_handler> {
                 node_type: said.text(&parts.node_type)?,
                 manufacturer: said.maker(parts.part.as_ref())?,
                 part: said.part(parts.part.as_ref())?,
+                datasheet: said.maybe(parts.datasheet.as_deref())?,
                 name: said.text(&parts.name)?,
                 group: said.maybe(parts.group.as_deref())?,
                 attributes: said.pairs(&parts.attributes)?,
@@ -978,6 +981,8 @@ pub struct tcs_xml_node {
     manufacturer: *const c_char,
     /// Its part number, `ina226` or `unk-1`, for a device; NULL otherwise.
     part: *const c_char,
+    /// The datasheet its part's entry gives, or NULL.
+    datasheet: *const c_char,
     /// Its name.
     name: *const c_char,
     /// Its group, or NULL.
@@ -1193,6 +1198,7 @@ impl xml::Handler for Calling<'_, tcs_xml_handler> {
                 node_type: said.text(&parts.node_type)?,
                 manufacturer: said.maker(parts.part.as_ref())?,
                 part: said.part(parts.part.as_ref())?,
+                datasheet: said.maybe(parts.datasheet.as_deref())?,
                 name: said.text(&parts.name)?,
                 group: said.maybe(parts.group.as_deref())?,
                 attributes: said.pairs(&parts.attributes)?,

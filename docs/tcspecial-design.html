@@ -1109,9 +1109,27 @@ configuration and of the simulator file, the makers and parts are
 <tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt>, the checks across files are
 <tt class="docutils literal"><span class="pre">Graph::check</span></tt>'s, and tcs-cfge writes them. The C library's handlers give
 each node and simulated device its <tt class="docutils literal">manufacturer</tt> and <tt class="docutils literal">part</tt>, NULL for
-a type that is not a device (ABI version 5), and the Python package's give
-them as <tt class="docutils literal">manufacturer</tt> and <tt class="docutils literal">part</tt>, None likewise. Not yet: tcs-cfge's
-node window does not offer them, so a part is changed in the file.</p>
+a type that is not a device, and each node its part's <tt class="docutils literal">datasheet</tt>, NULL
+where its part's entry gives none (ABI version 7); the Python package's
+give them by the same names, None likewise. Not yet: tcs-cfge's node window
+does not offer them, so a part is changed in the file.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A part's entry may give the part's datasheet, for a part the parts table
+(<tt class="docutils literal"><span class="pre">tcsprotocol::node::chip</span></tt>) gives none for: an <tt class="docutils literal">unk-</tt> part, or one
+TCS knows without an address that answers. In YAML it is the first entry
+of the part's list, <tt class="docutils literal">- datasheet: &lt;address&gt;</tt>; in XML, the part's
+<tt class="docutils literal">datasheet</tt> attribute. The address is a whole <tt class="docutils literal">https</tt> address with
+no spaces, handed to a browser as it stands. A datasheet for a part the
+table has one for, one after the part's nodes, one written twice in an
+entry, and one that is not such an address are refused as the file is
+read, by <tt class="docutils literal"><span class="pre">chip::datasheet_refused</span></tt>, the one statement of the rule; two
+entries of one part giving different datasheets are a problem
+<tt class="docutils literal"><span class="pre">Graph::check</span></tt> finds, <tt class="docutils literal">DatasheetTwice</tt>. The address is in what the
+configuration's digest is taken over, so the two spellings must agree
+about it. tcspecial reads it and does nothing with it: it is for the
+people and the tools that look at a configuration.</dd>
+</dl>
 <p>A device is a particular part, by its maker and part number: an INA226 from
 Texas Instruments, an MS5837-30BA from TE Connectivity. Every device's node
 sits under its type, as every node does, then under its maker, then under

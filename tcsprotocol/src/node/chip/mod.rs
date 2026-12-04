@@ -1913,6 +1913,73 @@ pub fn known(maker: &str, number: &str) -> Option<&'static Part> {
     self::maker(maker)?.part(number)
 }
 
+/// What is wrong with a datasheet a configuration gives a part, at the
+/// part's layer.
+///
+/// A configuration may give one only where this table gives none -- an
+/// `unk-` part, or a part TCS knows without an address that answers -- so
+/// that a part's datasheet is said in one place. The address is handed to
+/// a browser as it stands, so it is a whole `https` address with nothing in
+/// it to split.
+///
+/// # Arguments
+///
+/// * `maker`   - The maker the part is under.
+/// * `number`  - The part number.
+/// * `address` - The datasheet's address, as written.
+///
+/// # Returns
+///
+/// What is wrong, in words, or `None` where the part may have it.
+pub fn datasheet_refused(
+    maker: &str,
+    number: &str,
+    address: &str,
+) -> Option<String> {
+    if let Some(part) = known(maker, number) {
+        if !part.datasheet.is_empty() {
+            return Some(format!(
+                "part {number}'s datasheet is known already, at {}: leave \
+                 datasheet out",
+                part.datasheet
+            ));
+        }
+    }
+    if !address.starts_with("https://")
+        || address.len() == "https://".len()
+        || address.contains(char::is_whitespace)
+    {
+        return Some(format!(
+            "part {number}'s datasheet, \"{address}\", is not a web address: \
+             write the whole address, starting https://, with no spaces"
+        ));
+    }
+    None
+}
+
+/// Where a part's datasheet is: this table's address, or the one its
+/// configuration gives where the table has none.
+///
+/// # Arguments
+///
+/// * `maker`  - The maker the part is under.
+/// * `number` - The part number.
+/// * `given`  - The address the configuration gives it, if it gives one.
+///
+/// # Returns
+///
+/// The address, or `None` where neither says one.
+pub fn datasheet<'a>(
+    maker: &str,
+    number: &str,
+    given: Option<&'a str>,
+) -> Option<&'a str> {
+    known(maker, number)
+        .map(|part| part.datasheet)
+        .filter(|address| !address.is_empty())
+        .or(given)
+}
+
 /// Whether an I2C address is one a part can answer at.
 ///
 /// # Arguments

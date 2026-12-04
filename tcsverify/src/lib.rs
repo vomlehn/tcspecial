@@ -1111,6 +1111,32 @@ fn check_graph_simulator(
     // connects would read as one, so only where the devices are named well.
     if let Some(model) = &sim.world {
         let alone = model.problems();
+        // Said once, where they are allowed and the file uses them: at the
+        // first component that does, naming every one. A warning, because
+        // it is what the user asked for, and a reminder of what it is.
+        let used = model.provisional();
+        if alone.is_empty() && report.room() {
+            let every: Vec<String> = used
+                .iter()
+                .flat_map(|(name, what)| {
+                    what.iter().map(move |what| format!("{what} ({name})"))
+                })
+                .collect();
+            if let (Some(notice), Some((first, _))) = (
+                tcsprotocol::node::physical::provisional::notice(&every),
+                used.first(),
+            ) {
+                report.found(
+                    path,
+                    found.line_of(&tcsprotocol::About::PhysicalComponent(
+                        first.clone(),
+                    )),
+                    notice,
+                    Severity::Warning,
+                    None,
+                );
+            }
+        }
         for problem in &alone {
             if !report.room() {
                 break;

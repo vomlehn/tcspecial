@@ -839,9 +839,10 @@
         },
         "time_constant": {
           "type": [
-            "string"
+            "string",
+            "null"
           ],
-          "description": "How fast it loses the difference between itself and its surroundings, as a length of time: after one of these it has lost all but 1/e of it."
+          "description": "How fast it loses the difference between itself and its surroundings, as a length of time: after one of these it has lost all but 1/e of it. Left out, it loses no heat to surroundings of its own, and states start: experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst."
         },
         "capacity": {
           "type": [
@@ -901,13 +902,12 @@
       },
       "required": [
         "component",
-        "time_constant",
         "capacity"
       ],
       "additionalProperties": false
     },
     "sun": {
-      "description": "The sun: its terminal is light, a ratio, one in sunlight and nought in shadow. Each change is an event, foreseen from the orbit.",
+      "description": "The sun: its terminals are light, a ratio, the sunlight on a face square to the Sun as a fraction of the Sun's at 1 AU, nought in shadow, and overhead, the light on a level face of a body's surface. Each change is an event, foreseen from the orbit or the day.",
       "type": "object",
       "properties": {
         "component": {
@@ -916,28 +916,77 @@
         },
         "period": {
           "type": [
-            "string"
+            "string",
+            "null"
           ],
-          "description": "How long one orbit takes, as a length of time: `90 min`."
+          "description": "How long one orbit takes, as a length of time: `90 min`. With eclipse, where altitude and beta do not say."
         },
         "eclipse": {
           "type": [
-            "string"
+            "string",
+            "null"
           ],
-          "description": "How much of an orbit is in shadow, as a fraction, written bare: `0.35`. From nought up to but not one."
+          "description": "How much of an orbit is in shadow, as a fraction, written bare: `0.35`. From nought up to but not one. With period."
         },
         "start": {
           "type": [
             "string",
             "null"
           ],
-          "description": "How far round the orbit it starts, from the start of its sunlight, as a fraction, written bare. Unstated is nought."
+          "description": "How far round the orbit it starts, from the start of its sunlight, or on a surface how far through the day from midnight, as a fraction, written bare. Unstated is nought in orbit and noon on a surface."
+        },
+        "distance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. How far from the Sun, in astronomical units: `1.52 AU`. The light is one at 1 AU and falls as the square of the distance."
+        },
+        "body": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. The body it orbits or stands on: mercury, venus, earth, moon, mars or jupiter. Gives the distance; with no orbit, the sun is never in shadow."
+        },
+        "altitude": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. The orbit's height above the body: `420 km`. With beta and body, in place of period and eclipse, which are worked out."
+        },
+        "beta": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. The angle from the orbit's plane to the Sun: `30 deg`."
+        },
+        "latitude": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. On a body's surface, how far north of its equator: `-85 deg`. Puts the sun on the surface, which gives overhead."
+        },
+        "declination": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. On a surface, the season: how far north of the equator the Sun is overhead at noon, `1.5 deg`. Unstated is nought."
+        },
+        "day": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. On a surface, how long a day is, noon to noon, where the body's is not wanted: `24 h`."
         }
       },
       "required": [
-        "component",
-        "period",
-        "eclipse"
+        "component"
       ],
       "additionalProperties": false
     },

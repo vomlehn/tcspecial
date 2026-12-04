@@ -2499,6 +2499,14 @@ impl SimConfigFile {
                     continue;
                 };
                 joined.insert(place.component);
+                // Of an output a device reads as well as an input it drives:
+                // a sun's overhead is read.
+                if let Some(why) = model.components[place.component]
+                    .what
+                    .joined_wrongly(&at.terminal)
+                {
+                    return Err(bad(&at.component, why));
+                }
                 if terminal.direction != Direction::In {
                     continue;
                 }
@@ -2511,12 +2519,6 @@ impl SimConfigFile {
                             device.name
                         ),
                     ));
-                }
-                if let Some(why) = model.components[place.component]
-                    .what
-                    .joined_wrongly(&at.terminal)
-                {
-                    return Err(bad(&at.component, why));
                 }
                 if model.connections.iter().any(|c| c.to == place) {
                     return Err(bad(
@@ -2533,10 +2535,14 @@ impl SimConfigFile {
         for connection in &model.connections {
             joined.insert(connection.from.component);
             joined.insert(connection.to.component);
-            let to = &model.components[connection.to.component];
-            let terminal = to.what.terminals()[connection.to.terminal].name;
-            if let Some(why) = to.what.joined_wrongly(terminal) {
-                return Err(bad(&to.name, why));
+            // Each end, an output having a rule of its own as well as an
+            // input: a sun's overhead.
+            for end in [connection.from, connection.to] {
+                let at = &model.components[end.component];
+                let terminal = at.what.terminals()[end.terminal].name;
+                if let Some(why) = at.what.joined_wrongly(terminal) {
+                    return Err(bad(&at.name, why));
+                }
             }
         }
 
@@ -5625,6 +5631,24 @@ physical:
         assert!(!said.contains("heater_1_power"), "{said}");
     }
 
+    /// A device that reads a sun's overhead is refused where the sun is in
+    /// orbit, which has no level face: a rule about an output, which fails
+    /// where only inputs are asked about.
+    #[test]
+    fn overhead_is_read_only_on_a_surface() {
+        let mut file = joined("connects: sun.overhead", HEATER_1, HEATER_2);
+        let with_sun = MODEL.replace(
+            "    - type thermal_mass:",
+            "    - type sun:\n        - component: sun\n          \
+             period: 90 min\n          eclipse: \"0.3\"\n    \
+             - type thermal_mass:",
+        );
+        file.world =
+            Some(WorldSection::parse(&with_sun).expect("the model parses"));
+        let err = file.physical().unwrap_err().to_string();
+        assert!(err.contains("states no latitude"), "{err}");
+    }
+
     /// A simulator file that still declares its masses itself is refused,
     /// told where they go now; one naming a model in a file of its own is
     /// refused, told to move it in; and one with its model in its world
@@ -5952,7 +5976,7 @@ physical:
                 crate::node::physical::thermal_mass::ThermalMass {
                     name: "spare".to_string(),
                     moved_environment: None,
-                    time_constant: "50 s".to_string(),
+                    time_constant: Some("50 s".to_string()),
                     capacity: "20 J/K".to_string(),
                     swing: None,
                     period: None,

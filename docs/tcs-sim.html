@@ -368,13 +368,16 @@ ul.auto-toc {
 <p class="topic-title"><a class="reference internal" href="#top">Contents</a></p>
 <ul class="simple">
 <li><a class="reference internal" href="#introduction" id="toc-entry-1">Introduction</a></li>
-<li><a class="reference internal" href="#the-simulator-configuration" id="toc-entry-2">The Simulator Configuration</a></li>
-<li><a class="reference internal" href="#the-tcs-sim-window" id="toc-entry-3">The tcs-sim window</a><ul>
-<li><a class="reference internal" href="#the-lander-s-pane" id="toc-entry-4">The lander's pane</a></li>
-<li><a class="reference internal" href="#step-by-step" id="toc-entry-5">Step by step</a></li>
+<li><a class="reference internal" href="#the-simulator-configuration" id="toc-entry-2">The Simulator Configuration</a><ul>
+<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-3">Experimental and provisional</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-6">See Also</a></li>
+<li><a class="reference internal" href="#the-tcs-sim-window" id="toc-entry-4">The tcs-sim window</a><ul>
+<li><a class="reference internal" href="#the-lander-s-pane" id="toc-entry-5">The lander's pane</a></li>
+<li><a class="reference internal" href="#step-by-step" id="toc-entry-6">Step by step</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-7">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="introduction">
@@ -685,7 +688,8 @@ thermal_mass           one body at one temperature, in surroundings
                        about the world's ambient_temp
   component            the name connections and devices use
   time_constant        how fast it loses the difference, as a length
-                       of time
+                       of time. Left out (experimental and
+                       provisional), it loses nothing, and states start
   capacity             how much heat it takes to warm it a kelvin:
                        &quot;20 J/K&quot;
   swing                how far its surroundings swing either side of
@@ -702,13 +706,34 @@ thermal_mass           one body at one temperature, in surroundings
                        &quot;4 W&quot;. Wanted where heater_1 is joined
   heater_2_power       and its second's, wanted where heater_2 is
 
-sun                    sunlight and shadow, through an orbit
+sun                    sunlight and shadow, through an orbit or a day
   component            the name connections and devices use
   period               how long one orbit takes: &quot;90 min&quot;
   eclipse              how much of it is in shadow, as a fraction,
                        written bare: &quot;0.35&quot;
   start                how far round the orbit it starts, from the start
-                       of its sunlight, as a fraction. Optional
+                       of its sunlight, as a fraction; on a surface,
+                       how far through the day from midnight, noon
+                       unless stated. Optional
+  The rest are experimental and provisional, refused without
+  --provisional-physical: see &quot;Experimental and provisional&quot; below
+  distance             how far from the Sun: &quot;1.52 AU&quot;. Optional; the
+                       light is one at 1 AU and less as the square
+  body                 the body it orbits or stands on: mercury, venus,
+                       earth, moon, mars or jupiter, which gives its
+                       distance. With no orbit, never in shadow
+  altitude             the orbit's height: &quot;420 km&quot;. With beta and body,
+                       in place of period and eclipse, which are worked
+                       out
+  beta                 the angle from the orbit's plane to the Sun:
+                       &quot;30 deg&quot;
+  latitude             on a body's surface, how far north: &quot;-85 deg&quot;.
+                       The sun then gives overhead too, the light on a
+                       level face
+  declination          on a surface, the season: how far north the Sun
+                       is overhead at noon, &quot;1.5 deg&quot;. Optional
+  day                  on a surface, how long a day is, where the
+                       body's is not wanted: &quot;24 h&quot;. Optional
 
 solar_array            panels turning light into current
   component            the name connections and devices use
@@ -1252,6 +1277,19 @@ the file, which is beside none of them, so it is named, with
 <span class="generic prompt">$ </span>tcs-sim<span class="whitespace"> </span>--simulator<span class="operator">=</span>lander-sim.yaml<span class="whitespace"> </span><span class="literal string escape">\
 </span><span class="whitespace">    </span>lander-a.ytcs<span class="whitespace"> </span>lander-b.ytcs
 </pre>
+<div class="section" id="experimental-and-provisional">
+<h2><a class="toc-backref" href="#toc-entry-3">Experimental and provisional</a></h2>
+<p>Some of the physical model is experimental and provisional: what &quot;The
+vehicle in its surroundings&quot; in the <a class="reference external" href="tcs-sim-design.html">tcs-sim design</a> describes, which may change or become
+unsupported. A simulator file that uses any of it is refused, each use named,
+unless tcs-sim is given <tt class="docutils literal"><span class="pre">--provisional-physical</span></tt>:</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span>tcs-sim<span class="whitespace"> </span>--provisional-physical<span class="whitespace"> </span>orbit.ytcs
+</pre>
+<p>Giving it says you have read that section. tcs-verify, tcs-cfge and tcs-moc
+take the same flag, and tcs-moc passes it to the tcs-sim it starts; with it,
+tcs-verify warns once of the parts the file uses. Feedback on them is
+wanted, at <a class="reference external" href="https://github.com/vomlehn/tcspecial/issues">https://github.com/vomlehn/tcspecial/issues</a>.</p>
 <p>Each device the file names is a device of exactly one of the
 configurations, so the configurations name their devices apart: a name
 that is a device of two of them, or of none, is refused. One window shows
@@ -1348,8 +1386,9 @@ example shares with thermostat-yamcs, its world shortened here:</p>
                 </span><span class="name tag">offset</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">-0.3 K</span>
 </pre>
 </div>
+</div>
 <div class="section" id="the-tcs-sim-window">
-<h1><a class="toc-backref" href="#toc-entry-3">The tcs-sim window</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-4">The tcs-sim window</a></h1>
 <p>One panel per simulated device, in a grid, and a <tt class="docutils literal">Quit All</tt> button at the
 foot of the window. Nothing in the window names a device or fixes how many
 there are: the two configuration files decide that, so a device added to or
@@ -1425,7 +1464,7 @@ tcs-moc's panels show the same transfers as the spacecraft reported them. Two
 panels disagreeing about one transfer is worth knowing about, which is why
 both are shown the same way.</p>
 <div class="section" id="the-lander-s-pane">
-<h2><a class="toc-backref" href="#toc-entry-4">The lander's pane</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-5">The lander's pane</a></h2>
 <p>Where the world has a <tt class="docutils literal">lander</tt>, tcs-sim's window has a pane for it at the
 left of the device panels, the window opening wide and tall enough for
 both. From the top:</p>
@@ -1533,7 +1572,7 @@ the lander where it starts, and the joystick, moved, is held where it is
 put.</p>
 </div>
 <div class="section" id="step-by-step">
-<h2><a class="toc-backref" href="#toc-entry-5">Step by step</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-6">Step by step</a></h2>
 <p>What the window shows as the commonest things are done with it, on the
 thermostat example (<tt class="docutils literal">examples/thermostat</tt>), whose five panels are the
 three temperature sensors and the two heater switches of the figure in the
@@ -1647,7 +1686,7 @@ is longer than the popup, and scrolls.</p>
 </div>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-6">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-7">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="manual.html">TCS Design and Documentation</a></dt>
 <dd>Every TCS manual and design document, divided by the category of

@@ -171,6 +171,13 @@ configuration.
                      ground station to read rather than work out again;
                      a configuration whose links do not work out is said
                      on stderr, with status 1
+  --provisional-physical
+                     allow a device simulator file's world to use the
+                     experimental and provisional parts of the physical
+                     model, which may change or become unsupported, and
+                     are otherwise refused; one that uses them is warned
+                     of, naming them. Read \"The vehicle in its
+                     surroundings\" in docs/tcs-sim-design.rst first
   -h, --help         print this message and exit
 
 Exit status: 0 no error was printed -- a run that stopped before it found
@@ -246,7 +253,11 @@ fn main() -> ExitCode {
     let mut fprime_model: Option<PathBuf> = None;
     let mut built: Vec<&str> =
         tcsprotocol::graph::built::OPTIONAL_TYPES.to_vec();
-    let args: Vec<_> = tcsos::env::args_os().skip(1).collect();
+    // Wherever it is, and with any shape: it says what the files may use,
+    // not what to do with them.
+    let args = tcsprotocol::node::physical::provisional::take(
+        tcsos::env::args_os().skip(1).collect(),
+    );
     if args.iter().any(|arg| arg == INTERFACE_DIGEST_FLAG) {
         if args.len() != 1 {
             eprintln!(

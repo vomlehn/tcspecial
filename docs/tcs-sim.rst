@@ -350,7 +350,8 @@ Each component is one simple part, of one of these types:
                           about the world's ambient_temp
      component            the name connections and devices use
      time_constant        how fast it loses the difference, as a length
-                          of time
+                          of time. Left out (experimental and
+                          provisional), it loses nothing, and states start
      capacity             how much heat it takes to warm it a kelvin:
                           "20 J/K"
      swing                how far its surroundings swing either side of
@@ -367,13 +368,34 @@ Each component is one simple part, of one of these types:
                           "4 W". Wanted where heater_1 is joined
      heater_2_power       and its second's, wanted where heater_2 is
 
-   sun                    sunlight and shadow, through an orbit
+   sun                    sunlight and shadow, through an orbit or a day
      component            the name connections and devices use
      period               how long one orbit takes: "90 min"
      eclipse              how much of it is in shadow, as a fraction,
                           written bare: "0.35"
      start                how far round the orbit it starts, from the start
-                          of its sunlight, as a fraction. Optional
+                          of its sunlight, as a fraction; on a surface,
+                          how far through the day from midnight, noon
+                          unless stated. Optional
+     The rest are experimental and provisional, refused without
+     --provisional-physical: see "Experimental and provisional" below
+     distance             how far from the Sun: "1.52 AU". Optional; the
+                          light is one at 1 AU and less as the square
+     body                 the body it orbits or stands on: mercury, venus,
+                          earth, moon, mars or jupiter, which gives its
+                          distance. With no orbit, never in shadow
+     altitude             the orbit's height: "420 km". With beta and body,
+                          in place of period and eclipse, which are worked
+                          out
+     beta                 the angle from the orbit's plane to the Sun:
+                          "30 deg"
+     latitude             on a body's surface, how far north: "-85 deg".
+                          The sun then gives overhead too, the light on a
+                          level face
+     declination          on a surface, the season: how far north the Sun
+                          is overhead at noon, "1.5 deg". Optional
+     day                  on a surface, how long a day is, where the
+                          body's is not wanted: "24 h". Optional
 
    solar_array            panels turning light into current
      component            the name connections and devices use
@@ -966,6 +988,24 @@ the file, which is beside none of them, so it is named, with
 
    $ tcs-sim --simulator=lander-sim.yaml \
        lander-a.ytcs lander-b.ytcs
+
+Experimental and provisional
+----------------------------
+
+Some of the physical model is experimental and provisional: what "The
+vehicle in its surroundings" in the `tcs-sim design
+<tcs-sim-design.html>`__ describes, which may change or become
+unsupported. A simulator file that uses any of it is refused, each use named,
+unless tcs-sim is given ``--provisional-physical``:
+
+.. code-block:: console
+
+   $ tcs-sim --provisional-physical orbit.ytcs
+
+Giving it says you have read that section. tcs-verify, tcs-cfge and tcs-moc
+take the same flag, and tcs-moc passes it to the tcs-sim it starts; with it,
+tcs-verify warns once of the parts the file uses. Feedback on them is
+wanted, at https://github.com/vomlehn/tcspecial/issues.
 
 Each device the file names is a device of exactly one of the
 configurations, so the configurations name their devices apart: a name

@@ -456,7 +456,8 @@ itself; see the <a class="reference external" href="tcs-verify.html">tcs-verify 
 <div class="section" id="the-command-line">
 <h2><a class="toc-backref" href="#toc-entry-3">The command line</a></h2>
 <pre class="code text literal-block">
-tcs-cfge [-h | --help] [-r | --read-only] [--print &lt;PDF file&gt; [--if-changed]]
+tcs-cfge [-h | --help] [-r | --read-only] [--provisional-physical]
+         [--print &lt;PDF file&gt; [--if-changed]]
          [&lt;configuration file&gt; [&lt;simulator file&gt;]]
 </pre>
 <p>With no file named, the window opens with no configuration in it, and
@@ -473,6 +474,10 @@ yet.</p>
 and it may go anywhere on the line: see <a class="reference internal" href="#read-only-sessions">Read-only sessions</a>. Any other word
 starting with a dash is refused, so that a mistyped flag is not taken for the
 name of a configuration to create. More than two files are refused too.</p>
+<p><tt class="docutils literal"><span class="pre">--provisional-physical</span></tt> allows the simulator file's world the
+experimental and provisional parts of the physical model, which are
+otherwise reported as problems: see &quot;Experimental and provisional&quot; in the
+tcs-sim manual.</p>
 <p><tt class="docutils literal"><span class="pre">--print</span> &lt;PDF file&gt;</tt> opens no window: it prints the configuration named --
 every page of it, as <strong>File -&gt; Print...</strong> does -- to the PDF, and writes
 nothing else. The configuration must be there, and the PDF's name must end in

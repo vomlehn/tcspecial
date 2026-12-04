@@ -590,6 +590,10 @@ fn child_args(name: &str, device_path: &str, no_memlock: bool) -> Vec<String> {
             args.push("--no-memlock".to_string());
         }
     }
+    if name == "tcs-sim" && tcsprotocol::node::physical::provisional::allowed()
+    {
+        args.push(tcsprotocol::node::physical::provisional::FLAG.to_string());
+    }
     args.push(device_path.to_string());
     args
 }
@@ -821,6 +825,13 @@ usage: tcs-moc [options] configuration
                      beside it, NAME-sim.yaml, is read too
   --no-memlock       have the tcspecial it starts run without locking its
                      memory into RAM
+  --provisional-physical
+                     allow the simulator file's world to use the
+                     experimental and provisional parts of the physical
+                     model, which may change or become unsupported, and
+                     have the tcs-sim it starts allow them too; read \"The
+                     vehicle in its surroundings\" in
+                     docs/tcs-sim-design.rst first
   -h, --help         print this, and exit
 
 The simulation mode is the simulator file's, simulate: none, some or all in
@@ -863,6 +874,9 @@ pub fn main() {
     // will not let tcspecial lock its memory runs it without the lock.
     let (no_memlock, args): (Vec<String>, Vec<String>) =
         args.into_iter().partition(|arg| arg == "--no-memlock");
+    // Passed on to the tcs-sim this starts, which reads the world, and
+    // allowed here, where the world is checked before it starts.
+    let args = tcsprotocol::node::physical::provisional::take(args);
     let _ = NO_MEMLOCK.set(!no_memlock.is_empty());
     let device_path = match device_path_from_args(args.into_iter(), None) {
         Ok(device_path) => device_path,

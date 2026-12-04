@@ -170,6 +170,15 @@ not joined to -- there would be nothing to join to, and a join against half of
 a set reports the other half as unsimulated -- and tcs-verify says so rather
 than leaving it unsaid.
 
+Experimental and provisional
+============================
+
+``--provisional-physical``, anywhere on the line, allows a simulator file's
+world the experimental and provisional parts of the physical model, which
+are otherwise errors, each naming the flag. With it, a file that uses them
+is warned of once, at the first component that does, naming every part it
+uses: see "Experimental and provisional" in the tcs-sim manual.
+
 Summary
 =======
 

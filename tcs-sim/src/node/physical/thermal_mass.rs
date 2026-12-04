@@ -85,8 +85,11 @@ const HEATER_2: usize = 3;
 #[derive(Debug)]
 pub struct ThermalMass {
     figures: Resolved,
-    /// Its time constant, in seconds.
-    tau: f64,
+    /// Its time constant, in seconds; `None` for a mass that loses no
+    /// heat to surroundings of its own, which only warms by its heat over
+    /// its capacity (experimental and provisional: see
+    /// `tcsprotocol::node::physical::provisional`).
+    tau: Option<f64>,
     /// The swing's angular frequency, in radians a second; nought for none.
     omega: f64,
     /// Kelvin.
@@ -124,7 +127,7 @@ impl ThermalMass {
         };
         let temperature = figures.start.unwrap_or(figures.environment + wander);
         ThermalMass {
-            tau: figures.time_constant.as_secs_f64(),
+            tau: figures.time_constant.map(|t| t.as_secs_f64()),
             omega,
             temperature,
             heat: 0.0,
@@ -145,10 +148,13 @@ impl ThermalMass {
     ///
     /// Kelvin; nought for a zone whose environment does not swing.
     fn swung(&self, t: f64) -> f64 {
+        // A mass with no time constant has no surroundings to swing: its
+        // figures refuse a swing without one.
+        let Some(tau) = self.tau else { return 0.0 };
         if self.figures.swing <= 0.0 {
             return 0.0;
         }
-        let wt = self.omega * self.tau;
+        let wt = self.omega * tau;
         let phase = self.omega * t;
         self.figures.swing * (phase.sin() - wt * phase.cos()) / (1.0 + wt * wt)
     }
@@ -180,10 +186,15 @@ impl Component for ThermalMass {
         if seconds <= 0.0 {
             return;
         }
+        let Some(tau) = self.tau else {
+            // Nothing lost: the heat held warms it in a straight line.
+            self.temperature += self.heat / self.figures.capacity * seconds;
+            return;
+        };
         let rest = self.figures.environment
             + self.wander
-            + self.heat / self.figures.capacity * self.tau;
-        let decay = (-seconds / self.tau).exp();
+            + self.heat / self.figures.capacity * tau;
+        let decay = (-seconds / tau).exp();
         self.temperature = rest
             + self.swung(to)
             + (self.temperature - rest - self.swung(from)) * decay;
@@ -216,7 +227,7 @@ mod tests {
     fn zone() -> Resolved {
         Resolved {
             environment: 283.15,
-            time_constant: Duration::from_secs(50),
+            time_constant: Some(Duration::from_secs(50)),
             capacity: 20.0,
             ..Default::default()
         }

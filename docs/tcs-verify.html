@@ -368,9 +368,10 @@ ul.auto-toc {
 <p class="topic-title"><a class="reference internal" href="#top">Contents</a></p>
 <ul class="simple">
 <li><a class="reference internal" href="#introduction" id="toc-entry-1">Introduction</a></li>
-<li><a class="reference internal" href="#summary" id="toc-entry-2">Summary</a></li>
-<li><a class="reference internal" href="#links" id="toc-entry-3">Links</a></li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-4">See Also</a></li>
+<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-2">Experimental and provisional</a></li>
+<li><a class="reference internal" href="#summary" id="toc-entry-3">Summary</a></li>
+<li><a class="reference internal" href="#links" id="toc-entry-4">Links</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-5">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="introduction">
@@ -515,8 +516,16 @@ not joined to -- there would be nothing to join to, and a join against half of
 a set reports the other half as unsimulated -- and tcs-verify says so rather
 than leaving it unsaid.</p>
 </div>
+<div class="section" id="experimental-and-provisional">
+<h1><a class="toc-backref" href="#toc-entry-2">Experimental and provisional</a></h1>
+<p><tt class="docutils literal"><span class="pre">--provisional-physical</span></tt>, anywhere on the line, allows a simulator file's
+world the experimental and provisional parts of the physical model, which
+are otherwise errors, each naming the flag. With it, a file that uses them
+is warned of once, at the first component that does, naming every part it
+uses: see &quot;Experimental and provisional&quot; in the tcs-sim manual.</p>
+</div>
 <div class="section" id="summary">
-<h1><a class="toc-backref" href="#toc-entry-2">Summary</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-3">Summary</a></h1>
 <p><tt class="docutils literal"><span class="pre">--summary</span></tt>, with one configuration and its simulator file or alone,
 checks it as any run does and then prints what the vehicle uses of what
 must not clash or overflow, so that somebody assembling a vehicle from many
@@ -670,7 +679,7 @@ none either -- the two say one thing -- and the command line is none of
 the shapes.</p>
 </div>
 <div class="section" id="links">
-<h1><a class="toc-backref" href="#toc-entry-3">Links</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-4">Links</a></h1>
 <p><tt class="docutils literal"><span class="pre">--links</span></tt>, with one configuration and nothing else, prints what the
 vehicle and the ground work out of it rather than read in it, as YAML, for
 a ground station to read rather than work out again:</p>
@@ -701,7 +710,7 @@ one port, an APID used twice -- is said on stderr, with status 1.</p>
 </pre>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-4">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-5">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="manual.html">TCS Design and Documentation</a></dt>
 <dd>Every TCS manual and design document, divided by the category of

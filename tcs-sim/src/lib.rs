@@ -1385,7 +1385,8 @@ fn device_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
         return Err(format!(
             "tcs-sim: {unknown} is not an option tcs-sim takes\nusage: \
              tcs-sim [--sending] [--wait[=SECONDS]] \
-             [{SIMULATOR_FLAG}=FILE] [CONFIGURATION...]"
+             [{SIMULATOR_FLAG}=FILE] [{}] [CONFIGURATION...]",
+            tcsprotocol::node::physical::provisional::FLAG
         ));
     }
     if args.len() <= 2 {
@@ -1524,6 +1525,7 @@ pub fn main() {
         eprintln!("tcs-sim: {e}");
         process::exit(1);
     }
+    let args = tcsprotocol::node::physical::provisional::take(args);
     let (waiting, args) = match take_wait(args) {
         Ok(taken) => taken,
         Err(e) => {

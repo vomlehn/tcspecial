@@ -29,6 +29,10 @@ refused under ``simulate: none``.
 ``--no-memlock`` is given to the tcspecial alone, which then runs without
 locking its memory into RAM: for a desk whose limit on locked memory is too
 small for the lock, as "Locking memory" in the tcspecial manual says.
+``--provisional-physical`` allows the simulator file's world the
+experimental and provisional parts of the physical model, and is passed on
+to the tcs-sim it starts: see "Experimental and provisional" in the tcs-sim
+manual.
 ``tcs-moc --help`` lists the options.
 
 The tcs-moc window

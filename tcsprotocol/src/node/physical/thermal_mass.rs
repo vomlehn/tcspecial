@@ -82,7 +82,12 @@ pub struct ThermalMass {
     /// in this long. Stated as a time rather than as a rate because the rate
     /// depends on how far from its surroundings the zone happens to be, and
     /// the constant does not.
-    pub time_constant: String,
+    ///
+    /// Experimental and provisional, left out: a mass with none loses no
+    /// heat to surroundings of its own, only through its surfaces and its
+    /// links, as a vehicle in space does. See [`super::provisional`].
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub time_constant: Option<String>,
     /// How much heat it takes to warm it a kelvin, in joules a kelvin:
     /// `"20 J/K"`. What turns a heater's watts into kelvin a second.
     pub capacity: String,
@@ -131,9 +136,12 @@ pub const MOVED_ENVIRONMENT: &str = "environment is the world's now: state \
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Resolved {
     /// The temperature it tends towards with nothing warming it, in kelvin:
-    /// the world's `ambient_temp`.
+    /// the world's `ambient_temp`, or nought where it has no time constant
+    /// and the world states none.
     pub environment: f64,
-    pub time_constant: Duration,
+    /// How quickly it loses the difference; `None` for a mass that loses
+    /// heat only through its surfaces and links.
+    pub time_constant: Option<Duration>,
     /// Joules a kelvin.
     pub capacity: f64,
     /// How far its surroundings swing either side of their middle, in
@@ -182,7 +190,9 @@ impl ThermalMass {
     /// # Arguments
     ///
     /// * `ambient` - The world's `ambient_temp`, in kelvin, which its
-    ///               surroundings are about.
+    ///               surroundings are about; `None` where the world states
+    ///               none, which only a mass with no time constant may be
+    ///               in.
     ///
     /// # Returns
     ///
@@ -192,9 +202,34 @@ impl ThermalMass {
     ///
     /// What is wrong with the first that does not read, naming it, and
     /// [`MOVED_ENVIRONMENT`] for a zone stating its own environment.
-    pub fn resolve(&self, ambient: f64) -> Result<Resolved, String> {
+    pub fn resolve(&self, ambient: Option<f64>) -> Result<Resolved, String> {
         if self.moved_environment.is_some() {
             return Err(MOVED_ENVIRONMENT.to_string());
+        }
+        let time_constant = self
+            .time_constant
+            .as_deref()
+            .map(|said| time_of("time_constant", said))
+            .transpose()?;
+        if time_constant.is_none() {
+            for (name, said) in
+                [("swing", &self.swing), ("wander", &self.wander)]
+            {
+                if said.is_some() {
+                    return Err(format!(
+                        "{name} is how its surroundings vary, and with no \
+                         time_constant it has none: state time_constant, or \
+                         leave {name} out"
+                    ));
+                }
+            }
+        }
+        if time_constant.is_none() && self.start.is_none() && ambient.is_none()
+        {
+            return Err("with no time_constant and no ambient_temp in the \
+                        world, nothing says what temperature it starts at: \
+                        state start, such as \"293.15 K\""
+                .to_string());
         }
         let swing = size_of("swing", &self.swing, Some("K"))?;
         let period = match (&self.period, self.swing.is_some()) {
@@ -225,8 +260,8 @@ impl ThermalMass {
             power("heater_2_power", &self.heater_2_power)?,
         ];
         Ok(Resolved {
-            environment: ambient,
-            time_constant: time_of("time_constant", &self.time_constant)?,
+            environment: ambient.unwrap_or(0.0),
+            time_constant,
             capacity: positive("capacity", &self.capacity, Some("J/K"))?,
             swing,
             period,
@@ -256,7 +291,7 @@ mod tests {
         ThermalMass {
             name: "zone".to_string(),
             moved_environment: None,
-            time_constant: "50 s".to_string(),
+            time_constant: Some("50 s".to_string()),
             capacity: "20 J/K".to_string(),
             swing: None,
             period: None,
@@ -272,13 +307,13 @@ mod tests {
     /// surroundings.
     #[test]
     fn a_start_is_read_in_kelvin() {
-        assert_eq!(zone().resolve(288.15).unwrap().start, None);
+        assert_eq!(zone().resolve(Some(288.15)).unwrap().start, None);
 
         let started = ThermalMass {
             start: Some("292.15 K".to_string()),
             ..zone()
         }
-        .resolve(288.15)
+        .resolve(Some(288.15))
         .unwrap();
         assert_eq!(started.start, Some(292.15));
     }
@@ -292,12 +327,12 @@ mod tests {
             heater_2_power: Some("6 W".to_string()),
             ..zone()
         }
-        .resolve(288.15)
+        .resolve(Some(288.15))
         .unwrap();
         assert_eq!(both.heater_power, [Some(4.0), Some(6.0)]);
         assert_eq!(both.unpowered("heater_1"), None);
 
-        let none = zone().resolve(288.15).unwrap();
+        let none = zone().resolve(Some(288.15)).unwrap();
         let said = none.unpowered("heater_2").expect("unpowered");
         assert!(said.contains("heater_2_power: \"4 W\""), "{said}");
         assert_eq!(none.unpowered("heat"), None, "not a heater of its own");
@@ -306,7 +341,7 @@ mod tests {
             heater_1_power: Some("4 K".to_string()),
             ..zone()
         }
-        .resolve(288.15)
+        .resolve(Some(288.15))
         .unwrap_err();
         assert!(err.contains("heater_1_power"), "{err}");
     }
@@ -319,7 +354,7 @@ mod tests {
             start: Some("292.15".to_string()),
             ..zone()
         }
-        .resolve(288.15)
+        .resolve(Some(288.15))
         .unwrap_err();
         assert!(err.contains("start: \"292.15\" has no unit"), "{err}");
 
@@ -327,7 +362,7 @@ mod tests {
             start: Some("19 C".to_string()),
             ..zone()
         }
-        .resolve(288.15)
+        .resolve(Some(288.15))
         .unwrap_err();
         assert!(err.contains("start is in K"), "{err}");
     }

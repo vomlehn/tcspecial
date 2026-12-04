@@ -45,7 +45,8 @@ The command line
 
 .. code-block:: text
 
-   tcs-cfge [-h | --help] [-r | --read-only] [--print <PDF file> [--if-changed]]
+   tcs-cfge [-h | --help] [-r | --read-only] [--provisional-physical]
+            [--print <PDF file> [--if-changed]]
             [<configuration file> [<simulator file>]]
 
 With no file named, the window opens with no configuration in it, and
@@ -64,6 +65,11 @@ yet.
 and it may go anywhere on the line: see `Read-only sessions`_. Any other word
 starting with a dash is refused, so that a mistyped flag is not taken for the
 name of a configuration to create. More than two files are refused too.
+
+``--provisional-physical`` allows the simulator file's world the
+experimental and provisional parts of the physical model, which are
+otherwise reported as problems: see "Experimental and provisional" in the
+tcs-sim manual.
 
 ``--print <PDF file>`` opens no window: it prints the configuration named --
 every page of it, as **File -> Print...** does -- to the PDF, and writes

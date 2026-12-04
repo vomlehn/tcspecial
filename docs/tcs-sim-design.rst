@@ -750,7 +750,7 @@ tcs-ui's ``windows::watch_view``.
 experimental: it is not yet checked against a vehicle that flew, and its
 figures are an engineer's first estimate, not a thermal analysis. It is
 also provisional: it may change in ways a file written for it does not
-survive, or be removed altogether, depending on whether it proves useful.
+survive, or become unsupported, depending on whether it proves useful.
 Feedback is wanted -- what you modelled, what was hard to state, what it got
 wrong and what you missed -- as an issue at
 https://github.com/vomlehn/tcspecial/issues.
@@ -761,13 +761,17 @@ world's ``ambient_temp``, a sun's light is one or nought, and a simulated
 device works whatever the model says of its supply or its temperature.
 
 Requirement
-    A simulator file that uses any of what is under this heading is read as
-    any other, and the program reading it -- tcs-sim, tcs-verify, tcs-cfge
-    -- says once, in its log or its window, that it uses experimental and
-    provisional parts of the model, naming them, that they may be changed or
-    removed, and where to send feedback. A user building on them should
-    know it, and the only way to learn whether they are worth keeping is to
-    hear from the people who used them.
+    A simulator file that uses any of what is under this heading is refused
+    unless the program reading it is given ``--provisional-physical``; the
+    refusal names what the file uses, the flag, and this section. Asking
+    for the flag is how a user says they have read this, and know that
+    relying on these parts is relying on something that may change or
+    become unsupported. Given the flag, the program -- tcs-sim, tcs-verify,
+    tcs-cfge, and tcs-moc, which passes it to the tcs-sim it starts -- reads
+    the file as any other, and says once, in its log or its window, that it
+    uses experimental and provisional parts of the model, naming them, and
+    where to send feedback: the only way to learn whether they are worth
+    keeping is to hear from the people who used them.
 
 A model so far is a vehicle on its own: its zones lose heat to one fixed
 temperature, its sun is on or off, and its devices work whatever happens to
@@ -780,6 +784,12 @@ simulated devices, while keeping what the model is: exact, the same
 however often it is asked, and allocating nothing once it runs.
 ``structure``, ``thermal_link``, ``surface`` and the body table join the
 types above as they are built.
+
+Built so far: the flag and its refusal and notice
+(``tcsprotocol::node::physical::provisional``); the body table; a sun's
+distance and body, its orbit worked out from its altitude and beta angle,
+and its day on a surface; a solar array's current by its light; and a
+thermal mass with no time constant. The rest is a requirement still.
 
 Most users want the first of these and none of the rest: a box in an
 orbit, with things inside it, warmed by the Sun and its own electronics
@@ -910,30 +920,43 @@ Requirement
     minute orbit, is left out, as it is now.
 
 Requirement
-    A sun on a body's surface states ``surface`` and the ``latitude`` it is
-    at, and may state the Sun's ``declination``, nought unless stated, the
+    A sun on a body's surface states the ``latitude`` it is at, which puts
+    it there, and may state the Sun's ``declination``, nought unless stated, the
     season; its day is the body's solar day, the Moon's 29.5 Earth days or
     Mars' sol of 24 h 39 min, or ``day`` where it states one. It gives out
     ``light``, on a face square to the Sun, and ``overhead``, on a level
     face, the light times the sine of the Sun's elevation; both are nought
     while the Sun is down. Sunrise and sunset are its events, foreseen from
     the latitude and the declination, and a latitude where the Sun does not
-    set or does not rise that day has none.
+    set or does not rise that day has none. Between them the elevation is a
+    curve, and ``overhead`` is held as a staircase: a step each 360th of
+    the day, a degree of the Sun's turn, at its value half way through the
+    step. The steps fall at moments the day fixes, not when the world is
+    asked, so a reading is the same however often it is taken. Only a sun
+    on a surface may have ``overhead`` joined, and a file joining it to one
+    in orbit is refused.
 
 Requirement
-    A sun in orbit also gives out what the body sends: ``albedo``, the
-    sunlight the body reflects, at its strongest over the point beneath the
-    Sun and nought in eclipse, and ``infrared``, the body's own heat, the
-    same all the way round. Each is a fraction of the Sun's light at 1 AU,
-    so that one unit serves the three; each is what falls on a face square
-    to the body, before how much of the sky the body fills.
+    A sun stating a distance or a body and no orbit, neither ``period``
+    nor ``altitude``, is between bodies: it is never in shadow, and its
+    light never changes.
+
+Requirement
+    In orbit, a face also takes what the body sends: the sunlight it
+    reflects, its albedo, at its strongest over the point beneath the Sun
+    and nought in eclipse, and its own heat, the same all the way round.
+    The surface works both out from its sun, which names the body, and
+    from which way it faces; they are not terminals for a model to join.
 
 Requirement
     The bodies are a table, stated once in tcsprotocol: Mercury, Venus,
     Earth, the Moon, Mars and Jupiter, each with its radius, its mass, its
-    mean distance from the Sun, its solar day, its albedo and the heat it
-    gives off. A body the table does not have is refused, naming the ones it
-    has. A figure stated in the model overrides the body's.
+    mean distance from the Sun, its solar day and its albedo. The heat a
+    body gives off is not stated but worked out, as a body's in balance
+    with the sunlight it absorbs, ``(1 - albedo) × flux / 4``, which gives
+    Earth's 238 W/m² and Mars' 110. A body the table does not have is
+    refused, naming the ones it has. A ``distance`` or a ``day`` stated in
+    the model overrides the body's.
 
 *Heat from and to space*
 
@@ -944,13 +967,14 @@ Requirement
     ``emissivity``, the fraction of a black body's heat it gives off and of
     the body's infrared it absorbs. A structure makes its own; a surface
     written by hand is for a shape a box does not give.
-    It takes the light that falls on it from a sun's ``light`` or
-    ``overhead``, so that one face can track the Sun and another lie level;
-    and, where it faces the body it orbits, ``albedo`` and ``infrared``,
+    It names the ``sun`` that lights it and which way it is ``facing``:
+    ``sun``, square to the Sun; ``level``, up, on a body's surface;
+    ``nadir``, down, at the body it orbits; or ``space``, away from
+    everything, a radiator facing deep space, which only gives heat off and
+    needs no sun. A face looking at the body takes its albedo and its heat
     times the fraction of its sky the body fills: its ``view_factor``, or,
     unstated, ``(R / (R + h))²``, which is that fraction for a face looking
-    straight down. A face joined to none of these, a radiator facing deep
-    space, only gives heat off.
+    straight down.
 
 Requirement
     A surface gives off heat as a black body does, its emissivity times

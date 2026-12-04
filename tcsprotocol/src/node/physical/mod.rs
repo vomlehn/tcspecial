@@ -66,6 +66,7 @@
 //! a simulator file written in XML has no `world`.
 
 pub mod battery;
+pub mod bodies;
 pub mod body;
 pub mod bus;
 pub mod engine;
@@ -74,6 +75,7 @@ pub mod heater;
 pub mod joystick_3_4;
 pub mod lander;
 pub mod load;
+pub mod provisional;
 pub mod setting;
 pub mod solar_array;
 pub mod sun;
@@ -247,6 +249,22 @@ impl Component {
             Component::Lander(_) => "lander",
             Component::Joystick34(_) => "joystick_3_4",
             Component::ThermalZone(_) => "thermal_zone",
+        }
+    }
+
+    /// What it uses of the experimental and provisional parts of the
+    /// model, each in words: see [`provisional`].
+    ///
+    /// # Returns
+    ///
+    /// Them, empty for a component that uses none.
+    pub fn provisional(&self) -> Vec<String> {
+        match self {
+            Component::Sun(sun) => sun.provisional(),
+            Component::ThermalMass(mass) if mass.time_constant.is_none() => {
+                vec!["a thermal_mass with no time_constant".to_string()]
+            }
+            _ => Vec::new(),
         }
     }
 }
@@ -477,6 +495,7 @@ impl Resolution {
     pub fn joined_wrongly(&self, terminal: &str) -> Option<String> {
         match self {
             Resolution::ThermalMass(zone) => zone.unpowered(terminal),
+            Resolution::Sun(sun) => sun.unlevel(terminal),
             _ => None,
         }
     }
@@ -654,6 +673,25 @@ impl WorldSection {
         self.built().1
     }
 
+    /// What the world uses of the experimental and provisional parts of the
+    /// model, by component, in name order: what a program allowed them by
+    /// its `--provisional-physical` says it uses. See [`provisional`].
+    ///
+    /// # Returns
+    ///
+    /// Each component that uses one, by name, with what it uses, in words.
+    pub fn provisional(&self) -> Vec<(String, Vec<String>)> {
+        let mut used: Vec<(String, Vec<String>)> = self
+            .physical
+            .components
+            .iter()
+            .map(|c| (c.name().to_string(), c.provisional()))
+            .filter(|(_, what)| !what.is_empty())
+            .collect();
+        used.sort();
+        used
+    }
+
     /// The world's ambient temperature, in kelvin: what tcs-moc draws its
     /// zones' readings against, the vehicle sending nothing of it.
     ///
@@ -687,11 +725,11 @@ impl WorldSection {
     fn built(&self) -> (Model, Vec<PhysicalProblem>) {
         let mut problems = Vec::new();
         let mut model = Model::default();
-        let zones = self
-            .physical
-            .components
-            .iter()
-            .any(|c| matches!(c, Component::ThermalMass(_)));
+        // Only a mass that loses heat to surroundings of its own needs them
+        // to be about something.
+        let zones = self.physical.components.iter().any(|c| {
+            matches!(c, Component::ThermalMass(m) if m.time_constant.is_some())
+        });
         let ambient = match self.ambient_said() {
             Some(Ok(kelvin)) => Some(kelvin),
             Some(Err(why)) => {
@@ -731,15 +769,28 @@ impl WorldSection {
                 ));
                 continue;
             }
+            // Refused first where the program was not given the flag: a
+            // reading of the rest would be a check of something the user
+            // has not said they will rely on.
+            if !provisional::allowed() {
+                let used = component.provisional();
+                if !used.is_empty() {
+                    for what in used {
+                        problems.push(PhysicalProblem::of(
+                            name,
+                            provisional::refused(&what),
+                        ));
+                    }
+                    continue;
+                }
+            }
             let what = match component {
                 Component::Heater(e) => e.resolve().map(Resolution::Heater),
                 // A zone with no ambient temperature to be about has been
                 // refused for that already, once, at the world.
                 Component::ThermalMass(e) => match ambient {
-                    Some(ambient) => {
-                        e.resolve(ambient).map(Resolution::ThermalMass)
-                    }
-                    None => continue,
+                    None if e.time_constant.is_some() => continue,
+                    ambient => e.resolve(ambient).map(Resolution::ThermalMass),
                 },
                 Component::Sun(e) => e.resolve().map(Resolution::Sun),
                 Component::SolarArray(e) => {
@@ -1242,6 +1293,81 @@ components:
         ))
         .expect("parses");
         assert_eq!(wrong.problems()[0].about(), About::Section(AMBIENT));
+    }
+
+    /// A sun orbiting Mars, which lights a solar array: its body is
+    /// experimental and provisional.
+    const AT_MARS: &str = "\
+components:
+  - type sun:
+      - component: sun
+        body: mars
+        altitude: 400 km
+        beta: 0 deg
+  - type solar_array:
+      - component: array
+        current: \"2 A\"
+connections:
+  - from: sun.light
+    to: array.light
+";
+
+    /// Without the flag a provisional setting is refused at its component,
+    /// naming it, the flag and where to read; with it the model reads, and
+    /// says what it uses. Each half fails without the gate.
+    #[test]
+    fn provisional_parts_need_the_flag() {
+        let world = parse(AT_MARS).expect("parses");
+        let problems = world.problems();
+        assert_eq!(problems.len(), 3, "{problems:?}");
+        assert_eq!(problems[0].about(), About::PhysicalComponent("sun".into()));
+        assert!(problems[0].why.contains("a sun's body"), "{}", problems[0]);
+        assert!(problems[0].why.contains(provisional::FLAG));
+
+        provisional::allow_on_this_thread();
+        let model = world.resolve().expect("resolves with the flag");
+        let Resolution::Sun(sun) = &model.components[1].what else {
+            panic!("a sun: {:?}", model.components[1]);
+        };
+        assert!((sun.light - 0.43).abs() < 0.01, "{}", sun.light);
+        assert_eq!(
+            world.provisional(),
+            [(
+                "sun".to_string(),
+                vec![
+                    "a sun's body".to_string(),
+                    "a sun's altitude".to_string(),
+                    "a sun's beta".to_string()
+                ]
+            )]
+        );
+    }
+
+    /// A model that uses nothing provisional reads without the flag, as it
+    /// did before there was one.
+    #[test]
+    fn a_model_of_old_needs_no_flag() {
+        let world = parse(ZONE).expect("parses");
+        assert!(world.provisional().is_empty());
+        world.resolve().expect("resolves");
+    }
+
+    /// A mass with no time constant needs no ambient temperature, but
+    /// must say where it starts.
+    #[test]
+    fn a_mass_with_no_time_constant_states_its_start() {
+        provisional::allow_on_this_thread();
+        let alone =
+            "physical:\n  components:\n    - type thermal_mass:\n      \
+            - component: box\n        capacity: \"20 J/K\"\n";
+        let problems = WorldSection::parse(alone).expect("parses").problems();
+        assert!(problems[0].why.contains("state start"), "{problems:?}");
+        let started =
+            alone.replace("capacity", "start: \"290 K\"\n        capacity");
+        WorldSection::parse(&started)
+            .expect("parses")
+            .resolve()
+            .expect("resolves");
     }
 
     /// The world's ambient temperature is read in kelvin for the ground to

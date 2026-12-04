@@ -902,6 +902,10 @@ struct Asked {
     /// Whether that print is left as it is where it was printed from the
     /// files as they are now: `--if-changed`.
     if_changed: bool,
+    /// Whether the simulator file's world may use the experimental and
+    /// provisional parts of the physical model: `--provisional-physical`.
+    /// See `tcsprotocol::node::physical::provisional`.
+    provisional: bool,
 }
 
 /// Reads the command line: the files it names, in order, whether the session
@@ -930,12 +934,16 @@ fn command_line(words: impl Iterator<Item = String>) -> Result<Asked, String> {
     let mut help = false;
     let mut print = None;
     let mut if_changed = false;
+    let mut provisional = false;
     let mut words = words;
     while let Some(word) = words.next() {
         match word.as_str() {
             "-r" | "--read-only" | "--readonly" => read_only = true,
             "-h" | "--help" => help = true,
             "--if-changed" => if_changed = true,
+            tcsprotocol::node::physical::provisional::FLAG => {
+                provisional = true
+            }
             // The PDF's name follows, and is never a flag: a name forgotten
             // would otherwise take the configuration's place, and the
             // configuration would be written over by its picture.
@@ -972,13 +980,14 @@ fn command_line(words: impl Iterator<Item = String>) -> Result<Asked, String> {
         help,
         print,
         if_changed,
+        provisional,
     })
 }
 
 /// What is said when the command line is not one tcs-cfge takes, and by
 /// `--help`.
 const USAGE: &str = "usage: tcs-cfge [-h | --help] [-r | --read-only] \
-     [--print <PDF file> [--if-changed]] \
+     [--provisional-physical] [--print <PDF file> [--if-changed]] \
      [<configuration file> [<simulator file>]]";
 
 /// Says what the command line takes, on standard output: `--help`.
@@ -1049,6 +1058,9 @@ fn main() -> Result<(), slint::PlatformError> {
     if asked.help {
         print_help();
         return Ok(());
+    }
+    if asked.provisional {
+        tcsprotocol::node::physical::provisional::allow();
     }
     if let Some(pdf) = &asked.print {
         match print_to(
@@ -10724,9 +10736,14 @@ mod tests {
                 help,
                 print: None,
                 if_changed: false,
+                provisional: false,
             })
         };
         assert_eq!(said(&["a.ytcs"]), asked(&["a.ytcs"], false, false));
+        assert_eq!(
+            said(&["--provisional-physical", "a.ytcs"]).map(|a| a.provisional),
+            Ok(true)
+        );
         for flag in ["-r", "--read-only", "--readonly"] {
             assert_eq!(
                 said(&[flag, "a.ytcs"]),

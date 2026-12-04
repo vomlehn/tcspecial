@@ -1206,10 +1206,15 @@ spacecraft; a solar array's power, which leaves as current, is not.</dd>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A structure states its <tt class="docutils literal">attitude</tt>, which way it points, as one of
-four words: <tt class="docutils literal">sun_pointing</tt>, +Z towards the Sun; <tt class="docutils literal">nadir_pointing</tt>,
+five words: <tt class="docutils literal">sun_pointing</tt>, +Z towards the Sun; <tt class="docutils literal">nadir_pointing</tt>,
 -Z towards the body it orbits and +X along its path; <tt class="docutils literal">inertial</tt>,
 fixed among the stars, its faces stated against the Sun's direction
-at the start; and <tt class="docutils literal">landed</tt>, on a body's surface, +Z up and +X north.
+at the start; <tt class="docutils literal">cruise</tt>, between bodies, +Z square to the Sun and the
+vehicle turning about it once each <tt class="docutils literal">spin_period</tt>, twenty minutes
+unless stated, so that its four sides take the Sun in turn and none of
+them bakes or freezes, as Apollo's passive thermal control did on the
+way to the Moon; and <tt class="docutils literal">landed</tt>, on a body's surface, +Z up and +X
+north.
 From the attitude and the sun's orbit or day, tcs-sim works out how
 much of the sunlight, the body's reflected light and its infrared falls
 on each face, as each changes through the orbit or the day: the user
@@ -1225,7 +1230,8 @@ part of the body use the view factor of a flat plate to a sphere, which
 has a closed form.</dd>
 <dt>Requirement</dt>
 <dd>Left out, and said so here so that nobody relies on them: a structure
-turning from one attitude to another; one part shading another; heat
+turning from one attitude to another, a spin about any axis but
+<tt class="docutils literal">cruise</tt>'s, and a spin's wobble; one part shading another; heat
 radiated between parts inside the vehicle, for which the links to the
 interior stand; and heat pipes and loops. Each can be added if
 feedback asks for it; a turn between attitudes would be an input

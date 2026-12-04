@@ -823,10 +823,15 @@ Requirement
 
 Requirement
     A structure states its ``attitude``, which way it points, as one of
-    four words: ``sun_pointing``, +Z towards the Sun; ``nadir_pointing``,
+    five words: ``sun_pointing``, +Z towards the Sun; ``nadir_pointing``,
     -Z towards the body it orbits and +X along its path; ``inertial``,
     fixed among the stars, its faces stated against the Sun's direction
-    at the start; and ``landed``, on a body's surface, +Z up and +X north.
+    at the start; ``cruise``, between bodies, +Z square to the Sun and the
+    vehicle turning about it once each ``spin_period``, twenty minutes
+    unless stated, so that its four sides take the Sun in turn and none of
+    them bakes or freezes, as Apollo's passive thermal control did on the
+    way to the Moon; and ``landed``, on a body's surface, +Z up and +X
+    north.
     From the attitude and the sun's orbit or day, tcs-sim works out how
     much of the sunlight, the body's reflected light and its infrared falls
     on each face, as each changes through the orbit or the day: the user
@@ -844,7 +849,8 @@ Requirement
 
 Requirement
     Left out, and said so here so that nobody relies on them: a structure
-    turning from one attitude to another; one part shading another; heat
+    turning from one attitude to another, a spin about any axis but
+    ``cruise``'s, and a spin's wobble; one part shading another; heat
     radiated between parts inside the vehicle, for which the links to the
     interior stand; and heat pipes and loops. Each can be added if
     feedback asks for it; a turn between attitudes would be an input

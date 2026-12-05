@@ -806,6 +806,44 @@ joystick_3_4           a three-armed joystick: two axes set by hand from
                        tcs-sim's window
   component            the name connections, devices and the window
                        use
+
+The next two are experimental and provisional, refused without
+--provisional-physical: see &quot;Experimental and provisional&quot; below.
+They have no terminals: the masses they join are advanced together,
+exactly, as one network.
+
+thermal_link           heat carried between two thermal masses, from
+                       the warmer to the cooler: a strap, a bolted joint
+  component            its name
+  between              the two masses it joins: &quot;box, radiator&quot;
+  conductance          what it carries for each kelvin between them:
+                       &quot;0.5 W/K&quot;
+
+surface                one face of the vehicle, on one thermal mass,
+                       warmed by the Sun and the body its sun orbits,
+                       giving heat off into space
+  component            its name
+  at                   the thermal mass it is on
+  sun                  the sun that lights it; not for facing space
+  facing               sun, square to the Sun; level, up, on a body's
+                       surface (a sun stating latitude); nadir, down at
+                       the body its sun orbits (a sun stating body,
+                       altitude and beta); or space, a radiator
+  area                 its area: &quot;0.5 m^2&quot;
+  coating              white_paint, black_paint, radiator, mli,
+                       solar_cells or bare_aluminium; or state both of:
+  absorptivity         the fraction of sunlight it absorbs: &quot;0.2&quot;
+  emissivity           the fraction of a black body's heat it gives off:
+                       &quot;0.85&quot;
+  reference            the temperature it runs near: &quot;300 K&quot;, 293.15 K
+                       unless stated. Its loss to space is a straight
+                       line touching the true curve there, so it is
+                       understated away from it and the mass runs warm;
+                       the log says so once where the mass runs more
+                       than 30 K from it
+  view_factor          facing nadir, the fraction of its sky the body
+                       fills: &quot;0.6&quot;. Optional; worked out from the
+                       orbit's altitude unless stated
 </pre>
 <p>Every figure is written with its unit, and one without it, or in another
 unit, is refused, saying what to write: a bare <tt class="docutils literal">60</tt> could be watts or

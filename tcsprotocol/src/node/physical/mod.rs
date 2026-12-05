@@ -69,6 +69,7 @@ pub mod battery;
 pub mod bodies;
 pub mod body;
 pub mod bus;
+pub mod coating;
 pub mod engine;
 pub mod grouped;
 pub mod heater;
@@ -79,7 +80,9 @@ pub mod provisional;
 pub mod setting;
 pub mod solar_array;
 pub mod sun;
+pub mod surface;
 pub mod terminal;
+pub mod thermal_link;
 pub mod thermal_mass;
 
 use std::collections::BTreeMap;
@@ -107,6 +110,8 @@ pub const TYPES: &[&str] = &[
     "body",
     "lander",
     "joystick_3_4",
+    "thermal_link",
+    "surface",
 ];
 
 /// The simulator file's `world` section, as it reads -- see
@@ -170,6 +175,10 @@ pub enum Component {
     Lander(lander::Lander),
     #[serde(rename = "joystick_3_4")]
     Joystick34(joystick_3_4::Joystick34),
+    #[serde(rename = "thermal_link")]
+    ThermalLink(thermal_link::ThermalLink),
+    #[serde(rename = "surface")]
+    Surface(surface::Surface),
     /// What a thermal mass was called before it was renamed. Read only to
     /// be refused, saying what it is now: see [`ZONE_IS_A_MASS`].
     #[serde(rename = "thermal_zone")]
@@ -226,6 +235,8 @@ impl Component {
             Component::Body(e) => &e.name,
             Component::Lander(e) => &e.name,
             Component::Joystick34(e) => &e.name,
+            Component::ThermalLink(e) => &e.name,
+            Component::Surface(e) => &e.name,
             Component::ThermalZone(e) => &e.name,
         }
     }
@@ -248,6 +259,8 @@ impl Component {
             Component::Body(_) => "body",
             Component::Lander(_) => "lander",
             Component::Joystick34(_) => "joystick_3_4",
+            Component::ThermalLink(_) => "thermal_link",
+            Component::Surface(_) => "surface",
             Component::ThermalZone(_) => "thermal_zone",
         }
     }
@@ -264,6 +277,8 @@ impl Component {
             Component::ThermalMass(mass) if mass.time_constant.is_none() => {
                 vec!["a thermal_mass with no time_constant".to_string()]
             }
+            Component::ThermalLink(_) => vec!["a thermal_link".to_string()],
+            Component::Surface(_) => vec!["a surface".to_string()],
             _ => Vec::new(),
         }
     }
@@ -293,6 +308,8 @@ pub fn settings_of(type_name: &str) -> Option<&'static [&'static str]> {
         "body" => Some(body::SETTINGS),
         "lander" => Some(lander::SETTINGS),
         "joystick_3_4" => Some(joystick_3_4::SETTINGS),
+        "thermal_link" => Some(thermal_link::SETTINGS),
+        "surface" => Some(surface::SETTINGS),
         _ => None,
     }
 }
@@ -319,6 +336,8 @@ pub fn terminals_of(type_name: &str) -> Option<&'static [Terminal]> {
         "body" => Some(body::TERMINALS),
         "lander" => Some(lander::TERMINALS),
         "joystick_3_4" => Some(joystick_3_4::TERMINALS),
+        "thermal_link" => Some(thermal_link::TERMINALS),
+        "surface" => Some(surface::TERMINALS),
         _ => None,
     }
 }
@@ -457,6 +476,8 @@ pub enum Resolution {
     Lander(lander::Resolved),
     /// A joystick has no figures: it is set by hand.
     Joystick34,
+    ThermalLink(thermal_link::Resolved),
+    Surface(surface::Resolved),
 }
 
 impl Resolution {
@@ -478,6 +499,8 @@ impl Resolution {
             Resolution::Body(_) => "body",
             Resolution::Lander(_) => "lander",
             Resolution::Joystick34 => "joystick_3_4",
+            Resolution::ThermalLink(_) => "thermal_link",
+            Resolution::Surface(_) => "surface",
         }
     }
 
@@ -518,6 +541,29 @@ impl Resolution {
             Resolution::Body(_) => body::TERMINALS,
             Resolution::Lander(_) => lander::TERMINALS,
             Resolution::Joystick34 => joystick_3_4::TERMINALS,
+            Resolution::ThermalLink(_) => thermal_link::TERMINALS,
+            Resolution::Surface(_) => surface::TERMINALS,
+        }
+    }
+
+    /// The other components it names by a setting rather than joins by a
+    /// connection: a link's two masses, a surface's mass and sun. Each is
+    /// joined to it as much as by a connection.
+    ///
+    /// # Returns
+    ///
+    /// Their names; none for most types.
+    pub fn names(&self) -> Vec<&str> {
+        match self {
+            Resolution::ThermalLink(link) => {
+                link.between.iter().map(String::as_str).collect()
+            }
+            Resolution::Surface(surface) => {
+                std::iter::once(surface.at.as_str())
+                    .chain(surface.sun.as_deref())
+                    .collect()
+            }
+            _ => Vec::new(),
         }
     }
 }
@@ -803,6 +849,10 @@ impl WorldSection {
                 Component::Body(e) => e.resolve().map(Resolution::Body),
                 Component::Lander(e) => e.resolve().map(Resolution::Lander),
                 Component::Joystick34(_) => Ok(Resolution::Joystick34),
+                Component::ThermalLink(e) => {
+                    e.resolve().map(Resolution::ThermalLink)
+                }
+                Component::Surface(e) => e.resolve().map(Resolution::Surface),
                 Component::ThermalZone(_) => Err(ZONE_IS_A_MASS.to_string()),
             };
             match what {
@@ -820,6 +870,7 @@ impl WorldSection {
         if !problems.is_empty() {
             return (model, problems);
         }
+        problems.extend(misnamed(&model));
         for connection in &self.physical.connections {
             match joined(&model, connection) {
                 Ok(joined) => model.connections.push(joined),
@@ -837,6 +888,97 @@ impl WorldSection {
         model.connections = connections;
         (model, problems)
     }
+}
+
+/// What is wrong with what the links and the surfaces name: a link's ends
+/// and a surface's mass not thermal masses, a surface's sun not a sun, and
+/// a surface facing a way its sun has nothing to light: `level` with a sun
+/// not on a body's surface, `nadir` with one not in an orbit it states.
+///
+/// # Arguments
+///
+/// * `model` - The model, with its components read.
+///
+/// # Returns
+///
+/// A problem for each, at the link or surface.
+fn misnamed(model: &Model) -> Vec<PhysicalProblem> {
+    let find = |name: &str| model.components.iter().find(|c| c.name == name);
+    let mut problems = Vec::new();
+    for component in &model.components {
+        let masses: Vec<&str> = match &component.what {
+            Resolution::ThermalLink(link) => {
+                link.between.iter().map(String::as_str).collect()
+            }
+            Resolution::Surface(surface) => vec![surface.at.as_str()],
+            _ => continue,
+        };
+        for mass in masses {
+            match find(mass) {
+                Some(Resolved {
+                    what: Resolution::ThermalMass(_),
+                    ..
+                }) => {}
+                Some(other) => problems.push(PhysicalProblem::of(
+                    &component.name,
+                    format!(
+                        "{mass} is a {}, and heat is carried to and from a \
+                         thermal_mass",
+                        other.what.type_name()
+                    ),
+                )),
+                None => problems.push(PhysicalProblem::of(
+                    &component.name,
+                    format!("the physical model has no component \"{mass}\""),
+                )),
+            }
+        }
+        let Resolution::Surface(surface) = &component.what else {
+            continue;
+        };
+        let Some(sun) = &surface.sun else { continue };
+        let lit = match find(sun) {
+            Some(Resolved {
+                what: Resolution::Sun(lit),
+                ..
+            }) => lit,
+            Some(other) => {
+                problems.push(PhysicalProblem::of(
+                    &component.name,
+                    format!(
+                        "sun: {sun} is a {}, not a sun",
+                        other.what.type_name()
+                    ),
+                ));
+                continue;
+            }
+            None => {
+                problems.push(PhysicalProblem::of(
+                    &component.name,
+                    format!(
+                        "sun: the physical model has no component \"{sun}\""
+                    ),
+                ));
+                continue;
+            }
+        };
+        let why = match surface.facing {
+            surface::Facing::Level if lit.surface.is_none() => Some(format!(
+                "facing level is a face lying on a body's surface, and {sun} \
+                 states no latitude: state latitude, or face sun"
+            )),
+            surface::Facing::Nadir if lit.orbit.is_none() => Some(format!(
+                "facing nadir is a face looking down at the body {sun} \
+                 orbits, and {sun} states no orbit round one: state its \
+                 body, altitude and beta, or face sun or space"
+            )),
+            _ => None,
+        };
+        if let Some(why) = why {
+            problems.push(PhysicalProblem::of(&component.name, why));
+        }
+    }
+    problems
 }
 
 /// Finds a connection's two ends, and checks they can be joined.
@@ -1199,7 +1341,12 @@ components:
     fn every_type_listed_reads_with_its_settings() {
         for name in TYPES {
             let settings = settings_of(name).expect("its settings");
-            assert!(terminals_of(name).is_some_and(|t| !t.is_empty()));
+            // Links and surfaces have none: they name what they join, and
+            // their work is the network's.
+            let passive = ["thermal_link", "surface"].contains(name);
+            assert!(
+                terminals_of(name).is_some_and(|t| passive || !t.is_empty())
+            );
             let mut text = format!(
                 "components:\n  - type {name}:\n      - component: x\n"
             );
@@ -1392,5 +1539,83 @@ connections:
         .expect_err("refused")
         .to_string();
         assert!(why.contains("at line 3 column 15"), "{why}");
+    }
+
+    /// What links and surfaces name is checked against the model: a link's
+    /// ends and a surface's mass must be thermal masses, a surface's sun a
+    /// sun, and a face must face a way its sun lights; and none of it is
+    /// read without the flag.
+    #[test]
+    fn links_and_surfaces_name_what_they_join() {
+        let model = |link: &str, face: &str| {
+            format!(
+                "components:
+  - type sun:
+      - component: sun
+        distance: \"1 AU\"
+  - type thermal_mass:
+      - component: box
+        capacity: \"20 J/K\"
+        start: \"290 K\"
+      - component: lid
+        capacity: \"20 J/K\"
+        start: \"290 K\"
+  - type thermal_link:
+      - component: strap
+        between: {link}
+        conductance: \"1 W/K\"
+  - type surface:
+      - component: top
+        at: lid
+        sun: sun
+        facing: {face}
+        area: \"1 m^2\"
+        coating: white_paint
+connections: []
+"
+            )
+        };
+        let problems = |link: &str, face: &str| {
+            parse(&model(link, face))
+                .expect("parses")
+                .problems()
+                .into_iter()
+                .map(|p| p.to_string())
+                .collect::<Vec<_>>()
+        };
+
+        let without = problems("box, lid", "sun");
+        assert!(
+            without.iter().any(|p| p.contains("a thermal_link")
+                && p.contains(provisional::FLAG)),
+            "{without:?}"
+        );
+
+        provisional::allow_on_this_thread();
+        assert!(problems("box, lid", "sun").is_empty());
+        let sun = problems("box, sun", "sun");
+        assert!(
+            sun.iter()
+                .any(|p| p.contains("sun is a sun")
+                    && p.contains("thermal_mass")),
+            "{sun:?}"
+        );
+        let missing = problems("box, tank", "sun");
+        assert!(
+            missing.iter().any(|p| p.contains("no component \"tank\"")),
+            "{missing:?}"
+        );
+        // A face lying level needs a sun on a surface, and one looking down
+        // a sun in orbit round a body; this one is between bodies.
+        let level = problems("box, lid", "level");
+        assert!(
+            level.iter().any(|p| p.contains("states no latitude")),
+            "{level:?}"
+        );
+        let nadir = problems("box, lid", "nadir");
+        assert!(
+            nadir.iter().any(|p| p.contains("states no orbit")),
+            "{nadir:?}"
+        );
     }
 }

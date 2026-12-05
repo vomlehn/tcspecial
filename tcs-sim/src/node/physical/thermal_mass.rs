@@ -77,7 +77,7 @@ use super::random::{seed_for, settled, wandered};
 /// `tcsprotocol::node::physical::thermal_mass::TERMINALS`'s order, which a
 /// test holds this to.
 const HEAT: usize = 0;
-const TEMPERATURE: usize = 1;
+pub const TEMPERATURE: usize = 1;
 const HEATER_1: usize = 2;
 const HEATER_2: usize = 3;
 
@@ -160,25 +160,39 @@ impl ThermalMass {
     }
 }
 
+/// What warms a thermal mass, from what is at its inputs: the heat joined to
+/// it and its own heaters' power while each is on. The one reading of a
+/// mass's inputs, for a mass alone and one in a network.
+///
+/// # Arguments
+///
+/// * `figures` - What the model says of the mass.
+/// * `inputs`  - What is at its terminals, in its type's order.
+///
+/// # Returns
+///
+/// Watts.
+pub fn heat_of(figures: &Resolved, inputs: &[f64]) -> f64 {
+    // A decision is one for on and nought for off, so each heater of its
+    // own adds its power while on; one with no power stated is not joined,
+    // the model's check having refused it.
+    let [one, two] = figures.heater_power;
+    // What a heater is driven with is a number -- the whole number its
+    // switch's lines are -- and this is the one place it is read as on or
+    // off: on when it is not nought. See "GPIO lines" in the design.
+    let on = |input: f64, power: Option<f64>| {
+        if input != 0.0 {
+            power.unwrap_or(0.0)
+        } else {
+            0.0
+        }
+    };
+    inputs[HEAT] + on(inputs[HEATER_1], one) + on(inputs[HEATER_2], two)
+}
+
 impl Component for ThermalMass {
     fn hold(&mut self, inputs: &[f64]) {
-        // A decision is one for on and nought for off, so each heater of its
-        // own adds its power while on; one with no power stated is not joined,
-        // the model's check having refused it.
-        let [one, two] = self.figures.heater_power;
-        // What a heater is driven with is a number -- the whole number its
-        // switch's lines are -- and this is the one place it is read as on
-        // or off: on when it is not nought. See "GPIO lines" in the design.
-        let on = |input: f64, power: Option<f64>| {
-            if input != 0.0 {
-                power.unwrap_or(0.0)
-            } else {
-                0.0
-            }
-        };
-        self.heat = inputs[HEAT]
-            + on(inputs[HEATER_1], one)
-            + on(inputs[HEATER_2], two);
+        self.heat = heat_of(&self.figures, inputs);
     }
 
     fn advance(&mut self, from: f64, to: f64) {

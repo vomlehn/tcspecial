@@ -1142,10 +1142,10 @@ survive, or become unsupported, depending on whether it proves useful.
 Feedback is wanted -- what you modelled, what was hard to state, what it got
 wrong and what you missed -- as an issue at
 <a class="reference external" href="https://github.com/vomlehn/tcspecial/issues">https://github.com/vomlehn/tcspecial/issues</a>.</p>
-<p>Not built yet: the requirements below are for review, and say what a model
-will be able to state. Until they are built, a zone's surroundings are the
-world's <tt class="docutils literal">ambient_temp</tt>, a sun's light is one or nought, and a simulated
-device works whatever the model says of its supply or its temperature.</p>
+<p>Partly built: the requirements below say what a model will be able to
+state, and &quot;Built so far&quot; below says which of them it can state now. Until
+the rest are built, a simulated device works whatever the model says of its
+supply or its temperature.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A simulator file that uses any of what is under this heading is refused
@@ -1169,13 +1169,20 @@ reconnection and shedding exist for. These requirements join the parts to
 each other, to the Sun and the body the vehicle is at, and to the
 simulated devices, while keeping what the model is: exact, the same
 however often it is asked, and allocating nothing once it runs.
-<tt class="docutils literal">structure</tt>, <tt class="docutils literal">thermal_link</tt>, <tt class="docutils literal">surface</tt> and the body table join the
-types above as they are built.</p>
+<tt class="docutils literal">thermal_link</tt> and <tt class="docutils literal">surface</tt> have joined the types above, and
+<tt class="docutils literal">structure</tt> will as it is built.</p>
 <p>Built so far: the flag and its refusal and notice
 (<tt class="docutils literal"><span class="pre">tcsprotocol::node::physical::provisional</span></tt>); the body table; a sun's
 distance and body, its orbit worked out from its altitude and beta angle,
-and its day on a surface; a solar array's current by its light; and a
-thermal mass with no time constant. The rest is a requirement still.</p>
+and its day on a surface; a solar array's current by its light; a
+thermal mass with no time constant; the named coatings; and the
+<tt class="docutils literal">thermal_link</tt> and the hand-written <tt class="docutils literal">surface</tt> -- facing <tt class="docutils literal">sun</tt>,
+<tt class="docutils literal">level</tt>, <tt class="docutils literal">nadir</tt> or <tt class="docutils literal">space</tt>, with the body's reflected sunlight and
+its infrared -- with the masses they join advanced together as one linear
+system (<tt class="docutils literal"><span class="pre">tcs_sim::node::physical::network</span></tt>). The rest is a requirement
+still: the <tt class="docutils literal">structure</tt> and its attitudes, solar cells taking their
+array's power from a face's heat, <tt class="docutils literal">at</tt> for the parts and the devices, and
+the devices the model can stop.</p>
 <p>Most users want the first of these and none of the rest: a box in an
 orbit, with things inside it, warmed by the Sun and its own electronics
 and cooled by what it radiates. So a model says that much in a few words

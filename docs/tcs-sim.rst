@@ -469,6 +469,44 @@ Each component is one simple part, of one of these types:
      component            the name connections, devices and the window
                           use
 
+   The next two are experimental and provisional, refused without
+   --provisional-physical: see "Experimental and provisional" below.
+   They have no terminals: the masses they join are advanced together,
+   exactly, as one network.
+
+   thermal_link           heat carried between two thermal masses, from
+                          the warmer to the cooler: a strap, a bolted joint
+     component            its name
+     between              the two masses it joins: "box, radiator"
+     conductance          what it carries for each kelvin between them:
+                          "0.5 W/K"
+
+   surface                one face of the vehicle, on one thermal mass,
+                          warmed by the Sun and the body its sun orbits,
+                          giving heat off into space
+     component            its name
+     at                   the thermal mass it is on
+     sun                  the sun that lights it; not for facing space
+     facing               sun, square to the Sun; level, up, on a body's
+                          surface (a sun stating latitude); nadir, down at
+                          the body its sun orbits (a sun stating body,
+                          altitude and beta); or space, a radiator
+     area                 its area: "0.5 m^2"
+     coating              white_paint, black_paint, radiator, mli,
+                          solar_cells or bare_aluminium; or state both of:
+     absorptivity         the fraction of sunlight it absorbs: "0.2"
+     emissivity           the fraction of a black body's heat it gives off:
+                          "0.85"
+     reference            the temperature it runs near: "300 K", 293.15 K
+                          unless stated. Its loss to space is a straight
+                          line touching the true curve there, so it is
+                          understated away from it and the mass runs warm;
+                          the log says so once where the mass runs more
+                          than 30 K from it
+     view_factor          facing nadir, the fraction of its sky the body
+                          fills: "0.6". Optional; worked out from the
+                          orbit's altitude unless stated
+
 Every figure is written with its unit, and one without it, or in another
 unit, is refused, saying what to write: a bare ``60`` could be watts or
 kelvin a second. A fraction, which has no unit, is written bare. A

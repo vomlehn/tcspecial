@@ -21,6 +21,7 @@ pub mod heater;
 pub mod joystick_3_4;
 pub mod lander;
 pub mod load;
+pub mod network;
 pub mod queue;
 pub mod random;
 pub mod sensor;
@@ -1593,5 +1594,173 @@ connections:
         // Three thousandths a count is not exact in binary, and a panel
         // shows the value meant, not its tail of noise.
         assert_eq!(number_shown(0.1 + 0.2), "0.3");
+    }
+
+    /// Two masses joined by a strap, the first warmed by a face square to
+    /// the Sun and the second cooled by a radiator facing space: an
+    /// experimental and provisional model.
+    const LINKED: &str = "components:
+  - type sun:
+      - component: sun
+        distance: \"1 AU\"
+  - type thermal_mass:
+      - component: box
+        capacity: \"1000 J/K\"
+        start: \"280 K\"
+      - component: panel
+        capacity: \"2000 J/K\"
+        start: \"300 K\"
+  - type thermal_link:
+      - component: strap
+        between: box, panel
+        conductance: \"5 W/K\"
+  - type surface:
+      - component: window
+        at: box
+        sun: sun
+        facing: sun
+        area: \"0.01 m^2\"
+        absorptivity: \"0.9\"
+        emissivity: \"0.9\"
+      - component: radiator
+        at: panel
+        facing: space
+        area: \"1 m^2\"
+        absorptivity: \"0.1\"
+        emissivity: \"0.8\"
+        reference: \"300 K\"
+connections: []
+";
+
+    /// A network's masses move together, exactly: as a fine step by step
+    /// integration of the same equations has them, the same whether the
+    /// world is asked once or every second, and settling where the heat in
+    /// balances the heat out.
+    #[test]
+    fn linked_masses_are_advanced_together_exactly() {
+        tcsprotocol::node::physical::provisional::allow_on_this_thread();
+        let (world, place) = world_of(LINKED);
+        let (boxed, panel) =
+            (place("box.temperature"), place("panel.temperature"));
+
+        // What the model is, by hand: the window's 0.9 of 1361 W/m² on a
+        // hundredth of a square metre, and, it facing the Sun, it also
+        // radiates, linearised at the 293.15 K a surface takes unstated.
+        let sigma = tcsprotocol::node::physical::bodies::STEFAN_BOLTZMANN;
+        let line = |e: f64, a: f64, tr: f64| {
+            (
+                4.0 * e * sigma * a * tr.powi(3),
+                3.0 * e * sigma * a * tr.powi(4),
+            )
+        };
+        let (kw, rw) = line(0.9, 0.01, 293.15);
+        let (kr, rr) = line(0.8, 1.0, 300.0);
+        let sun = 0.9 * 0.01 * 1361.0;
+        let (g, ca, cb) = (5.0, 1000.0, 2000.0);
+        let rate = |a: f64, b: f64| {
+            (
+                (sun + rw - kw * a - g * (a - b)) / ca,
+                (rr - kr * b - g * (b - a)) / cb,
+            )
+        };
+        let (mut a, mut b) = (280.0, 300.0);
+        let step = 0.001;
+        for _ in 0..(300.0 / step) as usize {
+            // Second order, which is well inside the tolerance here.
+            let (da, db) = rate(a, b);
+            let (ea, eb) = rate(a + da * step / 2.0, b + db * step / 2.0);
+            a += ea * step;
+            b += eb * step;
+        }
+        let at = world.read_at(boxed, 300.0);
+        assert!((at - a).abs() < 1e-6, "box {at}, stepped {a}");
+        assert!((world.read_at(panel, 300.0) - b).abs() < 1e-6);
+
+        // Asked every second instead: the same.
+        let (often, place) = world_of(LINKED);
+        for t in 1..=300 {
+            often.read_at(place("box.temperature"), f64::from(t));
+        }
+        let again = often.read_at(place("box.temperature"), 300.0);
+        assert!((again - at).abs() < 1e-9, "{again} against {at}");
+
+        // Settled: everything the window takes in leaves by the radiator.
+        let det = (kw + g) * (kr + g) - g * g;
+        let settled_a = ((sun + rw) * (kr + g) + g * rr) / det;
+        let settled_b = ((kw + g) * rr + g * (sun + rw)) / det;
+        let late = world.read_at(boxed, 1e6);
+        assert!(
+            (late - settled_a).abs() < 1e-6,
+            "{late} against {settled_a}"
+        );
+        assert!((world.read_at(panel, 1e6) - settled_b).abs() < 1e-6);
+    }
+
+    /// A plate under a low Earth orbit, facing down: warmed by the Earth's
+    /// infrared all the way round and by the sunlight it reflects over its
+    /// day side, as a step by step integration worked out apart from the
+    /// solver has it.
+    #[test]
+    fn a_face_looking_down_takes_the_body_light_and_heat() {
+        tcsprotocol::node::physical::provisional::allow_on_this_thread();
+        let (world, place) = world_of(
+            "components:
+  - type sun:
+      - component: sun
+        body: earth
+        altitude: \"400 km\"
+        beta: \"0 deg\"
+  - type thermal_mass:
+      - component: plate
+        capacity: \"500 J/K\"
+        start: \"250 K\"
+  - type surface:
+      - component: underside
+        at: plate
+        sun: sun
+        facing: nadir
+        area: \"1 m^2\"
+        absorptivity: \"0.3\"
+        emissivity: \"0.85\"
+        reference: \"260 K\"
+connections: []
+",
+        );
+        let plate = place("plate.temperature");
+
+        let earth = tcsprotocol::node::physical::bodies::body("earth")
+            .expect("the table has the Earth");
+        let sigma = tcsprotocol::node::physical::bodies::STEFAN_BOLTZMANN;
+        let (r, h) = (earth.radius, 400e3);
+        let period =
+            std::f64::consts::TAU * ((r + h).powi(3) / earth.mu).sqrt();
+        let eclipse = ((h * h + 2.0 * r * h).sqrt() / (r + h)).acos()
+            / std::f64::consts::PI;
+        let view = (r / (r + h)).powi(2);
+        let infrared = 0.85 * view * earth.infrared(1.0);
+        let reflected = 0.3 * view * 1361.0 * earth.albedo;
+        let (k, returned) = (
+            4.0 * 0.85 * sigma * 260f64.powi(3),
+            3.0 * 0.85 * sigma * 260f64.powi(4),
+        );
+        // Reflected light is strongest over the point beneath the Sun, half
+        // way through the sunlit arc, and nought over the night side.
+        let rate = |t: f64, temp: f64| {
+            let angle = std::f64::consts::TAU * t / period
+                - std::f64::consts::PI * (1.0 - eclipse);
+            (infrared + reflected * angle.cos().max(0.0) + returned - k * temp)
+                / 500.0
+        };
+        let mut temp = 250.0;
+        let step = 0.01;
+        let mut t = 0.0;
+        while t < 2.0 * period - step / 2.0 {
+            let a = rate(t, temp);
+            let b = rate(t + step / 2.0, temp + a * step / 2.0);
+            temp += b * step;
+            t += step;
+        }
+        let at = world.read_at(plate, t);
+        assert!((at - temp).abs() < 1e-3, "plate {at}, stepped {temp}");
     }
 }

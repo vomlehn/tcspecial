@@ -30,8 +30,8 @@ use super::component::Component;
 
 /// Its terminals' places, in `tcsprotocol::node::physical::sun::TERMINALS`'s
 /// order, which a test holds this to.
-const LIGHT: usize = 0;
-const OVERHEAD: usize = 1;
+pub const LIGHT: usize = 0;
+pub const OVERHEAD: usize = 1;
 
 /// How many steps `overhead` takes in a day: a degree of the Sun's turn
 /// each, four minutes of an Earth day and two hours of the Moon's.

@@ -58,6 +58,7 @@ use super::heater::Heater;
 use super::joystick_3_4::Joystick34;
 use super::lander::Lander;
 use super::load::Load;
+use super::network::{NetworkMass, Passive, Solver};
 use super::queue::Queue;
 use super::solar_array::SolarArray;
 use super::sun::Sun;
@@ -121,6 +122,24 @@ impl World {
     /// The world at simulated time nought, every component as it starts and
     /// every input at nought.
     pub fn new(model: &Model, clock: Clock, seed: u64) -> World {
+        // The masses links and surfaces join are advanced together, by one
+        // network they share (experimental and provisional: see
+        // `tcsprotocol::node::physical::provisional`); every other mass is
+        // advanced alone.
+        let network = Solver::new(model, seed).map(|(solver, names)| {
+            (
+                tcsos::sync::Arc::new(tcsos::sync::Mutex::new(solver)),
+                names,
+            )
+        });
+        let in_network = |name: &str| {
+            network.as_ref().and_then(|(shared, names)| {
+                names
+                    .binary_search_by(|n| n.as_str().cmp(name))
+                    .ok()
+                    .map(|place| (shared.clone(), place))
+            })
+        };
         let parts = model
             .components
             .iter()
@@ -129,9 +148,21 @@ impl World {
                     Resolution::Heater(figures) => {
                         Box::new(Heater::new(&component.name, *figures, seed))
                     }
-                    Resolution::ThermalMass(figures) => Box::new(
-                        ThermalMass::new(&component.name, *figures, seed),
-                    ),
+                    Resolution::ThermalMass(figures) => {
+                        match in_network(&component.name) {
+                            Some((shared, place)) => Box::new(
+                                NetworkMass::new(shared, place, *figures),
+                            ),
+                            None => Box::new(ThermalMass::new(
+                                &component.name,
+                                *figures,
+                                seed,
+                            )),
+                        }
+                    }
+                    Resolution::ThermalLink(_) | Resolution::Surface(_) => {
+                        Box::new(Passive)
+                    }
                     Resolution::Sun(figures) => Box::new(Sun::new(*figures)),
                     Resolution::SolarArray(figures) => {
                         Box::new(SolarArray::new(*figures))

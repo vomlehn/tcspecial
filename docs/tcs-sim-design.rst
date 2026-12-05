@@ -755,10 +755,10 @@ Feedback is wanted -- what you modelled, what was hard to state, what it got
 wrong and what you missed -- as an issue at
 https://github.com/vomlehn/tcspecial/issues.
 
-Not built yet: the requirements below are for review, and say what a model
-will be able to state. Until they are built, a zone's surroundings are the
-world's ``ambient_temp``, a sun's light is one or nought, and a simulated
-device works whatever the model says of its supply or its temperature.
+Partly built: the requirements below say what a model will be able to
+state, and "Built so far" below says which of them it can state now. Until
+the rest are built, a simulated device works whatever the model says of its
+supply or its temperature.
 
 Requirement
     A simulator file that uses any of what is under this heading is refused
@@ -782,14 +782,21 @@ reconnection and shedding exist for. These requirements join the parts to
 each other, to the Sun and the body the vehicle is at, and to the
 simulated devices, while keeping what the model is: exact, the same
 however often it is asked, and allocating nothing once it runs.
-``structure``, ``thermal_link``, ``surface`` and the body table join the
-types above as they are built.
+``thermal_link`` and ``surface`` have joined the types above, and
+``structure`` will as it is built.
 
 Built so far: the flag and its refusal and notice
 (``tcsprotocol::node::physical::provisional``); the body table; a sun's
 distance and body, its orbit worked out from its altitude and beta angle,
-and its day on a surface; a solar array's current by its light; and a
-thermal mass with no time constant. The rest is a requirement still.
+and its day on a surface; a solar array's current by its light; a
+thermal mass with no time constant; the named coatings; and the
+``thermal_link`` and the hand-written ``surface`` -- facing ``sun``,
+``level``, ``nadir`` or ``space``, with the body's reflected sunlight and
+its infrared -- with the masses they join advanced together as one linear
+system (``tcs_sim::node::physical::network``). The rest is a requirement
+still: the ``structure`` and its attitudes, solar cells taking their
+array's power from a face's heat, ``at`` for the parts and the devices, and
+the devices the model can stop.
 
 Most users want the first of these and none of the rest: a box in an
 orbit, with things inside it, warmed by the Sun and its own electronics

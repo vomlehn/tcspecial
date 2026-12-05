@@ -8545,7 +8545,10 @@ fn physical_palette() -> ModelRc<PaletteEntry> {
 /// every one of `tcsprotocol::node::physical::TYPES` once, which a test holds
 /// it to.
 const PHYSICAL_FAMILIES: &[(&str, &[&str])] = &[
-    ("Thermal", &["heater", "thermal_mass"]),
+    (
+        "Thermal",
+        &["heater", "surface", "thermal_link", "thermal_mass"],
+    ),
     ("Power", &["battery", "bus", "load", "solar_array", "sun"]),
     ("Motion", &["body", "engine", "joystick_3_4", "lander"]),
 ];

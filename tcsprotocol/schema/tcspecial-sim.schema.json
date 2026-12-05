@@ -180,6 +180,20 @@
                     "items": {
                       "$ref": "#/$defs/joystick_3_4"
                     }
+                  },
+                  "type thermal_link": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/thermal_link"
+                    }
+                  },
+                  "type surface": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/surface"
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -1351,6 +1365,111 @@
           "$ref": "#/$defs/simulatedDevice"
         }
       }
+    },
+    "thermal_link": {
+      "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. A thermal link: heat carried between two thermal masses, from the warmer to the cooler, at its conductance times their difference -- a strap, a bolted joint, the legs of a lander on the ground. It has no terminals: the masses it joins are advanced together, as one linear system, exactly.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, which a connection or a simulated device names it by: not empty, and with no dot in it."
+        },
+        "between": {
+          "type": [
+            "string"
+          ],
+          "description": "The two thermal masses it joins, by name, with a comma between: `box, radiator`. One named twice, or one the model does not have, is refused."
+        },
+        "conductance": {
+          "type": [
+            "string"
+          ],
+          "description": "How much heat it carries for each kelvin between them, written with its unit: `0.5 W/K`."
+        }
+      },
+      "required": [
+        "component",
+        "between",
+        "conductance"
+      ],
+      "additionalProperties": false
+    },
+    "surface": {
+      "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. A surface: one face of the vehicle, on one thermal mass, which the Sun and the body it orbits warm and which gives heat off into space. It has no terminals: it names its mass and its sun.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, which a connection or a simulated device names it by: not empty, and with no dot in it."
+        },
+        "at": {
+          "type": [
+            "string"
+          ],
+          "description": "The thermal mass it is on, by name."
+        },
+        "sun": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The sun that lights it, by name. Wanted for every way of facing but space."
+        },
+        "facing": {
+          "type": [
+            "string"
+          ],
+          "description": "Which way it faces: sun, square to the Sun; level, up, on a body's surface, which needs a sun stating a latitude; nadir, down at the body its sun orbits, which needs a sun stating its body, altitude and beta; or space, away from everything, a radiator, which needs no sun."
+        },
+        "area": {
+          "type": [
+            "string"
+          ],
+          "description": "Its area, written with its unit: `0.5 m^2`."
+        },
+        "coating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What it is covered with: white_paint, black_paint, radiator, mli, solar_cells or bare_aluminium. Without it, both absorptivity and emissivity are stated."
+        },
+        "absorptivity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The fraction of sunlight it absorbs, written bare: `0.2`. Overrides its coating's."
+        },
+        "emissivity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The fraction of a black body's heat it gives off, and of a body's infrared it absorbs, written bare: `0.85`. Overrides its coating's."
+        },
+        "reference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The temperature it runs near, written with its unit: `300 K`. Its loss to space is the line touching εσT⁴ there, exact there and understated away from it; the log says so where its mass runs more than 30 K from it. Unstated is 293.15 K."
+        },
+        "view_factor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For a face facing nadir, the fraction of its sky the body fills, written bare. Unstated is worked out from the orbit's altitude, for a face looking straight down."
+        }
+      },
+      "required": [
+        "component",
+        "at",
+        "facing",
+        "area"
+      ],
+      "additionalProperties": false
     }
   }
 }

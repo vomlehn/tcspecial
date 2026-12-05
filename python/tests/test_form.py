@@ -179,7 +179,7 @@ class TypedParameterTest(unittest.TestCase):
         Returns:
             Each parameter's type's element, by the parameter's name.
         """
-        root = generated.mdb(config).getroot()
+        root = generated.mdb(config, generated.NODE_COMMANDS).getroot()
         x = {"x": generated.NAMESPACE}
         kinds = {kind.get("name"): kind for kind in root.iterfind(
             ".//x:ParameterTypeSet/*", x)}

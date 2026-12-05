@@ -238,12 +238,48 @@ pub fn python(script: &str, path: &[&Path], arguments: &[&Path]) -> String {
     String::from_utf8(ran.stdout).expect("text")
 }
 
+/// The node commands an example's ground program has: its own
+/// `NODE_COMMANDS`, read from it so that they are stated once.
+///
+/// # Arguments
+///
+/// * `program` - The example's ground program, a Python file.
+///
+/// # Returns
+///
+/// Their names, as the template's commands are named.
+///
+/// # Panics
+///
+/// The program does not import, or states no `NODE_COMMANDS`.
+pub fn node_commands(program: &Path) -> Vec<String> {
+    let dir = program.parent().expect("the program's directory");
+    let module = program
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .expect("the program's name");
+    python(
+        &format!(
+            "import {module}\n\
+             print(\"\\n\".join({module}.NODE_COMMANDS))\n"
+        ),
+        &[dir],
+        &[],
+    )
+    .lines()
+    .filter(|line| !line.is_empty())
+    .map(str::to_string)
+    .collect()
+}
+
 /// The mission database's wrapper `tcsprotocol/yamcs.py` generates for a
-/// configuration, as the ground programs write it for Yamcs.
+/// configuration, as an example's ground program writes it for Yamcs: with
+/// the node commands that program has, as [`node_commands`] reads them.
 ///
 /// # Arguments
 ///
 /// * `configuration` - The configuration.
+/// * `program`       - The example's ground program, a Python file.
 ///
 /// # Returns
 ///
@@ -252,13 +288,44 @@ pub fn python(script: &str, path: &[&Path], arguments: &[&Path]) -> String {
 /// # Panics
 ///
 /// The Python fails, or what it writes is not XML.
-pub fn generated_mdb(configuration: &Path) -> Element {
+pub fn generated_mdb(configuration: &Path, program: &Path) -> Element {
+    let own = node_commands(program);
+    let own: Vec<&str> = own.iter().map(String::as_str).collect();
+    generated_mdb_with(configuration, &own)
+}
+
+/// The mission database's wrapper `tcsprotocol/yamcs.py` generates for a
+/// configuration with the node commands given: for a test of the
+/// template's own commands, which holds one an example does not have to
+/// the layout the vehicle reads.
+///
+/// # Arguments
+///
+/// * `configuration` - The configuration.
+/// * `commands`      - The node commands, by the template's names.
+///
+/// # Returns
+///
+/// The wrapper's root element.
+///
+/// # Panics
+///
+/// The Python fails, or what it writes is not XML.
+pub fn generated_mdb_with(configuration: &Path, commands: &[&str]) -> Element {
     let dir = tempfile::tempdir().expect("a directory");
     let written = dir.path().join("tcs-ccsds.xtce");
+    let listed = commands
+        .iter()
+        .map(|name| format!("{name:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
     python(
-        "from pathlib import Path\n\
-         from tcsprotocol import configuration, yamcs\n\
-         yamcs.write_mdb(configuration.load(sys.argv[1]), Path(sys.argv[2]))\n",
+        &format!(
+            "from pathlib import Path\n\
+             from tcsprotocol import configuration, yamcs\n\
+             yamcs.write_mdb(configuration.load(sys.argv[1]), \
+             Path(sys.argv[2]), [{listed}])\n"
+        ),
         &[],
         &[configuration, &written],
     );

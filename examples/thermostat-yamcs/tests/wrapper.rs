@@ -109,7 +109,7 @@ fn value_read(
 #[test]
 fn readings_and_the_vote_decode_as_temperatures() {
     let path = here().join("thermostat-yamcs.xtcs");
-    let xtce = generated_mdb(&path);
+    let xtce = generated_mdb(&path, &here().join("thermostat_yamcs.py"));
     let apids = apids(&path);
     let (least, most) = Unit::Kelvin.range();
     for source in ["to_k1", "to_k2", "to_k3", "consensus_temp"] {
@@ -133,7 +133,7 @@ fn readings_and_the_vote_decode_as_temperatures() {
 #[test]
 fn the_heaters_switches_decode_as_what_they_were_told() {
     let path = here().join("thermostat-yamcs.xtcs");
-    let xtce = generated_mdb(&path);
+    let xtce = generated_mdb(&path, &here().join("thermostat_yamcs.py"));
     let apids = apids(&path);
     for heater in ["gpio-out-tmass1", "gpio-out-tmass2"] {
         for told in [1u8, 0] {
@@ -171,7 +171,10 @@ fn a_beacon_decodes_as_the_vehicle_framed_it() {
         tcsprotocol::graph::link_table::LinkDigest([8; 16]),
     )
     .to_bytes();
-    let decoded = decode(&generated_mdb(&path), &framed(apid, &body));
+    let decoded = decode(
+        &generated_mdb(&path, &here().join("thermostat_yamcs.py")),
+        &framed(apid, &body),
+    );
     assert_eq!(decoded.container, "BeaconPacket");
     assert_eq!(decoded.bytes["BeaconBody"], body);
     assert_eq!(decoded.refers[0].1, HEADER_BYTES * 8);
@@ -232,7 +235,7 @@ fn values_in_every_unit_decode_in_it() {
     let dir = tempfile::tempdir().expect("a directory");
     for unit in Unit::ALL {
         let path = in_unit(dir.path(), unit);
-        let xtce = generated_mdb(&path);
+        let xtce = generated_mdb(&path, &here().join("thermostat_yamcs.py"));
         let apids = apids(&path);
         let (_, most) = unit.range();
         for source in ["to_k1", "consensus_temp"] {
@@ -287,7 +290,10 @@ fn set_node_sends_the_setpoint_to_the_thermostat() {
     )
     .expect("the setpoint encodes");
 
-    let xtce = generated_mdb(&here().join("thermostat-yamcs.xtcs"));
+    let xtce = generated_mdb(
+        &here().join("thermostat-yamcs.xtcs"),
+        &here().join("thermostat_yamcs.py"),
+    );
     let attribute = "setpoint";
     let packet = encode(
         &xtce,

@@ -109,7 +109,8 @@ class MdbTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         config = configuration.load(HERE / "thermostat-yamcs.xtcs")
-        cls.root = generated.mdb(config).getroot()
+        cls.root = generated.mdb(config,
+                                 thermostat_yamcs.NODE_COMMANDS).getroot()
 
     def kind_of(self, parameter):
         """A parameter's type.
@@ -183,11 +184,19 @@ class MdbTest(unittest.TestCase):
                           "to_k1Packet": 0x408, "to_k2Packet": 0x409,
                           "to_k3Packet": 0x40a})
 
+    def test_its_node_commands_are_its_own(self):
+        namespace = {"x": generated.NAMESPACE}
+        named = {command.get("name") for command in
+                 self.root.iterfind(".//x:MetaCommand", namespace)}
+        self.assertEqual(named & set(generated.NODE_COMMANDS),
+                         {generated.SET_NODE})
+
     def test_no_line_is_wider_than_80_columns(self):
         config = configuration.load(HERE / "thermostat-yamcs.xtcs")
         with tempfile.TemporaryDirectory() as directory:
             written = Path(directory) / "tcs-ccsds.xtce"
-            generated.write_mdb(config, written)
+            generated.write_mdb(config, written,
+                                thermostat_yamcs.NODE_COMMANDS)
             for number, line in enumerate(written.read_text().splitlines(),
                                           1):
                 self.assertLessEqual(len(line), 80, f"{number}: {line}")
@@ -195,7 +204,8 @@ class MdbTest(unittest.TestCase):
     def test_the_instance_listens_where_each_source_arrives(self):
         config = configuration.load(HERE / "thermostat-yamcs.xtcs")
         self.assertEqual([(link["name"], link["port"])
-                          for link in generated.data_links(config)],
+                          for link in generated.data_links(
+                              config, thermostat_yamcs.NODE_COMMANDS)],
                          [("commands", 17200), ("node-commands", 17300),
                           ("beacon", 17510), ("gateway-uplink", 17600),
                           ("consensus_temp-downlink", 17700),

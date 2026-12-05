@@ -5174,8 +5174,13 @@ soon as it is regenerated:
 
 * the beacon's container, ``BeaconPacket``, and the answers',
   ``AnswerPacket``, restricted to ``beacon.apid`` and ``tcs_cmd.apid``, and
-  ``Connect``, ``QueryThreads`` and ``QueryConsolidator`` on
-  ``tcs_cmd.apid``;
+  ``Connect`` on ``tcs_cmd.apid``;
+* of the node commands the template states -- ``QueryThreads``,
+  ``QueryConsolidator`` and ``SetNode`` -- the ground station's own, on
+  ``tcs_cmd.apid``, and no others. Each ground station names those it has,
+  its own list, ``NODE_COMMANDS`` in each example's program, which
+  ``tcsprotocol.yamcs.node_commands`` checks; one that has none has no node
+  command link in its instance either, nothing being there to carry;
 * a command for each ``gateway_yamcs`` node, on its ``apid_base``: the
   command of the nodes' interface document, where every node its data goes
   to has the same one (see below); otherwise named after the node, carrying
@@ -5436,7 +5441,8 @@ says how many there are; ask again from where it stopped for the rest.
 of up to ``TCS_INPUTS_PER_ANSWER`` inputs; and a Python station that
 reaches tcspecial through Yamcs asks with
 ``tcsmoc.yamcs_ground.query_consolidator``, which has Yamcs send the
-mission database's ``QueryConsolidator``. A node that is not a consolidator
+mission database's ``QueryConsolidator``, where the station names it among
+its node commands. A node that is not a consolidator
 is answered ``InvalidParameter``.
 
 Thread stacks

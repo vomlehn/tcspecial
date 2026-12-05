@@ -75,12 +75,18 @@ from tcsmoc.yamcs_ground import (  # noqa: E402
     connect,
     query_threads, write_yamcs_instances, yamcs_home)
 from tcsprotocol import configuration  # noqa: E402
+from tcsprotocol.yamcs import QUERY_THREADS  # noqa: E402
 
 #: Where Yamcs's web interface and REST API are, unless --http-port says.
 HTTP_PORT = 18090
 
 #: How often each tcspecial is asked, in seconds, unless --interval says.
 INTERVAL = 5.0
+
+#: The node commands this ground station has, the example's own: the one
+#: it asks each tcspecial with. Its mission databases have these and no
+#: others: see :func:`tcsprotocol.yamcs.node_commands`.
+NODE_COMMANDS = (QUERY_THREADS,)
 
 #: The parameter list each instance is given, which Yamcs's web interface
 #: shows: the answer's parameters.
@@ -421,7 +427,7 @@ def main(argv):
             write_yamcs_instances([(one.config, one.instance)
                                    for one in watched],
                                   run_dir, options.http_port, home,
-                                  "memusage.py")
+                                  "memusage.py", NODE_COMMANDS)
             yamcs = Yamcs(home, run_dir, options.http_port,
                           watched[0].instance)
             status(f"starting Yamcs on {run_dir}")

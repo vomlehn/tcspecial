@@ -181,7 +181,8 @@ class Relays(unittest.TestCase):
         listening = []
         for instance in lander_yamcs.VEHICLES:
             craft = lander_yamcs.Craft(instance)
-            links = lander_yamcs.generated.data_links(craft.config)
+            links = lander_yamcs.generated.data_links(
+                craft.config, lander_yamcs.NODE_COMMANDS)
             _, relays = lander_yamcs.relayed(links)
             self.assertEqual(len(relays), len(links))
             listening += [listen for listen, _, _ in relays]

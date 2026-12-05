@@ -235,7 +235,7 @@ def yamcs_home(said, fetch=fetch_yamcs):
 
 
 def write_yamcs(config, run_dir, http_port, home, instance, writer,
-                world=False):
+                commands, world=False):
     """Writes Yamcs's configuration for a tcspecial configuration: one
     instance, as :func:`write_yamcs_instances` writes several.
 
@@ -250,6 +250,8 @@ def write_yamcs(config, run_dir, http_port, home, instance, writer,
                    instance's streams.
         instance:  The instance's name.
         writer:    The program writing it, which each file says.
+        commands:  The ground station's own node commands: see
+                   :func:`tcsprotocol.yamcs.node_commands`.
         world:     Whether the mission database has the simulated world's
                    ambient temperature: see :func:`tcsprotocol.yamcs.mdb`.
 
@@ -257,11 +259,11 @@ def write_yamcs(config, run_dir, http_port, home, instance, writer,
         As :func:`write_yamcs_instances`.
     """
     write_yamcs_instances([(config, instance)], run_dir, http_port, home,
-                          writer, world)
+                          writer, commands, world)
 
 
 def write_yamcs_instances(vehicles, run_dir, http_port, home, writer,
-                          world=False):
+                          commands, world=False):
     """Writes Yamcs's configuration for one or more tcspecial configurations:
     one server, with an instance for each.
 
@@ -286,13 +288,17 @@ def write_yamcs_instances(vehicles, run_dir, http_port, home, writer,
                    configuration is used, releasing commands to the
                    instances' streams.
         writer:    The program writing it, which each file says.
+        commands:  The ground station's own node commands, the same for
+                   each instance: see
+                   :func:`tcsprotocol.yamcs.node_commands`.
         world:     Whether each mission database has the simulated world's
                    ambient temperature: see :func:`tcsprotocol.yamcs.mdb`.
 
     Raises:
         ValueError: A configuration does not give Yamcs what it needs: an
                     APID that does not read or is used twice, or a node
-                    name XTCE does not allow; or two instances share a name.
+                    name XTCE does not allow; two instances share a name;
+                    or as :func:`tcsprotocol.yamcs.node_commands`.
         OSError: A file cannot be written, Yamcs's sample is missing or not
                  Yamcs 5.14's, or PyYAML, which writes the instances'
                  configurations, is not installed.
@@ -337,8 +343,8 @@ def write_yamcs_instances(vehicles, run_dir, http_port, home, writer,
             "instance.yaml.in",
             {"xtce_dir": str(XTCE_DIR), "mdb_file": str(mdb_file),
              "writer": writer}))
-        said["dataLinks"] = generated.data_links(config)
-        streams = generated.command_streams(config)
+        said["dataLinks"] = generated.data_links(config, commands)
+        streams = generated.command_streams(config, commands)
         said["streamConfig"]["tc"] = streams
         (run_dir / "etc" / f"yamcs.{instance}.yaml").write_text(
             f"# Written by {writer} from\n"
@@ -346,7 +352,7 @@ def write_yamcs_instances(vehicles, run_dir, http_port, home, writer,
             f"# {config.path}, its links and command streams\n"
             "# by tcsprotocol/yamcs.py: edit those, not this.\n"
             + yaml.safe_dump(said, sort_keys=False))
-        generated.write_mdb(config, mdb_file, world=world)
+        generated.write_mdb(config, mdb_file, commands, world=world)
         names += [stream["name"] for stream in streams
                   if stream["name"] not in names]
     sample = (Path(home) / "etc" / "processor.yaml.sample").read_text()

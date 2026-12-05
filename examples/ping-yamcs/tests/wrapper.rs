@@ -41,7 +41,8 @@ mod common;
 
 use common::{here, with_more_nodes, worked_out_of};
 use yamcs_common::{
-    counted, decode, encode, framed, generated_mdb, Element, Given,
+    counted, decode, encode, framed, generated_mdb, generated_mdb_with,
+    Element, Given,
 };
 
 /// The wrapper `tcsprotocol/yamcs.py` generates for the example's
@@ -55,7 +56,10 @@ use yamcs_common::{
 ///
 /// It is not generated, or does not read.
 fn wrapper() -> Element {
-    generated_mdb(&here().join("ping-yamcs.xtcs"))
+    generated_mdb(
+        &here().join("ping-yamcs.xtcs"),
+        &here().join("ping_yamcs.py"),
+    )
 }
 
 /// The APID the Rust works out for a name `ping_yamcs.py --describe` uses.
@@ -219,9 +223,14 @@ fn connect_encodes_as_the_vehicle_reads_it() {
 /// QUERY_CONSOLIDATOR, as Yamcs sends it by the wrapper, is unframed by the
 /// vehicle under `tcs_cmd.apid` and read as the command `link.xtce` lays
 /// out: the template states it again, and this holds the two to one layout.
+/// ping_yamcs.py has no node commands of its own, so this is the template's
+/// command, in a wrapper given it for the test.
 #[test]
 fn query_consolidator_encodes_as_the_vehicle_reads_it() {
-    let xtce = wrapper();
+    let xtce = generated_mdb_with(
+        &here().join("ping-yamcs.xtcs"),
+        &["QueryConsolidator"],
+    );
     let packet = encode(
         &xtce,
         "QueryConsolidator",
@@ -302,7 +311,7 @@ fn a_ping_encodes_as_its_text() {
 fn added_nodes_decode_into_their_own_containers() {
     let dir = tempfile::tempdir().expect("a directory");
     let path = with_more_nodes(dir.path());
-    let xtce = generated_mdb(&path);
+    let xtce = generated_mdb(&path, &here().join("ping_yamcs.py"));
     let graph = Graph::load(&path).expect("the copy reads");
     let links = telemetry::of(&graph).expect("its links work out");
     let mut sources: Vec<&str> =

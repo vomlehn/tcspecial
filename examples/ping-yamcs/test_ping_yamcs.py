@@ -78,7 +78,8 @@ class WriteYamcsTest(unittest.TestCase):
     def test_every_template_name_is_filled_in(self):
         setup = ping_yamcs.Setup(options())
         ping_yamcs.write_yamcs(setup.config, self.run, 16090, self.home,
-                              "ping", "ping_yamcs.py")
+                              "ping", "ping_yamcs.py",
+                              ping_yamcs.NODE_COMMANDS)
         for written in ("etc/yamcs.yaml", "etc/yamcs.ping.yaml",
                         "tcs-ccsds.xtce", "etc/processor.yaml"):
             text = (self.run / written).read_text()
@@ -87,13 +88,11 @@ class WriteYamcsTest(unittest.TestCase):
     def test_the_wrapper_carries_the_configurations_apids(self):
         setup = ping_yamcs.Setup(options())
         ping_yamcs.write_yamcs(setup.config, self.run, 16090, self.home,
-                              "ping", "ping_yamcs.py")
+                              "ping", "ping_yamcs.py",
+                              ping_yamcs.NODE_COMMANDS)
         self.assertEqual(wrapper_apids(self.run / "tcs-ccsds.xtce"),
                          {("BeaconPacket", 0x100), ("AnswerPacket", 0x101),
-                          ("Connect", 0x101), ("QueryThreads", 0x101),
-                          ("QueryConsolidator", 0x101),
-                          ("SetNode", 0x101),
-                          ("Ping", 0x200),
+                          ("Connect", 0x101), ("Ping", 0x200),
                           ("pingPacket", 0x201)})
         self.assertEqual(setup.ping_command, PING_COMMAND)
         self.assertEqual(setup.ping_reply, PING_REPLY)
@@ -102,24 +101,21 @@ class WriteYamcsTest(unittest.TestCase):
         import yaml
         setup = ping_yamcs.Setup(options())
         ping_yamcs.write_yamcs(setup.config, self.run, 16090, self.home,
-                              "ping", "ping_yamcs.py")
+                              "ping", "ping_yamcs.py",
+                              ping_yamcs.NODE_COMMANDS)
         instance = yaml.safe_load(
             (self.run / "etc" / "yamcs.ping.yaml").read_text())
         self.assertEqual([(link["name"], link["port"])
                           for link in instance["dataLinks"]],
-                         [("commands", 16200), ("node-commands", 16300),
-                          ("beacon", 16510), ("gateway-uplink", 16600),
+                         [("commands", 16200), ("beacon", 16510), ("gateway-uplink", 16600),
                           ("ping-downlink", 16701)])
         self.assertEqual([(stream["name"], stream["tcPatterns"])
                           for stream in instance["streamConfig"]["tc"]],
                          [("tc_commands", ["/TcsYamcs/Connect"]),
-                          ("tc_node_commands",
-                           ["/TcsYamcs/QueryThreads",
-                            "/TcsYamcs/QueryConsolidator",
-                            "/TcsYamcs/SetNode"]),
                           ("tc_gateway", ["/TcsYamcs/Ping"])])
-        self.assertIn('streams: ["tc_commands", "tc_node_commands", '
-                      '"tc_gateway"]',
+        # ping_yamcs.py has no node commands, so no node command link
+        # and no stream to route them.
+        self.assertIn('streams: ["tc_commands", "tc_gateway"]',
                       (self.run / "etc" / "processor.yaml").read_text())
 
     def test_added_nodes_get_their_own_containers_and_links(self):
@@ -128,20 +124,18 @@ class WriteYamcsTest(unittest.TestCase):
             path = with_more_nodes(Path(directory))
             setup = ping_yamcs.Setup(options(configuration=str(path)))
             ping_yamcs.write_yamcs(setup.config, self.run, 16090, self.home,
-                              "ping", "ping_yamcs.py")
+                              "ping", "ping_yamcs.py",
+                              ping_yamcs.NODE_COMMANDS)
         # gateway 0, ping 1, pong 2, sensor 3, tank 4.
         self.assertEqual(wrapper_apids(self.run / "tcs-ccsds.xtce"),
                          {("BeaconPacket", 0x100), ("AnswerPacket", 0x101),
-                          ("Connect", 0x101), ("QueryThreads", 0x101),
-                          ("QueryConsolidator", 0x101),
-                          ("SetNode", 0x101),
-                          ("Ping", 0x200),
+                          ("Connect", 0x101), ("Ping", 0x200),
                           ("pingPacket", 0x201), ("pongPacket", 0x202),
                           ("sensorPacket", 0x303), ("tankPacket", 0x304)})
         instance = yaml.safe_load(
             (self.run / "etc" / "yamcs.ping.yaml").read_text())
         self.assertEqual([(link["name"], link["port"])
-                          for link in instance["dataLinks"]][4:],
+                          for link in instance["dataLinks"]][3:],
                          [("ping-downlink", 16701), ("pong-downlink", 16702),
                           ("sensor-downlink", 16413),
                           ("tank-downlink", 16414)])
@@ -164,8 +158,9 @@ class WrittenMdbTest(unittest.TestCase):
         """
         config = configuration.load(path)
         written = Path(directory) / "tcs-ccsds.xtce"
-        generated.write_mdb(config, written)
-        return written.read_text(), generated.mdb(config)
+        generated.write_mdb(config, written, ping_yamcs.NODE_COMMANDS)
+        return written.read_text(), generated.mdb(config,
+                                                  ping_yamcs.NODE_COMMANDS)
 
     def test_no_line_is_wider_than_80_columns(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -368,8 +363,8 @@ class YamcsPingerTest(unittest.TestCase):
             ping.read_reply(data)
 
     def test_the_names_are_the_wrappers(self):
-        root = generated.mdb(configuration.load(
-            HERE / "ping-yamcs.xtcs")).getroot()
+        root = generated.mdb(configuration.load(HERE / "ping-yamcs.xtcs"),
+                             ping_yamcs.NODE_COMMANDS).getroot()
         namespace = {"x": generated.NAMESPACE}
         command, = root.iterfind(".//x:MetaCommand[@name='Ping']", namespace)
         self.assertEqual([argument.get("name") for argument in

@@ -28,6 +28,7 @@ from tcsmoc import yamcs_ground  # noqa: E402
 from tcsmoc.beacon import Arrived, Schedule  # noqa: E402
 from tcsprotocol import configuration  # noqa: E402
 from tcsprotocol.beacon import Beacon  # noqa: E402
+from tcsprotocol.yamcs import NODE_COMMANDS  # noqa: E402
 
 
 class WriteYamcsTest(unittest.TestCase):
@@ -52,7 +53,8 @@ class WriteYamcsTest(unittest.TestCase):
             config = configuration.load(
                 ROOT / "examples" / example / f"{example}.xtcs")
             yamcs_ground.write_yamcs(config, self.run, 1, self.home,
-                                     instance, "a_test.py")
+                                     instance, "a_test.py",
+                                     NODE_COMMANDS)
             for written in ("etc/yamcs.yaml", f"etc/yamcs.{instance}.yaml",
                             "tcs-ccsds.xtce", "etc/processor.yaml"):
                 text = (self.run / written).read_text()
@@ -66,7 +68,7 @@ class WriteYamcsTest(unittest.TestCase):
             ROOT / "examples" / "ping-yamcs" / "ping-yamcs.xtcs")
         with self.assertRaisesRegex(OSError, "Yamcs 5.14"):
             yamcs_ground.write_yamcs(config, self.run, 1, self.home, "ping",
-                                     "a_test.py")
+                                     "a_test.py", NODE_COMMANDS)
 
     def test_where_yamcs_is_said_or_it_is_fetched(self):
         fetched = Path("/fetched/yamcs")

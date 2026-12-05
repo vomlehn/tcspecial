@@ -100,6 +100,12 @@ SHIPPED_SIM = HERE.parent / "lander-common" / "lander-sim.yaml"
 #: Where Yamcs's web interface and REST API are, unless --http-port says.
 HTTP_PORT = 19090
 
+#: The node commands this ground station has, the example's own: none, as
+#: it sends only CONNECT and what its gateway nodes bind. Its mission
+#: databases have none, and its instances no node command links: see
+#: :func:`tcsprotocol.yamcs.node_commands`.
+NODE_COMMANDS = ()
+
 #: How long a datagram takes between the Moon and the Earth, in seconds,
 #: unless --delay says: light takes about 1.28.
 DELAY = 1.3
@@ -633,7 +639,7 @@ def write_yamcs(crafts, yamcs_dir, http_port, home):
     """
     write_yamcs_instances([(craft.config, craft.instance)
                            for craft in crafts], yamcs_dir, http_port, home,
-                          "lander_yamcs.py")
+                          "lander_yamcs.py", NODE_COMMANDS)
     return relay_instances(yamcs_dir, [craft.instance for craft in crafts],
                            "lander_yamcs.py")
 
@@ -1857,7 +1863,8 @@ def describe(seed, lander, crafts, http_port, delay):
              f"pad {said_of(lander.pad)}", f"http_port {http_port}",
              f"delay {delay:g}"]
     for craft in crafts:
-        _, relays = relayed(generated.data_links(craft.config))
+        _, relays = relayed(generated.data_links(craft.config,
+                                                 NODE_COMMANDS))
         for listen, forward, both in relays:
             way = "both" if both else "one"
             lines.append(f"relay {craft.instance} {listen[0]}:{listen[1]} "

@@ -13,8 +13,10 @@ that nothing the configuration counts is stated a second time by hand:
 * :func:`mdb` -- the mission database's wrapper around tcspecial's own XTCE:
   ``yamcs.xtce`` beside this module, which says what does not depend on the
   configuration (the header, the beacon's and the answers' layouts by
-  reference, the CONNECT command), with every APID added: the beacon's and
-  the answers' restrictions, CONNECT's APID, a container for each source
+  reference, the CONNECT command and every node command), with every APID
+  added: the beacon's and the answers' restrictions, the APID of CONNECT
+  and of each of the ground station's own node commands -- each example
+  names those it has, and the rest are left out -- a container for each source
   drawn into a ``gateway_yamcs`` node and for each device nothing touches,
   and a command for each ``gateway_yamcs`` node;
 * :func:`write_mdb` -- the wrapper as Yamcs reads it, no line of it wider
@@ -107,7 +109,10 @@ QUERY_THREADS = "QueryThreads"
 QUERY_CONSOLIDATOR = "QueryConsolidator"
 SET_NODE = "SetNode"
 
-#: The node command link's commands, which its stream routes there.
+#: Every node command the template has, which the node command link's
+#: stream routes there. Each ground station names the ones it has, its
+#: own list, and the wrapper and streams it is given hold those and no
+#: others: see :func:`node_commands`.
 NODE_COMMANDS = (QUERY_THREADS, QUERY_CONSOLIDATOR, SET_NODE)
 
 #: The binary parameter type a node's data is read as where it is a
@@ -1044,12 +1049,67 @@ def _uplink_command(root, names, copier, uplink):
            containerRef=f"{BASE_COMMAND}Container")
 
 
-def mdb(config, template=TEMPLATE, world=False):
+def node_commands(given):
+    """Checks a ground station's own list of node commands.
+
+    Args:
+        given: The names of the node commands it has, each one of
+               :data:`NODE_COMMANDS`.
+
+    Returns:
+        Them, as a tuple, in the order given.
+
+    Raises:
+        ValueError: One is not a node command the template has, or one is
+                    named twice.
+    """
+    given = tuple(given)
+    for name in given:
+        if name not in NODE_COMMANDS:
+            raise ValueError(f"{name} is not a node command: give some of "
+                             f"{', '.join(NODE_COMMANDS)}")
+        if given.count(name) > 1:
+            raise ValueError(f"{name} is named twice among the node commands")
+    return given
+
+
+def _drop_commands(root, kept):
+    """Takes out of the wrapper each of the template's node commands not
+    kept, and each argument type only they used.
+
+    Args:
+        root: The wrapper's root.
+        kept: The node commands kept.
+    """
+    commands = _one(root, "./x:CommandMetaData/x:MetaCommandSet",
+                    "command sets")
+    unused = set()
+    for name in NODE_COMMANDS:
+        if name in kept:
+            continue
+        command = _one(commands, f"./x:MetaCommand[@name='{name}']",
+                       f"{name} commands")
+        unused |= {argument.get("argumentTypeRef")
+                   for argument in command.iter(_tag("Argument"))}
+        commands.remove(command)
+    used = {argument.get("argumentTypeRef")
+            for argument in root.iter(_tag("Argument"))}
+    types = _one(root, "./x:CommandMetaData/x:ArgumentTypeSet",
+                 "argument type sets")
+    for kind in list(types):
+        if kind.get("name") in unused - used:
+            types.remove(kind)
+
+
+def mdb(config, commands, template=TEMPLATE, world=False):
     """The mission database's wrapper for a configuration: the template,
-    with every APID the configuration counts added.
+    with every APID the configuration counts added, and of its node
+    commands only the ground station's own.
 
     Args:
         config:   The :class:`tcsprotocol.configuration.Configuration`.
+        commands: The ground station's own node commands, as
+                  :func:`node_commands` takes them.
         template: The XTCE that does not depend on the configuration.
         world:    Whether to add :data:`WORLD_AMBIENT`, for a run whose
                   devices are simulated in a world with an ambient
@@ -1063,9 +1123,11 @@ def mdb(config, template=TEMPLATE, world=False):
                     missing, not one, past eleven bits or used twice; a node
                     gives a name XTCE does not allow or the wrapper already
                     has; a node's interface document says what the wrapper
-                    does not copy; or the template lacks what is added to.
+                    does not copy; the template lacks what is added to;
+                    or as :func:`node_commands`.
         OSError: The template, or a node's document, cannot be read.
     """
+    commands = node_commands(commands)
     ET.register_namespace("", NAMESPACE)
     # The template's comments say why it is as it is, and are kept.
     parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
@@ -1086,7 +1148,7 @@ def mdb(config, template=TEMPLATE, world=False):
                               "/x:BaseContainer", f"{container} bases")
             _restrict(base, use.apid)
         if use.carries == "commands":
-            for command in (CONNECT, *NODE_COMMANDS):
+            for command in (CONNECT, *commands):
                 base = _one(root, f".//x:MetaCommand[@name='{command}']"
                                   "/x:BaseMetaCommand", f"{command} bases")
                 _assign(base, use.apid)
@@ -1099,6 +1161,7 @@ def mdb(config, template=TEMPLATE, world=False):
         _uplink_command(root, names, copier, uplink)
     if world:
         _world_ambient(root, names)
+    _drop_commands(root, commands)
     return tree
 
 
@@ -1134,7 +1197,7 @@ def _world_ambient(root, names):
     _child(parameter, "ParameterProperties", dataSource="local")
 
 
-def write_mdb(config, path, template=TEMPLATE, world=False):
+def write_mdb(config, path, commands, template=TEMPLATE, world=False):
     """Writes the mission database's wrapper for a configuration, no line
     of it wider than :data:`WIDTH`, but a comment's that the template or a
     file's name makes so.
@@ -1142,6 +1205,7 @@ def write_mdb(config, path, template=TEMPLATE, world=False):
     Args:
         config:   The :class:`tcsprotocol.configuration.Configuration`.
         path:     Where to write it.
+        commands: As :func:`mdb`.
         template: The XTCE that does not depend on the configuration.
         world:    As :func:`mdb`.
 
@@ -1150,7 +1214,7 @@ def write_mdb(config, path, template=TEMPLATE, world=False):
         OSError: The template or a node's document cannot be read, or the
                  wrapper written.
     """
-    tree = mdb(config, template, world)
+    tree = mdb(config, commands, template, world)
     documents = sorted({link.document.name for link in telemetry(config)
                         if link.document}
                        | {uplink.document.name for uplink in uplinks(config)
@@ -1273,21 +1337,27 @@ def serialized(root):
     return lines
 
 
-def data_links(config):
-    """The Yamcs instance's links to the vehicle: the spacecraft and the node
-    command links, the beacon, an uplink to each ``gateway_yamcs`` node that
-    binds aboard and a link on each port a source's data arrives at.
+def data_links(config, commands):
+    """The Yamcs instance's links to the vehicle: the spacecraft command
+    link, the node command link where the ground station has node commands,
+    the beacon, an uplink to each ``gateway_yamcs`` node that binds aboard
+    and a link on each port a source's data arrives at.
 
     Args:
-        config: The :class:`tcsprotocol.configuration.Configuration`.
+        config:   The :class:`tcsprotocol.configuration.Configuration`.
+        commands: The ground station's own node commands, as
+                  :func:`node_commands` takes them: with none, there is
+                  nothing for a node command link to carry.
 
     Returns:
         Each link as Yamcs's ``dataLinks`` lists it, a dictionary.
 
     Raises:
-        ValueError: As :func:`telemetry` and :func:`uplinks`, or the
-                    command link or the beacon does not read.
+        ValueError: As :func:`telemetry`, :func:`uplinks` and
+                    :func:`node_commands`, or the command link or the
+                    beacon does not read.
     """
+    commands = node_commands(commands)
     command = config.command_link().recv
     links = [dict({"name": "commands",
                    "class": "org.yamcs.tctm.UdpTcTmDataLink",
@@ -1295,7 +1365,7 @@ def data_links(config):
                    "tmStream": TM_STREAM, "tcStream": COMMAND_STREAM},
                   **PREPROCESSOR, **POSTPROCESSOR)]
     nodes = config.node_command_link()
-    if nodes is not None:
+    if nodes is not None and commands:
         links.append(dict({"name": "node-commands",
                            "class": "org.yamcs.tctm.UdpTcTmDataLink",
                            "host": local(nodes.recv.address),
@@ -1324,27 +1394,31 @@ def data_links(config):
     return links
 
 
-def command_streams(config):
+def command_streams(config, commands):
     """The command streams that route each command to its link: CONNECT to
-    the spacecraft command link, QUERY_THREADS and QUERY_CONSOLIDATOR to the
-    node command link, each
-    gateway node's command to its uplink, where it binds aboard.
+    the spacecraft command link, the ground station's own node commands, if
+    it has any, to the node command link, each gateway node's command to
+    its uplink, where it binds aboard.
 
     Args:
-        config: The :class:`tcsprotocol.configuration.Configuration`.
+        config:   The :class:`tcsprotocol.configuration.Configuration`.
+        commands: The ground station's own node commands, as
+                  :func:`node_commands` takes them.
 
     Returns:
         Each stream as Yamcs's ``streamConfig.tc`` lists it, a dictionary.
 
     Raises:
-        ValueError: As :func:`uplinks`.
+        ValueError: As :func:`uplinks` and :func:`node_commands`.
     """
+    commands = node_commands(commands)
     streams = [{"name": COMMAND_STREAM, "processor": "realtime",
                 "tcPatterns": [qualified(CONNECT)]}]
-    if config.node_command_link() is not None:
+    # A stream routing nothing is left out, as its link is.
+    if config.node_command_link() is not None and commands:
         streams.append({"name": NODE_COMMAND_STREAM, "processor": "realtime",
                         "tcPatterns": [qualified(command)
-                                       for command in NODE_COMMANDS]})
+                                       for command in commands]})
     for uplink in uplinks(config):
         if uplink.vehicle is None:
             continue

@@ -25,6 +25,11 @@ from tcsprotocol import yamcs as generated  # noqa: E402
 from tcsprotocol.configuration import HostPort, came_from  # noqa: E402
 
 
+#: Every node command the template has: what these tests of the template
+#: generate with, unless one is about a ground station's own list.
+EVERY = generated.NODE_COMMANDS
+
+
 class SenderAtAnyPortTest(unittest.TestCase):
     def test_port_0_is_any_port_from_the_host(self):
         # As a ground that sends from whatever port the system gives it --
@@ -263,7 +268,7 @@ class MdbTest(unittest.TestCase):
         return root.findall(path, self.namespace)
 
     def test_every_apid_gets_its_container_or_command(self):
-        root = generated.mdb(yamcs(self.directory.name)).getroot()
+        root = generated.mdb(yamcs(self.directory.name), EVERY).getroot()
         restricted = {}
         for container in self.find(root, ".//x:SequenceContainer"):
             for comparison in self.find(
@@ -301,7 +306,7 @@ class MdbTest(unittest.TestCase):
     def test_a_ping_nodes_answer_is_laid_out_by_its_document(self):
         # After its count: a ping's answer is a string, which goes after
         # the 32-bit count of its bytes, as XTCE encodes it.
-        root = generated.mdb(yamcs(self.directory.name)).getroot()
+        root = generated.mdb(yamcs(self.directory.name), EVERY).getroot()
         container, = self.find(root, ".//x:SequenceContainer"
                                      "[@name='pPacket']")
         self.assertEqual([entry.get("parameterRef") for entry
@@ -326,7 +331,7 @@ class MdbTest(unittest.TestCase):
         uplink, = generated.uplinks(config)
         self.assertEqual((uplink.name, uplink.command, uplink.document),
                          ("m", "Ping", interface.node_document("ping")))
-        root = generated.mdb(config).getroot()
+        root = generated.mdb(config, EVERY).getroot()
         command, = self.find(root, ".//x:MetaCommand[@name='Ping']")
         self.assertEqual(
             int(self.find(command, ".//x:ArgumentAssignment")[0]
@@ -381,7 +386,7 @@ class MdbTest(unittest.TestCase):
                 try:
                     with self.assertRaisesRegex(ValueError, says):
                         generated.mdb(yamcs(self.directory.name,
-                                            ping_from_m=True))
+                                            ping_from_m=True), EVERY)
                 finally:
                     interface.NODE_DOCUMENTS.clear()
                     interface.NODE_DOCUMENTS.update(saved)
@@ -396,32 +401,73 @@ class MdbTest(unittest.TestCase):
         # command link carries QUERY_THREADS, QUERY_CONSOLIDATOR and
         # SET_NODE.
         self.assertEqual([stream["tcPatterns"] for stream
-                          in generated.command_streams(config)],
+                          in generated.command_streams(config, EVERY)],
                          [["/TcsYamcs/Connect"],
                           ["/TcsYamcs/QueryThreads",
                            "/TcsYamcs/QueryConsolidator",
                            "/TcsYamcs/SetNode"]])
         self.assertEqual([(link["name"], link["port"])
-                          for link in generated.data_links(config)],
+                          for link in generated.data_links(config, EVERY)],
                          [("commands", 4000), ("node-commands", 9600),
                           ("beacon", 9100), ("p-downlink", 9003),
                           ("n-downlink", 9201)])
+
+    def test_only_the_ground_stations_own_node_commands_are_kept(self):
+        config = yamcs(self.directory.name)
+        root = generated.mdb(config, [generated.QUERY_THREADS]).getroot()
+        named = {command.get("name") for command
+                 in self.find(root, ".//x:MetaCommand")}
+        self.assertEqual(named & set(generated.NODE_COMMANDS),
+                         {generated.QUERY_THREADS})
+        # SET_NODE's own argument types go with it; those the other
+        # commands use stay.
+        types = {kind.get("name") for kind
+                 in self.find(root, ".//x:ArgumentTypeSet/*")}
+        self.assertNotIn("AttributeArg", types)
+        self.assertNotIn("ValueArg", types)
+        self.assertIn("U32Arg", types)
+        self.assertEqual([stream["tcPatterns"] for stream
+                          in generated.command_streams(
+                              config, [generated.QUERY_THREADS])],
+                         [["/TcsYamcs/Connect"],
+                          ["/TcsYamcs/QueryThreads"]])
+
+    def test_with_no_node_commands_there_is_no_node_command_link(self):
+        config = yamcs(self.directory.name)
+        root = generated.mdb(config, ()).getroot()
+        named = {command.get("name") for command
+                 in self.find(root, ".//x:MetaCommand")}
+        self.assertEqual(named & set(generated.NODE_COMMANDS), set())
+        self.assertEqual([stream["name"] for stream
+                          in generated.command_streams(config, ())],
+                         [generated.COMMAND_STREAM])
+        self.assertNotIn("node-commands",
+                         [link["name"] for link
+                          in generated.data_links(config, ())])
+
+    def test_a_node_command_the_template_lacks_is_refused(self):
+        with self.assertRaisesRegex(ValueError,
+                                    "Ping is not a node command"):
+            generated.node_commands(["Ping"])
+        with self.assertRaisesRegex(ValueError, "named twice"):
+            generated.node_commands([generated.SET_NODE,
+                                     generated.SET_NODE])
 
     def test_a_name_the_wrapper_has_is_refused(self):
         config = yamcs(self.directory.name, renamed={"m": "Connect"})
         with self.assertRaisesRegex(ValueError, '"Connect" gives the Yamcs '
                                                 "command name"):
-            generated.mdb(config)
+            generated.mdb(config, EVERY)
         config = yamcs(self.directory.name, renamed={"n": "BeaconBody"})
         with self.assertRaisesRegex(ValueError, "already has"):
-            generated.mdb(config)
+            generated.mdb(config, EVERY)
 
     def test_the_worlds_ambient_is_a_local_temperature_when_asked(self):
         config = yamcs(self.directory.name)
-        root = generated.mdb(config).getroot()
+        root = generated.mdb(config, EVERY).getroot()
         self.assertEqual(self.find(root, ".//x:Parameter[@name='"
                                          f"{generated.WORLD_AMBIENT}']"), [])
-        root = generated.mdb(config, world=True).getroot()
+        root = generated.mdb(config, EVERY, world=True).getroot()
         parameter, = self.find(root, ".//x:Parameter[@name='"
                                      f"{generated.WORLD_AMBIENT}']")
         self.assertEqual(parameter.get("parameterTypeRef"),
@@ -438,11 +484,11 @@ class MdbTest(unittest.TestCase):
         config = yamcs(self.directory.name,
                        renamed={"n": generated.WORLD_AMBIENT})
         with self.assertRaisesRegex(ValueError, "simulated world"):
-            generated.mdb(config, world=True)
+            generated.mdb(config, EVERY, world=True)
 
     def test_an_apid_used_twice_is_refused(self):
         with self.assertRaisesRegex(ValueError, "both APID"):
-            generated.mdb(yamcs(self.directory.name, base="0x100"))
+            generated.mdb(yamcs(self.directory.name, base="0x100"), EVERY)
 
     def test_a_consolidators_datum_is_its_members(self):
         """A consolidator's container holds its datum's members as its own
@@ -455,7 +501,7 @@ class MdbTest(unittest.TestCase):
         for name in ("yamcs.ytcs", "yamcs-sim.yaml"):
             shutil.copy(shipped / name, self.directory.name)
         config = loaded(Path(self.directory.name) / "yamcs.ytcs")
-        root = generated.mdb(config).getroot()
+        root = generated.mdb(config, EVERY).getroot()
         container, = self.find(root, ".//x:SequenceContainer"
                                      "[@name='packPacket']")
         self.assertEqual(
@@ -481,7 +527,7 @@ class MdbTest(unittest.TestCase):
         ping node's document."""
         path = Path(self.directory.name) / "tcs-ccsds.xtce"
         generated.write_mdb(yamcs(self.directory.name, ping_from_m=True),
-                            path)
+                            path, EVERY)
         ElementTree.parse(path)
         references = (Path(__file__).resolve().parents[3] / "tcs-xtce"
                       / "references")

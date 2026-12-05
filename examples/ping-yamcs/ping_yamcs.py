@@ -88,6 +88,12 @@ INSTANCE = "ping"
 #: The program that writes Yamcs's configuration, as each file says.
 WRITER = "ping_yamcs.py"
 
+#: The node commands this ground station has, the example's own: none, as
+#: it sends only CONNECT and its pings. Its mission database has these and
+#: no others, and its instance a node command link only where there are
+#: some: see :func:`tcsprotocol.yamcs.node_commands`.
+NODE_COMMANDS = ()
+
 #: The ping command's arguments, as ``tcsprotocol/xtce/ping.xtce`` names
 #: them, by the field of :data:`tcsprotocol.ping.PING_FIELDS` that each is:
 #: what a ping is split into by the code generated from that document, so
@@ -414,7 +420,7 @@ def main(argv):
                 print(f"ping_yamcs: {why}", file=sys.stderr)
                 return 2
             write_yamcs(setup.config, run_dir, options.http_port, home,
-                        INSTANCE, WRITER)
+                        INSTANCE, WRITER, NODE_COMMANDS)
             # Bit errors on the link, where the simulator file asks for
             # them: relays between Yamcs and the vehicle that lose what a
             # lossy link would. The ground's simulation, refused in a flight

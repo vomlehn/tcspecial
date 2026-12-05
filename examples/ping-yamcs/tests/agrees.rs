@@ -21,7 +21,7 @@ use tcsprotocol::graph::{Destination, Graph};
 mod common;
 
 use common::{here, with_more_nodes, worked_out};
-use yamcs_common::{generated_mdb, read_xml, Element};
+use yamcs_common::{generated_mdb, node_commands, read_xml, Element};
 
 // What the Python is built on, built before it is run.
 #[path = "../../python-common/bridges.rs"]
@@ -335,13 +335,12 @@ fn rust_apids(path: &Path) -> BTreeSet<(String, u16)> {
     for used in telemetry::apids(&graph).expect("its APIDs work out") {
         let names = match &used.carries {
             ApidCarries::Beacon => vec!["BeaconPacket".to_string()],
-            ApidCarries::Commands => vec![
-                "AnswerPacket".to_string(),
-                "Connect".to_string(),
-                "QueryThreads".to_string(),
-                "QueryConsolidator".to_string(),
-                "SetNode".to_string(),
-            ],
+            ApidCarries::Commands => {
+                let mut names =
+                    vec!["AnswerPacket".to_string(), "Connect".to_string()];
+                names.extend(node_commands(&here().join("ping_yamcs.py")));
+                names
+            }
             ApidCarries::Uplink(gateway) => {
                 vec![uplink_command(&graph, gateway)]
             }
@@ -361,14 +360,17 @@ fn rust_apids(path: &Path) -> BTreeSet<(String, u16)> {
 fn the_generated_wrapper_has_every_apid_the_rust_counts() {
     let example = here().join("ping-yamcs.xtcs");
     assert_eq!(
-        mdb_apids(&generated_mdb(&example)),
+        mdb_apids(&generated_mdb(&example, &here().join("ping_yamcs.py"))),
         rust_apids(&here().join("ping-yamcs.ytcs"))
     );
 
     let dir = tempfile::tempdir().expect("a directory");
     let more = with_more_nodes(dir.path());
     let theirs = rust_apids(&more);
-    assert_eq!(mdb_apids(&generated_mdb(&more)), theirs);
+    assert_eq!(
+        mdb_apids(&generated_mdb(&more, &here().join("ping_yamcs.py"))),
+        theirs
+    );
     for added in ["pongPacket", "sensorPacket", "tankPacket"] {
         assert!(
             theirs.iter().any(|(name, _)| name == added),

@@ -83,7 +83,7 @@ class WriteTest(unittest.TestCase):
             watched.append(memusage.Watched(path, name))
         ground.write_yamcs_instances(
             [(one.config, one.instance) for one in watched], run, 18090,
-            home, "test")
+            home, "test", memusage.NODE_COMMANDS)
         return run, names
 
     def test_one_tcspecial_is_one_instance(self):

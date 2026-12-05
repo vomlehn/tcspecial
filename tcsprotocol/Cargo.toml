@@ -29,8 +29,8 @@ tcsxtce = "=0.7.0"
 # no XTCE decodes it: unsigned LEB128. See link_type::Count.
 leb128 = "0.2"
 # Every CRC a framing node may name, found by its name or any alias: see
-# node::vehicle::length_framed. tcscrc is the TCS software's one CRC, in a
-# repository of its own, published on crates.io.
+# node::vehicle::length_framed. tcscrc is CRC software: a Rust library,
+# with C/C++ and Python bridges, in a repository of its own.
 tcscrc = "=0.1.0"
 
 [dev-dependencies]

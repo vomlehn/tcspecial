@@ -431,8 +431,8 @@ Deliverables
       them.
     - `tcscrc`, every CRC and simple checksum by name, which a framing
       node's `checksum` names: [tcscrc](https://github.com/vomlehn/tcscrc),
-      a deliverable of its own; taken from its checkout beside this tree
-      until it is on crates.io.
+      a Rust library with C/C++ and Python bridges, a deliverable of its
+      own; crates.io; Cargo fetches it.
   - `tcsmoc`, what a ground station is built on: commands, the vehicle's
     data from a gateway node, beacons, the cFS software bus (not yet
     published). Needs:

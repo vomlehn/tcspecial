@@ -5888,7 +5888,10 @@ physical:
                 .collect()
         };
         assert_eq!(joins(true), ["heating"]);
-        assert_eq!(joins(false), ["on", "heat", "current", "heating"]);
+        assert_eq!(
+            joins(false),
+            ["on", "heat", "current", "heating", "supply"]
+        );
     }
 
     /// Which subdiagram's page each component is drawn on is read from the

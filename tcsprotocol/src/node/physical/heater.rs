@@ -26,6 +26,9 @@ pub const TERMINALS: &[Terminal] = &[
     Terminal::output("heat", Kind::Value(Unit::Watt)),
     Terminal::output("current", Kind::Value(Unit::Ampere)),
     Terminal::output("heating", Kind::Decision),
+    // The voltage it is supplied at, in place of its nominal one: the
+    // battery's. Experimental and provisional.
+    Terminal::input("supply", Kind::Value(Unit::Volt)),
 ];
 
 /// Everything it states, by the name a file writes, the

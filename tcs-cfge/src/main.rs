@@ -11752,7 +11752,10 @@ mod tests {
         );
         assert_eq!(
             joins(from("heater_1", false), over((34, 166))),
-            [(joined("lines-out", "heater_1.on"), false)]
+            [
+                (joined("lines-out", "heater_1.on"), false),
+                (joined("lines-out", "heater_1.supply"), false)
+            ]
         );
         assert_eq!(
             joins(from("heater_1", true), over((34, 280))).len(),

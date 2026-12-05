@@ -42,6 +42,7 @@
 //! is allocated once it is made: the inputs, the driven values and the queue
 //! have their room from the start.
 
+use tcsos::sync::atomic::{AtomicBool, Ordering};
 use tcsos::sync::{Condvar, Mutex, MutexGuard};
 use tcsos::time::Instant;
 
@@ -89,7 +90,18 @@ pub struct World {
     /// event sooner than a waiting device was waiting for: see
     /// [`World::await_change`].
     driven: Condvar,
+    /// Whether the log has said that a battery and its loads did not
+    /// agree at a step: said once a run.
+    unsettled: AtomicBool,
 }
+
+/// How many times more than its components the world gives inputs again
+/// at one moment before it stops, with a word in the log: what a battery
+/// and loads that follow its voltage need, each answering the other, to
+/// come to agree. They come to it in a few; a model that does not is one
+/// whose battery's resistance is too much for its loads to be drawn at
+/// all, and the log says so.
+const SETTLING: usize = 64;
 
 /// What changes as the world runs.
 #[derive(Debug)]
@@ -145,14 +157,28 @@ impl World {
                     .map(|place| (shared.clone(), place))
             })
         };
+        // Whether anything is joined to a component's supply, which a
+        // heater then follows in place of its nominal voltage.
+        let supplied = |n: usize| {
+            model.connections.iter().any(|joined| {
+                joined.to.component == n
+                    && model.components[n].what.terminals()[joined.to.terminal]
+                        .name
+                        == "supply"
+            })
+        };
         let parts = model
             .components
             .iter()
-            .map(|component| {
+            .enumerate()
+            .map(|(n, component)| {
                 let made: Box<dyn Component> = match &component.what {
-                    Resolution::Heater(figures) => {
-                        Box::new(Heater::new(&component.name, *figures, seed))
-                    }
+                    Resolution::Heater(figures) => Box::new(Heater::new(
+                        &component.name,
+                        *figures,
+                        seed,
+                        supplied(n),
+                    )),
                     Resolution::ThermalMass(figures) => {
                         match in_network(&component.name) {
                             Some((shared, place)) => Box::new(
@@ -230,6 +256,7 @@ impl World {
             terminals,
             connections,
             driven: Condvar::new(),
+            unsettled: AtomicBool::new(false),
             state: Mutex::new(State {
                 now: 0.0,
                 components,
@@ -540,7 +567,8 @@ impl World {
             given_rates,
             queue,
         } = state;
-        for _ in 0..=components.len() {
+        let mut settled = false;
+        for _ in 0..=components.len() + SETTLING {
             given.copy_from_slice(driven);
             for rate in given_rates.iter_mut() {
                 *rate = [0.0; MOST_TERMINALS];
@@ -552,6 +580,7 @@ impl World {
                 given_rates[to][at] += from.rate(joined.from.terminal);
             }
             if given == inputs && given_rates == rates {
+                settled = true;
                 break;
             }
             inputs.copy_from_slice(given);
@@ -561,6 +590,14 @@ impl World {
                 component.hold(&inputs[n][..len]);
                 component.hold_rates(&rates[n][..len]);
             }
+        }
+        if !settled && !self.unsettled.swap(true, Ordering::Relaxed) {
+            eprintln!(
+                "the physical model's inputs did not settle at {now:.6} s: a \
+                 battery and the loads following its voltage did not come to \
+                 agree, which a battery whose resistance is too much for its \
+                 loads does not; its voltage is taken as it stood"
+            );
         }
         for (n, component) in components.iter().enumerate() {
             queue.set(n, component.next_event(*now));

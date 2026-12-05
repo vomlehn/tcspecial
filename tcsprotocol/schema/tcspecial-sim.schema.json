@@ -1136,6 +1136,27 @@
             "null"
           ],
           "description": "Experimental and provisional, refused without --provisional-physical. The thermal_mass its heat, all it draws: its current times its supply's voltage, so join the battery's voltage to its supply goes to, by name: `bus.interior`. It joins its heat terminal to the mass's, as a connection written by hand would, and is refused with one."
+        },
+        "voltage": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The voltage it draws its current at, written with its unit: `28 V`. Stated with a law but steady, and refused with steady."
+        },
+        "law": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "steady",
+            "resistive",
+            "regulated",
+            "",
+            null
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical. How its current follows the voltage at its supply, which is then joined to the battery's: steady, the default, its current its own; resistive, its current going as the voltage; or regulated, its power steady and its current going as the inverse. The supply is taken afresh each second of simulated time and held between."
         }
       },
       "required": [

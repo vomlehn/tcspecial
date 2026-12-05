@@ -799,9 +799,9 @@ surfaces join are advanced together as one linear system
 followed as a ramp; and ``at`` for heaters, loads, solar arrays and
 batteries; and the devices the model can stop, by their supply and by
 the temperature of the mass they are at
-(``tcs_sim::node::physical::depends``). The rest is a requirement still: a
-heater's and a load's heat and current following their supply's voltage,
-``resistive`` or ``regulated``.
+(``tcs_sim::node::physical::depends``); and a heater's and a load's heat
+and current following their supply's voltage, a step at a time
+(``tcs_sim::node::physical::supply``).
 
 Most users want the first of these and none of the rest: a box in an
 orbit, with things inside it, warmed by the Sun and its own electronics
@@ -1090,9 +1090,19 @@ Requirement
     supply over its nominal voltage, and its current as the supply, as its
     ``ripple`` already has them go; a load states whether it is
     ``resistive``, its current going as its supply, or ``regulated``, its
-    power steady and its current going as the inverse. A supply is held
-    over an interval as every input is, and a bus whose loads and battery
-    each answer the other is given again until it settles.
+    power steady and its current going as the inverse; the law is its
+    ``law``, ``steady``, as every load was before, unless stated, and a load
+    stating one states the ``voltage`` it draws its ``current`` at. A
+    supply is taken afresh every ``SUPPLY_STEP``, a second of simulated
+    time, stated once in tcsprotocol, and held between, as a staircase: the
+    current and the voltage each follow the other, so together they have
+    no closed form, and held from one reading of the world to the next they
+    would give a run that depended on how often it was read. The steps fall
+    at moments the run fixes, foreseen as events, as a sun's ``overhead``
+    does. At each, the battery and the loads following it are given their
+    inputs again until they agree, to a part in a thousand million, and
+    the log says so once if they do not, which a battery whose resistance
+    is too much for its loads does not.
 
 **What the bytes are**
 

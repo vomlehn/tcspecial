@@ -29,6 +29,7 @@ pub mod sensor;
 pub mod sky;
 pub mod solar_array;
 pub mod sun;
+pub mod supply;
 pub mod thermal_mass;
 pub mod world;
 
@@ -2017,6 +2018,76 @@ connections:
                     temps[n]
                 );
             }
+        }
+    }
+
+    /// A resistive load and a regulated one on a battery of a whole ohm:
+    /// each second the battery and the loads come to agree, and the
+    /// currents are held to the next, so the voltage is what a step by step
+    /// working of the same says, read once or every tenth of a second.
+    #[test]
+    fn loads_follow_their_supply_a_step_at_a_time() {
+        tcsprotocol::node::physical::provisional::allow_on_this_thread();
+        let text = "components:
+  - type battery:
+      - component: battery
+        capacity: \"2 Ah\"
+        charge: \"0.5\"
+        empty: \"24 V\"
+        full: \"32 V\"
+        resistance: \"1 ohm\"
+  - type bus:
+      - component: bus
+  - type load:
+      - component: lamp
+        current: \"2 A\"
+        voltage: \"28 V\"
+        law: resistive
+      - component: radio
+        current: \"3 A\"
+        voltage: \"28 V\"
+        law: regulated
+connections:
+  - from: lamp.current
+    to: bus.demand
+  - from: radio.current
+    to: bus.demand
+  - from: bus.current
+    to: battery.offered
+  - from: battery.voltage
+    to: lamp.supply
+  - from: battery.voltage
+    to: radio.supply
+";
+        let open = |coulombs: f64| 24.0 + 8.0 * coulombs / 7200.0;
+        let drawn = |v: f64| 2.0 * v / 28.0 + 84.0 / v;
+        let mut coulombs = 3600.0;
+        let mut current = 0.0;
+        for _ in 0..=600 {
+            let mut v = open(coulombs);
+            for _ in 0..200 {
+                v = open(coulombs) - drawn(v);
+            }
+            current = drawn(v);
+            coulombs -= current;
+        }
+        // Half a second into the step at 600 s, not the whole of it.
+        coulombs += current / 2.0;
+        let want = open(coulombs) - current;
+        for every in [None, Some(0.1)] {
+            let (world, place) = world_of(text);
+            if let Some(every) = every {
+                let mut at = 0.0;
+                while at < 600.5 {
+                    world.read_at(place("battery.voltage"), at);
+                    at += every;
+                }
+            }
+            let got = world.read_at(place("battery.voltage"), 600.5);
+            assert!(
+                (got - want).abs() < 1e-6,
+                "read every {every:?}: {got} V, worked {want} V"
+            );
         }
     }
 }

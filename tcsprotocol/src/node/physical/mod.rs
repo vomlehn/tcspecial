@@ -80,6 +80,13 @@ pub mod provisional;
 pub mod setting;
 pub mod solar_array;
 pub mod structure;
+
+/// How often a heater's or a load's supply is taken afresh, in simulated
+/// seconds: what follows it is held between, as a staircase, at moments
+/// the run fixes and not when the world is asked, so that a reading is the
+/// same however often it is taken. See "Devices the model can stop" in
+/// `docs/tcs-sim-design.rst`.
+pub const SUPPLY_STEP: f64 = 1.0;
 pub mod sun;
 pub mod surface;
 pub mod terminal;
@@ -300,6 +307,9 @@ impl Component {
         }
         match self {
             Component::Sun(sun) => sun.provisional(),
+            Component::Load(load) if load.follows_supply() => {
+                vec!["a load's law".to_string()]
+            }
             Component::ThermalMass(mass) if mass.time_constant.is_none() => {
                 vec!["a thermal_mass with no time_constant".to_string()]
             }
@@ -930,6 +940,7 @@ impl WorldSection {
             }
         }
         problems.extend(placed(&self.physical.components, &mut model));
+        problems.extend(supplied(&model));
         problems
             .extend(crowded(&model).into_iter().map(PhysicalProblem::joining));
         // In the order of what they join, by name, and not as the file lists
@@ -1021,6 +1032,63 @@ fn placed(components: &[Component], model: &mut Model) -> Vec<PhysicalProblem> {
                 ));
             }
         }
+    }
+    problems
+}
+
+/// What is wrong with what is joined to a heater's or a load's supply: a
+/// load whose current follows a supply with none joined, which would draw
+/// nothing; and a heater stating a ripple with its supply joined, the two
+/// each saying how its supply varies.
+///
+/// # Arguments
+///
+/// * `model` - The model, its connections made.
+///
+/// # Returns
+///
+/// What is wrong.
+fn supplied(model: &Model) -> Vec<PhysicalProblem> {
+    let joined = |n: usize| {
+        let terminal = model.components[n]
+            .what
+            .terminals()
+            .iter()
+            .position(|t| t.name == "supply");
+        terminal.is_some_and(|t| {
+            model.connections.iter().any(|c| {
+                c.to == Place {
+                    component: n,
+                    terminal: t,
+                }
+            })
+        })
+    };
+    let mut problems = Vec::new();
+    for (n, component) in model.components.iter().enumerate() {
+        let why = match &component.what {
+            Resolution::Load(load)
+                if load.law != load::Law::Steady && !joined(n) =>
+            {
+                "law: its current follows the voltage at its supply, and \
+                 supply is not joined: join the battery's voltage to it"
+            }
+            Resolution::Heater(_) if joined(n) && !provisional::allowed() => {
+                problems.push(PhysicalProblem::of(
+                    &component.name,
+                    provisional::refused("a heater's supply"),
+                ));
+                continue;
+            }
+            Resolution::Heater(heater)
+                if heater.supply.size > 0.0 && joined(n) =>
+            {
+                "ripple says how its supply varies, and so does the voltage \
+                 joined to its supply: leave ripple out"
+            }
+            _ => continue,
+        };
+        problems.push(PhysicalProblem::of(&component.name, why));
     }
     problems
 }
@@ -1733,6 +1801,90 @@ connections:
         .expect_err("refused")
         .to_string();
         assert!(why.contains("at line 3 column 15"), "{why}");
+    }
+
+    /// A load's law and a heater's supply: a law needs the voltage it
+    /// draws at and a supply joined, a steady load states no voltage, a
+    /// heater with its supply joined states no ripple, and neither is read
+    /// without the flag.
+    #[test]
+    fn loads_and_heaters_follow_a_joined_supply() {
+        let model = |load: &str, heater: &str, joined: &str| {
+            format!(
+                "components:
+  - type battery:
+      - component: battery
+        capacity: \"1 Ah\"
+        charge: \"0.5\"
+        empty: \"24 V\"
+        full: \"32 V\"
+        resistance: \"0.1 ohm\"
+  - type bus:
+      - component: bus
+  - type load:
+      - component: lamp
+        current: \"2 A\"
+{load}
+  - type heater:
+      - component: warmer
+        power: \"10 W\"
+        voltage: \"28 V\"
+{heater}
+      - component: other
+        power: \"10 W\"
+        voltage: \"28 V\"
+connections:
+  - from: lamp.current
+    to: bus.demand
+  - from: bus.current
+    to: battery.offered
+  - from: warmer.heating
+    to: other.on
+  - from: other.heating
+    to: warmer.on
+{joined}"
+            )
+        };
+        let law = "        voltage: \"28 V\"\n        law: resistive";
+        let both = "  - from: battery.voltage\n    to: lamp.supply\n  \
+                    - from: battery.voltage\n    to: warmer.supply\n";
+        let problems = |load: &str, heater: &str, joined: &str| {
+            parse(&model(load, heater, joined))
+                .expect("parses")
+                .problems()
+                .into_iter()
+                .map(|p| p.to_string())
+                .collect::<Vec<_>>()
+        };
+        // Each alone: a component refused stops the model before its
+        // connections, which a heater's supply is.
+        let heater = "  - from: battery.voltage\n    to: warmer.supply\n";
+        for (load, joined, what) in [
+            (law, both, "a load's law"),
+            ("", heater, "a heater's supply"),
+        ] {
+            let without = problems(load, "", joined);
+            assert!(
+                without
+                    .iter()
+                    .any(|p| p.contains(what) && p.contains(provisional::FLAG)),
+                "{what}: {without:?}"
+            );
+        }
+
+        provisional::allow_on_this_thread();
+        assert!(problems(law, "", both).is_empty());
+        let ripple = "        ripple: \"0.01\"\n        ripple_time: 1 s";
+        for (load, heater, joined, says) in [
+            (law, "", "", "supply is not joined"),
+            ("        law: regulated", "", both, "states the voltage"),
+            ("        voltage: \"28 V\"", "", both, "law is steady"),
+            ("        law: ohmic", "", both, "is not a law"),
+            (law, ripple, both, "leave ripple out"),
+        ] {
+            let said = problems(load, heater, joined);
+            assert!(said.iter().any(|p| p.contains(says)), "{says}: {said:?}");
+        }
     }
 
     /// `at` joins a heater's, a load's, a solar array's or a battery's heat

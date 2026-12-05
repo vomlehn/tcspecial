@@ -344,7 +344,8 @@ Each component is one simple part, of one of these types:
      ripple               how much its supply varies: a standard deviation,
                           as a fraction of nominal, written bare. Optional
      ripple_time          how slowly it varies, as a length of time. With
-                          ripple and refused without it
+                          ripple and refused without it, and refused with
+                          its supply joined, which says how it varies
      at                   provisional: the thermal_mass its heat goes
                           to, "bus.interior"; joins its heat to the mass's
 
@@ -408,7 +409,15 @@ Each component is one simple part, of one of these types:
 
    load                   something on the bus that draws a current
      component            the name connections and devices use
-     current              what it draws while it is on: "2 A"
+     current              what it draws while it is on: "2 A", at
+                          voltage where it states one
+     voltage              with a law but steady, the voltage it draws
+                          current at: "28 V"
+     law                  provisional: how its current follows its
+                          supply, which is then joined to the battery's
+                          voltage: steady, the default; resistive, as the
+                          voltage; regulated, its power steady, as the
+                          inverse
      at                   provisional: the thermal_mass all it draws
                           becomes heat on; join the battery's voltage to
                           its supply
@@ -570,6 +579,9 @@ output, carrying a value in one unit, a decision, or records:
    heater         on            in    a decision: whether it is on
                   heat          out   W, nought while off
                   current       out   A, nought while off
+                  supply        in    V, provisional: the battery's
+                                      voltage, in place of its nominal
+                                      one; its heat goes as its square
    thermal_mass   heat          in    W, the sum of everything joined to it
                   temperature   out   K
                   heater_1      in    a decision: its first heater of its
@@ -584,8 +596,9 @@ output, carrying a value in one unit, a decision, or records:
                                       gives out, current times supply
    load           shed          in    a decision: shed while asserted, and
                                       never shed where nothing is joined
-                  current       out   A, nought while shed
+                  current       out   A, nought while shed, by its law
                   supply        in    V, the battery's voltage, for heat
+                                      and for its law
                   heat          out   W, current times supply
    bus            supply        in    A, the sum of the sources joined to it
                   demand        in    A, the sum of the loads joined to it

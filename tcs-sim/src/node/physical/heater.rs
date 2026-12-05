@@ -28,6 +28,7 @@ use tcsprotocol::node::physical::heater::Resolved;
 
 use super::component::Component;
 use super::random::{seed_for, settled, wandered};
+use super::supply::Stepped;
 
 /// Its terminals' places, in
 /// `tcsprotocol::node::physical::heater::TERMINALS`'s order, which a test
@@ -36,6 +37,7 @@ const ON: usize = 0;
 const HEAT: usize = 1;
 const CURRENT: usize = 2;
 const HEATING: usize = 3;
+const SUPPLY: usize = 4;
 
 /// A heater of the world.
 #[derive(Debug)]
@@ -46,6 +48,9 @@ pub struct Heater {
     /// Its supply's departure from nominal, as a fraction of it.
     supply: f64,
     rng: StdRng,
+    /// Its supply as it takes it, where one is joined to it; `None` for
+    /// one at its nominal voltage and its ripple.
+    stepped: Option<Stepped>,
 }
 
 impl Heater {
@@ -53,14 +58,21 @@ impl Heater {
     ///
     /// # Arguments
     ///
-    /// * `name`    - Its name, which seeds its draws.
-    /// * `figures` - What the model says of it.
-    /// * `seed`    - The run's seed.
+    /// * `name`     - Its name, which seeds its draws.
+    /// * `figures`  - What the model says of it.
+    /// * `seed`     - The run's seed.
+    /// * `supplied` - Whether a voltage is joined to its supply, which it
+    ///                then follows in place of its nominal one.
     ///
     /// # Returns
     ///
     /// The heater.
-    pub fn new(name: &str, figures: Resolved, seed: u64) -> Heater {
+    pub fn new(
+        name: &str,
+        figures: Resolved,
+        seed: u64,
+        supplied: bool,
+    ) -> Heater {
         let mut rng =
             StdRng::seed_from_u64(seed_for(seed, &format!("component:{name}")));
         let supply = settled(&figures.supply, &mut rng);
@@ -69,6 +81,7 @@ impl Heater {
             on: false,
             supply,
             rng,
+            stepped: supplied.then(Stepped::default),
         }
     }
 }
@@ -76,9 +89,15 @@ impl Heater {
 impl Component for Heater {
     fn hold(&mut self, inputs: &[f64]) {
         self.on = inputs[ON] > 0.5;
+        if let Some(stepped) = &mut self.stepped {
+            stepped.hold(inputs[SUPPLY]);
+        }
     }
 
     fn advance(&mut self, from: f64, to: f64) {
+        if let Some(stepped) = &mut self.stepped {
+            stepped.advance(from, to);
+        }
         self.supply = wandered(
             self.supply,
             &self.figures.supply,
@@ -87,11 +106,26 @@ impl Component for Heater {
         );
     }
 
+    fn next_event(&self, now: f64) -> Option<f64> {
+        self.stepped.as_ref().map(|stepped| stepped.next_event(now))
+    }
+
+    fn event(&mut self, at: f64) {
+        if let Some(stepped) = &mut self.stepped {
+            stepped.event(at);
+        }
+    }
+
     fn output(&self, terminal: usize) -> f64 {
         if !self.on {
             return 0.0;
         }
-        let v = 1.0 + self.supply;
+        // Its supply over its nominal voltage: the one joined to it at the
+        // last step, or its own ripple.
+        let v = match &self.stepped {
+            Some(stepped) => stepped.volts() / self.figures.voltage,
+            None => 1.0 + self.supply,
+        };
         match terminal {
             HEATING => 1.0,
             HEAT => self.figures.power * v * v,
@@ -114,6 +148,7 @@ mod tests {
         assert_eq!(TERMINALS[HEAT].name, "heat");
         assert_eq!(TERMINALS[CURRENT].name, "current");
         assert_eq!(TERMINALS[HEATING].name, "heating");
+        assert_eq!(TERMINALS[SUPPLY].name, "supply");
     }
 
     /// Off it gives and draws nothing and is not heating; on, it gives its
@@ -125,14 +160,14 @@ mod tests {
             voltage: 28.0,
             supply: Wander::default(),
         };
-        let mut heater = Heater::new("h", figures, 0);
+        let mut heater = Heater::new("h", figures, 0, false);
         assert_eq!((heater.output(HEAT), heater.output(CURRENT)), (0.0, 0.0));
         assert_eq!(heater.output(HEATING), 0.0);
-        heater.hold(&[1.0, 0.0, 0.0]);
+        heater.hold(&[1.0, 0.0, 0.0, 0.0, 0.0]);
         assert_eq!(heater.output(HEAT), 60.0);
         assert!((heater.output(CURRENT) - 60.0 / 28.0).abs() < 1e-12);
         assert_eq!(heater.output(HEATING), 1.0);
-        heater.hold(&[0.0, 0.0, 0.0]);
+        heater.hold(&[0.0, 0.0, 0.0, 0.0, 0.0]);
         assert_eq!(heater.output(HEAT), 0.0);
         assert_eq!(heater.output(HEATING), 0.0);
     }
@@ -149,8 +184,8 @@ mod tests {
                 time: tcsos::time::Duration::from_secs(30),
             },
         };
-        let mut heater = Heater::new("h", figures, 3);
-        heater.hold(&[1.0, 0.0, 0.0]);
+        let mut heater = Heater::new("h", figures, 3, false);
+        heater.hold(&[1.0, 0.0, 0.0, 0.0, 0.0]);
         let (mut sum, mut squares) = (0.0, 0.0);
         let n = 100_000;
         for i in 0..n {
@@ -163,5 +198,29 @@ mod tests {
         let spread = (squares / n as f64 - mean * mean).sqrt();
         assert!((mean - 3.0 * (1.0 + 0.05 * 0.05)).abs() < 0.005, "{mean}");
         assert!((spread - 3.0 * 2.0 * 0.05).abs() < 0.02, "{spread}");
+    }
+
+    /// A heater with its supply joined gives out as the square of it over
+    /// its nominal voltage, and its current as it, taken at each step and
+    /// held between.
+    #[test]
+    fn a_supplied_heater_follows_its_supply_a_step_at_a_time() {
+        let figures = Resolved {
+            power: 28.0,
+            voltage: 28.0,
+            ..Default::default()
+        };
+        let mut heater = Heater::new("h", figures, 0, true);
+        heater.hold(&[1.0, 0.0, 0.0, 0.0, 14.0]);
+        assert!((heater.output(HEAT) - 7.0).abs() < 1e-12);
+        assert!((heater.output(CURRENT) - 0.5).abs() < 1e-12);
+        heater.advance(0.0, 0.5);
+        heater.hold(&[1.0, 0.0, 0.0, 0.0, 28.0]);
+        assert!((heater.output(HEAT) - 7.0).abs() < 1e-12, "held");
+        assert_eq!(heater.next_event(0.5), Some(1.0));
+        heater.advance(0.5, 1.0);
+        heater.event(1.0);
+        heater.hold(&[1.0, 0.0, 0.0, 0.0, 28.0]);
+        assert!((heater.output(HEAT) - 28.0).abs() < 1e-12, "taken");
     }
 }

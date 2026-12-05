@@ -142,6 +142,7 @@ mod tests {
         interval_ms: u32,
     ) -> DeviceConfig {
         DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),

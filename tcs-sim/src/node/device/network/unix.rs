@@ -33,9 +33,9 @@ use tcsos::sync::Arc;
 use tcsos::time::Instant;
 
 use crate::device::{
-    a_packet, could_not_simulate, hangs_up, ignore_this_request, lateness,
-    send_in_segments, wait_out_packet, wait_while_running, DeviceConfig,
-    DeviceStats, Pacing, Produce,
+    a_packet, could_not_simulate, hangs_up, hung_up, ignore_this_request,
+    lateness, send_in_segments, wait_out_packet, wait_while_running, works,
+    DeviceConfig, DeviceStats, Pacing, Produce,
 };
 
 /// What a datagram device's own path is called, given the handler's.
@@ -175,7 +175,9 @@ pub fn run_unix_stream_node(
         let started = Instant::now();
         let pacing = Pacing::read(&config);
 
-        if connection.is_none() {
+        // Not while the device is off: there is no part at its end to
+        // answer.
+        if connection.is_none() && works(&config, sent) {
             if let Ok((stream, _)) = listener.accept() {
                 stream.set_nonblocking(true).ok();
                 connection = Some(stream);
@@ -231,9 +233,21 @@ pub fn run_unix_stream_node(
             // next pass listens again, so a device that hung up is one that
             // can be reconnected to rather than one that has gone for good.
             if hangs_up(&config, sent) {
-                eprintln!("{}: hanging up after {sent} packets", config.name);
+                if config.depends.as_ref().is_some_and(|d| d.was_off()) {
+                    eprintln!(
+                        "{}: hanging up, its power or its temperature out of \
+                         its range",
+                        config.name
+                    );
+                } else {
+                    eprintln!(
+                        "{}: hanging up after {sent} packets",
+                        config.name
+                    );
+                }
                 connection = None;
                 sent = 0;
+                hung_up(&config);
             }
         }
 
@@ -532,6 +546,7 @@ mod tests {
     /// The device, not yet started.
     fn device_at(path: &Path, protocol: DeviceProtocol) -> SimulatedDevice {
         SimulatedDevice::new(DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),
@@ -674,6 +689,7 @@ mod tests {
         let path = a_path("asked");
         tcsos::fs::remove_file(&path).ok();
         let mut device = SimulatedDevice::new(DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),
@@ -754,6 +770,7 @@ mod tests {
         // vehicle decided every 20 ms -- which is all pacing means for a
         // device that sends nothing.
         let mut device = SimulatedDevice::new(DeviceConfig {
+            depends: None,
             chip: None,
             attachment: Some(Attachment::Drives {
                 world: world.clone(),

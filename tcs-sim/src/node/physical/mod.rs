@@ -16,6 +16,7 @@ pub mod body;
 pub mod bus;
 pub mod clock;
 pub mod component;
+pub mod depends;
 pub mod engine;
 pub mod heater;
 pub mod joystick_3_4;
@@ -831,7 +832,7 @@ connections:
     /// # Returns
     ///
     /// The world, and what finds a terminal of it from its name.
-    fn world_of(text: &str) -> (Arc<World>, impl Fn(&str) -> Place) {
+    pub(crate) fn world_of(text: &str) -> (Arc<World>, impl Fn(&str) -> Place) {
         let model = parsed(text)
             .expect("the model parses")
             .resolve()
@@ -1209,6 +1210,7 @@ connections:
         attachment: Attachment,
     ) -> DeviceConfig {
         DeviceConfig {
+            depends: None,
             attachment: Some(attachment),
             chip: None,
             thermostats: Vec::new(),

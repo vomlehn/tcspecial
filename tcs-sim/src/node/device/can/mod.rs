@@ -271,6 +271,7 @@ mod tests {
         triggered: bool,
     ) -> DeviceConfig {
         DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),

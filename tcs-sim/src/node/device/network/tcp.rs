@@ -15,9 +15,9 @@ use tcsos::sync::Arc;
 use tcsos::time::Instant;
 
 use crate::device::{
-    a_packet, could_not_simulate, hangs_up, ignore_this_request, lateness,
-    send_in_segments, wait_out_packet, wait_while_running, DeviceConfig,
-    DeviceStats, Pacing, Produce,
+    a_packet, could_not_simulate, hangs_up, hung_up, ignore_this_request,
+    lateness, send_in_segments, wait_out_packet, wait_while_running, works,
+    DeviceConfig, DeviceStats, Pacing, Produce,
 };
 
 /// Runs a simulated device reached over TCP, which listens where the
@@ -61,8 +61,9 @@ pub fn run_tcp_node(
         let started = Instant::now();
         let pacing = Pacing::read(&config);
 
-        // Accept new connections
-        if connection.is_none() {
+        // Accept a connection, but not while the device is off: there is
+        // no part at its end to answer.
+        if connection.is_none() && works(&config, sent) {
             if let Ok((stream, _)) = listener.accept() {
                 stream.set_nonblocking(true).ok();
                 connection = Some(stream);
@@ -118,9 +119,21 @@ pub fn run_tcp_node(
             // next pass listens again, so a device that hung up is one that
             // can be reconnected to rather than one that has gone for good.
             if hangs_up(&config, sent) {
-                eprintln!("{}: hanging up after {sent} packets", config.name);
+                if config.depends.as_ref().is_some_and(|d| d.was_off()) {
+                    eprintln!(
+                        "{}: hanging up, its power or its temperature out of \
+                         its range",
+                        config.name
+                    );
+                } else {
+                    eprintln!(
+                        "{}: hanging up after {sent} packets",
+                        config.name
+                    );
+                }
                 connection = None;
                 sent = 0;
+                hung_up(&config);
             }
         }
 
@@ -178,7 +191,31 @@ mod tests {
         interval_ms: u32,
         faults: Faults,
     ) -> SimulatedDevice {
-        SimulatedDevice::new(DeviceConfig {
+        SimulatedDevice::new(config_at(port, triggered, interval_ms, faults))
+    }
+
+    /// The configuration of a simulated TCP device with faults, on
+    /// 127.0.0.1, sending twelve-byte packets.
+    ///
+    /// # Arguments
+    ///
+    /// * `port`        - The port it listens on.
+    /// * `triggered`   - Whether it answers requests rather than sending on its
+    ///                   own.
+    /// * `interval_ms` - Its packet and segment intervals, in ms.
+    /// * `faults`      - The faults it is to inject.
+    ///
+    /// # Returns
+    ///
+    /// Its configuration, depending on nothing in the world.
+    fn config_at(
+        port: u16,
+        triggered: bool,
+        interval_ms: u32,
+        faults: Faults,
+    ) -> DeviceConfig {
+        DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),
@@ -201,7 +238,7 @@ mod tests {
             sending: Arc::new(tcsos::sync::atomic::AtomicBool::new(true)),
             standing: Default::default(),
             driven: false,
-        })
+        }
     }
 
     /// Finds a loopback TCP port that is free.
@@ -402,6 +439,80 @@ mod tests {
         let mut buf = [0u8; 64];
         let n = handler.read(&mut buf).expect("a packet, unasked");
         assert_ne!(n, 0);
+
+        device.stop();
+    }
+
+    /// A stream device browned out hangs up, takes no connection while it
+    /// is off, and takes one and sends again once its voltage is back.
+    #[test]
+    fn a_browned_out_stream_hangs_up_and_comes_back() {
+        use crate::node::physical::depends::Dependence;
+        use crate::node::physical::tests::world_of;
+        tcsprotocol::node::physical::provisional::allow_on_this_thread();
+        // A battery at 28 V, or at 18 V while its 10 A load is not shed.
+        let (world, place) = world_of(
+            "components:
+  - type battery:
+      - component: battery
+        capacity: \"100 Ah\"
+        charge: \"0.5\"
+        empty: \"24 V\"
+        full: \"32 V\"
+        resistance: \"1 ohm\"
+  - type bus:
+      - component: bus
+  - type load:
+      - component: heaters
+        current: \"10 A\"
+connections:
+  - from: heaters.current
+    to: bus.demand
+  - from: bus.current
+    to: battery.offered
+",
+        );
+        let shed = place("heaters.shed");
+        world.drive_by_hand(shed, 1.0, Instant::now());
+        let port = a_free_port();
+        let mut config = config_at(port, false, 20, Faults::default());
+        config.depends = Some(Arc::new(Dependence::new(
+            world.clone(),
+            Some((place("battery.voltage"), 20.0)),
+            None,
+        )));
+        let mut device = SimulatedDevice::new(config);
+        device.start().expect("the device starts");
+
+        let mut buf = [0u8; 64];
+        let mut handler = connect_to(port);
+        handler
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("a read timeout");
+        assert_ne!(handler.read(&mut buf).expect("a packet"), 0);
+
+        // Browned out: the link ends, after whatever was on its way.
+        world.drive_by_hand(shed, 0.0, Instant::now());
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while handler.read(&mut buf).expect("packets or the end") != 0 {
+            assert!(Instant::now() < deadline, "it never hung up");
+        }
+
+        // Off, it takes no connection: the system queues one, and nothing
+        // comes over it.
+        let mut second = connect_to(port);
+        second
+            .set_read_timeout(Some(Duration::from_millis(300)))
+            .expect("a read timeout");
+        assert!(second.read(&mut buf).is_err(), "it sent while browned out");
+
+        // Back on, it takes the waiting connection and sends.
+        world.drive_by_hand(shed, 1.0, Instant::now());
+        second
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("a read timeout");
+        let n = second.read(&mut buf).expect("a packet once it is back");
+        assert_ne!(n, 0, "it hung up once it was back");
 
         device.stop();
     }

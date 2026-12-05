@@ -1183,8 +1183,11 @@ its solar cells' power taken from their heat. The masses links and
 surfaces join are advanced together as one linear system
 (<tt class="docutils literal"><span class="pre">tcs_sim::node::physical::network</span></tt>), with the battery's voltage
 followed as a ramp; and <tt class="docutils literal">at</tt> for heaters, loads, solar arrays and
-batteries. The rest is a requirement still: <tt class="docutils literal">at</tt> for the simulated
-devices, and the devices the model can stop.</p>
+batteries; and the devices the model can stop, by their supply and by
+the temperature of the mass they are at
+(<tt class="docutils literal"><span class="pre">tcs_sim::node::physical::depends</span></tt>). The rest is a requirement still: a
+heater's and a load's heat and current following their supply's voltage,
+<tt class="docutils literal">resistive</tt> or <tt class="docutils literal">regulated</tt>.</p>
 <p>Most users want the first of these and none of the rest: a box in an
 orbit, with things inside it, warmed by the Sun and its own electronics
 and cooled by what it radiates. So a model says that much in a few words
@@ -1433,8 +1436,9 @@ runs on, <tt class="docutils literal">min_voltage</tt>. Below it the device goes
 link open, as a silent device does under the faults below, because a
 part that has browned out answers nothing; a stream's connection is
 closed and listened for again, because the part at the other end has
-started again from nothing. When the voltage is back above it, the
-device starts as it started the run.</dd>
+started again from nothing, and takes no connection until it is back.
+When the voltage is back above it, the device starts as it started the
+run: its counted faults count from there.</dd>
 <dt>Requirement</dt>
 <dd>A simulated device placed with <tt class="docutils literal">at</tt> may state the range it works in,
 <tt class="docutils literal">min_temp</tt> and <tt class="docutils literal">max_temp</tt>. Outside it the device goes silent as an

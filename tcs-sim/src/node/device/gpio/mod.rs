@@ -592,6 +592,7 @@ mod tests {
             })
             .collect();
         let config = DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),
@@ -665,6 +666,7 @@ mod tests {
             .and_then(|s| s.local_addr())
             .expect("a free port");
         let config = DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),

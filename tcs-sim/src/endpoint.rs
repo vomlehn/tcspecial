@@ -239,6 +239,8 @@ pub fn device_config_attached(
 
     Ok(DeviceConfig {
         attachment,
+        // Set where the world is made: see `joined_to_the_world`.
+        depends: None,
         chip: sim.chip.clone(),
         thermostats: Vec::new(),
         bus_address,
@@ -371,6 +373,7 @@ mod tests {
         segment_size: u32,
     ) -> ResolvedSim {
         ResolvedSim {
+            depends: Default::default(),
             attached: None,
             chip: None,
             packet_interval: Duration::from_millis(u64::from(

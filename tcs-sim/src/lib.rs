@@ -528,7 +528,11 @@ fn update_row(
 
 /// What each joined device is to the world, by device name, and the
 /// thermostats the simulator plays, none or several.
-type Attachments = (BTreeMap<String, Attachment>, Vec<Arc<Thermostat>>);
+type Attachments = (
+    BTreeMap<String, Attachment>,
+    Vec<Arc<Thermostat>>,
+    BTreeMap<String, Arc<physical::depends::Dependence>>,
+);
 
 /// Makes the world of the simulator file's physical model, works out
 /// what each simulated device is to it, by device name, and makes the
@@ -586,7 +590,7 @@ fn joined_to_the_world(
                  model is written for it to read or warm"
             ));
         }
-        return Ok((BTreeMap::new(), Vec::new()));
+        return Ok((BTreeMap::new(), Vec::new(), BTreeMap::new()));
     };
 
     // A model needs a graph to take its sensors' encodings from: without the
@@ -633,6 +637,33 @@ fn joined_to_the_world(
             .find(|graph| graph.node(name).is_some())
             .unwrap_or(first)
     };
+
+    // What each device stating any needs of the world, which a device not
+    // otherwise joined to it may: a radio that browns out sends random
+    // bytes while it works.
+    let mut depends = BTreeMap::new();
+    for (dh, sim) in dh_configs.iter().zip(sims) {
+        let needs = &sim.depends;
+        if needs.supply.is_none() && needs.temperature.is_none() {
+            continue;
+        }
+        let supply = match &needs.supply {
+            Some((at, least)) => Some((place(at)?, *least)),
+            None => None,
+        };
+        let temperature = match &needs.temperature {
+            Some((at, least, most)) => Some((place(at)?, *least, *most)),
+            None => None,
+        };
+        depends.insert(
+            dh.name.0.clone(),
+            Arc::new(physical::depends::Dependence::new(
+                world.clone(),
+                supply,
+                temperature,
+            )),
+        );
+    }
 
     let mut attached = BTreeMap::new();
     for (dh, sim) in dh_configs.iter().zip(sims) {
@@ -727,7 +758,7 @@ fn joined_to_the_world(
         }
         thermostats.push(Arc::new(thermostat));
     }
-    Ok((attached, thermostats))
+    Ok((attached, thermostats, depends))
 }
 
 /// Makes the simulated thermostat that plays a thermostat node.
@@ -932,7 +963,7 @@ fn load(
     // same state the heaters joined to it warm, which is the whole point of
     // the world being one thing rather than a figure per device.
     let read: Vec<&tcsprotocol::graph::Graph> = graphs.iter().collect();
-    let (joined, thermostats) =
+    let (joined, thermostats, depends) =
         match joined_to_the_world(&sim_file, &read, &sims, &dh_configs) {
             Ok(found) => found,
             Err(e) => {
@@ -950,6 +981,7 @@ fn load(
                 sim,
                 joined.get(&dh.name.0).cloned(),
             )?;
+            config.depends = depends.get(&dh.name.0).cloned();
             // A sensor a simulated thermostat reads reports to it.
             config.thermostats = thermostats
                 .iter()
@@ -3185,6 +3217,7 @@ mod tests {
         segment_size: u32,
     ) -> ResolvedSim {
         ResolvedSim {
+            depends: Default::default(),
             attached: None,
             chip: None,
             packet_interval: Duration::from_millis(u64::from(
@@ -3272,7 +3305,7 @@ mod tests {
         let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
 
-        let (attached, thermostats) =
+        let (attached, thermostats, _) =
             joined_to_the_world(&sim_file, &[&graph], &sims, &dh_configs)
                 .expect("the world and the thermostat are made");
         let named: Vec<&str> = thermostats.iter().map(|t| t.name()).collect();
@@ -3315,7 +3348,7 @@ mod tests {
             tcsprotocol::graph::Graph::load(&device_path).expect("reads");
         let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
-        let (attached, _) =
+        let (attached, _, _) =
             joined_to_the_world(&sim_file, &[&graph], &sims, &dh_configs)
                 .expect("the world is made");
 
@@ -3416,7 +3449,7 @@ mod tests {
         let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
 
-        let (_, thermostats) =
+        let (_, thermostats, _) =
             joined_to_the_world(&sim_file, &[&graph], &sims, &dh_configs)
                 .expect("the world and the thermostats are made");
         let named: Vec<&str> = thermostats.iter().map(|t| t.name()).collect();
@@ -3538,7 +3571,7 @@ mod tests {
             tcsprotocol::graph::Graph::load(&device_path).expect("reads");
         let dh_configs = simulated_devices_of(&device_path, &sim_file);
         let sims = sim_file.resolve(&dh_configs).expect("it fits");
-        let (attached, _) =
+        let (attached, _, _) =
             joined_to_the_world(&sim_file, &[&graph], &sims, &dh_configs)
                 .expect("the world is made");
 

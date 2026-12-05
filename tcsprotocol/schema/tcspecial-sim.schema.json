@@ -423,6 +423,41 @@
               "null"
             ],
             "description": "The resistance of the shunt a simulated current monitor measures across, with its unit: `2 mohm` or `0.002 ohm`. Required of an INA226, and refused of any device that is not a chip with one."
+          },
+          "powered_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The voltage the device runs from, a voltage the physical model gives out: `battery.voltage`. With min_voltage, and refused without it."
+          },
+          "min_voltage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The least voltage the device runs on, written with its unit: `22 V`. Below it the device is silent, and a stream hangs up and takes no connection; back above it, it starts again as it started the run."
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The thermal_mass the device is on, whose temperature is its own: `bus.interior`. With min_temp, max_temp or both."
+          },
+          "min_temp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The coldest the device works at, written with its unit: `233.15 K`. Below it the device is silent, as an unpowered one is."
+          },
+          "max_temp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The warmest the device works at, written with its unit: `358.15 K`. Above it the device is silent, as an unpowered one is."
           }
         },
         "required": [
@@ -801,6 +836,41 @@
             "null"
           ],
           "description": "The resistance of the shunt a simulated current monitor measures across, with its unit: `2 mohm` or `0.002 ohm`. Required of an INA226, and refused of any device that is not a chip with one."
+        },
+        "powered_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The voltage the device runs from, a voltage the physical model gives out: `battery.voltage`. With min_voltage, and refused without it."
+        },
+        "min_voltage": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The least voltage the device runs on, written with its unit: `22 V`. Below it the device is silent, and a stream hangs up and takes no connection; back above it, it starts again as it started the run."
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The thermal_mass the device is on, whose temperature is its own: `bus.interior`. With min_temp, max_temp or both."
+        },
+        "min_temp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The coldest the device works at, written with its unit: `233.15 K`. Below it the device is silent, as an unpowered one is."
+        },
+        "max_temp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical: see \"Devices the model can stop\" in docs/tcs-sim-design.rst. The warmest the device works at, written with its unit: `358.15 K`. Above it the device is silent, as an unpowered one is."
         }
       },
       "required": [

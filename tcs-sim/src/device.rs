@@ -113,6 +113,9 @@ pub struct DeviceConfig {
     /// a random number generator, which is what this simulator did for
     /// everything before there was a world to read.
     pub attachment: Option<crate::node::physical::Attachment>,
+    /// What it needs of the world to work, where it states anything: see
+    /// `crate::node::physical::depends`. None for every other device.
+    pub depends: Option<Arc<crate::node::physical::depends::Dependence>>,
     /// What it is as a chip, for a register-mapped device simulated as
     /// its part: see `crate::node::chip`. None for every other device.
     pub chip: Option<tcsprotocol::sim_config::ChipSim>,
@@ -772,6 +775,13 @@ pub(crate) fn a_packet_from<R: Rng>(
         return Produce::Nothing;
     }
 
+    // Browned out, or too hot or cold: silent, its link still open, as the
+    // part answers nothing. A stream also hangs up: see `hangs_up`.
+    if config.depends.as_ref().is_some_and(|d| !d.works(sent)) {
+        return Produce::Nothing;
+    }
+    let sent = counted(config, sent);
+
     // Gone quiet and still connected: what a wedged instrument looks like
     // from the handler's end, and harder to notice than one that closed.
     if faults.silent_after > 0 && sent >= faults.silent_after {
@@ -897,9 +907,72 @@ pub(crate) fn ignore_this_request(
     happens(config.faults.ignore_trigger_percent, rng)
 }
 
-/// Whether the device hangs up now, for the kinds with a link to hang up.
+/// Says how many packets a device has sent since it last started, which
+/// its counted faults count: since the run began, or since its power or
+/// its temperature last came back.
+///
+/// # Arguments
+///
+/// * `config` - The device's configuration.
+/// * `sent`   - How many it has sent in all.
+///
+/// # Returns
+///
+/// How many since it started.
+fn counted(config: &DeviceConfig, sent: u64) -> u64 {
+    config.depends.as_ref().map_or(sent, |d| d.counted(sent))
+}
+
+/// Says whether a device that depends on the world was off when it last
+/// looked.
+///
+/// # Arguments
+///
+/// * `config` - The device's configuration.
+///
+/// # Returns
+///
+/// True while it is off.
+fn is_off(config: &DeviceConfig) -> bool {
+    config.depends.as_ref().is_some_and(|d| d.was_off())
+}
+
+/// Looks at the world, and says whether a device works now: a stream takes
+/// a connection only then, there being no part at its end to answer
+/// otherwise. Looked at here and not only as packets are made, since a
+/// stream with no connection makes none.
+///
+/// # Arguments
+///
+/// * `config` - The device's configuration.
+/// * `sent`   - How many packets it has sent in all.
+///
+/// # Returns
+///
+/// True for one that works, and for one that depends on nothing.
+pub(crate) fn works(config: &DeviceConfig, sent: u64) -> bool {
+    config.depends.as_ref().is_none_or(|d| d.works(sent))
+}
+
+/// Has a stream that has hung up count its packets afresh, as it does its
+/// own.
+///
+/// # Arguments
+///
+/// * `config` - The device's configuration.
+pub(crate) fn hung_up(config: &DeviceConfig) {
+    if let Some(depends) = &config.depends {
+        depends.restart();
+    }
+}
+
+/// Whether the device hangs up now, for the kinds with a link to hang up:
+/// told to after so many packets, or off, the part at its end having
+/// stopped.
 pub(crate) fn hangs_up(config: &DeviceConfig, sent: u64) -> bool {
-    config.faults.close_after > 0 && sent >= config.faults.close_after
+    let sent = counted(config, sent);
+    is_off(config)
+        || (config.faults.close_after > 0 && sent >= config.faults.close_after)
 }
 
 /// What the sender threads read out of the shared configuration each time
@@ -1028,6 +1101,7 @@ mod tests {
     fn with(faults: Faults) -> DeviceConfig {
         DeviceConfig {
             attachment: None,
+            depends: None,
             chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),
@@ -1449,6 +1523,7 @@ mod tests {
     fn test_device_config() {
         let config = DeviceConfig {
             attachment: None,
+            depends: None,
             chip: None,
             thermostats: Vec::new(),
             name: "DH0".to_string(),

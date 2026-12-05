@@ -198,6 +198,7 @@ mod tests {
     /// The device, not yet started.
     fn device_at(path: &Path, packet: u32) -> SimulatedDevice {
         SimulatedDevice::new(DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),

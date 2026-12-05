@@ -309,6 +309,7 @@ mod tests {
             .expect("a read timeout");
 
         let mut device = SimulatedDevice::new(DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),
@@ -393,6 +394,7 @@ mod tests {
             .and_then(|taken| taken.local_addr())
             .expect("a free port");
         let mut device = SimulatedDevice::new(DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),
@@ -462,6 +464,7 @@ mod tests {
         own_port: Option<u16>,
     ) -> SimulatedDevice {
         SimulatedDevice::new(DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),
@@ -527,6 +530,7 @@ mod tests {
         drop(nowhere);
 
         let config = DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),
@@ -828,6 +832,7 @@ mod tests {
             .expect("a read timeout");
 
         let mut device = SimulatedDevice::new(DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),

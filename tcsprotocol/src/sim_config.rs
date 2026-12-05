@@ -1247,6 +1247,158 @@ pub struct SimSettings {
     /// returned is the case a response timeout exists for.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub ignore_trigger_percent: Option<u32>,
+    /// The voltage it runs from, a value output of the physical model:
+    /// `battery.voltage`. Experimental and provisional: see
+    /// [`crate::node::physical::provisional`].
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub powered_by: Option<String>,
+    /// The least voltage it runs on: `"22 V"`. Below it, it is silent.
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub min_voltage: Option<String>,
+    /// The thermal mass it is at, whose temperature is its own:
+    /// `bus.interior`. Experimental and provisional.
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub at: Option<String>,
+    /// The coldest it works at: `"233.15 K"`. Below it, it is silent.
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub min_temp: Option<String>,
+    /// The warmest it works at: `"358.15 K"`. Above it, it is silent.
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub max_temp: Option<String>,
+}
+
+/// Reads what a simulated device needs of the physical model to work:
+/// `powered_by` and `min_voltage`, which come together, and `at` with
+/// `min_temp`, `max_temp` or both.
+///
+/// # Arguments
+///
+/// * `device`   - The device's name, for what is wrong.
+/// * `settings` - Its settings, laid over its group's.
+/// * `model`    - The file's physical model, if it has one.
+///
+/// # Returns
+///
+/// What it needs; nothing for a device stating none of them.
+///
+/// # Errors
+///
+/// One of the pair without the other; `at` with no range, or a range with
+/// no `at`; a range the wrong way round; a supply that is not a voltage
+/// output, or an `at` that is not a thermal mass; any of them in a file with
+/// no model, or without `--provisional-physical`.
+fn depends_of(
+    device: &str,
+    settings: &SimSettings,
+    model: Option<&Model>,
+) -> Result<Depends, SimConfigError> {
+    use crate::node::physical::{provisional, Resolution};
+    let bad = |why: String| SimConfigError::BadAttachment {
+        device: device.to_string(),
+        why,
+    };
+    let stated = [
+        ("powered_by", &settings.powered_by),
+        ("min_voltage", &settings.min_voltage),
+        ("at", &settings.at),
+        ("min_temp", &settings.min_temp),
+        ("max_temp", &settings.max_temp),
+    ];
+    let Some((first, _)) = stated.iter().find(|(_, s)| s.is_some()) else {
+        return Ok(Depends::default());
+    };
+    if !provisional::allowed() {
+        return Err(bad(provisional::refused(&format!("a device's {first}"))));
+    }
+    let Some(model) = model else {
+        return Err(bad(format!(
+            "{first} names what the device needs of the physical model, and \
+             this file has none: write one under world: physical:"
+        )));
+    };
+    let supply = match (&settings.powered_by, &settings.min_voltage) {
+        (None, None) => None,
+        (Some(said), Some(least)) => {
+            let at = At::parse("powered_by", said).map_err(bad)?;
+            let (_, terminal) = model.find(&at).map_err(bad)?;
+            if (terminal.direction, terminal.kind)
+                != (Direction::Out, Kind::Value(crate::unit::Unit::Volt))
+            {
+                return Err(bad(format!(
+                    "powered_by: {at} is not a voltage the model gives out: \
+                     name one such as battery.voltage"
+                )));
+            }
+            let least =
+                quantity("min_voltage", least, Some("V")).map_err(bad)?;
+            Some((at, least))
+        }
+        (Some(_), None) => {
+            return Err(bad("powered_by names what the device runs from, \
+                            and min_voltage, the least it runs on, is not \
+                            stated"
+                .to_string()))
+        }
+        (None, Some(_)) => {
+            return Err(bad("min_voltage is the least the device runs on, \
+                            and powered_by, what it runs from, is not stated"
+                .to_string()))
+        }
+    };
+    let range = |what: &str, said: &Option<String>| {
+        said.as_deref()
+            .map(|said| quantity(what, said, Some("K")).map_err(bad))
+            .transpose()
+    };
+    let (least, most) = (
+        range("min_temp", &settings.min_temp)?,
+        range("max_temp", &settings.max_temp)?,
+    );
+    let ranged = least.is_some() || most.is_some();
+    let temperature = match (settings.at.as_deref(), ranged) {
+        (None, false) => None,
+        (None, true) => {
+            return Err(bad("min_temp and max_temp are the range the device \
+                            works in, and at, the thermal mass whose \
+                            temperature is its own, is not stated"
+                .to_string()))
+        }
+        (Some(mass), false) => {
+            return Err(bad(format!(
+                "at: {mass} says where the device is, and it states no \
+                 min_temp or max_temp for that to govern"
+            )))
+        }
+        (Some(mass), true) => {
+            let mass = mass.trim();
+            let found = model.components.iter().find(|c| c.name == mass);
+            if !matches!(
+                found.map(|c| &c.what),
+                Some(Resolution::ThermalMass(_))
+            ) {
+                return Err(bad(format!(
+                    "at: {mass} is not a thermal_mass of the physical model, \
+                     and at names the one the device is on"
+                )));
+            }
+            let least = least.unwrap_or(f64::NEG_INFINITY);
+            let most = most.unwrap_or(f64::INFINITY);
+            if least >= most {
+                return Err(bad(format!(
+                    "min_temp, {least} K, is not below max_temp, {most} K"
+                )));
+            }
+            let at = At {
+                component: mass.to_string(),
+                terminal: "temperature".to_string(),
+            };
+            Some((at, least, most))
+        }
+    };
+    Ok(Depends {
+        supply,
+        temperature,
+    })
 }
 
 /// A setting written empty is a setting not stated.
@@ -1427,6 +1579,11 @@ pub const SETTINGS: &[&str] = &[
     "drift_time",
     "lag",
     "shunt",
+    "powered_by",
+    "min_voltage",
+    "at",
+    "min_temp",
+    "max_temp",
 ];
 
 impl SimSettings {
@@ -1485,6 +1642,17 @@ impl SimSettings {
             ignore_trigger_percent: self
                 .ignore_trigger_percent
                 .or(base.ignore_trigger_percent),
+            powered_by: self
+                .powered_by
+                .clone()
+                .or_else(|| base.powered_by.clone()),
+            min_voltage: self
+                .min_voltage
+                .clone()
+                .or_else(|| base.min_voltage.clone()),
+            at: self.at.clone().or_else(|| base.at.clone()),
+            min_temp: self.min_temp.clone().or_else(|| base.min_temp.clone()),
+            max_temp: self.max_temp.clone().or_else(|| base.max_temp.clone()),
         }
     }
 }
@@ -2279,6 +2447,22 @@ pub struct ResolvedSim {
     pub chip: Option<ChipSim>,
     /// Whether it starts enabled: see [`SimSettings::enable`].
     pub enabled: bool,
+    /// What it needs of the physical model to run: see [`Depends`].
+    pub depends: Depends,
+}
+
+/// What a simulated device needs of the physical model to work: enough
+/// voltage, and a temperature in its range. Outside either it is silent,
+/// as a part browned out or too hot or cold is. Experimental and
+/// provisional: see "Devices the model can stop" in
+/// `docs/tcs-sim-design.rst`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Depends {
+    /// The voltage it runs from, and the least it runs on, in volts.
+    pub supply: Option<(At, f64)>,
+    /// The temperature of the mass it is at, and the coldest and warmest
+    /// it works at, in kelvin: minus and plus infinity where unstated.
+    pub temperature: Option<(At, f64, f64)>,
 }
 
 /// The ways a simulated device is asked to misbehave.
@@ -3245,6 +3429,13 @@ impl SimConfigFile {
                 Some(Err(_)) => None,
             };
             let attached = lined(&device.name, attached, &dh.endpoint)?;
+            let depends = match &model {
+                Some(Err(_)) => Depends::default(),
+                Some(Ok(model)) => {
+                    depends_of(&device.name, &settings, Some(model))?
+                }
+                None => depends_of(&device.name, &settings, None)?,
+            };
             let chip = chipped(&device.name, attached.as_ref(), &settings, dh)?;
 
             // Its own end, as own_address says it, read once here.
@@ -3262,6 +3453,7 @@ impl SimConfigFile {
                 .transpose()?;
 
             Ok(ResolvedSim {
+                depends,
                 attached,
                 chip,
                 enabled: settings.enable.unwrap_or(false),
@@ -3711,6 +3903,7 @@ simulated_devices:
         assert_eq!(
             resolved[0],
             ResolvedSim {
+                depends: Default::default(),
                 attached: None,
                 chip: None,
                 packet_interval: Duration::from_millis(1000),
@@ -6118,6 +6311,80 @@ physical:
                 .unwrap_err()
                 .to_string();
             assert!(err.contains(said), "{said:?} not in: {err}");
+        }
+    }
+
+    /// What a device needs of the model to work resolves into a supply and
+    /// a range; and one of a pair without the other, a supply that is not a
+    /// voltage, an `at` that is not a thermal mass or has no range, a range
+    /// the wrong way round, and any of it without the flag, are refused.
+    #[test]
+    fn a_device_needs_its_supply_and_its_range() {
+        let with_battery = MODEL
+            .replace(
+                "    - type thermal_mass:",
+                "    - type battery:\n        - component: battery\n          \
+                 capacity: \"1 Ah\"\n          charge: \"0.5\"\n          \
+                 empty: \"24 V\"\n          full: \"32 V\"\n          \
+                 resistance: \"0.1 ohm\"\n    - type bus:\n        \
+                 - component: bus\n    - type thermal_mass:",
+            )
+            .replace(
+                "  connections:\n",
+                "  connections:\n    - from: bus.current\n      \
+                 to: battery.offered\n",
+            );
+        let file = |sensor: &str| {
+            let mut file = joined(sensor, HEATER_1, HEATER_2);
+            file.world = Some(
+                WorldSection::parse(&with_battery).expect("the model parses"),
+            );
+            file
+        };
+        let needs = "powered_by: battery.voltage\nmin_voltage: \"22 V\"\n\
+                     at: zone\nmin_temp: \"250 K\"";
+        let refused = file(needs).resolve(&handlers()).unwrap_err().to_string();
+        assert!(
+            refused.contains("powered_by")
+                && refused.contains(crate::node::physical::provisional::FLAG),
+            "{refused}"
+        );
+
+        crate::node::physical::provisional::allow_on_this_thread();
+        let resolved = file(needs).resolve(&handlers()).expect("it reads");
+        assert_eq!(
+            resolved[0].depends,
+            Depends {
+                supply: Some((
+                    At::parse("t", "battery.voltage").unwrap(),
+                    22.0
+                )),
+                temperature: Some((
+                    At::parse("t", "zone.temperature").unwrap(),
+                    250.0,
+                    f64::INFINITY
+                )),
+            }
+        );
+        for (said, why) in [
+            ("powered_by: battery.voltage", "min_voltage, the least"),
+            ("min_voltage: \"22 V\"", "powered_by, what it runs from"),
+            (
+                "powered_by: heater_1.current\nmin_voltage: \"22 V\"",
+                "not a voltage",
+            ),
+            ("at: zone", "states no min_temp or max_temp"),
+            ("max_temp: \"350 K\"", "at, the thermal mass"),
+            ("at: heater_1\nmax_temp: \"350 K\"", "not a thermal_mass"),
+            (
+                "at: zone\nmin_temp: \"350 K\"\nmax_temp: \"250 K\"",
+                "not below max_temp",
+            ),
+        ] {
+            let sensor = format!("{SENSOR}\n{said}");
+            let err =
+                file(&sensor).resolve(&handlers()).unwrap_err().to_string();
+            assert!(err.contains(why), "{said:?}: {why:?} not in: {err}");
         }
     }
 }

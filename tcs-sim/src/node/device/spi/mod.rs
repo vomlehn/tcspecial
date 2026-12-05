@@ -157,6 +157,7 @@ mod tests {
     fn a_spi_device_is_a_node_the_configured_path_leads_to() {
         let path = a_path();
         let mut simulated = SimulatedDevice::new(DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),

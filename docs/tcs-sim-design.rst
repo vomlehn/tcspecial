@@ -797,8 +797,11 @@ its solar cells' power taken from their heat. The masses links and
 surfaces join are advanced together as one linear system
 (``tcs_sim::node::physical::network``), with the battery's voltage
 followed as a ramp; and ``at`` for heaters, loads, solar arrays and
-batteries. The rest is a requirement still: ``at`` for the simulated
-devices, and the devices the model can stop.
+batteries; and the devices the model can stop, by their supply and by
+the temperature of the mass they are at
+(``tcs_sim::node::physical::depends``). The rest is a requirement still: a
+heater's and a load's heat and current following their supply's voltage,
+``resistive`` or ``regulated``.
 
 Most users want the first of these and none of the rest: a box in an
 orbit, with things inside it, warmed by the Sun and its own electronics
@@ -1064,8 +1067,9 @@ Requirement
     link open, as a silent device does under the faults below, because a
     part that has browned out answers nothing; a stream's connection is
     closed and listened for again, because the part at the other end has
-    started again from nothing. When the voltage is back above it, the
-    device starts as it started the run.
+    started again from nothing, and takes no connection until it is back.
+    When the voltage is back above it, the device starts as it started the
+    run: its counted faults count from there.
 
 Requirement
     A simulated device placed with ``at`` may state the range it works in,

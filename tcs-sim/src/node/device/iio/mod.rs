@@ -156,6 +156,7 @@ mod tests {
     /// Its configuration.
     fn sensor_at(path: &str) -> DeviceConfig {
         DeviceConfig {
+            depends: None,
             attachment: None,
             chip: None,
             thermostats: Vec::new(),

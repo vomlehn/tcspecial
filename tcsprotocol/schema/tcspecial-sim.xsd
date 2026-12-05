@@ -97,6 +97,14 @@
       <xs:element name="lag" type="xs:string"/>
       <!-- A simulated current monitor's shunt: `2 mohm`. -->
       <xs:element name="shunt" type="xs:string"/>
+      <!-- What it needs of the physical model to work, experimental and
+           provisional: the voltage it runs from and the least it runs
+           on, and the thermal mass it is at and the range it works in. -->
+      <xs:element name="powered_by" type="xs:string"/>
+      <xs:element name="min_voltage" type="xs:string"/>
+      <xs:element name="at" type="xs:string"/>
+      <xs:element name="min_temp" type="xs:string"/>
+      <xs:element name="max_temp" type="xs:string"/>
     </xs:choice>
   </xs:group>
 

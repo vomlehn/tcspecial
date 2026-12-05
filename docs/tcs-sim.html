@@ -1149,6 +1149,26 @@ as a packet received.</p>
 reads, so the INA226's conversion-ready flag stays set from one conversion
 to the next rather than clearing when read, and a triggered mode converts
 once when it is chosen. The alert pin is not modelled.</p>
+<p><strong>A device that needs power, or a temperature it works in.</strong> A simulated
+device, joined to the model or not, may say what it needs of it to work,
+and is silent while it does not have it, as a part browned out or too hot
+or cold answers nothing. These are experimental and provisional, refused
+without <tt class="docutils literal"><span class="pre">--provisional-physical</span></tt>:</p>
+<pre class="code text literal-block">
+powered_by             the voltage it runs from: battery.voltage
+min_voltage            the least it runs on: &quot;22 V&quot;. With powered_by,
+                       and refused without it
+at                     the thermal_mass it is on: bus.interior
+min_temp, max_temp     the range it works in, either or both:
+                       &quot;233.15 K&quot;, &quot;358.15 K&quot;. With at, and at with
+                       neither is refused
+</pre>
+<p>Each packet interval the device looks at the model. Off, it sends nothing
+and keeps its link open, as <tt class="docutils literal">silent_after</tt> does; a stream, TCP or Unix,
+also hangs up, and takes no connection until it is back on. Back on, it
+starts again as it started the run: its counted faults, <tt class="docutils literal">silent_after</tt>
+and <tt class="docutils literal">close_after</tt>, count from there. A group may state any of these for
+its devices, as it does every other setting.</p>
 <p>A simulator file with a model, and its devices joined to it:</p>
 <pre class="code yaml literal-block">
 <span class="name tag">world</span><span class="punctuation">:</span><span class="whitespace">

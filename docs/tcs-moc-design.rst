@@ -572,6 +572,21 @@ Requirement
     main thread, the signal being sent when the starting thread ends. See
     ``dies_with_the_moc`` in ``tcs-moc/src/main.rs``.
 
+Requirement
+    SIGINT and SIGTERM stop tcs-moc whenever they come, the window saying
+    what was found as it started included: that window is closed with the
+    rest, and nothing is shown after it. A stop that closed the other
+    windows and left that one let tcs-moc go on to open its main window,
+    which no later stop closed, and so tcs-moc could be stopped only by
+    SIGKILL.
+
+Requirement
+    What tcs-moc found as it started, where it found anything, is shown and
+    read before any other of its windows opens, the plot window included.
+    That window runs until it is closed, and until no window of tcs-moc's is
+    open; a plot window opened before it covered it, and kept it running, so
+    the main window never came.
+
 A child left behind holds the command ports, the beacon socket and every
 device's port, and the next tcs-moc on that configuration fails to bind them
 -- or, worse, attaches to the stale tcspecial and runs against it.

@@ -394,6 +394,10 @@ fn present(startup: &Startup) {
                 }
             });
         }
+        // Closed by a stop as the MOC's other windows are: otherwise a stop
+        // that came while it was being read closed the others and left this
+        // one, and the MOC, waiting.
+        remember_to_close(&window);
         // Runs until it is closed, by its button or by the window manager:
         // either is the person having read it.
         if let Err(e) = tcs_ui::windows::run(window, (), closed) {
@@ -1134,6 +1138,16 @@ pub(crate) fn listen_for_stop() {
     tcsos::signals::set_flag_on_stop(&STOPPING);
 }
 
+/// Whether something has asked this MOC to stop: once it has, nothing
+/// more is shown, since a window shown then would be one no stop closes.
+///
+/// # Returns
+///
+/// Whether a signal, or a stop in a web page, has come.
+pub(crate) fn stopping() -> bool {
+    STOPPING.load(tcsos::sync::atomic::Ordering::Relaxed)
+}
+
 /// Ask the MOC to stop, as a signal does: see `stop_if_asked`.
 fn ask_to_stop() {
     STOPPING.store(true, tcsos::sync::atomic::Ordering::Relaxed);
@@ -1817,6 +1831,8 @@ mod tests {
         vehicle::pressing_send_ping_pings_the_node_and_times_its_answer();
         vehicle::the_restart_controls_go_onto_the_restart_target();
         vehicle::a_command_pressed_unmatched_is_said_in_a_pop_up();
+        // Last: it sets the process's stop for a moment.
+        vehicle::the_plot_window_opens_after_the_notice_and_not_after_a_stop();
     }
 
     /// The question about a configuration that differs is asked inside the

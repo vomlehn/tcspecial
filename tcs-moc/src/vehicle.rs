@@ -3391,6 +3391,43 @@ struct Vehicle {
     startup: Startup,
 }
 
+/// Says what was found as tcs-moc started, where anything was, and then
+/// opens the plot window, before the main window is shown.
+///
+/// In that order because the window saying what was found runs an event
+/// loop of its own until it is closed, and that loop ends only once no
+/// window is open: a plot window opened before it covered it and kept its
+/// loop running, so the main window never came. And not at all where a stop
+/// came while it was being read, since a stop has already closed every
+/// window it knows of and one shown after would be closed by none.
+///
+/// # Arguments
+///
+/// * `startup`     - What was found.
+/// * `plot_window` - The plot window, set up but not yet open.
+/// * `plotting`    - Whether there is anything for it to plot.
+///
+/// # Returns
+///
+/// Whether to go on and show the main window: `false` once a stop has
+/// come.
+fn present_then_open(
+    startup: &Startup,
+    plot_window: &PlotWindow,
+    plotting: bool,
+) -> bool {
+    if !startup.is_empty() {
+        present(startup);
+    }
+    if crate::stopping() {
+        return false;
+    }
+    if plotting {
+        let _ = tcs_ui::windows::show(plot_window);
+    }
+    true
+}
+
 /// Makes the MOC's windows and runs them until they close.
 ///
 /// # Arguments
@@ -3676,8 +3713,8 @@ fn show_vehicle(vehicle: Vehicle, closed: tcs_ui::windows::Closed) {
         no_command_link(&ui);
         handle_quit(&ui);
         handle_close(&ui);
-        if !startup.is_empty() {
-            present(&startup);
+        if !present_then_open(&startup, &plot_window, _plotting.is_some()) {
+            return;
         }
         ask_for_the_edge(&ui, Edge::Top);
         let kept = (
@@ -3710,8 +3747,8 @@ fn show_vehicle(vehicle: Vehicle, closed: tcs_ui::windows::Closed) {
     handle_quit(&ui);
     handle_close(&ui);
 
-    if !startup.is_empty() {
-        present(&startup);
+    if !present_then_open(&startup, &plot_window, _plotting.is_some()) {
+        return;
     }
     ask_for_the_edge(&ui, Edge::Top);
     let kept = (
@@ -5049,6 +5086,29 @@ vehicle:
     /// the node's answer, taken as the receiver takes it, is timed in the
     /// window.
     ///
+    /// The plot window is opened once what was found has been read, and
+    /// not at all once a stop has come, nor is the main window to be shown
+    /// then.
+    ///
+    /// Run from lib.rs's window test, which owns the testing backend, and
+    /// last there, since it sets the process's stop for a moment.
+    pub(crate) fn the_plot_window_opens_after_the_notice_and_not_after_a_stop()
+    {
+        use tcsos::sync::atomic::Ordering;
+
+        let window = PlotWindow::new().expect("a plot window");
+        let nothing = Startup::default();
+        assert!(present_then_open(&nothing, &window, true));
+        assert!(window.window().is_visible(), "opened");
+        tcs_ui::windows::hide(&window).expect("closed");
+
+        crate::ask_to_stop();
+        let went_on = present_then_open(&nothing, &window, true);
+        crate::STOPPING.store(false, Ordering::Relaxed);
+        assert!(!went_on, "the main window is not to be shown");
+        assert!(!window.window().is_visible(), "opened after a stop");
+    }
+
     /// Run from `main.rs`'s window test, which owns the testing backend. The
     /// vehicle is a socket this test holds where the gateway node binds, so
     /// what is checked is the press and the answer and not tcspecial.

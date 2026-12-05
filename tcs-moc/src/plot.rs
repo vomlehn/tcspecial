@@ -1356,11 +1356,15 @@ pub fn take(plot: &Mutex<Plot>, plotted: Plotted, data: &[u8], at: Instant) {
     }
 }
 
-/// Sets the plot window up and opens it: the Plot button that opens it
-/// again once closed, the span buttons, and the timer that redraws it.
+/// Sets the plot window up: the Plot button that opens it, the span
+/// buttons, and the timer that redraws it.
 ///
-/// Opened from the start, because a configuration with values reaching the
-/// ground is one whose values are the reason to be watching it.
+/// It is opened from the start, because a configuration with values
+/// reaching the ground is one whose values are the reason to be watching
+/// it -- but by the caller, once whatever was found as tcs-moc started has
+/// been read: opened here, before that, it covered the window saying it,
+/// and the event loop that window runs did not end while it was open, so
+/// the main window never came. See `vehicle::present_then_open`.
 ///
 /// # Arguments
 ///
@@ -1458,7 +1462,6 @@ pub fn show(
     ));
     window.set_panels(ModelRc::from(panels.clone()));
     window.set_switches(ModelRc::from(shown.clone()));
-    let _ = tcs_ui::windows::show(window);
 
     let timer = Timer::default();
     let window = window.as_weak();
@@ -2106,6 +2109,10 @@ pub(crate) mod tests {
             Plot::of(&example("thermostat"), |_| true).expect("a plot"),
         ));
         let _timer = show(&ui, &window, plot.clone());
+        // Set up, and not yet open: tcs-moc opens it once what it found as
+        // it started has been read. Then opened, as it does.
+        assert!(!window.window().is_visible(), "opened before the notice");
+        tcs_ui::windows::show(&window).expect("opened");
         {
             let mut plot = plot.lock().expect("the plot");
             // Five seconds back, so that the switch's span is wide enough

@@ -79,6 +79,7 @@ pub mod load;
 pub mod provisional;
 pub mod setting;
 pub mod solar_array;
+pub mod structure;
 pub mod sun;
 pub mod surface;
 pub mod terminal;
@@ -112,6 +113,7 @@ pub const TYPES: &[&str] = &[
     "joystick_3_4",
     "thermal_link",
     "surface",
+    "structure",
 ];
 
 /// The simulator file's `world` section, as it reads -- see
@@ -179,6 +181,8 @@ pub enum Component {
     ThermalLink(thermal_link::ThermalLink),
     #[serde(rename = "surface")]
     Surface(surface::Surface),
+    #[serde(rename = "structure")]
+    Structure(structure::Structure),
     /// What a thermal mass was called before it was renamed. Read only to
     /// be refused, saying what it is now: see [`ZONE_IS_A_MASS`].
     #[serde(rename = "thermal_zone")]
@@ -237,6 +241,7 @@ impl Component {
             Component::Joystick34(e) => &e.name,
             Component::ThermalLink(e) => &e.name,
             Component::Surface(e) => &e.name,
+            Component::Structure(e) => &e.name,
             Component::ThermalZone(e) => &e.name,
         }
     }
@@ -261,6 +266,7 @@ impl Component {
             Component::Joystick34(_) => "joystick_3_4",
             Component::ThermalLink(_) => "thermal_link",
             Component::Surface(_) => "surface",
+            Component::Structure(_) => "structure",
             Component::ThermalZone(_) => "thermal_zone",
         }
     }
@@ -279,6 +285,7 @@ impl Component {
             }
             Component::ThermalLink(_) => vec!["a thermal_link".to_string()],
             Component::Surface(_) => vec!["a surface".to_string()],
+            Component::Structure(_) => vec!["a structure".to_string()],
             _ => Vec::new(),
         }
     }
@@ -310,6 +317,7 @@ pub fn settings_of(type_name: &str) -> Option<&'static [&'static str]> {
         "joystick_3_4" => Some(joystick_3_4::SETTINGS),
         "thermal_link" => Some(thermal_link::SETTINGS),
         "surface" => Some(surface::SETTINGS),
+        "structure" => Some(structure::SETTINGS),
         _ => None,
     }
 }
@@ -338,6 +346,7 @@ pub fn terminals_of(type_name: &str) -> Option<&'static [Terminal]> {
         "joystick_3_4" => Some(joystick_3_4::TERMINALS),
         "thermal_link" => Some(thermal_link::TERMINALS),
         "surface" => Some(surface::TERMINALS),
+        "structure" => Some(structure::TERMINALS),
         _ => None,
     }
 }
@@ -853,6 +862,25 @@ impl WorldSection {
                     e.resolve().map(Resolution::ThermalLink)
                 }
                 Component::Surface(e) => e.resolve().map(Resolution::Surface),
+                // Not a component of the world itself but the masses,
+                // surfaces and links it is made of, each named apart.
+                Component::Structure(e) => {
+                    match e.resolve().and_then(|figures| {
+                        structure::parts(name, &figures, ambient)
+                    }) {
+                        Ok(parts) => {
+                            model.components.extend(
+                                parts.into_iter().map(|(name, what)| {
+                                    Resolved { name, what }
+                                }),
+                            );
+                        }
+                        Err(why) => {
+                            problems.push(PhysicalProblem::of(name, why));
+                        }
+                    }
+                    continue;
+                }
                 Component::ThermalZone(_) => Err(ZONE_IS_A_MASS.to_string()),
             };
             match what {
@@ -863,6 +891,10 @@ impl WorldSection {
                 Err(why) => problems.push(PhysicalProblem::of(name, why)),
             }
         }
+
+        // A structure's parts are named after it, so they sort among the
+        // rest by name as every component does.
+        model.components.sort_by(|a, b| a.name.cmp(&b.name));
 
         // The connections only where every component read: one naming a
         // component that did not would be reported as naming nothing, which
@@ -887,6 +919,50 @@ impl WorldSection {
         });
         model.connections = connections;
         (model, problems)
+    }
+}
+
+/// What is wrong with a structure's attitude, given the sun it names: the
+/// attitudes that turn with an orbit need a sun in one, cruising is between
+/// bodies, and landed is on a body's surface.
+///
+/// # Arguments
+///
+/// * `attitude` - The structure's attitude.
+/// * `sun`      - The sun's name.
+/// * `lit`      - The sun's figures.
+///
+/// # Returns
+///
+/// What is wrong, or `None`.
+fn attitude_problem(
+    attitude: surface::Attitude,
+    sun: &str,
+    lit: &sun::Resolved,
+) -> Option<String> {
+    use surface::Attitude;
+    match attitude {
+        Attitude::NadirPointing | Attitude::Inertial if lit.orbit.is_none() => {
+            Some(format!(
+                "this attitude turns with an orbit, and {sun} states no \
+                 orbit round a body: state its body, altitude and beta"
+            ))
+        }
+        Attitude::SunPointing if lit.surface.is_some() => Some(format!(
+            "sun_pointing is in orbit or between bodies, and {sun} is on a \
+             body's surface: use landed"
+        )),
+        Attitude::Cruise(_) if lit.orbit.is_some() || lit.surface.is_some() => {
+            Some(format!(
+                "cruise is between bodies, and {sun} is in an orbit or on a \
+                 surface: state its distance alone"
+            ))
+        }
+        Attitude::Landed if lit.surface.is_none() => Some(format!(
+            "landed is on a body's surface, and {sun} states no latitude: \
+             state its latitude"
+        )),
+        _ => None,
     }
 }
 
@@ -937,6 +1013,16 @@ fn misnamed(model: &Model) -> Vec<PhysicalProblem> {
             continue;
         };
         let Some(sun) = &surface.sun else { continue };
+        // A structure's six faces share its sun and its attitude, so what is
+        // wrong with them is said once, at the structure.
+        let at = match surface.facing {
+            surface::Facing::Face(_, surface::Axis::PlusX) => component
+                .name
+                .split_once('.')
+                .map_or(component.name.as_str(), |(structure, _)| structure),
+            surface::Facing::Face(..) => continue,
+            _ => component.name.as_str(),
+        };
         let lit = match find(sun) {
             Some(Resolved {
                 what: Resolution::Sun(lit),
@@ -944,7 +1030,7 @@ fn misnamed(model: &Model) -> Vec<PhysicalProblem> {
             }) => lit,
             Some(other) => {
                 problems.push(PhysicalProblem::of(
-                    &component.name,
+                    at,
                     format!(
                         "sun: {sun} is a {}, not a sun",
                         other.what.type_name()
@@ -954,7 +1040,7 @@ fn misnamed(model: &Model) -> Vec<PhysicalProblem> {
             }
             None => {
                 problems.push(PhysicalProblem::of(
-                    &component.name,
+                    at,
                     format!(
                         "sun: the physical model has no component \"{sun}\""
                     ),
@@ -972,10 +1058,13 @@ fn misnamed(model: &Model) -> Vec<PhysicalProblem> {
                  orbits, and {sun} states no orbit round one: state its \
                  body, altitude and beta, or face sun or space"
             )),
+            surface::Facing::Face(attitude, _) => {
+                attitude_problem(attitude, sun, lit)
+            }
             _ => None,
         };
         if let Some(why) = why {
-            problems.push(PhysicalProblem::of(&component.name, why));
+            problems.push(PhysicalProblem::of(at, why));
         }
     }
     problems
@@ -1341,9 +1430,11 @@ components:
     fn every_type_listed_reads_with_its_settings() {
         for name in TYPES {
             let settings = settings_of(name).expect("its settings");
-            // Links and surfaces have none: they name what they join, and
-            // their work is the network's.
-            let passive = ["thermal_link", "surface"].contains(name);
+            // Links, surfaces and structures have none: they name what they
+            // join, their work is the network's, and a structure's masses
+            // are joined by their own names.
+            let passive =
+                ["thermal_link", "surface", "structure"].contains(name);
             assert!(
                 terminals_of(name).is_some_and(|t| passive || !t.is_empty())
             );
@@ -1539,6 +1630,101 @@ connections:
         .expect_err("refused")
         .to_string();
         assert!(why.contains("at line 3 column 15"), "{why}");
+    }
+
+    /// A structure is seven masses, six faces and eighteen links, each named
+    /// as the structure and its place, which a connection names as it would
+    /// a mass written by hand; and its attitude must suit its sun.
+    #[test]
+    fn a_structure_is_its_masses_faces_and_links() {
+        let model = |attitude: &str, sun: &str| {
+            format!(
+                "components:
+  - type sun:
+      - component: sun
+{sun}
+  - type structure:
+      - component: bus
+        size: \"1 m, 2 m, 3 m\"
+        attitude: {attitude}
+        sun: sun
+        start: \"290 K\"
+  - type heater:
+      - component: warmer
+        power: \"10 W\"
+        voltage: \"28 V\"
+      - component: other
+        power: \"10 W\"
+        voltage: \"28 V\"
+connections:
+  - from: warmer.heat
+    to: bus.interior.heat
+  - from: warmer.heating
+    to: other.on
+  - from: other.heating
+    to: warmer.on
+"
+            )
+        };
+        let orbit =
+            "        body: earth\n        altitude: \"400 km\"\n        \
+                     beta: \"0 deg\"";
+        let problems = |attitude: &str, sun: &str| {
+            parse(&model(attitude, sun))
+                .expect("parses")
+                .problems()
+                .into_iter()
+                .map(|p| p.to_string())
+                .collect::<Vec<_>>()
+        };
+        let without = problems("nadir_pointing", orbit);
+        assert!(
+            without
+                .iter()
+                .any(|p| p.contains("a structure")
+                    && p.contains(provisional::FLAG)),
+            "{without:?}"
+        );
+
+        provisional::allow_on_this_thread();
+        assert!(problems("nadir_pointing", orbit).is_empty());
+        let model = parse(&model("inertial", orbit))
+            .expect("parses")
+            .resolve()
+            .expect("it reads");
+        let count = |kind: &str| {
+            model
+                .components
+                .iter()
+                .filter(|c| {
+                    c.name.starts_with("bus.") && c.what.type_name() == kind
+                })
+                .count()
+        };
+        assert_eq!(count("thermal_mass"), 7);
+        assert_eq!(count("surface"), 6);
+        // Six from the panels to the interior and twelve along the edges.
+        assert_eq!(count("thermal_link"), 18);
+        assert!(model.components.iter().any(|c| c.name == "bus.-z.surface"));
+
+        // Each attitude where its sun cannot be, said once, at the
+        // structure.
+        let between = "        distance: \"1 AU\"";
+        let landed = "        body: moon\n        latitude: \"10 deg\"";
+        for (attitude, sun, says) in [
+            ("nadir_pointing", between, "turns with an orbit"),
+            ("inertial", landed, "turns with an orbit"),
+            ("sun_pointing", landed, "use landed"),
+            ("cruise", orbit, "between bodies"),
+            ("landed", orbit, "states no latitude"),
+        ] {
+            let said = problems(attitude, sun);
+            assert_eq!(said.len(), 1, "{attitude}: {said:?}");
+            assert!(
+                said[0].contains("bus") && said[0].contains(says),
+                "{attitude}: {said:?}"
+            );
+        }
     }
 
     /// What links and surfaces name is checked against the model: a link's

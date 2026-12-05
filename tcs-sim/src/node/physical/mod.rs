@@ -1763,4 +1763,145 @@ connections: []
         let at = world.read_at(plate, t);
         assert!((at - temp).abs() < 1e-3, "plate {at}, stepped {temp}");
     }
+
+    /// A structure in orbit, held fixed among the stars, comes out as a
+    /// step by step integration of its seven masses says, the light on
+    /// each face worked out here with vectors: each face's sunlight, the
+    /// Earth's heat and the light it reflects -- the product of two cut
+    /// waves -- and solar cells carrying part of what they take away.
+    #[test]
+    fn a_structure_in_orbit_is_advanced_as_its_masses_say() {
+        use tcsprotocol::node::physical::bodies::{body, STEFAN_BOLTZMANN};
+        use tcsprotocol::node::physical::coating::coating;
+        use tcsprotocol::node::physical::surface::AXES;
+        tcsprotocol::node::physical::provisional::allow_on_this_thread();
+        let (world, place) = world_of(
+            "components:
+  - type sun:
+      - component: sun
+        body: earth
+        altitude: \"400 km\"
+        beta: \"30 deg\"
+  - type structure:
+      - component: bus
+        size: \"1 m, 2 m, 1.5 m\"
+        attitude: inertial
+        sun: sun
+        start: \"280 K\"
+        reference: \"270 K\"
+        panel_capacity: \"3000 J/K/m^2\"
+        interior_capacity: \"40000 J/K\"
+        conductance: \"2 W/K/m^2\"
+        edge_conductance: \"0.5 W/K/m\"
+        +x: solar_cells
+        -y: black_paint
+        others: white_paint
+connections: []
+",
+        );
+        let earth = body("earth").expect("the table has the Earth");
+        let (r, h, beta) = (earth.radius, 400e3, 30f64.to_radians());
+        let period =
+            std::f64::consts::TAU * ((r + h).powi(3) / earth.mu).sqrt();
+        let eclipse = ((h * h + 2.0 * r * h).sqrt() / ((r + h) * beta.cos()))
+            .acos()
+            / std::f64::consts::PI;
+        let view = (r / (r + h)).powi(2);
+        let size = [1.0, 2.0, 1.5];
+        let covered = ["solar_cells", "white_paint", "white_paint"];
+        let covered = |n: usize| match n {
+            0 => covered[0],
+            3 => "black_paint",
+            _ => covered[1],
+        };
+        // Masses: the six panels in the order of AXES, then the interior.
+        let mut capacity = [40_000.0; 7];
+        let mut g = [[0.0; 7]; 7];
+        let mut faces = Vec::new();
+        for (n, (_, axis)) in AXES.iter().enumerate() {
+            let a = n / 2;
+            let area = size[(a + 1) % 3] * size[(a + 2) % 3];
+            capacity[n] = 3000.0 * area;
+            g[n][6] = 2.0 * area;
+            g[6][n] = 2.0 * area;
+            for m in 0..6 {
+                if m / 2 != a {
+                    g[n][m] = 0.5 * size[3 - a - m / 2];
+                }
+            }
+            let c = coating(covered(n)).expect("a coating");
+            faces.push((axis.vector(), area, *c));
+        }
+        let sigma = STEFAN_BOLTZMANN;
+        let rate = |t: f64, temp: &[f64; 7]| {
+            let theta = std::f64::consts::TAU * t / period
+                - std::f64::consts::PI * (1.0 - eclipse);
+            let (st, ct) = theta.sin_cos();
+            let lit =
+                theta.cos() > (std::f64::consts::PI * (1.0 - eclipse)).cos();
+            let sun = [beta.cos(), 0.0, beta.sin()];
+            let mut d = [0.0; 7];
+            for i in 0..7 {
+                let mut q = 0.0;
+                for j in 0..7 {
+                    q += g[i][j] * (temp[j] - temp[i]);
+                }
+                if i < 6 {
+                    let (v, area, c) = faces[i];
+                    let e = c.emissivity * sigma * area;
+                    q += 3.0 * e * 270f64.powi(4)
+                        - 4.0 * e * 270f64.powi(3) * temp[i];
+                    let toward = v[0] * sun[0] + v[1] * sun[1] + v[2] * sun[2];
+                    if lit {
+                        q += c.absorptivity
+                            * (1.0 - c.efficiency)
+                            * area
+                            * 1361.0
+                            * toward.max(0.0);
+                    }
+                    let below = (-(v[0] * ct + v[1] * st)).max(0.0);
+                    q += c.emissivity
+                        * area
+                        * view
+                        * earth.infrared(1.0)
+                        * below;
+                    q += c.absorptivity
+                        * area
+                        * view
+                        * 1361.0
+                        * earth.albedo
+                        * beta.cos()
+                        * ct.max(0.0)
+                        * below;
+                }
+                d[i] = q / capacity[i];
+            }
+            d
+        };
+        let mut temp = [280.0; 7];
+        let step = 0.05;
+        let mut t = 0.0;
+        while t < period - step / 2.0 {
+            let a = rate(t, &temp);
+            let mut mid = temp;
+            for i in 0..7 {
+                mid[i] += a[i] * step / 2.0;
+            }
+            let b = rate(t + step / 2.0, &mid);
+            for i in 0..7 {
+                temp[i] += b[i] * step;
+            }
+            t += step;
+        }
+        let names = ["+x", "-x", "+y", "-y", "+z", "-z", "interior"];
+        for (n, name) in names.iter().enumerate() {
+            let at =
+                world.read_at(place(&format!("bus.{name}.temperature")), t);
+            assert!(
+                (at - temp[n]).abs() < 1e-3,
+                "bus.{name} {at}, stepped {}",
+                temp[n]
+            );
+        }
+    }
 }

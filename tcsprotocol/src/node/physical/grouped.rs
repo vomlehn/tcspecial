@@ -32,8 +32,8 @@
 
 use super::{
     battery, body, bus, engine, heater, joystick_3_4, lander, load,
-    solar_array, sun, surface, thermal_link, thermal_mass, Component, Moved,
-    TYPES,
+    solar_array, structure, sun, surface, thermal_link, thermal_mass,
+    Component, Moved, TYPES,
 };
 use crate::Scalar;
 
@@ -117,6 +117,9 @@ pub(crate) fn component_of(
             Component::ThermalLink(read::<thermal_link::ThermalLink>(settings)?)
         }
         "surface" => Component::Surface(read::<surface::Surface>(settings)?),
+        "structure" => {
+            Component::Structure(read::<structure::Structure>(settings)?)
+        }
         "thermal_zone" => Component::ThermalZone(read::<Moved>(settings)?),
         other => {
             return Err(format!("{other} is not a type of physical component"))

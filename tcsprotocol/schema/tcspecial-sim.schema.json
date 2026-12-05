@@ -194,6 +194,13 @@
                     "items": {
                       "$ref": "#/$defs/surface"
                     }
+                  },
+                  "type structure": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/structure"
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -1468,6 +1475,139 @@
         "at",
         "facing",
         "area"
+      ],
+      "additionalProperties": false
+    },
+    "structure": {
+      "description": "Experimental and provisional, refused without --provisional-physical: see \"The vehicle in its surroundings\" in docs/tcs-sim-design.rst. A structure: the vehicle as a box -- six panels and an interior, each a thermal mass, each panel with a face outside, and links from each panel to the interior and along each edge -- lit by its sun as its attitude turns it. It has no terminals of its own: its masses' are joined by their names.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, and the first part of each of its parts' names: its masses are bus.+x, bus.-x, bus.+y, bus.-y, bus.+z, bus.-z and bus.interior, which connections name as they would a thermal_mass. Not empty, and with no dot in it."
+        },
+        "size": {
+          "type": [
+            "string"
+          ],
+          "description": "Its length along X, Y and Z, each written with its unit, with commas between: `1 m, 1 m, 1.5 m`."
+        },
+        "attitude": {
+          "type": [
+            "string"
+          ],
+          "description": "Which way it points: sun_pointing, +Z towards the Sun; nadir_pointing, -Z at the body its sun orbits and +X along its path; inertial, fixed among the stars, +Z square to the orbit's plane and +X towards the Sun's direction in it; cruise, between bodies, +Z square to the Sun, turning about it once a spin_period; or landed, on a body's surface, +Z up, +X north and +Y west."
+        },
+        "sun": {
+          "type": [
+            "string"
+          ],
+          "description": "The sun that lights it, by name. nadir_pointing and inertial need one in orbit round a body, cruise one between bodies, and landed one stating a latitude."
+        },
+        "start": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The temperature every part of it starts at, written with its unit: `290 K`. Unstated is the world's ambient_temp."
+        },
+        "spin_period": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How long one turn takes, cruising, written with its unit: `20 min`. Only for cruise; unstated is twenty minutes."
+        },
+        "reference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The temperature its faces run near, written with its unit: `290 K`, as a surface's reference. Unstated is 293.15 K."
+        },
+        "panel_capacity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What a square metre of panel takes to warm a kelvin, written with its unit: `2700 J/K/m^2`, the default."
+        },
+        "interior_capacity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What its inside takes to warm a kelvin, all of it, written with its unit: `90000 J/K`. Unstated is 90000 J/K for each cubic metre."
+        },
+        "conductance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What a square metre of panel passes to the inside for each kelvin between them, written with its unit: `5 W/K/m^2`, the default."
+        },
+        "edge_conductance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What a metre of edge passes between two panels for each kelvin between them, written with its unit: `1 W/K/m`, the default."
+        },
+        "+x": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The coating of its +x face: white_paint, black_paint, radiator, mli, solar_cells or bare_aluminium. Unstated is others'."
+        },
+        "-x": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The coating of its -x face: white_paint, black_paint, radiator, mli, solar_cells or bare_aluminium. Unstated is others'."
+        },
+        "+y": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The coating of its +y face: white_paint, black_paint, radiator, mli, solar_cells or bare_aluminium. Unstated is others'."
+        },
+        "-y": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The coating of its -y face: white_paint, black_paint, radiator, mli, solar_cells or bare_aluminium. Unstated is others'."
+        },
+        "+z": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The coating of its +z face: white_paint, black_paint, radiator, mli, solar_cells or bare_aluminium. Unstated is others'."
+        },
+        "-z": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The coating of its -z face: white_paint, black_paint, radiator, mli, solar_cells or bare_aluminium. Unstated is others'."
+        },
+        "others": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The coating of every face not named: white_paint, black_paint, radiator, mli, solar_cells or bare_aluminium. Unstated is white_paint."
+        }
+      },
+      "required": [
+        "component",
+        "size",
+        "attitude",
+        "sun"
       ],
       "additionalProperties": false
     }

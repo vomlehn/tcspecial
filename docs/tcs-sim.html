@@ -807,10 +807,49 @@ joystick_3_4           a three-armed joystick: two axes set by hand from
   component            the name connections, devices and the window
                        use
 
-The next two are experimental and provisional, refused without
+The next three are experimental and provisional, refused without
 --provisional-physical: see &quot;Experimental and provisional&quot; below.
 They have no terminals: the masses they join are advanced together,
 exactly, as one network.
+
+structure              the vehicle as a box: six panels and an
+                       interior, each a thermal mass, named bus.+x,
+                       bus.-x, bus.+y, bus.-y, bus.+z, bus.-z and
+                       bus.interior for one called bus, each panel
+                       with a face outside, linked to the interior and
+                       along each edge; connections name them as they
+                       would a thermal_mass: bus.interior.temperature
+  component            its name, the first part of its parts' names
+  size                 its length along X, Y and Z: &quot;1 m, 1 m, 1.5 m&quot;
+  attitude             sun_pointing, +Z at the Sun; nadir_pointing,
+                       -Z at the body its sun orbits, +X along its
+                       path; inertial, fixed among the stars, +Z
+                       square to the orbit, +X towards the Sun's
+                       direction in it; cruise, between bodies, +Z
+                       square to the Sun, turning about it; landed,
+                       on a body's surface, +Z up, +X north, +Y west
+  sun                  the sun that lights it: in orbit for
+                       nadir_pointing and inertial, between bodies for
+                       cruise, with a latitude for landed
+  start                where its parts start: &quot;290 K&quot;; the world's
+                       ambient_temp unless stated
+  spin_period          how long a cruising turn takes: &quot;20 min&quot;, the
+                       default
+  reference            the temperature its faces run near: &quot;290 K&quot;, as
+                       a surface's
+  panel_capacity       what a square metre of panel takes to warm a
+                       kelvin: &quot;2700 J/K/m^2&quot;, the default
+  interior_capacity    what its inside takes, all of it: &quot;90000 J/K&quot;
+                       for each cubic metre unless stated
+  conductance          what a square metre of panel passes to the
+                       inside, a kelvin: &quot;5 W/K/m^2&quot;, the default
+  edge_conductance     what a metre of edge passes between panels, a
+                       kelvin: &quot;1 W/K/m&quot;, the default
+  +x, -x, +y, -y,      each face's coating, as a surface's; a face
+  +z, -z               covered in solar_cells loses their efficiency's
+                       share of the sunlight it absorbs, as power
+  others               the coating of every face not named:
+                       white_paint unless stated
 
 thermal_link           heat carried between two thermal masses, from
                        the warmer to the cooler: a strap, a bolted joint

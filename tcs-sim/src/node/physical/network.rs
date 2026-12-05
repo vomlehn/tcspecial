@@ -43,7 +43,7 @@ use rand::SeedableRng;
 use tcsos::sync::{Arc, Mutex, MutexGuard};
 use tcsprotocol::node::physical::bodies::{SOLAR_CONSTANT, STEFAN_BOLTZMANN};
 use tcsprotocol::node::physical::setting::Wander;
-use tcsprotocol::node::physical::surface::Facing;
+use tcsprotocol::node::physical::surface::{Attitude, Axis, Facing};
 use tcsprotocol::node::physical::{thermal_mass, Model, Resolution};
 
 use super::component::Component;
@@ -113,6 +113,12 @@ struct Face {
     reference: f64,
     /// Whether the log has said it runs far from its reference.
     warned: bool,
+    /// For a structure's face, the cosine of the angle between it and the
+    /// Sun; `None` for one the Sun never lights.
+    direct: Option<Cut>,
+    /// For a structure's face, the cosine of the angle between it and the
+    /// body below; `None` for one with no body below.
+    below: Option<Cut>,
 }
 
 /// A sun the network's surfaces are lit by: its own copy, foreseeing the
@@ -122,37 +128,74 @@ struct Face {
 struct Lit {
     /// The copy.
     sun: Sun,
-    /// The orbit's albedo, where its surfaces face the body it orbits.
-    albedo: Option<Albedo>,
+    /// The sunlight the body it orbits reflects onto a face square to it,
+    /// in watts a square metre, where it orbits one: the Sun's flux, the
+    /// body's albedo and the cosine of the beta angle, times the cosine of
+    /// the angle from the point beneath the Sun, and nought over the
+    /// night side.
+    albedo: Option<Cut>,
     /// The body's heat at the vehicle's distance, in watts a square metre;
     /// nought for a sun with no body.
     infrared: f64,
 }
 
-/// The sunlight a body reflects onto a face looking down at it, which is
-/// strongest over the point beneath the Sun and nought on the night side:
-/// a cosine of the orbit, cut off where it goes below nought, the cuts
-/// foreseen as events.
-#[derive(Debug)]
-struct Albedo {
-    /// Where round the orbit it is at simulated time nought, from the point
-    /// beneath the Sun, in radians.
-    angle: f64,
-    /// Radians a second.
+/// A constant and a sinusoid of time, `c0 + c cos ωt + s sin ωt`: the
+/// cosine of the angle between a face and a source turning at a steady
+/// rate, which is what every light on a face is between events.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Wave {
+    /// Its constant part.
+    c0: f64,
+    /// Its cosine part.
+    c: f64,
+    /// Its sine part.
+    s: f64,
+    /// Radians a second; nought for a wave that is only its constant.
     omega: f64,
-    /// What a face square to the body gets at the point beneath the Sun,
-    /// in watts a square metre: the Sun's flux, the body's albedo and the
-    /// cosine of the beta angle.
-    peak: f64,
-    /// Whether it is on the day side, held to the next cut.
-    on: bool,
-    /// When it next crosses.
-    next: f64,
 }
 
-impl Albedo {
-    /// The next moment after one at which it crosses the line between day
-    /// and night beneath it.
+impl Wave {
+    /// A constant.
+    ///
+    /// # Arguments
+    ///
+    /// * `c0` - It.
+    ///
+    /// # Returns
+    ///
+    /// The wave that is always it.
+    fn steady(c0: f64) -> Wave {
+        Wave {
+            c0,
+            ..Wave::default()
+        }
+    }
+
+    /// A wave given as a constant and a sinusoid of an angle that turns
+    /// at a steady rate, `c0 + c cos θ + s sin θ` with `θ = θ0 + ωt`.
+    ///
+    /// # Arguments
+    ///
+    /// * `theta0` - The angle at simulated time nought, in radians.
+    /// * `omega`  - How fast it turns, in radians a second.
+    /// * `c0`     - The constant part.
+    /// * `c`      - The part going as the angle's cosine.
+    /// * `s`      - The part going as its sine.
+    ///
+    /// # Returns
+    ///
+    /// The same wave, as a sinusoid of time.
+    fn turning(theta0: f64, omega: f64, c0: f64, c: f64, s: f64) -> Wave {
+        let (sin, cos) = theta0.sin_cos();
+        Wave {
+            c0,
+            c: c * cos + s * sin,
+            s: s * cos - c * sin,
+            omega,
+        }
+    }
+
+    /// Its value at a moment.
     ///
     /// # Arguments
     ///
@@ -160,22 +203,74 @@ impl Albedo {
     ///
     /// # Returns
     ///
-    /// Simulated seconds, after `t`.
-    fn next_after(&self, t: f64) -> f64 {
-        let now = (self.angle + self.omega * t).rem_euclid(TAU);
+    /// It.
+    fn at(&self, t: f64) -> f64 {
+        let (sin, cos) = (self.omega * t).sin_cos();
+        self.c0 + self.c * cos + self.s * sin
+    }
+
+    /// The next moment after one at which it crosses nought.
+    ///
+    /// # Arguments
+    ///
+    /// * `t` - Simulated seconds.
+    ///
+    /// # Returns
+    ///
+    /// Simulated seconds, after `t`, or infinity for a wave that never
+    /// crosses.
+    fn next_zero(&self, t: f64) -> f64 {
+        let r = self.c.hypot(self.s);
+        if self.omega == 0.0 || r <= self.c0.abs() {
+            return f64::INFINITY;
+        }
+        // c cos ωt + s sin ωt is r cos(ωt - φ), nought where its cosine
+        // is -c0 / r.
+        let phi = self.s.atan2(self.c);
+        let a = (-self.c0 / r).acos();
+        let now = self.omega * t;
         let mut next = f64::INFINITY;
-        for cut in [PI / 2.0, 3.0 * PI / 2.0] {
-            let ahead = (cut - now).rem_euclid(TAU) / self.omega;
-            // A cut just passed, found again a rounding error after itself,
-            // is not another.
-            let ahead = if ahead * self.omega < 1e-9 {
-                ahead + TAU / self.omega
-            } else {
-                ahead
-            };
-            next = next.min(t + ahead);
+        for root in [phi + a, phi - a] {
+            let ahead = (root - now).rem_euclid(TAU);
+            // A crossing just passed, found again a rounding error after
+            // itself, is not another.
+            let ahead = if ahead < 1e-9 { ahead + TAU } else { ahead };
+            next = next.min(t + ahead / self.omega);
         }
         next
+    }
+}
+
+/// A wave cut off where it goes below nought -- a source behind a face --
+/// with the cuts foreseen as events.
+#[derive(Debug, Clone, Copy)]
+struct Cut {
+    /// The wave.
+    wave: Wave,
+    /// Whether it is above nought, held to the next cut.
+    on: bool,
+    /// When it next crosses.
+    next: f64,
+}
+
+impl Cut {
+    /// Makes one, as of simulated time nought.
+    ///
+    /// # Arguments
+    ///
+    /// * `wave` - The wave it cuts.
+    ///
+    /// # Returns
+    ///
+    /// It.
+    fn new(wave: Wave) -> Cut {
+        let mut cut = Cut {
+            wave,
+            on: false,
+            next: 0.0,
+        };
+        cut.from(0.0);
+        cut
     }
 
     /// Sets where it is from a moment to its next cut.
@@ -184,9 +279,24 @@ impl Albedo {
     ///
     /// * `at` - Simulated seconds: now.
     fn from(&mut self, at: f64) {
-        self.next = self.next_after(at);
-        let middle = self.angle + self.omega * (at + self.next) / 2.0;
-        self.on = middle.cos() > 0.0;
+        self.next = self.wave.next_zero(at);
+        let middle = if self.next.is_finite() {
+            (at + self.next) / 2.0
+        } else {
+            at
+        };
+        self.on = self.wave.at(middle) > 0.0;
+    }
+
+    /// Lets its cut happen, if one is due.
+    ///
+    /// # Arguments
+    ///
+    /// * `at` - Now, in simulated seconds.
+    fn event(&mut self, at: f64) {
+        if self.next <= at + 1e-9 {
+            self.from(at);
+        }
     }
 }
 
@@ -328,33 +438,64 @@ impl Solver {
                     let sun = surface.sun.as_deref().map(|name| {
                         lit_by(model, name, &mut suns, &mut omegas)
                     });
+                    let figures = sun.map(|s| sun_figures(model, &suns[s].0));
                     // What fraction of the face's sky the body fills: as
                     // stated, or the whole disc below a face looking
-                    // straight down.
-                    let view = match (surface.facing, sun) {
-                        (Facing::Nadir, Some(s)) => {
-                            surface.view_factor.unwrap_or_else(|| {
-                                let orbit = sun_figures(model, &suns[s].0)
-                                    .orbit
-                                    .expect("the model's check: an orbit");
-                                let r = orbit.radius
-                                    / (orbit.radius + orbit.altitude);
-                                r * r
-                            })
-                        }
-                        _ => 0.0,
+                    // straight down. A structure's face takes that times
+                    // the cosine of its tilt from straight down, which is
+                    // exact while it sees the whole disc and gives nothing
+                    // to a face edge on, which in truth sees a sliver.
+                    let disc = || {
+                        let orbit = figures
+                            .and_then(|f| f.orbit)
+                            .expect("the model's check: an orbit");
+                        let r = orbit.radius / (orbit.radius + orbit.altitude);
+                        r * r
                     };
+                    let (view, direct, below) = match (surface.facing, figures)
+                    {
+                        (Facing::Nadir, _) => (
+                            surface.view_factor.unwrap_or_else(disc),
+                            None,
+                            None,
+                        ),
+                        (Facing::Face(attitude, axis), Some(f)) => {
+                            let (direct, below) =
+                                face_waves(attitude, axis, &f);
+                            for wave in [Some(direct), below].iter().flatten() {
+                                if wave.omega > 0.0
+                                    && !omegas.contains(&wave.omega)
+                                {
+                                    omegas.push(wave.omega);
+                                }
+                            }
+                            (
+                                if below.is_some() { disc() } else { 0.0 },
+                                Some(Cut::new(direct)),
+                                below.map(Cut::new),
+                            )
+                        }
+                        _ => (0.0, None, None),
+                    };
+                    // Solar cells carry part of what they absorb away as
+                    // power, as though their array's power were always
+                    // drawn.
+                    let absorbs = surface.absorptivity
+                        * (1.0 - surface.efficiency)
+                        * surface.area;
                     faces.push(Face {
                         name: component.name.clone(),
                         mass: i,
                         facing: surface.facing,
                         sun,
-                        absorbs: surface.absorptivity * surface.area,
+                        absorbs,
                         infrared: surface.emissivity * surface.area * view,
                         albedo: surface.absorptivity * surface.area * view,
                         returned: 3.0 * radiates * tr.powi(4),
                         reference: tr,
                         warned: false,
+                        direct,
+                        below,
                     });
                 }
                 _ => {}
@@ -417,28 +558,43 @@ impl Solver {
                 self.qs[j * n + i] += mass.surroundings * mass.swing;
             }
         }
+        let omegas = &self.omegas;
         for face in &self.faces {
             let i = face.mass;
             self.q[i] += face.returned;
             let Some(s) = face.sun else { continue };
             let lit = &self.suns[s];
             let flux = |terminal| SOLAR_CONSTANT * lit.sun.output(terminal);
+            let (q, qc, qs) = (&mut self.q, &mut self.qc, &mut self.qs);
+            let mut add = |scale: f64, a: &Wave, b: Option<&Wave>| {
+                add_wave((q, qc, qs), omegas, n, i, scale, a, b)
+            };
+            let albedo = lit.albedo.as_ref().filter(|a| a.on);
             match face.facing {
-                Facing::Sun => self.q[i] += face.absorbs * flux(LIGHT),
-                Facing::Level => self.q[i] += face.absorbs * flux(OVERHEAD),
+                Facing::Sun => {
+                    add(face.absorbs * flux(LIGHT), &Wave::steady(1.0), None)
+                }
+                Facing::Level => {
+                    add(face.absorbs * flux(OVERHEAD), &Wave::steady(1.0), None)
+                }
                 Facing::Nadir => {
-                    self.q[i] += face.infrared * lit.infrared;
-                    if let Some(albedo) = &lit.albedo {
-                        if albedo.on {
-                            // peak cos(angle + ωt), as a cosine and a sine.
-                            let j = slot(&self.omegas, albedo.omega);
-                            let gets = face.albedo * albedo.peak;
-                            self.qc[j * n + i] += gets * albedo.angle.cos();
-                            self.qs[j * n + i] -= gets * albedo.angle.sin();
+                    add(face.infrared * lit.infrared, &Wave::steady(1.0), None);
+                    if let Some(albedo) = albedo {
+                        add(face.albedo, &albedo.wave, None);
+                    }
+                }
+                Facing::Face(..) => {
+                    if let Some(direct) = face.direct.filter(|d| d.on) {
+                        add(face.absorbs * flux(LIGHT), &direct.wave, None);
+                    }
+                    if let Some(below) = face.below.filter(|b| b.on) {
+                        add(face.infrared * lit.infrared, &below.wave, None);
+                        if let Some(albedo) = albedo {
+                            add(face.albedo, &below.wave, Some(&albedo.wave));
                         }
                     }
                 }
-                Facing::Space | Facing::Face(..) => {}
+                Facing::Space => {}
             }
         }
         for k in 0..n {
@@ -550,7 +706,11 @@ impl Solver {
             .flat_map(|lit| {
                 [lit.sun.next_event(now), lit.albedo.as_ref().map(|a| a.next)]
             })
+            .chain(self.faces.iter().flat_map(|face| {
+                [face.direct.map(|d| d.next), face.below.map(|b| b.next)]
+            }))
             .flatten()
+            .filter(|t| t.is_finite())
             .min_by(f64::total_cmp)
     }
 
@@ -565,9 +725,13 @@ impl Solver {
                 lit.sun.event(at);
             }
             if let Some(albedo) = &mut lit.albedo {
-                if albedo.next <= at + 1e-9 {
-                    albedo.from(at);
-                }
+                albedo.event(at);
+            }
+        }
+        for face in &mut self.faces {
+            for cut in [&mut face.direct, &mut face.below].into_iter().flatten()
+            {
+                cut.event(at);
             }
         }
     }
@@ -639,24 +803,16 @@ fn lit_by(
     let figures = sun_figures(model, name);
     let albedo = figures.orbit.zip(figures.body).map(|(orbit, body)| {
         let omega = TAU / figures.period.as_secs_f64();
-        if !omegas.contains(&omega) {
-            omegas.push(omega);
+        // A face's albedo is the product of two waves at the orbit's rate,
+        // which has a part at twice it.
+        for omega in [omega, 2.0 * omega] {
+            if !omegas.contains(&omega) {
+                omegas.push(omega);
+            }
         }
-        // The orbit's sunlight begins at the start of its sunlit arc, which
-        // is centred on the point beneath the Sun.
-        let angle = -PI * (1.0 - figures.eclipse) + TAU * figures.start;
-        let mut albedo = Albedo {
-            angle,
-            omega,
-            peak: SOLAR_CONSTANT
-                * figures.light
-                * body.albedo
-                * orbit.beta.cos(),
-            on: false,
-            next: 0.0,
-        };
-        albedo.from(0.0);
-        albedo
+        let peak =
+            SOLAR_CONSTANT * figures.light * body.albedo * orbit.beta.cos();
+        Cut::new(Wave::turning(orbit_angle(&figures), omega, 0.0, peak, 0.0))
     });
     suns.push((
         name.to_string(),
@@ -669,6 +825,140 @@ fn lit_by(
         },
     ));
     suns.len() - 1
+}
+
+/// Where round its orbit a sun's vehicle is at simulated time nought,
+/// from the point beneath the Sun.
+///
+/// # Arguments
+///
+/// * `figures` - The sun's figures.
+///
+/// # Returns
+///
+/// Radians.
+fn orbit_angle(figures: &tcsprotocol::node::physical::sun::Resolved) -> f64 {
+    // Its sunlight begins at the start of its sunlit arc, which is centred
+    // on the point beneath the Sun.
+    -PI * (1.0 - figures.eclipse) + TAU * figures.start
+}
+
+/// How a structure's face is lit, by its attitude: the cosine of the angle
+/// between it and the Sun, and between it and the body below, each as a
+/// wave. See `docs/tcs-sim-design.rst`, "Attitude", for the axes.
+///
+/// # Arguments
+///
+/// * `attitude` - Which way the structure points.
+/// * `axis`     - Which way the face faces, in the structure's axes.
+/// * `figures`  - The sun's figures, checked to suit the attitude.
+///
+/// # Returns
+///
+/// The Sun's wave, and the body's, where there is a body below.
+fn face_waves(
+    attitude: Attitude,
+    axis: Axis,
+    figures: &tcsprotocol::node::physical::sun::Resolved,
+) -> (Wave, Option<Wave>) {
+    let [x, y, z] = axis.vector();
+    // In orbit: e1 towards the Sun's direction in the orbit's plane, e2
+    // along the path at the point beneath the Sun, n square to the plane;
+    // the Sun is cos β e1 + sin β n, the vehicle at cos θ e1 + sin θ e2.
+    let orbit = figures.orbit.map(|orbit| {
+        let omega = TAU / figures.period.as_secs_f64();
+        (orbit_angle(figures), omega, orbit.beta.sin_cos())
+    });
+    match (attitude, orbit) {
+        // +Z towards the Sun, +X along e2.
+        (Attitude::SunPointing, None) => (Wave::steady(z), None),
+        (Attitude::SunPointing, Some((theta0, omega, (sb, cb)))) => (
+            Wave::steady(z),
+            Some(Wave::turning(theta0, omega, 0.0, y * sb - z * cb, -x)),
+        ),
+        // -Z at the body, +X along the path, +Y square to the plane.
+        (Attitude::NadirPointing, Some((theta0, omega, (sb, cb)))) => (
+            Wave::turning(theta0, omega, y * sb, z * cb, -x * cb),
+            Some(Wave::steady(-z)),
+        ),
+        // +X along e1, +Y along e2, +Z square to the plane.
+        (Attitude::Inertial, Some((theta0, omega, (sb, cb)))) => (
+            Wave::steady(x * cb + z * sb),
+            Some(Wave::turning(theta0, omega, 0.0, -x, -y)),
+        ),
+        // +Z square to the Sun, +X towards it at the start.
+        (Attitude::Cruise(spin), _) => {
+            (Wave::turning(0.0, TAU / spin, 0.0, x, y), None)
+        }
+        // +Z up, +X north, +Y west: the Sun's direction is sinusoids of
+        // its hour angle, nought at noon.
+        (Attitude::Landed, _) => {
+            let surface = figures.surface.expect("the check: a latitude");
+            let (sp, cp) = surface.latitude.sin_cos();
+            let (sd, cd) = surface.declination.sin_cos();
+            let theta0 = TAU * (figures.start - 0.5);
+            (
+                Wave::turning(
+                    theta0,
+                    TAU / surface.day,
+                    x * cp * sd + z * sp * sd,
+                    -x * sp * cd + z * cp * cd,
+                    y * cd,
+                ),
+                None,
+            )
+        }
+        (Attitude::NadirPointing | Attitude::Inertial, None) => {
+            unreachable!("the check: these attitudes are in orbit")
+        }
+    }
+}
+
+/// Adds the drive of one light on one mass: a scale times a wave, or times
+/// the product of two waves turning at the same rate, which has parts at
+/// that rate and twice it.
+///
+/// # Arguments
+///
+/// * `room`   - The drive's constant, cosine and sine parts.
+/// * `omegas` - The network's frequencies.
+/// * `n`      - How many masses.
+/// * `i`      - The mass.
+/// * `scale`  - What a unit of the wave gives, in watts.
+/// * `a`      - The wave.
+/// * `b`      - The other wave, or `None` for one that is always one.
+fn add_wave(
+    room: (&mut [f64], &mut [f64], &mut [f64]),
+    omegas: &[f64],
+    n: usize,
+    i: usize,
+    scale: f64,
+    a: &Wave,
+    b: Option<&Wave>,
+) {
+    let (q, qc, qs) = room;
+    let b = b.copied().unwrap_or(Wave::steady(1.0));
+    let omega = if a.omega > 0.0 { a.omega } else { b.omega };
+    let parts = [
+        (0.0, a.c0 * b.c0 + (a.c * b.c + a.s * b.s) / 2.0, 0.0),
+        (omega, a.c0 * b.c + b.c0 * a.c, a.c0 * b.s + b.c0 * a.s),
+        (
+            2.0 * omega,
+            (a.c * b.c - a.s * b.s) / 2.0,
+            (a.c * b.s + a.s * b.c) / 2.0,
+        ),
+    ];
+    for (w, c, s) in parts {
+        if w == 0.0 {
+            q[i] += scale * c;
+            continue;
+        }
+        if c != 0.0 || s != 0.0 {
+            let j = slot(omegas, w);
+            qc[j * n + i] += scale * c;
+            qs[j * n + i] += scale * s;
+        }
+    }
 }
 
 /// The eigenvalues and eigenvectors of a symmetric matrix, by Jacobi's
@@ -829,5 +1119,225 @@ impl Component for Passive {
 
     fn output(&self, _terminal: usize) -> f64 {
         0.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tcsprotocol::node::physical::sun::{Orbit, Resolved, Surface};
+    use tcsprotocol::node::physical::surface::AXES;
+
+    /// The dot product of two vectors.
+    ///
+    /// # Arguments
+    ///
+    /// * `a` - One.
+    /// * `b` - The other.
+    ///
+    /// # Returns
+    ///
+    /// It.
+    fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    }
+
+    /// The cross product of two vectors.
+    ///
+    /// # Arguments
+    ///
+    /// * `a` - The first.
+    /// * `b` - The second.
+    ///
+    /// # Returns
+    ///
+    /// `a × b`.
+    fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    }
+
+    /// A face's normal, from the structure's axes and its own.
+    ///
+    /// # Arguments
+    ///
+    /// * `axes` - The structure's X, Y and Z, in the outside frame.
+    /// * `face` - The face's direction in the structure's.
+    ///
+    /// # Returns
+    ///
+    /// The face's normal, in the outside frame.
+    fn normal(axes: [[f64; 3]; 3], face: [f64; 3]) -> [f64; 3] {
+        let mut n = [0.0; 3];
+        for (axis, part) in axes.iter().zip(face) {
+            for (n, a) in n.iter_mut().zip(axis) {
+                *n += part * a;
+            }
+        }
+        n
+    }
+
+    /// Each attitude's waves are the cosines its axes give, worked out here
+    /// with vectors, at every face and many moments.
+    #[test]
+    fn each_attitude_lights_each_face_as_its_axes_say() {
+        let (beta, period) = (0.5f64, 5_400.0);
+        let orbiting = Resolved {
+            period: std::time::Duration::from_secs_f64(period),
+            eclipse: 0.3,
+            start: 0.1,
+            light: 1.0,
+            distance: 1.0,
+            orbit: Some(Orbit {
+                radius: 6.4e6,
+                altitude: 4e5,
+                beta,
+            }),
+            ..Default::default()
+        };
+        let day = 86_400.0;
+        let (lat, dec) = (0.7f64, -0.3f64);
+        let landed = Resolved {
+            start: 0.2,
+            light: 1.0,
+            distance: 1.0,
+            surface: Some(Surface {
+                day,
+                latitude: lat,
+                declination: dec,
+            }),
+            ..Default::default()
+        };
+        let between = Resolved {
+            light: 1.0,
+            distance: 1.0,
+            ..Default::default()
+        };
+        // The outside frame in orbit: e1 towards the Sun's direction in
+        // the plane, e2 along the path beneath the Sun, n square to it.
+        let sun = [beta.cos(), 0.0, beta.sin()];
+        let theta0 = orbit_angle(&orbiting);
+        let theta = move |t: f64| theta0 + TAU * t / period;
+        let spin = 1_000.0;
+        type Frame = Box<dyn Fn(f64) -> ([[f64; 3]; 3], [f64; 3], f64)>;
+        // Each attitude: its axes, the Sun's direction and the body's
+        // below, where it has one, at a moment.
+        let cases: Vec<(Attitude, &Resolved, Frame)> = vec![
+            (
+                Attitude::NadirPointing,
+                &orbiting,
+                Box::new(move |t| {
+                    let (s, c) = theta(t).sin_cos();
+                    let up = [c, s, 0.0];
+                    let x = [-s, c, 0.0];
+                    ([x, cross(up, x), up], sun, 1.0)
+                }),
+            ),
+            (
+                Attitude::Inertial,
+                &orbiting,
+                Box::new(move |_| {
+                    (
+                        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+                        sun,
+                        1.0,
+                    )
+                }),
+            ),
+            (
+                Attitude::SunPointing,
+                &orbiting,
+                Box::new(move |_| {
+                    let x = [0.0, 1.0, 0.0];
+                    ([x, cross(sun, x), sun], sun, 1.0)
+                }),
+            ),
+            (
+                Attitude::Cruise(spin),
+                &between,
+                Box::new(move |t| {
+                    // The Sun along the outside's X; the structure turning
+                    // about Z, its X on the Sun at the start.
+                    let (s, c) = (TAU * t / spin).sin_cos();
+                    (
+                        [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]],
+                        [1.0, 0.0, 0.0],
+                        0.0,
+                    )
+                }),
+            ),
+            (
+                Attitude::Landed,
+                &landed,
+                Box::new(move |t| {
+                    // Equatorial axes at the place: towards its meridian
+                    // on the equator, east, and the pole.
+                    let h = TAU * (t / day + 0.2 - 0.5);
+                    let sun =
+                        [dec.cos() * h.cos(), -dec.cos() * h.sin(), dec.sin()];
+                    let up = [lat.cos(), 0.0, lat.sin()];
+                    let north = [-lat.sin(), 0.0, lat.cos()];
+                    let west = [0.0, -1.0, 0.0];
+                    ([north, west, up], sun, 0.0)
+                }),
+            ),
+        ];
+        for (attitude, figures, frame) in &cases {
+            for (name, axis) in AXES {
+                let (direct, below) = face_waves(*attitude, axis, figures);
+                for k in 0..50 {
+                    let t = 997.0 * f64::from(k);
+                    let (axes, sun, has_body) = frame(t);
+                    let n = normal(axes, axis.vector());
+                    let want = dot(n, sun);
+                    let got = direct.at(t);
+                    assert!(
+                        (got - want).abs() < 1e-9,
+                        "{attitude:?} {name} at {t}: sun {got}, {want}"
+                    );
+                    if has_body > 0.0 {
+                        let (s, c) = theta(t).sin_cos();
+                        let want = -dot(n, [c, s, 0.0]);
+                        let got = below.expect("a body below").at(t);
+                        assert!(
+                            (got - want).abs() < 1e-9,
+                            "{attitude:?} {name} at {t}: body {got}, {want}"
+                        );
+                    } else {
+                        assert!(below.is_none(), "{attitude:?} {name}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// A wave's crossings are where it changes sign, and a cut is on only
+    /// between those where it is above nought.
+    #[test]
+    fn a_cut_is_on_where_its_wave_is_above_nought() {
+        let wave = Wave {
+            c0: 0.3,
+            c: 0.5,
+            s: -0.7,
+            omega: 0.01,
+        };
+        let mut cut = Cut::new(wave);
+        let mut t = 0.0;
+        for _ in 0..20 {
+            let next = cut.next;
+            assert!(next > t);
+            assert!(wave.at(next).abs() < 1e-9, "a crossing at {next}");
+            for k in 1..10 {
+                let between = t + (next - t) * f64::from(k) / 10.0;
+                assert_eq!(wave.at(between) > 0.0, cut.on, "at {between}");
+            }
+            t = next;
+            cut.event(t);
+        }
+        let never = Cut::new(Wave { c0: -2.0, ..wave });
+        assert!(!never.on && never.next.is_infinite());
     }
 }

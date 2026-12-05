@@ -8547,7 +8547,13 @@ fn physical_palette() -> ModelRc<PaletteEntry> {
 const PHYSICAL_FAMILIES: &[(&str, &[&str])] = &[
     (
         "Thermal",
-        &["heater", "surface", "thermal_link", "thermal_mass"],
+        &[
+            "heater",
+            "structure",
+            "surface",
+            "thermal_link",
+            "thermal_mass",
+        ],
     ),
     ("Power", &["battery", "bus", "load", "solar_array", "sun"]),
     ("Motion", &["body", "engine", "joystick_3_4", "lander"]),

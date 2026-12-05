@@ -782,21 +782,22 @@ reconnection and shedding exist for. These requirements join the parts to
 each other, to the Sun and the body the vehicle is at, and to the
 simulated devices, while keeping what the model is: exact, the same
 however often it is asked, and allocating nothing once it runs.
-``thermal_link`` and ``surface`` have joined the types above, and
-``structure`` will as it is built.
+``thermal_link``, ``surface`` and ``structure`` have joined the types
+above.
 
 Built so far: the flag and its refusal and notice
 (``tcsprotocol::node::physical::provisional``); the body table; a sun's
 distance and body, its orbit worked out from its altitude and beta angle,
 and its day on a surface; a solar array's current by its light; a
-thermal mass with no time constant; the named coatings; and the
+thermal mass with no time constant; the named coatings; the
 ``thermal_link`` and the hand-written ``surface`` -- facing ``sun``,
 ``level``, ``nadir`` or ``space``, with the body's reflected sunlight and
-its infrared -- with the masses they join advanced together as one linear
-system (``tcs_sim::node::physical::network``). The rest is a requirement
-still: the ``structure`` and its attitudes, solar cells taking their
-array's power from a face's heat, ``at`` for the parts and the devices, and
-the devices the model can stop.
+its infrared; and the ``structure``, in each of its five attitudes, with
+its solar cells' power taken from their heat. The masses links and
+surfaces join are advanced together as one linear system
+(``tcs_sim::node::physical::network``). The rest is a requirement still:
+a solar cell face naming its array, ``at`` for the parts and the devices,
+and the devices the model can stop.
 
 Most users want the first of these and none of the rest: a box in an
 orbit, with things inside it, warmed by the Sun and its own electronics
@@ -860,9 +861,16 @@ Requirement
     behind it. Through an orbit or a day the cosine is a sine of the time,
     so it is advanced exactly, as the zone's swing is; the moments the
     source passes behind or comes round a face are foreseen, as events, as
-    an eclipse is. The body's light and infrared on a face that sees only
-    part of the body use the view factor of a flat plate to a sphere, which
-    has a closed form.
+    an eclipse is. The body's light and infrared on a face are what a face
+    looking straight down takes, ``(R / (R + h))²`` of its sky, times the
+    cosine of the face's tilt from straight down, and nought once the body
+    is behind it. That is exact while the face sees the whole of the body's
+    disc, and it gives nothing to a face edge on to the body, which in truth
+    sees a sliver of it; the exact view factor of a flat plate to a sphere
+    is not a sine of the time as an orbit turns a tilted face, so it could
+    not be advanced exactly, and exactness is wanted more. A landed
+    structure takes no heat from the ground beneath it: that is its
+    masses' surroundings, if anything.
 
 Requirement
     Left out, and said so here so that nobody relies on them: a structure
@@ -895,7 +903,10 @@ Requirement
     covered in them may name the ``solar_array`` it is, and what that array
     gives out as current is then taken from the heat the face absorbs, so
     that a panel carrying its power away runs cooler than one that
-    cannot.
+    cannot. Built so far is the first step: a face covered in
+    ``solar_cells`` loses their efficiency's share of what it absorbs, as
+    though its power were always drawn; naming the array is not built
+    yet.
 
 *Sunlight*
 

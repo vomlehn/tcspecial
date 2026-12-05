@@ -266,11 +266,12 @@ impl At {
     /// A message for one that is not two names joined by one dot.
     pub fn parse(what: &str, said: &str) -> Result<At, String> {
         let said = said.trim();
-        match said.split_once('.') {
+        // At the last dot: a structure's masses are named with one of their
+        // own, `bus.+x`, and the terminal's name never has one.
+        match said.rsplit_once('.') {
             Some((component, terminal))
                 if !component.trim().is_empty()
-                    && !terminal.trim().is_empty()
-                    && !terminal.contains('.') =>
+                    && !terminal.trim().is_empty() =>
             {
                 Ok(At {
                     component: component.trim().to_string(),
@@ -296,14 +297,20 @@ impl std::fmt::Display for At {
 mod tests {
     use super::*;
 
-    /// A terminal is two names and a dot, and nothing else is.
+    /// A terminal is a component's name, a dot and a terminal's, and nothing
+    /// else is.
     #[test]
     fn a_terminal_is_two_names_and_a_dot() {
         let at = At::parse("connects", " zone.temperature ").expect("reads");
         assert_eq!(at.component, "zone");
         assert_eq!(at.terminal, "temperature");
         assert_eq!(at.to_string(), "zone.temperature");
-        for said in ["zone", ".on", "heater.", "a.b.c", ""] {
+        // A structure's masses have a dot in their names, so the terminal
+        // is after the last one.
+        let at = At::parse("connects", "bus.+x.temperature").expect("reads");
+        assert_eq!(at.component, "bus.+x");
+        assert_eq!(at.terminal, "temperature");
+        for said in ["zone", ".on", "heater.", "a.b.", ""] {
             let why = At::parse("connects", said).expect_err(said);
             assert!(why.contains("joined by a dot"), "{said}: {why}");
         }

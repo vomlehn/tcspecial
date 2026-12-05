@@ -249,8 +249,11 @@ mod tests {
             }
         }
 
-        let stats = device.stats();
+        // Stopped first: the device counts what it wrote after writing it,
+        // so the bytes can be read here before they are counted. Stopping
+        // waits for its thread, and the count with it.
         device.stop();
+        let stats = device.stats();
 
         assert!(
             got.len() >= 12,

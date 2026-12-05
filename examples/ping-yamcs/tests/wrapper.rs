@@ -41,8 +41,7 @@ mod common;
 
 use common::{here, with_more_nodes, worked_out_of};
 use yamcs_common::{
-    counted, decode, encode, framed, generated_mdb, generated_mdb_with,
-    Element, Given,
+    counted, decode, encode, framed, generated_mdb, Element, Given,
 };
 
 /// The wrapper `tcsprotocol/yamcs.py` generates for the example's
@@ -223,14 +222,9 @@ fn connect_encodes_as_the_vehicle_reads_it() {
 /// QUERY_CONSOLIDATOR, as Yamcs sends it by the wrapper, is unframed by the
 /// vehicle under `tcs_cmd.apid` and read as the command `link.xtce` lays
 /// out: the template states it again, and this holds the two to one layout.
-/// ping_yamcs.py has no node commands of its own, so this is the template's
-/// command, in a wrapper given it for the test.
 #[test]
 fn query_consolidator_encodes_as_the_vehicle_reads_it() {
-    let xtce = generated_mdb_with(
-        &here().join("ping-yamcs.xtcs"),
-        &["QueryConsolidator"],
-    );
+    let xtce = wrapper();
     let packet = encode(
         &xtce,
         "QueryConsolidator",

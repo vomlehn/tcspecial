@@ -76,6 +76,8 @@ from tcsmoc.yamcs_ground import (  # noqa: E402
 from tcsprotocol import configuration, ping  # noqa: E402
 from tcsprotocol import simulate  # noqa: E402
 from tcsprotocol import yamcs as generated  # noqa: E402
+from tcsprotocol.yamcs import (  # noqa: E402
+    QUERY_CONSOLIDATOR, QUERY_THREADS)
 from ping_ground import Exchange, Pinger, report  # noqa: E402
 from ping_window import run_the_window, the_one  # noqa: E402
 
@@ -88,11 +90,11 @@ INSTANCE = "ping"
 #: The program that writes Yamcs's configuration, as each file says.
 WRITER = "ping_yamcs.py"
 
-#: The node commands this ground station has, the example's own: none, as
-#: it sends only CONNECT and its pings. Its mission database has these and
-#: no others, and its instance a node command link only where there are
-#: some: see :func:`tcsprotocol.yamcs.node_commands`.
-NODE_COMMANDS = ()
+#: The node commands this ground station has, the example's own: the two
+#: queries, which it does not send itself but an operator may, from
+#: Yamcs's web interface. Its mission database has these and no others:
+#: see :func:`tcsprotocol.yamcs.node_commands`.
+NODE_COMMANDS = (QUERY_THREADS, QUERY_CONSOLIDATOR)
 
 #: The ping command's arguments, as ``tcsprotocol/xtce/ping.xtce`` names
 #: them, by the field of :data:`tcsprotocol.ping.PING_FIELDS` that each is:

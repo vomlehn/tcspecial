@@ -831,19 +831,20 @@ node whose data reaches the ground, <code>pingPacket</code> here; a
 command for each gateway node; and a link on every port. Of the node
 commands the template has, a mission database holds only those its
 ground station names as its own, <code>NODE_COMMANDS</code> in its
-program: <code>ping_yamcs.py</code> names none, so its instance has no
-node command link. The ping node has an interface document of its own,
-<code>tcsprotocol/xtce/ping.xtce</code>, which states a ping and its
-answer field by field – the prefix <code>ping #</code>, the count, the
-seconds and the nine digits of nanoseconds, and for the answer the space
-and the vehicle’s time – so <code>pingPacket</code> holds the answer as
-those fields, <code>ReplyCount</code>, <code>ReplySentSeconds</code> and
-the rest, and the gateway node, whose data goes only to the ping node,
-takes the document’s command, <code>Ping</code>, with the arguments
-<code>Count</code>, <code>SentSeconds</code> and
-<code>SentNanoseconds</code>. Yamcs’s web interface shows both as the
-text they are. A node with no such document is given a parameter named
-after it, of the type the example’s own XTCE,
+program: <code>ping_yamcs.py</code> names QUERY_THREADS and
+QUERY_CONSOLIDATOR, which it does not send itself but an operator may
+from Yamcs’s web interface. The ping node has an interface document of
+its own, <code>tcsprotocol/xtce/ping.xtce</code>, which states a ping
+and its answer field by field – the prefix <code>ping #</code>, the
+count, the seconds and the nine digits of nanoseconds, and for the
+answer the space and the vehicle’s time – so <code>pingPacket</code>
+holds the answer as those fields, <code>ReplyCount</code>,
+<code>ReplySentSeconds</code> and the rest, and the gateway node, whose
+data goes only to the ping node, takes the document’s command,
+<code>Ping</code>, with the arguments <code>Count</code>,
+<code>SentSeconds</code> and <code>SentNanoseconds</code>. Yamcs’s web
+interface shows both as the text they are. A node with no such document
+is given a parameter named after it, of the type the example’s own XTCE,
 <code>ping-yamcs.xtce</code>, says it sends – bytes, whole, for a string
 – and a gateway node whose data goes anywhere else a command named after
 it that carries its data whole. Nothing in the wrapper is written by

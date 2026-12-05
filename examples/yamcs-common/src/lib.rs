@@ -295,9 +295,7 @@ pub fn generated_mdb(configuration: &Path, program: &Path) -> Element {
 }
 
 /// The mission database's wrapper `tcsprotocol/yamcs.py` generates for a
-/// configuration with the node commands given: for a test of the
-/// template's own commands, which holds one an example does not have to
-/// the layout the vehicle reads.
+/// configuration with the node commands given.
 ///
 /// # Arguments
 ///
@@ -311,7 +309,7 @@ pub fn generated_mdb(configuration: &Path, program: &Path) -> Element {
 /// # Panics
 ///
 /// The Python fails, or what it writes is not XML.
-pub fn generated_mdb_with(configuration: &Path, commands: &[&str]) -> Element {
+fn generated_mdb_with(configuration: &Path, commands: &[&str]) -> Element {
     let dir = tempfile::tempdir().expect("a directory");
     let written = dir.path().join("tcs-ccsds.xtce");
     let listed = commands

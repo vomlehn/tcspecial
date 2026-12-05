@@ -88,6 +88,8 @@ from tcsmoc.yamcs_ground import (  # noqa: E402
 from tcsprotocol import configuration  # noqa: E402
 from tcsprotocol.simulate import mode_of  # noqa: E402
 from tcsprotocol import yamcs as generated  # noqa: E402
+from tcsprotocol.yamcs import (  # noqa: E402
+    QUERY_CONSOLIDATOR, QUERY_THREADS)
 
 #: The two vehicles, each by the name of its Yamcs instance, which is its
 #: configuration's: X first, then Y.
@@ -100,11 +102,11 @@ SHIPPED_SIM = HERE.parent / "lander-common" / "lander-sim.yaml"
 #: Where Yamcs's web interface and REST API are, unless --http-port says.
 HTTP_PORT = 19090
 
-#: The node commands this ground station has, the example's own: none, as
-#: it sends only CONNECT and what its gateway nodes bind. Its mission
-#: databases have none, and its instances no node command links: see
-#: :func:`tcsprotocol.yamcs.node_commands`.
-NODE_COMMANDS = ()
+#: The node commands this ground station has, the example's own: the two
+#: queries, which it does not send itself but an operator may, from
+#: Yamcs's web interface. Its mission databases have these and no others:
+#: see :func:`tcsprotocol.yamcs.node_commands`.
+NODE_COMMANDS = (QUERY_THREADS, QUERY_CONSOLIDATOR)
 
 #: How long a datagram takes between the Moon and the Earth, in seconds,
 #: unless --delay says: light takes about 1.28.

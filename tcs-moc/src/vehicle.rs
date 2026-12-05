@@ -714,11 +714,14 @@ fn size_of(graph: &Graph, source: &str, carries: &LinkType) -> String {
     }
 }
 
-/// One panel per link to the ground, in the order the configuration declares
-/// the sources.
+/// One panel per link to the ground, and one for each node the ground may
+/// set that sends it nothing, in node id order.
 ///
 /// `settable` is what [`settable_of`] found, so that each panel offers what
-/// the configuration says may be set on its node and nothing else.
+/// the configuration says may be set on its node and nothing else. A node a
+/// command binding names has a panel even where it sends nothing to the
+/// ground, as a thermostat that switches heaters does, or its setpoint
+/// could not be set from here.
 ///
 /// # Arguments
 ///
@@ -806,9 +809,46 @@ pub fn panels(
         })
         .collect();
 
+    let ids = telemetry::ids(graph);
+    for (name, theirs) in settable {
+        if links.iter().any(|link| &link.source == name) {
+            continue;
+        }
+        let Some(&id) = ids.get(name) else {
+            continue;
+        };
+        panels.push(DHInfo {
+            name: SharedString::from(name.clone()),
+            role: SharedString::from(
+                graph.role_of(name).map_or("", |role| role.heading()),
+            ),
+            dev_id: i32::try_from(id).unwrap_or(i32::MAX),
+            config: SharedString::from(SENDS_NOTHING),
+            packet_size: SharedString::from(NO_PACKET_SIZE),
+            status: SharedString::from(UNKNOWN_STATUS),
+            oc_time: SharedString::from(NO_TRANSFER_TIME),
+            oc_data: SharedString::new(),
+            packets_recv: 0,
+            parameters: SharedString::from(format!(
+                "{name} (node id {id})\n{SENDS_NOTHING}, but its settings \
+                 may be set from here"
+            )),
+            settable: SharedString::from(theirs.join(", ")),
+            setting: SharedString::from(
+                theirs.first().cloned().unwrap_or_default(),
+            ),
+            inputs: SharedString::new(),
+            members: SharedString::new(),
+        });
+    }
+
     panels.sort_by_key(|panel| panel.dev_id);
     panels
 }
+
+/// What the panel of a node the ground may set, but that sends the ground
+/// nothing, says of its link.
+pub const SENDS_NOTHING: &str = "sends nothing to the ground";
 
 /// How a node lays out its datum, where it is a consolidator.
 ///
@@ -4625,6 +4665,48 @@ vehicle:
         assert_eq!(statuses, [STALE_STATUS; 3]);
     }
 
+    /// The thermostat sends nothing to the ground, its decisions going to
+    /// the heaters' switches, and the ground may set its setpoint: it has a
+    /// panel of its own, after no link, whose Set sends SET_NODE to the
+    /// thermostat's own node id, with the setpoint encoded as the node
+    /// takes it. Every source's panel is there as before.
+    #[test]
+    fn a_node_the_ground_may_set_has_a_panel_though_it_sends_nothing() {
+        let graph = example("thermostat");
+        let links = telemetry::of(&graph).expect("its links to the ground");
+        assert!(
+            links.iter().all(|link| link.source != "thermostat"),
+            "the thermostat sends the ground nothing"
+        );
+        let shown = panels(&graph, &links, &settable_of(&graph));
+        assert_eq!(shown.len(), links.len() + 1);
+        let panel = shown
+            .iter()
+            .find(|panel| panel.name == "thermostat")
+            .expect("a panel for the thermostat");
+        let id = telemetry::ids(&graph)["thermostat"];
+        assert_eq!(panel.dev_id, i32::try_from(id).unwrap());
+        assert_eq!(panel.settable.as_str(), "setpoint");
+        assert_eq!(panel.setting.as_str(), "setpoint");
+        assert_eq!(panel.config.as_str(), SENDS_NOTHING);
+        assert!(tcsprotocol::graph::settings::encoded(
+            &graph,
+            panel.name.as_str(),
+            panel.setting.as_str(),
+            "295.15",
+        )
+        .is_ok());
+        let mut ids: Vec<i32> = shown.iter().map(|p| p.dev_id).collect();
+        let sorted = {
+            let mut sorted = ids.clone();
+            sorted.sort_unstable();
+            sorted
+        };
+        assert_eq!(ids, sorted, "in node id order");
+        ids.dedup();
+        assert_eq!(ids.len(), shown.len(), "each node once");
+    }
+
     fn example(name: &str) -> Graph {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         Graph::load(root.join(format!("examples/{name}/{name}.ytcs")))
@@ -4709,7 +4791,8 @@ vehicle:
     }
 
     /// One panel per source, in node id order, saying where its data
-    /// arrives.
+    /// arrives; and the thermostat's, which the ground may set though it
+    /// sends nothing, in its place among them.
     #[test]
     fn each_source_has_a_panel_in_device_id_order() {
         let graph = example("thermostat");
@@ -4728,6 +4811,7 @@ vehicle:
                 // decision.
                 ("gpio-out-tmass1".to_string(), 2),
                 ("gpio-out-tmass2".to_string(), 3),
+                ("thermostat".to_string(), 7),
                 ("to_k1".to_string(), 8),
                 ("to_k2".to_string(), 9),
                 ("to_k3".to_string(), 10),
@@ -4735,11 +4819,11 @@ vehicle:
         );
         // to_k3, node id 10, at ground_base plus that.
         assert!(
-            panels[5].config.contains("to gateway"),
+            panels[6].config.contains("to gateway"),
             "{}",
-            panels[5].config
+            panels[6].config
         );
-        assert!(panels[5].config.contains("5110"), "{}", panels[5].config);
+        assert!(panels[6].config.contains("5110"), "{}", panels[6].config);
     }
 
     /// A panel says the packet size its configuration gives its source, and
@@ -4768,6 +4852,7 @@ vehicle:
                 ("consensus_temp", "4 bytes"),
                 ("gpio-out-tmass1", "1 byte"),
                 ("gpio-out-tmass2", "1 byte"),
+                ("thermostat", NO_PACKET_SIZE),
                 ("to_k1", "4 bytes"),
                 ("to_k2", "4 bytes"),
                 ("to_k3", "4 bytes"),

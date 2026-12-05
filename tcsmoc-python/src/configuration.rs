@@ -314,6 +314,42 @@ fn load<'py>(py: Python<'py>, path: &str) -> PyResult<Bound<'py, PyDict>> {
     Ok(said)
 }
 
+/// What a SET_NODE carries as the value of one attribute of one node: the
+/// text given encoded as the type the configuration's command binding gives
+/// the attribute, by `graph::settings::encoded`, the one encoding every
+/// station uses.
+///
+/// # Arguments
+///
+/// * `py`        - The interpreter.
+/// * `path`      - The configuration file.
+/// * `node`      - The node's name.
+/// * `attribute` - The attribute, as its binding spells it: `setpoint`.
+/// * `said`      - The value, as text: `295.15`.
+///
+/// # Returns
+///
+/// The value's bytes.
+///
+/// # Errors
+///
+/// `ValueError`, saying why, for a configuration that does not read, an
+/// attribute no binding names, or text that is not a value of its type.
+#[pyfunction]
+fn encoded_setting<'py>(
+    py: Python<'py>,
+    path: &str,
+    node: &str,
+    attribute: &str,
+    said: &str,
+) -> PyResult<Bound<'py, PyBytes>> {
+    let graph = Graph::load(path)
+        .map_err(|why| PyValueError::new_err(why.to_string()))?;
+    let bytes = graph::settings::encoded(&graph, node, attribute, said)
+        .map_err(|why| PyValueError::new_err(format!("{path}: {why}")))?;
+    Ok(PyBytes::new(py, &bytes))
+}
+
 /// An address as a configuration writes one, `address:port`:
 /// `types::host_port_of`, or `types::sender_of` where port 0 may be given.
 ///
@@ -461,5 +497,6 @@ pub fn module(py: Python<'_>) -> PyResult<Bound<'_, PyModule>> {
     module.add_function(wrap_pyfunction!(parse_interval, &module)?)?;
     module.add_function(wrap_pyfunction!(came_from, &module)?)?;
     module.add_function(wrap_pyfunction!(gateway_of, &module)?)?;
+    module.add_function(wrap_pyfunction!(encoded_setting, &module)?)?;
     Ok(module)
 }

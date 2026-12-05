@@ -567,7 +567,11 @@ take the zone's temperature with it. `thermostat` holds that to a setpoint,
 line of its own, `gpio-out-tmass1` and `gpio-out-tmass2`, which go on and off
 together. Each switch is a `gpio_inout`: it drives its line, and every second
 sends the ground the last value it was told, so the ground follows the
-heaters on a beat. The ground commands the setpoint.
+heaters on a beat. The ground commands the setpoint: the configuration's
+`commands` section lets the gateway set `thermostat.setpoint`, and tcs-moc
+gives the thermostat a panel of its own for it, though it sends the ground
+nothing -- type the setpoint in kelvin under its `Configuration`, and press
+`Set` (see "Each panel has three buttons" in the tcs-moc manual).
 
 The sensors are temperature sensors on the zone, in
 `thermostat-common/thermostat.ytcs` with the rest of the vehicle: `temp_1` and
@@ -681,6 +685,7 @@ ground carries a CCSDS primary header:
 |------|-----------|------|
 | the beacon | down | `beacon.apid`, 0x110 |
 | CONNECT and its answer | up, down | `tcs_cmd.apid`, 0x111 |
+| SET_NODE and its answer | up, down | `tcs_cmd.apid`, 0x111 |
 | what Yamcs sends the gateway node | up | its `apid_base`, 0x400 |
 | `consensus_temp` | down | `apid_base` plus its node id, 0x400 |
 | `gpio-out-tmass1`, `gpio-out-tmass2` | down | 0x402 and 0x403 |
@@ -720,9 +725,20 @@ take its heater away, and its line goes low and stays low while the zone
 falls behind in the cold part of the orbit. Its GPIO lines are the thermostat
 example's, so the two are not run at once.
 
+The setpoint is set from the ground, as the configuration's command binding
+allows. In the window, type it in kelvin in the `setpoint (K)` field under the
+thermostat's readings and press `Set` or Return; with `--setpoint K` it is set
+once, as soon as the vehicle has answered CONNECT, in either mode. Yamcs
+sends SET_NODE, a command of the mission database's template stated again
+from `tcsprotocol/xtce/link.xtce`, to the thermostat node, its value encoded
+as the binding says by `tcsprotocol::graph::settings::encoded`, and the
+vehicle's answer is shown: `setpoint = 300.15 K: Success`. The heaters then
+hold the zone about the new setpoint.
+
 ```
 make run-thermostat-yamcs   # the window
 python3 examples/thermostat-yamcs/thermostat_yamcs.py --seconds 120
+python3 examples/thermostat-yamcs/thermostat_yamcs.py --seconds 120 --setpoint 300.15
 python3 examples/thermostat-yamcs/thermostat_yamcs.py --describe
 ```
 
@@ -736,7 +752,8 @@ forms and checksum `thermostat_yamcs.py --describe` reads from
 to `Form::of`, and its table of units to `tcsprotocol::unit`; `wrapper.rs`
 works the generated mission database as Yamcs would, with
 `examples/yamcs-common`'s interpreter, on what the vehicle sends -- each
-value as `value_bytes` makes it, in every unit there is, and each decision;
+value as `value_bytes` makes it, in every unit there is, and each decision --
+and SET_NODE, as Yamcs encodes it, as the vehicle reads it;
 `shared.rs` holds its simulator file to the thermostat example's; and
 `python.rs` runs `test_thermostat_yamcs.py`. None needs
 Yamcs or opens a window.

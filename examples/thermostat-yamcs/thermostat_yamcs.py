@@ -32,7 +32,11 @@ This program puts the pieces together:
   parameter, ``world_ambient_temp``;
 * it shows them in a window, the beacon panel above the thermostat's, or
   with ``--seconds`` prints them for that long with no window, a line each
-  ``--every`` seconds and a line whenever the heaters are switched.
+  ``--every`` seconds and a line whenever the heaters are switched;
+* it sets the thermostat's setpoint from the ground, as the configuration's
+  command binding allows: from the field under the thermostat's panel, or
+  once, as soon as it is connected, with ``--setpoint``, in kelvin. Yamcs
+  sends it to the thermostat node as SET_NODE, and the answer is shown.
 
 Yamcs's web interface, at http://localhost:17090 by default, shows every
 packet and parameter meanwhile, each temperature with its unit.
@@ -41,6 +45,7 @@ Usage, from the repository's root::
 
     python3 examples/thermostat-yamcs/thermostat_yamcs.py
     python3 examples/thermostat-yamcs/thermostat_yamcs.py --seconds 120
+    python3 examples/thermostat-yamcs/thermostat_yamcs.py --setpoint 295.15
     python3 examples/thermostat-yamcs/thermostat_yamcs.py --describe
 
 ``--yamcs`` is the directory a Yamcs release unpacks to, holding
@@ -72,8 +77,8 @@ from tcsmoc.beacon import Schedule, links_of  # noqa: E402
 from tcsmoc.processes import Child, Vehicle, built  # noqa: E402
 from tcsmoc.relay import Relays, loss_asked, relay_instances  # noqa: E402
 from tcsmoc.yamcs_ground import (  # noqa: E402
-    Yamcs, YamcsBeacons, command_settings, connect, print_beacon_pass,
-    write_yamcs, yamcs_home)
+    FIRST_SEQUENCE, Yamcs, YamcsBeacons, command_settings, connect,
+    print_beacon_pass, set_node, write_yamcs, yamcs_home)
 from tcsprotocol import configuration  # noqa: E402
 from tcsprotocol import simulate  # noqa: E402
 from tcsprotocol import yamcs as generated  # noqa: E402
@@ -106,6 +111,11 @@ NOTHING_YET = "--"
 #: milliseconds.
 REFRESH_MS = 100
 
+#: The node whose setpoint the ground sets, and the attribute, as the
+#: configuration's command binding names them.
+THERMOSTAT = "thermostat"
+SETPOINT = "setpoint"
+
 
 def arguments(argv):
     """Reads the command line.
@@ -137,6 +147,9 @@ def arguments(argv):
     parser.add_argument("--every", type=float, default=2.0, metavar="S",
                         help="with --seconds, print a line each S seconds "
                              "(default: 2)")
+    parser.add_argument("--setpoint", metavar="K",
+                        help="once connected, set the thermostat's setpoint "
+                             "to K kelvin, and say how the vehicle answered")
     parser.add_argument("--describe", action="store_true",
                         help="print what was read and the Yamcs settings, "
                              "and stop")
@@ -498,13 +511,59 @@ def watch_and_print(readings, beacons, seconds, every):
     return 1
 
 
-def run_the_window(readings, beacons):
-    """The window -- the beacon panel above the thermostat's -- and the loop
-    that reads Yamcs for it.
+class Setter:
+    """Sets the thermostat's setpoint through Yamcs, numbering each command
+    on from :data:`FIRST_SEQUENCE`. A lock keeps the numbers apart where the
+    window and the command line both set it.
+    """
+
+    def __init__(self, yamcs, config, timeout=5.0):
+        """Makes the setter.
+
+        Args:
+            yamcs:   The :class:`Yamcs` to send through.
+            config:  The configuration, whose binding says what may be set.
+            timeout: How long to wait for each answer, in seconds.
+        """
+        self.yamcs = yamcs
+        self.config = config
+        self.timeout = timeout
+        self.lock = threading.Lock()
+        self.sequence = FIRST_SEQUENCE
+
+    def set(self, said):
+        """Sends SET_NODE for the setpoint, and says how it came out.
+
+        Args:
+            said: The setpoint, in kelvin, as text.
+
+        Returns:
+            A line saying what was sent and what the vehicle answered, or
+            why nothing was sent.
+        """
+        with self.lock:
+            sequence = self.sequence
+            self.sequence += 1
+            try:
+                answer = set_node(self.yamcs, self.config, sequence,
+                                  THERMOSTAT, SETPOINT, said.strip(),
+                                  timeout=self.timeout)
+            except (ValueError, RuntimeError) as why:
+                return f"{SETPOINT} not set: {why}"
+        if answer is None:
+            return (f"{SETPOINT} = {said.strip()} K sent; no answer came: "
+                    "send it again, which is safe")
+        return f"{SETPOINT} = {said.strip()} K: {answer}"
+
+
+def run_the_window(readings, beacons, setter):
+    """The window -- the beacon panel above the thermostat's, and the
+    setpoint's field under it -- and the loop that reads Yamcs for it.
 
     Args:
         readings: The :class:`Readings`.
         beacons:  The beacon link.
+        setter:   The :class:`Setter` the field sends through.
 
     Returns:
         The exit status, nought, once the window is closed.
@@ -553,6 +612,30 @@ def run_the_window(readings, beacons):
             value.grid(row=number, column=1, sticky="w",
                        padx=(between, 0), pady=2)
             rows.append((value, shown_from))
+    # The setpoint, set from the ground: typed in kelvin and sent by Set,
+    # from a thread of its own so that the window keeps drawing while
+    # Yamcs and the vehicle answer.
+    number = len(rows)
+    ttk.Label(panel, text=f"{SETPOINT} (K):").grid(row=number, column=0,
+                                                  sticky="w", pady=2)
+    entry = ttk.Entry(panel, width=10)
+    entry.grid(row=number, column=1, sticky="w", padx=(between, 0), pady=2)
+    answered = ttk.Label(panel, wraplength=360)
+    answered.grid(row=number + 1, column=0, columnspan=3, sticky="w",
+                  pady=2)
+    answers = queue.Queue()
+
+    def send():
+        """Send what the field says, and show the answer when it comes."""
+        said = entry.get()
+        answered.configure(text=f"setting {SETPOINT} to {said.strip()} K")
+        threading.Thread(target=lambda: answers.put(setter.set(said)),
+                         daemon=True).start()
+
+    ttk.Button(panel, text="Set", command=send).grid(
+        row=number, column=2, sticky="w", padx=(between, 0), pady=2)
+    entry.bind("<Return>", lambda _: send())
+
     labels = [label for label in beacon.grid_slaves(column=0)
               + panel.grid_slaves(column=0)
               if int(label.grid_info()["columnspan"]) == 1]
@@ -570,6 +653,13 @@ def run_the_window(readings, beacons):
                 break
         for value, source in rows:
             value.configure(text=readings.text(source))
+        while True:
+            try:
+                line = answers.get_nowait()
+            except queue.Empty:
+                break
+            print(line, flush=True)
+            answered.configure(text=line)
         window.after(REFRESH_MS, take_in)
 
     threading.Thread(target=reading_loop, daemon=True).start()
@@ -689,8 +779,11 @@ def main(argv):
             units = " ".join(readings.units[source.parameter]) or "none"
             print(f"parameter: {source.parameter}, {source.form}, units "
                   f"{units}", flush=True)
+        setter = Setter(yamcs, setup.config)
+        if options.setpoint is not None:
+            print(setter.set(options.setpoint), flush=True)
         if options.seconds is None:
-            return run_the_window(readings, beacons)
+            return run_the_window(readings, beacons, setter)
         return watch_and_print(readings, beacons, options.seconds,
                                options.every)
     except (RuntimeError, ValueError, OSError) as why:

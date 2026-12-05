@@ -1044,7 +1044,12 @@ own, <code>gpio-out-tmass1</code> and <code>gpio-out-tmass2</code>,
 which go on and off together. Each switch is a <code>gpio_inout</code>:
 it drives its line, and every second sends the ground the last value it
 was told, so the ground follows the heaters on a beat. The ground
-commands the setpoint.</p>
+commands the setpoint: the configuration’s <code>commands</code> section
+lets the gateway set <code>thermostat.setpoint</code>, and tcs-moc gives
+the thermostat a panel of its own for it, though it sends the ground
+nothing – type the setpoint in kelvin under its
+<code>Configuration</code>, and press <code>Set</code> (see “Each panel
+has three buttons” in the tcs-moc manual).</p>
 <p>The sensors are temperature sensors on the zone, in
 <code>thermostat-common/thermostat.ytcs</code> with the rest of the
 vehicle: <code>temp_1</code> and <code>temp_2</code> on an I2C bus, of
@@ -1166,6 +1171,11 @@ and from the ground carries a CCSDS primary header:</p>
 <td><code>tcs_cmd.apid</code>, 0x111</td>
 </tr>
 <tr>
+<td>SET_NODE and its answer</td>
+<td>up, down</td>
+<td><code>tcs_cmd.apid</code>, 0x111</td>
+</tr>
+<tr>
 <td>what Yamcs sends the gateway node</td>
 <td>up</td>
 <td>its <code>apid_base</code>, 0x400</td>
@@ -1226,8 +1236,20 @@ Disable on one in tcs-sim’s window to take its heater away, and its line
 goes low and stays low while the zone falls behind in the cold part of
 the orbit. Its GPIO lines are the thermostat example’s, so the two are
 not run at once.</p>
+<p>The setpoint is set from the ground, as the configuration’s command
+binding allows. In the window, type it in kelvin in the
+<code>setpoint (K)</code> field under the thermostat’s readings and
+press <code>Set</code> or Return; with <code>--setpoint K</code> it is
+set once, as soon as the vehicle has answered CONNECT, in either mode.
+Yamcs sends SET_NODE, a command of the mission database’s template
+stated again from <code>tcsprotocol/xtce/link.xtce</code>, to the
+thermostat node, its value encoded as the binding says by
+<code>tcsprotocol::graph::settings::encoded</code>, and the vehicle’s
+answer is shown: <code>setpoint = 300.15 K: Success</code>. The heaters
+then hold the zone about the new setpoint.</p>
 <pre><code>make run-thermostat-yamcs   # the window
 python3 examples/thermostat-yamcs/thermostat_yamcs.py --seconds 120
+python3 examples/thermostat-yamcs/thermostat_yamcs.py --seconds 120 --setpoint 300.15
 python3 examples/thermostat-yamcs/thermostat_yamcs.py --describe</code></pre>
 <p>Yamcs, tcs-sim and tcspecial are stopped when it ends and killed with
 it if it is killed or crashes.</p>
@@ -1241,8 +1263,9 @@ units to <code>tcsprotocol::unit</code>; <code>wrapper.rs</code> works
 the generated mission database as Yamcs would, with
 <code>examples/yamcs-common</code>’s interpreter, on what the vehicle
 sends – each value as <code>value_bytes</code> makes it, in every unit
-there is, and each decision; <code>shared.rs</code> holds its simulator
-file to the thermostat example’s; and <code>python.rs</code> runs
+there is, and each decision – and SET_NODE, as Yamcs encodes it, as the
+vehicle reads it; <code>shared.rs</code> holds its simulator file to the
+thermostat example’s; and <code>python.rs</code> runs
 <code>test_thermostat_yamcs.py</code>. None needs Yamcs or opens a
 window.</p>
 <p>Its own ports are all in the seventeen thousands, which no other

@@ -18,6 +18,8 @@ station and the vehicle share -- ping-yamcs and thermostat-yamcs:
   :class:`tcsmoc.beacon.Beacons` reads one from its own socket;
 * :func:`query_threads` has it send QUERY_THREADS and reads the answer:
   the memory the whole of tcspecial has, and each thread's stack;
+  :func:`set_node`, SET_NODE: one attribute of one node set, such as a
+  thermostat's setpoint, as the configuration's command bindings allow;
   :func:`query_consolidator`, QUERY_CONSOLIDATOR: what a consolidator has
   sent and how often each of its inputs went in held or as its default.
 
@@ -675,6 +677,11 @@ def reception_ns(text):
     return whole_seconds * NANOS + when.microsecond * 1000
 
 
+#: The first sequence number a command after CONNECT is sent with: past
+#: every CONNECT :func:`connect` sends, so that none is answered Stale.
+FIRST_SEQUENCE = 1000
+
+
 def connect(yamcs, digest, attempts=30, say=_quiet):
     """Has Yamcs send CONNECT, carrying the configuration's checksum, once a
     second until the vehicle answers that it is running it.
@@ -812,6 +819,52 @@ def query_consolidator(yamcs, sequence, node, first=0, timeout=5.0):
                          "none": counts["TimesNone"]}
                         for counts in values["/TcsLink/Inputs"] or []],
                 }
+        time.sleep(0.05)
+    return None
+
+
+#: The parameters of an answer to SET_NODE, in tcsprotocol's ``link.xtce``:
+#: the sequence of the command it answers, and how it came out.
+SET_PARAMETERS = ("/TcsLink/Sequence", "/TcsLink/Status")
+
+
+def set_node(yamcs, config, sequence, node, attribute, said, timeout=5.0):
+    """Has Yamcs send SET_NODE, setting one attribute of one node, and
+    reads the answer it receives.
+
+    Args:
+        yamcs:     The :class:`Yamcs` instance of the tcspecial to command.
+        config:    The :class:`tcsprotocol.configuration.Configuration`,
+                   whose command bindings say what may be set and as what.
+        sequence:  The command's sequence number: past every command this
+                   start of tcspecial has taken, or it is answered Stale.
+        node:      The node's name: ``thermostat``.
+        attribute: The attribute, as its binding spells it: ``setpoint``.
+        said:      The value, as text: ``"295.15"``.
+        timeout:   How long to wait for the answer, in seconds.
+
+    Returns:
+        The answer's status as Yamcs names it -- ``Success`` where the node
+        took it -- or ``None`` where no answer to this command arrives.
+
+    Raises:
+        ValueError: No binding names the attribute, or the text is not a
+                    value of its type, saying which; nothing is sent.
+        RuntimeError: Yamcs refuses the command.
+    """
+    value = config.setting(node, attribute, said)
+    name = attribute.encode()
+    yamcs.issue(generated.qualified(generated.SET_NODE),
+                {"Sequence": sequence, "Node": config.node_id(node),
+                 "AttributeLength": len(name), "Attribute": name.hex(),
+                 "ValueLength": len(value), "Value": value.hex()})
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        said_back = yamcs.parameters(list(SET_PARAMETERS))
+        if said_back is not None:
+            values, _ = said_back
+            if values["/TcsLink/Sequence"] == sequence:
+                return values["/TcsLink/Status"]
         time.sleep(0.05)
     return None
 

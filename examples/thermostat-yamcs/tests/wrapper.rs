@@ -253,3 +253,63 @@ fn values_in_every_unit_decode_in_it() {
         }
     }
 }
+
+/// SET_NODE, as Yamcs sends it by the wrapper with what
+/// `thermostat_yamcs.py` gives it, is unframed by the vehicle under
+/// `tcs_cmd.apid` and read as the command `link.xtce` lays out: to the
+/// thermostat's own node id, its setpoint, and the value as the
+/// configuration's binding encodes it. The template states the command
+/// again, and this holds the two to one layout.
+#[test]
+fn set_node_sends_the_setpoint_to_the_thermostat() {
+    use tcsprotocol::ccsds::{read_header, PacketType};
+    use tcsprotocol::graph::parameters::{ci_config_of, flatten};
+    use tcsprotocol::Command;
+    use yamcs_common::{encode, Given};
+
+    let path = here().join("thermostat-yamcs.ytcs");
+    let graph = Graph::load(&path).expect("the example reads");
+    let section = graph.tcspecial.as_ref().expect("a tcspecial section");
+    let framing = ci_config_of(&flatten(section))
+        .expect("its section reads")
+        .to_ci_config()
+        .expect("its section settles")
+        .sockets()
+        .expect("its links are sockets")
+        .framing
+        .expect("its packets are framed");
+    let node = telemetry::ids(&graph)["thermostat"];
+    let value = tcsprotocol::graph::settings::encoded(
+        &graph,
+        "thermostat",
+        "setpoint",
+        "295.15",
+    )
+    .expect("the setpoint encodes");
+
+    let xtce = generated_mdb(&here().join("thermostat-yamcs.xtcs"));
+    let attribute = "setpoint";
+    let packet = encode(
+        &xtce,
+        "SetNode",
+        &[
+            ("Sequence", Given::Integer(12)),
+            ("Node", Given::Integer(node as u64)),
+            ("AttributeLength", Given::Integer(attribute.len() as u64)),
+            ("Attribute", Given::Bytes(attribute.as_bytes())),
+            ("ValueLength", Given::Integer(value.len() as u64)),
+            ("Value", Given::Bytes(&value)),
+        ],
+    );
+    let body = read_header(&packet, PacketType::Telecommand, framing.cmd_apid)
+        .expect("the vehicle takes its header");
+    match Command::read(body).expect("the vehicle reads it") {
+        Command::SetNode(set) => {
+            assert_eq!(set.header.sequence, 12);
+            assert_eq!(set.node, tcsprotocol::NodeId(node as u32));
+            assert_eq!(set.attribute, "setpoint");
+            assert_eq!(set.value.as_bytes(), value.as_slice());
+        }
+        other => panic!("SET_NODE was read as {other:?}"),
+    }
+}

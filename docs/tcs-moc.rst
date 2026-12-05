@@ -156,7 +156,13 @@ the ``Command`` menu
 
 Below that is one panel per data handler, filled across the window before
 another row is started under it, and a ``Quit`` button at the foot of the
-window, which stops the tcspecial and tcs-sim the MOC started.
+window, which stops the tcspecial and tcs-sim the MOC started. A node that
+sends nothing to the ground but that the ground may set -- a command
+binding in the configuration's ``commands`` section names it -- has a panel
+too, so that it can be set from here: the thermostat example's
+``thermostat``, whose decisions go to the heaters' switches, and whose
+``setpoint`` the ground sets. Its panel says ``Config: sends nothing to the
+ground`` and ``Packet Size: not fixed``, and its two readings stay empty.
 
 Each panel shows its handler's name and number, its status, how it is
 reached, and its packet size; then two readings and one count. The packet
@@ -207,6 +213,27 @@ see traffic, and nothing is asked of the spacecraft to show it.
 Each panel has three buttons. ``Enable`` and ``Disable`` are described under
 `Starting and stopping a device <tcspecial.html#starting-and-stopping-a-device>`__; ``Configuration`` shows what the files
 said about that handler: see `Seeing what was read <tcspecial.html#seeing-what-was-read>`__.
+
+``Configuration`` is also where a node's settings are set from the ground.
+Where a command binding names the node, its pop-up ends with ``The ground
+may set:`` and the attributes the bindings name, and a field for each: the
+attribute, already filled in with the first, ``=``, the value, and
+``Set``. To change the thermostat's setpoint:
+
+1. Press ``Connect``, and wait for ``Status: Connected``: a node is
+   commanded only while the window is matched with the vehicle.
+2. Press ``Configuration`` on the ``thermostat`` panel. The pop-up ends
+   with ``The ground may set: setpoint``, the one attribute the example's
+   binding names.
+3. Leave the attribute as ``setpoint``, type the new setpoint in kelvin,
+   ``300.15`` for 27 degrees Celsius, and press ``Set``.
+4. ``Last Response`` says ``SET_NODE 7 (thermostat).setpoint = 300.15:
+   Success``. Within a minute or two the plot shows the zone rising to the
+   new band, the heaters switching off at 302.15 K, the setpoint and the
+   half band added.
+
+A value that is not one of the attribute's type, or an attribute no
+binding names, is refused in ``Last Response`` and nothing is sent.
 
 Step by step
 ============

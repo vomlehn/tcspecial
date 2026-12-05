@@ -92,6 +92,7 @@ class WriteYamcsTest(unittest.TestCase):
                          {("BeaconPacket", 0x100), ("AnswerPacket", 0x101),
                           ("Connect", 0x101), ("QueryThreads", 0x101),
                           ("QueryConsolidator", 0x101),
+                          ("SetNode", 0x101),
                           ("Ping", 0x200),
                           ("pingPacket", 0x201)})
         self.assertEqual(setup.ping_command, PING_COMMAND)
@@ -114,7 +115,8 @@ class WriteYamcsTest(unittest.TestCase):
                          [("tc_commands", ["/TcsYamcs/Connect"]),
                           ("tc_node_commands",
                            ["/TcsYamcs/QueryThreads",
-                            "/TcsYamcs/QueryConsolidator"]),
+                            "/TcsYamcs/QueryConsolidator",
+                            "/TcsYamcs/SetNode"]),
                           ("tc_gateway", ["/TcsYamcs/Ping"])])
         self.assertIn('streams: ["tc_commands", "tc_node_commands", '
                       '"tc_gateway"]',
@@ -132,6 +134,7 @@ class WriteYamcsTest(unittest.TestCase):
                          {("BeaconPacket", 0x100), ("AnswerPacket", 0x101),
                           ("Connect", 0x101), ("QueryThreads", 0x101),
                           ("QueryConsolidator", 0x101),
+                          ("SetNode", 0x101),
                           ("Ping", 0x200),
                           ("pingPacket", 0x201), ("pongPacket", 0x202),
                           ("sensorPacket", 0x303), ("tankPacket", 0x304)})

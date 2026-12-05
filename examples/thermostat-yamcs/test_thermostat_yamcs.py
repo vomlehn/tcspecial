@@ -360,3 +360,76 @@ class WatchTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnsweringYamcs:
+    """A Yamcs whose vehicle answers each SET_NODE with Success, or, told
+    to, answers nothing."""
+
+    def __init__(self, answers=True):
+        self.answers = answers
+        self.issued = []
+
+    def issue(self, command, args):
+        """Takes a command."""
+        self.issued.append((command, args))
+
+    def parameters(self, names):
+        """The answer to the last command, where it answers.
+
+        Args:
+            names: The parameters asked for, which the answer has whatever
+                   they are.
+
+        Returns:
+            The answer's sequence and status, and no times, as
+            :meth:`tcsmoc.yamcs_ground.Yamcs.parameters` gives them, or
+            ``None`` where there is no answer.
+        """
+        if not self.answers or not self.issued:
+            return None
+        return ({"/TcsLink/Sequence": self.issued[-1][1]["Sequence"],
+                 "/TcsLink/Status": "Success"}, None)
+
+
+class SetterTest(unittest.TestCase):
+    """The setpoint goes to the thermostat node, as its binding encodes it,
+    numbered on past every CONNECT; what does not encode is not sent."""
+
+    def setUp(self):
+        self.config = configuration.load(HERE / "thermostat-yamcs.xtcs")
+
+    def test_the_setpoint_goes_to_the_thermostat(self):
+        yamcs = AnsweringYamcs()
+        setter = thermostat_yamcs.Setter(yamcs, self.config)
+        self.assertEqual(setter.set(" 295.15 "),
+                         "setpoint = 295.15 K: Success")
+        self.assertEqual(setter.set("290"), "setpoint = 290 K: Success")
+        (first, args), (_, second) = yamcs.issued
+        self.assertEqual(first, "/TcsYamcs/SetNode")
+        self.assertEqual(args["Node"], self.config.node_id("thermostat"))
+        self.assertEqual(args["Attribute"], b"setpoint".hex())
+        self.assertEqual(
+            args["Value"],
+            self.config.setting("thermostat", "setpoint", "295.15").hex())
+        self.assertEqual([args["Sequence"], second["Sequence"]],
+                         [thermostat_yamcs.FIRST_SEQUENCE,
+                          thermostat_yamcs.FIRST_SEQUENCE + 1])
+
+    def test_what_is_not_a_temperature_is_not_sent(self):
+        yamcs = AnsweringYamcs()
+        said = thermostat_yamcs.Setter(yamcs, self.config).set("warm")
+        self.assertTrue(said.startswith("setpoint not set: "), said)
+        self.assertEqual(yamcs.issued, [])
+
+    def test_no_answer_is_said_and_may_be_sent_again(self):
+        setter = thermostat_yamcs.Setter(AnsweringYamcs(answers=False),
+                                         self.config, timeout=0.1)
+        said = setter.set("295.15")
+        self.assertIn("no answer came", said)
+
+    def test_the_setpoint_may_be_given_on_the_command_line(self):
+        self.assertEqual(
+            thermostat_yamcs.arguments(["--setpoint", "295.15"]).setpoint,
+            "295.15")
+        self.assertIsNone(thermostat_yamcs.arguments([]).setpoint)

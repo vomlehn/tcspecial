@@ -99,14 +99,16 @@ XTCE_NAME = re.compile(r"[^./:\[\] ]+")
 RESTRICTED = {"beacon": "BeaconPacket", "commands": "AnswerPacket"}
 
 #: The template's commands the command links' APID is assigned to: CONNECT,
-#: on the spacecraft command link, and QUERY_THREADS and QUERY_CONSOLIDATOR,
-#: on the node command link, which tcspecial frames with the same APID.
+#: on the spacecraft command link, and QUERY_THREADS, QUERY_CONSOLIDATOR and
+#: SET_NODE, on the node command link, which tcspecial frames with the same
+#: APID.
 CONNECT = "Connect"
 QUERY_THREADS = "QueryThreads"
 QUERY_CONSOLIDATOR = "QueryConsolidator"
+SET_NODE = "SetNode"
 
 #: The node command link's commands, which its stream routes there.
-NODE_COMMANDS = (QUERY_THREADS, QUERY_CONSOLIDATOR)
+NODE_COMMANDS = (QUERY_THREADS, QUERY_CONSOLIDATOR, SET_NODE)
 
 #: The binary parameter type a node's data is read as where it is a
 #: structure: what follows the header, whole.

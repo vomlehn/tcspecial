@@ -259,6 +259,26 @@ class Configuration:
             return ids[name]
         raise ValueError(f'{self.path}: there is no node called "{name}"')
 
+    def setting(self, node, attribute, said):
+        """What a SET_NODE carries to set one attribute of one node: the
+        text given, encoded as the type the configuration's command binding
+        gives the attribute, by ``graph::settings::encoded``.
+
+        Args:
+            node:      The node's name.
+            attribute: The attribute, as its binding spells it.
+            said:      The value, as text: ``"295.15"``.
+
+        Returns:
+            The value's bytes.
+
+        Raises:
+            ValueError: No binding names the attribute, or the text is not a
+                        value of its type, saying which.
+        """
+        return _configuration.encoded_setting(str(self.path), node,
+                                              attribute, said)
+
     def answers_over_bus(self):
         """Whether the vehicle answers over a software bus, as one that
         answers to cFS does: ``GatewayKind::on_bus``."""

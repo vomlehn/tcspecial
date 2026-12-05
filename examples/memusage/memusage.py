@@ -71,7 +71,8 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from tcsmoc.processes import Vehicle  # noqa: E402
 from tcsmoc.yamcs_ground import (  # noqa: E402
-    THREAD_PARAMETERS, UNLIMITED, Yamcs, command_settings, connect,
+    FIRST_SEQUENCE, THREAD_PARAMETERS, UNLIMITED, Yamcs, command_settings,
+    connect,
     query_threads, write_yamcs_instances, yamcs_home)
 from tcsprotocol import configuration  # noqa: E402
 
@@ -84,12 +85,6 @@ INTERVAL = 5.0
 #: The parameter list each instance is given, which Yamcs's web interface
 #: shows: the answer's parameters.
 PARAMETER_LIST = "memusage"
-
-#: The first sequence number QUERY_THREADS is sent with: past every CONNECT
-#: :func:`tcsmoc.yamcs_ground.connect` sends, so that none is answered
-#: Stale.
-FIRST_SEQUENCE = 1000
-
 
 def arguments(argv):
     """Reads the command line.

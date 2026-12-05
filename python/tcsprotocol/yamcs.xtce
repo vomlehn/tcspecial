@@ -197,6 +197,33 @@
           <SizeInBits><FixedValue>128</FixedValue></SizeInBits>
         </BinaryDataEncoding>
       </BinaryArgumentType>
+      <!-- SET_NODE's attribute and value, each as many octets as the
+           argument before it says: the attribute's name in UTF-8 after a
+           byte giving its length, and the value, in its type's encoding,
+           after two bytes giving its, as tcsprotocol/xtce/link.xtce lays
+           them out. The lengths are arguments of their own, rather than a
+           string's leading size, so that the bytes are given whole and the
+           value's are never read as text. -->
+      <BinaryArgumentType name="AttributeArg">
+        <BinaryDataEncoding>
+          <SizeInBits>
+            <DynamicValue>
+              <ArgumentInstanceRef argumentRef="AttributeLength"/>
+              <LinearAdjustment slope="8"/>
+            </DynamicValue>
+          </SizeInBits>
+        </BinaryDataEncoding>
+      </BinaryArgumentType>
+      <BinaryArgumentType name="ValueArg">
+        <BinaryDataEncoding>
+          <SizeInBits>
+            <DynamicValue>
+              <ArgumentInstanceRef argumentRef="ValueLength"/>
+              <LinearAdjustment slope="8"/>
+            </DynamicValue>
+          </SizeInBits>
+        </BinaryDataEncoding>
+      </BinaryArgumentType>
       <!-- Data whose length is DataBits, an argument the sender gives
            and nothing encodes: what the ground sends a gateway_yamcs node
            goes as its octets and nothing else. -->
@@ -302,6 +329,35 @@
             <ArgumentRefEntry argumentRef="Sequence"/>
             <ArgumentRefEntry argumentRef="Node"/>
             <ArgumentRefEntry argumentRef="First"/>
+          </EntryList>
+          <BaseContainer containerRef="CcsdsTcContainer"/>
+        </CommandContainer>
+      </MetaCommand>
+      <!-- SET_NODE, as QUERY_THREADS is: the command of
+           tcsprotocol/xtce/link.xtce, opcode 50, behind the header, on
+           tcs_cmd.apid and the node command link. It sets one attribute of
+           one node, which a command binding of the configuration must
+           name; its answer is read by LinkAnswerPacket. -->
+      <MetaCommand name="SetNode">
+        <BaseMetaCommand metaCommandRef="CcsdsTc"/>
+        <ArgumentList>
+          <Argument name="Opcode" argumentTypeRef="U8Arg" initialValue="50"/>
+          <Argument name="Sequence" argumentTypeRef="U32Arg"/>
+          <Argument name="Node" argumentTypeRef="U32Arg"/>
+          <Argument name="AttributeLength" argumentTypeRef="U8Arg"/>
+          <Argument name="Attribute" argumentTypeRef="AttributeArg"/>
+          <Argument name="ValueLength" argumentTypeRef="U16Arg"/>
+          <Argument name="Value" argumentTypeRef="ValueArg"/>
+        </ArgumentList>
+        <CommandContainer name="SetNodePacket">
+          <EntryList>
+            <ArgumentRefEntry argumentRef="Opcode"/>
+            <ArgumentRefEntry argumentRef="Sequence"/>
+            <ArgumentRefEntry argumentRef="Node"/>
+            <ArgumentRefEntry argumentRef="AttributeLength"/>
+            <ArgumentRefEntry argumentRef="Attribute"/>
+            <ArgumentRefEntry argumentRef="ValueLength"/>
+            <ArgumentRefEntry argumentRef="Value"/>
           </EntryList>
           <BaseContainer containerRef="CcsdsTcContainer"/>
         </CommandContainer>

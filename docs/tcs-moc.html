@@ -517,7 +517,13 @@ See <a class="reference internal" href="#matching-the-configurations">Matching t
 </dl>
 <p>Below that is one panel per data handler, filled across the window before
 another row is started under it, and a <tt class="docutils literal">Quit</tt> button at the foot of the
-window, which stops the tcspecial and tcs-sim the MOC started.</p>
+window, which stops the tcspecial and tcs-sim the MOC started. A node that
+sends nothing to the ground but that the ground may set -- a command
+binding in the configuration's <tt class="docutils literal">commands</tt> section names it -- has a panel
+too, so that it can be set from here: the thermostat example's
+<tt class="docutils literal">thermostat</tt>, whose decisions go to the heaters' switches, and whose
+<tt class="docutils literal">setpoint</tt> the ground sets. Its panel says <tt class="docutils literal">Config: sends nothing to the
+ground</tt> and <tt class="docutils literal">Packet Size: not fixed</tt>, and its two readings stay empty.</p>
 <p>Each panel shows its handler's name and number, its status, how it is
 reached, and its packet size; then two readings and one count. The packet
 size is what the configuration says each datum of the source is: the width
@@ -565,6 +571,26 @@ see traffic, and nothing is asked of the spacecraft to show it.</p>
 <p>Each panel has three buttons. <tt class="docutils literal">Enable</tt> and <tt class="docutils literal">Disable</tt> are described under
 <a class="reference external" href="tcspecial.html#starting-and-stopping-a-device">Starting and stopping a device</a>; <tt class="docutils literal">Configuration</tt> shows what the files
 said about that handler: see <a class="reference external" href="tcspecial.html#seeing-what-was-read">Seeing what was read</a>.</p>
+<p><tt class="docutils literal">Configuration</tt> is also where a node's settings are set from the ground.
+Where a command binding names the node, its pop-up ends with <tt class="docutils literal">The ground
+may set:</tt> and the attributes the bindings name, and a field for each: the
+attribute, already filled in with the first, <tt class="docutils literal">=</tt>, the value, and
+<tt class="docutils literal">Set</tt>. To change the thermostat's setpoint:</p>
+<ol class="arabic simple">
+<li>Press <tt class="docutils literal">Connect</tt>, and wait for <tt class="docutils literal">Status: Connected</tt>: a node is
+commanded only while the window is matched with the vehicle.</li>
+<li>Press <tt class="docutils literal">Configuration</tt> on the <tt class="docutils literal">thermostat</tt> panel. The pop-up ends
+with <tt class="docutils literal">The ground may set: setpoint</tt>, the one attribute the example's
+binding names.</li>
+<li>Leave the attribute as <tt class="docutils literal">setpoint</tt>, type the new setpoint in kelvin,
+<tt class="docutils literal">300.15</tt> for 27 degrees Celsius, and press <tt class="docutils literal">Set</tt>.</li>
+<li><tt class="docutils literal">Last Response</tt> says <tt class="docutils literal">SET_NODE 7 <span class="pre">(thermostat).setpoint</span> = 300.15:
+Success</tt>. Within a minute or two the plot shows the zone rising to the
+new band, the heaters switching off at 302.15 K, the setpoint and the
+half band added.</li>
+</ol>
+<p>A value that is not one of the attribute's type, or an attribute no
+binding names, is refused in <tt class="docutils literal">Last Response</tt> and nothing is sent.</p>
 </div>
 <div class="section" id="step-by-step">
 <h1><a class="toc-backref" href="#toc-entry-3">Step by step</a></h1>

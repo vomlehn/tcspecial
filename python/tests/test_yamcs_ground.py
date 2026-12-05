@@ -171,6 +171,64 @@ class ConnectTest(unittest.TestCase):
         self.assertFalse(yamcs_ground.connect(yamcs, DIGEST, attempts=2))
 
 
+class SetYamcs:
+    """A Yamcs whose vehicle answers each SET_NODE with Success."""
+
+    def __init__(self):
+        self.issued = []
+
+    def issue(self, command, args):
+        """Takes a command."""
+        self.issued.append((command, args))
+
+    def parameters(self, names):
+        """The answer to the last command, once one is sent.
+
+        Args:
+            names: The parameters asked for, which the answer has whatever
+                   they are.
+
+        Returns:
+            The answer's sequence and status, and no times, as
+            :meth:`tcsmoc.yamcs_ground.Yamcs.parameters` gives them, or
+            ``None`` where there is no answer.
+        """
+        if not self.issued:
+            return None
+        sequence = self.issued[-1][1]["Sequence"]
+        return ({"/TcsLink/Sequence": sequence,
+                 "/TcsLink/Status": "Success"}, None)
+
+
+class SetNodeTest(unittest.TestCase):
+    THERMOSTAT = (ROOT / "examples" / "thermostat-yamcs"
+                  / "thermostat-yamcs.ytcs")
+
+    def test_the_setpoint_goes_to_the_thermostat_as_its_binding_says(self):
+        config = configuration.load(self.THERMOSTAT)
+        yamcs = SetYamcs()
+        status = yamcs_ground.set_node(yamcs, config, 7, "thermostat",
+                                       "setpoint", "295.15")
+        self.assertEqual(status, "Success")
+        (command, args), = yamcs.issued
+        self.assertEqual(command, "/TcsYamcs/SetNode")
+        value = config.setting("thermostat", "setpoint", "295.15")
+        self.assertEqual(args, {
+            "Sequence": 7, "Node": config.node_id("thermostat"),
+            "AttributeLength": len("setpoint"),
+            "Attribute": b"setpoint".hex(),
+            "ValueLength": len(value), "Value": value.hex()})
+
+    def test_what_no_binding_names_is_refused_and_not_sent(self):
+        config = configuration.load(self.THERMOSTAT)
+        yamcs = SetYamcs()
+        for attribute, said in (("band", "1"), ("setpoint", "warm")):
+            with self.assertRaises(ValueError):
+                yamcs_ground.set_node(yamcs, config, 7, "thermostat",
+                                      attribute, said)
+        self.assertEqual(yamcs.issued, [])
+
+
 class YamcsValueTest(unittest.TestCase):
     """Reading what Yamcs's REST API says."""
 

@@ -41,7 +41,9 @@ help:
 	@echo "  make run-thermostat  - Run tcs-moc on the thermostat example"
 	@echo "  make run-battery     - Run tcs-moc on the battery example:" \
 		"a power bus through an orbit, a load shed in eclipse"
-	@echo "  make run-descent     - Run tcs-moc on the descent example:" \
+	@echo "  make run-orbit       - Run tcs-moc on the orbit example:" \
+		"a small spacecraft through the Earth's shadow (provisional)"
+	@echo "  make run-descent    - Run tcs-moc on the descent example:" \
 		"a lander flown down by a guidance program"
 	@echo "  make run-simple-app  - Run the simple-app example, printing" \
 		"its line"
@@ -147,6 +149,14 @@ run-thermostat:
 .PHONY: run-battery
 run-battery:
 	$(call runexample_on,battery)
+
+# Run tcs-moc on the orbit example: a small spacecraft in low Earth orbit,
+# its inside kept warm by a heater on its battery through each pass of the
+# shadow. It uses the experimental and provisional parts of tcs-sim's
+# physical model, which tcsx gives --provisional-physical for, saying so.
+.PHONY: run-orbit
+run-orbit:
+	$(call runexample_on,orbit)
 
 # Run tcs-moc on the descent example: a lander flown down from five hundred
 # metres by a guidance program throttling its engine.

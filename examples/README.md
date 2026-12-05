@@ -106,6 +106,38 @@ the targets, including the ones that run tcspecial on each example. Each
 `make run-*` below is run in this directory, or from the repository's top
 as `make -C examples run-*`, and builds what it runs first.
 
+## Examples that use provisional features
+
+Some of tcs-sim's physical model is **experimental and provisional**: the
+vehicle in its surroundings -- a sun's orbit worked out from its altitude, a
+`structure`, `at`, a load's `law`, a heater's `supply`, and a device that
+goes quiet without its power or outside its range, among others. These may
+change or become unsupported, and every program refuses a file using them
+unless given `--provisional-physical`. "The vehicle in its surroundings" in
+[`docs/tcs-sim-design.rst`](../docs/tcs-sim-design.rst) says what they are,
+and feedback on them is wanted, at
+<https://github.com/vomlehn/tcspecial/issues>.
+
+These examples use them:
+
+| Example | What it uses |
+|---|---|
+| `orbit` | A sun's body, altitude and beta; a `structure` and its attitude; `at` on the battery, the loads, the heater and the solar array; the loads' `law`; the heater's `supply`; and the inside sensor's `powered_by`, `min_voltage`, `at`, `min_temp` and `max_temp` |
+
+Each says so at the head of its simulator file and of its section here, and
+each part used is marked `Provisional` there. In the code, tcsprotocol's
+`node::physical::provisional::EXAMPLES` is the one list of them: `make
+run-*`, `tcsx` and the tests that read every example give the flag, or allow
+the parts, for these and no others, and a test holds that list to the
+examples' simulator files, so that an example that starts using them unlisted
+is refused, as a user's file would be. `tcs-verify` names everything such a
+file uses in its warning:
+
+```
+cargo run -q --bin tcs-verify -- --provisional-physical \
+    examples/orbit/orbit.ytcs examples/orbit/orbit-sim.yaml
+```
+
 ## Installed: tcsx
 
 The `tcspecial-examples` package installs every example under
@@ -550,6 +582,7 @@ with it aboard and on the ground.
 | `thermostat` | Three temperature sensors on a thermal mass, two TI TMP117s on I2C and a TI LM71 on SPI, converted to kelvin, voted on, and fed to a thermostat that drives two heaters, every one simulated by tcs-sim, so that it runs on any desk. The setpoint is commanded from the ground, and tcs-moc plots the temperatures and the heaters. |
 | `thermostat-yamcs` | The thermostat, with Yamcs as its ground station, over CCSDS packets: the zone's temperature and the three readings arrive in Yamcs as temperatures in kelvin, and the thermostat's decision as on or off, each a parameter the configuration types, and a Python 3 program shows them. |
 | `battery` | A power bus through an orbit: a TI INA226 power monitor read over I2C, a shunt, the battery's charge counted by a Python 3 program, and the science load shed in eclipse by a thermostat. tcs-sim simulates every device, joined to a physical model of a sun, a solar array, loads, a bus and a battery. |
+| `orbit` | A small spacecraft in low Earth orbit, its inside and its sunlit panel read through each pass of the Earth's shadow, its battery's voltage, and a heater on the battery switched by a thermostat to keep the inside warm. tcs-sim simulates every device on a physical model of the box, the Sun and the Earth. **Uses provisional features**: see [Examples that use provisional features](#examples-that-use-provisional-features). |
 | `descent` | A lander's terminal descent: a radar altimeter's altitude flown down by a Python 3 guidance program throttling the engine, a Doppler velocimeter, and a touchdown switch that speaks the moment the lander is down. tcs-sim simulates every device, joined to a physical model of an engine and the body it brakes. |
 | `simple-app` | A device that is a program rather than hardware: an `app_dev` node sending a line of text one word per packet, and a ground station that prints the line. Two programs of its own beside the configuration: the device in Python 3, the ground station in Rust. |
 
@@ -817,6 +850,70 @@ Languages:
   example's.
 - Device: Rust -- tcs-sim simulates the power monitor, as the INA226's
   registers on the stub bus, the shunt and the science switch.
+
+### orbit
+
+Its configuration, printed by tcs-cfge: [`orbit.pdf`](orbit/orbit.pdf).
+
+**This example uses experimental and provisional parts of tcs-sim's
+physical model, which may change or become unsupported**: see [Examples that
+use provisional features](#examples-that-use-provisional-features).
+
+A small spacecraft in its surroundings: a 12U CubeSat, 22.6 by 22.6 by 36.6
+centimetres, in a 500 km orbit round the Earth, its solar cells on +Z turned
+to the Sun, its -Z face a radiator and the rest wrapped in multi-layer
+insulation. The orbit is a real one, 95 minutes, of which about 36 are in the
+Earth's shadow, and the run is in real time, starting about five minutes
+before the shadow.
+
+On the vehicle, `inside_temp` and `panel_temp` send their readings every
+second over UDP, ports 5301 and 5302, two bytes in the 7.8125 thousandths of
+a degree a TI TMP117 counts in, and `inside` and `panel` make them kelvin.
+`monitor`, port 5303, sends the battery's voltage, which `bus_volts` makes
+volts. `heating`, a thermostat around 288.15 K (15 degrees Celsius) with a
+half band of 1 K, drives `heater`, port 5304. The ground sets its setpoint,
+as in the thermostat example.
+
+tcs-sim simulates all four, joined to the physical model in the world
+section of `orbit-sim.yaml`:
+
+- a `sun` at the Earth, its orbit worked out from its altitude and its beta
+  angle, 20 degrees;
+- a `structure`, `sat`: the box, its six panels and its inside, each a
+  thermal mass, lit by the sun as its attitude, `sun_pointing`, turns it,
+  and radiating to space;
+- a battery, two Panasonic NCR18650B cells in series, with a solar array,
+  two loads -- the flight computer and the radio, each behind a regulator,
+  `law: regulated` -- and a 6 W heater, all on the battery's voltage, and
+  each heating the inside, `at: sat.interior`, or the panel the cells are
+  on;
+- and the inside sensor, which goes quiet below 6 V on the battery or
+  outside the TMP117's rated range.
+
+What a run shows, over the first orbit: `panel` falls fast as each shadow
+starts -- by twenty kelvin or more in ten minutes, once a pass of the sun
+has warmed it -- and `inside` follows more slowly; the
+heater comes on as the inside falls below 287.15 K; `bus_volts` falls through
+the shadow, the heater and the loads drawing on the battery with nothing
+from the array, and the heater giving less as it falls; and in the sun the
+panel warms past 300 K, the battery charges to 8.4 V, and the inside warms
+past the band.
+
+```
+make run-orbit
+```
+
+`tcsx orbit` runs it too, saying that it uses provisional features; both give
+`--provisional-physical` to tcs-moc, which gives it to tcs-sim. Press Connect
+in tcs-moc, and Enable on each device in tcs-sim, to start the data.
+
+Languages:
+
+- MOC: Rust -- tcs-moc.
+- Vehicle: Rust -- tcspecial, whose conversions and thermostat are its own
+  nodes.
+- Device: Rust -- tcs-sim simulates the sensors, the monitor and the
+  heater's switch.
 
 ### descent
 

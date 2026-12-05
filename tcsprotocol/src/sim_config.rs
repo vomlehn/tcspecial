@@ -1267,6 +1267,31 @@ pub struct SimSettings {
     pub max_temp: Option<String>,
 }
 
+/// Which of the settings that make a device depend on the model it states:
+/// the experimental and provisional ones, which `--provisional-physical`
+/// allows.
+///
+/// # Arguments
+///
+/// * `settings` - Its settings, laid over its group's.
+///
+/// # Returns
+///
+/// Each it states, by name, in the order a file is described in.
+fn depends_stated(
+    settings: &SimSettings,
+) -> impl Iterator<Item = &'static str> {
+    [
+        ("powered_by", settings.powered_by.is_some()),
+        ("min_voltage", settings.min_voltage.is_some()),
+        ("at", settings.at.is_some()),
+        ("min_temp", settings.min_temp.is_some()),
+        ("max_temp", settings.max_temp.is_some()),
+    ]
+    .into_iter()
+    .filter_map(|(name, stated)| stated.then_some(name))
+}
+
 /// Reads what a simulated device needs of the physical model to work:
 /// `powered_by` and `min_voltage`, which come together, and `at` with
 /// `min_temp`, `max_temp` or both.
@@ -1297,14 +1322,7 @@ fn depends_of(
         device: device.to_string(),
         why,
     };
-    let stated = [
-        ("powered_by", &settings.powered_by),
-        ("min_voltage", &settings.min_voltage),
-        ("at", &settings.at),
-        ("min_temp", &settings.min_temp),
-        ("max_temp", &settings.max_temp),
-    ];
-    let Some((first, _)) = stated.iter().find(|(_, s)| s.is_some()) else {
+    let Some(first) = depends_stated(settings).next() else {
         return Ok(Depends::default());
     };
     if !provisional::allowed() {
@@ -2730,6 +2748,23 @@ impl SimConfigFile {
             }
         }
 
+        // A thermal_link or a surface joins the masses it names by naming
+        // them, as a structure's own do, and is itself joined by it: a
+        // structure's panel nobody reads is still a part of its box.
+        let named = |name: &str| {
+            model.components.iter().position(|other| other.name == name)
+        };
+        for (n, component) in model.components.iter().enumerate() {
+            use crate::node::physical::Resolution;
+            let masses: Vec<&String> = match &component.what {
+                Resolution::ThermalLink(link) => link.between.iter().collect(),
+                Resolution::Surface(surface) => vec![&surface.at],
+                _ => continue,
+            };
+            joined.insert(n);
+            joined.extend(masses.into_iter().filter_map(|m| named(m)));
+        }
+
         for (n, component) in model.components.iter().enumerate() {
             if !joined.contains(&n) {
                 return Err(bad(
@@ -2872,6 +2907,27 @@ impl SimConfigFile {
         let at = At::parse("connects", only).ok()?;
         let model = self.physical().ok()??;
         model.find(&at).ok().map(|(_, terminal)| terminal)
+    }
+
+    /// What the simulated devices use of the experimental and provisional
+    /// parts of the model, by device, in the file's order: the settings
+    /// that make one depend on its power or its temperature.
+    ///
+    /// # Returns
+    ///
+    /// Each device that uses one, by name, with what it uses, in words.
+    pub fn provisional(&self) -> Vec<(String, Vec<String>)> {
+        self.simulated_devices
+            .iter()
+            .map(|device| {
+                let settings = self.settings_of(device);
+                let used = depends_stated(&settings)
+                    .map(|name| format!("a device's {name}"))
+                    .collect();
+                (device.name.clone(), used)
+            })
+            .filter(|(_, used): &(String, Vec<String>)| !used.is_empty())
+            .collect()
     }
 
     /// One device's settings laid over its group's, where it names one.

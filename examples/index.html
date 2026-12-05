@@ -257,6 +257,9 @@
 <nav id="TOC" role="doc-toc">
 <h2 id="toc-title">Table of Contents</h2>
 <ul>
+<li><a href="#examples-that-use-provisional-features"
+id="toc-examples-that-use-provisional-features">Examples that use
+provisional features</a></li>
 <li><a href="#installed-tcsx" id="toc-installed-tcsx">Installed:
 tcsx</a></li>
 <li><a href="#simple-examples" id="toc-simple-examples">Simple
@@ -283,6 +286,7 @@ complex examples</a>
 <li><a href="#thermostat-yamcs"
 id="toc-thermostat-yamcs">thermostat-yamcs</a></li>
 <li><a href="#battery" id="toc-battery">battery</a></li>
+<li><a href="#orbit" id="toc-orbit">orbit</a></li>
 <li><a href="#descent" id="toc-descent">descent</a></li>
 <li><a href="#lander" id="toc-lander">lander</a></li>
 <li><a href="#simple-app" id="toc-simple-app">simple-app</a></li>
@@ -409,6 +413,56 @@ targets, including the ones that run tcspecial on each example. Each
 <code>make run-*</code> below is run in this directory, or from the
 repository’s top as <code>make -C examples run-*</code>, and builds what
 it runs first.</p>
+<h1 id="examples-that-use-provisional-features">Examples that use
+provisional features</h1>
+<p>Some of tcs-sim’s physical model is <strong>experimental and
+provisional</strong>: the vehicle in its surroundings – a sun’s orbit
+worked out from its altitude, a <code>structure</code>, <code>at</code>,
+a load’s <code>law</code>, a heater’s <code>supply</code>, and a device
+that goes quiet without its power or outside its range, among others.
+These may change or become unsupported, and every program refuses a file
+using them unless given <code>--provisional-physical</code>. “The
+vehicle in its surroundings” in <a
+href="../docs/tcs-sim-design.rst"><code>docs/tcs-sim-design.rst</code></a>
+says what they are, and feedback on them is wanted, at <a
+href="https://github.com/vomlehn/tcspecial/issues"
+class="uri">https://github.com/vomlehn/tcspecial/issues</a>.</p>
+<p>These examples use them:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Example</th>
+<th>What it uses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orbit</code></td>
+<td>A sun’s body, altitude and beta; a <code>structure</code> and its
+attitude; <code>at</code> on the battery, the loads, the heater and the
+solar array; the loads’ <code>law</code>; the heater’s
+<code>supply</code>; and the inside sensor’s <code>powered_by</code>,
+<code>min_voltage</code>, <code>at</code>, <code>min_temp</code> and
+<code>max_temp</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each says so at the head of its simulator file and of its section
+here, and each part used is marked <code>Provisional</code> there. In
+the code, tcsprotocol’s
+<code>node::physical::provisional::EXAMPLES</code> is the one list of
+them: <code>make run-*</code>, <code>tcsx</code> and the tests that read
+every example give the flag, or allow the parts, for these and no
+others, and a test holds that list to the examples’ simulator files, so
+that an example that starts using them unlisted is refused, as a user’s
+file would be. <code>tcs-verify</code> names everything such a file uses
+in its warning:</p>
+<pre><code>cargo run -q --bin tcs-verify -- --provisional-physical \
+    examples/orbit/orbit.ytcs examples/orbit/orbit-sim.yaml</code></pre>
 <h1 id="installed-tcsx">Installed: tcsx</h1>
 <p>The <code>tcspecial-examples</code> package installs every example
 under <code>/opt/tcs/share/examples/tcspecial</code>, laid out as here,
@@ -416,9 +470,9 @@ with the programs each runs, the Rust ground stations
 <code>beacon</code> and <code>lorem_gateway</code> among them, and
 <code>tcsx</code>, which runs an example from there as its
 <code>make run-*</code> target does from here:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span>                        <span class="co"># list the examples, and what any needs</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span> thermostat             <span class="co"># run one, by tcs-moc</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span> <span class="at">--no-memlock</span> ping <span class="at">-v</span>   <span class="co"># one whose ground station is its own</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span>                        <span class="co"># list the examples, and what any needs</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span> thermostat             <span class="co"># run one, by tcs-moc</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span> <span class="at">--no-memlock</span> ping <span class="at">-v</span>   <span class="co"># one whose ground station is its own</span></span></code></pre></div>
 <p><code>--no-memlock</code> is for a desk whose limit on locked memory
 is too small for tcspecial to lock its memory into RAM. The simulation
 mode is each example’s simulator file’s; a run in another mode is one
@@ -1010,6 +1064,17 @@ every device, joined to a physical model of a sun, a solar array, loads,
 a bus and a battery.</td>
 </tr>
 <tr>
+<td><code>orbit</code></td>
+<td>A small spacecraft in low Earth orbit, its inside and its sunlit
+panel read through each pass of the Earth’s shadow, its battery’s
+voltage, and a heater on the battery switched by a thermostat to keep
+the inside warm. tcs-sim simulates every device on a physical model of
+the box, the Sun and the Earth. <strong>Uses provisional
+features</strong>: see <a
+href="#examples-that-use-provisional-features">Examples that use
+provisional features</a>.</td>
+</tr>
+<tr>
 <td><code>descent</code></td>
 <td>A lander’s terminal descent: a radar altimeter’s altitude flown down
 by a Python 3 guidance program throttling the engine, a Doppler
@@ -1321,6 +1386,66 @@ its own nodes – and Python 3, the charge count, which is a program of
 the example’s.</li>
 <li>Device: Rust – tcs-sim simulates the power monitor, as the INA226’s
 registers on the stub bus, the shunt and the science switch.</li>
+</ul>
+<h2 id="orbit">orbit</h2>
+<p>Its configuration, printed by tcs-cfge: <a
+href="orbit/orbit.pdf"><code>orbit.pdf</code></a>.</p>
+<p><strong>This example uses experimental and provisional parts of
+tcs-sim’s physical model, which may change or become
+unsupported</strong>: see <a
+href="#examples-that-use-provisional-features">Examples that use
+provisional features</a>.</p>
+<p>A small spacecraft in its surroundings: a 12U CubeSat, 22.6 by 22.6
+by 36.6 centimetres, in a 500 km orbit round the Earth, its solar cells
+on +Z turned to the Sun, its -Z face a radiator and the rest wrapped in
+multi-layer insulation. The orbit is a real one, 95 minutes, of which
+about 36 are in the Earth’s shadow, and the run is in real time,
+starting about five minutes before the shadow.</p>
+<p>On the vehicle, <code>inside_temp</code> and <code>panel_temp</code>
+send their readings every second over UDP, ports 5301 and 5302, two
+bytes in the 7.8125 thousandths of a degree a TI TMP117 counts in, and
+<code>inside</code> and <code>panel</code> make them kelvin.
+<code>monitor</code>, port 5303, sends the battery’s voltage, which
+<code>bus_volts</code> makes volts. <code>heating</code>, a thermostat
+around 288.15 K (15 degrees Celsius) with a half band of 1 K, drives
+<code>heater</code>, port 5304. The ground sets its setpoint, as in the
+thermostat example.</p>
+<p>tcs-sim simulates all four, joined to the physical model in the world
+section of <code>orbit-sim.yaml</code>:</p>
+<ul>
+<li>a <code>sun</code> at the Earth, its orbit worked out from its
+altitude and its beta angle, 20 degrees;</li>
+<li>a <code>structure</code>, <code>sat</code>: the box, its six panels
+and its inside, each a thermal mass, lit by the sun as its attitude,
+<code>sun_pointing</code>, turns it, and radiating to space;</li>
+<li>a battery, two Panasonic NCR18650B cells in series, with a solar
+array, two loads – the flight computer and the radio, each behind a
+regulator, <code>law: regulated</code> – and a 6 W heater, all on the
+battery’s voltage, and each heating the inside,
+<code>at: sat.interior</code>, or the panel the cells are on;</li>
+<li>and the inside sensor, which goes quiet below 6 V on the battery or
+outside the TMP117’s rated range.</li>
+</ul>
+<p>What a run shows, over the first orbit: <code>panel</code> falls fast
+as each shadow starts – by twenty kelvin or more in ten minutes, once a
+pass of the sun has warmed it – and <code>inside</code> follows more
+slowly; the heater comes on as the inside falls below 287.15 K;
+<code>bus_volts</code> falls through the shadow, the heater and the
+loads drawing on the battery with nothing from the array, and the heater
+giving less as it falls; and in the sun the panel warms past 300 K, the
+battery charges to 8.4 V, and the inside warms past the band.</p>
+<pre><code>make run-orbit</code></pre>
+<p><code>tcsx orbit</code> runs it too, saying that it uses provisional
+features; both give <code>--provisional-physical</code> to tcs-moc,
+which gives it to tcs-sim. Press Connect in tcs-moc, and Enable on each
+device in tcs-sim, to start the data.</p>
+<p>Languages:</p>
+<ul>
+<li>MOC: Rust – tcs-moc.</li>
+<li>Vehicle: Rust – tcspecial, whose conversions and thermostat are its
+own nodes.</li>
+<li>Device: Rust – tcs-sim simulates the sensors, the monitor and the
+heater’s switch.</li>
 </ul>
 <h2 id="descent">descent</h2>
 <p>Its configuration, printed by tcs-cfge: <a

@@ -1,0 +1,122 @@
+# yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial.schema.json
+
+description: "A small spacecraft in low Earth orbit: its inside and its
+  sunlit panel read as it passes through the Earth's shadow, its battery's
+  voltage, and a heater on the battery switched to keep the inside warm"
+
+tcspecial:
+  beacon:
+    default_interval: "5 s"
+    recv: "127.0.0.41:5650"
+    reset_interval: "1 s"
+    send: "127.0.0.42:5550"
+  gateway: "radio"
+  interface: "b03f49878bcc9c45e7b854c7da1bce47"
+  log:
+    directory: "/tmp/telemetry/orbit"
+    segment_size: "65536"
+  max_consolidator_inputs: "32"
+  device_command:
+    dest_base: "127.0.0.42:4200"
+    source_base: "127.0.0.41:4300"
+  device_telemetry:
+    dest_base: "127.0.0.41:6100"
+    source_base: "127.0.0.42:6000"
+  # tcspecial keeps in this file which configuration the next start is to run,
+  # the last one the ground confirmed, and how many starts of it have ended
+  # before a matching CONNECT, so on a vehicle it must be on storage that
+  # survives a power cycle.
+  state_file: "/tmp/tcspecial-orbit.state"
+  tcs_cmd:
+    recv: "127.0.0.42:4000"
+    send: "127.0.0.41:4100"
+
+gateways:
+  - type gateway_radio:
+      - gateway: gateway
+        address: "127.0.0.42:5000"
+        ground_base: "127.0.0.41:5100"
+        world-in: [inside, panel, bus_volts, heating]
+
+vehicle:
+  - type compute:
+      # Each temperature sensor's two bytes are signed, most significant
+      # first, in the 7.8125 thousandths of a degree a TI TMP117 counts in.
+      - compute: inside
+        function: "to_kelvin"
+        offset: "273.15"
+        scale: "0.0078125"
+        type-in: "i16"
+        world-out:
+          - gateway.inside
+          - heating.inside
+        world-in: [inside_temp]
+      - compute: panel
+        function: "to_kelvin"
+        offset: "273.15"
+        scale: "0.0078125"
+        type-in: "i16"
+        world-out:
+          - gateway.panel
+        world-in: [panel_temp]
+      # The bus voltage: two bytes, unsigned, most significant first, 1.25
+      # millivolts a count, as a TI INA226's bus voltage register is.
+      - compute: bus_volts
+        function: "to_value"
+        offset: "0"
+        scale: "0.00125"
+        type-in: "u16"
+        type-out: "volt"
+        world-out:
+          - gateway.bus_volts
+        world-in: [monitor]
+      # Switches the heater on below the band and off above it, keeping the
+      # inside near 15 degrees Celsius through each pass of the shadow. The
+      # heater runs on the battery, so in shadow, when the battery is
+      # falling, it gives less than its rated power.
+      - compute: heating
+        function: "thermostat"
+        half_band: "1.0"
+        setpoint: "288.15"
+        type-in: "kelvin"
+        type-out: "u8"
+        moc-out:
+          - heater.heating
+        world-out:
+          - gateway.heating
+        world-in: [inside]
+
+devices:
+  # tcs-sim plays every device, each at the far end of a UDP socket.
+  - type network:
+      # The heater's switch, driven by what heating decides: 1 for on.
+      - device: heater
+        address: "127.0.0.42:5304"
+        moc-in-type: "u8"
+        protocol: "udp"
+        moc-in: [heating]
+      # A sensor on the inside, which sends its reading every second of its
+      # own accord.
+      - device: inside_temp
+        address: "127.0.0.42:5301"
+        protocol: "udp"
+        world-out-type: "i16"
+        world-out:
+          - inside.inside_temp
+      # The power monitor, which sends the bus voltage every second.
+      - device: monitor
+        address: "127.0.0.42:5303"
+        protocol: "udp"
+        world-out-type: "u16"
+        world-out:
+          - bus_volts.monitor
+      # A sensor on the panel the solar cells are on, which faces the Sun.
+      - device: panel_temp
+        address: "127.0.0.42:5302"
+        protocol: "udp"
+        world-out-type: "i16"
+        world-out:
+          - panel.panel_temp
+commands:
+  # the temperature the inside is kept near, in kelvin
+  - { from: gateway, sets: heating.setpoint }

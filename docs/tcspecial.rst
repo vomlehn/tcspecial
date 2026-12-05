@@ -2769,8 +2769,12 @@ every device they name, and two of them are never flown on one board.
      - ``127.0.0.37``
      - ``127.0.0.38``
      - ``example.ytcs``, at the top of the checkout
+   * - 21
+     - ``127.0.0.41``
+     - ``127.0.0.42``
+     - ``orbit``
 
-A new example takes the next pair: 21 on, since 20 -- ``127.0.0.39`` and
+A new example takes the next pair: 22 on, since 20 -- ``127.0.0.39`` and
 ``127.0.0.40`` -- is taken by a demonstration kept elsewhere.
 
 Yamcs is why the MOC has the odd hosts. Its UDP command link sends from a
@@ -3135,6 +3139,60 @@ keeps written as the INA226's registers and points the monitor's path at; it
 makes sockets for the rest. Loading the stub needs root, so this is the one
 example of the desk runs that needs it, the price of flying a chip's
 registers as they are.
+
+The orbit example
+-----------------
+.. figure:: ../examples/orbit/orbit.svg
+   :alt: The orbit example: temperature sensors on a small spacecraft's
+         inside and on its sunlit panel, and a monitor of its battery's
+         voltage, each on a UDP socket, their readings made kelvin and
+         volts, and a thermostat on the inside's temperature switching a
+         heater. Everything goes to the ground.
+   :width: 100%
+
+   ``examples/orbit``: a small spacecraft through the Earth's shadow, its
+   inside kept warm by a heater on its battery.
+
+Its configuration, printed by tcs-cfge:
+`orbit.pdf <../examples/orbit/orbit.pdf>`__.
+
+**This example uses experimental and provisional parts of tcs-sim's
+physical model, which may change or become unsupported.** "The vehicle in
+its surroundings" in the tcs-sim design says what they are, and "Examples
+that use provisional features" in ``examples/README.md`` which this example
+uses. ``make -C examples run-orbit`` and ``tcsx orbit`` give tcs-moc
+``--provisional-physical``, which it gives tcs-sim; tcspecial itself reads
+no simulator file and runs the configuration as any other.
+
+A 12U CubeSat in a 500 km orbit round the Earth, its solar cells on the face
+turned to the Sun, the opposite face a radiator and the rest wrapped in
+insulation. The orbit is a real one, 95 minutes, about 36 of them in the
+Earth's shadow, and the run is in real time.
+
+``inside_temp`` and ``panel_temp`` are temperature sensors on the
+spacecraft's inside and on the panel its solar cells are on, each the far
+end of a UDP socket, sending two bytes every second of their own accord in
+the 7.8125 thousandths of a degree a TI TMP117 counts in, which ``inside``
+and ``panel`` -- ``to_kelvin`` nodes -- make kelvin. ``monitor`` sends the
+battery's voltage, two bytes of 1.25 millivolts a count, which ``bus_volts``
+makes volts. ``heating`` is a thermostat on the inside's temperature, around
+288.15 K -- 15 degrees Celsius -- with a half band of 1 K, and its decision,
+driven to ``heater``, switches the heater. Every value and decision goes to
+the ground, on ports 5100, 5103, 5104 and 5107, and the ground may set the
+setpoint through the command binding, as in the thermostat example.
+
+The physical model, in the world of ``orbit-sim.yaml``, is the spacecraft
+in its surroundings: a ``sun`` at the Earth, its orbit worked out from its
+altitude and its beta angle; a ``structure``, the box, whose panels and
+inside are thermal masses lit by the sun as its attitude turns it and
+radiating to space; and a battery of two cells with a solar array, two loads
+and a 6 W heater, each heating the mass it is ``at``. The heater runs on the
+battery's voltage, so in shadow, as the battery falls, it gives less; and the
+inside sensor goes quiet below 6 V on the battery, or outside the TMP117's
+rated range. Over an orbit, the panel falls by twenty kelvin or more in the
+first ten minutes of shadow and warms past 300 K in the sun; the inside
+follows more slowly, the heater holding it near the band through the shadow;
+and the battery falls through the shadow and charges to 8.4 V in the sun.
 
 The descent example
 -------------------

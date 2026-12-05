@@ -1116,8 +1116,10 @@ fn check_graph_simulator(
         // it is what the user asked for, and a reminder of what it is.
         let used = model.provisional();
         if alone.is_empty() && report.room() {
+            let devices = sim.provisional();
             let every: Vec<String> = used
                 .iter()
+                .chain(&devices)
                 .flat_map(|(name, what)| {
                     what.iter().map(move |what| format!("{what} ({name})"))
                 })

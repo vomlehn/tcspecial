@@ -1,0 +1,174 @@
+# yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
+
+# How tcs-sim simulates the devices of orbit.ytcs.
+#
+# EXPERIMENTAL AND PROVISIONAL. This file uses parts of the physical model
+# that may change or become unsupported -- the sun's orbit worked out from
+# its altitude, the structure, at, a load's law, a heater's supply and a
+# device's dependence on its power and its temperature -- each marked
+# "Provisional" below. tcs-sim, tcs-verify, tcs-cfge and tcs-moc refuse it
+# unless given --provisional-physical, which `make run-orbit` gives. See
+# "The vehicle in its surroundings" in docs/tcs-sim-design.rst, and
+# "Examples that use provisional features" in examples/README.md.
+#
+# The two files are joined by name, and nothing here names a device that
+# file does not have.
+description: Simulator settings for the devices of orbit.ytcs
+
+# The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
+# here: all, every device a simulated device, as on a desk with no hardware.
+# See "Simulation Modes" in docs/tcspecial-design.rst.
+tcspecial:
+  simulate: all
+
+# Where tcs-sim answers whether it has made its simulated devices. A port no
+# other example uses, so that two can be run at once.
+tcs-sim:
+  ready: "127.0.0.42:7940"
+
+# A 12U CubeSat, 22.6 by 22.6 by 36.6 centimetres, in a 500 km orbit round
+# the Earth, its solar cells on +Z and turned to face the Sun. The orbit is
+# a real one, 95 minutes, of which about 36 are in the Earth's shadow, and
+# it starts a few minutes before the shadow, so that a run sees the panel
+# facing the Sun go cold first and the inside follow more slowly, the heater
+# come on, and the battery's voltage fall while the heater and the loads
+# draw on it with nothing from the array.
+world:
+  ambient_temp: "285 K"
+  physical:
+    components:
+      - type battery:
+          # Two Panasonic NCR18650B cells in series: 3.2 ampere-hours, 5 V
+          # empty and 8.4 V full, each about 45 milliohms and the wiring
+          # the rest. Starting seven tenths full.
+          - component: battery
+            capacity: "3.2 Ah"
+            charge: "0.7"
+            empty: "5 V"
+            full: "8.4 V"
+            resistance: "0.12 ohm"
+            # Provisional: its heat goes to the inside.
+            at: sat.interior
+
+      - type bus:
+          - component: bus
+
+      - type heater:
+          # A 6 W film heater at 8.4 V, on the inside. Provisional: its
+          # supply is the battery's voltage, so it gives less as the
+          # battery falls.
+          - component: heater
+            power: "6 W"
+            voltage: "8.4 V"
+            at: sat.interior
+
+      - type load:
+          # The flight computer and the radio, each behind a regulator, so
+          # each draws the same power whatever the battery's voltage, and
+          # more current as it falls. Provisional: law and at.
+          - component: computer
+            current: "0.25 A"
+            voltage: "7.4 V"
+            law: regulated
+            at: sat.interior
+
+          - component: radio
+            current: "0.6 A"
+            voltage: "7.4 V"
+            law: regulated
+            at: sat.interior
+
+      - type solar_array:
+          # The cells on +Z and the panels deployed beside it: 3 A in full
+          # sunlight, about 25 W. Provisional: its heat
+          # is taken from the panel it is on.
+          - component: array
+            current: "3 A"
+            at: sat.+z
+
+      - type structure:
+          # Provisional, all of it: the box, its seven masses -- six panels
+          # and the inside -- and its attitude, sun_pointing, +Z at the Sun.
+          # -Z, which faces away from the Sun, is a radiator, and the rest
+          # is wrapped in multi-layer insulation, as most of a small
+          # spacecraft is.
+          - component: sat
+            size: "0.226 m, 0.226 m, 0.366 m"
+            attitude: sun_pointing
+            sun: sun
+            start: "285 K"
+            reference: "280 K"
+            +z: solar_cells
+            -z: radiator
+            others: mli
+
+      - type sun:
+          # Provisional: the orbit worked out from its altitude and its
+          # angle to the Sun, beta, about 95 minutes, 38 per cent in shadow;
+          # starting 55 per cent of the way round from the start of its
+          # sunlight, about five minutes before the shadow.
+          - component: sun
+            body: earth
+            altitude: "500 km"
+            beta: "20 deg"
+            start: "0.55"
+
+    connections:
+      - from: sun.light
+        to: array.light
+      - from: array.current
+        to: bus.supply
+      - from: computer.current
+        to: bus.demand
+      - from: radio.current
+        to: bus.demand
+      - from: heater.current
+        to: bus.demand
+      - from: bus.current
+        to: battery.offered
+      - from: battery.voltage
+        to: array.supply
+      - from: battery.voltage
+        to: computer.supply
+      - from: battery.voltage
+        to: radio.supply
+      # Provisional: a heater's supply.
+      - from: battery.voltage
+        to: heater.supply
+
+simulated_devices:
+  - type network:
+      # Driven and never read: tcs-sim switches the heater as it is told.
+      - device: heater
+        connects: heater.on
+        protocol: udp
+        simulate: true
+
+      # The sensor on the inside, every second, with three hundredths of a
+      # degree of noise. Provisional: it goes quiet below 6 V, or outside
+      # the TMP117's rated -55 to 150 degrees Celsius.
+      - device: inside_temp
+        connects: sat.interior.temperature
+        noise: "0.03 K"
+        packet_interval: 1 s
+        protocol: udp
+        simulate: true
+        powered_by: battery.voltage
+        min_voltage: "6 V"
+        at: sat.interior
+        min_temp: "218.15 K"
+        max_temp: "423.15 K"
+
+      - device: monitor
+        connects: battery.voltage
+        noise: "0.005 V"
+        packet_interval: 1 s
+        protocol: udp
+        simulate: true
+
+      - device: panel_temp
+        connects: sat.+z.temperature
+        noise: "0.03 K"
+        packet_interval: 1 s
+        protocol: udp
+        simulate: true

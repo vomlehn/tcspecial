@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="790" viewBox="0 0 1300 790" role="img" aria-labelledby="title desc">
+  <title id="title">The orbit example</title>
+  <desc id="desc">A small spacecraft in low Earth orbit. inside_temp and panel_temp, temperature sensors on the spacecraft's inside and on the panel its solar cells are on, each the far end of a UDP socket at 127.0.0.42:5301 and 5302, send two bytes every second in the 7.8125 thousandths of a degree a TI TMP117 counts in, which inside and panel make kelvin. monitor, at 127.0.0.42:5303, sends the battery's voltage, two bytes of 1.25 millivolts a count, which bus_volts makes volts. heating, a thermostat around 288.15 K with a half band of 1 K, switches the heater, at 127.0.0.42:5304, on below the band and off above it. Every value and decision goes to the gateway node on the ground. tcs-sim simulates the four devices on a physical model, experimental and provisional, of the spacecraft's box, its battery, solar array, loads and heater, and the Sun and the Earth's shadow. tcspecial sends what each of inside, panel, bus_volts and heating produces as UDP datagrams to the gateway node's ground_base, 127.0.0.41:5100, plus the source's node id: ports 5104, 5107, 5100 and 5103. The ground sets heating's setpoint through a command binding on the gateway node, sent to 127.0.0.42:5000.</desc>
+  <defs>
+    <style>
+      text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
+      .name { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 15px; font-weight: bold; }
+      .kind { font-size: 12.5px; fill: #374151; }
+      .detail { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 11.5px; fill: #4b5563; }
+      .port { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 10.5px; fill: #6b21a8; }
+      .heading { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
+      .label { font-size: 12px; fill: #1f2937; }
+      .note { font-size: 12px; fill: #4b5563; }
+      .device { fill: #eaf2fb; stroke: #2f6db5; stroke-width: 1.6; }
+      .vehicle { fill: #f5f0fc; stroke: #7e57c2; stroke-width: 1.6; }
+      .gateway { fill: #e9f6ee; stroke: #2e7d4f; stroke-width: 1.6; }
+      .ground { fill: #f3f4f6; stroke: #4b5563; stroke-width: 1.6; }
+      .groundside { fill: #f8faf8; stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 7 5; }
+      .call { fill: none; stroke: #374151; stroke-width: 2.4; }
+      .code { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 12px; fill: #111827; }
+      .portno { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 10px; fill: #1e40af; }
+      .boundary { fill: #fbfbfd; stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 7 5; }
+      .group { fill: none; stroke: #64748b; stroke-width: 1.2; stroke-dasharray: 3 3; }
+      .groundward { fill: none; stroke: #2563eb; stroke-width: 1.8; }
+      .vehicleward { fill: none; stroke: #d97706; stroke-width: 2; }
+      .command { fill: none; stroke: #d97706; stroke-width: 2; stroke-dasharray: 2 4; stroke-linecap: round; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#374151"/>
+    </marker>
+  </defs>
+
+  <rect width="1300" height="790" fill="#ffffff"/>
+
+  <!-- Column headings -->
+  <text class="heading" x="60" y="40">DEVICES</text>
+
+  <!-- tcspecial, the vehicle -->
+  <rect class="boundary" x="270" y="52" width="710" height="580" rx="16"/>
+  <text class="heading" x="290" y="78">TCSPECIAL (VEHICLE)</text>
+
+  <!-- Devices -->
+  <rect class="device" x="60" y="100" width="170" height="74" rx="10"/>
+  <text class="name" x="74" y="124">inside_temp</text>
+  <text class="kind" x="74" y="144">network, udp</text>
+  <text class="detail" x="74" y="162">127.0.0.42:5301</text>
+
+  <rect class="device" x="60" y="220" width="170" height="74" rx="10"/>
+  <text class="name" x="74" y="244">panel_temp</text>
+  <text class="kind" x="74" y="264">network, udp</text>
+  <text class="detail" x="74" y="282">127.0.0.42:5302</text>
+
+  <rect class="device" x="60" y="340" width="170" height="74" rx="10"/>
+  <text class="name" x="74" y="364">monitor</text>
+  <text class="kind" x="74" y="384">network, udp</text>
+  <text class="detail" x="74" y="402">127.0.0.42:5303</text>
+
+  <rect class="device" x="60" y="500" width="170" height="74" rx="10"/>
+  <text class="name" x="74" y="524">heater</text>
+  <text class="kind" x="74" y="544">network, udp</text>
+  <text class="detail" x="74" y="562">127.0.0.42:5304</text>
+
+  <!-- Conversions -->
+  <rect class="vehicle" x="300" y="100" width="170" height="74" rx="10"/>
+  <text class="name" x="314" y="124">inside</text>
+  <text class="kind" x="314" y="144">compute, to_kelvin</text>
+  <text class="detail" x="314" y="162">i16, 0.0078125</text>
+
+  <rect class="vehicle" x="300" y="220" width="170" height="74" rx="10"/>
+  <text class="name" x="314" y="244">panel</text>
+  <text class="kind" x="314" y="264">compute, to_kelvin</text>
+  <text class="detail" x="314" y="282">i16, 0.0078125</text>
+
+  <rect class="vehicle" x="300" y="340" width="170" height="74" rx="10"/>
+  <text class="name" x="314" y="364">bus_volts</text>
+  <text class="kind" x="314" y="384">compute, to_value</text>
+  <text class="detail" x="314" y="402">u16, V</text>
+
+  <!-- The thermostat -->
+  <rect class="vehicle" x="780" y="340" width="170" height="74" rx="10"/>
+  <text class="name" x="794" y="364">heating</text>
+  <text class="kind" x="794" y="384">compute, thermostat</text>
+  <text class="detail" x="794" y="402">288.15 K, half_band 1</text>
+
+  <!-- The ground -->
+  <rect class="groundside" x="1010" y="52" width="270" height="580" rx="16"/>
+  <text class="heading" x="1028" y="78">MOC</text>
+
+  <!-- The gateway node, on the ground -->
+  <rect class="gateway" x="1030" y="96" width="230" height="96" rx="10"/>
+  <text class="name" x="1044" y="120">gateway</text>
+  <text class="kind" x="1044" y="140">receives what tcspecial sends</text>
+  <text class="detail" x="1044" y="158">ground_base 127.0.0.41:5100</text>
+  <text class="detail" x="1044" y="176">commands to 127.0.0.42:5000</text>
+
+  <!-- The ground software -->
+  <rect class="ground" x="1030" y="430" width="230" height="80" rx="10"/>
+  <text class="name" x="1044" y="456">MOC software</text>
+  <text class="kind" x="1044" y="477">processing and display</text>
+  <text class="detail" x="1044" y="496">from inside ... heating</text>
+
+  <!-- The devices to their conversions -->
+  <path class="groundward" d="M230,137 L296,137" marker-end="url(#arrow-blue)"/>
+  <path class="groundward" d="M230,257 L296,257" marker-end="url(#arrow-blue)"/>
+  <path class="groundward" d="M230,377 L296,377" marker-end="url(#arrow-blue)"/>
+
+  <!-- Each source to the ground link -->
+  <path class="groundward" d="M470,116 L1026,116" marker-end="url(#arrow-blue)"/>
+  <path class="groundward" d="M470,238 C505,238 505,131 540,131 L1026,131" marker-end="url(#arrow-blue)"/>
+  <path class="groundward" d="M470,356 C525,356 525,146 580,146 L1026,146" marker-end="url(#arrow-blue)"/>
+  <path class="groundward" d="M950,356 C985,356 985,161 1026,161" marker-end="url(#arrow-blue)"/>
+
+  <!-- The inside's temperature into the thermostat -->
+  <path class="groundward" d="M470,160 C640,160 640,390 776,390" marker-end="url(#arrow-blue)"/>
+
+  <!-- The thermostat drives the heater's switch -->
+  <path class="vehicleward" d="M865,414 L865,606 L145,606 L145,578" marker-end="url(#arrow-orange)"/>
+  <text class="label" x="560" y="598">moc-out: heat below the band</text>
+
+  <!-- Each source's port on the ground: ground_base plus its node id -->
+  <text class="portno" x="985" y="113">5104</text>
+  <text class="portno" x="985" y="128">5107</text>
+  <text class="portno" x="985" y="143">5100</text>
+  <text class="portno" x="985" y="173">5103</text>
+
+  <!-- The ground sets the setpoint -->
+  <path class="command" d="M1030,180 L900,180 L900,336" marker-end="url(#arrow-orange)"/>
+  <text class="label" x="892" y="252" text-anchor="end">command:</text>
+  <text class="label" x="892" y="268" text-anchor="end">sets setpoint</text>
+
+  <!-- The ground software gets the data with a function call -->
+  <path class="call" d="M1145,192 L1145,426" marker-end="url(#arrow-call)"/>
+  <text class="code" x="1155" y="304">GatewayReceiver::</text>
+  <text class="code" x="1155" y="320">receive()</text>
+
+  <!-- What simulates the devices, and that it is provisional -->
+  <text class="note" x="60" y="656">tcs-sim simulates the four devices on a physical model of the spacecraft, the Sun and the Earth's shadow: experimental and provisional.</text>
+  <!-- Legend -->
+  <line x1="50" y1="678" x2="1260" y2="678" stroke="#e5e7eb" stroke-width="1"/>
+  <path class="groundward" d="M50,710 L100,710" marker-end="url(#arrow-blue)"/>
+  <text class="label" x="110" y="714">data link, toward the MOC</text>
+  <path class="vehicleward" d="M330,710 L380,710" marker-end="url(#arrow-orange)"/>
+  <text class="label" x="390" y="714">data link, toward the vehicle</text>
+  <path class="command" d="M610,710 L660,710" marker-end="url(#arrow-orange)"/>
+  <text class="label" x="670" y="714">command binding</text>
+  <path class="call" d="M830,710 L880,710" marker-end="url(#arrow-call)"/>
+  <text class="label" x="890" y="714">function call, from tcsmoc::gateway</text>
+  <rect class="device" x="50" y="740" width="22" height="16" rx="4"/>
+  <text class="label" x="80" y="753">device</text>
+  <rect class="vehicle" x="170" y="740" width="22" height="16" rx="4"/>
+  <text class="label" x="200" y="753">vehicle node</text>
+  <rect class="gateway" x="320" y="740" width="22" height="16" rx="4"/>
+  <text class="label" x="350" y="753">gateway node</text>
+  <rect class="ground" x="450" y="740" width="22" height="16" rx="4"/>
+  <text class="label" x="480" y="753">MOC program</text>
+</svg>

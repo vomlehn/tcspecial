@@ -35,6 +35,59 @@ pub const SECTION: &str = "\"The vehicle in its surroundings\" in \
 /// Where feedback on them is sent.
 pub const FEEDBACK: &str = "https://github.com/vomlehn/tcspecial/issues";
 
+/// The shipped examples that use them, by their directory under
+/// `examples/`: the one place that says so. A shipped example may use them,
+/// but only where it is listed here and its files and "Examples that use
+/// provisional features" in `examples/README.md` say so; what reads every
+/// example -- the tests that check them, and the Makefile's runs of them --
+/// gives [`FLAG`], or allows them on its thread, for these and no others,
+/// so that one using them unlisted is refused as a user's file would be. A
+/// test holds this to the examples' simulator files.
+pub const EXAMPLES: &[&str] = &["orbit"];
+
+/// Whether a file is one of the [`EXAMPLES`]' own: what something reading
+/// every example asks before it allows them.
+///
+/// # Arguments
+///
+/// * `path` - A file under `examples/`, such as
+///            `examples/orbit/orbit-sim.yaml`.
+///
+/// # Returns
+///
+/// Whether the directory it is in is one of the [`EXAMPLES`].
+pub fn is_example<P: AsRef<std::path::Path>>(path: P) -> bool {
+    path.as_ref()
+        .parent()
+        .and_then(|dir| dir.file_name())
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| EXAMPLES.contains(&name))
+}
+
+/// Does something with an example's files, its thread allowing them while
+/// it does only where the example is one of the [`EXAMPLES`]: how a test
+/// that reads every example gives each what a run of it would be given,
+/// and no more, the thread's own answer restored afterwards, so that an
+/// example after a listed one is not allowed them by its turn.
+///
+/// # Arguments
+///
+/// * `path` - One of the example's files, as for [`is_example`].
+/// * `work` - What to do.
+///
+/// # Returns
+///
+/// What it gave.
+pub fn for_example<P: AsRef<std::path::Path>, T>(
+    path: P,
+    work: impl FnOnce() -> T,
+) -> T {
+    let was = ALLOWED_HERE.with(|here| here.replace(is_example(path)));
+    let done = work();
+    ALLOWED_HERE.with(|here| here.set(was));
+    done
+}
+
 /// Whether the program was given [`FLAG`].
 static ALLOWED: AtomicBool = AtomicBool::new(false);
 
@@ -116,6 +169,11 @@ pub fn refused(what: &str) -> String {
     )
 }
 
+/// How [`notice`] begins: how a test that reads a listed example knows the
+/// warning it expects there, and nowhere else.
+pub const NOTICE_BEGINS: &str = "this simulator file uses experimental and \
+    provisional parts of the physical model";
+
 /// What a program says once, where a file it reads uses them and they are
 /// allowed.
 ///
@@ -129,8 +187,7 @@ pub fn refused(what: &str) -> String {
 pub fn notice(used: &[String]) -> Option<String> {
     (!used.is_empty()).then(|| {
         format!(
-            "this simulator file uses experimental and provisional parts of \
-             the physical model, which may change or become unsupported: {}. \
+            "{NOTICE_BEGINS}, which may change or become unsupported: {}. \
              Feedback is wanted, at {FEEDBACK}",
             used.join(", ")
         )
@@ -148,6 +205,77 @@ mod tests {
         allow_on_this_thread();
         assert!(allowed());
         assert!(!other.join().expect("the other thread"));
+    }
+
+    /// The examples listed are those whose simulator files use them, and
+    /// no others: a shipped example that starts using them unlisted, or
+    /// stops, fails here.
+    #[test]
+    fn the_examples_listed_are_those_that_use_them() {
+        allow_on_this_thread();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../examples");
+        let mut using = Vec::new();
+        for entry in std::fs::read_dir(&root).expect("the examples") {
+            let dir = entry.expect("an entry").path();
+            let Some(name) = dir.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            let sim = dir.join(format!("{name}-sim.yaml"));
+            let Ok(file) = crate::sim_config::SimConfigFile::load(&sim) else {
+                continue;
+            };
+            let world = file.world.as_ref().map(|w| w.provisional());
+            if world.is_some_and(|w| !w.is_empty())
+                || !file.provisional().is_empty()
+            {
+                using.push(name.to_string());
+            }
+            assert_eq!(is_example(&sim), EXAMPLES.contains(&name), "{name}");
+        }
+        using.sort();
+        let mut listed: Vec<String> =
+            EXAMPLES.iter().map(|e| e.to_string()).collect();
+        listed.sort();
+        assert_eq!(using, listed);
+    }
+
+    /// An example listed is allowed them while its work is done, one not
+    /// listed is not, and the thread is as it was afterwards.
+    #[test]
+    fn an_example_is_allowed_them_only_while_its_work_is_done() {
+        let listed = "examples/orbit/orbit-sim.yaml";
+        let other = "examples/battery/battery-sim.yaml";
+        assert!(!allowed());
+        assert!(for_example(listed, allowed));
+        assert!(!allowed(), "restored");
+        assert!(!for_example(other, allowed));
+        allow_on_this_thread();
+        assert!(!for_example(other, allowed), "not by the thread's");
+        assert!(allowed(), "restored");
+    }
+
+    /// The Makefile's list and tcsx's, which give the flag for each
+    /// example on them, are this list.
+    #[test]
+    fn the_makefile_and_tcsx_list_the_same_examples() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for (file, starts) in [
+            ("Makefile", "PROVISIONAL_EXAMPLES = "),
+            ("examples/tcsx", "PROVISIONAL=\""),
+        ] {
+            let text = std::fs::read_to_string(root.join(file)).expect(file);
+            let line = text
+                .lines()
+                .find_map(|line| line.strip_prefix(starts))
+                .unwrap_or_else(|| panic!("{file} states its list"));
+            let mut said: Vec<&str> =
+                line.trim_end_matches('"').split_whitespace().collect();
+            said.sort_unstable();
+            let mut listed = EXAMPLES.to_vec();
+            listed.sort_unstable();
+            assert_eq!(said, listed, "{file}");
+        }
     }
 
     /// The flag is taken out wherever it is, and the rest left in order.
@@ -168,5 +296,6 @@ mod tests {
         assert_eq!(notice(&[]), None);
         let notice = notice(&["a structure".to_string()]).expect("a notice");
         assert!(notice.contains("a structure") && notice.contains(FEEDBACK));
+        assert!(notice.starts_with(NOTICE_BEGINS), "{notice}");
     }
 }

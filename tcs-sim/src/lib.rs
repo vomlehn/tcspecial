@@ -2685,7 +2685,11 @@ mod tests {
                     panic!("{} failed to load: {e}", sim_path.display())
                 });
             let dh_configs = simulated_devices_of(&device_path, &sim_file);
-            let sims = sim_file.resolve(&dh_configs).unwrap_or_else(|e| {
+            let sims = tcsprotocol::node::physical::provisional::for_example(
+                &sim_path,
+                || sim_file.resolve(&dh_configs),
+            )
+            .unwrap_or_else(|e| {
                 panic!("{} does not fit: {e}", sim_path.display())
             });
 
@@ -3257,7 +3261,11 @@ mod tests {
                 });
             let dh_configs = simulated_devices_of(&device_path, &sim_file);
 
-            let sims = sim_file.resolve(&dh_configs).unwrap_or_else(|e| {
+            let sims = tcsprotocol::node::physical::provisional::for_example(
+                &sim_path,
+                || sim_file.resolve(&dh_configs),
+            )
+            .unwrap_or_else(|e| {
                 panic!(
                     "{} does not fit {}: {e}",
                     sim_path.display(),
@@ -3812,7 +3820,11 @@ mod tests {
         for (device_path, sim_path) in shipped_sets() {
             let sim_file = shipped_sim(&device_path, &sim_path).unwrap();
             let dh_configs = simulated_devices_of(&device_path, &sim_file);
-            let sims = sim_file.resolve(&dh_configs).unwrap();
+            let sims = tcsprotocol::node::physical::provisional::for_example(
+                &sim_path,
+                || sim_file.resolve(&dh_configs),
+            )
+            .unwrap();
 
             let panels: Vec<DeviceInfo> = dh_configs
                 .iter()

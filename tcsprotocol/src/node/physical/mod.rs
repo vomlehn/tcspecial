@@ -302,10 +302,11 @@ impl Component {
     ///
     /// Them, empty for a component that uses none.
     pub fn provisional(&self) -> Vec<String> {
+        let mut used = Vec::new();
         if self.at().is_some() {
-            return vec![format!("{}'s at", self.type_name())];
+            used.push(format!("{}'s at", self.type_name()));
         }
-        match self {
+        used.extend(match self {
             Component::Sun(sun) => sun.provisional(),
             Component::Load(load) if load.follows_supply() => {
                 vec!["a load's law".to_string()]
@@ -317,7 +318,8 @@ impl Component {
             Component::Surface(_) => vec!["a surface".to_string()],
             Component::Structure(_) => vec!["a structure".to_string()],
             _ => Vec::new(),
-        }
+        });
+        used
     }
 }
 
@@ -770,7 +772,19 @@ impl WorldSection {
             .physical
             .components
             .iter()
-            .map(|c| (c.name().to_string(), c.provisional()))
+            .map(|c| {
+                let mut what = c.provisional();
+                // A heater's supply is a connection, not a setting of its
+                // own: one joined to it.
+                if matches!(c, Component::Heater(_))
+                    && self.physical.connections.iter().any(|joined| {
+                        joined.to == format!("{}.supply", c.name())
+                    })
+                {
+                    what.push("a heater's supply".to_string());
+                }
+                (c.name().to_string(), what)
+            })
             .filter(|(_, what)| !what.is_empty())
             .collect();
         used.sort();

@@ -51,6 +51,14 @@ die() {
 # The examples run by their own ground station rather than by tcs-moc.
 OWN_GROUND="simple-app beacon ping ping-yamcs thermostat-yamcs memusage lander"
 
+# The examples that use the experimental and provisional parts of tcs-sim's
+# physical model, which may change or become unsupported: each is run with
+# --provisional-physical, and said to be, so that nobody takes it for a
+# settled part of tcspecial. tcsprotocol's provisional::EXAMPLES is the one
+# statement of which they are, and a test holds this to it. See "Examples
+# that use provisional features" in the examples' README.
+PROVISIONAL="orbit"
+
 # The examples whose ground station goes through Yamcs.
 YAMCS="ping-yamcs thermostat-yamcs memusage lander"
 
@@ -92,6 +100,8 @@ list() {
 		[ -f "$dir/$name.ytcs" ] || among "$name" "$SEVERAL" || continue
 		if among "$name" "$KERNEL_DUMMIES"; then
 			echo "$name (needs the kernel's dummy devices)"
+		elif among "$name" "$PROVISIONAL"; then
+			echo "$name (uses provisional features)"
 		else
 			echo "$name"
 		fi
@@ -232,8 +242,16 @@ memusage)
 		$memlock "$@" $mine
 	;;
 *)
+	provisional=
+	if among "$name" "$PROVISIONAL"; then
+		provisional=--provisional-physical
+		echo "tcsx: $name uses experimental and provisional parts of" \
+			"the physical model, which may change or become" \
+			"unsupported: see \"The vehicle in its surroundings\" in" \
+			"docs/tcs-sim-design.html" >&2
+	fi
 	# shellcheck disable=SC2086
-	"$bin/tcs-moc" $memlock \
+	"$bin/tcs-moc" $memlock $provisional \
 		"examples/$name/$name.ytcs"
 	;;
 esac

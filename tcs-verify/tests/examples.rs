@@ -9,6 +9,7 @@
 //! is not an example: it is checked as part of each that includes it.
 
 use std::path::{Path, PathBuf};
+use tcsprotocol::node::physical::provisional;
 
 use tcsprotocol::graph::Graph;
 use tcsverify::verify;
@@ -229,9 +230,25 @@ fn every_example_verifies() {
             sim.display()
         );
 
-        let report = verify(&config, Some(&sim), tcsverify::Limits::EVERYTHING);
-        let findings: Vec<String> =
+        // An example listed as using provisional parts is verified as its
+        // runs are, with them allowed; every other is not.
+        let report = provisional::for_example(&sim, || {
+            verify(&config, Some(&sim), tcsverify::Limits::EVERYTHING)
+        });
+        let mut findings: Vec<String> =
             report.findings.iter().map(|f| f.to_string()).collect();
+        // A listed example says, as it is read, that it uses them: the one
+        // warning expected, and only of those.
+        if provisional::is_example(&sim) {
+            let before = findings.len();
+            findings.retain(|f| !f.contains(provisional::NOTICE_BEGINS));
+            assert_eq!(
+                before - findings.len(),
+                1,
+                "{} says once that it uses provisional parts",
+                config.display()
+            );
+        }
         assert!(
             findings.is_empty(),
             "{}:\n{}",

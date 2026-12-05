@@ -495,6 +495,13 @@ SPELLINGS = \
 	$(foreach stage,$(VEHICLE_GUIDE_STAGES), \
 		$(stage)/deck:$(stage)/deck-sim.yaml)
 
+# The examples that use the experimental and provisional parts of tcs-sim's
+# physical model, which what reads them gives --provisional-physical for
+# and for no others. tcsprotocol's provisional::EXAMPLES is the one
+# statement of which they are, and a test holds this to it. See "Examples
+# that use provisional features" in examples/README.md.
+PROVISIONAL_EXAMPLES = orbit
+
 # Every shipped configuration, both spellings: the examples, the thermostat
 # fixture, the consolidator-to-Yamcs fixture, the undrawn-device fixture,
 # the top-level example and the
@@ -1691,7 +1698,9 @@ example-pdfs:
 		dir=$${top%/*}; name=$${dir##*/}; \
 		[ "$$top" = "$$dir/$$name.ytcs" ] || continue; \
 		sim=$$dir/$$name-sim.yaml; [ -e "$$sim" ] || sim=; \
-		cargo run -q --bin tcs-cfge -- \
+		flag=; case " $(PROVISIONAL_EXAMPLES) " in \
+		*" $$name "*) flag=--provisional-physical ;; esac; \
+		cargo run -q --bin tcs-cfge -- $$flag \
 			--print "$$dir/$$name.pdf" --if-changed "$$top" $$sim \
 			|| exit 1; \
 	done

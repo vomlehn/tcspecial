@@ -58,6 +58,37 @@ pub trait Component: Send + std::fmt::Debug {
     /// inputs last held; nought for a terminal that is not an output.
     fn output(&self, terminal: usize) -> f64;
 
+    /// Says how fast one of its outputs is changing, with the inputs and
+    /// rates it holds: what a component whose output moves in a straight
+    /// line between events -- a battery's voltage -- gives, so that what is
+    /// joined to it can follow the line exactly and not only where it was
+    /// when the world last held its inputs.
+    ///
+    /// # Arguments
+    ///
+    /// * `terminal` - Which, by its place among its type's terminals.
+    ///
+    /// # Returns
+    ///
+    /// Its rate, in its terminal's unit a second; nought for an output
+    /// that stands still between events, which is most.
+    fn rate(&self, terminal: usize) -> f64 {
+        let _ = terminal;
+        0.0
+    }
+
+    /// Takes how fast what is at its inputs is changing, which holds until
+    /// it is given them again, as [`Component::hold`] takes the values.
+    ///
+    /// # Arguments
+    ///
+    /// * `rates` - One rate for each of its type's terminals, in its unit a
+    ///             second: nought for an output and for an input standing
+    ///             still. Most components take no notice.
+    fn hold_rates(&mut self, rates: &[f64]) {
+        let _ = rates;
+    }
+
     /// Says when its behaviour next changes in a way an advance cannot step
     /// across, with the inputs it holds.
     ///

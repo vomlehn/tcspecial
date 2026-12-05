@@ -76,7 +76,7 @@ use super::random::{seed_for, settled, wandered};
 /// Its terminals' places, in
 /// `tcsprotocol::node::physical::thermal_mass::TERMINALS`'s order, which a
 /// test holds this to.
-const HEAT: usize = 0;
+pub const HEAT: usize = 0;
 pub const TEMPERATURE: usize = 1;
 const HEATER_1: usize = 2;
 const HEATER_2: usize = 3;

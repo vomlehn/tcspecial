@@ -104,6 +104,11 @@ struct State {
     inputs: Vec<[f64; MOST_TERMINALS]>,
     /// What is at them now, worked out to be compared with what was held.
     given: Vec<[f64; MOST_TERMINALS]>,
+    /// How fast what is at each component's inputs is changing, as last
+    /// held: see [`Component::rate`].
+    rates: Vec<[f64; MOST_TERMINALS]>,
+    /// How fast it is changing now, worked out to be compared.
+    given_rates: Vec<[f64; MOST_TERMINALS]>,
     queue: Queue,
 }
 
@@ -231,6 +236,8 @@ impl World {
                 driven: vec![[0.0; MOST_TERMINALS]; count],
                 inputs: vec![[0.0; MOST_TERMINALS]; count],
                 given: vec![[0.0; MOST_TERMINALS]; count],
+                rates: vec![[0.0; MOST_TERMINALS]; count],
+                given_rates: vec![[0.0; MOST_TERMINALS]; count],
                 queue: Queue::new(count),
             }),
         };
@@ -529,21 +536,30 @@ impl World {
             driven,
             inputs,
             given,
+            rates,
+            given_rates,
             queue,
         } = state;
         for _ in 0..=components.len() {
             given.copy_from_slice(driven);
-            for joined in &self.connections {
-                let out = components[joined.from.component]
-                    .output(joined.from.terminal);
-                given[joined.to.component][joined.to.terminal] += out;
+            for rate in given_rates.iter_mut() {
+                *rate = [0.0; MOST_TERMINALS];
             }
-            if given == inputs {
+            for joined in &self.connections {
+                let from = &components[joined.from.component];
+                let (to, at) = (joined.to.component, joined.to.terminal);
+                given[to][at] += from.output(joined.from.terminal);
+                given_rates[to][at] += from.rate(joined.from.terminal);
+            }
+            if given == inputs && given_rates == rates {
                 break;
             }
             inputs.copy_from_slice(given);
+            rates.copy_from_slice(given_rates);
             for (n, component) in components.iter_mut().enumerate() {
-                component.hold(&inputs[n][..self.terminals[n].len()]);
+                let len = self.terminals[n].len();
+                component.hold(&inputs[n][..len]);
+                component.hold_rates(&rates[n][..len]);
             }
         }
         for (n, component) in components.iter().enumerate() {

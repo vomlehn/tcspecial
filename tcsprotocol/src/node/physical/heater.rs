@@ -31,7 +31,8 @@ pub const TERMINALS: &[Terminal] = &[
 /// Everything it states, by the name a file writes, the
 /// `component` naming it apart: the one list, from which an editor builds
 /// its form.
-pub const SETTINGS: &[&str] = &["power", "voltage", "ripple", "ripple_time"];
+pub const SETTINGS: &[&str] =
+    &["power", "voltage", "ripple", "ripple_time", "at"];
 
 /// A heater, as a physical model states it.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -55,6 +56,10 @@ pub struct Heater {
     /// `ripple` and refused without it.
     #[serde(default, deserialize_with = "blank_is_unstated")]
     pub ripple_time: Option<String>,
+    /// The thermal mass its heat goes to, by name: `bus.interior`. See
+    /// `docs/tcs-sim-design.rst`, "The spacecraft's structure".
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub at: Option<String>,
 }
 
 /// A heater with its figures read.

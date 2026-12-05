@@ -795,9 +795,10 @@ thermal mass with no time constant; the named coatings; the
 its infrared; and the ``structure``, in each of its five attitudes, with
 its solar cells' power taken from their heat. The masses links and
 surfaces join are advanced together as one linear system
-(``tcs_sim::node::physical::network``). The rest is a requirement still:
-a solar cell face naming its array, ``at`` for the parts and the devices,
-and the devices the model can stop.
+(``tcs_sim::node::physical::network``), with the battery's voltage
+followed as a ramp; and ``at`` for heaters, loads, solar arrays and
+batteries. The rest is a requirement still: ``at`` for the simulated
+devices, and the devices the model can stop.
 
 Most users want the first of these and none of the rest: a box in an
 orbit, with things inside it, warmed by the Sun and its own electronics
@@ -836,6 +837,21 @@ Requirement
     battery's losses give off as heat is added to that mass's, so that a
     vehicle's own electronics warm it, which is most of the heat inside a
     spacecraft; a solar array's power, which leaves as current, is not.
+    ``at`` joins the part's ``heat`` to the mass's, as a connection
+    written by hand would. A load's heat is all it draws, its current
+    times the voltage at its ``supply``, which is joined to the battery's
+    voltage: a load stating ``at`` with nothing joined to its supply is
+    refused, since its heat would be nought. A battery's is what its
+    resistance loses, the square of its current times its resistance.
+
+Requirement
+    A battery's voltage moves in a straight line between events, as its
+    charge does, and what follows it -- a load's heat, an array's power --
+    follows the line exactly: each output says how fast it is changing as
+    well as where it is, the world sums the rates as it sums the values,
+    and a mass the line reaches is advanced with a ramp in its drive as
+    well as a constant and sinusoids. So the answer is the same however
+    often the world is read, as everywhere else in the model.
 
 *Attitude*
 
@@ -903,10 +919,14 @@ Requirement
     covered in them may name the ``solar_array`` it is, and what that array
     gives out as current is then taken from the heat the face absorbs, so
     that a panel carrying its power away runs cooler than one that
-    cannot. Built so far is the first step: a face covered in
-    ``solar_cells`` loses their efficiency's share of what it absorbs, as
-    though its power were always drawn; naming the array is not built
-    yet.
+    cannot. A ``solar_array`` says which mass it is on with ``at``, as a
+    part does, and takes from it its current times the voltage at its
+    ``supply``, which is joined to the battery's; the faces of solar cells
+    on that mass then give up that and not their own share. A face of
+    solar cells with no array on its mass loses their efficiency's share
+    of what it absorbs, as though its power were always drawn. Either way
+    an array is taken as giving out all it can, which a shunted array does
+    not.
 
 *Sunlight*
 

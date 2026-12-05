@@ -10,6 +10,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::sim_config::blank_is_unstated;
+
 use super::setting::positive;
 use super::terminal::{Kind, Terminal};
 use crate::unit::Unit;
@@ -18,12 +20,15 @@ use crate::unit::Unit;
 pub const TERMINALS: &[Terminal] = &[
     Terminal::input("light", Kind::Value(Unit::Ratio)).must_be_joined(),
     Terminal::output("current", Kind::Value(Unit::Ampere)),
+    // What it is supplied at, for its heat: the battery's voltage.
+    Terminal::input("supply", Kind::Value(Unit::Volt)),
+    Terminal::output("heat", Kind::Value(Unit::Watt)),
 ];
 
 /// Everything it states, by the name a file writes, the
 /// `component` naming it apart: the one list, from which an editor builds
 /// its form.
-pub const SETTINGS: &[&str] = &["current"];
+pub const SETTINGS: &[&str] = &["current", "at"];
 
 /// A solar array, as a physical model states it.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -35,6 +40,10 @@ pub struct SolarArray {
     pub name: String,
     /// What it gives out in full sunlight: `"7 A"`.
     pub current: String,
+    /// The thermal mass its heat goes to, by name: `bus.interior`. See
+    /// `docs/tcs-sim-design.rst`, "The spacecraft's structure".
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub at: Option<String>,
 }
 
 /// A solar array with its figures read.

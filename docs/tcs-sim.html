@@ -683,6 +683,8 @@ heater                 a resistance on a supply, switched on and off
                        as a fraction of nominal, written bare. Optional
   ripple_time          how slowly it varies, as a length of time. With
                        ripple and refused without it
+  at                   provisional: the thermal_mass its heat goes
+                       to, &quot;bus.interior&quot;; joins its heat to the mass's
 
 thermal_mass           one body at one temperature, in surroundings
                        about the world's ambient_temp
@@ -738,10 +740,16 @@ sun                    sunlight and shadow, through an orbit or a day
 solar_array            panels turning light into current
   component            the name connections and devices use
   current              what it gives in full sunlight: &quot;7 A&quot;
+  at                   provisional: the thermal_mass it is on, which
+                       its power is taken from as it leaves; join the
+                       battery's voltage to its supply
 
 load                   something on the bus that draws a current
   component            the name connections and devices use
   current              what it draws while it is on: &quot;2 A&quot;
+  at                   provisional: the thermal_mass all it draws
+                       becomes heat on; join the battery's voltage to
+                       its supply
 
 bus                    where the sources' currents and the loads' meet
   component            the name connections and devices use
@@ -754,6 +762,8 @@ battery                a store of charge on the bus
                        &quot;33.2 V&quot;
   resistance           its internal resistance: &quot;0.05 ohm&quot;
   charge               how full it starts, as a fraction: &quot;0.6&quot;
+  at                   provisional: the thermal_mass its losses go
+                       to, &quot;bus.interior&quot;; joins its heat to the mass's
 
 engine                 a throttled engine and its fuel
   component            the name connections and devices use
@@ -904,9 +914,14 @@ thermal_mass   heat          in    W, the sum of everything joined to it
 sun            light         out   a ratio: one lit, nought in shadow
 solar_array    light         in    a ratio
                current       out   A, its full-sun current times light
+               supply        in    V, the battery's voltage, for heat
+               heat          out   W, less than nought: the power it
+                                   gives out, current times supply
 load           shed          in    a decision: shed while asserted, and
                                    never shed where nothing is joined
                current       out   A, nought while shed
+               supply        in    V, the battery's voltage, for heat
+               heat          out   W, current times supply
 bus            supply        in    A, the sum of the sources joined to it
                demand        in    A, the sum of the loads joined to it
                current       out   A, supply less demand
@@ -915,6 +930,7 @@ battery        offered       in    A, what the bus has left over
                current       out   A, what flows in: nought into a full
                                    battery, whose charge is shunted
                charge        out   a ratio, the fraction it holds
+               heat          out   W, what its resistance loses
 engine         throttle      in    a ratio, held within nought and one
                force         out   N, nothing once its fuel is gone
                flow          out   kg/s, the fuel it burns

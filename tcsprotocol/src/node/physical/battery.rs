@@ -33,6 +33,7 @@ use serde::{Deserialize, Serialize};
 
 use super::setting::{positive, quantity};
 use super::terminal::{Kind, Terminal};
+use crate::sim_config::blank_is_unstated;
 use crate::unit::Unit;
 
 /// Its terminals.
@@ -41,13 +42,15 @@ pub const TERMINALS: &[Terminal] = &[
     Terminal::output("voltage", Kind::Value(Unit::Volt)),
     Terminal::output("current", Kind::Value(Unit::Ampere)),
     Terminal::output("charge", Kind::Value(Unit::Ratio)),
+    // What its resistance loses as heat.
+    Terminal::output("heat", Kind::Value(Unit::Watt)),
 ];
 
 /// Everything it states, by the name a file writes, the
 /// `component` naming it apart: the one list, from which an editor builds
 /// its form.
 pub const SETTINGS: &[&str] =
-    &["capacity", "empty", "full", "resistance", "charge"];
+    &["capacity", "empty", "full", "resistance", "charge", "at"];
 
 /// A battery, as a physical model states it.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -70,6 +73,10 @@ pub struct Battery {
     /// `"0.6"`. Stated, there being no figure to assume: a vehicle can be
     /// launched with its battery at any charge.
     pub charge: String,
+    /// The thermal mass its heat goes to, by name: `bus.interior`. See
+    /// `docs/tcs-sim-design.rst`, "The spacecraft's structure".
+    #[serde(default, deserialize_with = "blank_is_unstated")]
+    pub at: Option<String>,
 }
 
 /// A battery with its figures read.

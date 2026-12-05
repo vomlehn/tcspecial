@@ -1904,4 +1904,117 @@ connections: []
             );
         }
     }
+
+    /// What a load, a battery and a solar array put on the masses they
+    /// are `at` follows the battery's voltage, which climbs as it charges:
+    /// the solver follows the ramp exactly, so a step by step integration
+    /// agrees, read once or every second; and a face of solar cells with
+    /// its array on it gives up the array's power, not its efficiency's
+    /// share.
+    #[test]
+    fn heat_at_a_mass_follows_the_battery_exactly() {
+        use tcsprotocol::node::physical::bodies::STEFAN_BOLTZMANN;
+        use tcsprotocol::node::physical::coating::coating;
+        tcsprotocol::node::physical::provisional::allow_on_this_thread();
+        let text = "components:
+  - type sun:
+      - component: sun
+        distance: \"1 AU\"
+  - type battery:
+      - component: battery
+        capacity: \"1 Ah\"
+        charge: \"0.5\"
+        empty: \"24 V\"
+        full: \"32 V\"
+        resistance: \"0.1 ohm\"
+        at: box
+  - type bus:
+      - component: bus
+  - type load:
+      - component: avionics
+        current: \"2 A\"
+        at: box
+  - type solar_array:
+      - component: array
+        current: \"3 A\"
+        at: panel
+  - type thermal_mass:
+      - component: box
+        capacity: \"200 J/K\"
+        start: \"290 K\"
+      - component: panel
+        capacity: \"300 J/K\"
+        start: \"280 K\"
+  - type thermal_link:
+      - component: strap
+        between: box, panel
+        conductance: \"1 W/K\"
+  - type surface:
+      - component: cells
+        at: panel
+        sun: sun
+        facing: sun
+        area: \"0.5 m^2\"
+        coating: solar_cells
+        reference: \"300 K\"
+connections:
+  - from: sun.light
+    to: array.light
+  - from: array.current
+    to: bus.supply
+  - from: avionics.current
+    to: bus.demand
+  - from: bus.current
+    to: battery.offered
+  - from: battery.voltage
+    to: avionics.supply
+  - from: battery.voltage
+    to: array.supply
+";
+        let cells = coating("solar_cells").expect("a coating");
+        let (a, e) = (cells.absorptivity, cells.emissivity);
+        let radiates = e * STEFAN_BOLTZMANN * 0.5;
+        // A charging ampere: 24 V empty, 8 V more full, half full at the
+        // start, and a tenth of a volt over its resistance.
+        let volts = |t: f64| 24.0 + 8.0 * (0.5 + t / 3600.0) + 0.1;
+        let rate = |t: f64, [b, p]: [f64; 2]| {
+            let v = volts(t);
+            let box_heat = 2.0 * v + 0.1 + (p - b);
+            let panel_heat = a * 0.5 * 1361.0 - 3.0 * v
+                + 3.0 * radiates * 300f64.powi(4)
+                - 4.0 * radiates * 300f64.powi(3) * p
+                + (b - p);
+            [box_heat / 200.0, panel_heat / 300.0]
+        };
+        let mut temps = [290.0, 280.0];
+        let (step, end) = (0.01, 1000.0);
+        let mut t = 0.0;
+        while t < end - step / 2.0 {
+            let k = rate(t, temps);
+            let mid =
+                [temps[0] + k[0] * step / 2.0, temps[1] + k[1] * step / 2.0];
+            let k = rate(t + step / 2.0, mid);
+            temps = [temps[0] + k[0] * step, temps[1] + k[1] * step];
+            t += step;
+        }
+        for every in [None, Some(1.0)] {
+            let (world, place) = world_of(text);
+            if let Some(every) = every {
+                let mut at = 0.0;
+                while at < end {
+                    world.read_at(place("box.temperature"), at);
+                    at += every;
+                }
+            }
+            for (n, name) in ["box", "panel"].iter().enumerate() {
+                let got =
+                    world.read_at(place(&format!("{name}.temperature")), end);
+                assert!(
+                    (got - temps[n]).abs() < 1e-3,
+                    "{name}, read every {every:?}: {got}, stepped {}",
+                    temps[n]
+                );
+            }
+        }
+    }
 }

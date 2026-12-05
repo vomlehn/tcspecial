@@ -49,7 +49,7 @@ use tcsprotocol::node::physical::{thermal_mass, Model, Resolution};
 use super::component::Component;
 use super::random::{seed_for, settled, wandered};
 use super::sun::{Sun, LIGHT, OVERHEAD};
-use super::thermal_mass::{heat_of, TEMPERATURE};
+use super::thermal_mass::{heat_of, HEAT, TEMPERATURE};
 
 /// How far from its reference a surface's mass may run before the log says
 /// the linearised loss is no longer to be believed, in kelvin.
@@ -66,8 +66,14 @@ struct Mass {
     name: String,
     /// Joules a kelvin.
     capacity: f64,
-    /// What it holds from its heaters, in watts.
+    /// What it holds from its heaters and whatever else is joined to its
+    /// heat, in watts, as of `held_at`.
     heat: f64,
+    /// How fast that is changing, in watts a second: a load's heat follows
+    /// its battery's voltage.
+    rate: f64,
+    /// When `heat` was held, in simulated seconds.
+    held_at: f64,
     /// What it loses to its own surroundings for each kelvin above them,
     /// `C / τ`, in watts a kelvin; nought for a mass with no time
     /// constant.
@@ -327,8 +333,12 @@ pub struct Solver {
     qc: Vec<f64>,
     /// And its sine parts.
     qs: Vec<f64>,
+    /// The drive's ramp, mass by mass, in watts a second.
+    qr: Vec<f64>,
     /// The drive's constant part, mode by mode.
     f: Vec<f64>,
+    /// Its ramp, mode by mode, from the start of the interval.
+    g: Vec<f64>,
     /// Its cosine parts, mode by mode.
     fc: Vec<f64>,
     /// Its sine parts, mode by mode.
@@ -363,6 +373,9 @@ impl Solver {
                 _ => Vec::new(),
             })
             .collect();
+        // A mass a load or a solar array heats is one too: what they give
+        // follows a battery's voltage, a ramp a lone mass cannot follow.
+        named.extend(ramped(model).map(|(_, mass)| mass));
         named.sort_unstable();
         named.dedup();
         if named.is_empty() {
@@ -401,6 +414,8 @@ impl Solver {
                 name: name.to_string(),
                 capacity: m.capacity,
                 heat: 0.0,
+                rate: 0.0,
+                held_at: 0.0,
                 surroundings: tau.map_or(0.0, |tau| m.capacity / tau),
                 environment: m.environment,
                 swing: m.swing,
@@ -478,10 +493,17 @@ impl Solver {
                         _ => (0.0, None, None),
                     };
                     // Solar cells carry part of what they absorb away as
-                    // power, as though their array's power were always
-                    // drawn.
+                    // power: what their array gives out, where an array is
+                    // on the face's mass, and otherwise their efficiency's
+                    // share, as though it were always drawn.
+                    let arrayed = ramped(model).any(|(from, mass)| {
+                        matches!(from, Resolution::SolarArray(_))
+                            && mass == surface.at
+                    });
+                    let efficiency =
+                        if arrayed { 0.0 } else { surface.efficiency };
                     let absorbs = surface.absorptivity
-                        * (1.0 - surface.efficiency)
+                        * (1.0 - efficiency)
                         * surface.area;
                     faces.push(Face {
                         name: component.name.clone(),
@@ -524,7 +546,9 @@ impl Solver {
             q: vec![0.0; n],
             qc: vec![0.0; n * omegas.len()],
             qs: vec![0.0; n * omegas.len()],
+            qr: vec![0.0; n],
             f: vec![0.0; n],
+            g: vec![0.0; n],
             fc: vec![0.0; n * omegas.len()],
             fs: vec![0.0; n * omegas.len()],
             omegas,
@@ -542,17 +566,26 @@ impl Solver {
         Some((solver, names))
     }
 
-    /// Works out what drives it over an interval beginning now: the
-    /// constant part and the sinusoids, mass by mass and then mode by mode,
-    /// into its fixed room.
-    fn drive(&mut self) {
+    /// Works out what drives it over an interval: the constant part, the
+    /// ramp and the sinusoids, mass by mass and then mode by mode, into its
+    /// fixed room.
+    ///
+    /// # Arguments
+    ///
+    /// * `from` - Where the interval begins, in simulated seconds.
+    fn drive(&mut self, from: f64) {
         let n = self.masses.len();
         let w = self.omegas.len();
         self.qc.fill(0.0);
         self.qs.fill(0.0);
         for (i, mass) in self.masses.iter().enumerate() {
             self.q[i] = mass.heat
+                // From when it was held: the world holds again at the start
+                // of every interval whose inputs moved, so this is nought
+                // today, but a ramp is right without counting on it.
+                + mass.rate * (from - mass.held_at)
                 + mass.surroundings * (mass.environment + mass.wandered);
+            self.qr[i] = mass.rate;
             if mass.swing > 0.0 && mass.surroundings > 0.0 {
                 let j = slot(&self.omegas, mass.omega);
                 self.qs[j * n + i] += mass.surroundings * mass.swing;
@@ -598,11 +631,13 @@ impl Solver {
             }
         }
         for k in 0..n {
-            let mut f = 0.0;
+            let (mut f, mut g) = (0.0, 0.0);
             for i in 0..n {
                 f += self.v[i * n + k] * self.root[i] * self.q[i];
+                g += self.v[i * n + k] * self.root[i] * self.qr[i];
             }
             self.f[k] = f;
+            self.g[k] = g;
             for j in 0..w {
                 let (mut c, mut s) = (0.0, 0.0);
                 for i in 0..n {
@@ -627,14 +662,14 @@ impl Solver {
         if dt <= 0.0 || to <= self.now {
             return;
         }
-        self.drive();
+        self.drive(from);
         let n = self.masses.len();
         for k in 0..n {
             let lambda = self.lambda[k];
-            let (f0, mut y) = (self.f[k], self.y[k]);
+            let (f0, g, mut y) = (self.f[k], self.g[k], self.y[k]);
             if lambda < STILL {
                 // Stores heat and loses none: the drive's integral.
-                y += f0 * dt;
+                y += f0 * dt + g * dt * dt / 2.0;
                 for (j, omega) in self.omegas.iter().enumerate() {
                     let (a, b) = (self.fc[j * n + k], self.fs[j * n + k]);
                     y += a / omega
@@ -646,7 +681,8 @@ impl Solver {
                 // The drive's own answer, and what is left of the
                 // difference from it decaying.
                 let particular = |t: f64| {
-                    let mut p = f0 / lambda;
+                    let mut p = f0 / lambda
+                        + g * ((t - from) / lambda - 1.0 / lambda.powi(2));
                     for (j, omega) in self.omegas.iter().enumerate() {
                         let (a, b) = (self.fc[j * n + k], self.fs[j * n + k]);
                         let d = lambda * lambda + omega * omega;
@@ -735,6 +771,30 @@ impl Solver {
             }
         }
     }
+}
+
+/// The masses whose heat a load or a solar array is joined to, by `at` or
+/// by hand.
+///
+/// # Arguments
+///
+/// * `model` - The model.
+///
+/// # Returns
+///
+/// What heats each, and the mass's name.
+fn ramped(model: &Model) -> impl Iterator<Item = (&Resolution, &str)> {
+    model.connections.iter().filter_map(|joined| {
+        let from = &model.components[joined.from.component];
+        let to = &model.components[joined.to.component];
+        let heats = matches!(
+            from.what,
+            Resolution::Load(_) | Resolution::SolarArray(_)
+        ) && from.what.terminals()[joined.from.terminal].name
+            == "heat";
+        let mass = matches!(to.what, Resolution::ThermalMass(_));
+        (heats && mass).then_some((&from.what, to.name.as_str()))
+    })
 }
 
 /// Finds the place of a frequency among the network's.
@@ -1074,8 +1134,15 @@ impl NetworkMass {
 
 impl Component for NetworkMass {
     fn hold(&mut self, inputs: &[f64]) {
-        locked(&self.shared).masses[self.place].heat =
-            heat_of(&self.figures, inputs);
+        let mut solver = locked(&self.shared);
+        let now = solver.now;
+        let mass = &mut solver.masses[self.place];
+        mass.heat = heat_of(&self.figures, inputs);
+        mass.held_at = now;
+    }
+
+    fn hold_rates(&mut self, rates: &[f64]) {
+        locked(&self.shared).masses[self.place].rate = rates[HEAT];
     }
 
     fn advance(&mut self, from: f64, to: f64) {

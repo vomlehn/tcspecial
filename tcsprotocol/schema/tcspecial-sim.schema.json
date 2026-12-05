@@ -841,6 +841,13 @@
             "null"
           ],
           "description": "How slowly its supply wanders, as a length of time. Required with `ripple` and refused without it."
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical. The thermal_mass its heat goes to, by name: `bus.interior`. It joins its heat terminal to the mass's, as a connection written by hand would, and is refused with one."
         }
       },
       "required": [
@@ -1024,6 +1031,13 @@
             "string"
           ],
           "description": "What it gives in full sunlight, written with its unit: `7 A`."
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical. The thermal_mass the power it gives out, taken away: its current times its supply's voltage, so join the battery's voltage to its supply goes to, by name: `bus.interior`. It joins its heat terminal to the mass's, as a connection written by hand would, and is refused with one."
         }
       },
       "required": [
@@ -1045,6 +1059,13 @@
             "string"
           ],
           "description": "What it draws while it is on, written with its unit: `2 A`."
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical. The thermal_mass its heat, all it draws: its current times its supply's voltage, so join the battery's voltage to its supply goes to, by name: `bus.interior`. It joins its heat terminal to the mass's, as a connection written by hand would, and is refused with one."
         }
       },
       "required": [
@@ -1104,6 +1125,13 @@
             "string"
           ],
           "description": "How full it starts, as a fraction of its capacity, written bare: `0.6`."
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Experimental and provisional, refused without --provisional-physical. The thermal_mass what its resistance loses goes to, by name: `bus.interior`. It joins its heat terminal to the mass's, as a connection written by hand would, and is refused with one."
         }
       },
       "required": [

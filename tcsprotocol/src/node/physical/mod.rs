@@ -221,6 +221,23 @@ pub struct Connection {
 }
 
 impl Component {
+    /// The thermal mass its heat goes to, where it states one: see
+    /// `docs/tcs-sim-design.rst`, "The spacecraft's structure".
+    ///
+    /// # Returns
+    ///
+    /// The mass's name, as the file writes it.
+    pub fn at(&self) -> Option<&str> {
+        match self {
+            Component::Heater(e) => e.at.as_deref(),
+            Component::Load(e) => e.at.as_deref(),
+            Component::SolarArray(e) => e.at.as_deref(),
+            Component::Battery(e) => e.at.as_deref(),
+            _ => None,
+        }
+        .map(str::trim)
+    }
+
     /// What it is called.
     ///
     /// # Returns
@@ -278,6 +295,9 @@ impl Component {
     ///
     /// Them, empty for a component that uses none.
     pub fn provisional(&self) -> Vec<String> {
+        if self.at().is_some() {
+            return vec![format!("{}'s at", self.type_name())];
+        }
         match self {
             Component::Sun(sun) => sun.provisional(),
             Component::ThermalMass(mass) if mass.time_constant.is_none() => {
@@ -909,6 +929,7 @@ impl WorldSection {
                 Err(why) => problems.push(PhysicalProblem::joining(why)),
             }
         }
+        problems.extend(placed(&self.physical.components, &mut model));
         problems
             .extend(crowded(&model).into_iter().map(PhysicalProblem::joining));
         // In the order of what they join, by name, and not as the file lists
@@ -920,6 +941,88 @@ impl WorldSection {
         model.connections = connections;
         (model, problems)
     }
+}
+
+/// Joins each component stating `at` to the mass it names: its `heat` to
+/// the mass's, as a connection written by hand would. What is wrong is
+/// said at the component: a mass that is not a thermal mass, a `heat`
+/// joined by hand as well, and a load or solar array whose `supply` is not
+/// joined, whose heat, its current times that voltage, would be nought.
+///
+/// # Arguments
+///
+/// * `components` - The components as the file states them.
+/// * `model`      - The model, its components read and its connections
+///                  made, to which the joins are added.
+///
+/// # Returns
+///
+/// What is wrong.
+fn placed(components: &[Component], model: &mut Model) -> Vec<PhysicalProblem> {
+    let mut problems = Vec::new();
+    for component in components {
+        let Some(mass) = component.at() else { continue };
+        let name = component.name();
+        let is_mass = model.components.iter().find(|c| c.name == mass);
+        match is_mass.map(|c| &c.what) {
+            Some(Resolution::ThermalMass(_)) => {}
+            Some(other) => {
+                problems.push(PhysicalProblem::of(
+                    name,
+                    format!(
+                        "at: {mass} is a {}, and at names the thermal_mass \
+                         this one's heat goes to",
+                        other.type_name()
+                    ),
+                ));
+                continue;
+            }
+            None => {
+                problems.push(PhysicalProblem::of(
+                    name,
+                    format!(
+                        "at: the physical model has no component \"{mass}\""
+                    ),
+                ));
+                continue;
+            }
+        }
+        let connection = Connection {
+            from: format!("{name}.heat"),
+            to: format!("{mass}.heat"),
+        };
+        match joined(model, &connection) {
+            Ok(joined) => model.connections.push(joined),
+            Err(why) => problems.push(PhysicalProblem::of(
+                name,
+                format!(
+                    "at: {why}: at joins its heat to {mass}'s, so leave out \
+                     the connection written by hand"
+                ),
+            )),
+        }
+        if matches!(component, Component::Load(_) | Component::SolarArray(_)) {
+            let supply = At {
+                component: name.to_string(),
+                terminal: "supply".to_string(),
+            };
+            let place = model.find(&supply).map(|(place, _)| place);
+            let fed = place.is_ok_and(|place| {
+                model.connections.iter().any(|c| c.to == place)
+            });
+            if !fed {
+                problems.push(PhysicalProblem::of(
+                    name,
+                    format!(
+                        "at: its heat on {mass} is its current times the \
+                         voltage at its supply, and supply is not joined: \
+                         join the battery's voltage to {name}.supply"
+                    ),
+                ));
+            }
+        }
+    }
+    problems
 }
 
 /// What is wrong with a structure's attitude, given the sun it names: the
@@ -1630,6 +1733,97 @@ connections:
         .expect_err("refused")
         .to_string();
         assert!(why.contains("at line 3 column 15"), "{why}");
+    }
+
+    /// `at` joins a heater's, a load's, a solar array's or a battery's heat
+    /// to the mass it names, as a connection would; and refuses a mass that
+    /// is not a thermal mass, a heat joined by hand as well, and a load
+    /// whose supply is not joined.
+    #[test]
+    fn at_puts_heat_on_a_mass() {
+        let model = |at: &str, more: &str| {
+            format!(
+                "components:
+  - type battery:
+      - component: battery
+        capacity: \"1 Ah\"
+        charge: \"0.5\"
+        empty: \"24 V\"
+        full: \"32 V\"
+        resistance: \"0.1 ohm\"
+        at: box
+  - type bus:
+      - component: bus
+  - type load:
+      - component: avionics
+        current: \"2 A\"
+        at: {at}
+  - type thermal_mass:
+      - component: box
+        capacity: \"200 J/K\"
+        start: \"290 K\"
+connections:
+  - from: avionics.current
+    to: bus.demand
+  - from: bus.current
+    to: battery.offered
+{more}"
+            )
+        };
+        let supplied = "  - from: battery.voltage\n    to: avionics.supply\n";
+        let problems = |at: &str, more: &str| {
+            parse(&model(at, more))
+                .expect("parses")
+                .problems()
+                .into_iter()
+                .map(|p| p.to_string())
+                .collect::<Vec<_>>()
+        };
+        let without = problems("box", supplied);
+        assert!(
+            without
+                .iter()
+                .any(|p| p.contains("load's at")
+                    && p.contains(provisional::FLAG)),
+            "{without:?}"
+        );
+
+        provisional::allow_on_this_thread();
+        let resolved = parse(&model("box", supplied))
+            .expect("parses")
+            .resolve()
+            .expect("it reads");
+        let heats = resolved
+            .connections
+            .iter()
+            .filter(|c| {
+                resolved.components[c.to.component].name == "box"
+                    && resolved.components[c.to.component].what.terminals()
+                        [c.to.terminal]
+                        .name
+                        == "heat"
+            })
+            .count();
+        assert_eq!(heats, 2, "the load's and the battery's");
+
+        for (at, more, says) in [
+            ("bus", supplied, "bus is a bus"),
+            ("tank", supplied, "no component \"tank\""),
+            ("box", "", "supply is not joined"),
+            (
+                "box",
+                "  - from: battery.voltage\n    to: avionics.supply\n  \
+                 - from: avionics.heat\n    to: box.heat\n",
+                "made twice",
+            ),
+        ] {
+            let said = problems(at, more);
+            assert!(
+                said.iter()
+                    .any(|p| p.contains("avionics") && p.contains(says)),
+                "{at}: {said:?}"
+            );
+        }
     }
 
     /// A structure is seven masses, six faces and eighteen links, each named

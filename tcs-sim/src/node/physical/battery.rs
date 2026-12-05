@@ -35,6 +35,7 @@ const OFFERED: usize = 0;
 const VOLTAGE: usize = 1;
 const CURRENT: usize = 2;
 const CHARGE: usize = 3;
+const HEAT: usize = 4;
 
 /// A battery of the world.
 #[derive(Debug)]
@@ -102,6 +103,22 @@ impl Component for Battery {
             }
             CURRENT => self.flowing(),
             CHARGE => self.charge,
+            // What its resistance loses, either way the current flows.
+            HEAT => figures.resistance * self.flowing().powi(2),
+            _ => 0.0,
+        }
+    }
+
+    fn rate(&self, terminal: usize) -> f64 {
+        let current = self.flowing();
+        // Its charge moves in a straight line with the current, and its
+        // voltage with it, until it is held at empty.
+        let held = current < 0.0 && self.charge <= 0.0;
+        match terminal {
+            VOLTAGE if !held => {
+                (self.figures.full - self.figures.empty) * current
+                    / self.coulombs
+            }
             _ => 0.0,
         }
     }
@@ -153,6 +170,7 @@ mod tests {
         assert_eq!(TERMINALS[VOLTAGE].name, "voltage");
         assert_eq!(TERMINALS[CURRENT].name, "current");
         assert_eq!(TERMINALS[CHARGE].name, "charge");
+        assert_eq!(TERMINALS[HEAT].name, "heat");
     }
 
     /// Two amperes into half an ampere-hour of room is fifteen minutes to

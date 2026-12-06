@@ -1118,6 +1118,22 @@ the file, which is beside none of them, so it is named, with
    $ tcs-sim --simulator=lander-sim.yaml \
        lander-a.ytcs lander-b.ytcs
 
+Started by a harness
+--------------------
+
+What tcs-sim finds as it starts -- problems in the files, and the warning
+about experimental and provisional parts -- it shows in a window, and waits
+for the window to be closed. A harness that shows them itself, as tcs-moc
+does, gives ``--no-startup-window``: tcs-sim then prints them on stderr
+alone, goes on past a warning, and stops at once at an error.
+
+.. code-block:: console
+
+   $ tcs-sim --no-startup-window thermostat.ytcs
+
+tcs-moc gives it to the tcs-sim it starts, and says what that tcs-sim
+printed if it stops before it is ready.
+
 Experimental and provisional
 ----------------------------
 

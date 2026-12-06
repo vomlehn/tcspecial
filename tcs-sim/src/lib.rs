@@ -40,6 +40,7 @@ use slint::{Model, ModelRc, SharedString, VecModel};
 use std::cell::Cell;
 use std::path::Path;
 use std::rc::Rc;
+use tcsmoc::simulator::NO_STARTUP_WINDOW;
 use tcsos::env;
 use tcsos::process;
 use tcsos::sync::atomic::{AtomicUsize, Ordering};
@@ -1304,15 +1305,19 @@ fn take_wait(
 /// button had been pressed.
 const SENDING_FLAG: &str = "--sending";
 
-/// Takes `--sending` out of the arguments.
-///
-/// For a run with nobody at the window: a test harness that starts tcs-sim
-/// and holds the ground to what the devices send. Without it every device
-/// is silent until its panel is pressed, which is the run a person watches.
+/// Takes a switch, an option that takes no value, out of the arguments:
+/// `--sending`, for a run with nobody at the window -- a test harness that
+/// starts tcs-sim and holds the ground to what the devices send; without it
+/// every device is silent until its panel is pressed, which is the run a
+/// person watches -- and `--no-startup-window`, for a harness that shows
+/// what tcs-sim finds as it starts (`tcsmoc::simulator::NO_STARTUP_WINDOW`).
 ///
 /// # Arguments
 ///
-/// * `args` - The command line's arguments.
+/// * `args`  - The command line's arguments.
+/// * `flag`  - The switch.
+/// * `alone` - What it does, for the refusal of one given a value: "have
+///             every device send from the start".
 ///
 /// # Returns
 ///
@@ -1321,27 +1326,48 @@ const SENDING_FLAG: &str = "--sending";
 /// # Errors
 ///
 /// A message if it is given twice, or given a value.
-fn take_sending(args: Vec<String>) -> Result<(bool, Vec<String>), String> {
-    let mut sending = false;
+fn take_switch(
+    args: Vec<String>,
+    flag: &str,
+    alone: &str,
+) -> Result<(bool, Vec<String>), String> {
+    let mut given = false;
     let mut rest = Vec::with_capacity(args.len());
     for arg in args {
-        if arg == SENDING_FLAG {
-            if sending {
-                return Err(format!(
-                    "{SENDING_FLAG} is given twice: give it once"
-                ));
+        if arg == flag {
+            if given {
+                return Err(format!("{flag} is given twice: give it once"));
             }
-            sending = true;
-        } else if arg.starts_with(&format!("{SENDING_FLAG}=")) {
+            given = true;
+        } else if arg.starts_with(&format!("{flag}=")) {
             return Err(format!(
-                "{arg}: {SENDING_FLAG} takes no value -- give it alone to \
-                 have every device send from the start"
+                "{arg}: {flag} takes no value -- give it alone to {alone}"
             ));
         } else {
             rest.push(arg);
         }
     }
-    Ok((sending, rest))
+    Ok((given, rest))
+}
+
+/// What the switch [`NO_STARTUP_WINDOW`] does, for its refusals.
+const NO_STARTUP_WINDOW_DOES: &str =
+    "have what tcs-sim finds as it starts said on stderr alone";
+
+/// Says what was found as tcs-sim started: in a window, waiting for it to
+/// be closed, or, where the harness that started it shows it itself, on
+/// stderr alone.
+///
+/// # Arguments
+///
+/// * `startup`    - What was found.
+/// * `windowless` - Whether tcs-sim was given [`NO_STARTUP_WINDOW`].
+fn say_found(startup: &Startup, windowless: bool) {
+    if windowless {
+        startup.eprint("tcs-sim");
+    } else {
+        present(startup);
+    }
 }
 
 /// What names the simulator file on the command line.
@@ -1417,7 +1443,8 @@ fn device_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
         return Err(format!(
             "tcs-sim: {unknown} is not an option tcs-sim takes\nusage: \
              tcs-sim [--sending] [--wait[=SECONDS]] \
-             [{SIMULATOR_FLAG}=FILE] [{}] [CONFIGURATION...]",
+             [{SIMULATOR_FLAG}=FILE] [{}] [{NO_STARTUP_WINDOW}] \
+             [CONFIGURATION...]",
             tcsprotocol::node::physical::provisional::FLAG
         ));
     }
@@ -1565,13 +1592,25 @@ pub fn main() {
             process::exit(1);
         }
     };
-    let (sending, args) = match take_sending(args) {
+    let (sending, args) = match take_switch(
+        args,
+        SENDING_FLAG,
+        "have every device send from the start",
+    ) {
         Ok(taken) => taken,
         Err(e) => {
             eprintln!("tcs-sim: {e}");
             process::exit(1);
         }
     };
+    let (windowless, args) =
+        match take_switch(args, NO_STARTUP_WINDOW, NO_STARTUP_WINDOW_DOES) {
+            Ok(taken) => taken,
+            Err(e) => {
+                eprintln!("tcs-sim: {e}");
+                process::exit(1);
+            }
+        };
     let (simulator, args) = match take_simulator(args) {
         Ok(taken) => taken,
         Err(e) => {
@@ -1682,7 +1721,7 @@ pub fn main() {
         load(&device_paths, &sim_path, mode, &mut startup)
     };
     if !startup.is_empty() {
-        present(&startup);
+        say_found(&startup, windowless);
     }
     let Some((dh_configs, sim_file, sims, configs, groups)) =
         loaded.filter(|_| !startup.fatal())
@@ -1715,7 +1754,7 @@ pub fn main() {
             Err(e) => {
                 let mut refused = Startup::default();
                 refused.error(e);
-                present(&refused);
+                say_found(&refused, windowless);
                 process::exit(1);
             }
         };
@@ -1741,7 +1780,7 @@ pub fn main() {
             Err(e) => {
                 let mut refused = Startup::default();
                 refused.error(e);
-                present(&refused);
+                say_found(&refused, windowless);
                 process::exit(1);
             }
         }
@@ -2114,10 +2153,12 @@ mod tests {
     use tcsos::time::Duration;
     use tcsprotocol::{DHName, EndpointConfig, NetworkConfig, NetworkProtocol};
 
-    /// `--sending` is taken out wherever it is, once, and nothing else is;
+    /// A switch is taken out wherever it is, once, and nothing else is;
     /// twice, or with a value, is refused saying so.
     #[test]
     fn sending_is_a_flag_given_once() {
+        let take_sending =
+            |args| take_switch(args, SENDING_FLAG, "have every device send");
         let args = |said: &[&str]| -> Vec<String> {
             said.iter().map(|s| s.to_string()).collect()
         };

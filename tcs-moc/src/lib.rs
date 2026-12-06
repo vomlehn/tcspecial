@@ -3,6 +3,7 @@
 //! A GUI application for testing and visualizing tcspecial operation.
 
 use slint::{LogicalSize, Model, ModelRc, SharedString, VecModel};
+use std::collections::VecDeque;
 use std::path::Path;
 use std::rc::Rc;
 use tcsos::env;
@@ -594,9 +595,16 @@ fn child_args(name: &str, device_path: &str, no_memlock: bool) -> Vec<String> {
             args.push("--no-memlock".to_string());
         }
     }
-    if name == "tcs-sim" && tcsprotocol::node::physical::provisional::allowed()
-    {
-        args.push(tcsprotocol::node::physical::provisional::FLAG.to_string());
+    if name == "tcs-sim" {
+        // What tcs-sim finds as it starts is what this finds, by the same
+        // tcs-verify, and this window says it: tcs-sim says it on stderr,
+        // where this keeps it, and waits for nobody before it is ready.
+        args.push(tcsmoc::simulator::NO_STARTUP_WINDOW.to_string());
+        if tcsprotocol::node::physical::provisional::allowed() {
+            args.push(
+                tcsprotocol::node::physical::provisional::FLAG.to_string(),
+            );
+        }
     }
     args.push(device_path.to_string());
     args
@@ -707,9 +715,29 @@ fn installed_directory() -> Option<std::path::PathBuf> {
     Some(dir.to_path_buf())
 }
 
-/// Manages the tcs-sim subprocess
+/// The most lines a child has said in its own name that are kept: the
+/// last of them, which is where why it stopped is.
+const SAID_KEPT: usize = 64;
+
+/// What a child has said on stderr in its own name -- each line that
+/// begins with its name and a colon, as tcs-sim and tcspecial say what is
+/// wrong -- the last [`SAID_KEPT`] of them.
+type Said = Arc<Mutex<VecDeque<String>>>;
+
+/// Starts a child of the MOC's, tcs-sim or tcspecial, and keeps it: whether
+/// it has ended, what it said, and stopping it.
 struct ProcessManager {
+    /// The child, once started; `None` before, and once killed.
     child: Arc<Mutex<Option<Child>>>,
+    /// What it has said in its own name, kept for the MOC to say where it
+    /// stops: a window of its own is not opened to say it -- see
+    /// `tcsmoc::simulator::NO_STARTUP_WINDOW` -- so the MOC's says it.
+    said: Said,
+    /// The thread reading what it says, which ends at the end of it, when
+    /// the child does: joined before what it kept is read, so that nothing
+    /// said before the end is missed. `None` where nothing is read, in a
+    /// web page.
+    reading: Mutex<Option<thread::JoinHandle<()>>>,
 }
 
 impl ProcessManager {
@@ -721,7 +749,31 @@ impl ProcessManager {
     fn new() -> Self {
         Self {
             child: Arc::new(Mutex::new(None)),
+            said: Arc::new(Mutex::new(VecDeque::with_capacity(SAID_KEPT))),
+            reading: Mutex::new(None),
         }
+    }
+
+    /// What the child said in its own name, once it has ended: each line
+    /// it said, up to the last [`SAID_KEPT`].
+    ///
+    /// Waits for the thread reading it to reach the end of what it said,
+    /// which is there once the child has ended, so that its last words are
+    /// not missed.
+    ///
+    /// # Returns
+    ///
+    /// The lines, oldest first; none where it said nothing in its own name,
+    /// or nothing was read.
+    fn said(&self) -> Vec<String> {
+        let reading = self.reading.lock().ok().and_then(|mut r| r.take());
+        if let Some(reading) = reading {
+            let _ = reading.join();
+        }
+        self.said
+            .lock()
+            .map(|said| said.iter().cloned().collect())
+            .unwrap_or_default()
     }
 
     /// Starts a child, and a thread that asks the MOC to stop when it ends.
@@ -744,10 +796,27 @@ impl ProcessManager {
     /// If the child cannot be started, or a lock on it is poisoned.
     fn start_child(&self, name: &str, device_path: &str) {
         let installed = installed_directory();
-        let child = child_command(name, device_path, installed.as_deref())
-            .unwrap_or_else(|e| panic!("{e}"))
+        let mut command =
+            child_command(name, device_path, installed.as_deref())
+                .unwrap_or_else(|e| panic!("{e}"));
+        // What it says is read here, and passed on, so that what it says in
+        // its own name can be said again where it stops: see `said`.
+        #[cfg(not(target_arch = "wasm32"))]
+        command.stderr(tcsos::process::Stdio::piped());
+        #[allow(unused_mut)]
+        let mut child = command
             .spawn()
             .unwrap_or_else(|e| panic!("Failed to start {name}: {e}"));
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(stderr) = child.stderr.take() {
+            let said = self.said.clone();
+            let prefix = format!("{name}: ");
+            if let Ok(mut reading) = self.reading.lock() {
+                *reading = Some(thread::spawn(move || {
+                    keep_what_it_says(&prefix, stderr, &said)
+                }));
+            }
+        }
 
         *self.child.lock().unwrap() = Some(child);
 
@@ -817,6 +886,47 @@ impl ProcessManager {
             let _ = child.wait();
         }
         *guard = None;
+    }
+}
+
+/// Passes on what a child says on stderr, as it says it, and keeps the
+/// lines it says in its own name: see [`Said`].
+///
+/// Ends at the end of what it says, which comes when it ends. Each line is
+/// read into a buffer reused for the next, and each kept is a copy, the
+/// oldest dropped once [`SAID_KEPT`] are: allocation on a thread beside the
+/// event loop, in a tool and not in flight software, and bounded by what is
+/// kept.
+///
+/// # Arguments
+///
+/// * `prefix` - How a line it says in its own name begins: its name, a
+///              colon and a space.
+/// * `from`   - What it says.
+/// * `said`   - Where the lines kept go.
+#[cfg(not(target_arch = "wasm32"))]
+fn keep_what_it_says(prefix: &str, from: impl std::io::Read, said: &Said) {
+    use std::io::BufRead;
+
+    let mut from = std::io::BufReader::new(from);
+    let mut line = Vec::new();
+    loop {
+        line.clear();
+        match from.read_until(b'\n', &mut line) {
+            Ok(0) | Err(_) => return,
+            Ok(_) => {}
+        }
+        let text = String::from_utf8_lossy(&line);
+        eprint!("{text}");
+        let text = text.trim_end();
+        if text.starts_with(prefix) {
+            if let Ok(mut said) = said.lock() {
+                if said.len() == SAID_KEPT {
+                    said.pop_front();
+                }
+                said.push_back(text.to_string());
+            }
+        }
     }
 }
 
@@ -1169,6 +1279,26 @@ pub(crate) fn stop_if_asked() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What a child says in its own name is kept, the last [`SAID_KEPT`]
+    /// lines of it and its last line though it has no end, and nothing
+    /// else it says is.
+    #[test]
+    fn what_a_child_says_in_its_own_name_is_kept() {
+        let mut text =
+            String::from("   Compiling tcs-sim\ntcs-simulated: not this\n");
+        for i in 0..SAID_KEPT + 3 {
+            text.push_str(&format!("tcs-sim: line {i}\n"));
+        }
+        text.push_str("tcs-sim: the last, unended");
+        let said: Said = Arc::new(Mutex::new(VecDeque::new()));
+        keep_what_it_says("tcs-sim: ", text.as_bytes(), &said);
+        let kept: Vec<String> =
+            said.lock().expect("kept").iter().cloned().collect();
+        assert_eq!(kept.len(), SAID_KEPT);
+        assert_eq!(kept[0], "tcs-sim: line 4");
+        assert_eq!(kept[SAID_KEPT - 1], "tcs-sim: the last, unended");
+    }
 
     /// A child is sent SIGTERM when what started it ends, however it ends.
     /// The kernel sends it when the starting thread ends, so a thread that
@@ -2365,7 +2495,8 @@ mod tests {
 
     /// What a child's command line ends with after `before`: tcspecial
     /// told to be quiet, its startup summary being for somebody watching a
-    /// vehicle start, and then the configuration.
+    /// vehicle start, tcs-sim told to open no window for what it finds as it
+    /// starts, which the MOC shows, and then the configuration.
     ///
     /// # Arguments
     ///
@@ -2379,6 +2510,9 @@ mod tests {
         let mut args = before.to_vec();
         if name == "tcspecial" {
             args.push("--quiet");
+        }
+        if name == "tcs-sim" {
+            args.push(tcsmoc::simulator::NO_STARTUP_WINDOW);
         }
         args.push("tcspecial2.ytcs");
         args
@@ -2429,7 +2563,10 @@ mod tests {
             child_args("tcspecial", "v.ytcs", true),
             ["--quiet", "--no-memlock", "v.ytcs"]
         );
-        assert_eq!(child_args("tcs-sim", "v.ytcs", true), ["v.ytcs"]);
+        assert_eq!(
+            child_args("tcs-sim", "v.ytcs", true),
+            [tcsmoc::simulator::NO_STARTUP_WINDOW, "v.ytcs"]
+        );
         assert_eq!(
             child_args("tcspecial", "v.ytcs", false),
             ["--quiet", "v.ytcs"]

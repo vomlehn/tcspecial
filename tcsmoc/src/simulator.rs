@@ -11,6 +11,14 @@ use tcsos::time::{Duration, Instant};
 
 use tcsprotocol::ready::{Answer, Request, SetUpFor, State, ANSWER_BYTES};
 
+/// What a harness that shows what tcs-sim finds as it starts gives
+/// tcs-sim, as tcs-moc does: tcs-sim then says it on stderr alone, and
+/// stops at once where any of it stops it, rather than showing it in a
+/// window and waiting for somebody to close it. A window of tcs-sim's
+/// waiting before tcs-sim answers here kept the harness waiting until its
+/// time ran out, and then said again what the harness's own window says.
+pub const NO_STARTUP_WINDOW: &str = "--no-startup-window";
+
 /// How long one request is given before it is sent again. Short, because a
 /// lost request costs nothing but another, and a harness waits on the whole.
 pub const RESEND_EVERY: Duration = Duration::from_millis(200);

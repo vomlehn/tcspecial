@@ -12382,6 +12382,20 @@ Requirement
     ready until somebody had pressed every button.
 
 Requirement
+    A harness that shows what tcs-sim finds as it starts -- the problems
+    tcs-verify finds, and the warning about experimental and provisional
+    parts -- starts tcs-sim with ``--no-startup-window``
+    (``tcsmoc::simulator::NO_STARTUP_WINDOW``), and tcs-moc does. Tcs-sim
+    then says what it found on stderr alone, going on past a warning and
+    stopping at once at an error, and opens no window for it. A window of
+    tcs-sim's, waiting for somebody to close it before tcs-sim answers,
+    held the harness waiting until its time ran out, and then the harness
+    said the same things again in its own; the window also stood in front of
+    the harness's, and was easily taken for it. Tcs-moc keeps what tcs-sim
+    said in its own name, the last 64 lines, and says it where tcs-sim
+    stops before it is ready.
+
+Requirement
     Tcs-sim binds the readiness socket before it makes any simulated device, and
     keeps it bound for as long as it runs. A harness that asks while the
     simulator is still starting is told so, rather than told nothing; and an

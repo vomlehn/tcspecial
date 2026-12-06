@@ -1058,10 +1058,21 @@ fn simulator_for(
             | Err(simulator::NotReady::StillStarting { .. })
                 if pm_tcs_sim.has_exited() =>
             {
-                return Err(format!(
-                    "tcs-sim stopped before it said at {at} that it was ready: \
-                     what it said is why"
-                ))
+                // What it said is why, said here: it opens no window of
+                // its own to say it.
+                let said = pm_tcs_sim.said();
+                return Err(if said.is_empty() {
+                    format!(
+                        "tcs-sim stopped before it said at {at} that it was \
+                         ready, saying nothing of why"
+                    )
+                } else {
+                    format!(
+                        "tcs-sim stopped before it said at {at} that it was \
+                         ready, saying:\n{}",
+                        said.join("\n")
+                    )
+                });
             }
             Err(simulator::NotReady::Silent { .. })
                 if waited < WAIT_FOR_SIMULATOR => {}

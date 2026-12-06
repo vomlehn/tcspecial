@@ -369,15 +369,16 @@ ul.auto-toc {
 <ul class="simple">
 <li><a class="reference internal" href="#introduction" id="toc-entry-1">Introduction</a></li>
 <li><a class="reference internal" href="#the-simulator-configuration" id="toc-entry-2">The Simulator Configuration</a><ul>
-<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-3">Experimental and provisional</a></li>
+<li><a class="reference internal" href="#started-by-a-harness" id="toc-entry-3">Started by a harness</a></li>
+<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-4">Experimental and provisional</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-tcs-sim-window" id="toc-entry-4">The tcs-sim window</a><ul>
-<li><a class="reference internal" href="#the-lander-s-pane" id="toc-entry-5">The lander's pane</a></li>
-<li><a class="reference internal" href="#step-by-step" id="toc-entry-6">Step by step</a></li>
+<li><a class="reference internal" href="#the-tcs-sim-window" id="toc-entry-5">The tcs-sim window</a><ul>
+<li><a class="reference internal" href="#the-lander-s-pane" id="toc-entry-6">The lander's pane</a></li>
+<li><a class="reference internal" href="#step-by-step" id="toc-entry-7">Step by step</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-7">See Also</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-8">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="introduction">
@@ -1403,8 +1404,21 @@ the file, which is beside none of them, so it is named, with
 <span class="generic prompt">$ </span>tcs-sim<span class="whitespace"> </span>--simulator<span class="operator">=</span>lander-sim.yaml<span class="whitespace"> </span><span class="literal string escape">\
 </span><span class="whitespace">    </span>lander-a.ytcs<span class="whitespace"> </span>lander-b.ytcs
 </pre>
+<div class="section" id="started-by-a-harness">
+<h2><a class="toc-backref" href="#toc-entry-3">Started by a harness</a></h2>
+<p>What tcs-sim finds as it starts -- problems in the files, and the warning
+about experimental and provisional parts -- it shows in a window, and waits
+for the window to be closed. A harness that shows them itself, as tcs-moc
+does, gives <tt class="docutils literal"><span class="pre">--no-startup-window</span></tt>: tcs-sim then prints them on stderr
+alone, goes on past a warning, and stops at once at an error.</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span>tcs-sim<span class="whitespace"> </span>--no-startup-window<span class="whitespace"> </span>thermostat.ytcs
+</pre>
+<p>tcs-moc gives it to the tcs-sim it starts, and says what that tcs-sim
+printed if it stops before it is ready.</p>
+</div>
 <div class="section" id="experimental-and-provisional">
-<h2><a class="toc-backref" href="#toc-entry-3">Experimental and provisional</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-4">Experimental and provisional</a></h2>
 <p>Some of the physical model is experimental and provisional: what &quot;The
 vehicle in its surroundings&quot; in the <a class="reference external" href="tcs-sim-design.html">tcs-sim design</a> describes, which may change or become
 unsupported. A simulator file that uses any of it is refused, each use named,
@@ -1514,7 +1528,7 @@ example shares with thermostat-yamcs, its world shortened here:</p>
 </div>
 </div>
 <div class="section" id="the-tcs-sim-window">
-<h1><a class="toc-backref" href="#toc-entry-4">The tcs-sim window</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-5">The tcs-sim window</a></h1>
 <p>One panel per simulated device, in a grid, and a <tt class="docutils literal">Quit All</tt> button at the
 foot of the window. Nothing in the window names a device or fixes how many
 there are: the two configuration files decide that, so a device added to or
@@ -1590,7 +1604,7 @@ tcs-moc's panels show the same transfers as the spacecraft reported them. Two
 panels disagreeing about one transfer is worth knowing about, which is why
 both are shown the same way.</p>
 <div class="section" id="the-lander-s-pane">
-<h2><a class="toc-backref" href="#toc-entry-5">The lander's pane</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-6">The lander's pane</a></h2>
 <p>Where the world has a <tt class="docutils literal">lander</tt>, tcs-sim's window has a pane for it at the
 left of the device panels, the window opening wide and tall enough for
 both. From the top:</p>
@@ -1698,7 +1712,7 @@ the lander where it starts, and the joystick, moved, is held where it is
 put.</p>
 </div>
 <div class="section" id="step-by-step">
-<h2><a class="toc-backref" href="#toc-entry-6">Step by step</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-7">Step by step</a></h2>
 <p>What the window shows as the commonest things are done with it, on the
 thermostat example (<tt class="docutils literal">examples/thermostat</tt>), whose five panels are the
 three temperature sensors and the two heater switches of the figure in the
@@ -1812,7 +1826,7 @@ is longer than the popup, and scrolls.</p>
 </div>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-7">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-8">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="manual.html">TCS Design and Documentation</a></dt>
 <dd>Every TCS manual and design document, divided by the category of

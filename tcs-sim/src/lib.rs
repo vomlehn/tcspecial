@@ -1143,7 +1143,9 @@ fn simulation_refused(
                 .find(|simulated| simulated.name == node.name)
                 .and_then(|simulated| sim_file.simulate_of(simulated).ok());
             // An I2C path tcs-sim will make lead to the stub has nothing at
-            // it until then.
+            // it until then. Only Linux has the stub: in a web page the
+            // judgement stands, as it does on Linux where none is loaded.
+            #[cfg(target_os = "linux")]
             let found = crate::node::device::i2c::linked_to_a_stub(
                 &node.node_type,
                 said,

@@ -24,6 +24,8 @@
 
 /// The chips a register-mapped device is simulated as, by maker and part:
 /// each part's registers and arithmetic, apart from how it is reached.
+/// Only the I2C simulation reaches one, and that needs Linux's i2c-stub.
+#[cfg(target_os = "linux")]
 pub mod chip;
 /// What the vehicle carries: simulations of hardware that is not here.
 pub mod device;

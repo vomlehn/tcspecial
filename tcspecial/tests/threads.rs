@@ -139,9 +139,9 @@ vehicle:
     let told: Vec<ThreadStack> = answer.told().to_vec();
     assert_eq!(told.len(), answer.total as usize, "all in one answer");
 
-    // tcspecial's own, once each and belonging to no node, with the
-    // service stack; the main thread's is the kernel's.
-    let service = tcspecial::runtime::thread::SERVICE_STACK as u32;
+    // tcspecial's own, once each and belonging to no node, with their
+    // role's stack; the main thread's is the kernel's.
+    use tcspecial::runtime::thread::{service_stack, COMMANDS_STACK};
     for role in [
         ThreadRole::Signals,
         ThreadRole::Commands,
@@ -150,12 +150,12 @@ vehicle:
         let of: Vec<_> = told.iter().filter(|t| t.role == role).collect();
         assert_eq!(of.len(), 1, "{role:?}: {told:?}");
         assert_eq!(of[0].node, NO_NODE, "{role:?}");
-        assert_eq!(of[0].stack, service, "{role:?}");
+        assert_eq!(of[0].stack as usize, service_stack(role), "{role:?}");
     }
     let main: Vec<_> =
         told.iter().filter(|t| t.role == ThreadRole::Main).collect();
     assert_eq!(main.len(), 1, "{told:?}");
-    assert!(main[0].stack >= service, "{main:?}");
+    assert!(main[0].stack as usize >= COMMANDS_STACK, "{main:?}");
 
     // A thread for each node, by its id -- ground is 0 and pinger 1, in the
     // order of their names -- with the configuration's stack.

@@ -7,8 +7,9 @@
 //! its memory, locked, for nothing, once for every node. So each node's
 //! thread is given the configuration's `thread_stack` instead, 64 KiB where
 //! it says nothing, and tcspecial's own threads -- its signals, commands,
-//! beacons and segsend -- a fixed [`SERVICE_STACK`], more than a node's
-//! because the commands thread reads configurations. Every thread the
+//! beacons and segsend -- a fixed stack each, [`service_stack`], sized to
+//! the deepest that thread goes: the commands thread, which reads
+//! configurations, the most. Every thread the
 //! flight software runs on is made here, so that none is made with the
 //! standard library's default by being made somewhere else.
 //!
@@ -35,16 +36,50 @@ use std::sync::Mutex;
 use tcsos::thread::{Builder, JoinHandle};
 use tcsprotocol::{NodeId, ThreadRole, ThreadStack, NO_NODE};
 
-/// The stack each of tcspecial's own threads is given, in bytes: two and a
-/// half times the deepest the tests take the commands thread to in a debug
-/// build, about 96 KiB, which is the deepest of them.
-pub const SERVICE_STACK: usize = 256 * 1024;
+// The stacks tcspecial's own threads are given, in bytes. Each is two and
+// a half times the deepest its thread goes in tcspecial's tests in a debug
+// build, which goes deeper than a release build, rounded up to a multiple
+// of 16 KiB. Measured 2026-12-06, debug and release: signals 6.9 and 6.1
+// KiB, beacons 7.9 and 6.2, segsend 48.5 and 23.1, commands 100.8 and
+// 36.4. They were 256 KiB each, which locked 576 KiB more than these for
+// nothing; the same in every build, so that what a vehicle locks is what
+// the desk measured.
+
+/// The signals thread's stack, in bytes.
+pub const SIGNALS_STACK: usize = 32 * 1024;
+/// The beacons thread's stack, in bytes.
+pub const BEACONS_STACK: usize = 32 * 1024;
+/// The segsend thread's stack, in bytes.
+pub const SEGSEND_STACK: usize = 128 * 1024;
+/// The commands thread's stack, in bytes: the deepest, since it reads
+/// configurations.
+pub const COMMANDS_STACK: usize = 256 * 1024;
+
+/// The stack one of tcspecial's own threads is given.
+///
+/// # Arguments
+///
+/// * `role` - The thread's role: not a node's or a ground link's, which
+///            are given [`stack`].
+///
+/// # Returns
+///
+/// Its stack, in bytes: the commands thread's for a role this build has no
+/// figure for, the most any is given.
+pub fn service_stack(role: ThreadRole) -> usize {
+    match role {
+        ThreadRole::Signals => SIGNALS_STACK,
+        ThreadRole::Beacons => BEACONS_STACK,
+        ThreadRole::Segsend => SEGSEND_STACK,
+        _ => COMMANDS_STACK,
+    }
+}
 
 /// How much of the main thread's stack below where [`watch_main`] is called
-/// is filled, in bytes: as much as a service thread is given. The kernel
+/// is filled, in bytes: as much as the commands thread is given. The kernel
 /// grows that stack as it is used, up to `ulimit -s`, so filling all it may
 /// grow to would make all of it real.
-const MAIN_FILLED: usize = SERVICE_STACK;
+const MAIN_FILLED: usize = COMMANDS_STACK;
 
 /// What a stack is filled with: eight bytes no pointer or count a thread
 /// keeps is likely to be, "tcsstack" in ASCII.
@@ -130,7 +165,7 @@ pub fn expect(threads: usize) {
 /// # Arguments
 ///
 /// * `role` - What the thread is for: a node's and a ground link's are
-///            given [`stack`] bytes, every other [`SERVICE_STACK`].
+///            given [`stack`] bytes, every other [`service_stack`]'s.
 /// * `node` - The node it belongs to, or [`NO_NODE`].
 /// * `name` - What the thread is called in a log, a debugger and `ps -T`.
 /// * `f`    - What the thread runs.
@@ -155,7 +190,7 @@ where
     let given = if role.has_node() {
         stack()
     } else {
-        SERVICE_STACK
+        service_stack(role)
     };
     Builder::new()
         .name(name.into())
@@ -437,7 +472,7 @@ mod tests {
         assert!(of_role(node).is_empty(), "an ended thread is not told of");
     }
 
-    /// A tcspecial thread has the service stack, whatever a node's is.
+    /// A tcspecial thread has its role's stack, whatever a node's is.
     #[test]
     fn a_service_thread_has_the_service_stack() {
         let node = NodeId(0x5e4c);
@@ -456,7 +491,7 @@ mod tests {
             }
             tcsos::thread::sleep(tcsos::time::Duration::from_millis(1));
         }
-        assert_eq!(told[0].stack as usize, SERVICE_STACK, "{told:?}");
+        assert_eq!(told[0].stack as usize, BEACONS_STACK, "{told:?}");
         end.send(()).expect("sent");
         thread.join().expect("it ends");
     }

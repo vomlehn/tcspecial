@@ -1403,9 +1403,14 @@ Requirement
     (``tcsprotocol::THREAD_STACK_LEAST``), a little more than the 26 KiB
     the deepest node thread the tests run reaches in a debug build, which
     uses more than a release build. tcspecial's own threads -- signals,
-    commands, beacons and segsend -- are given a fixed 256 KiB
-    (``runtime::thread::SERVICE_STACK``), two and a half times the 96 KiB
-    the commands thread, the deepest of them, reaches. Every thread the
+    commands, beacons and segsend -- are each given a fixed stack of its own
+    (``runtime::thread::service_stack``), two and a half times the deepest
+    that thread reaches in the tests in a debug build, rounded up to a
+    multiple of 16 KiB: signals and beacons 32 KiB (each reaching about
+    8 KiB), segsend 128 KiB (48 KiB) and commands, which reads
+    configurations, 256 KiB (101 KiB). The same in every build, so that
+    what a vehicle locks is what the desk measured. One fixed 256 KiB for
+    all four locked 576 KiB more for nothing. Every thread the
     flight software runs on is made by ``runtime::thread::spawn``, so none
     takes the standard library's default by being made elsewhere. One
     setting for every node: a node's own may be added later without

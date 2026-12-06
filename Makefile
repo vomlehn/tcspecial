@@ -204,6 +204,8 @@ help:
 		"HTML check"
 	@echo "  make wasm-check  - Check what tcswebasm builds, for a" \
 		"web page (needs nightly)"
+	@echo "  make wasm-crates - Compare the crates wasm-check checks" \
+		"with tcswebasm's Cargo.toml"
 	@echo "  make operational-names - Fail where operational code is" \
 		"built from a"
 	@echo "                     tool's crate, or a directory is in no" \
@@ -1569,11 +1571,31 @@ WASM_FLAGS := -C target-feature=+atomics,+bulk-memory,+mutable-globals \
 	-D warnings
 WASM_CHECK := cargo +nightly check -q --target $(WASM_TARGET) \
 	-Z build-std=std,panic_abort --target-dir target/wasm-check
-# tcspecial's node types in tcswebasm's Cargo.toml: change both together.
+# What tcswebasm's Cargo.toml takes from this tree: tcspecial's node types,
+# and the other crates. make wasm-crates holds these to that file.
 WASM_TCSPECIAL_FEATURES := gpio_in,gpio_out,gpio_inout,i2c_tmass,spi_tmass
+WASM_CRATES := tcsos tcs-sim tcs-moc lander-example beacon_example
+# tcswebasm, a checkout of https://github.com/vomlehn/tcswebasm, beside this
+# one unless TCSWEBASM names another.
+TCSWEBASM ?= $(BESIDE)/tcswebasm
+
+# The lists above, compared with tcswebasm's Cargo.toml, so that a crate or a
+# node type the page gains is checked here too. Where there is no tcswebasm
+# checkout it says so and passes.
+.PHONY: wasm-crates
+wasm-crates:
+	@if [ ! -f $(TCSWEBASM)/Cargo.toml ]; then \
+		echo "wasm-crates: SKIPPED: no tcswebasm checkout at" \
+			"$(TCSWEBASM) to compare WASM_CRATES and" \
+			"WASM_TCSPECIAL_FEATURES with"; \
+		exit 0; \
+	fi; \
+	bin/compare-wasm-crates $(TCSWEBASM)/Cargo.toml $(CURDIR) \
+		$(WASM_TCSPECIAL_FEATURES) $(WASM_CRATES) && \
+	echo "wasm-crates: the lists agree with $(TCSWEBASM)/Cargo.toml"
 
 .PHONY: wasm-check
-wasm-check:
+wasm-check: wasm-crates
 	@if ! rustup +nightly target list --installed 2>/dev/null \
 			| grep -qx $(WASM_TARGET) \
 		|| ! rustup +nightly component list --installed 2>/dev/null \
@@ -1585,8 +1607,7 @@ wasm-check:
 	fi; \
 	echo "Checking what tcswebasm builds, for $(WASM_TARGET)..."; \
 	cd $(RUST) && export TIMER_RESOLUTION=1 RUSTFLAGS='$(WASM_FLAGS)' && \
-	$(WASM_CHECK) -p tcs-sim -p tcs-moc -p lander-example \
-		-p beacon_example && \
+	$(WASM_CHECK) $(addprefix -p ,$(WASM_CRATES)) && \
 	$(WASM_CHECK) -p $(PROJECT_NAME) --no-default-features \
 		--features $(WASM_TCSPECIAL_FEATURES)
 

@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""compare-wasm-crates: holds `make wasm-check`'s lists to tcswebasm's.
+
+    bin/compare-wasm-crates TCSWEBASM_CARGO_TOML TREE FEATURES CRATES...
+
+`make wasm-check` checks, for a web page, what tcswebasm builds from this
+tree: the crates it names by path, and tcspecial with the node types it
+names. The Makefile states both, WASM_CRATES and WASM_TCSPECIAL_FEATURES,
+since tcswebasm is another project and need not be checked out; this says
+where they and tcswebasm's Cargo.toml differ, so that a crate or a node
+type the page gains is checked here too, rather than found broken only
+when the page is next built.
+
+FEATURES is tcspecial's, separated by commas; CRATES are the others.
+Exits 0 where the two agree, 1 saying each difference where they do not,
+and 2 where the file cannot be read.
+"""
+
+import os
+import sys
+import tomllib
+
+
+def from_this_tree(cargo_toml, tree):
+    """The dependencies tcswebasm takes from this tree, by path.
+
+    Args:
+        cargo_toml: tcswebasm's Cargo.toml, read.
+        tree:       This tree's top directory.
+
+    Returns:
+        Each such dependency's name, mapped to its table in the file.
+    """
+    beside = os.path.dirname(os.path.realpath(cargo_toml["__path__"]))
+    top = os.path.realpath(tree)
+    found = {}
+    for name, dep in cargo_toml.get("dependencies", {}).items():
+        if not isinstance(dep, dict) or "path" not in dep:
+            continue
+        at = os.path.realpath(os.path.join(beside, dep["path"]))
+        if at == top or at.startswith(top + os.sep):
+            found[name] = dep
+    return found
+
+
+def differences(cargo_toml, tree, features, crates):
+    """Where the Makefile's lists and tcswebasm's Cargo.toml differ.
+
+    Args:
+        cargo_toml: tcswebasm's Cargo.toml, read, with "__path__" the file
+                    it was read from.
+        tree:       This tree's top directory.
+        features:   WASM_TCSPECIAL_FEATURES, tcspecial's node types.
+        crates:     WASM_CRATES, every other crate checked.
+
+    Returns:
+        A sentence for each difference, saying what to change; none where
+        they agree.
+    """
+    said = []
+    deps = from_this_tree(cargo_toml, tree)
+    tcspecial = deps.pop("tcspecial", None)
+    if tcspecial is None:
+        said.append(
+            "tcswebasm takes no tcspecial from this tree: check the path "
+            "of its tcspecial dependency")
+    else:
+        if tcspecial.get("default-features", True):
+            said.append(
+                "tcswebasm builds tcspecial with its default features, and "
+                "make wasm-check without them: give tcspecial "
+                "default-features = false in tcswebasm's Cargo.toml")
+        theirs = set(tcspecial.get("features", []))
+        ours = set(features)
+        for f in sorted(theirs - ours):
+            said.append(
+                f"tcswebasm builds tcspecial with {f}, which "
+                "WASM_TCSPECIAL_FEATURES lacks: add it there")
+        for f in sorted(ours - theirs):
+            said.append(
+                f"WASM_TCSPECIAL_FEATURES has {f}, which tcswebasm does "
+                "not build tcspecial with: take it out")
+    theirs = set(deps)
+    ours = set(crates)
+    for c in sorted(theirs - ours):
+        said.append(
+            f"tcswebasm builds {c} from this tree, which WASM_CRATES "
+            "lacks: add it there")
+    for c in sorted(ours - theirs):
+        said.append(
+            f"WASM_CRATES has {c}, which tcswebasm does not build from "
+            "this tree: take it out")
+    return said
+
+
+def main(argv):
+    """Compares the lists given with tcswebasm's file, saying each
+    difference on stderr.
+
+    Args:
+        argv: The command line, the program's name first.
+
+    Returns:
+        The exit status: 0 where they agree, 1 where they differ, 2 where
+        the file cannot be read or the arguments are wrong.
+    """
+    if len(argv) < 4:
+        print(__doc__.strip().splitlines()[2].strip(), file=sys.stderr)
+        return 2
+    path, tree, features, crates = argv[1], argv[2], argv[3], argv[4:]
+    try:
+        with open(path, "rb") as f:
+            cargo_toml = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        print(f"compare-wasm-crates: {path}: {e}", file=sys.stderr)
+        return 2
+    cargo_toml["__path__"] = path
+    said = differences(
+        cargo_toml, tree, [f for f in features.split(",") if f], crates)
+    for line in said:
+        print(f"compare-wasm-crates: {line}", file=sys.stderr)
+    return 1 if said else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

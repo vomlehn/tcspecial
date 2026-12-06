@@ -1832,7 +1832,10 @@ builds never asks which platform it is on: a call marked Linux-only in
 one place and not in another once broke the page's build, unseen until
 the page was next built. A test holds each stand-in to the signature of
 what it stands in for, and <tt class="docutils literal">make <span class="pre">wasm-check</span></tt>, part of <tt class="docutils literal">make check</tt>,
-checks what the page builds.</dd>
+checks what the page builds. What that is -- the crates, and tcspecial's
+node types -- the Makefile states, and <tt class="docutils literal">make <span class="pre">wasm-crates</span></tt> holds it to
+tcswebasm's <tt class="docutils literal">Cargo.toml</tt> where a checkout of tcswebasm is beside this
+one.</dd>
 </dl>
 <p>Not implemented: how a device of these types is reached is to move from the
 configuration's <tt class="docutils literal">sim_address</tt> into the simulator file, as <a class="reference external" href="tcspecial-design.html#how-a-simulated-device-is-reached">How a Simulated

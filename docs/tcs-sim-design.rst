@@ -1501,7 +1501,10 @@ Requirement
     one place and not in another once broke the page's build, unseen until
     the page was next built. A test holds each stand-in to the signature of
     what it stands in for, and ``make wasm-check``, part of ``make check``,
-    checks what the page builds.
+    checks what the page builds. What that is -- the crates, and tcspecial's
+    node types -- the Makefile states, and ``make wasm-crates`` holds it to
+    tcswebasm's ``Cargo.toml`` where a checkout of tcswebasm is beside this
+    one.
 
 Not implemented: how a device of these types is reached is to move from the
 configuration's ``sim_address`` into the simulator file, as `How a Simulated

@@ -28,7 +28,12 @@
 //! The ping panel, `ui/ping.slint`, is the same arrangement for
 //! [`tcsmoc::ping`]: the markup shows seven rows, and [`PingShown::of`]
 //! says what each says.
+//!
+//! The start-up window is not imported but compiled here, and shown by
+//! [`startup::present`], since all of it -- markup and showing -- is the
+//! same in tcs-moc and tcs-sim.
 
+pub mod startup;
 pub mod windows;
 
 use tcsos::time::SystemTime;

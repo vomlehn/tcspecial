@@ -11,7 +11,9 @@
 //! own: tcs-moc and tcs-sim put it in a window that has to be closed before
 //! their main window opens. tcspecial, which has no window, logs what the
 //! verifier found itself. See `ui/startup.slint` beside this crate, which is
-//! that window.
+//! that window, and `tcs_ui::startup::present`, which shows it: in tcs-ui,
+//! which links the toolkit, so that this crate's program, which opens no
+//! window, does not.
 
 use std::path::Path;
 

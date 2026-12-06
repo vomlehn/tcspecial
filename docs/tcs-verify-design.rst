@@ -239,7 +239,9 @@ Requirement
     window of its own, before the main window, and the main window opens only
     once that one has been closed -- or not at all, where what was found stops
     the program. tcs-moc and tcs-sim share the window
-    (``tcs-verify/ui/startup.slint``); tcs-cfge's is the one that offers a fix
+    (``tcs-verify/ui/startup.slint``) and the code that shows it
+    (``tcs_ui::startup::present``), so that a fix to how it is shown is made
+    once; tcs-cfge's is the one that offers a fix
     for each problem, and lists beside its own faults whatever else tcs-verify
     finds, warnings included. Everything is said on stderr as well.
 

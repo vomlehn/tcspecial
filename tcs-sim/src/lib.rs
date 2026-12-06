@@ -1502,66 +1502,14 @@ fn wait_for_another(
     }
 }
 
-/// Says what was found as tcs-sim started, in a window of its own, and waits
-/// for it to be closed.
-///
-/// Before the main window is shown, so that nobody is looking at panels for a
-/// pair with something wrong with it without having been told -- and on
-/// stderr as well, for a run from a terminal and for one with no display to
-/// open a window on.
+/// Says what was found as tcs-sim started, in the start-up window, and
+/// waits for it to be closed: see [`tcs_ui::startup::present`].
 ///
 /// # Arguments
 ///
 /// * `startup` - What was found.
 fn present(startup: &Startup) {
-    startup.eprint("tcs-sim");
-
-    let heading = if startup.fatal() {
-        "Something is wrong with the configuration."
-    } else {
-        "Something about the configuration is worth knowing."
-    };
-    let everything = startup.copied(heading);
-    let fatal = startup.fatal();
-    let lines: Vec<StartupLine> = startup
-        .lines()
-        .iter()
-        .map(|(error, text)| StartupLine {
-            text: text.clone().into(),
-            error: *error,
-        })
-        .collect();
-    tcs_ui::windows::on_window_thread(move |closed| {
-        let window = match StartupWindow::new() {
-            Ok(window) => window,
-            Err(e) => {
-                eprintln!(
-                    "tcs-sim: what was found cannot be shown in a window: {e}"
-                );
-                return;
-            }
-        };
-        window.set_program("tcs-sim".into());
-        window.set_heading(heading.into());
-        window.set_everything(everything.into());
-        window.set_fatal(fatal);
-        window.set_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
-        {
-            let weak = window.as_weak();
-            window.on_acknowledged(move || {
-                if let Some(window) = weak.upgrade() {
-                    let _ = tcs_ui::windows::hide(&window);
-                }
-            });
-        }
-        // Runs until it is closed, by its button or by the window manager:
-        // either is the person having read it.
-        if let Err(e) = tcs_ui::windows::run(window, (), closed) {
-            eprintln!(
-                "tcs-sim: what was found cannot be shown in a window: {e}"
-            );
-        }
-    });
+    tcs_ui::startup::present("tcs-sim", startup, |_| {});
 }
 
 /// Runs tcs-sim: reads and checks the tcspecial configuration and its

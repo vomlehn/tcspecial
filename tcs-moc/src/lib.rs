@@ -2,7 +2,7 @@
 //!
 //! A GUI application for testing and visualizing tcspecial operation.
 
-use slint::{LogicalSize, Model, ModelRc, SharedString, VecModel};
+use slint::{LogicalSize, Model, SharedString, VecModel};
 use std::collections::VecDeque;
 use std::path::Path;
 use std::rc::Rc;
@@ -342,70 +342,20 @@ fn grid_shape(sizes: &Sizes, panels: usize) -> GridShape {
     }
 }
 
-/// Says what was found as tcs-moc started, in a window of its own, and waits
-/// for it to be closed.
+/// Says what was found as tcs-moc started, in the start-up window, and
+/// waits for it to be closed: see [`tcs_ui::startup::present`].
 ///
-/// Before the main window is shown, so that nobody is commanding devices
-/// from panels for a set with something wrong with it without having been
-/// told -- and on stderr as well, for a run from a terminal and for one with
-/// no display to open a window on.
+/// The window is closed by a stop as the MOC's other windows are: otherwise
+/// a stop that came while it was being read closed the others and left this
+/// one, and the MOC, waiting.
 ///
 /// # Arguments
 ///
 /// * `startup` - What was found: each problem and remark, and whether any
 ///               of it stops tcs-moc.
 fn present(startup: &Startup) {
-    startup.eprint("tcs-moc");
-
-    let heading = if startup.fatal() {
-        "Something is wrong with the configuration."
-    } else {
-        "Something about the configuration is worth knowing."
-    };
-    let everything = startup.copied(heading);
-    let fatal = startup.fatal();
-    let lines: Vec<StartupLine> = startup
-        .lines()
-        .iter()
-        .map(|(error, text)| StartupLine {
-            text: text.clone().into(),
-            error: *error,
-        })
-        .collect();
-    tcs_ui::windows::on_window_thread(move |closed| {
-        let window = match StartupWindow::new() {
-            Ok(window) => window,
-            Err(e) => {
-                eprintln!(
-                    "tcs-moc: what was found cannot be shown in a window: {e}"
-                );
-                return;
-            }
-        };
-        window.set_program("tcs-moc".into());
-        window.set_heading(heading.into());
-        window.set_everything(everything.into());
-        window.set_fatal(fatal);
-        window.set_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
-        {
-            let weak = window.as_weak();
-            window.on_acknowledged(move || {
-                if let Some(window) = weak.upgrade() {
-                    let _ = tcs_ui::windows::hide(&window);
-                }
-            });
-        }
-        // Closed by a stop as the MOC's other windows are: otherwise a stop
-        // that came while it was being read closed the others and left this
-        // one, and the MOC, waiting.
-        remember_to_close(&window);
-        // Runs until it is closed, by its button or by the window manager:
-        // either is the person having read it.
-        if let Err(e) = tcs_ui::windows::run(window, (), closed) {
-            eprintln!(
-                "tcs-moc: what was found cannot be shown in a window: {e}"
-            );
-        }
+    tcs_ui::startup::present("tcs-moc", startup, |window| {
+        remember_to_close(window)
     });
 }
 
@@ -1279,6 +1229,7 @@ pub(crate) fn stop_if_asked() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use slint::ModelRc;
 
     /// What a child says in its own name is kept, the last [`SAID_KEPT`]
     /// lines of it and its last line though it has no end, and nothing

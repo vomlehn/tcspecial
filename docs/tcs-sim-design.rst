@@ -1490,6 +1490,19 @@ Requirement
     card would be, rather than becoming a device that looks simulated and
     is not.
 
+Requirement
+    Where there is no Linux -- in a web page -- tcs-sim simulates the
+    devices it can reach over UDP or TCP, and GPIO lines over UDP, and says
+    of every other device that it needs one of Linux's devices, as a
+    device it cannot simulate is reported. Each simulation that needs Linux
+    has, on every other platform, a stand-in of the same name
+    (``tcs-sim/src/node/device/absent.rs``), so that code every platform
+    builds never asks which platform it is on: a call marked Linux-only in
+    one place and not in another once broke the page's build, unseen until
+    the page was next built. A test holds each stand-in to the signature of
+    what it stands in for, and ``make wasm-check``, part of ``make check``,
+    checks what the page builds.
+
 Not implemented: how a device of these types is reached is to move from the
 configuration's ``sim_address`` into the simulator file, as `How a Simulated
 Device Is Reached <tcspecial-design.html#how-a-simulated-device-is-reached>`__

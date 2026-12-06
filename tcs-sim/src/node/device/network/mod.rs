@@ -20,3 +20,10 @@ pub mod udp;
 // Linux alone: a page's sockets are named by address, not by a path.
 #[cfg(target_os = "linux")]
 pub mod unix;
+/// A Unix-domain socket's simulation, which a web page cannot make: see
+/// `crate::node::device::absent`.
+#[cfg(not(target_os = "linux"))]
+pub mod unix {
+    pub use crate::node::device::absent::run_node as run_unix_dgram_node;
+    pub use crate::node::device::absent::run_node as run_unix_stream_node;
+}

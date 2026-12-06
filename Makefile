@@ -202,6 +202,8 @@ help:
 		"the spellings"
 	@echo "                     compared, the names checked and an" \
 		"HTML check"
+	@echo "  make wasm-check  - Check what tcswebasm builds, for a" \
+		"web page (needs nightly)"
 	@echo "  make operational-names - Fail where operational code is" \
 		"built from a"
 	@echo "                     tool's crate, or a directory is in no" \
@@ -1544,11 +1546,49 @@ check:
 	cd $(RUST) && cargo fmt -- --check
 	$(MAKE) --no-print-directory comparespellings
 	$(MAKE) --no-print-directory xtce-check
+	$(MAKE) --no-print-directory wasm-check
 	$(MAKE) --no-print-directory operational-names
 	$(MAKE) --no-print-directory doc-headers
 	$(MAKE) --no-print-directory html-check
 	$(MAKE) --no-print-directory -C container check
 	cd $(RUST) && cargo test -q
+
+# What tcswebasm builds for a web page, checked as it builds it: the
+# simulator, the ground station and the two examples' programs, and
+# tcspecial with the node types the page's examples use. A call into a
+# Linux-only module from code every platform builds is found here when it is
+# made: tcs-sim's build for a page was once broken that way for two days
+# before tcswebasm was next built. tcs-sim's Linux-only modules each have a
+# stand-in elsewhere (tcs-sim/src/node/device/absent.rs) for this reason.
+#
+# It needs nightly Rust with rust-src and the wasm32 target, as tcswebasm
+# does. Where they are missing it says so and passes, so that make check
+# runs on a machine without them; the warning says what to install.
+WASM_TARGET := wasm32-unknown-unknown
+WASM_FLAGS := -C target-feature=+atomics,+bulk-memory,+mutable-globals \
+	-D warnings
+WASM_CHECK := cargo +nightly check -q --target $(WASM_TARGET) \
+	-Z build-std=std,panic_abort --target-dir target/wasm-check
+# tcspecial's node types in tcswebasm's Cargo.toml: change both together.
+WASM_TCSPECIAL_FEATURES := gpio_in,gpio_out,gpio_inout,i2c_tmass,spi_tmass
+
+.PHONY: wasm-check
+wasm-check:
+	@if ! rustup +nightly target list --installed 2>/dev/null \
+			| grep -qx $(WASM_TARGET) \
+		|| ! rustup +nightly component list --installed 2>/dev/null \
+			| grep -q '^rust-src'; then \
+		echo "wasm-check: SKIPPED: the web page's build is not" \
+			"checked; install it with: rustup toolchain install" \
+			"nightly --component rust-src --target $(WASM_TARGET)"; \
+		exit 0; \
+	fi; \
+	echo "Checking what tcswebasm builds, for $(WASM_TARGET)..."; \
+	cd $(RUST) && export TIMER_RESOLUTION=1 RUSTFLAGS='$(WASM_FLAGS)' && \
+	$(WASM_CHECK) -p tcs-sim -p tcs-moc -p lander-example \
+		-p beacon_example && \
+	$(WASM_CHECK) -p $(PROJECT_NAME) --no-default-features \
+		--features $(WASM_TCSPECIAL_FEATURES)
 
 # The F´ bridge, which F´'s own tools build rather than cargo: see
 # fprime/Makefile, which says where it looks for F´ and how to say

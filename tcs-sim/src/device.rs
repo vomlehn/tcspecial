@@ -162,33 +162,26 @@ fn run_kind(
         DeviceProtocol::Udp => crate::node::device::network::udp::run_udp_node(
             config, running, stats,
         ),
-        #[cfg(target_os = "linux")]
         DeviceProtocol::DeviceFile => {
             crate::node::device::device_file::run_device_file_node(
                 config, running, stats,
             )
         }
-        #[cfg(target_os = "linux")]
         DeviceProtocol::Serial => {
             crate::node::device::serial::run_serial_node(config, running, stats)
         }
-        #[cfg(target_os = "linux")]
         DeviceProtocol::I2c => {
             crate::node::device::i2c::run_i2c_node(config, running, stats)
         }
-        #[cfg(target_os = "linux")]
         DeviceProtocol::Spi => {
             crate::node::device::spi::run_spi_node(config, running, stats)
         }
-        #[cfg(target_os = "linux")]
         DeviceProtocol::Can => {
             crate::node::device::can::run_can_node(config, running, stats)
         }
-        #[cfg(target_os = "linux")]
         DeviceProtocol::Iio => {
             crate::node::device::iio::run_iio_node(config, running, stats)
         }
-        #[cfg(target_os = "linux")]
         DeviceProtocol::Rpmsg => {
             crate::node::device::rpmsg::run_rpmsg_node(config, running, stats)
         }
@@ -198,28 +191,14 @@ fn run_kind(
         DeviceProtocol::GpioUdp => {
             crate::node::device::gpio::run_gpio_udp_node(config, running, stats)
         }
-        #[cfg(target_os = "linux")]
         DeviceProtocol::UnixStream => {
             crate::node::device::network::unix::run_unix_stream_node(
                 config, running, stats,
             )
         }
-        #[cfg(target_os = "linux")]
         DeviceProtocol::UnixDgram => {
             crate::node::device::network::unix::run_unix_dgram_node(
                 config, running, stats,
-            )
-        }
-        // Where there is no Linux, a device is simulated over UDP or
-        // TCP, or as GPIO lines over UDP, and nothing else.
-        #[cfg(not(target_os = "linux"))]
-        _ => {
-            let _ = (running, stats);
-            could_not_simulate(
-                &config,
-                "this kind of device is simulated with one of Linux's \
-                 devices, which a web page does not have"
-                    .to_string(),
             )
         }
     }

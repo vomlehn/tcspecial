@@ -1821,6 +1821,18 @@ Which Devices Are Simulated</a>); one that gives none is refused where
 the simulator is asked to simulate it, naming the interface and what a
 card would be, rather than becoming a device that looks simulated and
 is not.</dd>
+<dt>Requirement</dt>
+<dd>Where there is no Linux -- in a web page -- tcs-sim simulates the
+devices it can reach over UDP or TCP, and GPIO lines over UDP, and says
+of every other device that it needs one of Linux's devices, as a
+device it cannot simulate is reported. Each simulation that needs Linux
+has, on every other platform, a stand-in of the same name
+(<tt class="docutils literal"><span class="pre">tcs-sim/src/node/device/absent.rs</span></tt>), so that code every platform
+builds never asks which platform it is on: a call marked Linux-only in
+one place and not in another once broke the page's build, unseen until
+the page was next built. A test holds each stand-in to the signature of
+what it stands in for, and <tt class="docutils literal">make <span class="pre">wasm-check</span></tt>, part of <tt class="docutils literal">make check</tt>,
+checks what the page builds.</dd>
 </dl>
 <p>Not implemented: how a device of these types is reached is to move from the
 configuration's <tt class="docutils literal">sim_address</tt> into the simulator file, as <a class="reference external" href="tcspecial-design.html#how-a-simulated-device-is-reached">How a Simulated

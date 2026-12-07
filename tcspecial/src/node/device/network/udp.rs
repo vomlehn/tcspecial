@@ -304,8 +304,13 @@ impl EndpointReadable for UdpEndpoint {
         // a few at a time: a flood of them costs this read a bounded amount
         // of work rather than the pass, and what is left is looked at on the
         // next.
+        //
+        // Its whole length is asked for, not what fitted: a datagram longer
+        // than the buffer, which the configuration sized by the most this
+        // node takes, would otherwise be cut short without a word and
+        // passed on as though it were whole.
         for _ in 0..STRANGERS_PER_READ {
-            match self.socket.recv_from(buffer) {
+            match tcsos::net::receive_from_whole_length(&self.socket, buffer) {
                 Ok((_, from))
                     if self.only_from.is_some_and(|only| from != only) =>
                 {
@@ -314,6 +319,16 @@ impl EndpointReadable for UdpEndpoint {
                 Ok((n, from)) => {
                     if let Ok(mut peer) = self.peer.lock() {
                         *peer = Some(from);
+                    }
+                    if n > buffer.len() {
+                        return Err(TcsError::Endpoint(format!(
+                            "{}: a datagram of {n} bytes from {from} is \
+                             longer than the {} the configuration says it \
+                             carries, and is refused rather than cut short: \
+                             send less, or state a larger type",
+                            self.what,
+                            buffer.len()
+                        )));
                     }
                     return Ok(n);
                 }
@@ -357,6 +372,31 @@ impl EndpointWritable for UdpEndpoint {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A datagram longer than the buffer it is read into is refused, not
+    /// cut short and passed on, and the next is read whole.
+    #[test]
+    fn a_datagram_longer_than_its_buffer_is_refused() {
+        use tcsprotocol::NetworkProtocol;
+
+        let config = NetworkConfig {
+            protocol: NetworkProtocol::Udp,
+            address: "127.0.0.1".to_string(),
+            port: 0,
+        };
+        let mut endpoint = UdpEndpoint::new("sensor", &config).expect("bound");
+        let at = endpoint.local_addr().expect("bound");
+        let sender = UdpSocket::bind("127.0.0.1:0").expect("a sender");
+        sender.send_to(&[1; 9], at).expect("sent");
+        sender.send_to(&[2; 8], at).expect("sent");
+
+        let mut buffer = [0u8; 8];
+        // Over the loopback a datagram is waiting once send_to returns.
+        let why = endpoint.read(&mut buffer).expect_err("refused").to_string();
+        assert!(why.contains("9 bytes") && why.contains("8"), "{why}");
+        assert_eq!(endpoint.read(&mut buffer).expect("read"), 8);
+        assert_eq!(buffer, [2; 8]);
+    }
 
     /// An endpoint told where the far end is sends there, unprompted.
     ///

@@ -1001,24 +1001,39 @@ impl Inbox {
     ///
     /// # Arguments
     ///
-    /// * `buffer` - Where it is copied to; what does not fit is dropped.
+    /// * `buffer` - Where it is copied to.
     ///
     /// # Returns
     ///
     /// How many bytes of `buffer` it filled, or `None` where nothing was
     /// waiting.
-    fn take(&self, buffer: &mut [u8]) -> Option<usize> {
-        let mut ring = self.ring.lock().ok()?;
+    ///
+    /// # Errors
+    ///
+    /// The datagram's length, where it is longer than `buffer`: it is
+    /// taken out and dropped, not cut short and passed on as though it
+    /// were whole.
+    fn take(&self, buffer: &mut [u8]) -> Result<Option<usize>, usize> {
+        let Ok(mut ring) = self.ring.lock() else {
+            return Ok(None);
+        };
         if ring.count == 0 {
-            return None;
+            return Ok(None);
         }
         let first = ring.first;
         let (length, data) = &ring.slots[first];
-        let length = (*length).min(buffer.len());
-        buffer[..length].copy_from_slice(&data[..length]);
+        let length = *length;
+        let fits = length <= buffer.len();
+        if fits {
+            buffer[..length].copy_from_slice(&data[..length]);
+        }
         ring.first = (first + 1) % ring.slots.len();
         ring.count -= 1;
-        Some(length)
+        if fits {
+            Ok(Some(length))
+        } else {
+            Err(length)
+        }
     }
 }
 
@@ -1037,7 +1052,16 @@ impl BusGatewayPort {
 
 impl Port for BusGatewayPort {
     fn take(&mut self, buffer: &mut [u8]) -> Result<Taken, String> {
-        Ok(self.inbox.take(buffer).map_or(Taken::NOTHING, Taken::of))
+        match self.inbox.take(buffer) {
+            Ok(taken) => Ok(taken.map_or(Taken::NOTHING, Taken::of)),
+            Err(length) => Err(format!(
+                "a message of {length} bytes from the bus is longer than the \
+                 {} the configuration says the nodes it reaches take, and is \
+                 refused rather than cut short: send less, or state a larger \
+                 type",
+                buffer.len()
+            )),
+        }
     }
 
     /// Nothing is given a gateway node: what is drawn into one goes to the
@@ -1449,9 +1473,20 @@ mod tests {
         assert_eq!(take(&mut reader, now), Took::Done);
         let inbox = bus.inbox("fsw").expect("fsw's inbox");
         let mut buffer = [0u8; 16];
-        assert_eq!(inbox.take(&mut buffer), Some(2));
+        assert_eq!(inbox.take(&mut buffer), Ok(Some(2)));
         assert_eq!(&buffer[..2], b"on");
-        assert_eq!(inbox.take(&mut buffer), None);
+        assert_eq!(inbox.take(&mut buffer), Ok(None));
+
+        // One longer than the room for it is dropped, not cut short, and
+        // the next is taken whole.
+        peer.command(0x4281, 0, b"switch on");
+        peer.command(0x4281, 0, b"off");
+        assert_eq!(take(&mut reader, now), Took::Done);
+        assert_eq!(take(&mut reader, now), Took::Done);
+        let mut room = [0u8; 4];
+        assert_eq!(inbox.take(&mut room), Err(9));
+        assert_eq!(inbox.take(&mut room), Ok(Some(3)));
+        assert_eq!(&room[..3], b"off");
     }
 
     /// What is not taken -- from a stranger, from another processor, not

@@ -1279,6 +1279,17 @@ Requirement
     from the ground longer than that is refused at the gateway, and counted
     there, and never reaches the node.
 
+    **Built** (2026-12-07): a gateway node's buffers are the most any node
+    its lines reach takes there (``graph::largest::largest_taken``: the
+    width of the type, a string's or bytes' most, a ping), with a framed
+    gateway's header; where one reaches a node that takes anything, or a
+    type of no most, they are the most a datum may be. A datagram, or a
+    message from the bus, longer than the buffer it is read into is refused
+    and dropped, never cut short: ``tcsos::net::receive_from_whole_length``
+    says its whole length. A datum that fits the gateway but is longer than
+    what its own node takes is refused by that node as it arrives. A
+    Unix-domain datagram device still has what does not fit cut short.
+
 Requirement
     ``tcs-verify --summary`` gives each node's largest datum, and the
     gateway's most.

@@ -1797,10 +1797,21 @@ consolidator's sum is its layout's (<tt class="docutils literal"><span class="pr
 2026-11-15.</p>
 </dd>
 <dt>Requirement</dt>
-<dd>What a node takes at its <tt class="docutils literal"><span class="pre">moc-in</span></tt> is sized by that terminal's type, as
+<dd><p class="first">What a node takes at its <tt class="docutils literal"><span class="pre">moc-in</span></tt> is sized by that terminal's type, as
 everything else is, a string or bytes there stating its most. A datum
 from the ground longer than that is refused at the gateway, and counted
-there, and never reaches the node.</dd>
+there, and never reaches the node.</p>
+<p class="last"><strong>Built</strong> (2026-12-07): a gateway node's buffers are the most any node
+its lines reach takes there (<tt class="docutils literal"><span class="pre">graph::largest::largest_taken</span></tt>: the
+width of the type, a string's or bytes' most, a ping), with a framed
+gateway's header; where one reaches a node that takes anything, or a
+type of no most, they are the most a datum may be. A datagram, or a
+message from the bus, longer than the buffer it is read into is refused
+and dropped, never cut short: <tt class="docutils literal"><span class="pre">tcsos::net::receive_from_whole_length</span></tt>
+says its whole length. A datum that fits the gateway but is longer than
+what its own node takes is refused by that node as it arrives. A
+Unix-domain datagram device still has what does not fit cut short.</p>
+</dd>
 <dt>Requirement</dt>
 <dd><tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--summary</span></tt> gives each node's largest datum, and the
 gateway's most.</dd>

@@ -981,6 +981,30 @@ pub fn receive_whole_length(
     socket.next(into, true).map(|(_, whole, _)| whole)
 }
 
+/// Reads one datagram, and says how long it was rather than how much of it
+/// fitted, and where it came from.
+///
+/// # Arguments
+///
+/// * `socket` - The socket.
+/// * `into`   - Where as much of it as fits goes.
+///
+/// # Returns
+///
+/// The datagram's whole length, and its sender.
+///
+/// # Errors
+///
+/// As for [`UdpSocket::recv_from`].
+pub fn receive_from_whole_length(
+    socket: &UdpSocket,
+    into: &mut [u8],
+) -> io::Result<(usize, SocketAddr)> {
+    socket
+        .next(into, true)
+        .map(|(_, whole, from)| (whole, from))
+}
+
 /// Takes one datagram that is waiting on a socket and throws it away,
 /// without waiting.
 ///

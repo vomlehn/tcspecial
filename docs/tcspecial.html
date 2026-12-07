@@ -3968,26 +3968,26 @@ what it is for, the node it belongs to, the most of its stack it has used,
 of the stack it was given, and, for a node's thread, what of the heap the
 node built as it started:</p>
 <pre class="code text literal-block">
-memusage: 16.6 MiB mapped, 13.4 MiB resident, 0 KiB locked, limit 8192 KiB; 11 threads
-  code                       10.9 MiB
+memusage: 16.4 MiB mapped, 13.1 MiB resident, 0 KiB locked, limit 8192 KiB; 11 threads
+  code                       11.0 MiB
   libraries                  3736 KiB
   main-stack                  276 KiB
   thread-stacks               992 KiB
-  heap-in-use                 359 KiB
-  heap-free                    97 KiB
+  heap-in-use                 231 KiB
+  heap-free                    33 KiB
   large-blocks                  0 KiB
   other                       284 KiB
-  main                        100 KiB of   8180 KiB    1%
+  main                         99 KiB of   8180 KiB    1%
   signals                       7 KiB of     32 KiB   21%
-  node gateway                 12 KiB of     64 KiB   18%  built 131 KiB
-  node ping1                    7 KiB of     64 KiB   11%  built 1 KiB
+  node gateway                 12 KiB of     64 KiB   18%  built 3 KiB
+  node ping1                    7 KiB of     64 KiB   11%  built 2 KiB
   ...
   ground link ping1             7 KiB of     64 KiB   11%  built 2 KiB
   ...
   commands                     40 KiB of    256 KiB   16%
 </pre>
 <p>That is a debug build run with <tt class="docutils literal"><span class="pre">--no-memlock</span></tt> on a desk whose limit is 8
-MiB: locked, it would need a limit of more than the 16.6 MiB it maps. The
+MiB: locked, it would need a limit of more than the 16.4 MiB it maps. The
 parts add up to what is mapped: <tt class="docutils literal">code</tt> is tcspecial's own file,
 <tt class="docutils literal">libraries</tt> every other file, <tt class="docutils literal"><span class="pre">thread-stacks</span></tt> every stack but the first
 thread's, the three <tt class="docutils literal">heap</tt> parts the allocator's, and <tt class="docutils literal">other</tt> the rest

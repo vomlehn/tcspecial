@@ -300,6 +300,21 @@ fn largest_of(
 /// The bytes: the larger of the two, where the node sends at its
 /// `moc-out` at all.
 pub fn largest_result(graph: &Graph, node: &Node) -> usize {
+    if let Some(kind) = GatewayKind::of_node_type(&node.node_type) {
+        // What a gateway node reads is what the ground sent, passed on
+        // along its lines, so no more than the most any node it reaches
+        // takes is worth room: a longer one is refused as it is read. A
+        // framed gateway reads each packet's header into the same room
+        // before taking it off.
+        let header = if kind.framed() {
+            crate::ccsds::HEADER_BYTES
+        } else {
+            0
+        };
+        return gateway_passes(graph, node)
+            .unwrap_or_else(|| most_datum(graph))
+            + header;
+    }
     let world = largest_datum(graph, node).bytes;
     let sends_back = graph.links.iter().any(|link| {
         let origin = link.origin();
@@ -319,6 +334,65 @@ pub fn largest_result(graph: &Graph, node: &Node) -> usize {
         _ => most_datum(graph),
     };
     world.max(back)
+}
+
+/// Says the most a gateway node passes on: the most any node its lines
+/// reach takes there.
+///
+/// # Arguments
+///
+/// * `graph` - The configuration.
+/// * `node`  - The gateway node.
+///
+/// # Returns
+///
+/// The bytes; `None` where it has no lines, or one reaches a node that
+/// takes whatever it is given or something of no most.
+fn gateway_passes(graph: &Graph, node: &Node) -> Option<usize> {
+    let leaves = "moc-out";
+    let arrives = super::terminals::answers(leaves)?;
+    let mut most: Option<usize> = None;
+    for link in &graph.links {
+        let origin = link.origin();
+        if origin.node != node.name
+            || origin.input.as_deref().is_some_and(|said| said != leaves)
+        {
+            continue;
+        }
+        for destination in link.to.each() {
+            let reached =
+                graph.node(&super::Destination::parse(destination).node)?;
+            let takes = largest_taken(reached, arrives)?;
+            most = Some(most.map_or(takes, |so_far| so_far.max(takes)));
+        }
+    }
+    most
+}
+
+/// Says the largest datum a node takes at a sink: the width of the type it
+/// carries there, or a string's or bytes' most; a ping node's ping.
+///
+/// # Arguments
+///
+/// * `node`     - The node.
+/// * `terminal` - The sink, `moc-in` or `world-in`.
+///
+/// # Returns
+///
+/// The bytes; `None` where it takes anything, or a type of no most.
+pub fn largest_taken(node: &Node, terminal: &str) -> Option<usize> {
+    // A ping node's terminals carry strings, of no most as a type; what
+    // arrives at its moc-in is a ping, which has one.
+    if node.node_type == "ping" && terminal == "moc-in" {
+        return Some(crate::node::vehicle::ping::MESSAGE_BYTES);
+    }
+    let Ok(Carries::Only(kind)) = carries(node, terminal) else {
+        return None;
+    };
+    kind.width().or_else(|| match &kind {
+        crate::link_type::LinkType::Basic(basic) => basic.most(),
+        _ => None,
+    })
 }
 
 /// Lists each node that sends what nothing in the configuration bounds: one
@@ -447,6 +521,30 @@ mod tests {
         let app = example("simple-app");
         assert_eq!(sized(&app, "lorem").bytes, 64);
         assert!(unbounded_senders(&app).is_empty());
+    }
+
+    /// A gateway node's results are no larger than the most a node its
+    /// lines reach takes, with a framed one's header; one reaching a node
+    /// that takes anything is held to the most a datum may be.
+    #[test]
+    fn a_gateway_is_sized_by_what_it_reaches() {
+        let result = |graph: &Graph| {
+            largest_result(graph, graph.node("gateway").expect("a gateway"))
+        };
+        let ping = crate::node::vehicle::ping::MESSAGE_BYTES;
+        assert_eq!(result(&example("ping")), ping);
+        assert_eq!(
+            result(&example("ping-yamcs")),
+            ping + crate::ccsds::HEADER_BYTES
+        );
+
+        let mut takes_anything = example("ping");
+        for node in &mut takes_anything.nodes {
+            if node.name == "ping" {
+                node.node_type = "log".to_string();
+            }
+        }
+        assert_eq!(result(&takes_anything), most_datum(&takes_anything));
     }
 
     /// A device that sends and says nothing of its size is warned of, held

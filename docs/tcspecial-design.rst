@@ -115,8 +115,10 @@ Requirement
     * **Libraries**: Rust crates; C and C++ libraries, whose file is ``lib``
       and the name of the crate it is built from (``libtcsmoc-c`` from
       ``tcsmoc-c``), and never ``libtcslib...``; and Python packages.
-    * **Executables**. tcspecial is the one operational program, and is
-      operational code whatever it is built with.
+    * **Executables**. tcspecial and tcsload, which reads its
+      configurations for it (see `Configurations read by tcsload`_), are
+      the operational programs, and are operational code whatever they are
+      built with.
     * **Header files**, which take the name of their library
       (``tcsmoc-c.h`` for ``libtcsmoc-c``), and so its kind.
 
@@ -1422,7 +1424,9 @@ Requirement
     that thread reaches in the tests in a debug build, rounded up to a
     multiple of 16 KiB: signals 32 KiB (reaching about 7 KiB), segsend
     32 KiB (11 KiB), beacons 64 KiB (20 KiB) and commands 256 KiB (101
-    KiB): commands reads configurations, and beacons writes the telemetry
+    KiB): commands read configurations when that was measured, which
+    tcsload does now, so its figure is to be measured again (see
+    `Configurations read by tcsload`_), and beacons writes the telemetry
     log, which as a segment fills closes it, hands it to segsend and opens
     the next. The same in every build, so that what a vehicle locks is
     what the desk measured. One fixed 256 KiB for all four locked 640 KiB
@@ -1553,6 +1557,94 @@ simulation, a datum from the ground too long for its terminal, ``string``
 alone refused, a cFS gateway refused for a bus too small, each node type's
 largest datum, a consolidator's summed from its inputs', and a node whose
 largest is too large refused.
+
+Configurations read by tcsload
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+tcspecial reads a configuration as it starts and just before it takes a
+RESTART, and at no other time. The code that does it -- the YAML and XML
+readers, includes, the checks tcs-verify makes, the simulator file's
+reader -- was more than a third of tcspecial's machine code, about 1 MB of
+2.9 MB in a release build, and every byte of that code is locked into RAM
+for as long as tcspecial runs (see `How large a datum may be`_). So the
+reading is a program of its own, which runs for a moment and is gone.
+
+Requirement
+    tcspecial reads no configuration file and no simulator file itself.
+    tcsload, an operational program built and installed beside tcspecial,
+    reads them, checks them as a start checks them, and writes what it found
+    on its standard output; tcspecial runs it and reads that. The
+    supervisor asks it once, as it starts, for the configuration on the
+    command line, its run's simulator file and what tcs-verify says of it;
+    each child asks the same, once, before it locks its memory; and
+    ``Boot::load`` asks it for the configuration a start or a RESTART names
+    by its checksum, from the command line or the store.
+
+    **Built** (2026-12-07): ``tcspecial/src/bin/tcsload.rs``,
+    ``tcsverify::load``, which does its reading and is where the checks a
+    start makes are stated, and ``runtime::load``, which runs it. The
+    release build's code went from 2,902,804 bytes to 1,846,173. The web
+    page's build, which can start no program and locks no memory, asks
+    ``tcsverify::load`` itself and reads its answer through the same
+    public form, as tcspecial's unit tests do.
+
+Requirement
+    What tcsload writes is public, so that whatever wants a configuration
+    as tcspecial would run it -- a ground tool, a test -- may run tcsload
+    and read it: ``tcsprotocol::loaded``. It is one JSON document. Its
+    first member, ``format``, says which version of the form it is, and a
+    reader of another version refuses it by that number, saying that the
+    two programs are from different builds and must be installed together.
+    The rest is the configuration's top file; the run's mode and simulator
+    file, where the command line's configuration was asked for; what
+    tcs-verify says of it, where that was asked for; and either what was
+    read -- the configuration, its checksum, and the problems that stop it
+    running aboard and those that do not -- or why nothing could be.
+
+Requirement
+    The answer carries the signature of the files it was read from: the
+    configuration's checksum, computed by tcsload from what the files say,
+    written as tcs-verify prints it and a beacon carries it. tcspecial
+    computes the checksum again from the configuration the answer carries
+    and refuses an answer whose two differ, so that the configuration it
+    runs is the one whose checksum it reports to the ground, whatever
+    happened between the two programs. A configuration named by its
+    checksum -- the command line's again, or one in the store -- is
+    refused where the answer's checksum is not the one asked for.
+
+Requirement
+    tcsload is not locked into memory. It runs for a moment and needs a few
+    megabytes while it does (about 5 MiB of resident memory for the shipped
+    examples, in a release build), which are the system's again when it
+    ends; memory it cannot have is one more way it fails. tcspecial's own
+    memory is locked when tcsload runs as a RESTART is checked, so a vehicle
+    that is short of memory may find that a RESTART cannot be checked,
+    where the configuration running goes on running.
+
+Requirement
+    Every way tcsload can fail is reported by tcspecial, on its error
+    output and in its log, beginning with what was being read and saying
+    what to do: tcsload not beside tcspecial, or not a program this user
+    may run; tcsload not starting, with a word that the vehicle may be short
+    of memory where the system said so; tcsload ended by a signal, with a
+    word that the kernel ends a process with SIGKILL when the system is out
+    of memory; tcsload ending with a bad status, with what it said on its
+    error output; an answer longer than ``tcsprotocol::loaded::MOST_BYTES``,
+    16 MiB; an answer in another version of the form or not in the form at
+    all; and an answer whose checksum is not what it carries. A failure as
+    a start begins fails the start, as a configuration that will not load
+    does; a failure as a RESTART is checked refuses the RESTART.
+
+    **Built** (2026-12-07), and ``tests/tcsload.rs`` holds tcspecial to
+    each, with stand-ins for tcsload beside a link to it.
+
+Requirement
+    The manual tells an operator that reading a configuration takes memory
+    of its own while tcsload runs, and how to see how much memory tcspecial
+    and the system have, in terms that do not assume they know what locking
+    memory is.
+
+    **Built** (2026-12-07): "Managing memory" in ``docs/tcspecial.rst``.
 
 The configuration's own XTCE
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~

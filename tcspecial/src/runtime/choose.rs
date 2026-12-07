@@ -20,12 +20,14 @@
 //! it just before it is taken, to check that the configuration it names
 //! would load.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use tcsprotocol::config_digest::{digest_of_graph, ConfigDigest};
+use tcsprotocol::config_digest::ConfigDigest;
 use tcsprotocol::graph::Graph;
+use tcsprotocol::loaded::{self, Outcome};
 use tcsprotocol::store::Store;
 
+use crate::runtime::load;
 use crate::state;
 
 /// What a start knows from the configuration on its command line before it
@@ -55,6 +57,9 @@ pub struct Loaded {
     pub graph: Graph,
     /// Its checksum, computed from it.
     pub digest: ConfigDigest,
+    /// What is unfinished in it that a start runs all the same, each a line
+    /// beginning with its file, for the log.
+    pub warnings: Vec<String>,
 }
 
 /// What a start chose, and why.
@@ -120,82 +125,77 @@ impl Refused {
     }
 }
 
-/// Says what is wrong with a configuration, as a start checks it.
-///
-/// The same checks the ground tool runs, against the same code, and whether
-/// this build contains every type the configuration has, which is
-/// tcs-verify's `--types` with the types this was built with. A
-/// configuration that arrived here unchecked is exactly the configuration
-/// that should not open a bus.
+/// What tcsload read, or why it could not.
 ///
 /// # Arguments
 ///
-/// * `path`  - The file it was read from, which each problem is said of.
-/// * `graph` - What it says.
+/// * `outcome` - Its answer's outcome.
 ///
 /// # Returns
 ///
-/// Every problem that stops it, each a line beginning with `path`; none
-/// where it may run. One that does not stop it is [`warnings_of`]'s.
-pub fn problems_of(path: &Path, graph: &Graph) -> Vec<String> {
-    graph
-        .check()
-        .iter()
-        .filter(|problem| problem.refused_aboard())
-        .chain(
-            tcsprotocol::graph::built::not_built(
-                &graph.nodes,
-                crate::node::device::BUILT,
-            )
-            .iter(),
-        )
-        .map(|problem| format!("{}: {}", path.display(), problem.describe()))
-        .collect()
+/// What was read.
+///
+/// # Errors
+///
+/// Why it could not be, each reason a line beginning with its file.
+fn read_of(outcome: Outcome) -> Result<loaded::Read, Vec<String>> {
+    match outcome {
+        Outcome::Read(read) => Ok(*read),
+        Outcome::Refused(why) => Err(why),
+    }
 }
 
-/// Says what is unfinished in a configuration that a start runs all the
-/// same: a string or bytes with no most (see
-/// [`tcsprotocol::graph::check::Problem::refused_aboard`]).
+/// A configuration tcsload read, ready to run where nothing stops it.
 ///
 /// # Arguments
 ///
-/// * `path`  - The file it was read from, which each warning is said of.
-/// * `graph` - What it says.
+/// * `path` - Its top file.
+/// * `read` - What tcsload read of it.
 ///
 /// # Returns
 ///
-/// Each, a line beginning with `path`, for the log.
-pub fn warnings_of(path: &Path, graph: &Graph) -> Vec<String> {
-    graph
-        .check()
-        .iter()
-        .filter(|problem| !problem.refused_aboard())
-        .map(|problem| format!("{}: {}", path.display(), problem.describe()))
-        .collect()
+/// The configuration.
+///
+/// # Errors
+///
+/// Every problem that stops it, each a line beginning with its file.
+fn runnable(path: PathBuf, read: loaded::Read) -> Result<Loaded, Vec<String>> {
+    if !read.problems.is_empty() {
+        return Err(read.problems);
+    }
+    Ok(Loaded {
+        path,
+        graph: read.graph,
+        digest: read.digest,
+        warnings: read.warnings,
+    })
 }
 
 impl Boot {
-    /// Reads what a start needs from the configuration on its command line.
+    /// Reads what a start needs from the configuration on its command line,
+    /// as tcsload read it.
     ///
     /// # Arguments
     ///
-    /// * `path` - The configuration on the command line.
+    /// * `first` - tcsload's answer for the configuration on the command
+    ///             line.
     ///
     /// # Returns
     ///
     /// What the start chooses from, and the command line's configuration,
-    /// loaded but not yet checked.
+    /// read but not yet held to its problems.
     ///
     /// # Errors
     ///
-    /// Each a line beginning with `path`: the file not loading, its checksum
-    /// not computing, or its `tcspecial` section not reading.
-    pub fn of_command_line(path: &Path) -> Result<(Boot, Graph), Vec<String>> {
+    /// Each a line beginning with its file: the file not having been read,
+    /// or its `tcspecial` section not reading.
+    pub fn of_command_line(
+        first: loaded::Loaded,
+    ) -> Result<(Boot, loaded::Read), Vec<String>> {
+        let path = first.path;
         let said = |why: String| vec![format!("{}: {why}", path.display())];
-        let graph = Graph::load(path).map_err(|e| said(e.to_string()))?;
-        let command_line_digest =
-            digest_of_graph(&graph).map_err(|e| said(e.to_string()))?;
-        let ci = match graph.tcspecial.as_ref() {
+        let read = read_of(first.outcome)?;
+        let ci = match read.graph.tcspecial.as_ref() {
             Some(section) => Some(
                 tcsprotocol::graph::parameters::ci_config_of(
                     &tcsprotocol::graph::parameters::flatten(section),
@@ -207,8 +207,7 @@ impl Boot {
         };
         Ok((
             Boot {
-                command_line: path.to_path_buf(),
-                command_line_digest,
+                command_line_digest: read.digest,
                 state_file: ci.as_ref().map(|ci| PathBuf::from(&ci.state_file)),
                 store: ci
                     .as_ref()
@@ -219,8 +218,9 @@ impl Boot {
                     .map_or(tcsprotocol::LOAD_TRIALS_DEFAULT, |ci| {
                         ci.load_trials
                     }),
+                command_line: path,
             },
-            graph,
+            read,
         ))
     }
 
@@ -244,12 +244,13 @@ impl Boot {
     /// a start would run it: tcspecial's function that loads a
     /// configuration by its checksum.
     ///
-    /// The one on the command line is read from there, and any other from
-    /// the store, whose checksum is computed again from its file and must
-    /// be its name. Either is then checked by [`problems_of`].
+    /// tcsload reads it: the one on the command line from there, and any
+    /// other from the store, whose checksum tcsload computes again from its
+    /// files and holds to its name. Either is then refused for any problem
+    /// that stops it running aboard.
     ///
-    /// Allocates: it reads and checks a whole configuration. A start calls
-    /// it before its loop, and a RESTART once, just before the process ends.
+    /// Allocates: it runs tcsload and reads its answer. A start calls it
+    /// before its loop, and a RESTART once, just before the process ends.
     ///
     /// # Arguments
     ///
@@ -261,25 +262,19 @@ impl Boot {
     ///
     /// # Errors
     ///
-    /// Why it cannot run, in words for the log: not held, not loading, of
-    /// another checksum than its name, or with problems.
+    /// Why it cannot run, in words for the log: not held, tcsload failing,
+    /// not loading, of another checksum than its name, or with problems.
     pub fn load(&self, digest: ConfigDigest) -> Result<Loaded, String> {
-        let (graph, path) = if digest == self.command_line_digest {
-            let graph = Graph::load(&self.command_line)
-                .map_err(|e| format!("{}: {e}", self.command_line.display()))?;
-            let computed =
-                digest_of_graph(&graph).map_err(|e| e.to_string())?;
-            if computed != digest {
-                return Err(format!(
-                    "{} has changed since tcspecial started: its checksum is \
-                     {computed}, not {digest}",
-                    self.command_line.display()
-                ));
-            }
-            (graph, self.command_line.clone())
+        let (answer, path) = if digest == self.command_line_digest {
+            let answer = load::command_line(&self.command_line, false)?;
+            (answer, self.command_line.clone())
         } else {
             match self.store.as_ref() {
-                Some(store) => store.load(digest)?,
+                Some(store) => {
+                    let answer = load::kept(store.dir(), digest)?;
+                    let path = answer.path.clone();
+                    (answer, path)
+                }
                 None => {
                     return Err(format!(
                         "no configuration {digest} is held: this vehicle keeps \
@@ -291,15 +286,16 @@ impl Boot {
                 }
             }
         };
-        let problems = problems_of(&path, &graph);
-        if !problems.is_empty() {
-            return Err(problems.join("; "));
+        let read = read_of(answer.outcome).map_err(|why| why.join("; "))?;
+        if read.digest != digest {
+            return Err(format!(
+                "{} has changed since tcspecial started: its checksum is {}, \
+                 not {digest}",
+                path.display(),
+                read.digest
+            ));
         }
-        Ok(Loaded {
-            path,
-            graph,
-            digest,
-        })
+        runnable(path, read).map_err(|problems| problems.join("; "))
     }
 }
 
@@ -308,7 +304,8 @@ impl Boot {
 ///
 /// # Arguments
 ///
-/// * `path` - The configuration on tcspecial's command line.
+/// * `first` - tcsload's answer for the configuration on tcspecial's
+///             command line.
 ///
 /// # Returns
 ///
@@ -320,30 +317,24 @@ impl Boot {
 /// configuration not loading or having problems, where nothing is stacked
 /// above it; the top of the stack not loading or having problems; or the
 /// state file not being written.
-pub fn choose(path: &Path) -> Result<Chosen, Refused> {
+pub fn choose(first: loaded::Loaded) -> Result<Chosen, Refused> {
     let (boot, command_line) =
-        Boot::of_command_line(path).map_err(Refused::of_the_bottom)?;
+        Boot::of_command_line(first).map_err(Refused::of_the_bottom)?;
+    let path = boot.command_line.clone();
     state::set_bottom(boot.command_line_digest);
     let Some(state_file) = boot.state_file.clone() else {
         // A configuration with no tcspecial section takes no commands, so
         // nothing can have named another: it runs what it was given.
-        let problems = problems_of(path, &command_line);
-        if !problems.is_empty() {
-            return Err(Refused::of_the_bottom(problems));
-        }
-        let notes = warnings_of(path, &command_line);
+        let loaded =
+            runnable(path, command_line).map_err(Refused::of_the_bottom)?;
         return Ok(Chosen {
-            loaded: Loaded {
-                path: path.to_path_buf(),
-                graph: command_line,
-                digest: boot.command_line_digest,
-            },
+            notes: loaded.warnings.clone(),
+            loaded,
             why: "it is the configuration on tcspecial's command line, which \
                   has no tcspecial section and so no state file"
                 .to_string(),
             commanded: false,
             boot,
-            notes,
         });
     };
 
@@ -385,22 +376,13 @@ pub fn choose(path: &Path) -> Result<Chosen, Refused> {
                 .to_string(),
             )
         }
-        None => {
-            let problems = problems_of(path, &command_line);
-            if !problems.is_empty() {
-                return Err(Refused::of_the_bottom(problems));
-            }
-            (
-                Loaded {
-                    path: path.to_path_buf(),
-                    graph: command_line,
-                    digest: boot.command_line_digest,
-                },
-                "it is the configuration on tcspecial's command line, the \
-                 bottom of the configuration stack, with nothing above it"
-                    .to_string(),
-            )
-        }
+        None => (
+            runnable(path.clone(), command_line)
+                .map_err(Refused::of_the_bottom)?,
+            "it is the configuration on tcspecial's command line, the \
+             bottom of the configuration stack, with nothing above it"
+                .to_string(),
+        ),
     };
 
     if was.commanded {
@@ -411,7 +393,7 @@ pub fn choose(path: &Path) -> Result<Chosen, Refused> {
         )?;
     }
 
-    notes.extend(warnings_of(&loaded.path, &loaded.graph));
+    notes.extend(loaded.warnings.iter().cloned());
     Ok(Chosen {
         loaded,
         why,
@@ -436,6 +418,21 @@ pub(crate) mod tests {
     }
 
     impl Desk {
+        /// tcsload's answer for the desk's command-line configuration, as
+        /// a start is handed it.
+        ///
+        /// # Returns
+        ///
+        /// The answer.
+        ///
+        /// # Panics
+        ///
+        /// Where tcsload cannot be asked.
+        pub(crate) fn first(&self) -> loaded::Loaded {
+            crate::runtime::load::command_line(&self.command_line, false)
+                .expect("tcsload answers")
+        }
+
         /// Makes the desk, its command-line configuration given `trials`
         /// as its `load_trials`.
         ///
@@ -547,7 +544,7 @@ vehicle:
     #[test]
     fn a_first_start_runs_the_command_lines() {
         let desk = Desk::new(3);
-        let chosen = choose(&desk.command_line).expect("it chooses");
+        let chosen = choose(desk.first()).expect("it chooses");
         assert_eq!(chosen.loaded.path, desk.command_line);
         assert!(chosen.why.contains("command line"), "{}", chosen.why);
         assert!(chosen.why.contains("bottom"), "{}", chosen.why);
@@ -567,7 +564,7 @@ vehicle:
             trials: 1,
             commanded: true,
         });
-        let chosen = choose(&desk.command_line).expect("it chooses");
+        let chosen = choose(desk.first()).expect("it chooses");
         assert_eq!(chosen.loaded.digest, top);
         assert_eq!(
             chosen.loaded.path,
@@ -593,7 +590,7 @@ vehicle:
             trials: 0,
             commanded: false,
         });
-        let why = choose(&desk.command_line).expect_err("it fails");
+        let why = choose(desk.first()).expect_err("it fails");
         assert!(!why.of_the_bottom, "{why:?}");
         let why = &why.problems;
         assert!(why[0].contains(&missing.to_string()), "{why:?}");
@@ -615,7 +612,7 @@ vehicle:
         let mut text = tcsos::fs::read(desk.state_file()).unwrap();
         text[10] ^= 1;
         tcsos::fs::write(desk.state_file(), text).unwrap();
-        let chosen = choose(&desk.command_line).expect("it chooses");
+        let chosen = choose(desk.first()).expect("it chooses");
         assert_eq!(chosen.loaded.path, desk.command_line);
         assert!(!chosen.commanded);
         assert!(
@@ -630,7 +627,7 @@ vehicle:
     #[test]
     fn loading_by_checksum_refuses_what_is_not_what_it_says() {
         let desk = Desk::new(3);
-        let (boot, _) = Boot::of_command_line(&desk.command_line).unwrap();
+        let (boot, _) = Boot::of_command_line(desk.first()).unwrap();
         let other = desk.keep(1);
         assert!(boot.holds(other));
         assert!(boot.holds(boot.command_line_digest));

@@ -184,7 +184,7 @@ fn lines_of(graph: &Graph) -> Vec<Line> {
 ///
 /// # Arguments
 ///
-/// * `path`    - The vehicle's configuration file.
+/// * `first`   - tcsload's answer for the vehicle's configuration.
 /// * `mode`    - The simulation mode to run it under.
 /// * `checked` - That every check for test code has been made.
 ///
@@ -193,17 +193,20 @@ fn lines_of(graph: &Graph) -> Vec<Line> {
 /// The exit status: the vehicle's, or 1 if the window or the vehicle's
 /// thread cannot be started.
 pub fn run(
-    path: &str,
+    first: tcsprotocol::loaded::Loaded,
     mode: tcsprotocol::simulate::Mode,
     checked: crate::flight_checks::Checked,
 ) -> i32 {
-    // Read again rather than handed over: the vehicle reads its own copy,
-    // and checked it before this was called.
-    let graph = match Graph::load(path) {
-        Ok(graph) => graph,
-        // Said by the vehicle, which reads the same file and says why.
-        Err(_) => return runtime::start::run_or_report(path, mode, checked),
+    // A copy of what tcsload read: the vehicle runs its own.
+    let graph = match &first.outcome {
+        tcsprotocol::loaded::Outcome::Read(read) => read.graph.clone(),
+        // Said by the vehicle, which is handed the same answer and says why.
+        tcsprotocol::loaded::Outcome::Refused(_) => {
+            return runtime::start::run_or_report(first, mode, checked)
+        }
     };
+    let shown = first.path.display().to_string();
+    let path = shown.as_str();
     let lines = lines_of(&graph);
     watch(lines.len());
 
@@ -251,11 +254,10 @@ pub fn run(
     }
 
     let flying = {
-        let path = path.to_string();
         tcsos::thread::Builder::new()
             .name("vehicle".to_string())
             .spawn(move || {
-                let said = runtime::start::run_or_report(&path, mode, checked);
+                let said = runtime::start::run_or_report(first, mode, checked);
                 // The window goes with the vehicle. Asked of the window's
                 // own thread, which is the one that may close it.
                 let _ = slint::invoke_from_event_loop(|| {

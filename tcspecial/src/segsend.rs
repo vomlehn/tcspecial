@@ -497,55 +497,21 @@ fn send_each(
 /// What is wrong, said in the user's terms, where this program's own path
 /// cannot be found or `segsend` is not a program this process may run.
 pub fn beside_this_program() -> Result<PathBuf, String> {
-    let here = tcsos::env::current_exe().map_err(|e| {
-        format!("where tcspecial is cannot be found, to find {SEGSEND}: {e}")
-    })?;
-    let program = here.with_file_name(SEGSEND);
-    usable(&program)?;
-    Ok(program)
+    crate::beside::program(SEGSEND, &fix())
 }
 
-/// Checks that `program` is a file this process may run.
-///
-/// # Arguments
-///
-/// * `program` - The path of `segsend`.
+/// How to put right a `segsend` that is not there or cannot be run.
 ///
 /// # Returns
 ///
-/// Nothing, where it may be run.
-///
-/// # Errors
-///
-/// What is wrong, said in the user's terms with how to put it right, where
-/// `program` has a nul in its name, is not there, is not a file or is not
-/// executable by this user.
-fn usable(program: &Path) -> Result<(), String> {
-    let fix = format!(
-        "put the program that takes filled telemetry log segments there, named \
-         {SEGSEND} (`cargo build --workspace` builds the one that deletes \
-         them), or take log.directory out of the configuration's tcspecial \
-         section"
-    );
-    match tcsos::fs::metadata(program) {
-        Ok(found) if found.is_file() => {}
-        Ok(_) => {
-            return Err(format!(
-                "{} is not a program: {fix}",
-                program.display()
-            ))
-        }
-        Err(_) => {
-            return Err(format!("{} is not there: {fix}", program.display()))
-        }
-    }
-    if !tcsos::fs::may_run(program) {
-        return Err(format!(
-            "{} cannot be run by this user: make it executable, or {fix}",
-            program.display()
-        ));
-    }
-    Ok(())
+/// The words, in the user's terms.
+fn fix() -> String {
+    format!(
+        "put the program that takes filled telemetry log segments there, \
+         named {SEGSEND} (`cargo build --workspace` builds the one that \
+         deletes them), or take log.directory out of the configuration's \
+         tcspecial section"
+    )
 }
 
 #[cfg(test)]
@@ -752,13 +718,15 @@ mod tests {
     fn a_segsend_that_cannot_be_run_is_refused_by_name() {
         let tools = tempfile::tempdir().expect("a directory");
         let missing = tools.path().join("segsend");
-        let said = usable(&missing).expect_err("nothing is there");
+        let said = crate::beside::usable(&missing, &fix())
+            .expect_err("nothing is there");
         assert!(said.contains(&missing.display().to_string()), "{said}");
         assert!(said.contains("log.directory"), "{said}");
 
         tcsos::fs::write(&missing, b"#!/bin/sh\n").expect("written");
         tcsos::fs::set_mode(&missing, 0o644).expect("made unexecutable");
-        let said = usable(&missing).expect_err("it cannot be run");
+        let said = crate::beside::usable(&missing, &fix())
+            .expect_err("it cannot be run");
         assert!(said.contains("executable"), "{said}");
     }
 }

@@ -100,7 +100,8 @@ pub fn summary(line: impl std::fmt::Display) {
 ///
 /// # Arguments
 ///
-/// * `path`    - The configuration on tcspecial's command line.
+/// * `first`   - tcsload's answer for the configuration on tcspecial's
+///               command line.
 /// * `mode`    - The run's simulation mode, from its simulator file.
 /// * `checked` - That every check for test code has been made, which the
 ///               beacons say the outcome of: see `crate::flight_checks`.
@@ -117,7 +118,7 @@ pub fn summary(line: impl std::fmt::Display) {
 /// problems, types this build lacks, devices the mode refuses, and anything
 /// that could not be opened, bound or started; and whether that is final.
 pub fn run_graph(
-    path: &str,
+    first: tcsprotocol::loaded::Loaded,
     mode: Mode,
     checked: Checked,
 ) -> Result<(), Failed> {
@@ -127,13 +128,10 @@ pub fn run_graph(
     // configurations kept are read, every configuration tried is checked
     // with the checks the ground tool runs, against the same code, and the
     // state file is written with the choice before the first beacon goes.
-    let chosen =
-        choose::choose(std::path::Path::new(path)).map_err(|refused| {
-            Failed {
-                problems: refused.problems,
-                final_: refused.of_the_bottom,
-            }
-        })?;
+    let chosen = choose::choose(first).map_err(|refused| Failed {
+        problems: refused.problems,
+        final_: refused.of_the_bottom,
+    })?;
     for note in &chosen.notes {
         warn!("{note}");
     }
@@ -900,7 +898,8 @@ fn listen_for_stop() {
 ///
 /// # Arguments
 ///
-/// * `path`    - The configuration file.
+/// * `first`   - tcsload's answer for the configuration on tcspecial's
+///               command line.
 /// * `mode`    - The run's simulation mode, from its simulator file.
 /// * `checked` - That every check for test code has been made.
 ///
@@ -910,8 +909,12 @@ fn listen_for_stop() {
 /// vehicle that ran and stopped, `RESTART` for one that stopped for a
 /// RESTART, `BAD` for one that could not start, and `FATAL` for one whose
 /// failure is final (see [`Failed::final_`]).
-pub fn run_or_report(path: &str, mode: Mode, checked: Checked) -> i32 {
-    match run_graph(path, mode, checked) {
+pub fn run_or_report(
+    first: tcsprotocol::loaded::Loaded,
+    mode: Mode,
+    checked: Checked,
+) -> i32 {
+    match run_graph(first, mode, checked) {
         // The restart status where a RESTART asked for one, for the
         // supervisor to start a child on what it pushed.
         Ok(()) => restart::status(),
@@ -966,7 +969,7 @@ vehicle:
         .expect("the file is written");
 
         let failed = run_graph(
-            path.to_str().expect("a path"),
+            crate::runtime::load::command_line(&path, false).expect("read"),
             Mode::All,
             Checked::for_a_test(),
         )

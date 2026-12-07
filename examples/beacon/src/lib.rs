@@ -177,7 +177,7 @@ impl Vehicle {
         if !tcsos::fs::is_file(&program) {
             return Err(format!(
                 "there is no tcspecial at {}: build it with \
-                 `cargo build --bin tcspecial`",
+                 `cargo build --bin tcspecial --bin tcsload`",
                 program.display()
             ));
         }

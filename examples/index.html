@@ -691,7 +691,7 @@ display.</p>
 <pre><code>make run-beacon</code></pre>
 <p>That builds tcspecial and the watcher and opens the window, and
 tcspecial starts when the button is pressed. Without make:</p>
-<pre><code>cargo build --bin tcspecial --bin beacon
+<pre><code>cargo build --bin tcspecial --bin tcsload --bin beacon
 cargo run --bin beacon               # beacon.ytcs
 cargo run --bin beacon -- --xml      # beacon.xtcs</code></pre>
 <p>Languages:</p>
@@ -754,7 +754,8 @@ kill tcspecial – so a vehicle is running exactly while its ground
 station is. Build tcspecial first (<code>make run-ping</code> does). To
 run the vehicle yourself, in another terminal, say
 <code>--no-vehicle</code>:</p>
-<pre><code>cargo run --bin tcspecial -- examples/ping/ping.xtcs   # in one terminal
+<pre><code>cargo build --bin tcsload --bin segsend                # read and log for it
+cargo run --bin tcspecial -- examples/ping/ping.xtcs   # in one terminal
 python3 examples/ping/ping_gateway.py --no-vehicle    # in another</code></pre>
 <p>Its simulator file states <code>simulate: none</code>, the flight
 setting, and so it is run as flight itself: a beacon saying

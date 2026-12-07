@@ -197,19 +197,21 @@ fn changed<T>(path: &Path, change: impl FnOnce(&mut State) -> T) -> Option<T> {
 ///
 /// # Arguments
 ///
-/// * `path` - The configuration on the command line.
-/// * `mode` - The run's simulation mode.
+/// * `first` - tcsload's answer for the configuration on the command line.
+/// * `mode`  - The run's simulation mode.
 ///
 /// # Returns
 ///
 /// The exit status: 0 where the last child was told to stop and stopped, 1
 /// otherwise.
-pub fn run(path: &str, mode: Mode) -> i32 {
+pub fn run(first: tcsprotocol::loaded::Loaded, mode: Mode) -> i32 {
+    let shown = first.path.display().to_string();
+    let path = shown.as_str();
     // Blocked before anything else, so that a stop sent from now on waits
     // to be taken here, or by the child, which starts with them blocked.
     tcsos::child::block_stops_and_children();
 
-    let boot = match Boot::of_command_line(Path::new(path)) {
+    let boot = match Boot::of_command_line(first) {
         Ok((boot, _)) => boot,
         Err(problems) => {
             for problem in &problems {

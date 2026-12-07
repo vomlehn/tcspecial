@@ -5488,8 +5488,8 @@ thread that overflows its stack aborts tcspecial, and the deepest node
 thread its tests run reaches 26 KiB. The startup summary says what each
 node's thread was given. tcspecial's own threads are given stacks of
 their own, whatever the configuration says: 32 KiB for signals and for
-segsend, 64 KiB for beacons, and 256 KiB for commands, which reads
-configurations, and that takes far more than a node does. The main thread's
+segsend, 64 KiB for beacons, and 256 KiB for commands, which was sized
+when it read configurations itself, which tcsload does now. The main thread's
 stack is set as the process starts, by ``ulimit -s`` or a systemd unit's
 ``LimitSTACK``.
 
@@ -5528,6 +5528,188 @@ node that built more than it should to the node. `tcs-memory
 <tcs-memory.html>`__ holds these figures to baselines committed with the
 tree, and warns when they grow.
 
+Managing memory
+---------------
+
+tcspecial is meant to run for months without a person nearby, so it takes
+all the memory it will need as a configuration starts, and holds on to it.
+This section says what that means for the rest of the vehicle, when
+tcspecial needs memory beyond what it holds, and how to see how much it and
+the system have.
+
+What locking memory means
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Linux does not keep all of a program's memory in RAM all the time. Memory
+a program has not used for a while may be moved out: written to swap, or,
+for the program's own code, dropped and read back from its file when it is
+next needed. A program that touches memory that was moved out stops until
+Linux has brought it back, which may take a long time, and on a system that
+is short of memory may not be possible at all, in which case the kernel ends
+a process to make room.
+
+Locking memory tells Linux to keep every page of a program's memory in RAM
+for as long as the program runs. tcspecial locks its memory as each
+configuration starts (see `Locking memory`_).
+
+What locking gains:
+
+* tcspecial never stops partway through a pass to wait for memory to be
+  brought back, so its timing does not depend on what else the vehicle is
+  doing.
+* A vehicle short of memory finds out as a configuration starts, when the
+  configuration fails to start and the one beneath it is tried, rather than
+  hours later, partway through a pass.
+* Nothing that runs later can take tcspecial's memory away from it.
+
+What locking costs:
+
+* Locked memory is not available to anything else on the vehicle for as
+  long as tcspecial runs, even the parts tcspecial seldom uses, such as the
+  code that reports errors.
+* Linux limits how much memory a program may lock, so the limit has to be
+  raised for tcspecial (see `The limit`_).
+* All of tcspecial's code counts, whether or not it runs. That is why
+  tcspecial does not read configuration files itself: the code that does is
+  in a separate program, tcsload, which is described next.
+
+Reading a configuration takes memory of its own
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tcspecial does not read its configuration files itself. tcsload, a program
+installed beside tcspecial, reads and checks the configuration and hands
+tcspecial the result. tcsload runs for a fraction of a second. While it runs
+it needs memory of its own, about 4 to 5 MiB for the shipped examples, and
+that memory is given back to the system when it ends. tcsload does not lock
+its memory.
+
+tcsload runs at these times:
+
+1. When tcspecial starts: once in the supervisor, the process that was
+   started, and once in the child the supervisor starts to run the nodes.
+   The two run one after the other, not at the same time.
+2. When the supervisor starts a new child, after a RESTART or after a child
+   has stopped: once, in the new child.
+3. When a RESTART is checked, just before it is taken: once, while the
+   configuration that is running goes on running with all its memory
+   locked.
+
+.. warning::
+
+   **Restarting onto a configuration needs memory beyond what tcspecial
+   holds.** As a RESTART is checked, tcsload runs beside a tcspecial whose
+   memory is all locked, so the vehicle needs about 5 MiB available on top
+   of what is in use. Where it is not there, tcsload fails and the RESTART
+   is refused: the ground is answered ``NotFound``, as it is for a
+   configuration that cannot be loaded, the vehicle's log says why, and
+   the configuration that is running goes on running. Where the RESTART is
+   taken, the new configuration starts in a new child, which locks what
+   that configuration needs: a configuration with more nodes or larger
+   buffers locks more than the one it replaces.
+
+   Before commanding a RESTART on a vehicle that is short of memory, check
+   how much memory it has available (step 3 below). It should be at least
+   5 MiB, plus whatever more the new configuration locks than the running
+   one, with room to spare: twice that is a reasonable margin.
+
+When tcsload fails, tcspecial says why on its error output and in its log,
+beginning with the file it was reading. The messages that mean the vehicle
+is short of memory say so:
+
+.. code-block:: text
+
+   examples/ping/ping.ytcs: tcsload, which reads configurations for
+   tcspecial, was ended by signal 9, which is what the kernel ends a
+   process with when the system is out of memory: ...
+
+What to do about it: find what else on the vehicle is using memory (step 3
+below), stop or shrink it, and try again; or run a smaller configuration.
+Where tcspecial is run by a systemd unit that sets ``MemoryMax=``, tcsload
+counts against that limit too, since tcspecial starts it, so the limit must
+leave room for it.
+
+How to see how much memory is in use
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Each of these is read on the vehicle, from a shell. The figures shown are
+from a release build running the ping example on a desk; a vehicle's will
+differ.
+
+1. **Find tcspecial's two processes.**
+
+   .. code-block:: sh
+
+      ps -o pid,ppid,rss,cmd -C tcspecial
+
+   You should see two lines. The child, which runs the nodes and holds the
+   locked memory, is the one whose ``PPID`` is the other's ``PID``:
+
+   .. code-block:: text
+
+          PID    PPID   RSS CMD
+       483789       1  3996 tcspecial examples/ping/ping.ytcs
+       483792  483789  5720 tcspecial examples/ping/ping.ytcs
+
+   ``RSS`` is in KiB. If you see only one line, the supervisor is between
+   children, or tcspecial has stopped: look at its log.
+
+2. **See how much the child has in RAM, and how much of that is locked.**
+   Put the child's ``PID`` in place of ``483792``:
+
+   .. code-block:: sh
+
+      grep -E 'VmRSS|VmLck' /proc/483792/status
+
+   .. code-block:: text
+
+      VmLck:      5744 kB
+      VmRSS:      5720 kB
+
+   ``VmRSS`` (resident) is how much of the child's memory is in RAM now.
+   ``VmLck`` (locked) is how much Linux may not move out. For a tcspecial
+   that locked its memory the two are nearly the same. A ``VmLck`` of 0
+   means it is running unlocked: its startup summary says why, on the line
+   that begins ``memory:``.
+
+3. **See how much memory the whole system has, and how much is
+   available.**
+
+   .. code-block:: sh
+
+      grep -E 'MemTotal|MemFree|MemAvailable|Mlocked' /proc/meminfo
+
+   .. code-block:: text
+
+      MemTotal:       32534796 kB
+      MemFree:         5544128 kB
+      MemAvailable:   18988440 kB
+      Mlocked:            5840 kB
+
+   * ``MemTotal`` is all the RAM Linux has to give out.
+   * ``MemAvailable`` is how much more Linux could give to programs
+     without moving anything out to swap. **This is the figure to check**
+     before a RESTART: it must cover what tcsload needs and what the new
+     configuration locks beyond the old one.
+   * ``MemFree`` is RAM that holds nothing at all. Do not use it to judge
+     whether there is room. Linux keeps copies of files in RAM that is
+     otherwise unused, and gives that RAM up as soon as a program asks, so
+     ``MemFree`` is often small on a healthy system; ``MemAvailable``
+     counts that RAM.
+   * ``Mlocked`` is all the memory every program on the system has locked:
+     tcspecial's child, and anything else that locks. It can never be
+     given to another program while those programs run.
+
+   ``free -k`` gives the same figures in a table; its ``available``
+   column is ``MemAvailable``.
+
+4. **See where tcspecial's memory is, from the ground.** QUERY_THREADS
+   asks tcspecial itself, over the node command link: how much it has
+   mapped, how much is resident and locked, and the parts that add up to
+   it -- its code, the libraries, each thread's stack, its heap. tcs-moc's
+   Threads window shows the answer; so do the memusage example and
+   `tcs-memory <tcs-memory.html>`__, which also says whether a build maps
+   more than it did. See `Where the memory is`_.
+
 Locking memory
 --------------
 
@@ -5544,10 +5726,11 @@ The limit
 Linux refuses a lock of more than the process's limit on locked memory, and
 the lock covers everything the process has mapped -- its code, its
 libraries, its threads' stacks -- not only what it has touched. A release
-build with no nodes maps about 9 MiB, and each node adds a little more than
-its threads' stacks, about 0.3 MiB for a ping node; a debug build maps about
-17 MiB before it has a node. The limit many desktop systems give is 8 MiB,
-which is too little for either.
+build running the ping example, with its two nodes, maps about 5.7 MiB, and
+each node adds a little more than its threads' stacks, about 0.3 MiB for a
+ping node; a debug build maps about 10.5 MiB with the same two. The limit
+many desktop systems give is 8 MiB, which is enough for a release build with
+a few nodes and too little for a debug build.
 
 Under systemd, the unit that starts tcspecial sets it; the one shipped with
 tcspecial does:

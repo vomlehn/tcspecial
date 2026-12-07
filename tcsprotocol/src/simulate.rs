@@ -42,7 +42,10 @@ pub const FLAG: &str = "--simulate";
 pub const SIM_PATH_VAR: &str = "DEVICE_SIM_YAML";
 
 /// How many of a run's devices may be simulated or dummy devices.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
 pub enum Mode {
     /// Every device must be a real device: the flight setting, and the
     /// setting a run gets when its simulator file states none, or there is
@@ -135,7 +138,7 @@ pub fn refuse_flag(args: &[String]) -> Result<(), String> {
 
 /// What a run is, as its simulator file says: the file, where there is one,
 /// and the mode it states.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Run {
     /// The simulation mode: [`Mode::None`] where there is no file or it
     /// states none.

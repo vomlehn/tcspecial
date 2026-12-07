@@ -5,6 +5,8 @@
 //! manages communication between ground operations and devices.
 
 pub mod beacon_send;
+/// Finding a program tcspecial runs, beside its own executable.
+pub mod beside;
 // What the binary is: see command_line::main.
 pub mod command_line;
 pub mod config;

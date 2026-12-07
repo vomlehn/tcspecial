@@ -110,7 +110,16 @@ pub const VERSION: &str = "3.0";
 /// Any file may include others, the top file or an included one: a
 /// subdiagram may hold subdiagrams of its own. [`Include::within`] says which
 /// file wrote the include.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    serde::Serialize,
+    serde::Deserialize,
+)]
 pub struct Include {
     /// The subdiagram's name.
     pub name: String,
@@ -256,7 +265,7 @@ pub struct Aside {
 }
 
 /// One node's place on the canvas.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Placed {
     /// The node this is about, as the nodes section named it.
     pub name: String,
@@ -692,7 +701,7 @@ impl NodeFile {
 }
 
 /// A set of nodes read on one interval.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Group {
     pub name: String,
     /// How often the group is read: a whole number with a unit, `500 ms` or
@@ -735,7 +744,7 @@ pub struct PartOf {
 }
 
 /// One node: a device, a gateway link, a compute element or a sink.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Node {
     pub name: String,
     /// What it is. `type` in the file, which is the word the configuration has
@@ -796,7 +805,7 @@ impl Node {
 }
 
 /// A connection from one node to one or more destinations.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Link {
     /// Where the data leaves, as `node` or `node.terminal`: see
     /// [`Link::origin`].
@@ -836,7 +845,7 @@ impl Link {
 /// list: `world-out: gateway.readings`.
 ///
 /// Each language's reader reads them: see [`handler`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Destinations(Vec<String>);
 
 impl Destinations {
@@ -900,7 +909,7 @@ impl Destination {
 }
 
 /// A command from the ground that sets an attribute of a node.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CommandBinding {
     /// The gateway node the command arrives on.
     pub from: String,
@@ -916,7 +925,7 @@ impl CommandBinding {
 }
 
 /// A whole configuration, assembled from its files.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Graph {
     pub description: Option<String>,
     /// What tcspecial itself is configured with, from the top file.
@@ -981,17 +990,76 @@ pub struct Graph {
 }
 
 /// The names the files give the arriving ends of their links.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(
+    Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+)]
 pub struct Named {
     /// By node, the names listed under its `world-in` and its `moc-in`.
     pub sinks: BTreeMap<String, Sinks>,
     /// The destination each link was written to, `node.name`: by the
     /// link's `from` and the destination in [`Graph::links`] it means.
+    // As a list of triples, since JSON keys a map by text alone, and a
+    // configuration as it is shipped is JSON: see crate::loaded.
+    #[serde(with = "keyed_by_pairs")]
     pub written: BTreeMap<(String, String), String>,
 }
 
+/// How [`Named::written`] is serialized: a list of `[from, destination,
+/// written]` triples rather than a map, whose keys JSON allows to be text
+/// alone.
+mod keyed_by_pairs {
+    use std::collections::BTreeMap;
+
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    /// Writes the map as a list of triples.
+    ///
+    /// # Arguments
+    ///
+    /// * `map` - The map.
+    /// * `to`  - Where it is written.
+    ///
+    /// # Returns
+    ///
+    /// What the serializer returns.
+    ///
+    /// # Errors
+    ///
+    /// The serializer's.
+    pub fn serialize<S: Serializer>(
+        map: &BTreeMap<(String, String), String>,
+        to: S,
+    ) -> Result<S::Ok, S::Error> {
+        to.collect_seq(map.iter().map(|((a, b), c)| (a, b, c)))
+    }
+
+    /// Reads the map from a list of triples.
+    ///
+    /// # Arguments
+    ///
+    /// * `from` - Where it is read from.
+    ///
+    /// # Returns
+    ///
+    /// The map.
+    ///
+    /// # Errors
+    ///
+    /// The deserializer's, where it is not a list of triples of text.
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        from: D,
+    ) -> Result<BTreeMap<(String, String), String>, D::Error> {
+        Ok(Vec::<(String, String, String)>::deserialize(from)?
+            .into_iter()
+            .map(|(a, b, c)| ((a, b), c))
+            .collect())
+    }
+}
+
 /// One node's names for where a line may arrive at it.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(
+    Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+)]
 pub struct Sinks {
     /// Its `world-in`: the names a groundward line may arrive by.
     pub world_in: Vec<String>,

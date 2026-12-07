@@ -2830,7 +2830,7 @@ vehicle:
         let armed_onto = desk.keep(1);
         let other = desk.keep(2);
         let (boot, _) =
-            crate::runtime::choose::Boot::of_command_line(&desk.command_line)
+            crate::runtime::choose::Boot::of_command_line(desk.first())
                 .expect("the desk's configuration loads");
         let running = flying().digest;
         let holding_both = Flying {

@@ -7,8 +7,9 @@ Group:          Applications/System
 tcspecial, the TCSpecial Flight Executive, runs a spacecraft's devices as
 nodes in a configured graph and relays their data and commands to and from
 the mission operations center over UDP. This package is what flies,
-operational code alone: tcspecial itself, with its README, licences and
-notices. The configuration checker and the test apps are the tcs-tools and
+operational code alone: tcspecial itself, tcsload, which reads its
+configurations for it, and its README, licences and notices. The
+configuration checker and the test apps are the tcs-tools and
 tcspecial-test packages, and the manuals and examples tcspecial-doc. A
 systemd unit, tcspecial.service, is installed but not enabled.
 
@@ -40,6 +41,7 @@ fi
 %dir /etc/opt/tcs
 %dir /var/opt/tcs
 /opt/tcs/bin/tcspecial
+/opt/tcs/bin/tcsload
 %doc /opt/tcs/share/doc/tcspecial
 %dir /etc/opt/tcs/tcspecial
 %dir /var/opt/tcs/tcspecial

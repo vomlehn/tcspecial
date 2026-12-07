@@ -56,6 +56,8 @@ pub mod link_text;
 /// The type a link between two nodes carries: see "Typed links" in
 /// `docs/design.rst`.
 pub mod link_type;
+/// A configuration as tcsload reads it and tcspecial receives it.
+pub mod loaded;
 pub mod node;
 pub mod parameters;
 /// The ping's and its answer's packing code, which tcs-xtce generated from

@@ -285,7 +285,7 @@ That builds tcspecial and the watcher and opens the window, and tcspecial
 starts when the button is pressed. Without make:
 
 ```
-cargo build --bin tcspecial --bin beacon
+cargo build --bin tcspecial --bin tcsload --bin beacon
 cargo run --bin beacon               # beacon.ytcs
 cargo run --bin beacon -- --xml      # beacon.xtcs
 ```
@@ -353,6 +353,7 @@ run-ping` does). To run the vehicle yourself, in another terminal, say
 `--no-vehicle`:
 
 ```
+cargo build --bin tcsload --bin segsend                # read and log for it
 cargo run --bin tcspecial -- examples/ping/ping.xtcs   # in one terminal
 python3 examples/ping/ping_gateway.py --no-vehicle    # in another
 ```

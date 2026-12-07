@@ -30,7 +30,8 @@ argue from this order and say so.
   one hand-written header, `include/tcsmoc-c.h`, which `tests/c_and_cpp.rs`
   holds to the library by compiling a ground station against it with gcc and
   g++.
-- `tcspecial` -- the flight software.
+- `tcspecial` -- the flight software, and tcsload, which reads its
+  configurations for it.
 - `tcs-moc` -- the test ground station (GUI).
 - `tcs-sim` -- the device simulator (GUI).
 - `tcs-cfge` -- the graphical configuration editor.
@@ -73,8 +74,9 @@ an underscore is not (`tcs-cfge`, `tcs-verify`, `tcs_xtce`, `tcslog-tools`).
 Name new work by it, and rename what moves from one side to the other.
 
 - **Published names**, such as a crate's on crates.io, follow the rule.
-- **Executables**: tcspecial is the one operational program, even when
-  built with `--visual`. Every other program is a tool.
+- **Executables**: tcspecial, even when built with `--visual`, and
+  tcsload, which reads its configurations for it, are the operational
+  programs. Every other program is a tool.
 - **Libraries** -- crates, C and C++ library files, Python packages -- follow
   the rule. A C or C++ library is `lib` and its crate's name: `libtcsmoc-c`
   is built from `tcsmoc-c`. Never name a library file `libtcslib...`.

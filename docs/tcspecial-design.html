@@ -387,222 +387,223 @@ ul.auto-toc {
 <li><a class="reference internal" href="#gpio-lines" id="toc-entry-16">GPIO lines</a></li>
 <li><a class="reference internal" href="#programs-at-the-edge" id="toc-entry-17">Programs at the edge</a></li>
 <li><a class="reference internal" href="#how-large-a-datum-may-be" id="toc-entry-18">How large a datum may be</a></li>
-<li><a class="reference internal" href="#the-configuration-s-own-xtce" id="toc-entry-19">The configuration's own XTCE</a></li>
-<li><a class="reference internal" href="#what-typed-links-replace" id="toc-entry-20">What typed links replace</a></li>
+<li><a class="reference internal" href="#configurations-read-by-tcsload" id="toc-entry-19">Configurations read by tcsload</a></li>
+<li><a class="reference internal" href="#the-configuration-s-own-xtce" id="toc-entry-20">The configuration's own XTCE</a></li>
+<li><a class="reference internal" href="#what-typed-links-replace" id="toc-entry-21">What typed links replace</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#what-tcspecial-itself-is-configured-with" id="toc-entry-21">What tcspecial itself is configured with</a></li>
-<li><a class="reference internal" href="#gateways-what-the-vehicle-answers-to" id="toc-entry-22">Gateways: what the vehicle answers to</a><ul>
-<li><a class="reference internal" href="#one-kind-per-configuration" id="toc-entry-23">One kind per configuration</a></li>
-<li><a class="reference internal" href="#the-radio-gateway-radio" id="toc-entry-24">The radio: <tt class="docutils literal">gateway_radio</tt></a></li>
-<li><a class="reference internal" href="#cfs-gateway-cfs" id="toc-entry-25">cFS: <tt class="docutils literal">gateway_cfs</tt></a><ul>
-<li><a class="reference internal" href="#what-sbn-is-on-the-wire" id="toc-entry-26">What SBN is, on the wire</a></li>
-<li><a class="reference internal" href="#what-crosses-the-bus" id="toc-entry-27">What crosses the bus</a></li>
+<li><a class="reference internal" href="#what-tcspecial-itself-is-configured-with" id="toc-entry-22">What tcspecial itself is configured with</a></li>
+<li><a class="reference internal" href="#gateways-what-the-vehicle-answers-to" id="toc-entry-23">Gateways: what the vehicle answers to</a><ul>
+<li><a class="reference internal" href="#one-kind-per-configuration" id="toc-entry-24">One kind per configuration</a></li>
+<li><a class="reference internal" href="#the-radio-gateway-radio" id="toc-entry-25">The radio: <tt class="docutils literal">gateway_radio</tt></a></li>
+<li><a class="reference internal" href="#cfs-gateway-cfs" id="toc-entry-26">cFS: <tt class="docutils literal">gateway_cfs</tt></a><ul>
+<li><a class="reference internal" href="#what-sbn-is-on-the-wire" id="toc-entry-27">What SBN is, on the wire</a></li>
+<li><a class="reference internal" href="#what-crosses-the-bus" id="toc-entry-28">What crosses the bus</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#f-gateway-fprime" id="toc-entry-28">F´: <tt class="docutils literal">gateway_fprime</tt></a></li>
+<li><a class="reference internal" href="#f-gateway-fprime" id="toc-entry-29">F´: <tt class="docutils literal">gateway_fprime</tt></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#what-a-device-node-says" id="toc-entry-29">What a device node says</a></li>
-<li><a class="reference internal" href="#numbers-as-a-configuration-writes-them" id="toc-entry-30">Numbers, as a configuration writes them</a></li>
-<li><a class="reference internal" href="#the-logging-node" id="toc-entry-31">The logging node</a></li>
-<li><a class="reference internal" href="#null-nodes-and-tees" id="toc-entry-32">Null nodes and tees</a></li>
-<li><a class="reference internal" href="#framing-nodes" id="toc-entry-33">Framing nodes</a></li>
-<li><a class="reference internal" href="#the-ping-node" id="toc-entry-34">The ping node</a></li>
-<li><a class="reference internal" href="#compute-elements" id="toc-entry-35">Compute elements</a><ul>
-<li><a class="reference internal" href="#what-it-is" id="toc-entry-36">What it is</a></li>
-<li><a class="reference internal" href="#the-datum" id="toc-entry-37">The datum</a></li>
-<li><a class="reference internal" href="#defaults-and-what-they-cost" id="toc-entry-38">Defaults and what they cost</a></li>
-<li><a class="reference internal" href="#when-it-sends" id="toc-entry-39">When it sends</a></li>
-<li><a class="reference internal" href="#counters-and-limits" id="toc-entry-40">Counters and limits</a></li>
-<li><a class="reference internal" href="#the-consolidation-on-the-ground" id="toc-entry-41">The consolidation on the ground</a></li>
-<li><a class="reference internal" href="#to-rebuild-it" id="toc-entry-42">To rebuild it</a></li>
+<li><a class="reference internal" href="#what-a-device-node-says" id="toc-entry-30">What a device node says</a></li>
+<li><a class="reference internal" href="#numbers-as-a-configuration-writes-them" id="toc-entry-31">Numbers, as a configuration writes them</a></li>
+<li><a class="reference internal" href="#the-logging-node" id="toc-entry-32">The logging node</a></li>
+<li><a class="reference internal" href="#null-nodes-and-tees" id="toc-entry-33">Null nodes and tees</a></li>
+<li><a class="reference internal" href="#framing-nodes" id="toc-entry-34">Framing nodes</a></li>
+<li><a class="reference internal" href="#the-ping-node" id="toc-entry-35">The ping node</a></li>
+<li><a class="reference internal" href="#compute-elements" id="toc-entry-36">Compute elements</a><ul>
+<li><a class="reference internal" href="#what-it-is" id="toc-entry-37">What it is</a></li>
+<li><a class="reference internal" href="#the-datum" id="toc-entry-38">The datum</a></li>
+<li><a class="reference internal" href="#defaults-and-what-they-cost" id="toc-entry-39">Defaults and what they cost</a></li>
+<li><a class="reference internal" href="#when-it-sends" id="toc-entry-40">When it sends</a></li>
+<li><a class="reference internal" href="#counters-and-limits" id="toc-entry-41">Counters and limits</a></li>
+<li><a class="reference internal" href="#the-consolidation-on-the-ground" id="toc-entry-42">The consolidation on the ground</a></li>
+<li><a class="reference internal" href="#to-rebuild-it" id="toc-entry-43">To rebuild it</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#app-nodes" id="toc-entry-43">App nodes</a><ul>
-<li><a class="reference internal" href="#which-stream-a-datum-is-on" id="toc-entry-44">Which stream a datum is on</a></li>
+<li><a class="reference internal" href="#app-nodes" id="toc-entry-44">App nodes</a><ul>
+<li><a class="reference internal" href="#which-stream-a-datum-is-on" id="toc-entry-45">Which stream a datum is on</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-architecture" id="toc-entry-45">The architecture</a><ul>
-<li><a class="reference internal" href="#what-the-file-becomes" id="toc-entry-46">What the file becomes</a></li>
-<li><a class="reference internal" href="#what-runs-at-once" id="toc-entry-47">What runs at once</a></li>
-<li><a class="reference internal" href="#how-a-node-is-driven" id="toc-entry-48">How a node is driven</a></li>
-<li><a class="reference internal" href="#a-device-that-is-spoken-to-first" id="toc-entry-49">A device that is spoken to first</a></li>
-<li><a class="reference internal" href="#what-a-device-starts-in" id="toc-entry-50">What a device starts in</a></li>
-<li><a class="reference internal" href="#holding-a-device-at-a-decision" id="toc-entry-51">Holding a device at a decision</a></li>
-<li><a class="reference internal" href="#what-each-command-means" id="toc-entry-52">What each command means</a></li>
-<li><a class="reference internal" href="#how-a-command-names-a-node" id="toc-entry-53">How a command names a node</a></li>
-<li><a class="reference internal" href="#how-many-links-and-what-the-thread-does-with-one" id="toc-entry-54">How many links, and what the thread does with one</a></li>
-<li><a class="reference internal" href="#the-telemetry-log" id="toc-entry-55">The telemetry log</a></li>
-<li><a class="reference internal" href="#filled-segments" id="toc-entry-56">Filled segments</a></li>
-<li><a class="reference internal" href="#disabling-a-node-that-is-waiting" id="toc-entry-57">Disabling a node that is waiting</a></li>
-<li><a class="reference internal" href="#restarting" id="toc-entry-58">Restarting</a></li>
+<li><a class="reference internal" href="#the-architecture" id="toc-entry-46">The architecture</a><ul>
+<li><a class="reference internal" href="#what-the-file-becomes" id="toc-entry-47">What the file becomes</a></li>
+<li><a class="reference internal" href="#what-runs-at-once" id="toc-entry-48">What runs at once</a></li>
+<li><a class="reference internal" href="#how-a-node-is-driven" id="toc-entry-49">How a node is driven</a></li>
+<li><a class="reference internal" href="#a-device-that-is-spoken-to-first" id="toc-entry-50">A device that is spoken to first</a></li>
+<li><a class="reference internal" href="#what-a-device-starts-in" id="toc-entry-51">What a device starts in</a></li>
+<li><a class="reference internal" href="#holding-a-device-at-a-decision" id="toc-entry-52">Holding a device at a decision</a></li>
+<li><a class="reference internal" href="#what-each-command-means" id="toc-entry-53">What each command means</a></li>
+<li><a class="reference internal" href="#how-a-command-names-a-node" id="toc-entry-54">How a command names a node</a></li>
+<li><a class="reference internal" href="#how-many-links-and-what-the-thread-does-with-one" id="toc-entry-55">How many links, and what the thread does with one</a></li>
+<li><a class="reference internal" href="#the-telemetry-log" id="toc-entry-56">The telemetry log</a></li>
+<li><a class="reference internal" href="#filled-segments" id="toc-entry-57">Filled segments</a></li>
+<li><a class="reference internal" href="#disabling-a-node-that-is-waiting" id="toc-entry-58">Disabling a node that is waiting</a></li>
+<li><a class="reference internal" href="#restarting" id="toc-entry-59">Restarting</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#running-a-graph" id="toc-entry-59">Running a graph</a></li>
-<li><a class="reference internal" href="#configuration" id="toc-entry-60">Configuration</a></li>
-<li><a class="reference internal" href="#what-is-checked-before-anything-runs" id="toc-entry-61">What is checked before anything runs</a></li>
-<li><a class="reference internal" href="#example-a-zone-thermostat" id="toc-entry-62">Example: a zone thermostat</a></li>
+<li><a class="reference internal" href="#running-a-graph" id="toc-entry-60">Running a graph</a></li>
+<li><a class="reference internal" href="#configuration" id="toc-entry-61">Configuration</a></li>
+<li><a class="reference internal" href="#what-is-checked-before-anything-runs" id="toc-entry-62">What is checked before anything runs</a></li>
+<li><a class="reference internal" href="#example-a-zone-thermostat" id="toc-entry-63">Example: a zone thermostat</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#features" id="toc-entry-63">Features</a><ul>
-<li><a class="reference internal" href="#high-level-view-of-tcspecial" id="toc-entry-64">High-Level View of TCSpecial</a></li>
+<li><a class="reference internal" href="#features" id="toc-entry-64">Features</a><ul>
+<li><a class="reference internal" href="#high-level-view-of-tcspecial" id="toc-entry-65">High-Level View of TCSpecial</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#commands-and-telemetry" id="toc-entry-65">Commands and Telemetry</a><ul>
-<li><a class="reference internal" href="#commands-and-response-telemetry" id="toc-entry-66">Commands and Response Telemetry</a><ul>
-<li><a class="reference internal" href="#ping" id="toc-entry-67">PING</a></li>
-<li><a class="reference internal" href="#restart-arm" id="toc-entry-68">RESTART_ARM</a></li>
-<li><a class="reference internal" href="#restart" id="toc-entry-69">RESTART</a></li>
+<li><a class="reference internal" href="#commands-and-telemetry" id="toc-entry-66">Commands and Telemetry</a><ul>
+<li><a class="reference internal" href="#commands-and-response-telemetry" id="toc-entry-67">Commands and Response Telemetry</a><ul>
+<li><a class="reference internal" href="#ping" id="toc-entry-68">PING</a></li>
+<li><a class="reference internal" href="#restart-arm" id="toc-entry-69">RESTART_ARM</a></li>
+<li><a class="reference internal" href="#restart" id="toc-entry-70">RESTART</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#asynchronous-telemetry" id="toc-entry-70">Asynchronous Telemetry</a></li>
+<li><a class="reference internal" href="#asynchronous-telemetry" id="toc-entry-71">Asynchronous Telemetry</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-interface-and-the-link" id="toc-entry-71">The Interface and the Link</a><ul>
-<li><a class="reference internal" href="#every-packet-is-xtce" id="toc-entry-72">Every packet is XTCE</a></li>
-<li><a class="reference internal" href="#the-link-without-a-header" id="toc-entry-73">The link without a header</a><ul>
-<li><a class="reference internal" href="#packets-without-a-header" id="toc-entry-74">Packets without a header</a></li>
-<li><a class="reference internal" href="#the-fixed-commands" id="toc-entry-75">The fixed commands</a></li>
-<li><a class="reference internal" href="#the-configuration-names-its-interface" id="toc-entry-76">The configuration names its interface</a></li>
-<li><a class="reference internal" href="#framing-is-a-gateway-s" id="toc-entry-77">Framing is a gateway's</a></li>
-<li><a class="reference internal" href="#what-the-headerless-link-replaces" id="toc-entry-78">What the headerless link replaces</a></li>
+<li><a class="reference internal" href="#the-interface-and-the-link" id="toc-entry-72">The Interface and the Link</a><ul>
+<li><a class="reference internal" href="#every-packet-is-xtce" id="toc-entry-73">Every packet is XTCE</a></li>
+<li><a class="reference internal" href="#the-link-without-a-header" id="toc-entry-74">The link without a header</a><ul>
+<li><a class="reference internal" href="#packets-without-a-header" id="toc-entry-75">Packets without a header</a></li>
+<li><a class="reference internal" href="#the-fixed-commands" id="toc-entry-76">The fixed commands</a></li>
+<li><a class="reference internal" href="#the-configuration-names-its-interface" id="toc-entry-77">The configuration names its interface</a></li>
+<li><a class="reference internal" href="#framing-is-a-gateway-s" id="toc-entry-78">Framing is a gateway's</a></li>
+<li><a class="reference internal" href="#what-the-headerless-link-replaces" id="toc-entry-79">What the headerless link replaces</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-way-in-and-the-interface" id="toc-entry-79">The way in, and the interface</a></li>
-<li><a class="reference internal" href="#what-goes-on-the-vehicle" id="toc-entry-80">What goes on the vehicle</a></li>
-<li><a class="reference internal" href="#a-node-type-s-interface-document" id="toc-entry-81">A node type's interface document</a></li>
-<li><a class="reference internal" href="#more-than-one-tcspecial-on-a-vehicle" id="toc-entry-82">More than one tcspecial on a vehicle</a></li>
+<li><a class="reference internal" href="#the-way-in-and-the-interface" id="toc-entry-80">The way in, and the interface</a></li>
+<li><a class="reference internal" href="#what-goes-on-the-vehicle" id="toc-entry-81">What goes on the vehicle</a></li>
+<li><a class="reference internal" href="#a-node-type-s-interface-document" id="toc-entry-82">A node type's interface document</a></li>
+<li><a class="reference internal" href="#more-than-one-tcspecial-on-a-vehicle" id="toc-entry-83">More than one tcspecial on a vehicle</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#fault-resiliency" id="toc-entry-83">Fault Resiliency</a><ul>
-<li><a class="reference internal" href="#what-is-assumed" id="toc-entry-84">What is assumed</a></li>
-<li><a class="reference internal" href="#configurations-named-by-their-checksum" id="toc-entry-85">Configurations named by their checksum</a><ul>
-<li><a class="reference internal" href="#keeping-configurations-on-board" id="toc-entry-86">Keeping configurations on board</a></li>
-<li><a class="reference internal" href="#starting-and-the-restart-flag" id="toc-entry-87">Starting, and the restart flag</a></li>
-<li><a class="reference internal" href="#the-three-commands-that-always-go" id="toc-entry-88">The three commands that always go</a></li>
-<li><a class="reference internal" href="#on-the-ground" id="toc-entry-89">On the ground</a></li>
-<li><a class="reference internal" href="#holes-in-the-checksum-scheme-and-what-closes-them" id="toc-entry-90">Holes in the checksum scheme, and what closes them</a></li>
-<li><a class="reference internal" href="#what-this-replaces" id="toc-entry-91">What this replaces</a></li>
-<li><a class="reference internal" href="#still-to-be-decided" id="toc-entry-92">Still to be decided</a></li>
+<li><a class="reference internal" href="#fault-resiliency" id="toc-entry-84">Fault Resiliency</a><ul>
+<li><a class="reference internal" href="#what-is-assumed" id="toc-entry-85">What is assumed</a></li>
+<li><a class="reference internal" href="#configurations-named-by-their-checksum" id="toc-entry-86">Configurations named by their checksum</a><ul>
+<li><a class="reference internal" href="#keeping-configurations-on-board" id="toc-entry-87">Keeping configurations on board</a></li>
+<li><a class="reference internal" href="#starting-and-the-restart-flag" id="toc-entry-88">Starting, and the restart flag</a></li>
+<li><a class="reference internal" href="#the-three-commands-that-always-go" id="toc-entry-89">The three commands that always go</a></li>
+<li><a class="reference internal" href="#on-the-ground" id="toc-entry-90">On the ground</a></li>
+<li><a class="reference internal" href="#holes-in-the-checksum-scheme-and-what-closes-them" id="toc-entry-91">Holes in the checksum scheme, and what closes them</a></li>
+<li><a class="reference internal" href="#what-this-replaces" id="toc-entry-92">What this replaces</a></li>
+<li><a class="reference internal" href="#still-to-be-decided" id="toc-entry-93">Still to be decided</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#in-flight-data-across-a-restart" id="toc-entry-93">In-flight data across a restart</a><ul>
-<li><a class="reference internal" href="#a-commanded-restart" id="toc-entry-94">A commanded restart</a></li>
-<li><a class="reference internal" href="#a-restart-on-the-same-configuration" id="toc-entry-95">A restart on the same configuration</a></li>
-<li><a class="reference internal" href="#a-ground-station-that-restarts-or-changes-configuration" id="toc-entry-96">A ground station that restarts or changes configuration</a></li>
-<li><a class="reference internal" href="#what-is-dropped-and-where" id="toc-entry-97">What is dropped, and where</a></li>
+<li><a class="reference internal" href="#in-flight-data-across-a-restart" id="toc-entry-94">In-flight data across a restart</a><ul>
+<li><a class="reference internal" href="#a-commanded-restart" id="toc-entry-95">A commanded restart</a></li>
+<li><a class="reference internal" href="#a-restart-on-the-same-configuration" id="toc-entry-96">A restart on the same configuration</a></li>
+<li><a class="reference internal" href="#a-ground-station-that-restarts-or-changes-configuration" id="toc-entry-97">A ground station that restarts or changes configuration</a></li>
+<li><a class="reference internal" href="#what-is-dropped-and-where" id="toc-entry-98">What is dropped, and where</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#kinds-of-restart" id="toc-entry-98">Kinds of restart</a></li>
-<li><a class="reference internal" href="#the-supervisor-and-the-configuration-stack" id="toc-entry-99">The supervisor and the configuration stack</a></li>
-<li><a class="reference internal" href="#lost-late-and-repeated-commands" id="toc-entry-100">Lost, late and repeated commands</a></li>
-<li><a class="reference internal" href="#the-state-file" id="toc-entry-101">The state file</a></li>
-<li><a class="reference internal" href="#the-beacon-across-a-restart" id="toc-entry-102">The beacon across a restart</a></li>
-<li><a class="reference internal" href="#what-the-ground-may-send-meanwhile" id="toc-entry-103">What the ground may send meanwhile</a></li>
-<li><a class="reference internal" href="#the-restart-and-the-beacon-in-time" id="toc-entry-104">The restart and the beacon, in time</a></li>
-<li><a class="reference internal" href="#downlinked-data-across-a-restart" id="toc-entry-105">Downlinked data across a restart</a></li>
-<li><a class="reference internal" href="#holes-in-this-and-what-closes-them" id="toc-entry-106">Holes in this, and what closes them</a></li>
+<li><a class="reference internal" href="#kinds-of-restart" id="toc-entry-99">Kinds of restart</a></li>
+<li><a class="reference internal" href="#the-supervisor-and-the-configuration-stack" id="toc-entry-100">The supervisor and the configuration stack</a></li>
+<li><a class="reference internal" href="#lost-late-and-repeated-commands" id="toc-entry-101">Lost, late and repeated commands</a></li>
+<li><a class="reference internal" href="#the-state-file" id="toc-entry-102">The state file</a></li>
+<li><a class="reference internal" href="#the-beacon-across-a-restart" id="toc-entry-103">The beacon across a restart</a></li>
+<li><a class="reference internal" href="#what-the-ground-may-send-meanwhile" id="toc-entry-104">What the ground may send meanwhile</a></li>
+<li><a class="reference internal" href="#the-restart-and-the-beacon-in-time" id="toc-entry-105">The restart and the beacon, in time</a></li>
+<li><a class="reference internal" href="#downlinked-data-across-a-restart" id="toc-entry-106">Downlinked data across a restart</a></li>
+<li><a class="reference internal" href="#holes-in-this-and-what-closes-them" id="toc-entry-107">Holes in this, and what closes them</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#tcspecial" id="toc-entry-107">TCSpecial</a><ul>
-<li><a class="reference internal" href="#configuration-files" id="toc-entry-108">Configuration Files</a></li>
-<li><a class="reference internal" href="#tcspecial-1" id="toc-entry-109">tcspecial</a><ul>
-<li><a class="reference internal" href="#endpoints" id="toc-entry-110">EndPoints</a><ul>
-<li><a class="reference internal" href="#datagram-endpoints" id="toc-entry-111">Datagram Endpoints</a></li>
-<li><a class="reference internal" href="#stream-endpoints" id="toc-entry-112">Stream Endpoints</a></li>
-<li><a class="reference internal" href="#network-endpoints" id="toc-entry-113">Network Endpoints</a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li><a class="reference internal" href="#which-node-types-are-built" id="toc-entry-114">Which Node Types Are Built</a></li>
-<li><a class="reference internal" href="#lunar-lander-device-interfaces" id="toc-entry-115">Lunar Lander Device Interfaces</a><ul>
-<li><a class="reference internal" href="#lunar-lander-interfaces-tcspecial-speaks" id="toc-entry-116">Lunar lander interfaces tcspecial speaks</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#the-visual-window" id="toc-entry-117">The Visual Window</a></li>
-<li><a class="reference internal" href="#tcsmoc" id="toc-entry-118">tcsmoc</a></li>
-<li><a class="reference internal" href="#tcsprotocol" id="toc-entry-119">tcsprotocol</a></li>
-<li><a class="reference internal" href="#what-each-end-read" id="toc-entry-120">What Each End Read</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#devices" id="toc-entry-121">Devices</a><ul>
-<li><a class="reference internal" href="#how-a-device-is-made-to-send" id="toc-entry-122">How a Device Is Made to Send</a></li>
-<li><a class="reference internal" href="#link-terms" id="toc-entry-123">Link Terms</a><ul>
-<li><a class="reference internal" href="#what-is-supported-and-what-is-experimental" id="toc-entry-124">What Is Supported and What Is Experimental</a></li>
-<li><a class="reference internal" href="#gpio-devices-discrete-lines" id="toc-entry-125">GPIO Devices: Discrete Lines</a></li>
-<li><a class="reference internal" href="#what-a-set-of-lines-reports" id="toc-entry-126">What a set of lines reports</a></li>
-<li><a class="reference internal" href="#rpmsg-devices-another-core" id="toc-entry-127">rpmsg Devices: Another Core</a></li>
-<li><a class="reference internal" href="#iio-devices-a-sensor-s-buffer" id="toc-entry-128">IIO Devices: a Sensor's Buffer</a></li>
-<li><a class="reference internal" href="#can-devices-a-bus-of-peers" id="toc-entry-129">CAN Devices: a Bus of Peers</a></li>
-<li><a class="reference internal" href="#serial-devices-a-line" id="toc-entry-130">Serial Devices: a Line</a></li>
-<li><a class="reference internal" href="#rs-485-a-two-wire-bus" id="toc-entry-131">RS-485: a Two-Wire Bus</a></li>
-<li><a class="reference internal" href="#hdlc-devices-a-synchronous-line" id="toc-entry-132">HDLC Devices: a Synchronous Line</a></li>
-<li><a class="reference internal" href="#i2c-devices-a-bus" id="toc-entry-133">I2C Devices: a Bus</a></li>
-<li><a class="reference internal" href="#spi-devices-a-peripheral" id="toc-entry-134">SPI Devices: a Peripheral</a></li>
-<li><a class="reference internal" href="#input-devices-a-joystick" id="toc-entry-135">Input Devices: a Joystick</a></li>
-<li><a class="reference internal" href="#audio-camera-clock-and-radio-devices" id="toc-entry-136">Audio, Camera, Clock and Radio Devices</a></li>
-<li><a class="reference internal" href="#where-a-read-of-a-line-ends" id="toc-entry-137">Where a Read of a Line Ends</a></li>
-<li><a class="reference internal" href="#value-syntax" id="toc-entry-138">Value Syntax</a></li>
+<li><a class="reference internal" href="#tcspecial" id="toc-entry-108">TCSpecial</a><ul>
+<li><a class="reference internal" href="#configuration-files" id="toc-entry-109">Configuration Files</a></li>
+<li><a class="reference internal" href="#tcspecial-1" id="toc-entry-110">tcspecial</a><ul>
+<li><a class="reference internal" href="#endpoints" id="toc-entry-111">EndPoints</a><ul>
+<li><a class="reference internal" href="#datagram-endpoints" id="toc-entry-112">Datagram Endpoints</a></li>
+<li><a class="reference internal" href="#stream-endpoints" id="toc-entry-113">Stream Endpoints</a></li>
+<li><a class="reference internal" href="#network-endpoints" id="toc-entry-114">Network Endpoints</a></li>
 </ul>
 </li>
 </ul>
 </li>
-<li><a class="reference internal" href="#platforms-and-porting" id="toc-entry-139">Platforms and Porting</a><ul>
-<li><a class="reference internal" href="#what-the-flight-software-assumes" id="toc-entry-140">What the flight software assumes</a></li>
-<li><a class="reference internal" href="#linux-only" id="toc-entry-141">Linux-only</a></li>
-<li><a class="reference internal" href="#posix" id="toc-entry-142">POSIX</a></li>
-<li><a class="reference internal" href="#rust-s-standard-library" id="toc-entry-143">Rust's standard library</a></li>
-<li><a class="reference internal" href="#thoughts-on-real-time-operating-systems" id="toc-entry-144">Thoughts on real-time operating systems</a></li>
+<li><a class="reference internal" href="#which-node-types-are-built" id="toc-entry-115">Which Node Types Are Built</a></li>
+<li><a class="reference internal" href="#lunar-lander-device-interfaces" id="toc-entry-116">Lunar Lander Device Interfaces</a><ul>
+<li><a class="reference internal" href="#lunar-lander-interfaces-tcspecial-speaks" id="toc-entry-117">Lunar lander interfaces tcspecial speaks</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#testing" id="toc-entry-145">Testing</a><ul>
-<li><a class="reference internal" href="#simulation-modes" id="toc-entry-146">Simulation Modes</a><ul>
-<li><a class="reference internal" href="#how-a-simulated-or-dummy-device-is-recognised" id="toc-entry-147">How a Simulated or Dummy Device Is Recognised</a></li>
-<li><a class="reference internal" href="#saying-which-devices-are-simulated" id="toc-entry-148">Saying Which Devices Are Simulated</a></li>
-<li><a class="reference internal" href="#how-a-simulated-device-is-reached" id="toc-entry-149">How a Simulated Device Is Reached</a></li>
-<li><a class="reference internal" href="#what-each-program-does-with-the-mode" id="toc-entry-150">What Each Program Does With the Mode</a></li>
+<li><a class="reference internal" href="#the-visual-window" id="toc-entry-118">The Visual Window</a></li>
+<li><a class="reference internal" href="#tcsmoc" id="toc-entry-119">tcsmoc</a></li>
+<li><a class="reference internal" href="#tcsprotocol" id="toc-entry-120">tcsprotocol</a></li>
+<li><a class="reference internal" href="#what-each-end-read" id="toc-entry-121">What Each End Read</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#test-code-never-flies" id="toc-entry-151">Test Code Never Flies</a></li>
-<li><a class="reference internal" href="#simulation-done-by-the-ground" id="toc-entry-152">Simulation Done by the Ground</a></li>
-<li><a class="reference internal" href="#waiting-for-the-simulator" id="toc-entry-153">Waiting for the Simulator</a></li>
-<li><a class="reference internal" href="#gui-framework" id="toc-entry-154">GUI Framework</a></li>
+<li><a class="reference internal" href="#devices" id="toc-entry-122">Devices</a><ul>
+<li><a class="reference internal" href="#how-a-device-is-made-to-send" id="toc-entry-123">How a Device Is Made to Send</a></li>
+<li><a class="reference internal" href="#link-terms" id="toc-entry-124">Link Terms</a><ul>
+<li><a class="reference internal" href="#what-is-supported-and-what-is-experimental" id="toc-entry-125">What Is Supported and What Is Experimental</a></li>
+<li><a class="reference internal" href="#gpio-devices-discrete-lines" id="toc-entry-126">GPIO Devices: Discrete Lines</a></li>
+<li><a class="reference internal" href="#what-a-set-of-lines-reports" id="toc-entry-127">What a set of lines reports</a></li>
+<li><a class="reference internal" href="#rpmsg-devices-another-core" id="toc-entry-128">rpmsg Devices: Another Core</a></li>
+<li><a class="reference internal" href="#iio-devices-a-sensor-s-buffer" id="toc-entry-129">IIO Devices: a Sensor's Buffer</a></li>
+<li><a class="reference internal" href="#can-devices-a-bus-of-peers" id="toc-entry-130">CAN Devices: a Bus of Peers</a></li>
+<li><a class="reference internal" href="#serial-devices-a-line" id="toc-entry-131">Serial Devices: a Line</a></li>
+<li><a class="reference internal" href="#rs-485-a-two-wire-bus" id="toc-entry-132">RS-485: a Two-Wire Bus</a></li>
+<li><a class="reference internal" href="#hdlc-devices-a-synchronous-line" id="toc-entry-133">HDLC Devices: a Synchronous Line</a></li>
+<li><a class="reference internal" href="#i2c-devices-a-bus" id="toc-entry-134">I2C Devices: a Bus</a></li>
+<li><a class="reference internal" href="#spi-devices-a-peripheral" id="toc-entry-135">SPI Devices: a Peripheral</a></li>
+<li><a class="reference internal" href="#input-devices-a-joystick" id="toc-entry-136">Input Devices: a Joystick</a></li>
+<li><a class="reference internal" href="#audio-camera-clock-and-radio-devices" id="toc-entry-137">Audio, Camera, Clock and Radio Devices</a></li>
+<li><a class="reference internal" href="#where-a-read-of-a-line-ends" id="toc-entry-138">Where a Read of a Line Ends</a></li>
+<li><a class="reference internal" href="#value-syntax" id="toc-entry-139">Value Syntax</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#hints" id="toc-entry-155">Hints</a></li>
-<li><a class="reference internal" href="#possible-enhancements" id="toc-entry-156">Possible Enhancements</a></li>
-<li><a class="reference internal" href="#possible-future-directions" id="toc-entry-157">Possible Future Directions</a></li>
-<li><a class="reference internal" href="#development-approach" id="toc-entry-158">Development Approach</a></li>
-<li><a class="reference internal" href="#requirements" id="toc-entry-159">Requirements</a><ul>
-<li><a class="reference internal" href="#about-the-names-and-the-notes" id="toc-entry-160">About the names and the notes</a></li>
-<li><a class="reference internal" href="#the-name-of-the-project-is-tcspecial" id="toc-entry-161">The name of the project is TCSpecial</a></li>
-<li><a class="reference internal" href="#tcspecial-shall-include-a-process-named-tcspecial-that-runs-on-the-spacecraft" id="toc-entry-162">TCSpecial shall include a process named tcspecial that runs on the spacecraft</a></li>
-<li><a class="reference internal" href="#tcspecial-shall-include-a-library-named-tcsmoc-that-links-with-misssion-control-software" id="toc-entry-163">TCSpecial shall include a library named tcsmoc that links with misssion control software</a></li>
-<li><a class="reference internal" href="#tcspecial-shall-include-a-library-named-tcsprotocol-that-is-shared-between-tcspecial-and-tcsmoc" id="toc-entry-164">TCSpecial shall include a library named tcsprotocol that is shared between tcspecial and tcsmoc</a></li>
-<li><a class="reference internal" href="#tcspecial-shall-include-applications-named-tcs-moc-and-tcs-sim-that-provide-guis-for-testing-tcspecial-tcsprotocol-and-tcsmoc" id="toc-entry-165">TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs for testing tcspecial, tcsprotocol, and tcsmoc</a></li>
-<li><a class="reference internal" href="#tcspecial-must-have-a-trait-named-command-interpreter-ci-that-parses-commands-sent-by-tcsmoc" id="toc-entry-166">TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc</a></li>
-<li><a class="reference internal" href="#tcspecial-must-have-a-trait-named-data-handler-dh-that-is-called-by-ci-to-process-commands" id="toc-entry-167">TCSpecial must have a trait named data handler (DH) that is called by CI to process commands</a><ul>
-<li><a class="reference internal" href="#ci-must-be-implemented-by-ci-udp-that-communicates-with-tcsmoc-via-udp-ip" id="toc-entry-168">CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP</a></li>
-<li><a class="reference internal" href="#dh-udp-must-implement-dh-and-use-udp-to-send-telemetry-to-tcsmoc" id="toc-entry-169">DH_UDP must implement DH and use UDP to send telemetry to tcsmoc</a></li>
-<li><a class="reference internal" href="#ci-must-have-an-element-named-dh-of-type-btreemap" id="toc-entry-170">CI must have an element named dh of type BTreeMap</a><ul>
-<li><a class="reference internal" href="#ci-must-support-sending-telemetry-responses-to-all-ci-commands" id="toc-entry-171">CI must support sending telemetry responses to all CI commands</a></li>
-<li><a class="reference internal" href="#each-ci-telemetry-response-to-a-command-must-contain-a-timestamp-command-sequence-number-a-success-or-error-indication" id="toc-entry-172">Each CI telemetry response to a command must contain a timestamp, command sequence number, a success or error indication</a></li>
-<li><a class="reference internal" href="#ci-must-periodically-send-a-telemetry-beacon-message-with-a-timestamp-and-unique-sequence-number" id="toc-entry-173">CI must periodically send a Telemetry::Beacon message with a timestamp and unique sequence number</a></li>
-<li><a class="reference internal" href="#ci-must-parse-commands-from-the-ground-receved-via-udp-ip" id="toc-entry-174">CI must parse commands from the ground receved via UDP/IP</a></li>
-<li><a class="reference internal" href="#all-ci-commands-must-include-a-sequence-number-that-increments-for-each-command-sent" id="toc-entry-175">All CI commands must include a sequence number that increments for each command sent</a></li>
-<li><a class="reference internal" href="#ci-must-support-an-exit-command-that-terminates-the-tcspecial-process" id="toc-entry-176">CI must support an EXIT command that terminates the tcspecial process</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#tcspecial-includes-zero-or-more-components-named-data-handler-dh" id="toc-entry-177">Tcspecial includes zero or more components named Data Handler (DH)</a></li>
+<li><a class="reference internal" href="#platforms-and-porting" id="toc-entry-140">Platforms and Porting</a><ul>
+<li><a class="reference internal" href="#what-the-flight-software-assumes" id="toc-entry-141">What the flight software assumes</a></li>
+<li><a class="reference internal" href="#linux-only" id="toc-entry-142">Linux-only</a></li>
+<li><a class="reference internal" href="#posix" id="toc-entry-143">POSIX</a></li>
+<li><a class="reference internal" href="#rust-s-standard-library" id="toc-entry-144">Rust's standard library</a></li>
+<li><a class="reference internal" href="#thoughts-on-real-time-operating-systems" id="toc-entry-145">Thoughts on real-time operating systems</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-top-part-of-the-tcs-moc-window-is-for-sending-commands-to-tcspecial-s-ci-and-viewing-telemetry-from-tcspecial-s-ci" id="toc-entry-178">The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI</a></li>
-<li><a class="reference internal" href="#the-middle-part-of-the-tcs-moc-window-is-for-viewing-telemetry-from-individual-dhs" id="toc-entry-179">The middle part of the tcs-moc window is for viewing telemetry from individual DHs</a></li>
+<li><a class="reference internal" href="#testing" id="toc-entry-146">Testing</a><ul>
+<li><a class="reference internal" href="#simulation-modes" id="toc-entry-147">Simulation Modes</a><ul>
+<li><a class="reference internal" href="#how-a-simulated-or-dummy-device-is-recognised" id="toc-entry-148">How a Simulated or Dummy Device Is Recognised</a></li>
+<li><a class="reference internal" href="#saying-which-devices-are-simulated" id="toc-entry-149">Saying Which Devices Are Simulated</a></li>
+<li><a class="reference internal" href="#how-a-simulated-device-is-reached" id="toc-entry-150">How a Simulated Device Is Reached</a></li>
+<li><a class="reference internal" href="#what-each-program-does-with-the-mode" id="toc-entry-151">What Each Program Does With the Mode</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-180">See Also</a></li>
+<li><a class="reference internal" href="#test-code-never-flies" id="toc-entry-152">Test Code Never Flies</a></li>
+<li><a class="reference internal" href="#simulation-done-by-the-ground" id="toc-entry-153">Simulation Done by the Ground</a></li>
+<li><a class="reference internal" href="#waiting-for-the-simulator" id="toc-entry-154">Waiting for the Simulator</a></li>
+<li><a class="reference internal" href="#gui-framework" id="toc-entry-155">GUI Framework</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#hints" id="toc-entry-156">Hints</a></li>
+<li><a class="reference internal" href="#possible-enhancements" id="toc-entry-157">Possible Enhancements</a></li>
+<li><a class="reference internal" href="#possible-future-directions" id="toc-entry-158">Possible Future Directions</a></li>
+<li><a class="reference internal" href="#development-approach" id="toc-entry-159">Development Approach</a></li>
+<li><a class="reference internal" href="#requirements" id="toc-entry-160">Requirements</a><ul>
+<li><a class="reference internal" href="#about-the-names-and-the-notes" id="toc-entry-161">About the names and the notes</a></li>
+<li><a class="reference internal" href="#the-name-of-the-project-is-tcspecial" id="toc-entry-162">The name of the project is TCSpecial</a></li>
+<li><a class="reference internal" href="#tcspecial-shall-include-a-process-named-tcspecial-that-runs-on-the-spacecraft" id="toc-entry-163">TCSpecial shall include a process named tcspecial that runs on the spacecraft</a></li>
+<li><a class="reference internal" href="#tcspecial-shall-include-a-library-named-tcsmoc-that-links-with-misssion-control-software" id="toc-entry-164">TCSpecial shall include a library named tcsmoc that links with misssion control software</a></li>
+<li><a class="reference internal" href="#tcspecial-shall-include-a-library-named-tcsprotocol-that-is-shared-between-tcspecial-and-tcsmoc" id="toc-entry-165">TCSpecial shall include a library named tcsprotocol that is shared between tcspecial and tcsmoc</a></li>
+<li><a class="reference internal" href="#tcspecial-shall-include-applications-named-tcs-moc-and-tcs-sim-that-provide-guis-for-testing-tcspecial-tcsprotocol-and-tcsmoc" id="toc-entry-166">TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs for testing tcspecial, tcsprotocol, and tcsmoc</a></li>
+<li><a class="reference internal" href="#tcspecial-must-have-a-trait-named-command-interpreter-ci-that-parses-commands-sent-by-tcsmoc" id="toc-entry-167">TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc</a></li>
+<li><a class="reference internal" href="#tcspecial-must-have-a-trait-named-data-handler-dh-that-is-called-by-ci-to-process-commands" id="toc-entry-168">TCSpecial must have a trait named data handler (DH) that is called by CI to process commands</a><ul>
+<li><a class="reference internal" href="#ci-must-be-implemented-by-ci-udp-that-communicates-with-tcsmoc-via-udp-ip" id="toc-entry-169">CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP</a></li>
+<li><a class="reference internal" href="#dh-udp-must-implement-dh-and-use-udp-to-send-telemetry-to-tcsmoc" id="toc-entry-170">DH_UDP must implement DH and use UDP to send telemetry to tcsmoc</a></li>
+<li><a class="reference internal" href="#ci-must-have-an-element-named-dh-of-type-btreemap" id="toc-entry-171">CI must have an element named dh of type BTreeMap</a><ul>
+<li><a class="reference internal" href="#ci-must-support-sending-telemetry-responses-to-all-ci-commands" id="toc-entry-172">CI must support sending telemetry responses to all CI commands</a></li>
+<li><a class="reference internal" href="#each-ci-telemetry-response-to-a-command-must-contain-a-timestamp-command-sequence-number-a-success-or-error-indication" id="toc-entry-173">Each CI telemetry response to a command must contain a timestamp, command sequence number, a success or error indication</a></li>
+<li><a class="reference internal" href="#ci-must-periodically-send-a-telemetry-beacon-message-with-a-timestamp-and-unique-sequence-number" id="toc-entry-174">CI must periodically send a Telemetry::Beacon message with a timestamp and unique sequence number</a></li>
+<li><a class="reference internal" href="#ci-must-parse-commands-from-the-ground-receved-via-udp-ip" id="toc-entry-175">CI must parse commands from the ground receved via UDP/IP</a></li>
+<li><a class="reference internal" href="#all-ci-commands-must-include-a-sequence-number-that-increments-for-each-command-sent" id="toc-entry-176">All CI commands must include a sequence number that increments for each command sent</a></li>
+<li><a class="reference internal" href="#ci-must-support-an-exit-command-that-terminates-the-tcspecial-process" id="toc-entry-177">CI must support an EXIT command that terminates the tcspecial process</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tcspecial-includes-zero-or-more-components-named-data-handler-dh" id="toc-entry-178">Tcspecial includes zero or more components named Data Handler (DH)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#the-top-part-of-the-tcs-moc-window-is-for-sending-commands-to-tcspecial-s-ci-and-viewing-telemetry-from-tcspecial-s-ci" id="toc-entry-179">The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI</a></li>
+<li><a class="reference internal" href="#the-middle-part-of-the-tcs-moc-window-is-for-viewing-telemetry-from-individual-dhs" id="toc-entry-180">The middle part of the tcs-moc window is for viewing telemetry from individual DHs</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-181">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="introduction">
@@ -707,8 +708,10 @@ to build on, such as a crate's on crates.io.</li>
 <li><strong>Libraries</strong>: Rust crates; C and C++ libraries, whose file is <tt class="docutils literal">lib</tt>
 and the name of the crate it is built from (<tt class="docutils literal"><span class="pre">libtcsmoc-c</span></tt> from
 <tt class="docutils literal"><span class="pre">tcsmoc-c</span></tt>), and never <tt class="docutils literal"><span class="pre">libtcslib...</span></tt>; and Python packages.</li>
-<li><strong>Executables</strong>. tcspecial is the one operational program, and is
-operational code whatever it is built with.</li>
+<li><strong>Executables</strong>. tcspecial and tcsload, which reads its
+configurations for it (see <a class="reference internal" href="#configurations-read-by-tcsload">Configurations read by tcsload</a>), are
+the operational programs, and are operational code whatever they are
+built with.</li>
 <li><strong>Header files</strong>, which take the name of their library
 (<tt class="docutils literal"><span class="pre">tcsmoc-c.h</span></tt> for <tt class="docutils literal"><span class="pre">libtcsmoc-c</span></tt>), and so its kind.</li>
 </ul>
@@ -1936,7 +1939,9 @@ commands, beacons and segsend -- are each given a fixed stack of its own
 that thread reaches in the tests in a debug build, rounded up to a
 multiple of 16 KiB: signals 32 KiB (reaching about 7 KiB), segsend
 32 KiB (11 KiB), beacons 64 KiB (20 KiB) and commands 256 KiB (101
-KiB): commands reads configurations, and beacons writes the telemetry
+KiB): commands read configurations when that was measured, which
+tcsload does now, so its figure is to be measured again (see
+<a class="reference internal" href="#configurations-read-by-tcsload">Configurations read by tcsload</a>), and beacons writes the telemetry
 log, which as a segment fills closes it, hands it to segsend and opens
 the next. The same in every build, so that what a vehicle locks is
 what the desk measured. One fixed 256 KiB for all four locked 640 KiB
@@ -2062,8 +2067,91 @@ alone refused, a cFS gateway refused for a bus too small, each node type's
 largest datum, a consolidator's summed from its inputs', and a node whose
 largest is too large refused.</p>
 </div>
+<div class="section" id="configurations-read-by-tcsload">
+<h3><a class="toc-backref" href="#toc-entry-19">Configurations read by tcsload</a></h3>
+<p>tcspecial reads a configuration as it starts and just before it takes a
+RESTART, and at no other time. The code that does it -- the YAML and XML
+readers, includes, the checks tcs-verify makes, the simulator file's
+reader -- was more than a third of tcspecial's machine code, about 1 MB of
+2.9 MB in a release build, and every byte of that code is locked into RAM
+for as long as tcspecial runs (see <a class="reference internal" href="#how-large-a-datum-may-be">How large a datum may be</a>). So the
+reading is a program of its own, which runs for a moment and is gone.</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd><p class="first">tcspecial reads no configuration file and no simulator file itself.
+tcsload, an operational program built and installed beside tcspecial,
+reads them, checks them as a start checks them, and writes what it found
+on its standard output; tcspecial runs it and reads that. The
+supervisor asks it once, as it starts, for the configuration on the
+command line, its run's simulator file and what tcs-verify says of it;
+each child asks the same, once, before it locks its memory; and
+<tt class="docutils literal"><span class="pre">Boot::load</span></tt> asks it for the configuration a start or a RESTART names
+by its checksum, from the command line or the store.</p>
+<p class="last"><strong>Built</strong> (2026-12-07): <tt class="docutils literal">tcspecial/src/bin/tcsload.rs</tt>,
+<tt class="docutils literal"><span class="pre">tcsverify::load</span></tt>, which does its reading and is where the checks a
+start makes are stated, and <tt class="docutils literal"><span class="pre">runtime::load</span></tt>, which runs it. The
+release build's code went from 2,902,804 bytes to 1,846,173. The web
+page's build, which can start no program and locks no memory, asks
+<tt class="docutils literal"><span class="pre">tcsverify::load</span></tt> itself and reads its answer through the same
+public form, as tcspecial's unit tests do.</p>
+</dd>
+<dt>Requirement</dt>
+<dd>What tcsload writes is public, so that whatever wants a configuration
+as tcspecial would run it -- a ground tool, a test -- may run tcsload
+and read it: <tt class="docutils literal"><span class="pre">tcsprotocol::loaded</span></tt>. It is one JSON document. Its
+first member, <tt class="docutils literal">format</tt>, says which version of the form it is, and a
+reader of another version refuses it by that number, saying that the
+two programs are from different builds and must be installed together.
+The rest is the configuration's top file; the run's mode and simulator
+file, where the command line's configuration was asked for; what
+tcs-verify says of it, where that was asked for; and either what was
+read -- the configuration, its checksum, and the problems that stop it
+running aboard and those that do not -- or why nothing could be.</dd>
+<dt>Requirement</dt>
+<dd>The answer carries the signature of the files it was read from: the
+configuration's checksum, computed by tcsload from what the files say,
+written as tcs-verify prints it and a beacon carries it. tcspecial
+computes the checksum again from the configuration the answer carries
+and refuses an answer whose two differ, so that the configuration it
+runs is the one whose checksum it reports to the ground, whatever
+happened between the two programs. A configuration named by its
+checksum -- the command line's again, or one in the store -- is
+refused where the answer's checksum is not the one asked for.</dd>
+<dt>Requirement</dt>
+<dd>tcsload is not locked into memory. It runs for a moment and needs a few
+megabytes while it does (about 5 MiB of resident memory for the shipped
+examples, in a release build), which are the system's again when it
+ends; memory it cannot have is one more way it fails. tcspecial's own
+memory is locked when tcsload runs as a RESTART is checked, so a vehicle
+that is short of memory may find that a RESTART cannot be checked,
+where the configuration running goes on running.</dd>
+<dt>Requirement</dt>
+<dd><p class="first">Every way tcsload can fail is reported by tcspecial, on its error
+output and in its log, beginning with what was being read and saying
+what to do: tcsload not beside tcspecial, or not a program this user
+may run; tcsload not starting, with a word that the vehicle may be short
+of memory where the system said so; tcsload ended by a signal, with a
+word that the kernel ends a process with SIGKILL when the system is out
+of memory; tcsload ending with a bad status, with what it said on its
+error output; an answer longer than <tt class="docutils literal"><span class="pre">tcsprotocol::loaded::MOST_BYTES</span></tt>,
+16 MiB; an answer in another version of the form or not in the form at
+all; and an answer whose checksum is not what it carries. A failure as
+a start begins fails the start, as a configuration that will not load
+does; a failure as a RESTART is checked refuses the RESTART.</p>
+<p class="last"><strong>Built</strong> (2026-12-07), and <tt class="docutils literal">tests/tcsload.rs</tt> holds tcspecial to
+each, with stand-ins for tcsload beside a link to it.</p>
+</dd>
+<dt>Requirement</dt>
+<dd><p class="first">The manual tells an operator that reading a configuration takes memory
+of its own while tcsload runs, and how to see how much memory tcspecial
+and the system have, in terms that do not assume they know what locking
+memory is.</p>
+<p class="last"><strong>Built</strong> (2026-12-07): &quot;Managing memory&quot; in <tt class="docutils literal">docs/tcspecial.rst</tt>.</p>
+</dd>
+</dl>
+</div>
 <div class="section" id="the-configuration-s-own-xtce">
-<h3><a class="toc-backref" href="#toc-entry-19">The configuration's own XTCE</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-20">The configuration's own XTCE</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Each configuration has an XTCE document of its own, beside it, named
@@ -2139,7 +2227,7 @@ answer are, for ground stations that read XTCE, and the link carries the
 string.</p>
 </div>
 <div class="section" id="what-typed-links-replace">
-<h3><a class="toc-backref" href="#toc-entry-20">What typed links replace</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-21">What typed links replace</a></h3>
 <p>These passages describe the untyped links and change as typed links are
 built:</p>
 <ul class="simple">
@@ -2155,7 +2243,7 @@ until it is, a log node accepts any type, as a null node does.</p>
 </div>
 </div>
 <div class="section" id="what-tcspecial-itself-is-configured-with">
-<h2><a class="toc-backref" href="#toc-entry-21">What tcspecial itself is configured with</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-22">What tcspecial itself is configured with</a></h2>
 <p>Four concepts describe what a vehicle carries and what is done with it. None of
 them says where any of it goes, and one section does: <tt class="docutils literal">tcspecial</tt>, the same
 section every configuration holds, and it is required of every one of them.</p>
@@ -2309,7 +2397,7 @@ rather than quietly ignored, because two sections would be two answers with the
 winner decided by the order the files happened to be read in.</p>
 </div>
 <div class="section" id="gateways-what-the-vehicle-answers-to">
-<h2><a class="toc-backref" href="#toc-entry-22">Gateways: what the vehicle answers to</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-23">Gateways: what the vehicle answers to</a></h2>
 <p><strong>Specified and built.</strong> <tt class="docutils literal">tcspecial.gateway</tt> is read and required, and
 <tt class="docutils literal">radio</tt>, <tt class="docutils literal">cfs</tt> and <tt class="docutils literal">fprime</tt> are all accepted --
 <tt class="docutils literal"><span class="pre">tcsprotocol::gateway</span></tt> is the one place that says which kinds are built,
@@ -2390,7 +2478,7 @@ UDP protocol module</td>
 the radio's has: <tt class="docutils literal"><span class="pre">world-in</span></tt>, which takes as many sources as the
 configuration gives it, and <tt class="docutils literal"><span class="pre">moc-out</span></tt>.</p>
 <div class="section" id="one-kind-per-configuration">
-<h3><a class="toc-backref" href="#toc-entry-23">One kind per configuration</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-24">One kind per configuration</a></h3>
 <p>A vehicle answers to one gateway kind, and the <tt class="docutils literal">tcspecial</tt> section says
 which:</p>
 <pre class="code yaml literal-block">
@@ -2465,13 +2553,13 @@ does; <tt class="docutils literal"><span class="pre">tcsprotocol::graph::telemet
 ports and message IDs alike.</p>
 </div>
 <div class="section" id="the-radio-gateway-radio">
-<h3><a class="toc-backref" href="#toc-entry-24">The radio: <tt class="docutils literal">gateway_radio</tt></a></h3>
+<h3><a class="toc-backref" href="#toc-entry-25">The radio: <tt class="docutils literal">gateway_radio</tt></a></h3>
 <p>What was the <tt class="docutils literal">moc</tt> node, renamed, and nothing else changed. Every requirement
 on a gateway node in <a class="reference internal" href="#what-a-device-node-says">What a device node says</a> and <a class="reference external" href="tcs-moc-design.html#where-the-addresses-are">Where the Addresses Are</a> is a requirement on it, and its
 link is UDP, which it will remain.</p>
 </div>
 <div class="section" id="cfs-gateway-cfs">
-<h3><a class="toc-backref" href="#toc-entry-25">cFS: <tt class="docutils literal">gateway_cfs</tt></a></h3>
+<h3><a class="toc-backref" href="#toc-entry-26">cFS: <tt class="docutils literal">gateway_cfs</tt></a></h3>
 <p>tcspecial is a process of its own on a payload processor, and cFS's software
 bus is a set of calls inside the cFS process; nothing outside can call them.
 What cFS already has for a bus that spans processors is SBN, the Software Bus
@@ -2525,7 +2613,7 @@ node's message ID that names another node is answered <tt class="docutils litera
 not acted on, as a command on the wrong UDP link is: one end is not reading
 the configuration the other is.</p>
 <div class="section" id="what-sbn-is-on-the-wire">
-<h4><a class="toc-backref" href="#toc-entry-26">What SBN is, on the wire</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-27">What SBN is, on the wire</a></h4>
 <p>Every SBN message over UDP is one datagram: a 13-byte header -- the length of
 what follows as four bytes, the message type as one, the sender's processor ID
 as four and its spacecraft ID as four, all most significant byte first -- and
@@ -2613,7 +2701,7 @@ in an event on the cFS side.</dd>
 </dl>
 </div>
 <div class="section" id="what-crosses-the-bus">
-<h4><a class="toc-backref" href="#toc-entry-27">What crosses the bus</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-28">What crosses the bus</a></h4>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>What crosses the bus is a cFS packet: the CCSDS primary header, cFS's
@@ -2806,7 +2894,7 @@ is a later step.</dd>
 </div>
 </div>
 <div class="section" id="f-gateway-fprime">
-<h3><a class="toc-backref" href="#toc-entry-28">F´: <tt class="docutils literal">gateway_fprime</tt></a></h3>
+<h3><a class="toc-backref" href="#toc-entry-29">F´: <tt class="docutils literal">gateway_fprime</tt></a></h3>
 <p>The F´ end is a component in the F´ deployment, <tt class="docutils literal">TcsBridge</tt>, built on
 <tt class="docutils literal"><span class="pre">tcsmoc-c</span></tt> and so in C++ against the header every C and C++ ground station
 uses. To tcspecial it is a MOC: it opens the same configuration, sends
@@ -3018,7 +3106,7 @@ stops cleanly.</p>
 </div>
 </div>
 <div class="section" id="what-a-device-node-says">
-<h2><a class="toc-backref" href="#toc-entry-29">What a device node says</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-30">What a device node says</a></h2>
 <p>A node of an interface type says where it is, what the link is set up as, and
 how it is read. The second of those -- a data rate, a bus address, a clock mode,
 a set of line numbers -- is written once, in <tt class="docutils literal">tcsprotocol</tt>, per type:
@@ -3154,7 +3242,7 @@ and not the other, and a reader that has to put them back together.</dd>
 </dl>
 </div>
 <div class="section" id="numbers-as-a-configuration-writes-them">
-<h2><a class="toc-backref" href="#toc-entry-30">Numbers, as a configuration writes them</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-31">Numbers, as a configuration writes them</a></h2>
 <p>Every integer in every file this program reads has one grammar, in
 <tt class="docutils literal"><span class="pre">tcsprotocol::whole</span></tt>: decimal, or hexadecimal with an <tt class="docutils literal">0x</tt> prefix, with
 underscores anywhere among the digits. <tt class="docutils literal">1000</tt>, <tt class="docutils literal">1_000</tt>, <tt class="docutils literal">0x3e8</tt> and
@@ -3310,7 +3398,7 @@ hang, which is a thing to notice in review rather than a thing to spell
 differently from every other length of time in the files.</p>
 </div>
 <div class="section" id="the-logging-node">
-<h2><a class="toc-backref" href="#toc-entry-31">The logging node</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-32">The logging node</a></h2>
 <p>Keyword <tt class="docutils literal">type log</tt> records what reaches it, built on <tt class="docutils literal">tcslog</tt> -- the same
 library the telemetry log already uses, so a log node is a generalisation of
 something the software does rather than a new mechanism to trust. Two
@@ -3428,7 +3516,7 @@ the loop's behaviour afterwards requires, and what a log per sensor could not
 give.</p>
 </div>
 <div class="section" id="null-nodes-and-tees">
-<h2><a class="toc-backref" href="#toc-entry-32">Null nodes and tees</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-33">Null nodes and tees</a></h2>
 <p>Four vehicle nodes that do nothing to what passes, each taking one stream.
 They replace the <tt class="docutils literal">null</tt> node, which took both streams and passed both on
 through one queue: what arrived from the device side and what arrived from
@@ -3487,7 +3575,7 @@ the reader.</dd>
 </dl>
 </div>
 <div class="section" id="framing-nodes">
-<h2><a class="toc-backref" href="#toc-entry-33">Framing nodes</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-34">Framing nodes</a></h2>
 <p>Two vehicle nodes stand between a device that frames what it sends and
 everything that reads it. A <tt class="docutils literal">cobs</tt> node handles frames stuffed with
 Consistent Overhead Byte Stuffing, each ending in a zero; a
@@ -3587,7 +3675,7 @@ passing data through it allocates nothing.</dd>
 </dl>
 </div>
 <div class="section" id="the-ping-node">
-<h2><a class="toc-backref" href="#toc-entry-34">The ping node</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-35">The ping node</a></h2>
 <p>A node of <tt class="docutils literal">type ping</tt> answers the ground. Each message the MOC sends it comes
 back with the time the vehicle had it written on the end, so that the ground can
 see how long a message takes to reach the vehicle and to come back, and how
@@ -3645,7 +3733,7 @@ which a ground station writes pings and reads answers with: the format is stated
 once, for both ends. The node is <tt class="docutils literal"><span class="pre">tcspecial::node::vehicle::ping</span></tt>.</p>
 </div>
 <div class="section" id="compute-elements">
-<h2><a class="toc-backref" href="#toc-entry-35">Compute elements</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-36">Compute elements</a></h2>
 <p>Two of them, and the difference is where the code lives.</p>
 <p>What a computation reads and writes is a <strong>value</strong>: four bytes of a signed
 count of its unit's steps, most significant byte first. A reading is a value
@@ -3972,7 +4060,7 @@ silent device stop the datum for good. Each input instead has a value to
 send whenever the datum goes: the latest reading, or, before the first, its
 default.</p>
 <div class="section" id="what-it-is">
-<h3><a class="toc-backref" href="#toc-entry-36">What it is</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-37">What it is</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A consolidator is a computation, <tt class="docutils literal">function: consolidator</tt>. Its inputs
@@ -4018,7 +4106,7 @@ one; a fixed, checkable shape comes first.</dd>
 </dl>
 </div>
 <div class="section" id="the-datum">
-<h3><a class="toc-backref" href="#toc-entry-37">The datum</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-38">The datum</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>The datum is in network byte order, every member on a byte boundary,
@@ -4062,7 +4150,7 @@ empty, to its largest, when every one is at its most.</dd>
 </dl>
 </div>
 <div class="section" id="defaults-and-what-they-cost">
-<h3><a class="toc-backref" href="#toc-entry-38">Defaults and what they cost</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-39">Defaults and what they cost</a></h3>
 <p>A default is what lets the consolidator always send; it is also a value the
 ground will see as a reading. What follows is what using one means, and the
 manual says it too.</p>
@@ -4105,7 +4193,7 @@ ground goes there on its own link as well, which <tt class="docutils literal"><s
 </dl>
 </div>
 <div class="section" id="when-it-sends">
-<h3><a class="toc-backref" href="#toc-entry-39">When it sends</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-40">When it sends</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd><p class="first">When it sends is said by <tt class="docutils literal">send</tt>, a list of any of three triggers, of
@@ -4149,7 +4237,7 @@ leaves the value before it standing.</dd>
 </dl>
 </div>
 <div class="section" id="counters-and-limits">
-<h3><a class="toc-backref" href="#toc-entry-40">Counters and limits</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-41">Counters and limits</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd><p class="first">A consolidator keeps counters of its own beside every node's, which
@@ -4198,7 +4286,7 @@ reads a log's segment files reads it as the live datum is read.</dd>
 </dl>
 </div>
 <div class="section" id="the-consolidation-on-the-ground">
-<h3><a class="toc-backref" href="#toc-entry-41">The consolidation on the ground</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-42">The consolidation on the ground</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A consolidator's datum reaches the ground as any source's does, on its
@@ -4218,7 +4306,7 @@ library, the Python stations through Yamcs and the F´ bridge can ask.</dd>
 </dl>
 </div>
 <div class="section" id="to-rebuild-it">
-<h3><a class="toc-backref" href="#toc-entry-42">To rebuild it</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-43">To rebuild it</a></h3>
 <p>What the first design built that stays: the triggers, the end-of-pass
 sending, the counters and <tt class="docutils literal">QUERY_CONSOLIDATOR</tt> everywhere it is asked,
 <tt class="docutils literal">max_consolidator_inputs</tt> and the size checks, the link table and its
@@ -4255,7 +4343,7 @@ refused -- and those that test what goes removed.</li>
 </div>
 </div>
 <div class="section" id="app-nodes">
-<h2><a class="toc-backref" href="#toc-entry-43">App nodes</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-44">App nodes</a></h2>
 <p>The other way of putting a program of somebody's own into the graph, and the
 one that does not pretend to be arithmetic. A compute node whose function is
 <tt class="docutils literal">process</tt> runs a program on <em>values</em>: a line of text in, a line of text out,
@@ -4406,7 +4494,7 @@ each stream through to the other interface, one reports without being asked, and
 a test that a packet comes back out of the interface it was <em>not</em> going to is
 how the streams are held apart.</p>
 <div class="section" id="which-stream-a-datum-is-on">
-<h3><a class="toc-backref" href="#toc-entry-44">Which stream a datum is on</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-45">Which stream a datum is on</a></h3>
 <p>An app node is what made the fabric learn this, and the rule is worth stating
 on its own because every node type is now part of it.</p>
 <p>Most nodes need no opinion about which stream a datum belongs to. A device has
@@ -4449,7 +4537,7 @@ that waited on a program would stop reading its sensors while it waited.</p>
 </div>
 </div>
 <div class="section" id="the-architecture">
-<h2><a class="toc-backref" href="#toc-entry-45">The architecture</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-46">The architecture</a></h2>
 <p>A vehicle is a graph of nodes and the links between them, and the
 software that runs one is in two halves that never meet: what the file becomes,
 which opens nothing, and what runs, which opens everything. The first half is
@@ -4468,7 +4556,7 @@ tcsmoc::gateway::GatewayReceiver::receive.</object>
 <p class="caption">What a configuration becomes, and what runs at once.</p>
 </div>
 <div class="section" id="what-the-file-becomes">
-<h3><a class="toc-backref" href="#toc-entry-46">What the file becomes</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-47">What the file becomes</a></h3>
 <p><tt class="docutils literal"><span class="pre">tcsprotocol::graph</span></tt> reads the file and checks it whole: a fault refuses
 the configuration rather than the node it is in, because a vehicle that started
 with one node missing would be a vehicle flying a configuration nobody wrote.
@@ -4485,7 +4573,7 @@ in a <tt class="docutils literal">fabric</tt>. A port that will not open stops t
 vehicle half opened is a vehicle whose configuration nobody has run.</p>
 </div>
 <div class="section" id="what-runs-at-once">
-<h3><a class="toc-backref" href="#toc-entry-47">What runs at once</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-48">What runs at once</a></h3>
 <p>Four things run at the same time, and the division between them is what keeps
 any one of them from holding up the others.</p>
 <dl class="docutils">
@@ -4589,7 +4677,7 @@ for.</dd>
 </dl>
 </div>
 <div class="section" id="how-a-node-is-driven">
-<h3><a class="toc-backref" href="#toc-entry-48">How a node is driven</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-49">How a node is driven</a></h3>
 <p>Two questions decide it, and between them they make four cases. The first is
 about the interface: does the device put data there by itself, or is the data
 there only because the vehicle went and read it? The second is about the part:
@@ -4657,7 +4745,7 @@ socket would be a file disagreeing with the interface it names.</dd>
 </dl>
 </div>
 <div class="section" id="a-device-that-is-spoken-to-first">
-<h3><a class="toc-backref" href="#toc-entry-49">A device that is spoken to first</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-50">A device that is spoken to first</a></h3>
 <p>A heater, a valve, a relay: a device the vehicle writes to and never reads.
 Or a sensor the vehicle asks: one whose trigger is the first word on the
 link. The links and the trigger say which a device is, and for every kind of
@@ -4751,7 +4839,7 @@ one nothing would read.</dd>
 </dl>
 </div>
 <div class="section" id="what-a-device-starts-in">
-<h3><a class="toc-backref" href="#toc-entry-50">What a device starts in</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-51">What a device starts in</a></h3>
 <p>An actuator is in whatever state its hardware came up in until the vehicle
 first decides something about it, and that may be a while:
 a thermostat decides when its group has been read, and a heater that came up
@@ -4790,7 +4878,7 @@ any other.</dd>
 </dl>
 </div>
 <div class="section" id="holding-a-device-at-a-decision">
-<h3><a class="toc-backref" href="#toc-entry-51">Holding a device at a decision</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-52">Holding a device at a decision</a></h3>
 <p>A heater is not told a reading; it is told what to be. So the thing that
 decides -- a thermostat -- and the thing that records what was decided want
 opposite treatment, and treating them alike cost this project a failure mode
@@ -4844,7 +4932,7 @@ can be read as well as driven would say more, and the discrete lines of the
 shipped example can be: that is worth having and is not what this is.</p>
 </div>
 <div class="section" id="what-each-command-means">
-<h3><a class="toc-backref" href="#toc-entry-52">What each command means</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-53">What each command means</a></h3>
 <p>Ten commands. Which link each belongs on is <tt class="docutils literal"><span class="pre">CommandType::link</span></tt>, the one table
 both ends read; what follows is what a vehicle made of nodes does with each.</p>
 <dl class="docutils">
@@ -5048,7 +5136,7 @@ again.</dd>
 </dl>
 </div>
 <div class="section" id="how-a-command-names-a-node">
-<h3><a class="toc-backref" href="#toc-entry-53">How a command names a node</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-54">How a command names a node</a></h3>
 <p>By its node id: the node's position among the names of all the
 configuration's nodes, counted across every node whatever its kind (see <a class="reference internal" href="#what-each-end-read">What
 Each End Read</a>). It is not a number
@@ -5092,7 +5180,7 @@ so what an operator sees is a name and what the link carries is a number.</dd>
 </dl>
 </div>
 <div class="section" id="how-many-links-and-what-the-thread-does-with-one">
-<h3><a class="toc-backref" href="#toc-entry-54">How many links, and what the thread does with one</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-55">How many links, and what the thread does with one</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Two links: one for the spacecraft and one for commands about nodes. What
@@ -5155,7 +5243,7 @@ command and for every command: the ids two ends use are the same ids exactly
 when their digests agree, and <tt class="docutils literal">CONNECT</tt> is what establishes that.</p>
 </div>
 <div class="section" id="the-telemetry-log">
-<h3><a class="toc-backref" href="#toc-entry-55">The telemetry log</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-56">The telemetry log</a></h3>
 <p>One log for everything the vehicle sends to the ground, where the
 <tt class="docutils literal">tcspecial</tt> section's <tt class="docutils literal">log.directory</tt> says and in segments of
 <tt class="docutils literal">log.segment_size</tt>. The beacons record into it, and so do the command
@@ -5194,7 +5282,7 @@ something the software already did rather than a mechanism of its own.</dd>
 </dl>
 </div>
 <div class="section" id="filled-segments">
-<h3><a class="toc-backref" href="#toc-entry-56">Filled segments</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-57">Filled segments</a></h3>
 <p>A segment that has filled is no longer the log's to keep, and a long flight
 that kept them all would fill the directory it was given. Each one is handed,
 by name, to a program called <tt class="docutils literal">segsend</tt>, which takes it from there:
@@ -5243,7 +5331,7 @@ to say; tcspecial does not hand it over again.</dd>
 </dl>
 </div>
 <div class="section" id="disabling-a-node-that-is-waiting">
-<h3><a class="toc-backref" href="#toc-entry-57">Disabling a node that is waiting</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-58">Disabling a node that is waiting</a></h3>
 <p>Nothing in a pass waits for data to arrive. A descriptor is asked whether it is
 ready and a node with nothing to say reads as nought bytes, so a device that is
 silent costs a poll and not a pass -- see <tt class="docutils literal"><span class="pre">EndpointPort::ready_to_read</span></tt>. What
@@ -5325,7 +5413,7 @@ are atomics and the samples are taken only if the lock is free.</p>
 </div>
 </div>
 <div class="section" id="restarting">
-<h3><a class="toc-backref" href="#toc-entry-58">Restarting</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-59">Restarting</a></h3>
 <p>A RESTART ends the child that runs the vehicle, and its supervisor starts a
 fresh child on the configuration the RESTART named: see <a class="reference internal" href="#the-supervisor-and-the-configuration-stack">The supervisor and
 the configuration stack</a>.</p>
@@ -5425,7 +5513,7 @@ new one is started.</dd>
 </div>
 </div>
 <div class="section" id="running-a-graph">
-<h2><a class="toc-backref" href="#toc-entry-59">Running a graph</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-60">Running a graph</a></h2>
 <p>Four pieces, and the first three open nothing. That is on purpose: they are the
 arithmetic of the graph, they can be tested against a configuration with no
 vehicle present, and a fault in any of them would otherwise look like a fault
@@ -5645,7 +5733,7 @@ pass that took one and could not ask for the next has not succeeded.</dd>
 </dl>
 </div>
 <div class="section" id="configuration">
-<h2><a class="toc-backref" href="#toc-entry-60">Configuration</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-61">Configuration</a></h2>
 <p>One logical configuration, which may be written as several files.</p>
 <p>Any file may carry an <tt class="docutils literal">include</tt> list naming others; their contents are
 merged into it. Each is a subdiagram, with a name of its own and its file's
@@ -5746,7 +5834,7 @@ tuning.ytcs     setpoints, intervals, thresholds: the values the MOC may
 </pre>
 </div>
 <div class="section" id="what-is-checked-before-anything-runs">
-<h2><a class="toc-backref" href="#toc-entry-61">What is checked before anything runs</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-62">What is checked before anything runs</a></h2>
 <p>The reliability argument for the whole design is that a graph is checkable, and
 <tt class="docutils literal"><span class="pre">tcs-verify</span></tt> performs these checks on the ground against the same code that
 performs them again aboard. One command, on one file:</p>
@@ -5829,7 +5917,7 @@ what it reads, writes and checks, and why it asks for nothing to be entered
 -- is in the <a class="reference external" href="tcs-cfge-design.html">tcs-cfge design</a>.</p>
 </div>
 <div class="section" id="example-a-zone-thermostat">
-<h2><a class="toc-backref" href="#toc-entry-62">Example: a zone thermostat</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-63">Example: a zone thermostat</a></h2>
 <p>Three temperature sensors of one place, two on an I<sup>2</sup>C bus
 and one on a SPI link, each producing a different format. All three are read
 together ten times a second. Each reading is converted to kelvin, and each
@@ -5946,7 +6034,7 @@ the transitions.</p>
 </div>
 </div>
 <div class="section" id="features">
-<h1><a class="toc-backref" href="#toc-entry-63">Features</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-64">Features</a></h1>
 <ul>
 <li><p class="first">Centralized control</p>
 <ul class="simple">
@@ -6043,7 +6131,7 @@ rebuild of it</li>
 </li>
 </ul>
 <div class="section" id="high-level-view-of-tcspecial">
-<h2><a class="toc-backref" href="#toc-entry-64">High-Level View of TCSpecial</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-65">High-Level View of TCSpecial</a></h2>
 <p>Tcspecial fits into the ground and space portions of the command and telemetry
 systems as follows:</p>
 <p><strong>High-Level View of TCSpecial</strong></p>
@@ -6099,7 +6187,7 @@ portion of the software, tcsmoc, and the space portion, tcspecial.</p>
 </div>
 </div>
 <div class="section" id="commands-and-telemetry">
-<h1><a class="toc-backref" href="#toc-entry-65">Commands and Telemetry</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-66">Commands and Telemetry</a></h1>
 <p>Both command and telemetry messages are subject to loss between the sender
 and the receiver. Thus, commands must be idempotent, generating the same
 resulting state and the same telemetry response</p>
@@ -6108,7 +6196,7 @@ without a header</a>: an opcode, a sequence and what each carries, with no
 header of any other protocol. A gateway that needs one, as the CCSDS Space
 Packets of a cFS software bus, frames them: see <a class="reference internal" href="#framing-is-a-gateway-s">Framing is a gateway's</a>.</p>
 <div class="section" id="commands-and-response-telemetry">
-<h2><a class="toc-backref" href="#toc-entry-66">Commands and Response Telemetry</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-67">Commands and Response Telemetry</a></h2>
 <p>Commands cause generation of one or more telemetry responses. Every response
 contains a success failure and may contain additional parameter values</p>
 <p>Every response carries the same four fields before whatever else it says:
@@ -6182,7 +6270,7 @@ second, which is two fields to carry, two to serialize and two to get wrong:
 arithmetic had to borrow across the second, and nothing ever read the
 nanoseconds.</p>
 <div class="section" id="ping">
-<h3><a class="toc-backref" href="#toc-entry-67">PING</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-68">PING</a></h3>
 <p>Verify that TLSpecial is able to process commands.</p>
 <table border="1" class="docutils">
 <colgroup>
@@ -6215,7 +6303,7 @@ nanoseconds.</p>
 </table>
 </div>
 <div class="section" id="restart-arm">
-<h3><a class="toc-backref" href="#toc-entry-68">RESTART_ARM</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-69">RESTART_ARM</a></h3>
 <p>Enable a restart of TCSpecial for as long as the <tt class="docutils literal">tcspecial</tt> section's
 <tt class="docutils literal">restart_arm_valid</tt> says, and for twenty minutes where it says nothing.</p>
 <table border="1" class="docutils">
@@ -6260,7 +6348,7 @@ refused <tt class="docutils literal">NotFound</tt></td>
 </table>
 </div>
 <div class="section" id="restart">
-<h3><a class="toc-backref" href="#toc-entry-69">RESTART</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-70">RESTART</a></h3>
 <p>Restart TCSpecial if the time is within <tt class="docutils literal">restart_arm_valid</tt> -- twenty
 minutes where it is not stated -- of the last RESTART_ARM command and arm_key
 and target match the values from the last RESTART_ARM command. Otherwise it
@@ -6333,7 +6421,7 @@ unanswered on a loaded machine.</p>
 </div>
 </div>
 <div class="section" id="asynchronous-telemetry">
-<h2><a class="toc-backref" href="#toc-entry-70">Asynchronous Telemetry</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-71">Asynchronous Telemetry</a></h2>
 <p>Beacon</p>
 <p>The beacon answers no command and has a form of its own: a line of text,
 eight fields with a colon between each, and no newline at the end. Its layout is
@@ -6497,7 +6585,7 @@ is running.</dd>
 </div>
 </div>
 <div class="section" id="the-interface-and-the-link">
-<h1><a class="toc-backref" href="#toc-entry-71">The Interface and the Link</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-72">The Interface and the Link</a></h1>
 <p>This section is the whole of what was asked for when the link was moved from
 JSON to XTCE: what every packet is, the fixed commands and the interface the
 vehicle speaks, and what of them goes on the vehicle. What the beacon says
@@ -6531,7 +6619,7 @@ commands, and no link of its own for one, and nothing aboard reads XTCE: see
 <a class="reference internal" href="#what-goes-on-the-vehicle">What goes on the vehicle</a>.</p>
 </div>
 <div class="section" id="every-packet-is-xtce">
-<h2><a class="toc-backref" href="#toc-entry-72">Every packet is XTCE</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-73">Every packet is XTCE</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last"><strong>Built, and then replaced in part</strong> by <a class="reference internal" href="#the-link-without-a-header">The link without a header</a>,
@@ -6596,7 +6684,7 @@ XTCE states, and decoding a command in the main loop touches no heap.</dd>
 </dl>
 </div>
 <div class="section" id="the-link-without-a-header">
-<h2><a class="toc-backref" href="#toc-entry-73">The link without a header</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-74">The link without a header</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last"><strong>Built</strong> (2026-10-31), with the framing of <tt class="docutils literal">gateway_cfs</tt> since: see
@@ -6639,7 +6727,7 @@ transfer frames, or nothing for a program on the vehicle that takes plain
 datagrams. That framing belongs to the kind of gateway, and is never part
 of tcspecial's own packets: see <a class="reference internal" href="#framing-is-a-gateway-s">Framing is a gateway's</a>.</p>
 <div class="section" id="packets-without-a-header">
-<h3><a class="toc-backref" href="#toc-entry-74">Packets without a header</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-75">Packets without a header</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A command is its opcode, one byte; its sequence, four bytes; then what
@@ -6666,7 +6754,7 @@ restart flag, and which configuration it runs by its checksum.</dd>
 </dl>
 </div>
 <div class="section" id="the-fixed-commands">
-<h3><a class="toc-backref" href="#toc-entry-75">The fixed commands</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-76">The fixed commands</a></h3>
 <p>CONNECT, RESTART_ARM and RESTART are taken at any time, whatever either end
 is running, so that two ends that agree on nothing else can
 still agree on these. Their opcodes and layouts, and those of their answers, are
@@ -6752,7 +6840,7 @@ before a match like any other, and moves out of the fixed range when the
 ordinary commands are renumbered, if they ever are.</p>
 </div>
 <div class="section" id="the-configuration-names-its-interface">
-<h3><a class="toc-backref" href="#toc-entry-76">The configuration names its interface</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-77">The configuration names its interface</a></h3>
 <p>The layouts of the ordinary commands and answers -- everything but the
 fixed ones -- are stated in XTCE, compiled into each build by tcs-xtce. A
 build can only speak the interface it was compiled from, so what a
@@ -6804,7 +6892,7 @@ which pin their digests and fail at any change to either.</dd>
 </dl>
 </div>
 <div class="section" id="framing-is-a-gateway-s">
-<h3><a class="toc-backref" href="#toc-entry-77">Framing is a gateway's</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-78">Framing is a gateway's</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>How what a gateway carries is framed outside tcspecial is part of what
@@ -6876,7 +6964,7 @@ for two configurations to disagree about: the node type a configuration
 names, which its checksum covers, says it all.</p>
 </div>
 <div class="section" id="what-the-headerless-link-replaces">
-<h3><a class="toc-backref" href="#toc-entry-78">What the headerless link replaces</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-79">What the headerless link replaces</a></h3>
 <p>Each of these is gone, and its section rewritten or marked where it
 stands:</p>
 <ul class="simple">
@@ -6898,7 +6986,7 @@ vehicle's build version, for the station to show.</li>
 </div>
 </div>
 <div class="section" id="the-way-in-and-the-interface">
-<h2><a class="toc-backref" href="#toc-entry-79">The way in, and the interface</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-80">The way in, and the interface</a></h2>
 <p>The vehicle speaks the <em>fixed commands</em>, which never change, and an
 <em>interface</em>, which is everything else the ground can ask of it and changes
 with the build. The fixed commands are the way in: whatever interface is
@@ -6941,7 +7029,7 @@ digest was read and ignored.</p>
 </dl>
 </div>
 <div class="section" id="what-goes-on-the-vehicle">
-<h2><a class="toc-backref" href="#toc-entry-80">What goes on the vehicle</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-81">What goes on the vehicle</a></h2>
 <p>An interface is compiled into the build that speaks it: tcs-xtce generates
 code from XTCE and does not interpret it. So the XTCE is needed where
 tcspecial and the programs that talk to it are built, and nowhere else, and
@@ -6968,7 +7056,7 @@ vehicle and where each of them goes. It is not designed here.</dd>
 </dl>
 </div>
 <div class="section" id="a-node-type-s-interface-document">
-<h2><a class="toc-backref" href="#toc-entry-81">A node type's interface document</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-82">A node type's interface document</a></h2>
 <p>The interface is tcspecial's: what the ground may ask of the vehicle. What
 a node takes from the ground through a gateway node and gives back is the
 node's, and some node types have a fixed form for it, which their code
@@ -7003,7 +7091,7 @@ database takes it -- and one that does not uses the type's code.</dd>
 </dl>
 </div>
 <div class="section" id="more-than-one-tcspecial-on-a-vehicle">
-<h2><a class="toc-backref" href="#toc-entry-82">More than one tcspecial on a vehicle</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-83">More than one tcspecial on a vehicle</a></h2>
 <p>A vehicle may run several tcspecials at once, each on a configuration of its
 own, so that a fault that ends one leaves the rest running, and each is
 restarted, rolled back and commanded apart. &quot;More than one tcspecial on a
@@ -7049,7 +7137,7 @@ through it.</p>
 </div>
 </div>
 <div class="section" id="fault-resiliency">
-<h1><a class="toc-backref" href="#toc-entry-83">Fault Resiliency</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-84">Fault Resiliency</a></h1>
 <p>What tcspecial and the ground do about faults, in one place: what is
 assumed, how each kind of start is handled, how commands survive a link that
 loses and repeats them and what is done should one arrive out of order, what
@@ -7060,7 +7148,7 @@ they need to explain how something works, and point here for the rule.</p>
 answered with what is most reliable, and a design that would be easier to
 use or more flexible is not taken where it would be less sure.</p>
 <div class="section" id="what-is-assumed">
-<h2><a class="toc-backref" href="#toc-entry-84">What is assumed</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-85">What is assumed</a></h2>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd><strong>The command line's configuration always works.</strong> The build the
@@ -7130,7 +7218,7 @@ sends some other way must not either.</dd>
 </dl>
 </div>
 <div class="section" id="configurations-named-by-their-checksum">
-<h2><a class="toc-backref" href="#toc-entry-85">Configurations named by their checksum</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-86">Configurations named by their checksum</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p><strong>Partly built</strong> (2026-10-30). This section is how tcspecial and the
@@ -7214,7 +7302,7 @@ on sockets of their own, so a packet the radio delivered first can still be
 read after one it delivered later, on another socket. The requirements
 below that drop what is queued at a match are what make up for that.</p>
 <div class="section" id="keeping-configurations-on-board">
-<h3><a class="toc-backref" href="#toc-entry-86">Keeping configurations on board</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-87">Keeping configurations on board</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A configuration is kept as a tree: a directory named by its checksum,
@@ -7305,7 +7393,7 @@ is in it are the procedure's last steps.</dd>
 </dl>
 </div>
 <div class="section" id="starting-and-the-restart-flag">
-<h3><a class="toc-backref" href="#toc-entry-87">Starting, and the restart flag</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-88">Starting, and the restart flag</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last"><strong>Built</strong> (2026-11-14): a start chooses its configuration from the
@@ -7385,7 +7473,7 @@ so everything queued at that moment was sent before it.</dd>
 </dl>
 </div>
 <div class="section" id="the-three-commands-that-always-go">
-<h3><a class="toc-backref" href="#toc-entry-88">The three commands that always go</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-89">The three commands that always go</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>CONNECT, RESTART_ARM and RESTART are taken at any time: before a
@@ -7437,7 +7525,7 @@ joined: the child's exit ends it, and it holds nothing the next start
 reads.</p>
 </div>
 <div class="section" id="on-the-ground">
-<h3><a class="toc-backref" href="#toc-entry-89">On the ground</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-90">On the ground</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A ground station is <em>matched</em> while the last beacon it heard, since it
@@ -7540,7 +7628,7 @@ told why. See <tt class="docutils literal">python/tcsprotocol/yamcs.py</tt>.</dd
 </dl>
 </div>
 <div class="section" id="holes-in-the-checksum-scheme-and-what-closes-them">
-<h3><a class="toc-backref" href="#toc-entry-90">Holes in the checksum scheme, and what closes them</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-91">Holes in the checksum scheme, and what closes them</a></h3>
 <p>What was looked for: any way a message could be read with a configuration
 that did not make it, any way the vehicle could be left running nothing the
 ground can match, and any way a kept configuration could be lost or
@@ -7596,7 +7684,7 @@ Resiliency</a>, which this scheme leaves as it is.</dd>
 </dl>
 </div>
 <div class="section" id="what-this-replaces">
-<h3><a class="toc-backref" href="#toc-entry-91">What this replaces</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-92">What this replaces</a></h3>
 <p>Replaced already, and rewritten where they stand to say what runs:</p>
 <ul class="simple">
 <li><a class="reference internal" href="#the-beacon-across-a-restart">The beacon across a restart</a>: the commanded-restart flag, set only for
@@ -7642,7 +7730,7 @@ the ground, outside tcspecial, XTCE does not go on the vehicle, and the
 fixed commands are the way in.</p>
 </div>
 <div class="section" id="still-to-be-decided">
-<h3><a class="toc-backref" href="#toc-entry-92">Still to be decided</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-93">Still to be decided</a></h3>
 <dl class="docutils">
 <dt>The frozen layout of the three commands</dt>
 <dd>Settled, and built, in <a class="reference internal" href="#the-link-without-a-header">The link without a header</a>: there is no shared
@@ -7652,7 +7740,7 @@ change, with the target checksum in RESTART_ARM and RESTART.</dd>
 </div>
 </div>
 <div class="section" id="in-flight-data-across-a-restart">
-<h2><a class="toc-backref" href="#toc-entry-93">In-flight data across a restart</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-94">In-flight data across a restart</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last"><strong>Built</strong>, with <a class="reference internal" href="#configurations-named-by-their-checksum">Configurations named by their checksum</a>, whose rules
@@ -7695,7 +7783,7 @@ whose layout never changes -- and is drawn in that configuration's own
 line style as well as its colour, so the figures read the same without
 colour. What becomes of each message is written beside the end it reaches.</p>
 <div class="section" id="a-commanded-restart">
-<h3><a class="toc-backref" href="#toc-entry-94">A commanded restart</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-95">A commanded restart</a></h3>
 <div class="figure">
 <object data="restart-commanded.svg" style="width: 100%;" type="image/svg+xml">A sequence diagram of a commanded restart from configuration A
 to B. The vehicle runs A and the station is matched with it. The
@@ -7731,7 +7819,7 @@ station reads nothing until it has heard a beacon of B with the flag clear.
 Every datum it reads from then on was made with B.</p>
 </div>
 <div class="section" id="a-restart-on-the-same-configuration">
-<h3><a class="toc-backref" href="#toc-entry-95">A restart on the same configuration</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-96">A restart on the same configuration</a></h3>
 <div class="figure">
 <object data="restart-crash.svg" style="width: 100%;" type="image/svg+xml">A sequence diagram of a crash. The vehicle runs A, the command
 line's configuration, and the station is matched. A datum tagged A
@@ -7762,7 +7850,7 @@ on the strength of a state the crash has lost. Refusing it costs one more
 CONNECT and keeps the rule the same for every start.</p>
 </div>
 <div class="section" id="a-ground-station-that-restarts-or-changes-configuration">
-<h3><a class="toc-backref" href="#toc-entry-96">A ground station that restarts or changes configuration</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-97">A ground station that restarts or changes configuration</a></h3>
 <div class="figure">
 <object data="restart-ground.svg" style="width: 100%;" type="image/svg+xml">A sequence diagram of a ground station that restarts using
 configuration C while the vehicle runs A, matched with another
@@ -7788,7 +7876,7 @@ CONNECT whose checksum does not match changes nothing on the vehicle, which
 goes on serving whichever station matched it.</p>
 </div>
 <div class="section" id="what-is-dropped-and-where">
-<h3><a class="toc-backref" href="#toc-entry-97">What is dropped, and where</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-98">What is dropped, and where</a></h3>
 <table border="1" class="docutils">
 <colgroup>
 <col width="45%" />
@@ -7837,7 +7925,7 @@ misreading.</p>
 </div>
 </div>
 <div class="section" id="kinds-of-restart">
-<h2><a class="toc-backref" href="#toc-entry-98">Kinds of restart</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-99">Kinds of restart</a></h2>
 <p>A start of tcspecial is commanded or it is not, and which it is decides
 whether the definitions it runs with may change. Its beacons do not say
 which: every start begins with the restart flag set -- see <a class="reference internal" href="#configurations-named-by-their-checksum">Configurations
@@ -7857,7 +7945,7 @@ configuration it runs.</dd>
 be heard from, is in <a class="reference internal" href="#starting-and-the-restart-flag">Starting, and the restart flag</a>.</p>
 </div>
 <div class="section" id="the-supervisor-and-the-configuration-stack">
-<h2><a class="toc-backref" href="#toc-entry-99">The supervisor and the configuration stack</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-100">The supervisor and the configuration stack</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last"><strong>Partly built</strong> (2026-11-14): the supervisor and its child
@@ -7985,7 +8073,7 @@ child before it took an armed RESTART.</dd>
 </dl>
 </div>
 <div class="section" id="lost-late-and-repeated-commands">
-<h2><a class="toc-backref" href="#toc-entry-100">Lost, late and repeated commands</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-101">Lost, late and repeated commands</a></h2>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Every valid packet from the MOC that is a command is answered exactly
@@ -8030,7 +8118,7 @@ one that came back holds no arm; it changes nothing, and it is not how the
 ground learns what happened.</p>
 </div>
 <div class="section" id="the-state-file">
-<h2><a class="toc-backref" href="#toc-entry-101">The state file</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-102">The state file</a></h2>
 <p>This section was <cite>The generation number and the state file</cite> while every
 start counted a generation in it. There is no generation now: see <a class="reference internal" href="#the-link-without-a-header">The link
 without a header</a>.</p>
@@ -8119,7 +8207,7 @@ station has matched the start that came back.</dd>
 </dl>
 </div>
 <div class="section" id="the-beacon-across-a-restart">
-<h2><a class="toc-backref" href="#toc-entry-102">The beacon across a restart</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-103">The beacon across a restart</a></h2>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>The beacon carries the <em>restart flag</em>, written <tt class="docutils literal">restart</tt> when it is
@@ -8188,7 +8276,7 @@ operator's cue that the restart is done and that the next thing to do is
 connect.</p>
 </div>
 <div class="section" id="what-the-ground-may-send-meanwhile">
-<h2><a class="toc-backref" href="#toc-entry-103">What the ground may send meanwhile</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-104">What the ground may send meanwhile</a></h2>
 <p>The beacon is the acknowledgement of a RESTART, not the answer to it. The
 answer is a packet like any other on a link that loses them, and the vehicle
 may be gone before it is sent again, so the ground may never hear one; the
@@ -8295,7 +8383,7 @@ the newest command the vehicle says it has taken, forward only.</dd>
 </dl>
 </div>
 <div class="section" id="the-restart-and-the-beacon-in-time">
-<h2><a class="toc-backref" href="#toc-entry-104">The restart and the beacon, in time</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-105">The restart and the beacon, in time</a></h2>
 <p>What the ground knows of a restart it knows from the beacons, so this section
 follows them through the ways a restart can go. What the vehicle does is
 fixed, and is the same in each:</p>
@@ -8455,7 +8543,7 @@ wait gone, the flag decides, and a CONNECT ends it as it ends every other
 start.</p>
 </div>
 <div class="section" id="downlinked-data-across-a-restart">
-<h2><a class="toc-backref" href="#toc-entry-105">Downlinked data across a restart</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-106">Downlinked data across a restart</a></h2>
 <p>What the vehicle downlinks from a node is the node's bytes and nothing else:
 no header, no generation, no time. Which node sent a datum is the port it
 arrives at, and how to read it is that node's configuration. A change of
@@ -8474,7 +8562,7 @@ arrival already says.</dd>
 </dl>
 </div>
 <div class="section" id="holes-in-this-and-what-closes-them">
-<h2><a class="toc-backref" href="#toc-entry-106">Holes in this, and what closes them</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-107">Holes in this, and what closes them</a></h2>
 <p>What was looked for: any way the ground and the vehicle could come to
 disagree about which definitions are in use, any way a vehicle could be left
 with no way in, and any way a configuration could be lost or damaged.
@@ -8592,9 +8680,9 @@ authentication at the radio.</dd>
 </div>
 </div>
 <div class="section" id="tcspecial">
-<h1><a class="toc-backref" href="#toc-entry-107">TCSpecial</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-108">TCSpecial</a></h1>
 <div class="section" id="configuration-files">
-<h2><a class="toc-backref" href="#toc-entry-108">Configuration Files</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-109">Configuration Files</a></h2>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Every configuration file may be written in YAML or XML: the command
@@ -8748,7 +8836,7 @@ carries the comments.</p>
 configuration and is no part of this.)</p>
 </div>
 <div class="section" id="tcspecial-1">
-<h2><a class="toc-backref" href="#toc-entry-109">tcspecial</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-110">tcspecial</a></h2>
 <p>Tcspecial reads one configuration file, named on its command line. It
 describes the nodes, the links between them and the devices among them --
 see <a class="reference internal" href="#devices">Devices</a> -- and it states what tcspecial itself is configured with in
@@ -8814,7 +8902,7 @@ as stream or datagram protocols, or serial or parallel interfaces,
 but also stackable DH protocols that can be
 employed to build custom protocol stacks.</p>
 <div class="section" id="endpoints">
-<h3><a class="toc-backref" href="#toc-entry-110">EndPoints</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-111">EndPoints</a></h3>
 <p>Endpoints handle the low level I/O and each one is associated with a thread.</p>
 <p>The EndpointWaitable trait defines wait_for_event() as a function that waits for
 an event to occur on a Read or Write trait, similar to the Linux poll()
@@ -8880,14 +8968,14 @@ generally irregular timing and without any error checking.
 Datagrams differ in that all data in a datagram is either transferred in a complete
 block with no errors, or it is discarded.</p>
 <div class="section" id="datagram-endpoints">
-<h4><a class="toc-backref" href="#toc-entry-111">Datagram Endpoints</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-112">Datagram Endpoints</a></h4>
 <p>A consequence of datagrams being transferred in a single block is that select()-like
 calls indicate that the entire datagram is present or none is. There is no need to
 read a piece at a time. It is possible to read the amount of data available and allocate
 a bigger buffer but tcspecial does not support this capability.</p>
 </div>
 <div class="section" id="stream-endpoints">
-<h4><a class="toc-backref" href="#toc-entry-112">Stream Endpoints</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-113">Stream Endpoints</a></h4>
 <p>Streams do not have embedded markers to indicate data boundaries, so select()-like
 calls indicate only that one or more bytes are available. Transferring one byte
 at a time will incur a significant amount of overhead, so tcspecial can delay for
@@ -8904,7 +8992,7 @@ file descriptors are generally stream devices, network-related file
 descriptors may behave like streams or datagrams.</p>
 </div>
 <div class="section" id="network-endpoints">
-<h4><a class="toc-backref" href="#toc-entry-113">Network Endpoints</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-114">Network Endpoints</a></h4>
 <p>The table below lists network protocols supported on Linux-based systems. The
 protocols below are generally available, see the man page for socket(2) and
 other, associated, documentation. The protocol family, socket type, and protocol
@@ -9262,7 +9350,7 @@ reach the handler that opens them.</p>
 </div>
 </div>
 <div class="section" id="which-node-types-are-built">
-<h2><a class="toc-backref" href="#toc-entry-114">Which Node Types Are Built</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-115">Which Node Types Are Built</a></h2>
 <p>Every node type was built into every tcspecial, which assumed that every
 platform offers every interface: a GPIO character device, an IIO buffer, an
 rpmsg channel, SocketCAN. Not every platform does, and a vehicle that flies a
@@ -9376,7 +9464,7 @@ with every type never makes.</dd>
 </dl>
 </div>
 <div class="section" id="lunar-lander-device-interfaces">
-<h2><a class="toc-backref" href="#toc-entry-115">Lunar Lander Device Interfaces</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-116">Lunar Lander Device Interfaces</a></h2>
 <p>The devices tcspecial is for are the kind the Moon's landers were meant to
 carry, have carried, or are meant to carry, so the interfaces those landers
 give a device are the interfaces tcspecial has to speak. This table is every
@@ -9490,7 +9578,7 @@ its data needs. A new interface is a new node type, and its simulated device
 is a UDP <tt class="docutils literal">sim_address</tt> where the operating system has no dummy device for it:
 see <a class="reference internal" href="#saying-which-devices-are-simulated">Saying Which Devices Are Simulated</a>.</p>
 <div class="section" id="lunar-lander-interfaces-tcspecial-speaks">
-<h3><a class="toc-backref" href="#toc-entry-116">Lunar lander interfaces tcspecial speaks</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-117">Lunar lander interfaces tcspecial speaks</a></h3>
 <p>These are the device interfaces the Moon's landers offer that tcspecial
 supports, with the device type that speaks each. Landers are named by series
 -- Apollo 11 to 17 are &quot;Apollo&quot;, Peregrine and Griffin are &quot;Astrobotic&quot; --
@@ -9549,7 +9637,7 @@ where each row comes from.</p>
 </div>
 </div>
 <div class="section" id="the-visual-window">
-<h2><a class="toc-backref" href="#toc-entry-117">The Visual Window</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-118">The Visual Window</a></h2>
 <p>A configuration is a drawing in tcs-cfge and a running process in tcspecial, and
 nothing showed the one as the other: what a vehicle on a desk was doing could
 be read only from its logs and from the ground station's panels. The visual
@@ -9633,7 +9721,7 @@ the order tcs-cfge draws them in.</dd>
 </dl>
 </div>
 <div class="section" id="tcsmoc">
-<h2><a class="toc-backref" href="#toc-entry-118">tcsmoc</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-119">tcsmoc</a></h2>
 <p>The TCSpecial library has a set of operations for global control and status
 and a set of per-device interface operations.  It is used for building control applications using mission control
 software such as YAMCS or MCT.</p>
@@ -9658,12 +9746,12 @@ rather than in tcs-moc: a second copy of it would be a second thing to keep
 correct, and the one in tcs-moc was the only one that existed.</p>
 </div>
 <div class="section" id="tcsprotocol">
-<h2><a class="toc-backref" href="#toc-entry-119">tcsprotocol</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-120">tcsprotocol</a></h2>
 <p>The TCSpecial ground/space library contains definitions used by both
 tcsmoc and tcspecial.</p>
 </div>
 <div class="section" id="what-each-end-read">
-<h2><a class="toc-backref" href="#toc-entry-120">What Each End Read</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-121">What Each End Read</a></h2>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A link begins with each end saying what it read. The ground sends a
@@ -9814,7 +9902,7 @@ is what keeps the rule true of anything that is a map rather than a struct.</p>
 </div>
 </div>
 <div class="section" id="devices">
-<h1><a class="toc-backref" href="#toc-entry-121">Devices</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-122">Devices</a></h1>
 <p>The <tt class="docutils literal">devices</tt> section of a configuration describes the devices themselves:
 which there are, how tcspecial reaches each one, and what one read of it asks
 for. What it deliberately does not describe is how a <em>simulated</em> device
@@ -9827,7 +9915,7 @@ Architecture</a>; what they mean is here.</p>
 <p>A device is a node, and <a class="reference internal" href="#what-a-device-node-says">What a device node says</a> is the section a reader of
 a configuration wants beside this one.</p>
 <div class="section" id="how-a-device-is-made-to-send">
-<h2><a class="toc-backref" href="#toc-entry-122">How a Device Is Made to Send</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-123">How a Device Is Made to Send</a></h2>
 <p>Devices are generally one of two types, and which type a device is decides
 where the timing of it is written down.</p>
 <dl class="docutils">
@@ -10112,7 +10200,7 @@ once. The handler's end is where the misspelling actually is, so that is the
 error reported.</p>
 </div>
 <div class="section" id="link-terms">
-<h2><a class="toc-backref" href="#toc-entry-123">Link Terms</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-124">Link Terms</a></h2>
 <p>Three types of device are on a link of their own -- a serial line, a device
 on an I2C bus, a peripheral on a SPI bus -- and each has terms that say how
 that link is driven: a data rate, an address on a bus, the shape of a clock.
@@ -10170,7 +10258,7 @@ whether it sends of its own accord or on a trigger -- and one word cannot
 mean both.</dd>
 </dl>
 <div class="section" id="what-is-supported-and-what-is-experimental">
-<h3><a class="toc-backref" href="#toc-entry-124">What Is Supported and What Is Experimental</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-125">What Is Supported and What Is Experimental</a></h3>
 <p>Nine types of device are supported: <tt class="docutils literal">network</tt>, <tt class="docutils literal"><span class="pre">device-file</span></tt>,
 <tt class="docutils literal">serial</tt>, <tt class="docutils literal">i2c</tt>, <tt class="docutils literal">spi</tt>, <tt class="docutils literal">can</tt>, and the three kinds of discrete
 lines, <tt class="docutils literal">gpio_in</tt>, <tt class="docutils literal">gpio_out</tt> and <tt class="docutils literal">gpio_inout</tt>. CAN and the discrete
@@ -10249,7 +10337,7 @@ the configuration will be, settled before there is equipment to try it
 against. They may change, where the supported types will not.</p>
 </div>
 <div class="section" id="gpio-devices-discrete-lines">
-<h3><a class="toc-backref" href="#toc-entry-125">GPIO Devices: Discrete Lines</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-126">GPIO Devices: Discrete Lines</a></h3>
 <p><strong>Supported</strong>, as flown against a chip of the kernel's <tt class="docutils literal"><span class="pre">gpio-sim</span></tt> by
 <tt class="docutils literal"><span class="pre">tcspecial/tests/kernel-dummies.rs</span></tt>: see <a class="reference internal" href="#what-is-supported-and-what-is-experimental">What Is Supported and What Is
 Experimental</a>.</p>
@@ -10304,7 +10392,7 @@ allocated as data passes.</dd>
 </dl>
 </div>
 <div class="section" id="what-a-set-of-lines-reports">
-<h3><a class="toc-backref" href="#toc-entry-126">What a set of lines reports</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-127">What a set of lines reports</a></h3>
 <p>A <tt class="docutils literal">gpio_in</tt> reports <em>what its lines are</em>, every <tt class="docutils literal">state_interval</tt>, as one
 whole number with a bit for each; and nothing else. It used to report <em>when
 a line changed</em>, as records of the kernel's edge events, and that is gone:
@@ -10403,7 +10491,7 @@ lines pulled the other way every packet interval.</dd>
 </dl>
 </div>
 <div class="section" id="rpmsg-devices-another-core">
-<h3><a class="toc-backref" href="#toc-entry-127">rpmsg Devices: Another Core</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-128">rpmsg Devices: Another Core</a></h3>
 <p><strong>Experimental, not yet supported</strong>, for want of anything in the kernel to run
 it against: see <a class="reference internal" href="#what-is-supported-and-what-is-experimental">What Is Supported and What Is Experimental</a>.</p>
 <p>A flight computer is commonly one package with cores of more than one type in
@@ -10453,7 +10541,7 @@ way the simulated device differs from the thing.</dd>
 </dl>
 </div>
 <div class="section" id="iio-devices-a-sensor-s-buffer">
-<h3><a class="toc-backref" href="#toc-entry-128">IIO Devices: a Sensor's Buffer</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-129">IIO Devices: a Sensor's Buffer</a></h3>
 <p><strong>Experimental, not yet supported</strong>, until its test has run against a kernel
 whose <tt class="docutils literal">iio_dummy</tt> has a buffer: see <a class="reference internal" href="#iio-stays-experimental">IIO stays experimental</a>.</p>
 <p>The kernel's Industrial I/O subsystem is what a sensor looks like on Linux. A
@@ -10500,7 +10588,7 @@ missing from the handler too, which touches none of those attributes.</dd>
 </dl>
 </div>
 <div class="section" id="can-devices-a-bus-of-peers">
-<h3><a class="toc-backref" href="#toc-entry-129">CAN Devices: a Bus of Peers</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-130">CAN Devices: a Bus of Peers</a></h3>
 <p><strong>Supported</strong>, as flown against a bus of the kernel's <tt class="docutils literal">vcan</tt> by
 <tt class="docutils literal"><span class="pre">tcspecial/tests/kernel-dummies.rs</span></tt>: see <a class="reference internal" href="#what-is-supported-and-what-is-experimental">What Is Supported and What Is
 Experimental</a>.</p>
@@ -10567,7 +10655,7 @@ I<sup>2</sup>C simulation does for its kernel module.</dd>
 </dl>
 </div>
 <div class="section" id="serial-devices-a-line">
-<h3><a class="toc-backref" href="#toc-entry-130">Serial Devices: a Line</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-131">Serial Devices: a Line</a></h3>
 <p>A start-stop line: each byte delimited by its own start and stop bits, which is
 what <tt class="docutils literal">termios</tt> drives. A line whose bits are carried on a clock is not one of
 these -- Linux drives such a line as a network interface rather than as a
@@ -10603,7 +10691,7 @@ is what will not have it.</dd>
 </dl>
 </div>
 <div class="section" id="rs-485-a-two-wire-bus">
-<h3><a class="toc-backref" href="#toc-entry-131">RS-485: a Two-Wire Bus</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-132">RS-485: a Two-Wire Bus</a></h3>
 <p><strong>Experimental, not yet supported</strong>, for want of anything in the kernel to run
 it against: see <a class="reference internal" href="#what-is-supported-and-what-is-experimental">What Is Supported and What Is Experimental</a>.</p>
 <p>A start-stop line may be half of an RS-485 bus rather than one end of a
@@ -10707,7 +10795,7 @@ so there is always a rule deciding where one read ends.</dd>
 </dl>
 </div>
 <div class="section" id="hdlc-devices-a-synchronous-line">
-<h3><a class="toc-backref" href="#toc-entry-132">HDLC Devices: a Synchronous Line</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-133">HDLC Devices: a Synchronous Line</a></h3>
 <p><strong>Experimental, not yet supported, and the one type with nothing to be run
 against</strong>: see <a class="reference internal" href="#what-is-supported-and-what-is-experimental">What Is Supported and What Is Experimental</a>.</p>
 <p>A synchronous serial line: bits carried on a clock, framed as HDLC. Linux calls
@@ -10847,7 +10935,7 @@ device, and listed with the rest above</td>
 </table>
 </div>
 <div class="section" id="i2c-devices-a-bus">
-<h3><a class="toc-backref" href="#toc-entry-133">I2C Devices: a Bus</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-134">I2C Devices: a Bus</a></h3>
 <p>A serial port is configured by describing how a byte is framed on the wire.
 I2C needs none of that, because the protocol fixes it: every byte is eight
 data bits, most significant bit first, followed by an acknowledge bit. What a
@@ -11228,7 +11316,7 @@ registers are about the chip. tcs-verify checks the terms, and reports
 problems by file and line, as it does for the rest of a device.</p>
 </div>
 <div class="section" id="spi-devices-a-peripheral">
-<h3><a class="toc-backref" href="#toc-entry-134">SPI Devices: a Peripheral</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-135">SPI Devices: a Peripheral</a></h3>
 <p>SPI is clocked and full duplex, so, as with I2C, there is no parity and there
 are no stop bits; a transfer is delimited by the chip select rather than by
 framing bits. What a device carries is the shape of the clock and of a word.</p>
@@ -11292,7 +11380,7 @@ rate the device gives.</dd>
 </dl>
 </div>
 <div class="section" id="input-devices-a-joystick">
-<h3><a class="toc-backref" href="#toc-entry-135">Input Devices: a Joystick</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-136">Input Devices: a Joystick</a></h3>
 <p>Not implemented: this is the design, for review. The lander's joystick is
 read today as a <tt class="docutils literal">network</tt> device, a value tcs-sim sends over UDP.</p>
 <p>A hand controller -- a joystick, a crewed rover's drive stick, a pilot's
@@ -11367,7 +11455,7 @@ Device Is Reached</a>: its dummy device is one tcs-sim makes through the
 kernel's <tt class="docutils literal">uinput</tt>.</p>
 </div>
 <div class="section" id="audio-camera-clock-and-radio-devices">
-<h3><a class="toc-backref" href="#toc-entry-136">Audio, Camera, Clock and Radio Devices</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-137">Audio, Camera, Clock and Radio Devices</a></h3>
 <p>Not implemented: this is the design, for review. None of these types
 exists yet.</p>
 <p>Five more kinds of device, each read through its own kernel interface,
@@ -11597,7 +11685,7 @@ connection is retried as any device's endpoint is reopened.</dd>
 </dl>
 </div>
 <div class="section" id="where-a-read-of-a-line-ends">
-<h3><a class="toc-backref" href="#toc-entry-137">Where a Read of a Line Ends</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-138">Where a Read of a Line Ends</a></h3>
 <p>A stream delivers bytes with no frame boundaries of its own, so a node on one
 needs to be told where one read ends. Four attributes say so, written flat
 beside the node's other terms. A stream is a line or a stream socket: a
@@ -11750,7 +11838,7 @@ guess. Writing <tt class="docutils literal">read_timeout: none</tt> says the fir
 neither attribute is reported as an error rather than being taken for it.</p>
 </div>
 <div class="section" id="value-syntax">
-<h3><a class="toc-backref" href="#toc-entry-138">Value Syntax</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-139">Value Syntax</a></h3>
 <p>XML carries every attribute value as text, while YAML distinguishes
 numbers from strings. Both are accepted everywhere a value is expected, so the
 same value may be written <tt class="docutils literal">8</tt> or <tt class="docutils literal">&quot;8&quot;</tt> without changing its meaning.</p>
@@ -11820,7 +11908,7 @@ the answer's reason, and the vehicle's log.</dd>
 </div>
 </div>
 <div class="section" id="platforms-and-porting">
-<h1><a class="toc-backref" href="#toc-entry-139">Platforms and Porting</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-140">Platforms and Porting</a></h1>
 <p>TCSpecial runs on Linux, and only on Linux. This section says which parts
 of it depend on Linux, which on POSIX, and which only on Rust's standard
 library, and sets down some thoughts on how each might be carried to a
@@ -11832,7 +11920,7 @@ documentation for the release and board in question. <a class="reference interna
 Built</a> gives the rule that already stops a build that asks for a Linux
 interface on another operating system.</p>
 <div class="section" id="what-the-flight-software-assumes">
-<h2><a class="toc-backref" href="#toc-entry-140">What the flight software assumes</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-141">What the flight software assumes</a></h2>
 <p>The flight software is ordinary hosted Rust. It uses the standard library
 throughout -- <tt class="docutils literal"><span class="pre">std::thread</span></tt>, <tt class="docutils literal"><span class="pre">std::net</span></tt>, <tt class="docutils literal"><span class="pre">std::fs</span></tt>, <tt class="docutils literal"><span class="pre">std::process</span></tt>
 and <tt class="docutils literal"><span class="pre">std::os::unix</span></tt> -- and nothing is <tt class="docutils literal">no_std</tt>. Its model of waiting is
@@ -11853,7 +11941,7 @@ what needs only Rust's standard library, what needs POSIX, and what needs
 Linux itself.</p>
 </div>
 <div class="section" id="linux-only">
-<h2><a class="toc-backref" href="#toc-entry-141">Linux-only</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-142">Linux-only</a></h2>
 <p>Each of these uses an interface only Linux has: a kernel ABI through a
 character device and <tt class="docutils literal">ioctl</tt>, a socket family, or a Linux file system.</p>
 <table border="1" class="docutils">
@@ -11929,7 +12017,7 @@ parity, and the baud rates above 921600</td>
 are not gated, and are smaller.</p>
 </div>
 <div class="section" id="posix">
-<h2><a class="toc-backref" href="#toc-entry-142">POSIX</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-143">POSIX</a></h2>
 <p>These need a POSIX layer, which VxWorks (in real-time processes), QNX,
 RTEMS, LynxOS and INTEGRITY's POSIX subsystem have in some measure, and
 FreeRTOS and Zephyr have only in part.</p>
@@ -11955,7 +12043,7 @@ it with <tt class="docutils literal">waitpid</tt>.</li>
 </ul>
 </div>
 <div class="section" id="rust-s-standard-library">
-<h2><a class="toc-backref" href="#toc-entry-143">Rust's standard library</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-144">Rust's standard library</a></h2>
 <p>These need only an operating system that Rust's standard library has been
 ported to.</p>
 <ul class="simple">
@@ -11975,7 +12063,7 @@ not a porting concern: they run on the ground, on Linux or another desktop
 system.</p>
 </div>
 <div class="section" id="thoughts-on-real-time-operating-systems">
-<h2><a class="toc-backref" href="#toc-entry-144">Thoughts on real-time operating systems</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-145">Thoughts on real-time operating systems</a></h2>
 <p>The first question for any of them is whether Rust's standard library is
 there, because that decides whether the work is a port or a rewrite.</p>
 <p>Where it is, most of TCSpecial would build as it is, and the work is in
@@ -12054,7 +12142,7 @@ Linux companion is likely the better answer.</p>
 </div>
 </div>
 <div class="section" id="testing">
-<h1><a class="toc-backref" href="#toc-entry-145">Testing</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-146">Testing</a></h1>
 <p>There are two components of testing software. Tcs-sim is a GUI used to simulate
 devices and tcs-moc is used to simulate the MOC. Both allow user interaction
 to change parameters and see what result the changes produce. A third program,
@@ -12093,7 +12181,7 @@ what is wrong with them.</p>
                            :    +-------------------------+     +-----------------+
 </pre>
 <div class="section" id="simulation-modes">
-<h2><a class="toc-backref" href="#toc-entry-146">Simulation Modes</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-147">Simulation Modes</a></h2>
 <p>Implemented, except that the mode and the judgements are not yet written
 to the telemetry log: they are said in the startup summary only. The run's
 simulator file is found and its mode read by
@@ -12182,7 +12270,7 @@ file says so, but the node is the same node either way, so there is
 nothing for the mode to tell apart.</dd>
 </dl>
 <div class="section" id="how-a-simulated-or-dummy-device-is-recognised">
-<h3><a class="toc-backref" href="#toc-entry-147">How a Simulated or Dummy Device Is Recognised</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-148">How a Simulated or Dummy Device Is Recognised</a></h3>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>Tcspecial decides for itself whether each device is a real device, a dummy
@@ -12275,7 +12363,7 @@ should say what kind of run it was.</dd>
 </dl>
 </div>
 <div class="section" id="saying-which-devices-are-simulated">
-<h3><a class="toc-backref" href="#toc-entry-148">Saying Which Devices Are Simulated</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-149">Saying Which Devices Are Simulated</a></h3>
 <p>Implemented: <tt class="docutils literal">simulate</tt> is read by
 <tt class="docutils literal"><span class="pre">tcsprotocol::sim_config::SimConfigFile::simulate_of</span></tt>, tcs-sim's
 comparison is <tt class="docutils literal"><span class="pre">tcsprotocol::simulate::disagreement</span></tt>, and a simulated
@@ -12411,7 +12499,7 @@ the hardware.</dd>
 </dl>
 </div>
 <div class="section" id="how-a-simulated-device-is-reached">
-<h3><a class="toc-backref" href="#toc-entry-149">How a Simulated Device Is Reached</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-150">How a Simulated Device Is Reached</a></h3>
 <p>Not implemented: this is the design, for review. When it is built, it
 replaces the <tt class="docutils literal">sim_address</tt> requirement of <a class="reference internal" href="#saying-which-devices-are-simulated">Saying Which Devices Are
 Simulated</a>, and narrows that section's last requirement, that tcspecial
@@ -12616,7 +12704,7 @@ their README, and choose <tt class="docutils literal">simulated</tt>.</dd>
 </dl>
 </div>
 <div class="section" id="what-each-program-does-with-the-mode">
-<h3><a class="toc-backref" href="#toc-entry-150">What Each Program Does With the Mode</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-151">What Each Program Does With the Mode</a></h3>
 <p>Tcspecial checks what it finds; tcs-sim checks what it has been asked to do.
 The two catch different mistakes, and only the first protects the hardware.</p>
 <dl class="docutils">
@@ -12658,7 +12746,7 @@ served only testing.</dd>
 </div>
 </div>
 <div class="section" id="test-code-never-flies">
-<h2><a class="toc-backref" href="#toc-entry-151">Test Code Never Flies</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-152">Test Code Never Flies</a></h2>
 <p>Implemented: the checks are <tt class="docutils literal"><span class="pre">tcspecial::flight_checks</span></tt>, the beacon's field
 <tt class="docutils literal"><span class="pre">tcsprotocol::beacon::FlightCheck</span></tt>, and the ground's alarm
 <tt class="docutils literal"><span class="pre">tcsmoc::beacon::Beacons::flying</span></tt>.</p>
@@ -12716,7 +12804,7 @@ flight code.</dd>
 </dl>
 </div>
 <div class="section" id="simulation-done-by-the-ground">
-<h2><a class="toc-backref" href="#toc-entry-152">Simulation Done by the Ground</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-153">Simulation Done by the Ground</a></h2>
 <p>Implemented: the check is <tt class="docutils literal"><span class="pre">tcsmoc::simulation::allow</span></tt> (in Python,
 <tt class="docutils literal">tcsmoc.simulation.allow</tt>), the bit errors <tt class="docutils literal"><span class="pre">tcsmoc::loss</span></tt>, and the
 relays <tt class="docutils literal"><span class="pre">tcs_moc::relay</span></tt>, the <tt class="docutils literal"><span class="pre">tcs-relay</span></tt> program, which
@@ -12773,7 +12861,7 @@ a random seed can be stated to have its run again.</dd>
 </dl>
 </div>
 <div class="section" id="waiting-for-the-simulator">
-<h2><a class="toc-backref" href="#toc-entry-153">Waiting for the Simulator</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-154">Waiting for the Simulator</a></h2>
 <p>Implemented: the messages are <tt class="docutils literal"><span class="pre">tcsprotocol::ready</span></tt>, tcs-sim's end is
 <tt class="docutils literal"><span class="pre">tcs-sim/src/ready.rs</span></tt>, a harness waits through <tt class="docutils literal"><span class="pre">tcsmoc::simulator</span></tt> or
 <tt class="docutils literal">python/tcsmoc/simulator.py</tt>, and tcs-moc and <tt class="docutils literal"><span class="pre">tcs-sim</span> <span class="pre">--wait</span></tt> are
@@ -12913,7 +13001,7 @@ a harness neither starts one nor asks.</dd>
 </dl>
 </div>
 <div class="section" id="gui-framework">
-<h2><a class="toc-backref" href="#toc-entry-154">GUI Framework</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-155">GUI Framework</a></h2>
 <p>The testing GUIs will all use
 the Rust slint crate
 with black on white. All windows will have a go away box which will shut down
@@ -12928,7 +13016,7 @@ outside them rather than on any press, a press inside being somebody selecting.<
 </div>
 </div>
 <div class="section" id="hints">
-<h1><a class="toc-backref" href="#toc-entry-155">Hints</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-156">Hints</a></h1>
 <p>These are some things that Claude doesn't seem to figure out by itself.</p>
 <ul class="simple">
 <li>Do not pass an i32 to PollFd::new() as the first argument. Instead, pass the i32
@@ -12943,7 +13031,7 @@ JSON.</li>
 </ul>
 </div>
 <div class="section" id="possible-enhancements">
-<h1><a class="toc-backref" href="#toc-entry-156">Possible Enhancements</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-157">Possible Enhancements</a></h1>
 <p>Build-time selection of CI and DH protocols to OC/spacecraft radio</p>
 <blockquote>
 Though most or all of on-board spacecraft protocols are based on datagrams, use
@@ -12961,7 +13049,7 @@ The EndpointWaitable trait, and each device interface, could be
 extended to other operating systems: see <a class="reference internal" href="#platforms-and-porting">Platforms and Porting</a>.</blockquote>
 </div>
 <div class="section" id="possible-future-directions">
-<h1><a class="toc-backref" href="#toc-entry-157">Possible Future Directions</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-158">Possible Future Directions</a></h1>
 <p>pkg-config files and the naming rule</p>
 <blockquote>
 <p>A pkg-config file tells a C or C++ build how to compile and link with an
@@ -13032,7 +13120,7 @@ code, so for now a name of one of these says only what it belongs to.</p>
 </blockquote>
 </div>
 <div class="section" id="development-approach">
-<h1><a class="toc-backref" href="#toc-entry-158">Development Approach</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-159">Development Approach</a></h1>
 <p>As of this writing, this design document is all there is of TCSpecial. The intent
 is to use AI to generate it from this code. Going from design to code, if
 AI is ready, should both save time and improve quality but these will only
@@ -13040,7 +13128,7 @@ be true to the extent that the design is accurate and complete. Right now
 I am using Claude Code as the AI code generator.</p>
 </div>
 <div class="section" id="requirements">
-<h1><a class="toc-backref" href="#toc-entry-159">Requirements</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-160">Requirements</a></h1>
 <p>These are the requirements TCSpecial was written against, as they were
 written, with the implementation notes that say where the software does
 something else. They are here rather than in a file of their own so that a
@@ -13050,7 +13138,7 @@ kept somewhere else is a requirement nobody reads while making a decision.</p>
 operations center and for conduiting telemetry from the devices back to it.
 What follows sets out the requirements for its operation.</p>
 <div class="section" id="about-the-names-and-the-notes">
-<h2><a class="toc-backref" href="#toc-entry-160">About the names and the notes</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-161">About the names and the notes</a></h2>
 <p>The requirements below are as they were written, with two types of change.</p>
 <p>The names are the ones the software goes by. Three were settled differently
 after this was written: the spacecraft process is <strong>tcspecial</strong>, not <tt class="docutils literal">tcssvr</tt>;
@@ -13080,19 +13168,19 @@ RS-485 on a serial line, and the <tt class="docutils literal">iio</tt>, <tt clas
 each has been flown against the kernel's dummy device for it.</p>
 </div>
 <div class="section" id="the-name-of-the-project-is-tcspecial">
-<h2><a class="toc-backref" href="#toc-entry-161">The name of the project is TCSpecial</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-162">The name of the project is TCSpecial</a></h2>
 </div>
 <div class="section" id="tcspecial-shall-include-a-process-named-tcspecial-that-runs-on-the-spacecraft">
-<h2><a class="toc-backref" href="#toc-entry-162">TCSpecial shall include a process named tcspecial that runs on the spacecraft</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-163">TCSpecial shall include a process named tcspecial that runs on the spacecraft</a></h2>
 </div>
 <div class="section" id="tcspecial-shall-include-a-library-named-tcsmoc-that-links-with-misssion-control-software">
-<h2><a class="toc-backref" href="#toc-entry-163">TCSpecial shall include a library named tcsmoc that links with misssion control software</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-164">TCSpecial shall include a library named tcsmoc that links with misssion control software</a></h2>
 </div>
 <div class="section" id="tcspecial-shall-include-a-library-named-tcsprotocol-that-is-shared-between-tcspecial-and-tcsmoc">
-<h2><a class="toc-backref" href="#toc-entry-164">TCSpecial shall include a library named tcsprotocol that is shared between tcspecial and tcsmoc</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-165">TCSpecial shall include a library named tcsprotocol that is shared between tcspecial and tcsmoc</a></h2>
 </div>
 <div class="section" id="tcspecial-shall-include-applications-named-tcs-moc-and-tcs-sim-that-provide-guis-for-testing-tcspecial-tcsprotocol-and-tcsmoc">
-<h2><a class="toc-backref" href="#toc-entry-165">TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs for testing tcspecial, tcsprotocol, and tcsmoc</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-166">TCSpecial shall include applications named tcs-moc and tcs-sim that provide GUIs for testing tcspecial, tcsprotocol, and tcsmoc</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented as two programs rather than one. Tcs-moc simulates the
@@ -13101,7 +13189,7 @@ ends of every link and one window driving both says less about either.</p>
 </div>
 </div>
 <div class="section" id="tcspecial-must-have-a-trait-named-command-interpreter-ci-that-parses-commands-sent-by-tcsmoc">
-<h2><a class="toc-backref" href="#toc-entry-166">TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-167">TCSpecial must have a trait named Command Interpreter (CI) that parses commands sent by tcsmoc</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently. <tt class="docutils literal">CommandInterpreter</tt> is a struct, not a trait:
@@ -13112,7 +13200,7 @@ there really are many implementations, one per type of endpoint.</p>
 </div>
 </div>
 <div class="section" id="tcspecial-must-have-a-trait-named-data-handler-dh-that-is-called-by-ci-to-process-commands">
-<h2><a class="toc-backref" href="#toc-entry-167">TCSpecial must have a trait named data handler (DH) that is called by CI to process commands</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-168">TCSpecial must have a trait named data handler (DH) that is called by CI to process commands</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently, for the reason above: <tt class="docutils literal">DataHandler</tt> is a struct.
@@ -13120,7 +13208,7 @@ What differs between handlers is the endpoints they open, which is where
 the traits are.</p>
 </div>
 <div class="section" id="ci-must-be-implemented-by-ci-udp-that-communicates-with-tcsmoc-via-udp-ip">
-<h3><a class="toc-backref" href="#toc-entry-168">CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-169">CI must be implemented by CI_UDP that communicates with tcsmoc via UDP/IP</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently. There is no <tt class="docutils literal">CI_UDP</tt>: the command interpreter
@@ -13129,7 +13217,7 @@ and one for commands about a device.</p>
 </div>
 </div>
 <div class="section" id="dh-udp-must-implement-dh-and-use-udp-to-send-telemetry-to-tcsmoc">
-<h3><a class="toc-backref" href="#toc-entry-169">DH_UDP must implement DH and use UDP to send telemetry to tcsmoc</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-170">DH_UDP must implement DH and use UDP to send telemetry to tcsmoc</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented differently. There is no <tt class="docutils literal">DH_UDP</tt>. A node's endpoint is per
@@ -13164,7 +13252,7 @@ the <tt class="docutils literal">commands</tt> section says the ground may set.<
 </div>
 </div>
 <div class="section" id="ci-must-have-an-element-named-dh-of-type-btreemap">
-<h3><a class="toc-backref" href="#toc-entry-170">CI must have an element named dh of type BTreeMap</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-171">CI must have an element named dh of type BTreeMap</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented as a <tt class="docutils literal">BTreeMap</tt>, of nodes rather than of handlers and under
@@ -13176,10 +13264,10 @@ whole map, so a node held open for a slow read does not hold up a command
 about another.</p>
 </div>
 <div class="section" id="ci-must-support-sending-telemetry-responses-to-all-ci-commands">
-<h4><a class="toc-backref" href="#toc-entry-171">CI must support sending telemetry responses to all CI commands</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-172">CI must support sending telemetry responses to all CI commands</a></h4>
 </div>
 <div class="section" id="each-ci-telemetry-response-to-a-command-must-contain-a-timestamp-command-sequence-number-a-success-or-error-indication">
-<h4><a class="toc-backref" href="#toc-entry-172">Each CI telemetry response to a command must contain a timestamp, command sequence number, a success or error indication</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-173">Each CI telemetry response to a command must contain a timestamp, command sequence number, a success or error indication</a></h4>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented. <tt class="docutils literal">TelemetryHeader</tt> carries the sequence number, the
@@ -13192,7 +13280,7 @@ read.</p>
 </div>
 </div>
 <div class="section" id="ci-must-periodically-send-a-telemetry-beacon-message-with-a-timestamp-and-unique-sequence-number">
-<h4><a class="toc-backref" href="#toc-entry-173">CI must periodically send a Telemetry::Beacon message with a timestamp and unique sequence number</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-174">CI must periodically send a Telemetry::Beacon message with a timestamp and unique sequence number</a></h4>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p>Implemented, from one stated socket to another: a beacon went to a
@@ -13211,13 +13299,13 @@ says otherwise and is not met: one of the two is to change.</p>
 </div>
 </div>
 <div class="section" id="ci-must-parse-commands-from-the-ground-receved-via-udp-ip">
-<h4><a class="toc-backref" href="#toc-entry-174">CI must parse commands from the ground receved via UDP/IP</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-175">CI must parse commands from the ground receved via UDP/IP</a></h4>
 </div>
 <div class="section" id="all-ci-commands-must-include-a-sequence-number-that-increments-for-each-command-sent">
-<h4><a class="toc-backref" href="#toc-entry-175">All CI commands must include a sequence number that increments for each command sent</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-176">All CI commands must include a sequence number that increments for each command sent</a></h4>
 </div>
 <div class="section" id="ci-must-support-an-exit-command-that-terminates-the-tcspecial-process">
-<h4><a class="toc-backref" href="#toc-entry-176">CI must support an EXIT command that terminates the tcspecial process</a></h4>
+<h4><a class="toc-backref" href="#toc-entry-177">CI must support an EXIT command that terminates the tcspecial process</a></h4>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Not implemented. There is no EXIT command. RESTART comes nearest, and is
@@ -13236,7 +13324,7 @@ gave; a ground station asks about every node by asking about each.</p>
 </div>
 </div>
 <div class="section" id="tcspecial-includes-zero-or-more-components-named-data-handler-dh">
-<h3><a class="toc-backref" href="#toc-entry-177">Tcspecial includes zero or more components named Data Handler (DH)</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-178">Tcspecial includes zero or more components named Data Handler (DH)</a></h3>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented, as nodes: a configuration draws zero or more, and what a
@@ -13248,10 +13336,10 @@ let a decision be made aboard.</p>
 </div>
 </div>
 <div class="section" id="the-top-part-of-the-tcs-moc-window-is-for-sending-commands-to-tcspecial-s-ci-and-viewing-telemetry-from-tcspecial-s-ci">
-<h2><a class="toc-backref" href="#toc-entry-178">The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-179">The top part of the tcs-moc window is for sending commands to tcspecial's CI and viewing telemetry from tcspecial's CI</a></h2>
 </div>
 <div class="section" id="the-middle-part-of-the-tcs-moc-window-is-for-viewing-telemetry-from-individual-dhs">
-<h2><a class="toc-backref" href="#toc-entry-179">The middle part of the tcs-moc window is for viewing telemetry from individual DHs</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-180">The middle part of the tcs-moc window is for viewing telemetry from individual DHs</a></h2>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Implemented, one panel per node the configuration draws. What the panel
@@ -13264,7 +13352,7 @@ device nobody sends to.</p>
 </div>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-180">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-181">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="https://vomlehn.github.io/tcs-xtce/docs/manual.html">tcs-xtce manual</a></dt>
 <dd>tcs-xtce turns an XTCE description of telemetry and command packets

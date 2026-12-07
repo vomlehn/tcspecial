@@ -49,6 +49,7 @@ pub mod command;
 pub mod fabric;
 pub mod frame;
 pub mod held;
+pub mod load;
 pub mod matched;
 pub mod memory;
 pub mod node_state;

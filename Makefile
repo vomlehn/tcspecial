@@ -280,7 +280,8 @@ build:
 	( \
 		set -eu; \
 		echo "Building the project..."; \
-		cd $(RUST) && cargo build $(RELEASE) --bin tcspecial; \
+		cd $(RUST) && cargo build $(RELEASE) --bin tcspecial \
+			--bin tcsload; \
 		echo "✓ Build complete" \
 	) 2>&1 | tee build.out
 
@@ -373,7 +374,7 @@ run:
 		set -eu; \
 		echo "Running $(PROJECT_NAME)..."; \
 		cd $(RUST); \
-		cargo build -q --bin segsend; \
+		cargo build -q --bin segsend --bin tcsload; \
 		RUST_LOG=$(RUST_LOG) \
 			DEVICE_SIM_YAML=$(TCSPECIAL_SIM_FILE) \
 			cargo run -q --bin tcspecial -- \
@@ -392,7 +393,7 @@ run:
 # simulator file is untouched: it is tcs-sim's, and tcs-moc only passes it on.
 #
 # tcs-moc starts the tcspecial and tcs-sim built beside it, and tcspecial the
-# segsend beside it, so all three are built first: in a checkout never built,
+# segsend and tcsload beside it, so all four are built first: in a checkout never built,
 # they would not be there, and in one built before they could be stale.
 define runmoc_on
 	( \
@@ -400,7 +401,8 @@ define runmoc_on
 		echo "Running $(MOC_NAME) on" \
 			"$(basename $(TCSPECIAL_CONFIG_FILE)).$(1)..."; \
 		cd $(RUST); \
-		cargo build -q --bin tcspecial --bin tcs-sim --bin segsend; \
+		cargo build -q --bin tcspecial --bin tcs-sim --bin segsend \
+			--bin tcsload; \
 		RUST_LOG=$(RUST_LOG) \
 			DEVICE_SIM_YAML=$(TCSPECIAL_SIM_FILE) \
 			cargo run -q --bin tcs-moc -- $(MEMLOCK_FLAG) \
@@ -894,7 +896,7 @@ distclean: clean
 # its own segsend beside tcspecial instead, and no package of ours then owns
 # the file or overwrites it on an upgrade. The test one goes in the same
 # bin, beside tcspecial, which is where tcspecial looks for it.
-FLIGHT_BIN := tcspecial
+FLIGHT_BIN := tcspecial tcsload
 TOOLS_BIN := tcs-cfge tcs-verify tcs-conflict
 TEST_BIN := tcs-moc tcs-relay tcs-sim segsend
 TEST_LIBEXEC := app_dev app_all_dev app_gateway_veh app_device_veh app_all_veh
@@ -1620,6 +1622,7 @@ MEMORY_SAVED ?= /tmp/tcs-memory
 .PHONY: memory-built
 memory-built:
 	cd $(RUST) && cargo build -q --release --bin tcspecial --bin segsend \
+		--bin tcsload \
 		--bin tcs-memory
 
 .PHONY: memory-check
@@ -1702,7 +1705,8 @@ SIMULATED_DEVICES_RUN = $(CURDIR)/tests/simulated-devices/run
 # opens for the length of the test.
 .PHONY: simulated-devices-test
 simulated-devices-test:
-	cd $(RUST) && cargo build --bin tcspecial --bin tcs-sim --bin tcs-verify
+	cd $(RUST) && cargo build --bin tcspecial --bin tcsload --bin tcs-sim \
+		--bin tcs-verify
 	flock $(TCS_PORTS_LOCK) \
 		$(CURDIR)/tests/simulated-devices/simulated-devices-test \
 		$(CURDIR) $(SIMULATED_DEVICES_RUN)

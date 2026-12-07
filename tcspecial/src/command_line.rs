@@ -45,6 +45,8 @@
 //! The binary is no more than a call of [`main`], so that a web page, which
 //! starts its programs as functions, can start tcspecial too.
 
+use std::path::Path;
+
 use tcsos::env;
 use tcsos::process;
 
@@ -201,14 +203,28 @@ pub fn main() {
         }
     };
 
-    // The simulation mode, from the run's simulator file: the flight
-    // setting where there is none. A file that cannot be read stops the
-    // run, since what mode it meant cannot be known.
-    let run =
-        tcsprotocol::simulate::run_for(&device_path).unwrap_or_else(|why| {
+    // The configuration and the run's simulator file, read and checked by
+    // tcsload rather than here, so that the code that reads them is not
+    // locked into RAM with tcspecial: see runtime::load. Once a process:
+    // the supervisor's answer, and the child's own, are handed on from
+    // here. A tcsload that fails stops the run, saying how.
+    let first = runtime::load::command_line(Path::new(&device_path), true)
+        .unwrap_or_else(|why| {
+            error!("{why}");
             eprintln!("tcspecial: {why}");
             process::exit(1);
         });
+    // The simulation mode, from the run's simulator file: the flight
+    // setting where there is none. A file that cannot be read stops the
+    // run, since what mode it meant cannot be known.
+    let Some(run) = first.run.clone() else {
+        if let tcsprotocol::loaded::Outcome::Refused(why) = &first.outcome {
+            for line in why {
+                eprintln!("tcspecial: {line}");
+            }
+        }
+        process::exit(1);
+    };
     let simulate = run.mode;
 
     // Every check that no test code is flying, before the configuration is
@@ -251,14 +267,15 @@ pub fn main() {
                 built.join(", ")
             }
         ));
-        if refused(&device_path, built) {
+        if refused(&device_path, &first) {
             process::exit(runtime::supervisor::BAD);
         }
-        process::exit(runtime::supervisor::run(&device_path, simulate));
+        process::exit(runtime::supervisor::run(first, simulate));
     }
 
-    // Locked before the configuration is read, so that everything a load
-    // makes is locked as it is made: see `runtime::memory`.
+    // Locked before the configuration is built, so that everything a start
+    // makes is locked as it is made: see `runtime::memory`. What tcsload
+    // sent is locked with the rest of what is there already.
     match runtime::memory::lock(memlock, simulate) {
         Ok(runtime::memory::Locked::Locked) => {
             runtime::start::summary("memory: locked");
@@ -280,7 +297,7 @@ pub fn main() {
         }
     }
 
-    if refused(&device_path, built) {
+    if refused(&device_path, &first) {
         process::exit(runtime::supervisor::BAD);
     }
 
@@ -292,13 +309,9 @@ pub fn main() {
     // its own beside it, and each stopping the other. See tcspecial::visual.
     #[cfg(feature = "visual")]
     if visual {
-        process::exit(crate::visual::run(&device_path, simulate, checked));
+        process::exit(crate::visual::run(first, simulate, checked));
     }
-    process::exit(runtime::start::run_or_report(
-        &device_path,
-        simulate,
-        checked,
-    ));
+    process::exit(runtime::start::run_or_report(first, simulate, checked));
 }
 
 /// Says what tcs-verify says about the configuration at `device_path`, and
@@ -307,39 +320,35 @@ pub fn main() {
 /// Asked before anything else is read from it and said in tcs-verify's own
 /// words: every problem at once, each with its file and line, rather than
 /// whichever of them a loader happened to meet first. The same lines
-/// tcs-moc, tcs-sim and tcs-cfge show as they start.
+/// tcs-moc, tcs-sim and tcs-cfge show as they start. tcsload asked
+/// tcs-verify's code, so that it is not in tcspecial.
 ///
 /// Refused on a warning as well: a node whose attributes are not all in is
 /// a node that cannot be opened, so aboard it is not a question of degree
 /// -- see `tcsprotocol::graph::check::Severity`.
 ///
-/// Against the types this build contains, so that a configuration with a
-/// node of another type is refused here, before anything is opened, in the
-/// words tcs-verify's `--types` uses on the ground.
+/// Against the types this build contains, which tcsload was told, so that
+/// a configuration with a node of another type is refused here, before
+/// anything is opened, in the words tcs-verify's `--types` uses on the
+/// ground.
 ///
 /// # Arguments
 ///
 /// * `device_path` - The configuration on the command line.
-/// * `built`       - The device types this build contains.
+/// * `first`       - tcsload's answer for it.
 ///
 /// # Returns
 ///
 /// Whether it is refused, each problem having been logged and said on
 /// stderr.
-fn refused(device_path: &str, built: &[&str]) -> bool {
-    let report = tcsverify::verify_built(
-        std::path::Path::new(device_path),
-        None,
-        tcsverify::Limits::EVERYTHING,
-        built,
-    );
-    for (_, line) in report.lines() {
+fn refused(device_path: &str, first: &tcsprotocol::loaded::Loaded) -> bool {
+    for line in &first.verified {
         error!("{}", line);
         // On stderr too, because a vehicle that will not start is read by
         // whoever is standing there and not through RUST_LOG.
         eprintln!("{}", line);
     }
-    if report.found_anything() {
+    if !first.verified.is_empty() {
         error!("{}: not started", device_path);
         return true;
     }

@@ -96,7 +96,8 @@ help:
 # $(1) is the example, $(2) the programs built for it first, and $(3) what
 # tcsx gives its ground station. tcspecial gives each filled log segment to
 # the segsend built beside it, and refuses to start without one, so
-# segsend is built with the rest. YAMCS_HOME, where a Yamcs release is
+# segsend is built with the rest; and it has the tcsload beside it read its
+# configuration, so that is built too. YAMCS_HOME, where a Yamcs release is
 # unpacked, is for the examples through Yamcs; where it is unset, their
 # ground station fetches Yamcs the first time and keeps it in
 # ~/.cache/tcspecial.
@@ -118,7 +119,7 @@ endef
 # there is no hardware; the kernel has no dummy for SPI, so the thermostat's SPI
 # sensor needs a real /dev/spidev0.0.
 define runexample_on
-	$(call tcsx,$(1),tcspecial tcs-sim tcs-moc segsend)
+	$(call tcsx,$(1),tcspecial tcsload tcs-sim tcs-moc segsend)
 endef
 
 # Run tcs-moc on the minimal example: one device, simulated by tcs-sim, its
@@ -222,7 +223,7 @@ run-iio:
 
 .PHONY: run-simple-app
 run-simple-app: check-python3
-	$(call tcsx,simple-app,tcspecial segsend lorem_gateway)
+	$(call tcsx,simple-app,tcspecial tcsload segsend lorem_gateway)
 
 # Run the beacon example: a window watching the beacon, with a button that
 # starts tcspecial and stops it.
@@ -240,7 +241,7 @@ run-simple-app: check-python3
 # around: what the window shows is what the example is.
 .PHONY: run-beacon
 run-beacon:
-	$(call tcsx,beacon,tcspecial segsend beacon)
+	$(call tcsx,beacon,tcspecial tcsload segsend beacon)
 
 # Run the ping example: tcspecial answering pings, and a window sending them.
 #
@@ -259,7 +260,7 @@ run-beacon:
 # and stops the vehicle.
 .PHONY: run-ping
 run-ping: check-tkinter
-	$(call tcsx,ping,tcspecial tcs-verify segsend)
+	$(call tcsx,ping,tcspecial tcsload tcs-verify segsend)
 
 # The ping example with Yamcs between the ground station and the vehicle.
 # YAMCS_HOME is where a Yamcs release is unpacked, fetched where it is unset;
@@ -270,7 +271,7 @@ run-ping: check-tkinter
 # pings three times, prints each answer and its times, and stops them.
 .PHONY: run-ping-yamcs
 run-ping-yamcs: check-tkinter
-	$(call tcsx,ping-yamcs,tcspecial tcs-verify tcs-relay segsend)
+	$(call tcsx,ping-yamcs,tcspecial tcsload tcs-verify tcs-relay segsend)
 
 # The memusage example: tcspecial's memory, and each of its threads'
 # stacks, watched through Yamcs. YAMCS_HOME is where a Yamcs release is
@@ -286,7 +287,7 @@ MEMUSAGE = examples/memusage/memusage.xtcs
 
 .PHONY: run-memusage
 run-memusage:
-	$(call tcsx,memusage,tcspecial tcs-verify segsend,$(MEMUSAGE))
+	$(call tcsx,memusage,tcspecial tcsload tcs-verify segsend,$(MEMUSAGE))
 
 # The thermostat example with Yamcs between the ground station and the
 # vehicle. YAMCS_HOME is where a Yamcs release is unpacked, fetched where it
@@ -301,7 +302,7 @@ run-memusage:
 # switched, and stops them.
 .PHONY: run-thermostat-yamcs
 run-thermostat-yamcs: check-tkinter
-	$(call tcsx,thermostat-yamcs,tcspecial tcs-sim tcs-verify \
+	$(call tcsx,thermostat-yamcs,tcspecial tcsload tcs-sim tcs-verify \
 		tcs-relay segsend)
 
 # The lander example: two tcspecials, lander-a flying the X axis and
@@ -315,7 +316,7 @@ run-thermostat-yamcs: check-tkinter
 # prints what arrives for a minute; --seed N has a landscape again.
 .PHONY: run-lander
 run-lander: check-tkinter
-	$(call tcsx,lander,tcspecial tcs-sim tcs-verify tcs-relay segsend)
+	$(call tcsx,lander,tcspecial tcsload tcs-sim tcs-verify tcs-relay segsend)
 
 # The lander example again, watched by its ground station in Rust,
 # lander-station, rather than through Yamcs: no Yamcs, no Python, and the
@@ -325,7 +326,7 @@ run-lander: check-tkinter
 # landscape again.
 .PHONY: run-lander-station
 run-lander-station:
-	cd $(ROOT) && cargo build -q --bin tcspecial --bin tcs-sim \
+	cd $(ROOT) && cargo build -q --bin tcspecial --bin tcsload --bin tcs-sim \
 		--bin lander-station
 	cd $(ROOT) && $(DEBUG_DIR)/lander-station $(MEMLOCK_FLAG) \
 		$(if $(SEED),--seed=$(SEED))

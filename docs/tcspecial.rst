@@ -572,6 +572,15 @@ Platform
    in the design, says which parts are Linux-only and how they might be carried
    to a real-time operating system.
 
+Floating point
+   A flight processor with floating-point hardware is strongly suggested.
+   TCSpecial uses floating point aboard, in the compute nodes -- ``vote``,
+   ``thermostat``, ``to_value`` and ``process`` among them -- and in
+   reading numbers, units and intervals from a configuration. Without the
+   hardware the compiler does the arithmetic in software, which is much
+   slower, so a configuration that keeps up on a desk may not keep up in
+   flight.
+
 Number of nodes
    A node's id is its position among the names of all the configuration's nodes
    -- the gateways, vehicle and devices sections, in the top file and in the

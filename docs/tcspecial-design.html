@@ -11842,6 +11842,12 @@ wake it. There is no async runtime, by design. Device interfaces are
 written directly against the kernel's interfaces through <tt class="docutils literal">libc</tt>, with
 the <tt class="docutils literal">ioctl</tt> numbers as constants, rather than through crates for each
 device.</p>
+<p>The flight software also uses floating point: the compute nodes work in
+it, and so does reading a configuration's numbers, units and intervals. A
+processor with floating-point hardware is strongly suggested. On one
+without it, Rust's targets fall back on software emulation, which works
+but is much slower, so the rates a configuration asks for should be
+checked on the flight processor itself.</p>
 <p>So there are three layers to carry, in increasing order of difficulty:
 what needs only Rust's standard library, what needs POSIX, and what needs
 Linux itself.</p>

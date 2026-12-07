@@ -1030,6 +1030,14 @@ kernel interfaces, and much of the rest needs POSIX processes, <tt class="docuti
 Unix file descriptors. <a class="reference external" href="https://vomlehn.github.io/tcspecial/docs/tcspecial-design.html#platforms-and-porting">Platforms and Porting</a>,
 in the design, says which parts are Linux-only and how they might be carried
 to a real-time operating system.</dd>
+<dt>Floating point</dt>
+<dd>A flight processor with floating-point hardware is strongly suggested.
+TCSpecial uses floating point aboard, in the compute nodes -- <tt class="docutils literal">vote</tt>,
+<tt class="docutils literal">thermostat</tt>, <tt class="docutils literal">to_value</tt> and <tt class="docutils literal">process</tt> among them -- and in
+reading numbers, units and intervals from a configuration. Without the
+hardware the compiler does the arithmetic in software, which is much
+slower, so a configuration that keeps up on a desk may not keep up in
+flight.</dd>
 <dt>Number of nodes</dt>
 <dd>A node's id is its position among the names of all the configuration's nodes
 -- the gateways, vehicle and devices sections, in the top file and in the

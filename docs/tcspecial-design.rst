@@ -11467,6 +11467,13 @@ written directly against the kernel's interfaces through ``libc``, with
 the ``ioctl`` numbers as constants, rather than through crates for each
 device.
 
+The flight software also uses floating point: the compute nodes work in
+it, and so does reading a configuration's numbers, units and intervals. A
+processor with floating-point hardware is strongly suggested. On one
+without it, Rust's targets fall back on software emulation, which works
+but is much slower, so the rates a configuration asks for should be
+checked on the flight processor itself.
+
 So there are three layers to carry, in increasing order of difficulty:
 what needs only Rust's standard library, what needs POSIX, and what needs
 Linux itself.

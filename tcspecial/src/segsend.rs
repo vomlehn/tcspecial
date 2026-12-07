@@ -31,9 +31,13 @@
 //!
 //! # No allocation once running
 //!
-//! A name is copied into a buffer of fixed size, the queue's room is made
-//! when the queue is, and `segsend` is started with `posix_spawn` from those
-//! buffers. Nothing a segment is handed over with comes from the heap. A
+//! What goes on the queue is which log's directory the segment is in and
+//! the segment's own name, in a buffer of fixed size, a directory entry's
+//! longest: the queue's room is made when the queue is, and a full path in
+//! each of its places would be 4 KiB of locked memory each, for names
+//! that are tens of bytes. Each log renames its segments in buffers of its
+//! own, and the thread joins a directory and a name into one of its own
+//! and starts `segsend` with `posix_spawn` from it. Nothing a segment is handed over with comes from the heap. A
 //! queue that is full -- `segsend` slower than the log fills -- leaves the
 //! segment renamed in the directory, said once, for the next start to send.
 
@@ -54,9 +58,9 @@ pub const SEGSEND: &str = "segsend";
 /// out of the log's naming pattern; this one says why it was taken out.
 pub const PENDING_SUFFIX: &str = ".segsend";
 
-/// The longest path a segment can be handed over by, with the pending suffix
-/// and the terminating nul: the kernel's own limit on a path.
-const NAME_BYTES: usize = tcsos::fs::PATH_BYTES;
+/// The longest name a segment can have in its directory, with the pending
+/// suffix and the terminating nul: the kernel's own limit on a name.
+const NAME_BYTES: usize = tcsos::fs::NAME_BYTES;
 
 /// How many segments can be waiting for `segsend` at once.
 ///
@@ -64,48 +68,110 @@ const NAME_BYTES: usize = tcsos::fs::PATH_BYTES;
 /// which is minutes at the rates a vehicle sends at, so a queue this deep
 /// rides out a `segsend` that takes many segments' time to deal with one,
 /// and the segments every log finds in its directory as it opens. Its room,
-/// a path's length a segment, is made once, at the start.
+/// a name's length a segment, is made once, at the start.
 const WAITING: usize = 64;
 
-/// A segment's name, nul-terminated, in a buffer that does not move.
+/// A segment waiting for `segsend`: which log directory it is in, and its
+/// name there, nul-terminated, in a buffer that does not move.
 struct Name {
+    /// The directory, by its place in [`SegSend`]'s table of them.
+    dir: usize,
+    /// The segment's name in it.
     bytes: [u8; NAME_BYTES],
 }
 
 impl Name {
-    /// Makes the name of `path` with `suffix` put on its end.
+    /// Makes the name of a segment in a directory, with `suffix` put on its
+    /// end.
     ///
     /// # Arguments
     ///
-    /// * `path`   - The path to name.
-    /// * `suffix` - What to put on its end; empty for the path as it is.
+    /// * `dir`    - The directory, by its place in the table.
+    /// * `file`   - The segment's name in it.
+    /// * `suffix` - What to put on its end; empty for the name as it is.
     ///
     /// # Returns
     ///
-    /// The name, nul-terminated, or `None` where it is longer than a path may
-    /// be or has a nul in it.
-    fn of(path: &Path, suffix: &str) -> Option<Name> {
-        let path = path.as_os_str().as_encoded_bytes();
+    /// The name, nul-terminated, or `None` where it is longer than a name
+    /// may be or has a nul in it.
+    fn of(dir: usize, file: &[u8], suffix: &str) -> Option<Name> {
         let suffix = suffix.as_bytes();
-        let length = path.len() + suffix.len();
-        if length >= NAME_BYTES || path.contains(&0) || suffix.contains(&0) {
+        let length = file.len() + suffix.len();
+        if length >= NAME_BYTES || file.contains(&0) || suffix.contains(&0) {
             return None;
         }
         let mut bytes = [0u8; NAME_BYTES];
-        bytes[..path.len()].copy_from_slice(path);
-        bytes[path.len()..length].copy_from_slice(suffix);
-        Some(Name { bytes })
+        bytes[..file.len()].copy_from_slice(file);
+        bytes[file.len()..length].copy_from_slice(suffix);
+        Some(Name { dir, bytes })
     }
 
-    fn as_c_str(&self) -> &CStr {
+    /// The name, without its nul.
+    fn file(&self) -> &[u8] {
         // Made only by `of`, which leaves a nul after the name and none in it.
-        CStr::from_bytes_until_nul(&self.bytes).expect("a name ends in a nul")
+        let end = self.bytes.iter().position(|&b| b == 0).unwrap_or(0);
+        &self.bytes[..end]
+    }
+}
+
+/// Room for one path, made once, that a path is joined in from its parts
+/// and handed to the system nul-terminated, so that nothing is allocated
+/// however long it is.
+struct Joined {
+    /// The path and its nul, in room for the longest there may be.
+    bytes: Vec<u8>,
+}
+
+impl Joined {
+    /// Makes the room.
+    ///
+    /// For startup: it allocates.
+    ///
+    /// # Returns
+    ///
+    /// Room for the longest path.
+    fn new() -> Joined {
+        Joined {
+            bytes: Vec::with_capacity(tcsos::fs::PATH_BYTES),
+        }
     }
 
-    /// For saying what went wrong with it.
-    fn shown(&self) -> std::borrow::Cow<'_, str> {
-        self.as_c_str().to_string_lossy()
+    /// Joins parts into a path, in the room made for it.
+    ///
+    /// # Arguments
+    ///
+    /// * `parts` - The bytes of the path, one part after another.
+    ///
+    /// # Returns
+    ///
+    /// The path, nul-terminated, or `None` where it is longer than a path
+    /// may be or has a nul in it.
+    fn of(&mut self, parts: &[&[u8]]) -> Option<&CStr> {
+        let length: usize = parts.iter().map(|part| part.len()).sum();
+        if length >= tcsos::fs::PATH_BYTES
+            || parts.iter().any(|part| part.contains(&0))
+        {
+            return None;
+        }
+        // Within the capacity made at the start, so never grown.
+        self.bytes.clear();
+        for part in parts {
+            self.bytes.extend_from_slice(part);
+        }
+        self.bytes.push(0);
+        CStr::from_bytes_with_nul(&self.bytes).ok()
     }
+}
+
+/// Each log directory segments are handed over from, in the order the logs
+/// were opened: what a [`Name`]'s `dir` is the place of.
+///
+/// Made as the logs are opened, at the start, and only read after.
+#[derive(Default)]
+struct Dirs {
+    /// Each directory, as the first log kept in it named it, and as it is
+    /// known whatever it is called: its canonical path.
+    each: Vec<(PathBuf, PathBuf)>,
 }
 
 /// The thread that runs `segsend`, and the queue every log hands its filled
@@ -118,10 +184,10 @@ impl Name {
 pub struct SegSend {
     /// `None` where nothing was started: see [`SegSend::none`].
     queue: Option<SyncSender<Name>>,
-    /// The directories already looked through for segments a previous run
-    /// left pending, so that two logs kept in one directory do not hand the
-    /// same segment over twice.
-    swept: Arc<Mutex<Vec<PathBuf>>>,
+    /// The log directories, each looked through once for segments a
+    /// previous run left pending, so that two logs kept in one directory do
+    /// not hand the same segment over twice.
+    dirs: Arc<Mutex<Dirs>>,
 }
 
 impl SegSend {
@@ -148,18 +214,20 @@ impl SegSend {
             })?;
         let (queue, waiting) = sync_channel::<Name>(WAITING);
         let shown = program.display().to_string();
+        let dirs = Arc::new(Mutex::new(Dirs::default()));
+        let theirs = dirs.clone();
         crate::runtime::thread::spawn(
             tcsprotocol::ThreadRole::Segsend,
             tcsprotocol::NO_NODE,
             SEGSEND,
-            move || send_each(&program_c, &shown, waiting),
+            move || send_each(&program_c, &shown, &theirs, waiting),
         )
         .map_err(|e| {
             format!("the thread that runs {SEGSEND} cannot be started: {e}")
         })?;
         Ok(SegSend {
             queue: Some(queue),
-            swept: Arc::new(Mutex::new(Vec::new())),
+            dirs,
         })
     }
 
@@ -176,7 +244,7 @@ impl SegSend {
     pub fn none() -> SegSend {
         SegSend {
             queue: None,
-            swept: Arc::new(Mutex::new(Vec::new())),
+            dirs: Arc::new(Mutex::new(Dirs::default())),
         }
     }
 
@@ -204,28 +272,35 @@ impl SegSend {
     /// What is wrong, said in words, where `dir` cannot be read or the
     /// thread that runs `segsend` has stopped.
     pub fn handoff(&self, dir: &Path) -> Result<Handoff, String> {
+        let mut place = 0;
         if let Some(queue) = &self.queue {
             let key = tcsos::fs::canonicalize(dir)
                 .unwrap_or_else(|_| dir.to_path_buf());
-            let mut swept =
-                self.swept.lock().expect("nothing panics holding it");
-            if !swept.contains(&key) {
-                swept.push(key);
-                for pending in left_pending(dir)? {
-                    let Some(name) = Name::of(&pending, "") else {
-                        error!(
-                            "{}: too long a name to hand to {SEGSEND}; left \
-                             where it is",
-                            pending.display()
-                        );
-                        continue;
-                    };
-                    // Waited on where the queue is full, there being no loop
-                    // yet to hold up.
-                    if queue.send(name).is_err() {
-                        return Err(format!(
-                            "the thread that runs {SEGSEND} has stopped"
-                        ));
+            let mut dirs = self.dirs.lock().expect("nothing panics holding it");
+            match dirs.each.iter().position(|(_, known)| *known == key) {
+                Some(at) => place = at,
+                None => {
+                    place = dirs.each.len();
+                    dirs.each.push((dir.to_path_buf(), key));
+                    for pending in left_pending(dir)? {
+                        let file = pending
+                            .file_name()
+                            .map_or(&[][..], |name| name.as_encoded_bytes());
+                        let Some(name) = Name::of(place, file, "") else {
+                            error!(
+                                "{}: too long a name to hand to {SEGSEND}; \
+                                 left where it is",
+                                pending.display()
+                            );
+                            continue;
+                        };
+                        // Waited on where the queue is full, there being no
+                        // loop yet to hold up.
+                        if queue.send(name).is_err() {
+                            return Err(format!(
+                                "the thread that runs {SEGSEND} has stopped"
+                            ));
+                        }
                     }
                 }
             }
@@ -233,6 +308,10 @@ impl SegSend {
         Ok(Handoff {
             queue: self.queue.clone(),
             overflowing: false,
+            dir: dir.to_path_buf(),
+            place,
+            from: Joined::new(),
+            to: Joined::new(),
         })
     }
 }
@@ -241,10 +320,19 @@ impl SegSend {
 ///
 /// What a log is opened with, as its `WriteCallbacks`.
 pub struct Handoff {
+    /// The queue, or `None` where nothing was started.
     queue: Option<SyncSender<Name>>,
     /// Whether the last segment found the queue full, so that a run of them
     /// is said once rather than once a segment.
     overflowing: bool,
+    /// The log's directory, which every segment it hands over is in.
+    dir: PathBuf,
+    /// The directory's place in the table the thread joins names to.
+    place: usize,
+    /// Where a segment's path is made to rename it from.
+    from: Joined,
+    /// Where its new path is made.
+    to: Joined,
 }
 
 impl tcslog::WriteCallbacks for Handoff {
@@ -258,17 +346,29 @@ impl tcslog::WriteCallbacks for Handoff {
             // Nothing to hand it to: see `SegSend::none`.
             return Ok(());
         };
-        let (Some(from), Some(to)) =
-            (Name::of(path, ""), Name::of(path, PENDING_SUFFIX))
-        else {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "a segment's name is too long to rename",
-            ));
+        let invalid = |why: &str| {
+            std::io::Error::new(std::io::ErrorKind::InvalidInput, why)
         };
-        tcsos::fs::rename_c(from.as_c_str(), to.as_c_str())?;
+        if path.parent() != Some(self.dir.as_path()) {
+            return Err(invalid(
+                "a segment handed over is not in its log's directory",
+            ));
+        }
+        let file = path
+            .file_name()
+            .map_or(&[][..], |name| name.as_encoded_bytes());
+        let path = path.as_os_str().as_encoded_bytes();
+        let suffix = PENDING_SUFFIX.as_bytes();
+        let (Some(from), Some(to), Some(queued)) = (
+            self.from.of(&[path]),
+            self.to.of(&[path, suffix]),
+            Name::of(self.place, file, PENDING_SUFFIX),
+        ) else {
+            return Err(invalid("a segment's name is too long to rename"));
+        };
+        tcsos::fs::rename_c(from, to)?;
 
-        match queue.try_send(to) {
+        match queue.try_send(queued) {
             Ok(()) => {
                 if self.overflowing {
                     info!("{SEGSEND} is keeping up again");
@@ -282,7 +382,7 @@ impl tcslog::WriteCallbacks for Handoff {
                          segments still to deal with; it and any others like \
                          it are left in the log directory and handed over at \
                          the next start",
-                        to.shown()
+                        String::from_utf8_lossy(to.file()),
                     );
                 }
                 self.overflowing = true;
@@ -291,7 +391,7 @@ impl tcslog::WriteCallbacks for Handoff {
                 error!(
                     "{} is left in the log directory: the thread that runs \
                      {SEGSEND} has stopped",
-                    to.shown()
+                    String::from_utf8_lossy(to.file()),
                 );
             }
         }
@@ -341,17 +441,42 @@ fn left_pending(dir: &Path) -> Result<Vec<PathBuf>, String> {
 ///
 /// * `program` - The `segsend` to run.
 /// * `shown`   - Its path, for saying what went wrong with it.
+/// * `dirs`    - The log directories, which each name is in one of.
 /// * `waiting` - The queue the names arrive on.
-fn send_each(program: &CStr, shown: &str, waiting: Receiver<Name>) {
+fn send_each(
+    program: &CStr,
+    shown: &str,
+    dirs: &Mutex<Dirs>,
+    waiting: Receiver<Name>,
+) {
+    let mut joined = Joined::new();
     while let Ok(name) = waiting.recv() {
-        match tcsos::child::run(program, name.as_c_str()) {
+        let path = {
+            let dirs = dirs.lock().unwrap_or_else(|e| e.into_inner());
+            let dir = dirs
+                .each
+                .get(name.dir)
+                .map_or(&[][..], |(dir, _)| dir.as_os_str().as_encoded_bytes());
+            joined.of(&[dir, b"/", name.file()])
+        };
+        let Some(path) = path else {
+            error!(
+                "{}: too long a path to hand to {SEGSEND}; left where it is",
+                String::from_utf8_lossy(name.file())
+            );
+            continue;
+        };
+        match tcsos::child::run(program, path) {
             Ok(0) => {}
             Ok(status) => error!(
                 "{shown} {} ended with status {status}; what it did with the \
                  segment is its own to say",
-                name.shown()
+                path.to_string_lossy()
             ),
-            Err(e) => error!("{shown} {} could not be run: {e}", name.shown()),
+            Err(e) => error!(
+                "{shown} {} could not be run: {e}",
+                path.to_string_lossy()
+            ),
         }
     }
 }
@@ -583,12 +708,43 @@ mod tests {
         )
         .expect("written");
         tcsos::fs::set_mode(&script, 0o755).expect("made executable");
-        let name = Name::of(&script, "").expect("a name");
+        let mut room = Joined::new();
+        let name = room
+            .of(&[script.as_os_str().as_encoded_bytes()])
+            .expect("a name");
 
         let ended = tcsos::signals::with_stops_blocked(|| {
-            tcsos::child::run(c"/usr/bin/env", name.as_c_str())
+            tcsos::child::run(c"/usr/bin/env", name)
         });
         assert_eq!(ended.expect("it runs"), 0, "it found a signal blocked");
+    }
+
+    /// The queue's room is a directory entry's name a segment, not a
+    /// path's: it is made at the start and locked, and paths would make it
+    /// 256 KiB.
+    #[test]
+    fn the_queue_holds_names_not_paths() {
+        assert!(
+            std::mem::size_of::<Name>() * WAITING <= 20 * 1024,
+            "{} bytes",
+            std::mem::size_of::<Name>() * WAITING
+        );
+    }
+
+    /// A segment that is not in its log's directory is refused, not handed
+    /// over to be looked for in the wrong one.
+    #[test]
+    fn a_segment_elsewhere_is_refused() {
+        let tools = tempfile::tempdir().expect("a directory");
+        let logs = tempfile::tempdir().expect("a directory");
+        let program = recording(tools.path());
+        let mut handoff = SegSend::start(&program)
+            .and_then(|segsend| segsend.handoff(logs.path()))
+            .expect("started");
+        let elsewhere = tools.path().join("telem-1.tcslog");
+        tcsos::fs::write(&elsewhere, b"filled").expect("written");
+        assert!(handoff.send(&elsewhere).is_err());
+        assert!(tcsos::fs::path_exists(&elsewhere), "it was moved");
     }
 
     /// A `segsend` that is not there, or cannot be run, is refused by name.

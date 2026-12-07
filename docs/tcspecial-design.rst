@@ -1421,11 +1421,13 @@ Requirement
     (``runtime::thread::service_stack``), two and a half times the deepest
     that thread reaches in the tests in a debug build, rounded up to a
     multiple of 16 KiB: signals 32 KiB (reaching about 7 KiB), segsend
-    128 KiB (48 KiB), and beacons and commands 256 KiB (101 KiB each):
-    commands reads configurations, and beacons writes the telemetry log,
-    which as a segment fills closes it and opens the next. The same in
-    every build, so that what a vehicle locks is what the desk measured.
-    One fixed 256 KiB for all four locked 352 KiB more for nothing. A
+    32 KiB (11 KiB), beacons 64 KiB (20 KiB) and commands 256 KiB (101
+    KiB): commands reads configurations, and beacons writes the telemetry
+    log, which as a segment fills closes it, hands it to segsend and opens
+    the next. The same in every build, so that what a vehicle locks is
+    what the desk measured. One fixed 256 KiB for all four locked 640 KiB
+    more for nothing; beacons and segsend went 101 and 48 KiB deep while a
+    segment's name was a whole path's buffer (2026-12-07). A
     thread's figure is the deepest over every path the tests take it down,
     the telemetry log's rollover among them, which the segments test holds
     tcspecial to by requiring it still to be running when it is done.

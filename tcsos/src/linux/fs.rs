@@ -12,6 +12,10 @@ use std::path::Path;
 /// buffer that holds any path the system takes.
 pub const PATH_BYTES: usize = libc::PATH_MAX as usize;
 
+/// The most bytes one name in a directory can have, its nul included: a
+/// path's last component.
+pub const NAME_BYTES: usize = libc::NAME_MAX as usize + 1;
+
 /// Renames a file, from names already nul-terminated, without allocating.
 ///
 /// The standard library's `rename` makes a C string of each path, on the

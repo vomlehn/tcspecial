@@ -39,20 +39,20 @@ use tcsprotocol::{NodeId, ThreadRole, ThreadStack, NO_NODE};
 // The stacks tcspecial's own threads are given, in bytes. Each is two and
 // a half times the deepest its thread goes in tcspecial's tests in a debug
 // build, which goes deeper than a release build, rounded up to a multiple
-// of 16 KiB. Measured 2026-12-06, debug and release: signals 6.9 and 6.1
-// KiB, beacons 100.9 and 37.1, segsend 48.5 and 26.0, commands 100.8 and
-// 36.4. The beacons thread is deep because it writes the telemetry log,
-// and a segment that fills is closed and the next opened on it, in tcslog;
-// a run that fills no segment goes about 8 KiB deep. They were 256 KiB
-// each, which locked 352 KiB more than these for nothing; the same in
-// every build, so that what a vehicle locks is what the desk measured.
+// of 16 KiB. Measured 2026-12-07, debug and release: signals 6.8 and 6.0
+// KiB, beacons 20.2 and 8.9, segsend 11.2 and 7.4; commands, 2026-12-06,
+// 100.8 and 36.4. The beacons thread is deepest when a segment of the
+// telemetry log fills and is handed to segsend, which went 101 KiB deep
+// while a segment's name was a whole path's buffer, copied from frame to
+// frame; see `crate::segsend`. The same in every build, so that what a
+// vehicle locks is what the desk measured.
 
 /// The signals thread's stack, in bytes.
 pub const SIGNALS_STACK: usize = 32 * 1024;
 /// The beacons thread's stack, in bytes.
-pub const BEACONS_STACK: usize = 256 * 1024;
+pub const BEACONS_STACK: usize = 64 * 1024;
 /// The segsend thread's stack, in bytes.
-pub const SEGSEND_STACK: usize = 128 * 1024;
+pub const SEGSEND_STACK: usize = 32 * 1024;
 /// The commands thread's stack, in bytes: the deepest, since it reads
 /// configurations.
 pub const COMMANDS_STACK: usize = 256 * 1024;

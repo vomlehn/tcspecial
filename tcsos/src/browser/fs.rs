@@ -22,6 +22,10 @@ use crate::browser::time::SystemTime;
 /// The most bytes a path can have, its nul included, as on Linux.
 pub const PATH_BYTES: usize = 4096;
 
+/// The most bytes one name in a directory can have, its nul included, as
+/// on Linux.
+pub const NAME_BYTES: usize = 256;
+
 /// What is at a path.
 #[derive(Debug, Clone)]
 enum Node {

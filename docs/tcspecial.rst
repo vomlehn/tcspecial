@@ -3705,16 +3705,16 @@ node built as it started:
 
 .. code-block:: text
 
-   memusage: 16.4 MiB mapped, 13.1 MiB resident, 0 KiB locked, limit 8192 KiB; 11 threads
+   memusage: 16.2 MiB mapped, 12.8 MiB resident, 0 KiB locked, limit 8192 KiB; 11 threads
      code                       11.0 MiB
      libraries                  3736 KiB
-     main-stack                  276 KiB
-     thread-stacks               992 KiB
-     heap-in-use                 231 KiB
-     heap-free                    33 KiB
+     main-stack                  272 KiB
+     thread-stacks               800 KiB
+     heap-in-use                 232 KiB
+     heap-free                    32 KiB
      large-blocks                  0 KiB
      other                       284 KiB
-     main                         99 KiB of   8180 KiB    1%
+     main                        100 KiB of   8184 KiB    1%
      signals                       7 KiB of     32 KiB   21%
      node gateway                 12 KiB of     64 KiB   18%  built 3 KiB
      node ping1                    7 KiB of     64 KiB   11%  built 2 KiB
@@ -3724,7 +3724,7 @@ node built as it started:
      commands                     40 KiB of    256 KiB   16%
 
 That is a debug build run with ``--no-memlock`` on a desk whose limit is 8
-MiB: locked, it would need a limit of more than the 16.4 MiB it maps. The
+MiB: locked, it would need a limit of more than the 16.2 MiB it maps. The
 parts add up to what is mapped: ``code`` is tcspecial's own file,
 ``libraries`` every other file, ``thread-stacks`` every stack but the first
 thread's, the three ``heap`` parts the allocator's, and ``other`` the rest
@@ -5477,9 +5477,10 @@ it keeps a log, segsend. Each node's thread, and each link's, is given
 Left out, it is 65536, 64 KiB. Less than 32768, 32 KiB, is refused: a
 thread that overflows its stack aborts tcspecial, and the deepest node
 thread its tests run reaches 26 KiB. The startup summary says what each
-node's thread was given. tcspecial's own threads are given 262144 bytes,
-256 KiB, whatever the configuration says: the commands thread reads
-configurations, which takes far more than a node does. The main thread's
+node's thread was given. tcspecial's own threads are given stacks of
+their own, whatever the configuration says: 32 KiB for signals and for
+segsend, 64 KiB for beacons, and 256 KiB for commands, which reads
+configurations, and that takes far more than a node does. The main thread's
 stack is set as the process starts, by ``ulimit -s`` or a systemd unit's
 ``LimitSTACK``.
 

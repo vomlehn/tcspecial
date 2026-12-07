@@ -2,13 +2,13 @@ O = ../OUT
 
 # manual.rst is the short page that says what each manual covers;
 # tcspecial.rst, tcs-cfge.rst, tcs-moc.rst, tcs-sim.rst, tcs-verify.rst and
-# tcs-conflict.rst are the programs' manuals. The pages are committed beside
+# tcs-conflict.rst and tcs-memory.rst are the programs' manuals. The pages are committed beside
 # their sources: the
 # pre-commit hook remakes the page of each document a commit changes and adds
 # it to the commit, and make html-check in the top directory fails where one
 # is behind (see make hooks there).
 MANUALS = manual.html tcspecial.html tcs-cfge.html tcs-moc.html tcs-sim.html \
-	tcs-verify.html tcs-conflict.html
+	tcs-verify.html tcs-conflict.html tcs-memory.html
 
 # design.rst says the same of the design documents, one per program as the
 # manuals are, and one for the lander example, which is planned.
@@ -16,7 +16,7 @@ MANUALS = manual.html tcspecial.html tcs-cfge.html tcs-moc.html tcs-sim.html \
 # own.
 DESIGNS = design.html tcs-cfge-design.html tcs-moc-design.html \
 	tcs-sim-design.html tcs-verify-design.html tcs-conflict-design.html \
-	lander-design.html
+	tcs-memory-design.html lander-design.html
 
 .PHONY: all
 all:	index.html tcspecial-design.html $(DESIGNS) $(MANUALS) \

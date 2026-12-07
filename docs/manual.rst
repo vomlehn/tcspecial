@@ -211,6 +211,11 @@ Verification tools
     The simulated operations center. tcs-moc shows what the vehicle sends
     the ground, panel by panel and in plots, and sends it commands.
 
+`The tcs-memory manual <tcs-memory.html>`__
+    What tcspecial maps, measured and held to the baselines committed with
+    the tree: tcs-memory warns when tcspecial has grown, says where, and
+    says what to do.
+
 `The TCS test container <../container/index.html>`__
     A Kubuntu or Fedora system in a container, in which the TCS packages are
     installed and tried as an administrator would, without touching the
@@ -284,6 +289,10 @@ Verification tools
 `The tcs-moc design <tcs-moc-design.html>`__
     The simulated operations center: its window, what it reads, and where
     the addresses it talks to come from.
+
+`The tcs-memory design <tcs-memory-design.html>`__
+    What tcspecial maps, held to committed baselines: what a baseline is,
+    the tolerance, and the warning and its advice.
 
 Other documents
 ===============

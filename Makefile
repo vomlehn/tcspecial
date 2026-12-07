@@ -206,6 +206,12 @@ help:
 		"web page (needs nightly)"
 	@echo "  make wasm-crates - Compare the crates wasm-check checks" \
 		"with tcswebasm's Cargo.toml"
+	@echo "  make memory-check - Warn where tcspecial maps more than" \
+		"its committed baselines"
+	@echo "  make memory-baseline - Measure again and write the" \
+		"baselines, to commit and push"
+	@echo "  make memory-check-yamcs / memory-baseline-yamcs - The" \
+		"same through Yamcs"
 	@echo "  make operational-names - Fail where operational code is" \
 		"built from a"
 	@echo "                     tool's crate, or a directory is in no" \
@@ -1553,6 +1559,7 @@ check:
 	$(MAKE) --no-print-directory doc-headers
 	$(MAKE) --no-print-directory html-check
 	$(MAKE) --no-print-directory -C container check
+	$(MAKE) --no-print-directory memory-check
 	cd $(RUST) && cargo test -q
 
 # What tcswebasm builds for a web page, checked as it builds it: the
@@ -1593,6 +1600,63 @@ wasm-crates:
 	bin/compare-wasm-crates $(TCSWEBASM)/Cargo.toml $(CURDIR) \
 		$(WASM_TCSPECIAL_FEATURES) $(WASM_CRATES) && \
 	echo "wasm-crates: the lists agree with $(TCSWEBASM)/Cargo.toml"
+
+# What tcspecial maps, held to the baselines under baselines/memory/: see
+# docs/tcs-memory.rst. tcs-memory starts the release tcspecial on each
+# configuration, asks it QUERY_THREADS and stops it; a figure grown past its
+# baseline by more than 2% or 32 KiB is warned of, with what to do. A warning
+# only: make check goes on, since growth may be meant, and is accepted by
+# make memory-baseline and a commit. Release builds only, since no vehicle
+# flies a debug one. The configurations are those a tcsmoc station can
+# match, which answer over UDP rather than to Yamcs and have no device
+# tcs-sim must make; MEMORY_YAMCS's are measured through Yamcs instead.
+MEMORY_CONFIGURATIONS := examples/ping/ping.ytcs
+MEMORY_YAMCS := examples/memusage/memusage.ytcs
+TCS_MEMORY = $(RELEASE_DIR)/tcs-memory
+# Where the answers memusage.py saves through Yamcs go, one per instance,
+# each written over by the next.
+MEMORY_SAVED ?= /tmp/tcs-memory
+
+.PHONY: memory-built
+memory-built:
+	cd $(RUST) && cargo build -q --release --bin tcspecial --bin segsend \
+		--bin tcs-memory
+
+.PHONY: memory-check
+memory-check: memory-built
+	-$(TCS_MEMORY) check $(MEMORY_CONFIGURATIONS)
+
+# Measures again and writes the baselines, printing the git commands that
+# commit and push them: a baseline holds nobody's build to it until then.
+.PHONY: memory-baseline
+memory-baseline: memory-built
+	$(TCS_MEMORY) accept $(MEMORY_CONFIGURATIONS)
+
+# The same for MEMORY_YAMCS, through Yamcs (fetched the first time, as the
+# Yamcs examples fetch it): memusage.py runs each and saves its answer, which
+# tcs-memory reads. Not part of make check, which does not start Yamcs.
+.PHONY: memory-saved
+memory-saved: memory-built
+	python3 examples/memusage/memusage.py --polls 1 --no-memlock \
+		--tcspecial $(RELEASE_DIR)/tcspecial --save $(MEMORY_SAVED) \
+		$(MEMORY_YAMCS) > /dev/null
+
+# Each answer is saved under its Yamcs instance's name, which memusage.py
+# makes from the configuration's with each hyphen an underscore.
+.PHONY: memory-check-yamcs
+memory-check-yamcs: memory-saved
+	-for c in $(MEMORY_YAMCS); do \
+		i=$$(basename $$c .ytcs | tr - _); \
+		$(TCS_MEMORY) check --answer $(MEMORY_SAVED)/$$i.json $$c; \
+	done
+
+.PHONY: memory-baseline-yamcs
+memory-baseline-yamcs: memory-saved
+	for c in $(MEMORY_YAMCS); do \
+		i=$$(basename $$c .ytcs | tr - _); \
+		$(TCS_MEMORY) accept --answer $(MEMORY_SAVED)/$$i.json $$c \
+			|| exit 1; \
+	done
 
 .PHONY: wasm-check
 wasm-check: wasm-crates

@@ -31,7 +31,9 @@ This program:
 * has Yamcs send each tcspecial a CONNECT carrying its configuration's
   checksum, until it answers with it;
 * then, every ``--interval`` seconds, has Yamcs send each one QUERY_THREADS,
-  as often as it takes to have every thread, and prints what it answered.
+  as often as it takes to have every thread, and prints what it answered;
+  and, given ``--save DIR``, writes it to ``DIR/INSTANCE.json``, which
+  ``tcs-memory --answer`` holds to the configuration's memory baseline.
 
 Usage, from the repository's root::
 
@@ -127,6 +129,10 @@ def arguments(argv):
     parser.add_argument("--polls", type=int, metavar="N",
                         help="ask N rounds, and stop (default: until "
                              "stopped)")
+    parser.add_argument("--save", metavar="DIR",
+                        help="write each tcspecial's last answer to "
+                             "DIR/INSTANCE.json, for tcs-memory's --answer "
+                             "to hold to its baseline")
     parser.add_argument("--describe", action="store_true",
                         help="print what was read and the Yamcs settings, "
                              "and stop")
@@ -347,6 +353,25 @@ def every_thread(yamcs, watched):
     return first
 
 
+def save(directory, watched, answer):
+    """Writes a tcspecial's answer where tcs-memory reads one with
+    ``--answer``, replacing what an earlier round wrote.
+
+    Args:
+        directory: Where to write it, made where it is not there.
+        watched:   The :class:`Watched` tcspecial.
+        answer:    Its answer, with every thread, as :func:`every_thread`
+                   gives it.
+
+    Returns:
+        The file written.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{watched.instance}.json"
+    path.write_text(json.dumps(answer, indent=1) + "\n")
+    return path
+
+
 def make_parameter_list(yamcs):
     """Gives an instance the parameter list :data:`PARAMETER_LIST`, of the
     answer's parameters, for Yamcs's web interface to show.
@@ -478,6 +503,8 @@ def main(argv):
                           flush=True)
                     continue
                 print("\n".join(report(one, answer)), flush=True)
+                if options.save:
+                    save(Path(options.save), one, answer)
         return 0
     except KeyboardInterrupt:
         return 0

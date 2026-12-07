@@ -698,8 +698,11 @@ two can run at once -- other ports, another state file, no log in common --
 which `tcs-conflict` says of them. A configuration given to it must answer
 to Yamcs and take node commands from any port, `device_command.source_base`
 with port 0, since Yamcs sends QUERY_THREADS from a port the system chooses.
-`test_memusage.py` is its tests, which need no Yamcs; `cargo test` runs
-them.
+`--save DIR` writes each tcspecial's answer to `DIR/INSTANCE.json`, which
+`tcs-memory --answer` holds to the configuration's memory baseline: `make
+memory-check-yamcs` does both (see the [tcs-memory
+manual](../docs/tcs-memory.html)). `test_memusage.py` is its tests, which
+need no Yamcs; `cargo test` runs them.
 
 Languages:
 

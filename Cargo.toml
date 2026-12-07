@@ -56,6 +56,9 @@ members = [
     # What the tests of the examples through Yamcs share: an interpreter of
     # the mission database tcsprotocol/yamcs.py generates. Not an example.
     "examples/yamcs-common",
+    # What tcspecial maps, measured and held to the baselines committed
+    # under baselines/memory/. See tcs-memory.
+    "tcs-memory",
     # What every crate's tests share: ports for the programs they start,
     # never the same twice. A dev-dependency only. See tcs-testing.
     "tcs-testing",

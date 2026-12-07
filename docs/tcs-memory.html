@@ -1,0 +1,568 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="generator" content="Docutils 0.22.4: https://docutils.sourceforge.io/" />
+<title>tcs-memory Manual</title>
+<style type="text/css">
+
+/*
+:Author: David Goodger (goodger@python.org)
+:Id: $Id: html4css1.css 9511 2024-01-13 09:50:07Z milde $
+:Copyright: This stylesheet has been placed in the public domain.
+
+Default cascading style sheet for the HTML output of Docutils.
+Despite the name, some widely supported CSS2 features are used.
+
+See https://docutils.sourceforge.io/docs/howto/html-stylesheets.html for how to
+customize this style sheet.
+*/
+
+/* used to remove borders from tables and images */
+.borderless, table.borderless td, table.borderless th {
+  border: 0 }
+
+table.borderless td, table.borderless th {
+  /* Override padding for "table.docutils td" with "! important".
+     The right padding separates the table cells. */
+  padding: 0 0.5em 0 0 ! important }
+
+.first {
+  /* Override more specific margin styles with "! important". */
+  margin-top: 0 ! important }
+
+.last, .with-subtitle {
+  margin-bottom: 0 ! important }
+
+.hidden {
+  display: none }
+
+.subscript {
+  vertical-align: sub;
+  font-size: smaller }
+
+.superscript {
+  vertical-align: super;
+  font-size: smaller }
+
+a.toc-backref {
+  text-decoration: none ;
+  color: black }
+
+blockquote.epigraph {
+  margin: 2em 5em ; }
+
+dl.docutils dd {
+  margin-bottom: 0.5em }
+
+object[type="image/svg+xml"], object[type="application/x-shockwave-flash"] {
+  overflow: hidden;
+}
+
+/* Uncomment (and remove this text!) to get bold-faced definition list terms
+dl.docutils dt {
+  font-weight: bold }
+*/
+
+div.abstract {
+  margin: 2em 5em }
+
+div.abstract p.topic-title {
+  font-weight: bold ;
+  text-align: center }
+
+div.admonition, div.attention, div.caution, div.danger, div.error,
+div.hint, div.important, div.note, div.tip, div.warning {
+  margin: 2em ;
+  border: medium outset ;
+  padding: 1em }
+
+div.admonition p.admonition-title, div.hint p.admonition-title,
+div.important p.admonition-title, div.note p.admonition-title,
+div.tip p.admonition-title {
+  font-weight: bold ;
+  font-family: sans-serif }
+
+div.attention p.admonition-title, div.caution p.admonition-title,
+div.danger p.admonition-title, div.error p.admonition-title,
+div.warning p.admonition-title, .code .error {
+  color: red ;
+  font-weight: bold ;
+  font-family: sans-serif }
+
+/* Uncomment (and remove this text!) to get reduced vertical space in
+   compound paragraphs.
+div.compound .compound-first, div.compound .compound-middle {
+  margin-bottom: 0.5em }
+
+div.compound .compound-last, div.compound .compound-middle {
+  margin-top: 0.5em }
+*/
+
+div.dedication {
+  margin: 2em 5em ;
+  text-align: center ;
+  font-style: italic }
+
+div.dedication p.topic-title {
+  font-weight: bold ;
+  font-style: normal }
+
+div.figure {
+  margin-left: 2em ;
+  margin-right: 2em }
+
+div.footer, div.header {
+  clear: both;
+  font-size: smaller }
+
+div.line-block {
+  display: block ;
+  margin-top: 1em ;
+  margin-bottom: 1em }
+
+div.line-block div.line-block {
+  margin-top: 0 ;
+  margin-bottom: 0 ;
+  margin-left: 1.5em }
+
+div.sidebar {
+  margin: 0 0 0.5em 1em ;
+  border: medium outset ;
+  padding: 1em ;
+  background-color: #ffffee ;
+  width: 40% ;
+  float: right ;
+  clear: right }
+
+div.sidebar p.rubric {
+  font-family: sans-serif ;
+  font-size: medium }
+
+div.system-messages {
+  margin: 5em }
+
+div.system-messages h1 {
+  color: red }
+
+div.system-message {
+  border: medium outset ;
+  padding: 1em }
+
+div.system-message p.system-message-title {
+  color: red ;
+  font-weight: bold }
+
+div.topic {
+  margin: 2em }
+
+h1.section-subtitle, h2.section-subtitle, h3.section-subtitle,
+h4.section-subtitle, h5.section-subtitle, h6.section-subtitle {
+  margin-top: 0.4em }
+
+h1.title {
+  text-align: center }
+
+h2.subtitle {
+  text-align: center }
+
+hr.docutils {
+  width: 75% }
+
+img.align-left, .figure.align-left, object.align-left, table.align-left {
+  clear: left ;
+  float: left ;
+  margin-right: 1em }
+
+img.align-right, .figure.align-right, object.align-right, table.align-right {
+  clear: right ;
+  float: right ;
+  margin-left: 1em }
+
+img.align-center, .figure.align-center, object.align-center {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+table.align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.align-left {
+  text-align: left }
+
+.align-center {
+  clear: both ;
+  text-align: center }
+
+.align-right {
+  text-align: right }
+
+/* reset inner alignment in figures */
+div.align-right {
+  text-align: inherit }
+
+/* div.align-center * { */
+/*   text-align: left } */
+
+.align-top    {
+  vertical-align: top }
+
+.align-middle {
+  vertical-align: middle }
+
+.align-bottom {
+  vertical-align: bottom }
+
+ol.simple, ul.simple {
+  margin-bottom: 1em }
+
+ol.arabic {
+  list-style: decimal }
+
+ol.loweralpha {
+  list-style: lower-alpha }
+
+ol.upperalpha {
+  list-style: upper-alpha }
+
+ol.lowerroman {
+  list-style: lower-roman }
+
+ol.upperroman {
+  list-style: upper-roman }
+
+p.attribution {
+  text-align: right ;
+  margin-left: 50% }
+
+p.caption {
+  font-style: italic }
+
+p.credits {
+  font-style: italic ;
+  font-size: smaller }
+
+p.label {
+  white-space: nowrap }
+
+p.rubric {
+  font-weight: bold ;
+  font-size: larger ;
+  color: maroon ;
+  text-align: center }
+
+p.sidebar-title {
+  font-family: sans-serif ;
+  font-weight: bold ;
+  font-size: larger }
+
+p.sidebar-subtitle {
+  font-family: sans-serif ;
+  font-weight: bold }
+
+p.topic-title {
+  font-weight: bold }
+
+pre.address {
+  margin-bottom: 0 ;
+  margin-top: 0 ;
+  font: inherit }
+
+pre.literal-block, pre.doctest-block, pre.math, pre.code {
+  margin-left: 2em ;
+  margin-right: 2em }
+
+pre.code .ln { color: gray; } /* line numbers */
+pre.code, code { background-color: #eeeeee }
+pre.code .comment, code .comment { color: #5C6576 }
+pre.code .keyword, code .keyword { color: #3B0D06; font-weight: bold }
+pre.code .literal.string, code .literal.string { color: #0C5404 }
+pre.code .name.builtin, code .name.builtin { color: #352B84 }
+pre.code .deleted, code .deleted { background-color: #DEB0A1}
+pre.code .inserted, code .inserted { background-color: #A3D289}
+
+span.classifier {
+  font-family: sans-serif ;
+  font-style: oblique }
+
+span.classifier-delimiter {
+  font-family: sans-serif ;
+  font-weight: bold }
+
+span.interpreted {
+  font-family: sans-serif }
+
+span.option {
+  white-space: nowrap }
+
+span.pre {
+  white-space: pre }
+
+span.problematic, pre.problematic {
+  color: red }
+
+span.section-subtitle {
+  /* font-size relative to parent (h1..h6 element) */
+  font-size: 80% }
+
+table.citation {
+  border-left: solid 1px gray;
+  margin-left: 1px }
+
+table.docinfo {
+  margin: 2em 4em }
+
+table.docutils {
+  margin-top: 0.5em ;
+  margin-bottom: 0.5em }
+
+table.footnote {
+  border-left: solid 1px black;
+  margin-left: 1px }
+
+table.docutils td, table.docutils th,
+table.docinfo td, table.docinfo th {
+  padding-left: 0.5em ;
+  padding-right: 0.5em ;
+  vertical-align: top }
+
+table.docutils th.field-name, table.docinfo th.docinfo-name {
+  font-weight: bold ;
+  text-align: left ;
+  white-space: nowrap ;
+  padding-left: 0 }
+
+/* "booktabs" style (no vertical lines) */
+table.docutils.booktabs {
+  border: 0px;
+  border-top: 2px solid;
+  border-bottom: 2px solid;
+  border-collapse: collapse;
+}
+table.docutils.booktabs * {
+  border: 0px;
+}
+table.docutils.booktabs th {
+  border-bottom: thin solid;
+  text-align: left;
+}
+
+h1 tt.docutils, h2 tt.docutils, h3 tt.docutils,
+h4 tt.docutils, h5 tt.docutils, h6 tt.docutils {
+  font-size: 100% }
+
+ul.auto-toc {
+  list-style-type: none }
+
+</style>
+</head>
+<body>
+<div class="document" id="tcs-memory-manual">
+<h1 class="title">tcs-memory Manual</h1>
+
+<div class="contents local topic" id="contents">
+<p class="topic-title"><a class="reference internal" href="#top">Contents</a></p>
+<ul class="simple">
+<li><a class="reference internal" href="#why-it-matters" id="toc-entry-1">Why it matters</a></li>
+<li><a class="reference internal" href="#checking-a-build" id="toc-entry-2">Checking a build</a><ul>
+<li><a class="reference internal" href="#when-the-growth-is-not-meant" id="toc-entry-3">When the growth is not meant</a></li>
+<li><a class="reference internal" href="#when-the-growth-is-meant" id="toc-entry-4">When the growth is meant</a></li>
+<li><a class="reference internal" href="#running-a-vehicle-with-what-it-maps-now" id="toc-entry-5">Running a vehicle with what it maps now</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#configurations-that-answer-to-yamcs" id="toc-entry-6">Configurations that answer to Yamcs</a></li>
+<li><a class="reference internal" href="#measuring-a-vehicle" id="toc-entry-7">Measuring a vehicle</a></li>
+<li><a class="reference internal" href="#the-command-line" id="toc-entry-8">The command line</a></li>
+<li><a class="reference internal" href="#what-goes-wrong" id="toc-entry-9">What goes wrong</a></li>
+</ul>
+</div>
+<p>tcs-memory measures what tcspecial maps running a configuration, and holds
+it to the baseline committed for that configuration, target and build. It
+warns when tcspecial has grown, says where, and says what to do. See <a class="reference external" href="tcs-memory-design.html">the
+tcs-memory design</a> for why it works as it does.</p>
+<div class="section" id="why-it-matters">
+<h1><a class="toc-backref" href="#toc-entry-1">Why it matters</a></h1>
+<p>tcspecial locks everything it maps into RAM, so a vehicle's limit on locked
+memory must hold all of it (see &quot;Locking memory&quot; in <a class="reference external" href="tcspecial.html">the tcspecial manual</a>). A tcspecial that grows by half a MiB between releases
+fails to start on a vehicle sized for the old one. tcs-memory finds that on
+the desk, in the commit that made it.</p>
+</div>
+<div class="section" id="checking-a-build">
+<h1><a class="toc-backref" href="#toc-entry-2">Checking a build</a></h1>
+<ol class="arabic">
+<li><p class="first">From the top of the tree, run:</p>
+<pre class="code sh literal-block">
+make<span class="whitespace"> </span>memory-check
+</pre>
+<p>This builds the release tcspecial and tcs-memory, runs each
+configuration in <tt class="docutils literal">MEMORY_CONFIGURATIONS</tt> (the ping example), asks it
+what it maps and stops it. It takes a few seconds per configuration.
+<tt class="docutils literal">make check</tt> runs it too.</p>
+</li>
+<li><p class="first">Where nothing has grown, it prints nothing more than the commands it
+ran. Where something has, it prints a warning like this one:</p>
+<pre class="code text literal-block">
+warning: tcspecial running examples/ping/ping.ytcs (release, x86_64-unknown-linux-gnu) maps more than its baseline, baselines/memory/ping/x86_64-unknown-linux-gnu/release.yaml:
+  mapped                         7688 KiB -&gt;   7984 KiB  (+296 KiB; allowed 153 KiB)
+  heap-in-use                     487 KiB -&gt;    783 KiB  (+296 KiB; allowed 32 KiB)
+  built node gateway              138 KiB -&gt;    434 KiB  (+296 KiB; allowed 32 KiB)
+What to do:
+1. If the growth is not meant, find it: ...
+2. If it is meant, accept it: `tcs-memory accept examples/ping/ping.ytcs` ...
+3. To run a vehicle with what this tcspecial maps now, ... LimitMEMLOCK=8M.
+4. Its deepest node thread has used 6 KiB of 64 KiB: thread_stack: &quot;32768&quot; ...
+</pre>
+<p>A figure is told of only when it has grown by more than 2% of its
+baseline, or 32 KiB, whichever is more. Two runs of one build differ by
+a few KiB, so a warning is a real change.</p>
+</li>
+<li><p class="first"><tt class="docutils literal">make check</tt> goes on after a warning: growth may be meant. Decide
+which it is.</p>
+</li>
+</ol>
+<div class="section" id="when-the-growth-is-not-meant">
+<h2><a class="toc-backref" href="#toc-entry-3">When the growth is not meant</a></h2>
+<p>The lines say which part grew. <tt class="docutils literal"><span class="pre">heap-in-use</span></tt> with a <tt class="docutils literal">built</tt> line is a
+node that now allocates more as it is built: look at what changed in that
+node type. <tt class="docutils literal">code</tt> is the program grown: a new dependency, or more
+inlined. <tt class="docutils literal"><span class="pre">thread-stacks</span></tt> is a stack made bigger. To see what changed
+since the baseline was accepted:</p>
+<pre class="code sh literal-block">
+git<span class="whitespace"> </span>log<span class="whitespace"> </span>--oneline<span class="whitespace"> </span>--<span class="whitespace"> </span>baselines/memory/ping/x86_64-unknown-linux-gnu/release.yaml<span class="whitespace">
+</span>git<span class="whitespace"> </span>log<span class="whitespace"> </span>--oneline<span class="whitespace"> </span>&lt;that<span class="whitespace"> </span>commit&gt;..HEAD
+</pre>
+<p>Fix the growth, run <tt class="docutils literal">make <span class="pre">memory-check</span></tt> again, and expect no warning.</p>
+</div>
+<div class="section" id="when-the-growth-is-meant">
+<h2><a class="toc-backref" href="#toc-entry-4">When the growth is meant</a></h2>
+<ol class="arabic">
+<li><p class="first">Look at every figure beside its baseline first:</p>
+<pre class="code sh literal-block">
+target/release/tcs-memory<span class="whitespace"> </span>review<span class="whitespace"> </span>examples/ping/ping.ytcs
+</pre>
+<p>Each line gives the baseline, the figure now and the change; a <tt class="docutils literal">*</tt>
+marks one past its tolerance.</p>
+</li>
+<li><p class="first">Accept the new figures:</p>
+<pre class="code sh literal-block">
+make<span class="whitespace"> </span>memory-baseline
+</pre>
+<p>It writes the baseline files and prints the commands to commit and push
+them, naming each file:</p>
+<pre class="code text literal-block">
+wrote baselines/memory/ping/x86_64-unknown-linux-gnu/release.yaml
+A baseline holds a build to it only once it is pushed. Commit and push them:
+  git add -- baselines/memory/ping/x86_64-unknown-linux-gnu/release.yaml
+  git commit -m &quot;Accept tcspecial's memory baselines&quot; -- baselines/memory/ping/x86_64-unknown-linux-gnu/release.yaml
+  git push
+</pre>
+</li>
+<li><p class="first">Run them. A baseline left uncommitted, or committed and not pushed,
+holds nobody else's build to it.</p>
+</li>
+<li><p class="first">Check: <tt class="docutils literal">make <span class="pre">memory-check</span></tt> now prints no warning.</p>
+</li>
+</ol>
+</div>
+<div class="section" id="running-a-vehicle-with-what-it-maps-now">
+<h2><a class="toc-backref" href="#toc-entry-5">Running a vehicle with what it maps now</a></h2>
+<p>The warning's third step gives the <tt class="docutils literal">LimitMEMLOCK</tt> for the vehicle's
+tcspecial unit: what it maps now, with the 2%-or-32-KiB tolerance as a
+contingency, rounded up to whole MiB. Set that in the unit's <tt class="docutils literal">[Service]</tt>
+section on the vehicle. The fourth gives a <tt class="docutils literal">thread_stack</tt> from the
+deepest node thread: twice it, which is what the default leaves, and never
+less than 32768, the least a configuration may give.</p>
+</div>
+</div>
+<div class="section" id="configurations-that-answer-to-yamcs">
+<h1><a class="toc-backref" href="#toc-entry-6">Configurations that answer to Yamcs</a></h1>
+<p>A configuration whose gateway is <tt class="docutils literal">yamcs</tt> sends its beacons in CCSDS
+packets, which tcs-memory cannot read; it says so and stops. Measure it
+through Yamcs instead:</p>
+<pre class="code sh literal-block">
+make<span class="whitespace"> </span>memory-check-yamcs<span class="whitespace">      </span><span class="comment single"># the configurations in MEMORY_YAMCS
+</span>make<span class="whitespace"> </span>memory-baseline-yamcs<span class="whitespace">   </span><span class="comment single"># accept them</span>
+</pre>
+<p>Each runs the memusage example once on each configuration (Yamcs is fetched
+the first time, as the Yamcs examples fetch it), which saves the answer to
+<tt class="docutils literal"><span class="pre">/tmp/tcs-memory/INSTANCE.json</span></tt>, and holds it to the baseline. Neither is
+part of <tt class="docutils literal">make check</tt>.</p>
+</div>
+<div class="section" id="measuring-a-vehicle">
+<h1><a class="toc-backref" href="#toc-entry-7">Measuring a vehicle</a></h1>
+<p>A flight computer runs another target and is measured through its own
+Yamcs:</p>
+<ol class="arabic">
+<li><p class="first">Run memusage against the vehicle's Yamcs with <tt class="docutils literal"><span class="pre">--save</span></tt>, as the
+memusage example describes, so that each answer is written to
+<tt class="docutils literal">DIR/INSTANCE.json</tt>.</p>
+</li>
+<li><p class="first">Hold it to the vehicle's baseline, saying what its build was:</p>
+<pre class="code sh literal-block">
+target/release/tcs-memory<span class="whitespace"> </span>check<span class="whitespace"> </span>--answer<span class="whitespace"> </span>DIR/lander_a.json<span class="whitespace"> </span><span class="literal string escape">\
+</span><span class="whitespace">    </span>--target<span class="whitespace"> </span>aarch64-unknown-linux-gnu<span class="whitespace"> </span>examples/lander-a/lander-a.ytcs
+</pre>
+<p>Give <tt class="docutils literal"><span class="pre">--rustflags</span></tt> too where the flight build used any.</p>
+</li>
+<li><p class="first">The first time, there is no baseline; <tt class="docutils literal">accept</tt> with the same arguments
+writes one under the vehicle's target, which a desk's never mixes with.</p>
+</li>
+</ol>
+</div>
+<div class="section" id="the-command-line">
+<h1><a class="toc-backref" href="#toc-entry-8">The command line</a></h1>
+<pre class="code text literal-block">
+tcs-memory check  [OPTION]... CONFIGURATION...
+tcs-memory review [OPTION]... CONFIGURATION...
+tcs-memory accept [OPTION]... CONFIGURATION...
+</pre>
+<dl class="docutils">
+<dt><tt class="docutils literal">check</tt></dt>
+<dd>Warns of every figure grown past its baseline, with what to do; notes a
+configuration with no baseline, and one that has only shrunk.</dd>
+<dt><tt class="docutils literal">review</tt></dt>
+<dd>Shows every figure beside its baseline's. Writes nothing.</dd>
+<dt><tt class="docutils literal">accept</tt></dt>
+<dd>Writes the measurements as the baselines and prints the git commands
+that commit and push them.</dd>
+<dt><tt class="docutils literal"><span class="pre">--baselines</span> DIR</tt></dt>
+<dd>Where the baselines are; <tt class="docutils literal">baselines/memory</tt> by default, from the
+directory it is run in.</dd>
+<dt><tt class="docutils literal"><span class="pre">--tcspecial</span> PATH</tt></dt>
+<dd>The tcspecial to run; by default the one beside tcs-memory, which is
+the one built with it.</dd>
+<dt><tt class="docutils literal"><span class="pre">--features</span> LIST</tt></dt>
+<dd>The features tcspecial was built with, separated by commas, when they
+are not its default; they name the baseline.</dd>
+<dt><tt class="docutils literal"><span class="pre">--answer</span> FILE</tt>, <tt class="docutils literal"><span class="pre">--target</span> TRIPLE</tt>, <tt class="docutils literal"><span class="pre">--rustflags</span> FLAGS</tt></dt>
+<dd>Measure from an answer saved through Yamcs, run nothing; see above.</dd>
+</dl>
+<p>Exit status: 0 nothing grew, or there was no baseline; 1 <tt class="docutils literal">check</tt> found
+growth; 2 the command line was wrong, or something could not be measured,
+read or written.</p>
+</div>
+<div class="section" id="what-goes-wrong">
+<h1><a class="toc-backref" href="#toc-entry-9">What goes wrong</a></h1>
+<dl class="docutils">
+<dt><tt class="docutils literal">tcspecial was not matched with in 30 s</tt></dt>
+<dd>tcspecial started but no beacon reached tcs-memory, or the CONNECT went
+unanswered. Another program -- tcs-moc, a run of the example -- may hold
+the beacon port: look with <tt class="docutils literal">ss <span class="pre">-lunp</span></tt>.</dd>
+<dt><tt class="docutils literal">tcspecial stopped ... before it answered; it said: ...</tt></dt>
+<dd>tcspecial refused to start. What it said follows; it is what running
+<tt class="docutils literal">target/release/tcspecial CONFIGURATION <span class="pre">--no-memlock</span></tt> by hand says.</dd>
+<dt><tt class="docutils literal">this is a debug build</tt></dt>
+<dd>tcs-memory was built without <tt class="docutils literal"><span class="pre">--release</span></tt>. Baselines are for release
+builds; use the Makefile's targets, which build release.</dd>
+<dt><tt class="docutils literal">has no baseline</tt></dt>
+<dd>Nothing has been accepted for this configuration, target and build.
+Check the figures with <tt class="docutils literal">review</tt> and accept them.</dd>
+</dl>
+</div>
+</div>
+</body>
+</html>

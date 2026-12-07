@@ -4945,6 +4945,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcs-memory"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "tcsmoc",
+ "tcsos",
+ "tcsprotocol",
+ "tempfile",
+]
+
+[[package]]
 name = "tcs-moc"
 version = "0.1.0"
 dependencies = [

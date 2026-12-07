@@ -142,5 +142,18 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(lines[10].endswith("built 20 KiB"), lines[10])
 
 
+class SaveTest(unittest.TestCase):
+    """What --save writes, which tcs-memory reads."""
+
+    def test_an_answer_is_saved_as_json_under_its_instance(self):
+        import json
+        one = memusage.Watched(HERE / "memusage.xtcs", "memusage")
+        answer = {"mapped": 1, "threads": [{"role": "Main", "node": 0}]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = memusage.save(Path(directory) / "new", one, answer)
+            self.assertEqual(path.name, "memusage.json")
+            self.assertEqual(json.loads(path.read_text()), answer)
+
+
 if __name__ == "__main__":
     unittest.main()

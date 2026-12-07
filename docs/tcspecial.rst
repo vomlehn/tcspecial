@@ -5514,7 +5514,9 @@ that the parts add up to what is mapped; tcs-moc's Threads window shows
 it, ``tcsmoc.memory.breakdown`` gives it in Python, and the C/C++
 library's ``tcs_memory`` and ``tcs_thread`` carry the figures. A vehicle
 whose mapped memory has grown can be traced to the part that grew, and a
-node that built more than it should to the node.
+node that built more than it should to the node. `tcs-memory
+<tcs-memory.html>`__ holds these figures to baselines committed with the
+tree, and warns when they grow.
 
 Locking memory
 --------------

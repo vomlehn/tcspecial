@@ -59,6 +59,11 @@ Verification tools
     The simulated operations center: its window, what it reads, and where
     the addresses it talks to come from.
 
+`The tcs-memory design <tcs-memory-design.html>`__
+    What tcspecial maps, measured and held to committed baselines: what a
+    baseline is and is named by, the tolerance, the warning and its
+    advice, and measuring through Yamcs and on a vehicle.
+
 Examples
 ========
 

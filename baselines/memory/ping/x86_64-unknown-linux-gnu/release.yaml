@@ -1,0 +1,26 @@
+# What tcspecial maps running the ping configuration, measured by
+# tcs-memory: see docs/tcs-memory.rst. Written by `tcs-memory
+# accept`; commit and push it, and change it only by accepting a
+# new measurement. Every figure is in bytes.
+example: ping
+target: x86_64-unknown-linux-gnu
+profile: release
+rustflags: ""
+features: "default"
+rustc: "rustc 1.100.1 (20ddd0171 2026-11-25)"
+mapped: 7872512
+parts:
+  code: 3002368
+  libraries: 2621440
+  main-stack: 274432
+  thread-stacks: 884736
+  heap-in-use: 499632
+  heap-free: 77904
+  large-blocks: 266240
+  other: 245760
+built:
+  "ground link ping": 140930
+  "node gateway": 142100
+  "node ping": 1534
+deepest-node: 7048
+node-stack: 65536

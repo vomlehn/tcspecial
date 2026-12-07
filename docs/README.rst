@@ -29,6 +29,8 @@ How to use each program.
 - `tcs-verify <tcs-verify.html>`__: the configuration checker.
 - `tcs-conflict <tcs-conflict.html>`__: whether two configurations can be
   run at once.
+- `tcs-memory <tcs-memory.html>`__: what tcspecial maps, held to committed
+  baselines.
 
 The designs
 ===========
@@ -42,6 +44,7 @@ How each program works inside, and why: `TCSpecial Design
 - `tcs-sim <tcs-sim-design.html>`__
 - `tcs-verify <tcs-verify-design.html>`__
 - `tcs-conflict <tcs-conflict-design.html>`__
+- `tcs-memory <tcs-memory-design.html>`__
 - `The lander example <lander-design.html>`__
 
 Guides

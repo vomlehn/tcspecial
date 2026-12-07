@@ -38,6 +38,8 @@ verification-tools = [
 	"tcs-sim",
 	"tcs-testing",
 	"tcs-moc",
+	"tcs-memory",
+	"baselines",
 	"app_dev",
 	"app_all_dev",
 	"app_device_veh",

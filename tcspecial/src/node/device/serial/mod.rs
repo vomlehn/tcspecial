@@ -26,7 +26,6 @@ use tcsos::wait::{Ready, Source, Waitable};
 
 use tcsprotocol::{Parity, SerialConfig, StopBits, TcsError, TcsResult};
 
-use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::{
     wait_for_fds, EndpointReadable, EndpointWaitable, EndpointWritable,
     WaitResult,
@@ -73,7 +72,6 @@ fn parity_said(parity: serial::Parity) -> Parity {
 /// A serial line, and the terms it was set to.
 pub struct SerialEndpoint {
     file: File,
-    _buffer: Vec<u8>,
 }
 
 impl SerialEndpoint {
@@ -99,10 +97,7 @@ impl SerialEndpoint {
 
         apply_line_terms(what, &file, config)?;
 
-        Ok(Self {
-            file,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
-        })
+        Ok(Self { file })
     }
 
     /// A second endpoint on the same open line.
@@ -122,7 +117,6 @@ impl SerialEndpoint {
     pub fn try_clone(&self) -> TcsResult<Self> {
         Ok(Self {
             file: self.file.try_clone()?,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 }

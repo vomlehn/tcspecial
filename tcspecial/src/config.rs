@@ -41,9 +41,6 @@ pub mod constants {
     /// Stream endpoint delay for collecting bytes
     pub const STREAM_EP_DELAY: Duration = Duration::from_millis(50);
 
-    /// Default buffer size for endpoints
-    pub const ENDPOINT_BUFFER_SIZE: usize = 4096;
-
     /// First part of every telemetry log segment file name
     pub const TELEMETRY_LOG_PREFIX: &str = "telem-";
 

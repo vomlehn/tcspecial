@@ -17,7 +17,6 @@ use tcsos::wait::{Ready, Source, Waitable};
 
 use tcsprotocol::{NetworkConfig, SendsFrom, TcsError, TcsResult};
 
-use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::bind_failed;
 use crate::endpoint::{
     wait_for_fds, EndpointReadable, EndpointWaitable, EndpointWritable,
@@ -64,7 +63,6 @@ pub struct UdpEndpoint {
     only_from: Option<SocketAddr>,
     /// Datagrams turned away since [`EndpointReadable::strangers`] last asked.
     strangers: u64,
-    _buffer: Vec<u8>,
 }
 
 impl UdpEndpoint {
@@ -206,7 +204,6 @@ impl UdpEndpoint {
             told,
             only_from: None,
             strangers: 0,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 
@@ -266,7 +263,6 @@ impl UdpEndpoint {
             only_from: self.only_from,
             // Counted where they are read, which is one of the pair.
             strangers: 0,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 

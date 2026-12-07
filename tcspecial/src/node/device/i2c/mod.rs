@@ -19,7 +19,6 @@ use tcsos::wait::{Ready, Source, Waitable};
 
 use tcsprotocol::{I2cConfig, RegisterRead, TcsError, TcsResult};
 
-use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::{
     wait_for_fds, EndpointReadable, EndpointWaitable, EndpointWritable,
     WaitResult,
@@ -195,7 +194,6 @@ pub struct I2cEndpoint {
     /// Named for the complaints: an error from a transfer says which bus and
     /// device it was to.
     at: String,
-    _buffer: Vec<u8>,
 }
 
 impl I2cEndpoint {
@@ -274,7 +272,6 @@ impl I2cEndpoint {
             transfers,
             reads: config.reads.clone(),
             at,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 
@@ -298,7 +295,6 @@ impl I2cEndpoint {
             transfers: self.transfers,
             reads: self.reads.clone(),
             at: self.at.clone(),
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 }

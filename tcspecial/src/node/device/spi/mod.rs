@@ -24,7 +24,6 @@ use tcsprotocol::{
     BitOrder, CsActive, SpiConfig, SpiMode, TcsError, TcsResult,
 };
 
-use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::{
     wait_for_fds, EndpointReadable, EndpointWaitable, EndpointWritable,
     WaitResult,
@@ -60,7 +59,6 @@ pub struct SpiEndpoint {
     /// What this turned out to be, settled when it was opened.
     #[allow(dead_code)]
     clocking: Clocking,
-    _buffer: Vec<u8>,
 }
 
 impl SpiEndpoint {
@@ -132,7 +130,6 @@ impl SpiEndpoint {
                 return Ok(Self {
                     device,
                     clocking: Clocking::Simulated,
-                    _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
                 });
             }
             Err(e) => return Err(refused("its mode", e)),
@@ -152,7 +149,6 @@ impl SpiEndpoint {
         Ok(Self {
             device,
             clocking: Clocking::Peripheral,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 
@@ -172,7 +168,6 @@ impl SpiEndpoint {
         Ok(Self {
             device: self.device.try_clone()?,
             clocking: self.clocking,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 }

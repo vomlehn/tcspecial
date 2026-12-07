@@ -28,7 +28,6 @@ use tcsos::wait::{Ready, Source, Waitable};
 
 use tcsprotocol::{IioConfig, TcsError, TcsResult};
 
-use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::{
     wait_for_fds, EndpointReadable, EndpointWaitable, EndpointWritable,
     WaitResult,
@@ -44,7 +43,6 @@ pub struct IioEndpoint {
     /// Where the buffer is, for the error that says a write has nowhere to
     /// go.
     path: String,
-    _buffer: Vec<u8>,
 }
 
 impl IioEndpoint {
@@ -89,7 +87,6 @@ impl IioEndpoint {
             what: what.to_string(),
             file,
             path: config.path.clone(),
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 
@@ -111,7 +108,6 @@ impl IioEndpoint {
             what: self.what.clone(),
             file: self.file.try_clone()?,
             path: self.path.clone(),
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 }

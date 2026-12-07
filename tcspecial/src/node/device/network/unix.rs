@@ -25,7 +25,6 @@ use tcsos::wait::{Ready, Source, Waitable};
 use log::info;
 use tcsprotocol::{NetworkConfig, SendsFrom, TcsError, TcsResult};
 
-use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::bind_failed;
 use crate::endpoint::{
     wait_for_fds, EndpointReadable, EndpointWaitable, EndpointWritable,
@@ -36,7 +35,6 @@ use crate::node::device::network::tcp::connect_retrying;
 /// A Unix-domain stream: the device listens and the handler connects.
 pub struct UnixStreamEndpoint {
     stream: UnixStream,
-    _buffer: Vec<u8>,
 }
 
 impl UnixStreamEndpoint {
@@ -72,10 +70,7 @@ impl UnixStreamEndpoint {
             connect_retrying(what, &path, || UnixStream::connect(&path))?;
         stream.set_nonblocking(true)?;
 
-        Ok(Self {
-            stream,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
-        })
+        Ok(Self { stream })
     }
 
     /// Makes a second endpoint on the same connection.
@@ -90,7 +85,6 @@ impl UnixStreamEndpoint {
     pub fn try_clone(&self) -> TcsResult<Self> {
         Ok(Self {
             stream: self.stream.try_clone()?,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 }
@@ -168,7 +162,6 @@ pub struct UnixDatagramEndpoint {
     only_from: Option<PathBuf>,
     /// Datagrams turned away since [`EndpointReadable::strangers`] last asked.
     strangers: u64,
-    _buffer: Vec<u8>,
 }
 
 impl UnixDatagramEndpoint {
@@ -207,7 +200,6 @@ impl UnixDatagramEndpoint {
             told: None,
             only_from: None,
             strangers: 0,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 
@@ -262,7 +254,6 @@ impl UnixDatagramEndpoint {
             told: Some(PathBuf::from(&config.address)),
             only_from: Some(PathBuf::from(&config.address)),
             strangers: 0,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 
@@ -309,7 +300,6 @@ impl UnixDatagramEndpoint {
             only_from: self.only_from.clone(),
             // Counted where they are read, which is one of the pair.
             strangers: 0,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 }

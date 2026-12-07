@@ -22,7 +22,6 @@ use tcsos::wait::{Ready, Source, Waitable};
 
 use tcsprotocol::{DeviceFileConfig, TcsError, TcsResult};
 
-use crate::config::constants::ENDPOINT_BUFFER_SIZE;
 use crate::endpoint::{
     wait_for_fds, EndpointReadable, EndpointWaitable, EndpointWritable,
     WaitResult,
@@ -31,7 +30,6 @@ use crate::endpoint::{
 /// A node reached by opening a device file.
 pub struct DeviceFileEndpoint {
     file: File,
-    _buffer: Vec<u8>,
 }
 
 impl DeviceFileEndpoint {
@@ -64,10 +62,7 @@ impl DeviceFileEndpoint {
                 })?;
         crate::exclusive::device(what, &config.path, &file)?;
 
-        Ok(Self {
-            file,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
-        })
+        Ok(Self { file })
     }
 
     /// Makes a second endpoint on the same open file.
@@ -86,7 +81,6 @@ impl DeviceFileEndpoint {
     pub fn try_clone(&self) -> TcsResult<Self> {
         Ok(Self {
             file: self.file.try_clone()?,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
         })
     }
 }

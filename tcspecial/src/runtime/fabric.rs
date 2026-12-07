@@ -888,7 +888,7 @@ impl Fabric {
         let worker = match existing {
             Some(worker) => worker,
             None => {
-                let worker = self.start(name);
+                let worker = self.start(name, port.produces());
                 write(&self.shared.workers)[at] = Some(worker.clone());
                 // Room for every node in a stage, and for a result from each
                 // in a wave.
@@ -941,17 +941,28 @@ impl Fabric {
     ///
     /// # Arguments
     ///
-    /// * `name` - What the configuration calls the node.
+    /// * `name`     - What the configuration calls the node.
+    /// * `produces` - Whether anything may be taken from it: see
+    ///                [`Port::produces`].
     ///
     /// # Returns
     ///
     /// The node's worker, holding no port yet.
-    fn start(&mut self, name: &str) -> Arc<Worker> {
-        let size = self
-            .shared
-            .routes
-            .largest_of(name)
-            .unwrap_or(self.shared.buffer);
+    fn start(&mut self, name: &str, produces: bool) -> Arc<Worker> {
+        // A node nothing is taken from -- a link to the ground, a log --
+        // writes no result, so its banks are of no bytes. A link to the
+        // ground is no node of the configuration, so it would otherwise have
+        // the most any datum may be, twice: 128 KiB of locked memory each,
+        // for nothing. A node is opened again only as the same node type
+        // with the same links, so this does not change while it is held.
+        let size = if produces {
+            self.shared
+                .routes
+                .largest_of(name)
+                .unwrap_or(self.shared.buffer)
+        } else {
+            0
+        };
         let mut worker = Worker {
             name: name.to_string(),
             port: Mutex::new(None),
@@ -2919,6 +2930,26 @@ vehicle:
 
         let moved = fabric.pump("heaters");
         assert_eq!(moved, Moved::default(), "{moved:?}");
+    }
+
+    /// A node nothing is taken from is given no room for results, which it
+    /// never writes: a link to the ground would otherwise hold the most any
+    /// datum may be, twice, and lock it.
+    #[test]
+    fn a_node_that_produces_nothing_has_no_room_for_results() {
+        let mut fabric = Fabric::new(thermostat(), 65_507);
+        let (heaters, heaters_port) = recorder();
+        heaters.lock().expect("the record").produces = false;
+        let (_link, link_port) = recorder();
+        fabric.hold("heaters", heaters_port);
+        fabric.hold("a link to the ground", link_port);
+
+        let workers = read(&fabric.shared.workers);
+        let size_of = |name: &str| {
+            workers[fabric.index[name]].as_ref().expect("held").size
+        };
+        assert_eq!(size_of("heaters"), 0);
+        assert_eq!(size_of("a link to the ground"), 65_507);
     }
 
     /// A node with nothing to say is not a delivery and not a failure.

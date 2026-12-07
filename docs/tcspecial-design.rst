@@ -1290,7 +1290,10 @@ Requirement
     read's buffer from its device's, and what a node takes in from the
     largest of its sources'. A sensor of two bytes has banks of two, and
     memory aboard follows what the configuration says, not the largest
-    anything may be.
+    anything may be. A node nothing is taken from -- a link to the ground,
+    a log -- writes no result and has banks of no bytes (2026-12-07: a
+    link to the ground had twice the most a datum may be, 128 KiB locked
+    for nothing).
 
 Requirement
     The ground sizes the same way, from the same figures: tcsmoc, tcsmoc-c

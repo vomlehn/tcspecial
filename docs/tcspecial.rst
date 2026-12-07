@@ -3705,26 +3705,26 @@ node built as it started:
 
 .. code-block:: text
 
-   memusage: 16.7 MiB mapped, 13.6 MiB resident, 0 KiB locked, limit 8192 KiB; 11 threads
+   memusage: 16.6 MiB mapped, 13.4 MiB resident, 0 KiB locked, limit 8192 KiB; 11 threads
      code                       10.9 MiB
      libraries                  3736 KiB
-     main-stack                  272 KiB
-     thread-stacks               768 KiB
-     heap-in-use                 772 KiB
-     heap-free                    48 KiB
+     main-stack                  276 KiB
+     thread-stacks               992 KiB
+     heap-in-use                 359 KiB
+     heap-free                    97 KiB
      large-blocks                  0 KiB
      other                       284 KiB
-     main                        100 KiB of   8184 KiB    1%
+     main                        100 KiB of   8180 KiB    1%
      signals                       7 KiB of     32 KiB   21%
-     node gateway                 12 KiB of     64 KiB   18%  built 139 KiB
-     node ping1                    7 KiB of     64 KiB   11%  built 2 KiB
+     node gateway                 12 KiB of     64 KiB   18%  built 131 KiB
+     node ping1                    7 KiB of     64 KiB   11%  built 1 KiB
      ...
-     ground link ping1             7 KiB of     64 KiB   11%  built 138 KiB
+     ground link ping1             7 KiB of     64 KiB   11%  built 2 KiB
      ...
      commands                     40 KiB of    256 KiB   16%
 
 That is a debug build run with ``--no-memlock`` on a desk whose limit is 8
-MiB: locked, it would need a limit of more than the 16.7 MiB it maps. The
+MiB: locked, it would need a limit of more than the 16.6 MiB it maps. The
 parts add up to what is mapped: ``code`` is tcspecial's own file,
 ``libraries`` every other file, ``thread-stacks`` every stack but the first
 thread's, the three ``heap`` parts the allocator's, and ``other`` the rest

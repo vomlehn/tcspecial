@@ -18,8 +18,7 @@ use log::info;
 use tcsprotocol::{NetworkConfig, TcsError, TcsResult};
 
 use crate::config::constants::{
-    ENDPOINT_BUFFER_SIZE, ENDPOINT_CONNECT_BUDGET, ENDPOINT_DELAY_INIT,
-    ENDPOINT_DELAY_MAX,
+    ENDPOINT_CONNECT_BUDGET, ENDPOINT_DELAY_INIT, ENDPOINT_DELAY_MAX,
 };
 use crate::endpoint::bind_failed;
 use crate::endpoint::{
@@ -31,7 +30,6 @@ use crate::endpoint::{
 pub struct TcpEndpoint {
     stream: Option<TcpStream>,
     listener: Option<TcpListener>,
-    _buffer: Vec<u8>,
     _is_server: bool,
 }
 
@@ -64,7 +62,6 @@ impl TcpEndpoint {
         Ok(Self {
             stream: None,
             listener: Some(listener),
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
             _is_server: true,
         })
     }
@@ -91,7 +88,6 @@ impl TcpEndpoint {
                 Some(listener) => Some(listener.try_clone()?),
                 None => None,
             },
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
             _is_server: self._is_server,
         })
     }
@@ -122,7 +118,6 @@ impl TcpEndpoint {
         Ok(Self {
             stream: Some(stream),
             listener: None,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
             _is_server: false,
         })
     }
@@ -160,7 +155,6 @@ impl TcpEndpoint {
         Ok(Self {
             stream: Some(stream),
             listener: None,
-            _buffer: vec![0u8; ENDPOINT_BUFFER_SIZE],
             _is_server: false,
         })
     }

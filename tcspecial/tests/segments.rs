@@ -65,7 +65,7 @@ fn filled_segments_are_handed_to_segsend_and_leave_the_directory() {
     )
     .expect("written");
 
-    let _vehicle = Running(
+    let mut vehicle = Running(
         Command::new(env!("CARGO_BIN_EXE_tcspecial"))
             .arg(&configuration)
             .arg("--quiet")
@@ -95,6 +95,13 @@ fn filled_segments_are_handed_to_segsend_and_leave_the_directory() {
         tcsos::thread::sleep(Duration::from_millis(20));
     }
     assert!(most > 0, "nothing was ever written to {}", logs.display());
+    // Still running: a directory left small by a vehicle that died filling
+    // its first segments -- a thread whose stack was too small for rolling
+    // the log over, say -- is no directory kept small.
+    assert!(
+        matches!(vehicle.0.try_wait(), Ok(None)),
+        "tcspecial stopped while writing its log: see what it said above"
+    );
     let here: Vec<String> = tcsos::fs::read_dir(&logs)
         .expect("the log directory")
         .map(|entry| {

@@ -1406,12 +1406,17 @@ Requirement
     commands, beacons and segsend -- are each given a fixed stack of its own
     (``runtime::thread::service_stack``), two and a half times the deepest
     that thread reaches in the tests in a debug build, rounded up to a
-    multiple of 16 KiB: signals and beacons 32 KiB (each reaching about
-    8 KiB), segsend 128 KiB (48 KiB) and commands, which reads
-    configurations, 256 KiB (101 KiB). The same in every build, so that
-    what a vehicle locks is what the desk measured. One fixed 256 KiB for
-    all four locked 576 KiB more for nothing. Every thread the
-    flight software runs on is made by ``runtime::thread::spawn``, so none
+    multiple of 16 KiB: signals 32 KiB (reaching about 7 KiB), segsend
+    128 KiB (48 KiB), and beacons and commands 256 KiB (101 KiB each):
+    commands reads configurations, and beacons writes the telemetry log,
+    which as a segment fills closes it and opens the next. The same in
+    every build, so that what a vehicle locks is what the desk measured.
+    One fixed 256 KiB for all four locked 352 KiB more for nothing. A
+    thread's figure is the deepest over every path the tests take it down,
+    the telemetry log's rollover among them, which the segments test holds
+    tcspecial to by requiring it still to be running when it is done.
+    Every thread the flight software runs on is made by
+    ``runtime::thread::spawn``, so none
     takes the standard library's default by being made elsewhere. One
     setting for every node: a node's own may be added later without
     changing what this one means.

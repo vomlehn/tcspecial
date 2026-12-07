@@ -127,6 +127,8 @@ pub struct ThreadType {
     pub stack_bytes: u32,
     /// `DeepestBytes` (/TcsLink/U32Type)
     pub deepest_bytes: u32,
+    /// `BuiltBytes` (/TcsLink/U32Type)
+    pub built_bytes: u32,
 }
 
 /// Aggregate `/TcsLink/InputCountsType`; its members are encoded in this order.
@@ -1232,6 +1234,18 @@ pub struct QueryThreadsAnswer {
     pub locked_bytes: u64,
     /// `/TcsLink/LockLimitBytes` (/TcsLink/U64Type)
     pub lock_limit_bytes: u64,
+    /// `/TcsLink/CodeBytes` (/TcsLink/U64Type)
+    pub code_bytes: u64,
+    /// `/TcsLink/LibraryBytes` (/TcsLink/U64Type)
+    pub library_bytes: u64,
+    /// `/TcsLink/MainStackBytes` (/TcsLink/U64Type)
+    pub main_stack_bytes: u64,
+    /// `/TcsLink/HeapInUseBytes` (/TcsLink/U64Type)
+    pub heap_in_use_bytes: u64,
+    /// `/TcsLink/HeapFreeBytes` (/TcsLink/U64Type)
+    pub heap_free_bytes: u64,
+    /// `/TcsLink/LargeBlockBytes` (/TcsLink/U64Type)
+    pub large_block_bytes: u64,
     /// `/TcsLink/FirstThread` (/TcsLink/U32Type)
     pub first_thread: u32,
     /// `/TcsLink/ThreadTotal` (/TcsLink/U32Type)
@@ -1294,7 +1308,7 @@ impl QueryThreadsAnswer {
 
 impl Packet for QueryThreadsAnswer {
     const NAME: &'static str = "/TcsLink/QueryThreadsAnswer";
-    const MAX_BYTES: usize = 471;
+    const MAX_BYTES: usize = 647;
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
@@ -1312,11 +1326,17 @@ impl Packet for QueryThreadsAnswer {
         let v35 = r.uint_order(64, false, "ResidentBytes")? as u64;
         let v36 = r.uint_order(64, false, "LockedBytes")? as u64;
         let v37 = r.uint_order(64, false, "LockLimitBytes")? as u64;
-        let v38 = r.uint_order(32, false, "FirstThread")? as u32;
-        let v39 = r.uint_order(32, false, "ThreadTotal")? as u32;
-        let v40 = r.uint_order(8, false, "ThreadsTold")? as u8;
-        let v41 = {
-            let n = pk::dynamic_size(v40 as f64, 1.0, 0.0, 1, 32, "Threads")?;
+        let v38 = r.uint_order(64, false, "CodeBytes")? as u64;
+        let v39 = r.uint_order(64, false, "LibraryBytes")? as u64;
+        let v40 = r.uint_order(64, false, "MainStackBytes")? as u64;
+        let v41 = r.uint_order(64, false, "HeapInUseBytes")? as u64;
+        let v42 = r.uint_order(64, false, "HeapFreeBytes")? as u64;
+        let v43 = r.uint_order(64, false, "LargeBlockBytes")? as u64;
+        let v44 = r.uint_order(32, false, "FirstThread")? as u32;
+        let v45 = r.uint_order(32, false, "ThreadTotal")? as u32;
+        let v46 = r.uint_order(8, false, "ThreadsTold")? as u8;
+        let v47 = {
+            let n = pk::dynamic_size(v46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
             let mut a = pk::FixedVec::<ThreadType, 32>::new();
             for i in 0..n {
                 if a.push(ThreadType {
@@ -1326,6 +1346,7 @@ impl Packet for QueryThreadsAnswer {
                     node: r.uint_order(32, false, "Threads")? as u32,
                     stack_bytes: r.uint_order(32, false, "Threads")? as u32,
                     deepest_bytes: r.uint_order(32, false, "Threads")? as u32,
+                    built_bytes: r.uint_order(32, false, "Threads")? as u32,
                 })
                 .is_err()
                 {
@@ -1343,16 +1364,22 @@ impl Packet for QueryThreadsAnswer {
                 resident_bytes: v35,
                 locked_bytes: v36,
                 lock_limit_bytes: v37,
-                first_thread: v38,
-                thread_total: v39,
-                threads: v41,
+                code_bytes: v38,
+                library_bytes: v39,
+                main_stack_bytes: v40,
+                heap_in_use_bytes: v41,
+                heap_free_bytes: v42,
+                large_block_bytes: v43,
+                first_thread: v44,
+                thread_total: v45,
+                threads: v47,
             },
             r.used(),
         ))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d40 = u8::try_from(pk::size_source(
+        let d46 = u8::try_from(pk::size_source(
             self.threads.len(),
             1.0,
             0.0,
@@ -1404,6 +1431,52 @@ impl Packet for QueryThreadsAnswer {
             )?,
         );
         w.uint_order(
+            64,
+            false,
+            pk::from_unsigned(self.code_bytes as u64, 64, "CodeBytes")?,
+        );
+        w.uint_order(
+            64,
+            false,
+            pk::from_unsigned(self.library_bytes as u64, 64, "LibraryBytes")?,
+        );
+        w.uint_order(
+            64,
+            false,
+            pk::from_unsigned(
+                self.main_stack_bytes as u64,
+                64,
+                "MainStackBytes",
+            )?,
+        );
+        w.uint_order(
+            64,
+            false,
+            pk::from_unsigned(
+                self.heap_in_use_bytes as u64,
+                64,
+                "HeapInUseBytes",
+            )?,
+        );
+        w.uint_order(
+            64,
+            false,
+            pk::from_unsigned(
+                self.heap_free_bytes as u64,
+                64,
+                "HeapFreeBytes",
+            )?,
+        );
+        w.uint_order(
+            64,
+            false,
+            pk::from_unsigned(
+                self.large_block_bytes as u64,
+                64,
+                "LargeBlockBytes",
+            )?,
+        );
+        w.uint_order(
             32,
             false,
             pk::from_unsigned(self.first_thread as u64, 32, "FirstThread")?,
@@ -1416,10 +1489,10 @@ impl Packet for QueryThreadsAnswer {
         w.uint_order(
             8,
             false,
-            pk::from_unsigned(d40 as u64, 8, "ThreadsTold")?,
+            pk::from_unsigned(d46 as u64, 8, "ThreadsTold")?,
         );
         {
-            let n = pk::dynamic_size(d40 as f64, 1.0, 0.0, 1, 32, "Threads")?;
+            let n = pk::dynamic_size(d46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
             if self.threads.len() != n {
                 return Err(PacketError::BadSize { field: "Threads" });
             }
@@ -1454,6 +1527,11 @@ impl Packet for QueryThreadsAnswer {
                             "Threads",
                         )?,
                     );
+                    w.uint_order(
+                        32,
+                        false,
+                        pk::from_unsigned(e.built_bytes as u64, 32, "Threads")?,
+                    );
                 }
             }
         }
@@ -1478,6 +1556,18 @@ impl fmt::Display for QueryThreadsAnswer {
         write!(f, "{}", self.locked_bytes)?;
         f.write_str(", lock_limit_bytes=")?;
         write!(f, "{}", self.lock_limit_bytes)?;
+        f.write_str(", code_bytes=")?;
+        write!(f, "{}", self.code_bytes)?;
+        f.write_str(", library_bytes=")?;
+        write!(f, "{}", self.library_bytes)?;
+        f.write_str(", main_stack_bytes=")?;
+        write!(f, "{}", self.main_stack_bytes)?;
+        f.write_str(", heap_in_use_bytes=")?;
+        write!(f, "{}", self.heap_in_use_bytes)?;
+        f.write_str(", heap_free_bytes=")?;
+        write!(f, "{}", self.heap_free_bytes)?;
+        f.write_str(", large_block_bytes=")?;
+        write!(f, "{}", self.large_block_bytes)?;
         f.write_str(", first_thread=")?;
         write!(f, "{}", self.first_thread)?;
         f.write_str(", thread_total=")?;
@@ -1499,6 +1589,8 @@ impl fmt::Display for QueryThreadsAnswer {
                     write!(f, "{}", (e).stack_bytes)?;
                     f.write_str(", deepest_bytes=")?;
                     write!(f, "{}", (e).deepest_bytes)?;
+                    f.write_str(", built_bytes=")?;
+                    write!(f, "{}", (e).built_bytes)?;
                     f.write_char('}')?
                 };
             }
@@ -1610,17 +1702,17 @@ impl Packet for QueryConsolidatorAnswer {
                 criterion: "/TcsLink/Opcode == 54",
             });
         }
-        let v42 = r.uint_order(32, false, "Node")? as u32;
-        let v43 = r.uint_order(64, false, "Sent")? as u64;
-        let v44 = r.uint_order(64, false, "SentAllNew")? as u64;
-        let v45 = r.uint_order(64, false, "SentInterval")? as u64;
-        let v46 = r.uint_order(64, false, "SentMoc")? as u64;
-        let v47 = r.uint_order(64, false, "Refused")? as u64;
-        let v48 = r.uint_order(32, false, "FirstInput")? as u32;
-        let v49 = r.uint_order(32, false, "InputTotal")? as u32;
-        let v50 = r.uint_order(8, false, "InputsTold")? as u8;
-        let v51 = {
-            let n = pk::dynamic_size(v50 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
+        let v48 = r.uint_order(32, false, "Node")? as u32;
+        let v49 = r.uint_order(64, false, "Sent")? as u64;
+        let v50 = r.uint_order(64, false, "SentAllNew")? as u64;
+        let v51 = r.uint_order(64, false, "SentInterval")? as u64;
+        let v52 = r.uint_order(64, false, "SentMoc")? as u64;
+        let v53 = r.uint_order(64, false, "Refused")? as u64;
+        let v54 = r.uint_order(32, false, "FirstInput")? as u32;
+        let v55 = r.uint_order(32, false, "InputTotal")? as u32;
+        let v56 = r.uint_order(8, false, "InputsTold")? as u8;
+        let v57 = {
+            let n = pk::dynamic_size(v56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
             let mut a = pk::FixedVec::<InputCountsType, 32>::new();
             for i in 0..n {
                 if a.push(InputCountsType {
@@ -1639,22 +1731,22 @@ impl Packet for QueryConsolidatorAnswer {
                 sequence: v2,
                 status: v3,
                 timestamp: v4,
-                node: v42,
-                sent: v43,
-                sent_all_new: v44,
-                sent_interval: v45,
-                sent_moc: v46,
-                refused: v47,
-                first_input: v48,
-                input_total: v49,
-                inputs: v51,
+                node: v48,
+                sent: v49,
+                sent_all_new: v50,
+                sent_interval: v51,
+                sent_moc: v52,
+                refused: v53,
+                first_input: v54,
+                input_total: v55,
+                inputs: v57,
             },
             r.used(),
         ))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d50 = u8::try_from(pk::size_source(
+        let d56 = u8::try_from(pk::size_source(
             self.inputs.len(),
             1.0,
             0.0,
@@ -1721,9 +1813,9 @@ impl Packet for QueryConsolidatorAnswer {
             false,
             pk::from_unsigned(self.input_total as u64, 32, "InputTotal")?,
         );
-        w.uint_order(8, false, pk::from_unsigned(d50 as u64, 8, "InputsTold")?);
+        w.uint_order(8, false, pk::from_unsigned(d56 as u64, 8, "InputsTold")?);
         {
-            let n = pk::dynamic_size(d50 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
+            let n = pk::dynamic_size(d56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
             if self.inputs.len() != n {
                 return Err(PacketError::BadSize { field: "Inputs" });
             }
@@ -1859,15 +1951,15 @@ impl Packet for Ping {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v52 as i128) == 1) {
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v58 as i128) == 1) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/Ping",
                 criterion: "Opcode = 1",
             });
         }
-        Ok((Ping { sequence: v53 }, r.used()))
+        Ok((Ping { sequence: v59 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -1959,19 +2051,19 @@ impl Packet for StartNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v52 as i128) == 48) {
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v58 as i128) == 48) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StartNode",
                 criterion: "Opcode = 48",
             });
         }
-        let v54 = r.uint_order(32, false, "Node")? as u32;
+        let v60 = r.uint_order(32, false, "Node")? as u32;
         Ok((
             StartNode {
-                sequence: v53,
-                node: v54,
+                sequence: v59,
+                node: v60,
             },
             r.used(),
         ))
@@ -2072,19 +2164,19 @@ impl Packet for StopNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v52 as i128) == 49) {
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v58 as i128) == 49) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StopNode",
                 criterion: "Opcode = 49",
             });
         }
-        let v55 = r.uint_order(32, false, "Node")? as u32;
+        let v61 = r.uint_order(32, false, "Node")? as u32;
         Ok((
             StopNode {
-                sequence: v53,
-                node: v55,
+                sequence: v59,
+                node: v61,
             },
             r.used(),
         ))
@@ -2192,16 +2284,16 @@ impl Packet for SetNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v52 as i128) == 50) {
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v58 as i128) == 50) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/SetNode",
                 criterion: "Opcode = 50",
             });
         }
-        let v56 = r.uint_order(32, false, "Node")? as u32;
-        let v57 = pk::read_fixed_string::<64, 65>(
+        let v62 = r.uint_order(32, false, "Node")? as u32;
+        let v63 = pk::read_fixed_string::<64, 65>(
             &mut r,
             &StringSpec {
                 fixed_bits: None,
@@ -2212,24 +2304,24 @@ impl Packet for SetNode {
             },
             "Attribute",
         )?;
-        let v58 = r.uint_order(16, false, "ValueLength")? as u16;
-        let v59 = r.fixed_bytes::<256>(
-            pk::dynamic_size(v58 as f64, 8.0, 0.0, 8, 256, "Value")?,
+        let v64 = r.uint_order(16, false, "ValueLength")? as u16;
+        let v65 = r.fixed_bytes::<256>(
+            pk::dynamic_size(v64 as f64, 8.0, 0.0, 8, 256, "Value")?,
             "Value",
         )?;
         Ok((
             SetNode {
-                sequence: v53,
-                node: v56,
-                attribute: v57,
-                value_: v59,
+                sequence: v59,
+                node: v62,
+                attribute: v63,
+                value_: v65,
             },
             r.used(),
         ))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d58 = u16::try_from(pk::size_source(
+        let d64 = u16::try_from(pk::size_source(
             self.value_.len(),
             8.0,
             0.0,
@@ -2266,10 +2358,10 @@ impl Packet for SetNode {
         w.uint_order(
             16,
             false,
-            pk::from_unsigned(d58 as u64, 16, "ValueLength")?,
+            pk::from_unsigned(d64 as u64, 16, "ValueLength")?,
         );
         {
-            let n = pk::dynamic_size(d58 as f64, 8.0, 0.0, 8, 256, "Value")?;
+            let n = pk::dynamic_size(d64 as f64, 8.0, 0.0, 8, 256, "Value")?;
             if self.value_.len() != n {
                 return Err(PacketError::BadSize { field: "Value" });
             }
@@ -2363,19 +2455,19 @@ impl Packet for QueryNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v52 as i128) == 51) {
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v58 as i128) == 51) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNode",
                 criterion: "Opcode = 51",
             });
         }
-        let v60 = r.uint_order(32, false, "Node")? as u32;
+        let v66 = r.uint_order(32, false, "Node")? as u32;
         Ok((
             QueryNode {
-                sequence: v53,
-                node: v60,
+                sequence: v59,
+                node: v66,
             },
             r.used(),
         ))
@@ -2477,19 +2569,19 @@ impl Packet for QueryNodeSample {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v52 as i128) == 52) {
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v58 as i128) == 52) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNodeSample",
                 criterion: "Opcode = 52",
             });
         }
-        let v61 = r.uint_order(32, false, "Node")? as u32;
+        let v67 = r.uint_order(32, false, "Node")? as u32;
         Ok((
             QueryNodeSample {
-                sequence: v53,
-                node: v61,
+                sequence: v59,
+                node: v67,
             },
             r.used(),
         ))
@@ -2591,19 +2683,19 @@ impl Packet for QueryThreads {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v52 as i128) == 53) {
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v58 as i128) == 53) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryThreads",
                 criterion: "Opcode = 53",
             });
         }
-        let v62 = r.uint_order(32, false, "First")? as u32;
+        let v68 = r.uint_order(32, false, "First")? as u32;
         Ok((
             QueryThreads {
-                sequence: v53,
-                first: v62,
+                sequence: v59,
+                first: v68,
             },
             r.used(),
         ))
@@ -2707,21 +2799,21 @@ impl Packet for QueryConsolidator {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v52 as i128) == 54) {
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v58 as i128) == 54) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryConsolidator",
                 criterion: "Opcode = 54",
             });
         }
-        let v63 = r.uint_order(32, false, "Node")? as u32;
-        let v64 = r.uint_order(32, false, "First")? as u32;
+        let v69 = r.uint_order(32, false, "Node")? as u32;
+        let v70 = r.uint_order(32, false, "First")? as u32;
         Ok((
             QueryConsolidator {
-                sequence: v53,
-                node: v63,
-                first: v64,
+                sequence: v59,
+                node: v69,
+                first: v70,
             },
             r.used(),
         ))
@@ -2776,7 +2868,7 @@ pub enum AnswerLayoutKind {
 
 impl Packet for AnswerLayoutKind {
     const NAME: &'static str = "/TcsLink/AnswerLayout";
-    const MAX_BYTES: usize = 579;
+    const MAX_BYTES: usize = 647;
 
     /// Decodes the root's entries, then picks the first child (in
     /// document order) whose criteria match, recursively.
@@ -2919,12 +3011,18 @@ impl Packet for AnswerLayoutKind {
             let v35 = r.uint_order(64, false, "ResidentBytes")? as u64;
             let v36 = r.uint_order(64, false, "LockedBytes")? as u64;
             let v37 = r.uint_order(64, false, "LockLimitBytes")? as u64;
-            let v38 = r.uint_order(32, false, "FirstThread")? as u32;
-            let v39 = r.uint_order(32, false, "ThreadTotal")? as u32;
-            let v40 = r.uint_order(8, false, "ThreadsTold")? as u8;
-            let v41 = {
+            let v38 = r.uint_order(64, false, "CodeBytes")? as u64;
+            let v39 = r.uint_order(64, false, "LibraryBytes")? as u64;
+            let v40 = r.uint_order(64, false, "MainStackBytes")? as u64;
+            let v41 = r.uint_order(64, false, "HeapInUseBytes")? as u64;
+            let v42 = r.uint_order(64, false, "HeapFreeBytes")? as u64;
+            let v43 = r.uint_order(64, false, "LargeBlockBytes")? as u64;
+            let v44 = r.uint_order(32, false, "FirstThread")? as u32;
+            let v45 = r.uint_order(32, false, "ThreadTotal")? as u32;
+            let v46 = r.uint_order(8, false, "ThreadsTold")? as u8;
+            let v47 = {
                 let n =
-                    pk::dynamic_size(v40 as f64, 1.0, 0.0, 1, 32, "Threads")?;
+                    pk::dynamic_size(v46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
                 let mut a = pk::FixedVec::<ThreadType, 32>::new();
                 for i in 0..n {
                     if a.push(ThreadType {
@@ -2935,6 +3033,7 @@ impl Packet for AnswerLayoutKind {
                         stack_bytes: r.uint_order(32, false, "Threads")? as u32,
                         deepest_bytes: r.uint_order(32, false, "Threads")?
                             as u32,
+                        built_bytes: r.uint_order(32, false, "Threads")? as u32,
                     })
                     .is_err()
                     {
@@ -2952,26 +3051,32 @@ impl Packet for AnswerLayoutKind {
                     resident_bytes: v35,
                     locked_bytes: v36,
                     lock_limit_bytes: v37,
-                    first_thread: v38,
-                    thread_total: v39,
-                    threads: v41,
+                    code_bytes: v38,
+                    library_bytes: v39,
+                    main_stack_bytes: v40,
+                    heap_in_use_bytes: v41,
+                    heap_free_bytes: v42,
+                    large_block_bytes: v43,
+                    first_thread: v44,
+                    thread_total: v45,
+                    threads: v47,
                 }),
                 r.used(),
             ));
         }
         if (v1 as i128) == 54 {
-            let v42 = r.uint_order(32, false, "Node")? as u32;
-            let v43 = r.uint_order(64, false, "Sent")? as u64;
-            let v44 = r.uint_order(64, false, "SentAllNew")? as u64;
-            let v45 = r.uint_order(64, false, "SentInterval")? as u64;
-            let v46 = r.uint_order(64, false, "SentMoc")? as u64;
-            let v47 = r.uint_order(64, false, "Refused")? as u64;
-            let v48 = r.uint_order(32, false, "FirstInput")? as u32;
-            let v49 = r.uint_order(32, false, "InputTotal")? as u32;
-            let v50 = r.uint_order(8, false, "InputsTold")? as u8;
-            let v51 = {
+            let v48 = r.uint_order(32, false, "Node")? as u32;
+            let v49 = r.uint_order(64, false, "Sent")? as u64;
+            let v50 = r.uint_order(64, false, "SentAllNew")? as u64;
+            let v51 = r.uint_order(64, false, "SentInterval")? as u64;
+            let v52 = r.uint_order(64, false, "SentMoc")? as u64;
+            let v53 = r.uint_order(64, false, "Refused")? as u64;
+            let v54 = r.uint_order(32, false, "FirstInput")? as u32;
+            let v55 = r.uint_order(32, false, "InputTotal")? as u32;
+            let v56 = r.uint_order(8, false, "InputsTold")? as u8;
+            let v57 = {
                 let n =
-                    pk::dynamic_size(v50 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
+                    pk::dynamic_size(v56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
                 let mut a = pk::FixedVec::<InputCountsType, 32>::new();
                 for i in 0..n {
                     if a.push(InputCountsType {
@@ -2990,15 +3095,15 @@ impl Packet for AnswerLayoutKind {
                     sequence: v2,
                     status: v3,
                     timestamp: v4,
-                    node: v42,
-                    sent: v43,
-                    sent_all_new: v44,
-                    sent_interval: v45,
-                    sent_moc: v46,
-                    refused: v47,
-                    first_input: v48,
-                    input_total: v49,
-                    inputs: v51,
+                    node: v48,
+                    sent: v49,
+                    sent_all_new: v50,
+                    sent_interval: v51,
+                    sent_moc: v52,
+                    refused: v53,
+                    first_input: v54,
+                    input_total: v55,
+                    inputs: v57,
                 }),
                 r.used(),
             ));
@@ -3281,34 +3386,34 @@ impl Packet for TcsCommandKind {
     /// document order) whose criteria match, recursively.
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v52 = r.uint_order(8, false, "Opcode")? as u8;
-        let v53 = r.uint_order(32, false, "Sequence")? as u32;
-        if (v52 as i128) == 1 {
-            return Ok((Self::Ping(Ping { sequence: v53 }), r.used()));
+        let v58 = r.uint_order(8, false, "Opcode")? as u8;
+        let v59 = r.uint_order(32, false, "Sequence")? as u32;
+        if (v58 as i128) == 1 {
+            return Ok((Self::Ping(Ping { sequence: v59 }), r.used()));
         }
-        if (v52 as i128) == 48 {
-            let v54 = r.uint_order(32, false, "Node")? as u32;
+        if (v58 as i128) == 48 {
+            let v60 = r.uint_order(32, false, "Node")? as u32;
             return Ok((
                 Self::StartNode(StartNode {
-                    sequence: v53,
-                    node: v54,
+                    sequence: v59,
+                    node: v60,
                 }),
                 r.used(),
             ));
         }
-        if (v52 as i128) == 49 {
-            let v55 = r.uint_order(32, false, "Node")? as u32;
+        if (v58 as i128) == 49 {
+            let v61 = r.uint_order(32, false, "Node")? as u32;
             return Ok((
                 Self::StopNode(StopNode {
-                    sequence: v53,
-                    node: v55,
+                    sequence: v59,
+                    node: v61,
                 }),
                 r.used(),
             ));
         }
-        if (v52 as i128) == 50 {
-            let v56 = r.uint_order(32, false, "Node")? as u32;
-            let v57 = pk::read_fixed_string::<64, 65>(
+        if (v58 as i128) == 50 {
+            let v62 = r.uint_order(32, false, "Node")? as u32;
+            let v63 = pk::read_fixed_string::<64, 65>(
                 &mut r,
                 &StringSpec {
                     fixed_bits: None,
@@ -3319,59 +3424,59 @@ impl Packet for TcsCommandKind {
                 },
                 "Attribute",
             )?;
-            let v58 = r.uint_order(16, false, "ValueLength")? as u16;
-            let v59 = r.fixed_bytes::<256>(
-                pk::dynamic_size(v58 as f64, 8.0, 0.0, 8, 256, "Value")?,
+            let v64 = r.uint_order(16, false, "ValueLength")? as u16;
+            let v65 = r.fixed_bytes::<256>(
+                pk::dynamic_size(v64 as f64, 8.0, 0.0, 8, 256, "Value")?,
                 "Value",
             )?;
             return Ok((
                 Self::SetNode(SetNode {
-                    sequence: v53,
-                    node: v56,
-                    attribute: v57,
-                    value_: v59,
+                    sequence: v59,
+                    node: v62,
+                    attribute: v63,
+                    value_: v65,
                 }),
                 r.used(),
             ));
         }
-        if (v52 as i128) == 51 {
-            let v60 = r.uint_order(32, false, "Node")? as u32;
+        if (v58 as i128) == 51 {
+            let v66 = r.uint_order(32, false, "Node")? as u32;
             return Ok((
                 Self::QueryNode(QueryNode {
-                    sequence: v53,
-                    node: v60,
+                    sequence: v59,
+                    node: v66,
                 }),
                 r.used(),
             ));
         }
-        if (v52 as i128) == 52 {
-            let v61 = r.uint_order(32, false, "Node")? as u32;
+        if (v58 as i128) == 52 {
+            let v67 = r.uint_order(32, false, "Node")? as u32;
             return Ok((
                 Self::QueryNodeSample(QueryNodeSample {
-                    sequence: v53,
-                    node: v61,
+                    sequence: v59,
+                    node: v67,
                 }),
                 r.used(),
             ));
         }
-        if (v52 as i128) == 53 {
-            let v62 = r.uint_order(32, false, "First")? as u32;
+        if (v58 as i128) == 53 {
+            let v68 = r.uint_order(32, false, "First")? as u32;
             return Ok((
                 Self::QueryThreads(QueryThreads {
-                    sequence: v53,
-                    first: v62,
+                    sequence: v59,
+                    first: v68,
                 }),
                 r.used(),
             ));
         }
-        if (v52 as i128) == 54 {
-            let v63 = r.uint_order(32, false, "Node")? as u32;
-            let v64 = r.uint_order(32, false, "First")? as u32;
+        if (v58 as i128) == 54 {
+            let v69 = r.uint_order(32, false, "Node")? as u32;
+            let v70 = r.uint_order(32, false, "First")? as u32;
             return Ok((
                 Self::QueryConsolidator(QueryConsolidator {
-                    sequence: v53,
-                    node: v63,
-                    first: v64,
+                    sequence: v59,
+                    node: v69,
+                    first: v70,
                 }),
                 r.used(),
             ));

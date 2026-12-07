@@ -1757,7 +1757,7 @@ mod tests {
 
     const SOUND_GRAPH: &str = "tcspecial:
   gateway: radio
-  interface: \"b03f49878bcc9c45e7b854c7da1bce47\"
+  interface: \"57de636f90bc814a70b30ed7b2d29aac\"
   state_file: /tmp/tcspecial-test.state
   max_consolidator_inputs: 32
   tcs_cmd:
@@ -2098,7 +2098,7 @@ gateways:
     const GOOD: &str = "description: two devices
 tcspecial:
   gateway: radio
-  interface: \"b03f49878bcc9c45e7b854c7da1bce47\"
+  interface: \"57de636f90bc814a70b30ed7b2d29aac\"
   state_file: /tmp/tcspecial-test.state
   max_consolidator_inputs: 32
   beacon:

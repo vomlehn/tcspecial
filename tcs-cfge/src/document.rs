@@ -4895,7 +4895,7 @@ pub fn thermostat_example() -> Document {
     // telemetry log is written, and what it answers to.
     for (attribute, value) in [
         ("gateway", "radio"),
-        ("interface", "b03f49878bcc9c45e7b854c7da1bce47"),
+        ("interface", "57de636f90bc814a70b30ed7b2d29aac"),
         ("tcs_cmd.recv", "0.0.0.0:4000"),
         ("tcs_cmd.send", "127.0.0.1:4100"),
         ("device_command.source_base", "127.0.0.1:4300"),
@@ -5366,7 +5366,7 @@ mod tests {
     fn a_finished_tcspecial_section_is_checked_by_its_own_rules() {
         let whole = [
             ("gateway", "radio"),
-            ("interface", "b03f49878bcc9c45e7b854c7da1bce47"),
+            ("interface", "57de636f90bc814a70b30ed7b2d29aac"),
             ("tcs_cmd.recv", "0.0.0.0:4000"),
             ("tcs_cmd.send", "127.0.0.1:4100"),
             ("device_command.source_base", "127.0.0.1:4300"),

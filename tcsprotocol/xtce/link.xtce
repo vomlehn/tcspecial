@@ -114,13 +114,17 @@
         <ValidRange minInclusive="0" maxInclusive="32"/>
       </IntegerParameterType>
       <!-- One thread: what it is for, its node, the stack it was given and
-           the most of it it has used since it started, both in bytes. -->
+           the most of it it has used since it started, and what of the
+           heap was made for its node as the node was built and is still
+           held, all in bytes; nought for a thread that belongs to no
+           node. -->
       <AggregateParameterType name="ThreadType">
         <MemberList>
           <Member name="Role" typeRef="ThreadRoleType"/>
           <Member name="Node" typeRef="U32Type"/>
           <Member name="StackBytes" typeRef="U32Type"/>
           <Member name="DeepestBytes" typeRef="U32Type"/>
+          <Member name="BuiltBytes" typeRef="U32Type"/>
         </MemberList>
       </AggregateParameterType>
       <ArrayParameterType name="ThreadsType" arrayTypeRef="ThreadType">
@@ -208,13 +212,22 @@
       <Parameter name="GivenBytesShown" parameterTypeRef="SampleBytesType"/>
       <!-- An answer to QUERY_THREADS: the memory the whole of tcspecial
            has, in bytes (mapped, resident, locked, and the limit on what
-           it may lock, all ones where there is none), then the position of
-           the first thread it tells of, in the order they started, how many
-           threads there are in all, how many it tells of, and those. -->
+           it may lock, all ones where there is none), and where what is
+           mapped is (the program's own file, every other file, the first
+           thread's stack, the allocator's heap in use and free, and the
+           blocks it mapped on their own), then the position of the first
+           thread it tells of, in the order they started, how many threads
+           there are in all, how many it tells of, and those. -->
       <Parameter name="MappedBytes" parameterTypeRef="U64Type"/>
       <Parameter name="ResidentBytes" parameterTypeRef="U64Type"/>
       <Parameter name="LockedBytes" parameterTypeRef="U64Type"/>
       <Parameter name="LockLimitBytes" parameterTypeRef="U64Type"/>
+      <Parameter name="CodeBytes" parameterTypeRef="U64Type"/>
+      <Parameter name="LibraryBytes" parameterTypeRef="U64Type"/>
+      <Parameter name="MainStackBytes" parameterTypeRef="U64Type"/>
+      <Parameter name="HeapInUseBytes" parameterTypeRef="U64Type"/>
+      <Parameter name="HeapFreeBytes" parameterTypeRef="U64Type"/>
+      <Parameter name="LargeBlockBytes" parameterTypeRef="U64Type"/>
       <Parameter name="FirstThread" parameterTypeRef="U32Type"/>
       <Parameter name="ThreadTotal" parameterTypeRef="U32Type"/>
       <Parameter name="ThreadsTold" parameterTypeRef="ThreadsToldType"/>
@@ -333,6 +346,12 @@
           <ParameterRefEntry parameterRef="ResidentBytes"/>
           <ParameterRefEntry parameterRef="LockedBytes"/>
           <ParameterRefEntry parameterRef="LockLimitBytes"/>
+          <ParameterRefEntry parameterRef="CodeBytes"/>
+          <ParameterRefEntry parameterRef="LibraryBytes"/>
+          <ParameterRefEntry parameterRef="MainStackBytes"/>
+          <ParameterRefEntry parameterRef="HeapInUseBytes"/>
+          <ParameterRefEntry parameterRef="HeapFreeBytes"/>
+          <ParameterRefEntry parameterRef="LargeBlockBytes"/>
           <ParameterRefEntry parameterRef="FirstThread"/>
           <ParameterRefEntry parameterRef="ThreadTotal"/>
           <ParameterRefEntry parameterRef="ThreadsTold"/>

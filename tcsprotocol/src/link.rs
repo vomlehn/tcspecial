@@ -639,6 +639,7 @@ impl Telemetry {
                         node: NodeId(thread.node),
                         stack: thread.stack_bytes,
                         deepest: thread.deepest_bytes,
+                        built: thread.built_bytes,
                     };
                 }
                 Telemetry::QueryThreads(QueryThreadsTelemetry {
@@ -648,6 +649,12 @@ impl Telemetry {
                         resident: p.resident_bytes,
                         locked: p.locked_bytes,
                         lock_limit: p.lock_limit_bytes,
+                        code: p.code_bytes,
+                        libraries: p.library_bytes,
+                        main_stack: p.main_stack_bytes,
+                        heap_in_use: p.heap_in_use_bytes,
+                        heap_free: p.heap_free_bytes,
+                        large_blocks: p.large_block_bytes,
                     },
                     first: p.first_thread,
                     total: p.thread_total,
@@ -839,6 +846,7 @@ impl AnswerPacker {
                         node: thread.node.0,
                         stack_bytes: thread.stack,
                         deepest_bytes: thread.deepest,
+                        built_bytes: thread.built,
                     });
                 }
                 K::QueryThreadsAnswer(fill!(
@@ -849,6 +857,12 @@ impl AnswerPacker {
                         resident_bytes: t.memory.resident,
                         locked_bytes: t.memory.locked,
                         lock_limit_bytes: t.memory.lock_limit,
+                        code_bytes: t.memory.code,
+                        library_bytes: t.memory.libraries,
+                        main_stack_bytes: t.memory.main_stack,
+                        heap_in_use_bytes: t.memory.heap_in_use,
+                        heap_free_bytes: t.memory.heap_free,
+                        large_block_bytes: t.memory.large_blocks,
                         first_thread: t.first,
                         thread_total: t.total,
                         threads: threads,
@@ -1141,6 +1155,12 @@ mod tests {
             resident: 7_000_000,
             locked: 0,
             lock_limit: crate::threads::UNLIMITED,
+            code: 2_000_000,
+            libraries: 2_500_000,
+            main_stack: 135_168,
+            heap_in_use: 1_000_000 + told as u64,
+            heap_free: 120_000,
+            large_blocks: 266_240,
         };
         for (at, thread) in answer.threads[..told].iter_mut().enumerate() {
             *thread = ThreadStack {
@@ -1148,6 +1168,7 @@ mod tests {
                 node: NodeId(at as u32 * 3),
                 stack: 65_536 + at as u32,
                 deepest: 1_000 + at as u32 * 7,
+                built: 40_000 + at as u32 * 11,
             };
         }
         answer.tell(3 + told + 1, told)

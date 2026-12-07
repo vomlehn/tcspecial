@@ -1020,10 +1020,12 @@ Query
 Threads
   Sends ``QUERY_THREADS``, as often as it takes to have every thread, and
   opens a pop-up of the answer: how much memory the whole of tcspecial has
-  mapped, resident and locked, and the limit on what it may lock; then a
-  line for each thread -- what it is for, the node it belongs to by its
-  panel's name, the most of its stack it has used and the stack it was
-  given, and the share that is. ``Last Response`` says how many threads
+  mapped, resident and locked, and the limit on what it may lock; where
+  what is mapped is, part by part -- code, libraries, stacks, heap and the
+  rest -- adding up to what is mapped; then a line for each thread -- what
+  it is for, the node it belongs to by its panel's name, the most of its
+  stack it has used and the stack it was given, the share that is, and,
+  for a node's thread, what of the heap the node built as it started. ``Last Response`` says how many threads
   there are and what is mapped and locked. The pop-up is copied as the
   ``Configuration`` pop-up is, and closed by a press outside it. See "How
   deep each thread has been" and "Locking memory" in `the tcspecial manual
@@ -1031,9 +1033,10 @@ Threads
 
   .. figure:: shots/tcs-moc-threads.png
      :alt: The Threads pop-up over the window: the memory mapped, resident
-           and locked and the lock limit, then a line for each thread with
-           its role, its node by name, the most of its stack it has used,
-           its stack and the share that is.
+           and locked and the lock limit, the parts of what is mapped, then
+           a line for each thread with its role, its node by name, the most
+           of its stack it has used, its stack, the share that is, and what
+           a node's thread's node built.
 
      What ``Threads`` shows. A node with no panel of its own is named by
      its id.

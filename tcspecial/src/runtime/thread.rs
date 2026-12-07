@@ -129,6 +129,57 @@ static WATCHED: tcsos::local::Local<Mutex<Vec<Watched>>> =
 /// The key the next measured thread is given.
 static NEXT_KEY: AtomicU64 = AtomicU64::new(0);
 
+/// What of the heap each node made as it was built and still holds, by the
+/// role and node of the thread it runs on: see [`built`]. Filled as the
+/// vehicle starts, and read, never added to, once it runs.
+static BUILT: tcsos::local::Local<Mutex<Vec<(ThreadRole, NodeId, u32)>>> =
+    tcsos::local::Local::new(Mutex::new(Vec::new()), || Mutex::new(Vec::new()));
+
+/// Records what of the heap a node made as it was built, for QUERY_THREADS
+/// to tell with its thread's stack.
+///
+/// Kept apart from the thread, which takes its place among those measured
+/// only once it is running, and that may be after this is told. Called as
+/// the vehicle starts, where allocating is allowed; a node built again --
+/// one the ground enables after releasing it -- keeps the figure it was
+/// first built with.
+///
+/// # Arguments
+///
+/// * `role`  - The role of the node's thread: a node's or a ground link's.
+/// * `node`  - Its node.
+/// * `bytes` - What it made and still holds.
+pub fn built(role: ThreadRole, node: NodeId, bytes: usize) {
+    let Ok(mut built) = BUILT.lock() else {
+        return;
+    };
+    let bytes = u32::try_from(bytes).unwrap_or(u32::MAX);
+    match built.iter_mut().find(|(r, n, _)| *r == role && *n == node) {
+        Some(found) => found.2 = bytes,
+        None => built.push((role, node, bytes)),
+    }
+}
+
+/// What [`built`] was told of a node's thread.
+///
+/// # Arguments
+///
+/// * `role` - The thread's role.
+/// * `node` - Its node.
+///
+/// # Returns
+///
+/// The bytes; nought where nothing was told, as for every thread that
+/// belongs to no node.
+fn built_of(role: ThreadRole, node: NodeId) -> u32 {
+    BUILT.lock().map_or(0, |built| {
+        built
+            .iter()
+            .find(|(r, n, _)| *r == role && *n == node)
+            .map_or(0, |found| found.2)
+    })
+}
+
 /// Sets the stack each node's thread made from here on is given.
 ///
 /// # Arguments
@@ -374,6 +425,7 @@ pub fn stacks(first: usize, into: &mut [ThreadStack]) -> (usize, usize) {
             node: thread.node,
             stack: u32::try_from(thread.given).unwrap_or(u32::MAX),
             deepest: u32::try_from(deepest(thread)).unwrap_or(u32::MAX),
+            built: built_of(thread.role, thread.node),
         };
         filled += 1;
     }

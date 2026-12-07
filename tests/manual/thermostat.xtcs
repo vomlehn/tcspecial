@@ -18,7 +18,7 @@
             <source_base>0.0.0.0:6000</source_base>
         </device_telemetry>
         <gateway>radio</gateway>
-        <interface>b03f49878bcc9c45e7b854c7da1bce47</interface>
+        <interface>57de636f90bc814a70b30ed7b2d29aac</interface>
         <log>
             <directory>/var/log/tcspecial</directory>
             <segment_size>65536</segment_size>

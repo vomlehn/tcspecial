@@ -423,6 +423,12 @@ impl System {
         let mut paced = BTreeMap::new();
 
         for node in &graph.nodes {
+            // What the heap held before the node was opened, so that what it
+            // made can be told to the ground with its thread: see
+            // `crate::runtime::thread::built`. What another thread made
+            // meanwhile is counted with it, which as the vehicle starts is
+            // little: the threads already started are waiting for work.
+            let before = crate::runtime::memory::in_use();
             // The node's own wakeup goes into the port, so that a wait inside
             // one of its operations ends when the ground disables it.
             let abandon = states
@@ -454,6 +460,7 @@ impl System {
                         state.consolidates(counters);
                     }
                     fabric.hold(&node.name, port);
+                    note_built(&fabric, &node.name, before);
                 }
                 Err(why) => refused.push(why),
             }
@@ -464,8 +471,12 @@ impl System {
         // with everything else: a device whose telemetry cannot be sent is a
         // vehicle reporting nothing about it.
         for link in routes.ground_links() {
+            let before = crate::runtime::memory::in_use();
             match ground(link) {
-                Ok(port) => fabric.hold(&link.name, port),
+                Ok(port) => {
+                    fabric.hold(&link.name, port);
+                    note_built(&fabric, &link.name, before);
+                }
                 Err(why) => refused.push(why),
             }
         }
@@ -1278,6 +1289,21 @@ impl Port for Downlink {
     fn ready(&self) -> bool {
         self.inner.ready()
     }
+}
+
+/// Tells the thread registry what a node made as it was built: what the
+/// heap holds now beyond what it held before the node was opened.
+///
+/// # Arguments
+///
+/// * `fabric` - The fabric holding the node, which knows its thread's role
+///              and node.
+/// * `name`   - The node, or the device's link to the ground.
+/// * `before` - What the heap held before it was opened.
+fn note_built(fabric: &Fabric, name: &str, before: usize) {
+    let (role, node) = fabric.told_as(name);
+    let made = crate::runtime::memory::in_use().saturating_sub(before);
+    crate::runtime::thread::built(role, node, made);
 }
 
 /// What a node becomes: a port over whatever it is.

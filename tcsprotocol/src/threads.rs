@@ -87,6 +87,26 @@ impl ThreadRole {
         }
     }
 
+    /// The role the link's mission database labels so, as Yamcs names it
+    /// in a QUERY_THREADS answer it decoded: `Main`, `GroundLink` and the
+    /// rest.
+    ///
+    /// # Arguments
+    ///
+    /// * `label` - The label.
+    ///
+    /// # Returns
+    ///
+    /// The role; `None` for a label the mission database has not got.
+    pub fn of_label(label: &str) -> Option<Self> {
+        (0..=u8::MAX)
+            .find(|number| {
+                crate::link_packet::ThreadRoleType(i64::from(*number)).label()
+                    == Some(label)
+            })
+            .map(ThreadRole::from_u8)
+    }
+
     /// Whether a thread of this role belongs to a node, which its id names.
     pub fn has_node(self) -> bool {
         matches!(self, ThreadRole::Node | ThreadRole::GroundLink)
@@ -134,6 +154,11 @@ pub struct ThreadStack {
     /// little more than it used, never less: see `tcspecial`'s
     /// `runtime::thread`.
     pub deepest: u32,
+    /// What of the heap was made for its node as the node was built, and
+    /// is still held, in bytes: its buffers and what else it keeps. Nought
+    /// for a thread that belongs to no node, and in a build that does not
+    /// count.
+    pub built: u32,
 }
 
 /// How much memory the whole of tcspecial -- the process that runs the
@@ -154,6 +179,23 @@ pub struct ProcessMemory {
     /// The limit on what the process may lock, in bytes; [`UNLIMITED`]
     /// where there is none.
     pub lock_limit: u64,
+    /// What is mapped of the program's own file, in bytes: its code, its
+    /// constants and its initialised data.
+    pub code: u64,
+    /// What is mapped of every other file, in bytes: the C library, the
+    /// loader and any other shared library.
+    pub libraries: u64,
+    /// The first thread's stack, in bytes, which the kernel grows as it is
+    /// used. The other threads' stacks are each thread's `stack`.
+    pub main_stack: u64,
+    /// What the allocator has handed out of its heap and not had back, in
+    /// bytes: what every node built, and tcspecial's own.
+    pub heap_in_use: u64,
+    /// What the allocator holds free in its heap, in bytes, which stays
+    /// mapped, and so locked.
+    pub heap_free: u64,
+    /// Blocks so large the allocator mapped each on its own, in bytes.
+    pub large_blocks: u64,
 }
 
 /// What [`ProcessMemory::lock_limit`] is where there is no limit.
@@ -169,6 +211,7 @@ impl Default for ThreadStack {
             node: NO_NODE,
             stack: 0,
             deepest: 0,
+            built: 0,
         }
     }
 }
@@ -187,5 +230,18 @@ mod tests {
         assert_eq!(ThreadRole::from_u8(5), ThreadRole::Node);
         assert!(ThreadRole::GroundLink.has_node());
         assert!(!ThreadRole::Commands.has_node());
+    }
+
+    /// Each role is found by the label Yamcs gives it, and a label the
+    /// mission database has not got is no role.
+    #[test]
+    fn each_role_is_found_by_its_label() {
+        assert_eq!(ThreadRole::of_label("Main"), Some(ThreadRole::Main));
+        assert_eq!(
+            ThreadRole::of_label("GroundLink"),
+            Some(ThreadRole::GroundLink)
+        );
+        assert_eq!(ThreadRole::of_label("Segsend"), Some(ThreadRole::Segsend));
+        assert_eq!(ThreadRole::of_label("main"), None);
     }
 }

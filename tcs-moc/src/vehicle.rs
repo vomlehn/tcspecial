@@ -1343,9 +1343,10 @@ fn bytes_shown(bytes: u64) -> String {
 }
 
 /// What the vehicle answered QUERY_THREADS with, as the Threads popup
-/// shows it: the process's memory, then a line for each thread -- what it
-/// is for, its node by name, and the most of its stack it has used of the
-/// stack it was given.
+/// shows it: the process's memory, where it is (see
+/// `tcsmoc::memory::Breakdown`), then a line for each thread -- what it is
+/// for, its node by name, the most of its stack it has used of the stack it
+/// was given, and what of the heap its node built.
 ///
 /// # Arguments
 ///
@@ -1367,11 +1368,20 @@ fn threads_report(
         format!("locked     {}", bytes_shown(memory.locked)),
         format!("lock limit {}", bytes_shown(memory.lock_limit)),
         String::new(),
-        format!(
-            "{:<28} {:>10} {:>10} {:>5}",
-            "thread", "deepest", "stack", ""
-        ),
     ];
+    let breakdown = tcsmoc::memory::Breakdown::of(memory, threads);
+    for part in tcsmoc::memory::Part::ALL {
+        lines.push(format!(
+            "{:<14} {:>10}",
+            part.name(),
+            bytes_shown(breakdown.part(part))
+        ));
+    }
+    lines.push(String::new());
+    lines.push(format!(
+        "{:<28} {:>10} {:>10} {:>5} {:>10}",
+        "thread", "deepest", "stack", "", "built"
+    ));
     for thread in threads {
         let mut what = thread.role.to_string();
         if thread.role.has_node() {
@@ -1385,11 +1395,19 @@ fn threads_report(
         } else {
             u64::from(thread.deepest) * 100 / u64::from(thread.stack)
         };
-        lines.push(format!(
+        let mut line = format!(
             "{what:<28} {:>10} {:>10} {share:>4}%",
             bytes_shown(u64::from(thread.deepest)),
             bytes_shown(u64::from(thread.stack)),
-        ));
+        );
+        // Only a node's thread has a node that built anything.
+        if thread.role.has_node() {
+            line.push_str(&format!(
+                " {:>10}",
+                bytes_shown(u64::from(thread.built))
+            ));
+        }
+        lines.push(line);
     }
     lines.join("\n")
 }
@@ -3818,6 +3836,9 @@ pub(crate) mod tests {
             resident: 7 * 1024 * 1024,
             locked: 0,
             lock_limit: UNLIMITED,
+            code: 2 * 1024 * 1024,
+            heap_in_use: 1024 * 1024,
+            ..ProcessMemory::default()
         };
         let threads = [
             ThreadStack {
@@ -3825,18 +3846,21 @@ pub(crate) mod tests {
                 node: NO_NODE,
                 stack: 262_144,
                 deepest: 36_864,
+                built: 0,
             },
             ThreadStack {
                 role: ThreadRole::Node,
                 node: NodeId(1),
                 stack: 65_536,
                 deepest: 8_192,
+                built: 40_960,
             },
             ThreadStack {
                 role: ThreadRole::GroundLink,
                 node: NodeId(7),
                 stack: 65_536,
                 deepest: 4_096,
+                built: 2_048,
             },
         ];
         let names = [(1, "ping".to_string())];
@@ -3844,10 +3868,15 @@ pub(crate) mod tests {
         let lines: Vec<&str> = shown.lines().collect();
         assert_eq!(lines[0], "mapped     18.0 MiB");
         assert_eq!(lines[3], "lock limit unlimited");
-        assert!(lines[6].starts_with("commands "), "{shown}");
-        assert!(lines[6].ends_with("  14%"), "{shown}");
-        assert!(lines[7].starts_with("node ping "), "{shown}");
-        assert!(lines[8].starts_with("ground link #7 "), "{shown}");
+        // The parts, each named, after the totals.
+        assert_eq!(lines[5], "code             2048 KiB", "{shown}");
+        assert!(lines[12].starts_with("other "), "{shown}");
+        // The threads after them, a node's with what it built.
+        assert!(lines[15].starts_with("commands "), "{shown}");
+        assert!(lines[15].ends_with("  14%"), "{shown}");
+        assert!(lines[16].starts_with("node ping "), "{shown}");
+        assert!(lines[16].ends_with("  40 KiB"), "{shown}");
+        assert!(lines[17].starts_with("ground link #7 "), "{shown}");
         assert_eq!(bytes_shown(4_096), "4 KiB");
     }
 

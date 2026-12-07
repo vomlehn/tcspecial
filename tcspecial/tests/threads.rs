@@ -135,6 +135,23 @@ vehicle:
     assert!(memory.resident > 0, "{memory:?}");
     assert_eq!(memory.locked, 0, "{memory:?}");
     assert!(memory.lock_limit > 0, "{memory:?}");
+    // Where it is: the program's file and the libraries, the first stack,
+    // and the heap, which the nodes' buffers are in; all within what is
+    // mapped.
+    assert!(memory.code > 0, "{memory:?}");
+    assert!(memory.libraries > 0, "{memory:?}");
+    assert!(memory.main_stack > 0, "{memory:?}");
+    assert!(memory.heap_in_use > 0, "{memory:?}");
+    assert!(
+        memory.code
+            + memory.libraries
+            + memory.main_stack
+            + memory.heap_in_use
+            + memory.heap_free
+            + memory.large_blocks
+            <= memory.mapped,
+        "{memory:?}"
+    );
 
     let told: Vec<ThreadStack> = answer.told().to_vec();
     assert_eq!(told.len(), answer.total as usize, "all in one answer");
@@ -166,6 +183,16 @@ vehicle:
                 && t.stack == NODE_STACK),
             "{node:?}: {told:?}"
         );
+    }
+
+    // Each node tells what it built as it started -- the pinger's and the
+    // gateway's buffers -- and a thread of no node tells nothing.
+    for thread in &told {
+        if thread.role == ThreadRole::Node {
+            assert!(thread.built > 0, "{thread:?}");
+        } else if !thread.role.has_node() {
+            assert_eq!(thread.built, 0, "{thread:?}");
+        }
     }
 
     // Every one has used some of its stack, and none more than it has.

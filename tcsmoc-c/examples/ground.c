@@ -301,6 +301,10 @@ int main(int argc, char **argv)
 		       (unsigned long long)memory.mapped,
 		       (unsigned long long)memory.resident,
 		       (unsigned long long)memory.locked);
+		printf("where: %llu code, %llu heap in use, %llu heap free\n",
+		       (unsigned long long)memory.code,
+		       (unsigned long long)memory.heap_in_use,
+		       (unsigned long long)memory.heap_free);
 		printf("threads: %s, %u of %u\n", tcs_status_name(status),
 		       (unsigned)told, (unsigned)total);
 		for (size_t at = 0; at < told; at++) {
@@ -309,8 +313,12 @@ int main(int argc, char **argv)
 			if (thread->node != TCS_NO_NODE) {
 				printf(" (node %u)", (unsigned)thread->node);
 			}
-			printf(": %u of %u bytes\n", (unsigned)thread->deepest,
+			printf(": %u of %u bytes", (unsigned)thread->deepest,
 			       (unsigned)thread->stack);
+			if (thread->node != TCS_NO_NODE) {
+				printf(", built %u", (unsigned)thread->built);
+			}
+			printf("\n");
 		}
 
 		/* What a consolidator has sent, and how often each input went

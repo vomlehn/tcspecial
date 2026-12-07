@@ -22,6 +22,7 @@ pub mod gateway;
 pub mod listening;
 pub mod loss;
 pub mod matched;
+pub mod memory;
 pub mod ping;
 pub mod simulation;
 pub mod simulator;

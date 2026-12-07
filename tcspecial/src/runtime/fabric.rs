@@ -904,6 +904,33 @@ impl Fabric {
         }
     }
 
+    /// What a node's thread is told of to the ground as: a device's link to
+    /// the ground under its device's id, every other node under its own.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - The node, or the device's link to the ground.
+    ///
+    /// # Returns
+    ///
+    /// The thread's role and its node; [`NO_NODE`] for a name the
+    /// configuration gives no id.
+    pub fn told_as(&self, name: &str) -> (ThreadRole, NodeId) {
+        match self
+            .shared
+            .routes
+            .ground_links()
+            .iter()
+            .find(|link| link.name == name)
+        {
+            Some(link) => (ThreadRole::GroundLink, NodeId::of(link.id)),
+            None => (
+                ThreadRole::Node,
+                read(&self.shared.watch).id_of(name).unwrap_or(NO_NODE),
+            ),
+        }
+    }
+
     /// Makes a node's thread, and what it shares with the conductor.
     ///
     /// A thread that will not start -- the system is out of memory for its
@@ -945,21 +972,7 @@ impl Fabric {
             mail.produced.reserve(into);
         }
 
-        // What the thread is told of to the ground as: a device's link to
-        // the ground under its device's id, every other node under its own.
-        let (role, node) = match self
-            .shared
-            .routes
-            .ground_links()
-            .iter()
-            .find(|link| link.name == name)
-        {
-            Some(link) => (ThreadRole::GroundLink, NodeId::of(link.id)),
-            None => (
-                ThreadRole::Node,
-                read(&self.shared.watch).id_of(name).unwrap_or(NO_NODE),
-            ),
-        };
+        let (role, node) = self.told_as(name);
         let (shared, handed) = (self.shared.clone(), Arc::new(worker));
         let theirs = handed.clone();
         match crate::runtime::thread::spawn(

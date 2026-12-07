@@ -6,10 +6,12 @@ nodes, each running on a thread of its own. Nothing is pinged; what is
 shown is memory. This program has Yamcs (https://yamcs.org) send
 QUERY_THREADS, on tcspecial's node command link, and reads the answer back
 from Yamcs: how much the whole process has mapped, how much is resident and
-how much locked, the limit on what it may lock, and, for every thread it
-runs, what the thread is for, the stack it was given and the most of that
-stack it has used. See "How deep each thread has been" and "Locking memory"
-in the tcspecial manual.
+how much locked, the limit on what it may lock; where what is mapped is --
+the program, the libraries, the stacks, the heap -- as
+:func:`tcsmoc.memory.breakdown` puts it together; and, for every thread it
+runs, what the thread is for, the stack it was given, the most of that
+stack it has used, and what of the heap its node built. See "How deep each
+thread has been" and "Locking memory" in the tcspecial manual.
 
 More than one tcspecial may be watched at once -- several on one vehicle,
 each on a configuration of its own -- in one Yamcs. Each is given an
@@ -69,6 +71,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
+from tcsmoc.memory import breakdown  # noqa: E402
 from tcsmoc.processes import Vehicle  # noqa: E402
 from tcsmoc.yamcs_ground import (  # noqa: E402
     FIRST_SEQUENCE, THREAD_PARAMETERS, UNLIMITED, Yamcs, command_settings,
@@ -270,12 +273,15 @@ def report(watched, answer):
                  one, with ``threads`` holding them all.
 
     Returns:
-        The lines: the process's memory, then a line for each thread.
+        The lines: the process's memory, where it is, then a line for each
+        thread.
     """
     lines = [f"{watched.instance}: {size(answer['mapped'])} mapped, "
              f"{size(answer['resident'])} resident, "
              f"{size(answer['locked'])} locked, limit "
              f"{size(answer['lock_limit'])}; {answer['total']} threads"]
+    for part, bytes_ in breakdown(answer)["parts"].items():
+        lines.append(f"  {part:<24} {size(bytes_):>10}")
     nodes = {node.position: node.name
              for node in configuration_nodes(watched.config)}
     for thread in answer["threads"]:
@@ -284,8 +290,12 @@ def report(watched, answer):
             role += f" {nodes.get(thread['node'], thread['node'])}"
         share = (100 * thread["deepest"] / thread["stack"]
                  if thread["stack"] else 0)
-        lines.append(f"  {role:<24} {size(thread['deepest']):>10} of "
-                     f"{size(thread['stack']):>10}  {share:3.0f}%")
+        line = (f"  {role:<24} {size(thread['deepest']):>10} of "
+                f"{size(thread['stack']):>10}  {share:3.0f}%")
+        # Only a node's thread has a node that built anything.
+        if thread["node"] != NO_NODE:
+            line += f"  built {size(thread['built'])}"
+        lines.append(line)
     return lines
 
 

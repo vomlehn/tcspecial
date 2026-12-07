@@ -1958,6 +1958,33 @@ QUERY_THREADS, <tt class="docutils literal"><span class="pre">tcsmoc::TcsClient:
 in tcs-moc's window or the F´ bridge.</p>
 </dd>
 <dt>Requirement</dt>
+<dd><p class="first">The answer to QUERY_THREADS also says where what is mapped is, so that
+memory a vehicle has grown can be traced to what grew: the program's
+own file, every other file (the libraries), the first thread's stack,
+and the allocator's heap -- what it has handed out and not had back,
+what it holds free, and the blocks it mapped one by one. Each node's
+thread is told with what of the heap the node made as it was built
+and still holds. The ground puts these together, the threads' stacks
+summed and what is mapped and none of them called &quot;other&quot;, so that
+the parts add up to what is mapped, which is what a lock is held to;
+that is done once, in <tt class="docutils literal"><span class="pre">tcsmoc::memory::Breakdown</span></tt>, which tcs-moc,
+the Python through its bridge and <tt class="docutils literal"><span class="pre">tcs-memory</span></tt> all call. The figures
+are read from <tt class="docutils literal">/proc/self/maps</tt>, through a buffer on the stack, and
+from glibc's <tt class="docutils literal">mallinfo2</tt>, so answering allocates nothing. What a node
+built is what tcspecial's allocator, which counts what it hands out in
+one atomic, holds after the node is opened beyond what it held before;
+the threads already running are waiting for work as the vehicle
+starts, so what they make meanwhile is little. It is kept by role and
+node apart from the threads, since a thread takes its place among
+those measured only once it runs, which may be after its node is
+built.</p>
+<p class="last"><strong>Built</strong> (2026-12-06): <tt class="docutils literal"><span class="pre">tcsos::memory::figures</span></tt>,
+<tt class="docutils literal"><span class="pre">runtime::memory::in_use</span></tt>, <tt class="docutils literal"><span class="pre">runtime::thread::built</span></tt>,
+<tt class="docutils literal"><span class="pre">tcsmoc::memory</span></tt>, tcs-moc's Threads window, the C library's
+<tt class="docutils literal">tcs_memory</tt> and <tt class="docutils literal">tcs_thread</tt>, <tt class="docutils literal">tcsmoc.memory</tt> and the memusage
+example.</p>
+</dd>
+<dt>Requirement</dt>
 <dd><p class="first">Every thread of the child allocates from one malloc arena, the main
 thread's, set before any thread is made. glibc otherwise gives each
 thread that allocates an arena of its own, reserving 64 MiB of address
@@ -2119,7 +2146,7 @@ section every configuration holds, and it is required of every one of them.</p>
 <pre class="code yaml literal-block">
 <span class="name tag">tcspecial</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="name tag">gateway</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">radio</span><span class="whitespace">
-  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;b03f49878bcc9c45e7b854c7da1bce47&quot;</span><span class="whitespace">
+  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;57de636f90bc814a70b30ed7b2d29aac&quot;</span><span class="whitespace">
   </span><span class="name tag">tcs_cmd</span><span class="punctuation">:</span><span class="whitespace">
     </span><span class="name tag">recv</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.0.0.0:4000</span><span class="whitespace">
     </span><span class="name tag">send</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">127.0.0.1:4100</span><span class="whitespace">
@@ -4839,9 +4866,10 @@ default, from the input the command names: see <a class="reference internal" hre
 the node link, as <tt class="docutils literal">QUERY_NODE</tt> is.</dd>
 <dt><tt class="docutils literal">QUERY_THREADS</tt></dt>
 <dd>What tcspecial's threads are for -- each node's, each device's link to
-the ground, and its own -- the stack each was given and how deep each
-has been into it, measured as <tt class="docutils literal"><span class="pre">runtime::thread</span></tt> says, from the thread
-the command names. About the vehicle rather than a node, but asked at
+the ground, and its own -- the stack each was given, how deep each
+has been into it, measured as <tt class="docutils literal"><span class="pre">runtime::thread</span></tt> says, and what of the
+heap its node built, from the thread the command names; with the
+process's memory and where it is. About the vehicle rather than a node, but asked at
 leisure, so on the node link.</dd>
 <dt><tt class="docutils literal">SET_NODE</tt></dt>
 <dd><p class="first">Sets an attribute of a node. A graph's <tt class="docutils literal">commands</tt> section says which

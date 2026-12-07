@@ -326,6 +326,11 @@ int main(int argc, char **argv)
 			    static_cast<unsigned long long>(memory.mapped),
 			    static_cast<unsigned long long>(memory.resident),
 			    static_cast<unsigned long long>(memory.locked));
+		std::printf("where: %llu code, %llu heap in use, %llu heap "
+			    "free\n",
+			    static_cast<unsigned long long>(memory.code),
+			    static_cast<unsigned long long>(memory.heap_in_use),
+			    static_cast<unsigned long long>(memory.heap_free));
 		std::printf("threads: %s, %u of %u\n", tcs_status_name(status),
 			    static_cast<unsigned>(told),
 			    static_cast<unsigned>(total));
@@ -337,9 +342,14 @@ int main(int argc, char **argv)
 				std::printf(" (node %u)",
 					    static_cast<unsigned>(thread.node));
 			}
-			std::printf(": %u of %u bytes\n",
+			std::printf(": %u of %u bytes",
 				    static_cast<unsigned>(thread.deepest),
 				    static_cast<unsigned>(thread.stack));
+			if (thread.node != TCS_NO_NODE) {
+				std::printf(", built %u",
+					    static_cast<unsigned>(thread.built));
+			}
+			std::printf("\n");
 		}
 
 		// What a consolidator has sent, and how often each input went

@@ -115,19 +115,31 @@ class ReportTest(unittest.TestCase):
         one = memusage.Watched(HERE / "memusage.xtcs", "memusage")
         answer = {"mapped": 9 * 1024 * 1024, "resident": 7 * 1024 * 1024,
                   "locked": 0, "lock_limit": memusage.UNLIMITED,
+                  "code": 3 * 1024 * 1024, "libraries": 2 * 1024 * 1024,
+                  "main_stack": 256 * 1024, "heap_in_use": 1024 * 1024,
+                  "heap_free": 128 * 1024, "large_blocks": 0,
                   "first": 0, "total": 2, "status": "Success",
                   "threads": [
                       {"role": "Main", "node": memusage.NO_NODE,
-                       "stack": 8 * 1024 * 1024, "deepest": 40 * 1024},
+                       "stack": 8 * 1024 * 1024, "deepest": 40 * 1024,
+                       "built": 0},
                       {"role": "Node", "node": 2, "stack": 65536,
-                       "deepest": 8192}]}
+                       "deepest": 8192, "built": 20480}]}
         lines = memusage.report(one, answer)
         self.assertIn("limit unlimited", lines[0])
         self.assertIn("2 threads", lines[0])
-        self.assertIn("main", lines[1])
+        # The parts, from the Rust's breakdown: the first thread's stack is
+        # its own part, so the threads' stacks are the node's alone, and
+        # what is left over is "other".
+        self.assertRegex(lines[1], r"^  code +3072 KiB$")
+        self.assertRegex(lines[4], r"^  thread-stacks +64 KiB$")
+        self.assertRegex(lines[8], r"^  other +2624 KiB$")
+        self.assertIn("main", lines[9])
+        self.assertNotIn("built", lines[9])
         # gateway is 0, ping1 1, ping2 2: by their names' order.
-        self.assertIn("node ping2", lines[2])
-        self.assertIn("12%", lines[2])
+        self.assertIn("node ping2", lines[10])
+        self.assertIn("12%", lines[10])
+        self.assertTrue(lines[10].endswith("built 20 KiB"), lines[10])
 
 
 if __name__ == "__main__":

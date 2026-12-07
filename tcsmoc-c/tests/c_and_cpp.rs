@@ -222,7 +222,7 @@ fn against_a_vehicle(program: &Path) -> String {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"b03f49878bcc9c45e7b854c7da1bce47\"
+  interface: \"57de636f90bc814a70b30ed7b2d29aac\"
   beacon:
     default_interval: \"5 s\"
     recv: \"127.0.0.1:{beacons}\"
@@ -390,18 +390,21 @@ vehicle:
                                     node: NO_NODE,
                                     stack: 8_388_608,
                                     deepest: 40_960,
+                                    built: 0,
                                 },
                                 ThreadStack {
                                     role: ThreadRole::Commands,
                                     node: NO_NODE,
                                     stack: 262_144,
                                     deepest: 12_288,
+                                    built: 0,
                                 },
                                 ThreadStack {
                                     role: ThreadRole::Node,
                                     node: NodeId(1),
                                     stack: 65_536,
                                     deepest: 8_192,
+                                    built: 20_480,
                                 },
                             ]);
                             answer.memory = tcsprotocol::ProcessMemory {
@@ -409,6 +412,10 @@ vehicle:
                                 resident: 7_340_032,
                                 locked: 9_437_184,
                                 lock_limit: tcsprotocol::UNLIMITED,
+                                code: 2_965_504,
+                                heap_in_use: 312_320,
+                                heap_free: 90_112,
+                                ..tcsprotocol::ProcessMemory::default()
                             };
                             Telemetry::QueryThreads(answer.tell(3, 3))
                         }
@@ -527,10 +534,11 @@ vehicle:
         "ping sends decisions: no".to_string(),
         "sample ping: took \"ping\" of 6 bytes, gave nothing".to_string(),
         "memory: 9437184 mapped, 7340032 resident, 9437184 locked".to_string(),
+        "where: 2965504 code, 312320 heap in use, 90112 heap free".to_string(),
         "threads: Success, 3 of 3".to_string(),
         "thread main: 40960 of 8388608 bytes".to_string(),
         "thread commands: 12288 of 262144 bytes".to_string(),
-        "thread node (node 1): 8192 of 65536 bytes".to_string(),
+        "thread node (node 1): 8192 of 65536 bytes, built 20480".to_string(),
         "consolidator ping: InvalidParameter".to_string(),
         "restart: armed done, restarted done".to_string(),
         "ping ping through gateway: sent".to_string(),

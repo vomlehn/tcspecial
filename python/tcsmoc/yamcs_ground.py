@@ -720,6 +720,9 @@ def connect(yamcs, digest, attempts=30, say=_quiet):
 THREAD_PARAMETERS = ("/TcsLink/Sequence", "/TcsLink/Status",
                      "/TcsLink/MappedBytes", "/TcsLink/ResidentBytes",
                      "/TcsLink/LockedBytes", "/TcsLink/LockLimitBytes",
+                     "/TcsLink/CodeBytes", "/TcsLink/LibraryBytes",
+                     "/TcsLink/MainStackBytes", "/TcsLink/HeapInUseBytes",
+                     "/TcsLink/HeapFreeBytes", "/TcsLink/LargeBlockBytes",
                      "/TcsLink/FirstThread", "/TcsLink/ThreadTotal",
                      "/TcsLink/Threads")
 
@@ -740,10 +743,14 @@ def query_threads(yamcs, sequence, first=0, timeout=5.0):
     Returns:
         A dictionary: ``status``, the answer's status as Yamcs names it;
         ``mapped``, ``resident``, ``locked`` and ``lock_limit``, in bytes,
-        the last :data:`UNLIMITED` where there is no limit; ``first`` and
+        the last :data:`UNLIMITED` where there is no limit; where what is
+        mapped is, in bytes: ``code``, ``libraries``, ``main_stack``,
+        ``heap_in_use``, ``heap_free`` and ``large_blocks``, which
+        :func:`tcsmoc.memory.breakdown` puts together; ``first`` and
         ``total``, the first thread told of and how many there are; and
-        ``threads``, each a dictionary of ``role``, ``node``, ``stack`` and
-        ``deepest``. ``None`` where no answer to this command arrives.
+        ``threads``, each a dictionary of ``role``, ``node``, ``stack``,
+        ``deepest`` and ``built``, the heap its node built. ``None`` where
+        no answer to this command arrives.
     """
     yamcs.issue(generated.qualified(generated.QUERY_THREADS),
                 {"Sequence": sequence, "First": first})
@@ -759,12 +766,19 @@ def query_threads(yamcs, sequence, first=0, timeout=5.0):
                     "resident": values["/TcsLink/ResidentBytes"],
                     "locked": values["/TcsLink/LockedBytes"],
                     "lock_limit": values["/TcsLink/LockLimitBytes"],
+                    "code": values["/TcsLink/CodeBytes"],
+                    "libraries": values["/TcsLink/LibraryBytes"],
+                    "main_stack": values["/TcsLink/MainStackBytes"],
+                    "heap_in_use": values["/TcsLink/HeapInUseBytes"],
+                    "heap_free": values["/TcsLink/HeapFreeBytes"],
+                    "large_blocks": values["/TcsLink/LargeBlockBytes"],
                     "first": values["/TcsLink/FirstThread"],
                     "total": values["/TcsLink/ThreadTotal"],
                     "threads": [
                         {"role": thread["Role"], "node": thread["Node"],
                          "stack": thread["StackBytes"],
-                         "deepest": thread["DeepestBytes"]}
+                         "deepest": thread["DeepestBytes"],
+                         "built": thread["BuiltBytes"]}
                         for thread in values["/TcsLink/Threads"] or []],
                 }
         time.sleep(0.05)

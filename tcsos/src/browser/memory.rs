@@ -16,6 +16,23 @@ pub struct Figures {
     pub resident: u64,
     /// Nought: nothing is locked.
     pub locked: u64,
+    /// Nought here, as every field below: a page says none of it.
+    /// The program's own file, mapped: its code, its constants and its
+    /// initialised data.
+    pub code: u64,
+    /// Every other file mapped: the shared libraries, the C library and the
+    /// loader among them.
+    pub libraries: u64,
+    /// The first thread's stack, which the kernel grows as it is used.
+    pub main_stack: u64,
+    /// What the allocator has handed out of its heap and not had back.
+    pub heap_in_use: u64,
+    /// What the allocator holds in its heap free, for later allocations: it
+    /// stays mapped, and so locked, until handed back.
+    pub heap_free: u64,
+    /// Blocks so large the allocator mapped each on its own, outside the
+    /// heap.
+    pub large_blocks: u64,
 }
 
 /// Refuses: a web page cannot lock memory into RAM.
@@ -53,7 +70,7 @@ pub fn figures() -> Figures {
     Figures {
         mapped: bytes,
         resident: bytes,
-        locked: 0,
+        ..Figures::default()
     }
 }
 

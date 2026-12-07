@@ -676,9 +676,11 @@ nodes, each a thread of its own, answering to Yamcs. Nothing is pinged.
 `memusage.py` has Yamcs send QUERY_THREADS, on the node command link, every
 five seconds -- the one node command it names as its own, its
 `NODE_COMMANDS`, and so the one its mission databases have -- and prints what each tcspecial answers: what the whole process
-has mapped, resident and locked, the limit on what it may lock, and, for each
-thread, what it is for, its node, and the most of its stack it has used of
-the stack it was given.
+has mapped, resident and locked, the limit on what it may lock, where what is
+mapped is -- code, libraries, stacks, heap, as `tcsmoc.memory.breakdown`
+puts it together -- and, for each thread, what it is for, its node, the most
+of its stack it has used of the stack it was given, and what of the heap its
+node built.
 
 ```
 make run-memusage

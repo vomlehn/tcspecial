@@ -11,7 +11,7 @@
             <send>127.0.0.6:5550</send>
         </beacon>
         <gateway>radio</gateway>
-        <interface>b03f49878bcc9c45e7b854c7da1bce47</interface>
+        <interface>57de636f90bc814a70b30ed7b2d29aac</interface>
         <log>
             <directory>/tmp/telemetry/battery</directory>
             <segment_size>65536</segment_size>

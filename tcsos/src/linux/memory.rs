@@ -12,6 +12,22 @@ pub struct Figures {
     pub resident: u64,
     /// What of that is locked into RAM.
     pub locked: u64,
+    /// The program's own file, mapped: its code, its constants and its
+    /// initialised data.
+    pub code: u64,
+    /// Every other file mapped: the shared libraries, the C library and the
+    /// loader among them.
+    pub libraries: u64,
+    /// The first thread's stack, which the kernel grows as it is used.
+    pub main_stack: u64,
+    /// What the allocator has handed out of its heap and not had back.
+    pub heap_in_use: u64,
+    /// What the allocator holds in its heap free, for later allocations: it
+    /// stays mapped, and so locked, until handed back.
+    pub heap_free: u64,
+    /// Blocks so large the allocator mapped each on its own, outside the
+    /// heap.
+    pub large_blocks: u64,
 }
 
 /// Locks everything the process has, and everything it will have, into
@@ -58,12 +74,13 @@ pub fn lock_limit() -> Option<u64> {
     })
 }
 
-/// What the process has of memory now, without allocating, since it is
-/// asked from a loop that must not.
+/// What the process has of memory now, and where it is, without
+/// allocating, since it is asked from a loop that must not.
 ///
-/// `/proc/self/status` is read into a buffer on the stack: the standard
-/// library's `File::open` makes the path's C string on the stack too, for
-/// a path as short as this.
+/// `/proc/self/status` and `/proc/self/maps` are read into buffers on the
+/// stack: the standard library's `File::open` makes the path's C string on
+/// the stack too, for a path as short as these. The allocator's figures are
+/// glibc's `mallinfo2`, which counts and allocates nothing.
 ///
 /// # Returns
 ///
@@ -80,11 +97,129 @@ pub fn figures() -> Figures {
         }
     }
     let status = &buffer[..filled];
-    Figures {
+    let mut figures = Figures {
         mapped: field_of(status, b"VmSize:"),
         resident: field_of(status, b"VmRSS:"),
         locked: field_of(status, b"VmLck:"),
+        ..Figures::default()
+    };
+    mappings(&mut figures);
+    // SAFETY: mallinfo2 takes nothing and returns a structure by value; it
+    // reads the allocator's own counts under the allocator's lock.
+    let heap = unsafe { libc::mallinfo2() };
+    figures.heap_in_use = heap.uordblks as u64;
+    figures.heap_free = heap.fordblks as u64;
+    figures.large_blocks = heap.hblkhd as u64;
+    figures
+}
+
+/// Adds up what `/proc/self/maps` says is mapped of the program's own
+/// file, of every other file, and of the first thread's stack, read a
+/// buffer at a time.
+///
+/// # Arguments
+///
+/// * `figures` - Where the sums go: `code`, `libraries` and `main_stack`.
+fn mappings(figures: &mut Figures) {
+    use std::os::unix::fs::MetadataExt;
+
+    // The program's file is told from the others by its inode, which every
+    // line of the maps gives: its path may be any length, or deleted.
+    let program = std::fs::metadata("/proc/self/exe").map_or(0, |m| m.ino());
+    let Ok(mut file) = std::fs::File::open("/proc/self/maps") else {
+        return;
+    };
+    let mut buffer = [0u8; 4096];
+    let mut kept = 0;
+    loop {
+        // A read that fails ends the mappings as the end of the file does.
+        let got = file.read(&mut buffer[kept..]).unwrap_or_default();
+        let filled = kept + got;
+        let mut start = 0;
+        while let Some(end) =
+            buffer[start..filled].iter().position(|&b| b == b'\n')
+        {
+            mapping(&buffer[start..start + end], program, figures);
+            start += end + 1;
+        }
+        // A line longer than the buffer, which only a path of thousands of
+        // bytes makes, is counted from what of it fits.
+        if start == 0 && filled == buffer.len() {
+            mapping(&buffer[..filled], program, figures);
+            start = filled;
+        }
+        buffer.copy_within(start..filled, 0);
+        kept = filled - start;
+        if got == 0 {
+            if kept > 0 {
+                mapping(&buffer[..kept], program, figures);
+            }
+            return;
+        }
     }
+}
+
+/// Adds one line of `/proc/self/maps` to the sum it belongs to.
+///
+/// # Arguments
+///
+/// * `line`    - The line: `start-end perms offset device inode path`.
+/// * `program` - The inode of the program's own file.
+/// * `figures` - Where the sums go.
+fn mapping(line: &[u8], program: u64, figures: &mut Figures) {
+    let mut fields =
+        line.split(|&b| b == b' ').filter(|field| !field.is_empty());
+    let Some(range) = fields.next() else {
+        return;
+    };
+    let mut ends = range.split(|&b| b == b'-').map(hex);
+    let (Some(start), Some(end)) = (ends.next(), ends.next()) else {
+        return;
+    };
+    let size = end.saturating_sub(start);
+    let inode = fields.nth(3).map_or(0, decimal);
+    let path = fields.next().unwrap_or(b"");
+    if path == b"[stack]" {
+        figures.main_stack += size;
+    } else if inode != 0 && path.first() == Some(&b'/') {
+        if inode == program {
+            figures.code += size;
+        } else {
+            figures.libraries += size;
+        }
+    }
+}
+
+/// A number written in hexadecimal.
+///
+/// # Arguments
+///
+/// * `digits` - Its digits.
+///
+/// # Returns
+///
+/// The number; what is not a hexadecimal digit counts as nought.
+fn hex(digits: &[u8]) -> u64 {
+    digits.iter().fold(0u64, |sum, &d| {
+        let value = (d as char).to_digit(16).unwrap_or(0);
+        sum.wrapping_mul(16).wrapping_add(u64::from(value))
+    })
+}
+
+/// A number written in decimal.
+///
+/// # Arguments
+///
+/// * `digits` - Its digits.
+///
+/// # Returns
+///
+/// The number; what is not a digit counts as nought.
+fn decimal(digits: &[u8]) -> u64 {
+    digits.iter().fold(0u64, |sum, &d| {
+        let value = (d as char).to_digit(10).unwrap_or(0);
+        sum.saturating_mul(10).saturating_add(u64::from(value))
+    })
 }
 
 /// One of `/proc/self/status`'s sizes, in bytes.
@@ -148,6 +283,28 @@ pub fn one_arena() -> bool {
 mod tests {
     use super::*;
 
+    /// Each line of the maps goes to the sum it belongs to: the program's
+    /// file by its inode, whatever its path says, every other file to the
+    /// libraries, the first stack to its own, and the rest to none.
+    #[test]
+    fn each_mapping_is_summed_where_it_belongs() {
+        let mut f = Figures::default();
+        for line in [
+            &b"5600-5800 r-xp 00000000 08:02 77 /opt/tcs/bin/tcspecial"[..],
+            b"5800-5900 r--p 00002000 08:02 77 /tmp/x (deleted)",
+            b"7f00-7f40 r-xp 00000000 08:02 12 /usr/lib/libc.so.6",
+            b"7ffd0-7fff0 rw-p 00000000 00:00 0  [stack]",
+            b"6000-6400 rw-p 00000000 00:00 0  [heap]",
+            b"7e00-7e10 rw-p 00000000 00:00 0",
+            b"ffff-1000 ---p 00000000 00:00 0",
+        ] {
+            mapping(line, 77, &mut f);
+        }
+        assert_eq!(f.code, 0x300);
+        assert_eq!(f.libraries, 0x40);
+        assert_eq!(f.main_stack, 0x20);
+    }
+
     /// The process's figures are read from its status, the mapped at least
     /// as large as the resident, and a field the status lacks is nought.
     #[test]
@@ -156,6 +313,16 @@ mod tests {
         assert!(memory.mapped > 0, "{memory:?}");
         assert!(memory.resident > 0, "{memory:?}");
         assert!(memory.mapped >= memory.resident, "{memory:?}");
+        // The test program is a file of its own, the C library another,
+        // and the main thread has a stack; all of it within what is mapped.
+        assert!(memory.code > 0, "{memory:?}");
+        assert!(memory.libraries > 0, "{memory:?}");
+        assert!(memory.main_stack > 0, "{memory:?}");
+        assert!(memory.heap_in_use > 0, "{memory:?}");
+        assert!(
+            memory.code + memory.libraries + memory.main_stack <= memory.mapped,
+            "{memory:?}"
+        );
         assert!(lock_limit().is_some_and(|limit| limit > 0));
         assert_eq!(field_of(b"VmSize:\t  1234 kB\n", b"VmSize:"), 1234 * 1024);
         assert_eq!(field_of(b"VmRSS:\t5 kB\n", b"VmSize:"), 0);

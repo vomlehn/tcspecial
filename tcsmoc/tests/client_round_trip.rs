@@ -303,6 +303,7 @@ fn stub_thread(at: usize) -> ThreadStack {
         node: NodeId::of(at),
         stack: 65_536,
         deepest: 4_096 + at as u32,
+        built: 8_192 + at as u32,
     }
 }
 
@@ -317,6 +318,12 @@ fn stub_memory() -> ProcessMemory {
         resident: 7_340_032,
         locked: 9_437_184,
         lock_limit: UNLIMITED,
+        code: 2_965_504,
+        libraries: 2_543_616,
+        main_stack: 274_432,
+        heap_in_use: 312_320,
+        heap_free: 90_112,
+        large_blocks: 266_240,
     }
 }
 

@@ -3698,22 +3698,38 @@ nodes, ``ping1``, ``ping2`` and ``ping3``, each a thread of its own, answering
 to Yamcs. Nothing is pinged. ``examples/memusage/memusage.py`` has Yamcs send
 QUERY_THREADS every five seconds and prints what comes back: what the whole
 process has mapped, has resident and has locked, the limit on what it may
-lock, and a line for each thread -- what it is for, the node it belongs to,
-and the most of its stack it has used, of the stack it was given:
+lock; where what it maps is, part by part; and a line for each thread --
+what it is for, the node it belongs to, the most of its stack it has used,
+of the stack it was given, and, for a node's thread, what of the heap the
+node built as it started:
 
 .. code-block:: text
 
-   memusage: 17.9 MiB mapped, 13.4 MiB resident, 0 KiB locked, limit 8192 KiB; 11 threads
-     main                        105 KiB of   8188 KiB    1%
-     signals                       7 KiB of    256 KiB    3%
-     node gateway                 10 KiB of     64 KiB   16%
-     node ping1                    7 KiB of     64 KiB   11%
+   memusage: 16.7 MiB mapped, 13.6 MiB resident, 0 KiB locked, limit 8192 KiB; 11 threads
+     code                       10.9 MiB
+     libraries                  3736 KiB
+     main-stack                  272 KiB
+     thread-stacks               768 KiB
+     heap-in-use                 772 KiB
+     heap-free                    48 KiB
+     large-blocks                  0 KiB
+     other                       284 KiB
+     main                        100 KiB of   8184 KiB    1%
+     signals                       7 KiB of     32 KiB   21%
+     node gateway                 12 KiB of     64 KiB   18%  built 139 KiB
+     node ping1                    7 KiB of     64 KiB   11%  built 2 KiB
      ...
-     commands                     35 KiB of    256 KiB   14%
+     ground link ping1             7 KiB of     64 KiB   11%  built 138 KiB
+     ...
+     commands                     40 KiB of    256 KiB   16%
 
 That is a debug build run with ``--no-memlock`` on a desk whose limit is 8
-MiB: locked, it would need a limit of more than the 17.9 MiB it maps. See
-`How deep each thread has been`_ and `Locking memory`_.
+MiB: locked, it would need a limit of more than the 16.7 MiB it maps. The
+parts add up to what is mapped: ``code`` is tcspecial's own file,
+``libraries`` every other file, ``thread-stacks`` every stack but the first
+thread's, the three ``heap`` parts the allocator's, and ``other`` the rest
+-- guard pages, what each thread keeps of its own. See `Where the memory
+is`_, `How deep each thread has been`_ and `Locking memory`_.
 
 It runs with Yamcs found or fetched as ping-yamcs's is:
 
@@ -5485,6 +5501,21 @@ Set ``thread_stack`` from the deepest node thread a vehicle has reported
 after it has run through what it does in flight, with room to spare: twice
 is what the default leaves over what the tests reach.
 
+Where the memory is
+^^^^^^^^^^^^^^^^^^^
+
+The same answer says where what tcspecial maps is: its own program, the
+libraries, the first thread's stack, and the allocator's heap -- what is
+in use, what is free, and blocks large enough to be mapped on their own --
+and, with each node's thread, what of the heap that node made as it was
+built and still holds. ``tcsmoc::memory::Breakdown`` puts these together,
+with the threads' stacks summed and what is left over as ``other``, so
+that the parts add up to what is mapped; tcs-moc's Threads window shows
+it, ``tcsmoc.memory.breakdown`` gives it in Python, and the C/C++
+library's ``tcs_memory`` and ``tcs_thread`` carry the figures. A vehicle
+whose mapped memory has grown can be traced to the part that grew, and a
+node that built more than it should to the node.
+
 Locking memory
 --------------
 
@@ -5689,7 +5720,7 @@ for, and every configuration states it:
 .. code-block:: yaml
 
    tcspecial:
-     interface: "b03f49878bcc9c45e7b854c7da1bce47"
+     interface: "57de636f90bc814a70b30ed7b2d29aac"
 
 It is the digest of the ``tcsprotocol/xtce/link.xtce`` a build was made from
 -- the layouts of every command but CONNECT, RESTART_ARM and RESTART -- as 32
@@ -5704,7 +5735,7 @@ To find the value, ask the build that is to fly it:
 .. code-block:: text
 
    $ tcs-verify --interface-digest
-   b03f49878bcc9c45e7b854c7da1bce47
+   57de636f90bc814a70b30ed7b2d29aac
 
 The same digest is the last field of every beacon that build's tcspecial
 sends, so a person with only a packet capture can read it there too.
@@ -5715,8 +5746,8 @@ configuration to the build that is to fly it:
 .. code-block:: text
 
    $ tcs-verify --set-interface vehicle.ytcs vehicle.xtcs
-   vehicle.ytcs: interface set to b03f49878bcc9c45e7b854c7da1bce47, from 0123...
-   vehicle.xtcs: interface is b03f49878bcc9c45e7b854c7da1bce47 already
+   vehicle.ytcs: interface set to 57de636f90bc814a70b30ed7b2d29aac, from 0123...
+   vehicle.xtcs: interface is 57de636f90bc814a70b30ed7b2d29aac already
 
 It changes that one value -- or adds the attribute where the section has
 none -- and leaves every other byte of the file as it was, comments and

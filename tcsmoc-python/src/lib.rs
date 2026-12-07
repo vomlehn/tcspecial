@@ -24,6 +24,7 @@ mod count;
 mod fixed;
 mod form;
 mod interface;
+mod memory;
 mod ping;
 mod sbn;
 mod simulation;
@@ -54,6 +55,7 @@ fn tcsprotocol_rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_submodule(&fixed::module(py)?)?;
     module.add_submodule(&form::module(py)?)?;
     module.add_submodule(&interface::module(py)?)?;
+    module.add_submodule(&memory::module(py)?)?;
     module.add_submodule(&ping::module(py)?)?;
     module.add_submodule(&sbn::module(py)?)?;
     module.add_submodule(&simulation::module(py)?)?;

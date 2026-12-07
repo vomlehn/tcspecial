@@ -27,7 +27,7 @@
 //! load took is not reliably handed back and stays locked.
 
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering};
 
 use tcsprotocol::simulate::Mode;
 use tcsprotocol::ProcessMemory;
@@ -140,7 +140,8 @@ fn kib(bytes: u64) -> String {
 ///
 /// # Returns
 ///
-/// What is mapped, resident and locked, and the limit on what may be.
+/// What is mapped, resident and locked, the limit on what may be, and
+/// where what is mapped is.
 pub fn now() -> ProcessMemory {
     let figures = tcsos::memory::figures();
     ProcessMemory {
@@ -148,7 +149,31 @@ pub fn now() -> ProcessMemory {
         resident: figures.resident,
         locked: figures.locked,
         lock_limit: tcsos::memory::lock_limit().unwrap_or(0),
+        code: figures.code,
+        libraries: figures.libraries,
+        main_stack: figures.main_stack,
+        heap_in_use: figures.heap_in_use,
+        heap_free: figures.heap_free,
+        large_blocks: figures.large_blocks,
     }
+}
+
+/// What tcspecial's allocator has handed out and not had back, in bytes:
+/// what is asked for, not what the system allocator rounds it up to.
+///
+/// One atomic, added to and taken from by every allocation, so that what a
+/// node makes as it is built can be told apart from the rest: see
+/// `runtime::system`. The loop allocates nothing, so it costs the loop
+/// nothing.
+static IN_USE: AtomicUsize = AtomicUsize::new(0);
+
+/// What tcspecial's allocator has handed out and not had back.
+///
+/// # Returns
+///
+/// The bytes; nought in a test, whose allocator is not tcspecial's.
+pub fn in_use() -> usize {
+    IN_USE.load(Ordering::Relaxed)
 }
 
 /// tcspecial's allocator: the system's, ending the process when it fails.
@@ -167,6 +192,7 @@ unsafe impl GlobalAlloc for Allocator {
         if at.is_null() {
             ran_out(layout.size());
         }
+        IN_USE.fetch_add(layout.size(), Ordering::Relaxed);
         at
     }
 
@@ -175,6 +201,7 @@ unsafe impl GlobalAlloc for Allocator {
         if at.is_null() {
             ran_out(layout.size());
         }
+        IN_USE.fetch_add(layout.size(), Ordering::Relaxed);
         at
     }
 
@@ -188,11 +215,14 @@ unsafe impl GlobalAlloc for Allocator {
         if at.is_null() {
             ran_out(new_size);
         }
+        IN_USE.fetch_add(new_size, Ordering::Relaxed);
+        IN_USE.fetch_sub(layout.size(), Ordering::Relaxed);
         at
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         System.dealloc(ptr, layout);
+        IN_USE.fetch_sub(layout.size(), Ordering::Relaxed);
     }
 }
 

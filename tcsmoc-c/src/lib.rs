@@ -2594,6 +2594,7 @@ pub struct tcs_thread {
     node: u32,
     stack: u32,
     deepest: u32,
+    built: u32,
 }
 
 /// What the header's `tcs_memory` is.
@@ -2603,6 +2604,12 @@ pub struct tcs_memory {
     resident: u64,
     locked: u64,
     lock_limit: u64,
+    code: u64,
+    libraries: u64,
+    main_stack: u64,
+    heap_in_use: u64,
+    heap_free: u64,
+    large_blocks: u64,
 }
 
 /// Names a thread's role, as the header's `tcs_thread_role_name` says.
@@ -2684,6 +2691,7 @@ pub unsafe extern "C" fn tcs_client_query_threads(
                 node: thread.node.0,
                 stack: thread.stack,
                 deepest: thread.deepest,
+                built: thread.built,
             };
         }
         *status_out = status_number(answered);
@@ -2692,6 +2700,12 @@ pub unsafe extern "C" fn tcs_client_query_threads(
             resident: has.resident,
             locked: has.locked,
             lock_limit: has.lock_limit,
+            code: has.code,
+            libraries: has.libraries,
+            main_stack: has.main_stack,
+            heap_in_use: has.heap_in_use,
+            heap_free: has.heap_free,
+            large_blocks: has.large_blocks,
         };
         *total_out = all;
         *told_out = them.len().min(THREADS_PER_ANSWER);

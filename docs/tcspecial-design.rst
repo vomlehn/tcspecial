@@ -1446,6 +1446,34 @@ Requirement
     in tcs-moc's window or the F´ bridge.
 
 Requirement
+    The answer to QUERY_THREADS also says where what is mapped is, so that
+    memory a vehicle has grown can be traced to what grew: the program's
+    own file, every other file (the libraries), the first thread's stack,
+    and the allocator's heap -- what it has handed out and not had back,
+    what it holds free, and the blocks it mapped one by one. Each node's
+    thread is told with what of the heap the node made as it was built
+    and still holds. The ground puts these together, the threads' stacks
+    summed and what is mapped and none of them called "other", so that
+    the parts add up to what is mapped, which is what a lock is held to;
+    that is done once, in ``tcsmoc::memory::Breakdown``, which tcs-moc,
+    the Python through its bridge and ``tcs-memory`` all call. The figures
+    are read from ``/proc/self/maps``, through a buffer on the stack, and
+    from glibc's ``mallinfo2``, so answering allocates nothing. What a node
+    built is what tcspecial's allocator, which counts what it hands out in
+    one atomic, holds after the node is opened beyond what it held before;
+    the threads already running are waiting for work as the vehicle
+    starts, so what they make meanwhile is little. It is kept by role and
+    node apart from the threads, since a thread takes its place among
+    those measured only once it runs, which may be after its node is
+    built.
+
+    **Built** (2026-12-06): ``tcsos::memory::figures``,
+    ``runtime::memory::in_use``, ``runtime::thread::built``,
+    ``tcsmoc::memory``, tcs-moc's Threads window, the C library's
+    ``tcs_memory`` and ``tcs_thread``, ``tcsmoc.memory`` and the memusage
+    example.
+
+Requirement
     Every thread of the child allocates from one malloc arena, the main
     thread's, set before any thread is made. glibc otherwise gives each
     thread that allocates an arena of its own, reserving 64 MiB of address
@@ -1620,7 +1648,7 @@ section every configuration holds, and it is required of every one of them.
 
    tcspecial:
      gateway: radio
-     interface: "b03f49878bcc9c45e7b854c7da1bce47"
+     interface: "57de636f90bc814a70b30ed7b2d29aac"
      tcs_cmd:
        recv: 0.0.0.0:4000
        send: 127.0.0.1:4100
@@ -4485,9 +4513,10 @@ both ends read; what follows is what a vehicle made of nodes does with each.
 
 ``QUERY_THREADS``
     What tcspecial's threads are for -- each node's, each device's link to
-    the ground, and its own -- the stack each was given and how deep each
-    has been into it, measured as ``runtime::thread`` says, from the thread
-    the command names. About the vehicle rather than a node, but asked at
+    the ground, and its own -- the stack each was given, how deep each
+    has been into it, measured as ``runtime::thread`` says, and what of the
+    heap its node built, from the thread the command names; with the
+    process's memory and where it is. About the vehicle rather than a node, but asked at
     leisure, so on the node link.
 
 ``SET_NODE``

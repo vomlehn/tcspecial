@@ -607,31 +607,41 @@ fn answer(command: &Command, aboard: &mut Aboard) -> Telemetry {
                 CommandStatus::Success,
                 cmd.first,
             );
+            // The figures of a small vehicle's release build, measured
+            // 2026-12-06.
             answer.memory = tcsprotocol::ProcessMemory {
-                mapped: 9_437_184,
-                resident: 7_340_032,
-                locked: 9_437_184,
+                mapped: 7_340_032,
+                resident: 6_291_456,
+                locked: 7_340_032,
                 lock_limit: tcsprotocol::UNLIMITED,
+                code: 2_965_504,
+                libraries: 2_543_616,
+                main_stack: 274_432,
+                heap_in_use: 312_320,
+                heap_free: 90_112,
+                large_blocks: 0,
             };
             let own = |role, stack, deepest| tcsprotocol::ThreadStack {
                 role,
                 node: tcsprotocol::NO_NODE,
                 stack,
                 deepest,
+                built: 0,
             };
-            let node = |id, deepest| tcsprotocol::ThreadStack {
+            let node = |id, deepest, built| tcsprotocol::ThreadStack {
                 role: tcsprotocol::ThreadRole::Node,
                 node: tcsprotocol::NodeId(id),
                 stack: 65_536,
                 deepest,
+                built,
             };
             let all = [
                 own(tcsprotocol::ThreadRole::Main, 8_380_416, 45_056),
-                own(tcsprotocol::ThreadRole::Signals, 262_144, 7_040),
-                node(0, 10_488),
-                node(1, 7_168),
-                node(2, 12_648),
-                own(tcsprotocol::ThreadRole::Beacons, 262_144, 15_360),
+                own(tcsprotocol::ThreadRole::Signals, 32_768, 7_040),
+                node(0, 10_488, 18_432),
+                node(1, 7_168, 4_096),
+                node(2, 12_648, 70_656),
+                own(tcsprotocol::ThreadRole::Beacons, 32_768, 6_144),
                 own(tcsprotocol::ThreadRole::Commands, 262_144, 36_864),
             ];
             let from = (cmd.first as usize).min(all.len());

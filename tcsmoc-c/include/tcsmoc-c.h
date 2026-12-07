@@ -1444,6 +1444,8 @@ typedef struct tcs_thread {
 	uint32_t stack;    /* the bytes of stack it was given */
 	uint32_t deepest;  /* the most of them it has used since it started:
 	                      a little more than it used, never less */
+	uint32_t built;    /* the bytes of heap its node made as it was built
+	                      and still holds; 0 for a thread of no node */
 } tcs_thread;
 
 /* What lock_limit is where there is no limit. */
@@ -1457,6 +1459,15 @@ typedef struct tcs_memory {
 	uint64_t locked;      /* what is locked into RAM */
 	uint64_t lock_limit;  /* the limit on what it may lock, or
 	                         TCS_UNLIMITED */
+	uint64_t code;        /* mapped of the program's own file */
+	uint64_t libraries;   /* mapped of every other file: the C library,
+	                         the loader and any other library */
+	uint64_t main_stack;  /* the first thread's stack; every other
+	                         thread's is its tcs_thread's stack */
+	uint64_t heap_in_use; /* what the allocator has handed out and not
+	                         had back */
+	uint64_t heap_free;   /* what the allocator holds free in its heap */
+	uint64_t large_blocks; /* blocks the allocator mapped on their own */
 } tcs_memory;
 
 /** Names a thread's role.

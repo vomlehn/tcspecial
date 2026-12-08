@@ -34,6 +34,9 @@
 //!   stack, and measured.
 //! * [`memory`] is the lock that holds the vehicle's memory in RAM, and
 //!   what a shortage of memory does.
+//! * [`vehicle_status`] is what the vehicle says of itself beside its
+//!   nodes: whether its memory is locked, and its status, which every
+//!   beacon flags and QUERY_STATUS answers.
 //! * [`matched`] is whether the ground has matched this start's
 //!   configuration, which the beacons, the commands and every link to the
 //!   ground ask.
@@ -62,3 +65,4 @@ pub mod start;
 pub mod supervisor;
 pub mod system;
 pub mod thread;
+pub mod vehicle_status;

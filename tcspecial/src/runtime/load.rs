@@ -377,4 +377,69 @@ mod tests {
         let why = signed(forged).expect_err("refused");
         assert!(why.contains("different builds"), "{why}");
     }
+
+    /// What the commands thread does with a RESTART -- starts a program
+    /// with its output piped, reads an answer and holds it to its checksum
+    /// -- fits in its stack with room to spare, for every shipped example:
+    /// the stack is sized by it, see `crate::runtime::thread`.
+    #[test]
+    fn a_restart_fits_in_the_commands_stack() {
+        use crate::runtime::thread::{spawn, stacks, COMMANDS_STACK};
+        use tcsprotocol::{NodeId, ThreadRole, ThreadStack};
+
+        let examples = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../examples");
+        let mut answers = Vec::new();
+        for entry in tcsos::fs::read_dir(&examples).expect("the examples") {
+            let dir = entry.expect("an entry").path();
+            let Some(name) = dir.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            let path = dir.join(format!("{name}.ytcs"));
+            if let Ok(loaded) = command_line(&path, false) {
+                if matches!(loaded.outcome, Outcome::Read(_)) {
+                    answers.push(tcsprotocol::loaded::to_text(&loaded));
+                }
+            }
+        }
+        assert!(answers.len() > 10, "the examples are read");
+
+        // A service thread belongs to no node, but this one is given an id
+        // so that the test can find it among the others.
+        let node = NodeId(0x10ad);
+        let (done, finished) = tcsos::sync::mpsc::channel::<()>();
+        let (end, ended) = tcsos::sync::mpsc::channel::<()>();
+        let thread = spawn(ThreadRole::Commands, node, "restart", move || {
+            for text in &answers {
+                let out = tcsos::process::Command::new("true")
+                    .stdout(tcsos::process::Stdio::piped())
+                    .stderr(tcsos::process::Stdio::piped())
+                    .output()
+                    .expect("a program runs");
+                assert!(out.status.success());
+                let loaded = tcsprotocol::loaded::of_text(text.as_bytes())
+                    .expect("read back");
+                signed(loaded).expect("signed");
+            }
+            done.send(()).expect("said");
+            ended.recv().expect("told to end");
+        })
+        .expect("the thread starts");
+        finished.recv().expect("it finished");
+        let mut into = [ThreadStack::default(); 64];
+        let (_, filled) = stacks(0, &mut into);
+        let deepest = into[..filled]
+            .iter()
+            .find(|thread| thread.node == node)
+            .expect("measured")
+            .deepest as usize;
+        end.send(()).expect("sent");
+        thread.join().expect("it ends");
+        eprintln!("a RESTART went {deepest} bytes deep");
+        assert!(
+            deepest * 5 / 2 <= COMMANDS_STACK,
+            "{deepest} bytes deep: COMMANDS_STACK, {COMMANDS_STACK}, is to \
+             be two and a half times the deepest"
+        );
+    }
 }

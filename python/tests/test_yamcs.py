@@ -286,10 +286,11 @@ class MdbTest(unittest.TestCase):
                              "[@argumentName='CcsdsApid']"):
                 assigned[command.get("name")] = int(
                     assignment.get("argumentValue"))
-        # CONNECT, QUERY_THREADS, QUERY_CONSOLIDATOR and SET_NODE all on
-        # the command links' APID.
+        # CONNECT, QUERY_THREADS, QUERY_CONSOLIDATOR, QUERY_STATUS and
+        # SET_NODE all on the command links' APID.
         self.assertEqual(assigned, {"Connect": 0x101, "QueryThreads": 0x101,
                                     "QueryConsolidator": 0x101,
+                                    "QueryStatus": 0x101,
                                     "SetNode": 0x101, "m": 0x200})
         # The data of a node with no document is its parameter, of the
         # type the configuration's own XTCE gives it: bytes for one that
@@ -398,13 +399,14 @@ class MdbTest(unittest.TestCase):
                          [("p", 0x203, 9003), ("n", 0x301, 9201)])
         # "m" binds nothing aboard, so the ground has nowhere to send to
         # it: its command is counted, but nothing carries it. The node
-        # command link carries QUERY_THREADS, QUERY_CONSOLIDATOR and
-        # SET_NODE.
+        # command link carries QUERY_THREADS, QUERY_CONSOLIDATOR,
+        # QUERY_STATUS and SET_NODE.
         self.assertEqual([stream["tcPatterns"] for stream
                           in generated.command_streams(config, EVERY)],
                          [["/TcsYamcs/Connect"],
                           ["/TcsYamcs/QueryThreads",
                            "/TcsYamcs/QueryConsolidator",
+                           "/TcsYamcs/QueryStatus",
                            "/TcsYamcs/SetNode"]])
         self.assertEqual([(link["name"], link["port"])
                           for link in generated.data_links(config, EVERY)],

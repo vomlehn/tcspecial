@@ -11,7 +11,7 @@ tcspecial:
     reset_interval: "1 s"
     send: "127.0.0.28:5550"
   gateway: "radio"
-  interface: "57de636f90bc814a70b30ed7b2d29aac"
+  interface: "497219d6e4802ddcb202f31cab5942bc"
   log:
     directory: "/tmp/telemetry/minimal"
     segment_size: "65536"

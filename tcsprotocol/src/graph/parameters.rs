@@ -957,7 +957,7 @@ mod tests {
     fn whole() -> Vec<(&'static str, &'static str)> {
         vec![
             ("gateway", "radio"),
-            ("interface", "57de636f90bc814a70b30ed7b2d29aac"),
+            ("interface", "497219d6e4802ddcb202f31cab5942bc"),
             ("tcs_cmd.recv", "0.0.0.0:4000"),
             ("tcs_cmd.send", "127.0.0.1:4100"),
             ("device_command.source_base", "127.0.0.1:4300"),
@@ -984,7 +984,7 @@ mod tests {
     fn on_the_bus() -> Vec<(&'static str, &'static str)> {
         vec![
             ("gateway", "cfs"),
-            ("interface", "57de636f90bc814a70b30ed7b2d29aac"),
+            ("interface", "497219d6e4802ddcb202f31cab5942bc"),
             ("sbn.release", "v7.0.1"),
             ("sbn.ident", "3b339a5e0f686cef822a5d6ea95004222ab7af33"),
             ("sbn.spacecraft_id", "0x42"),
@@ -1453,7 +1453,7 @@ mod tests {
         };
         let ours = crate::InterfaceDigest::of_this_build();
         assert_eq!(
-            with(Some("57de636f90bc814a70b30ed7b2d29aac"))
+            with(Some("497219d6e4802ddcb202f31cab5942bc"))
                 .expect("this build's")
                 .interface,
             ours,

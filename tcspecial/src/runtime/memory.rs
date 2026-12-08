@@ -9,12 +9,11 @@
 //!
 //! A lock can fail at two moments. The call itself fails, or not, the same
 //! for every configuration: it locks what the process has mapped before any
-//! is loaded. In flight that is said in the log and the startup summary,
-//! and the configuration runs unlocked, since a vehicle that would not start
-//! for want of a setting would be lost for want of it. Under
-//! `simulate: some` or `all` it is fatal, since a desk is set up to lock as
-//! a vehicle is, and a lock that fails there may be the first sign of one
-//! that would fail aboard.
+//! is loaded. That is said in the log, the startup summary and every
+//! beacon's memory flag (see `runtime::vehicle_status`), and the
+//! configuration runs unlocked, in every simulation mode, since a vehicle
+//! that would not start for want of a setting would be lost for want of
+//! it, and a desk run is to do what a vehicle does.
 //!
 //! Once the lock has succeeded, what is made later is locked as it is made,
 //! and memory that cannot be had -- a buffer, a node's thread -- is the
@@ -49,7 +48,7 @@ pub enum Locked {
     Locked,
     /// `--no-memlock` asked for no lock.
     NotAsked,
-    /// The lock failed, in flight, and the vehicle runs unlocked: why.
+    /// The lock failed, and the vehicle runs unlocked: why.
     Unlocked(String),
 }
 
@@ -58,32 +57,27 @@ pub enum Locked {
 /// # Arguments
 ///
 /// * `asked` - False where `--no-memlock` was given.
-/// * `mode`  - The simulation mode, which decides what a failure is.
+/// * `mode`  - The simulation mode, which decides what memory that runs
+///             out later ends the child with: see [`supervisor::SHORT`].
 ///
 /// # Returns
 ///
-/// What became of the lock.
-///
-/// # Errors
-///
-/// Why the lock failed, under `simulate: some` or `all`, where that is
-/// fatal: the child is to end with [`supervisor::FATAL`].
-pub fn lock(asked: bool, mode: Mode) -> Result<Locked, String> {
+/// What became of the lock, which [`crate::runtime::vehicle_status`] is
+/// told too, for the beacons.
+pub fn lock(asked: bool, mode: Mode) -> Locked {
     if !mode.is_flight() {
         SHORT_STATUS.store(supervisor::FATAL, Ordering::Relaxed);
     }
-    if !asked {
-        return Ok(Locked::NotAsked);
-    }
-    let Err(error) = tcsos::memory::lock_all() else {
-        return Ok(Locked::Locked);
-    };
-    let why = refusal(error);
-    if mode.is_flight() {
-        Ok(Locked::Unlocked(why))
+    let locked = if !asked {
+        Locked::NotAsked
     } else {
-        Err(why)
-    }
+        match tcsos::memory::lock_all() {
+            Ok(()) => Locked::Locked,
+            Err(error) => Locked::Unlocked(refusal(error)),
+        }
+    };
+    crate::runtime::vehicle_status::set_memory_locked(locked == Locked::Locked);
+    locked
 }
 
 /// Says why a lock failed, and what to do about it.
@@ -332,7 +326,7 @@ mod tests {
     #[test]
     fn no_lock_asked_for_is_none_taken() {
         for mode in [Mode::None, Mode::Some, Mode::All] {
-            assert_eq!(lock(false, mode), Ok(Locked::NotAsked), "{mode}");
+            assert_eq!(lock(false, mode), Locked::NotAsked, "{mode}");
         }
     }
 

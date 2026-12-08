@@ -20,13 +20,15 @@ use tcsmoc::{TcsClient, UdpConnection};
 use tcsprotocol::consolidation::{
     ConsolidatorCounts, InputCounts, INPUTS_PER_ANSWER,
 };
+use tcsprotocol::status::{ErrorNumber, VehicleStatus};
 use tcsprotocol::{
     ArmKey, Command, CommandStatus, ConfigDigest, ConfigVersion,
     ConnectTelemetry, DHSample, NodeCounts, NodeId, NodeTelemetry,
     PingTelemetry, ProcessMemory, QueryConsolidatorTelemetry,
-    QueryNodeSampleTelemetry, QueryNodeTelemetry, QueryThreadsTelemetry,
-    Reason, RestartArmTelemetry, RestartTelemetry, SetNodeTelemetry, Telemetry,
-    ThreadRole, ThreadStack, THREADS_PER_ANSWER, UNLIMITED,
+    QueryNodeSampleTelemetry, QueryNodeTelemetry, QueryStatusTelemetry,
+    QueryThreadsTelemetry, Reason, RestartArmTelemetry, RestartTelemetry,
+    SetNodeTelemetry, Telemetry, ThreadRole, ThreadStack, THREADS_PER_ANSWER,
+    UNLIMITED,
 };
 
 fn stub_sample(first: u8) -> DHSample {
@@ -198,6 +200,16 @@ fn stub_spacecraft(count: usize) -> (String, thread::JoinHandle<()>) {
                             cmd.first,
                         ),
                     )
+                }
+                // A vehicle without its segsend.
+                Command::QueryStatus(_) => {
+                    Telemetry::QueryStatus(QueryStatusTelemetry::new(
+                        seq,
+                        CommandStatus::Success,
+                        VehicleStatus {
+                            segsend: ErrorNumber::NotFound,
+                        },
+                    ))
                 }
             };
 
@@ -405,6 +417,21 @@ fn every_thread_comes_back_across_answers() {
 
     stub.join()
         .expect("the simulated spacecraft answered all three");
+}
+
+/// The vehicle's status comes back, each error number as it was sent.
+#[test]
+fn the_vehicles_status_comes_back() {
+    // The CONNECT that matches the client, and the question.
+    let (addr, stub) = stub_spacecraft(2);
+    let mut client = client_to(&addr);
+
+    let (status, vehicle) = client.query_status().expect("the status");
+    assert_eq!(status, CommandStatus::Success);
+    assert_eq!(vehicle.segsend, ErrorNumber::NotFound);
+    assert!(vehicle.any_error());
+
+    stub.join().expect("the simulated spacecraft answered both");
 }
 
 /// What a node has moved comes back whole, and so does what it last moved.

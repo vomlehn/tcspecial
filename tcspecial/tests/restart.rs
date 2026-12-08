@@ -189,7 +189,7 @@ fn an_armed_restart_runs_tcspecial_again_keeping_what_it_was_given() {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"57de636f90bc814a70b30ed7b2d29aac\"
+  interface: \"497219d6e4802ddcb202f31cab5942bc\"
   beacon: {{ default_interval: \"100 ms\", reset_interval: \"100 ms\", \
   recv: \"127.0.0.1:{}\", send: \"{}\" }}
   device_command: {{ dest_base: \"{}\", source_base: \"{}\" }}
@@ -226,7 +226,6 @@ fn an_armed_restart_runs_tcspecial_again_keeping_what_it_was_given() {
                     "/tests/simulate/all-sim.yaml"
                 ),
             )
-            .arg("--no-memlock")
             .env_remove("RUST_LOG")
             .stdout(Stdio::null())
             .spawn()
@@ -509,7 +508,6 @@ fn a_restart_runs_the_configuration_it_names() {
                     "/tests/simulate/all-sim.yaml"
                 ),
             )
-            .arg("--no-memlock")
             .env_remove("RUST_LOG")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -639,7 +637,6 @@ fn a_stop_during_a_restart_stops_the_vehicle() {
             "DEVICE_SIM_YAML",
             concat!(env!("CARGO_MANIFEST_DIR"), "/tests/simulate/all-sim.yaml"),
         )
-        .arg("--no-memlock")
         .env_remove("RUST_LOG")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -755,7 +752,6 @@ fn a_child_that_dies_is_given_up_for_what_is_beneath() {
                     "/tests/simulate/all-sim.yaml"
                 ),
             )
-            .arg("--no-memlock")
             .env_remove("RUST_LOG")
             .stdout(Stdio::null())
             .stderr(Stdio::null())

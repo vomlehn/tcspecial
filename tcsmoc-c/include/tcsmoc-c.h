@@ -836,6 +836,11 @@ typedef struct tcs_pass {
 	                     set at every start of the vehicle and from a
 	                     RESTART, until it takes a Connect carrying its
 	                     configuration's checksum */
+	int memory_locked; /* whether the last beacon's memory flag said the
+	                      vehicle's memory is locked into RAM; 0 where it
+	                      runs without the lock, and before any beacon */
+	int ask_status;   /* whether the last beacon's status flag said to
+	                     send QUERY_STATUS: see tcs_client_query_status() */
 } tcs_pass;
 
 /* The ground's end of the beacon link: a socket where the configuration says
@@ -864,9 +869,11 @@ int tcs_beacons_pass(tcs_beacons *beacons, tcs_pass *pass);
  *
  * @param beacons  The beacon watch.
  * @return         "tcspecial v0.1.0 md5 ..." and ", FLIGHT" or ", TEST",
- *                 the beacon's flight check, with ", RESTARTED, NOT YET
- *                 MATCHED" after it while the restart flag is set;
- *                 "<none>" before any beacon; NULL on an error. */
+ *                 the beacon's flight check, with ", MEMORY NOT LOCKED"
+ *                 after it while its memory flag says so, ", ASK STATUS"
+ *                 while its status flag does, and ", RESTARTED, NOT YET
+ *                 MATCHED" while the restart flag is set; "<none>" before
+ *                 any beacon; NULL on an error. */
 const char *tcs_beacons_said(const tcs_beacons *beacons);
 
 /** Counts what the last pass had to say on a console, which is news:
@@ -1496,6 +1503,50 @@ int tcs_client_query_threads(tcs_client *client, uint32_t first,
 			     tcs_status *status, tcs_memory *memory,
 			     uint32_t *total, tcs_thread *threads,
 			     size_t *told);
+
+/* An error number: what the vehicle found of one thing QUERY_STATUS
+ * answers for, as tcsprotocol::status::ErrorNumber numbers it. A vehicle
+ * of a later build may give a number this library does not know. */
+typedef enum tcs_error_number {
+	TCS_NO_ERROR = 0,        /* nothing is wrong with it */
+	TCS_NOT_FOUND = 1,       /* the program is not there */
+	TCS_NOT_EXECUTABLE = 2,  /* it is there, and may not be run */
+	TCS_NOT_STARTED = 3,     /* it is there and runnable, and could not be
+	                            started */
+	TCS_STOPPED = 4          /* what runs it has stopped */
+} tcs_error_number;
+
+/* The vehicle's status: of each thing it answers for, an error number. */
+typedef struct tcs_vehicle_status {
+	int segsend;  /* a tcs_error_number: segsend, the program each filled
+	                 telemetry log segment is handed to */
+} tcs_vehicle_status;
+
+/** Names an error number, as link.xtce labels it.
+ *
+ * @param number  The error number.
+ * @return        "NoError", "NotFound" and so on, or "" for a number this
+ *                library does not know; static, never freed. */
+const char *tcs_error_number_name(int number);
+
+/** Says what an error number means, in an operator's words.
+ *
+ * @param number  The error number.
+ * @return        "the program is not there" and so on, or "" for a number
+ *                this library does not know; static, never freed. */
+const char *tcs_error_number_meaning(int number);
+
+/** Sends QUERY_STATUS, to ask what is wrong with what the vehicle runs
+ * beside its nodes. Asked when a beacon's status flag says to (the
+ * ask_status of a tcs_pass), and at any time; asking changes nothing
+ * aboard.
+ *
+ * @param client   The client.
+ * @param status   Where what the vehicle answered is written.
+ * @param vehicle  Where the vehicle's status is written.
+ * @return         0, or -1 on an error. */
+int tcs_client_query_status(tcs_client *client, tcs_status *status,
+			    tcs_vehicle_status *vehicle);
 
 /* How many inputs one answer to QUERY_CONSOLIDATOR tells of. */
 #define TCS_INPUTS_PER_ANSWER 32

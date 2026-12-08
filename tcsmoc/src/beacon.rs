@@ -700,6 +700,13 @@ pub struct Heard {
     /// Whether its flight check said flight code and nothing else; false
     /// for test code, and for a datagram that was no beacon.
     pub flight: bool,
+    /// Whether its memory flag said the vehicle's memory is locked into
+    /// RAM; false where it is not, and for a datagram that was no beacon.
+    pub memory_locked: bool,
+    /// Whether its status flag said the station should send QUERY_STATUS:
+    /// something the vehicle's status answers for is wrong. False for a
+    /// datagram that was no beacon.
+    pub ask_status: bool,
     /// What is wrong with the configuration it announces, what it worked
     /// out of it or the interface it speaks, if anything: see [`Mismatch`].
     pub differs: Option<String>,
@@ -848,6 +855,10 @@ pub fn hear(datagram: &[u8], expected: Option<ConfigDigest>) -> Heard {
         flight: reading
             .beacon
             .is_some_and(|beacon| beacon.flight_check == FlightCheck::Flight),
+        memory_locked: reading
+            .beacon
+            .is_some_and(|beacon| beacon.memory_locked),
+        ask_status: reading.beacon.is_some_and(|beacon| beacon.ask_status),
         differs: reading.mismatch.map(|mismatch| mismatch.said()),
     }
 }
@@ -975,6 +986,12 @@ fn write_message(
         Ok(beacon) => {
             write_what_it_read(beacon.version, beacon.digest, out);
             out.push_str(flight_check_said(beacon.flight_check));
+            if !beacon.memory_locked {
+                out.push_str(UNLOCKED_SAID);
+            }
+            if beacon.ask_status {
+                out.push_str(ASK_STATUS_SAID);
+            }
             if beacon.restart_flag {
                 out.push_str(RESTART_FLAG_SAID);
             }
@@ -1063,6 +1080,16 @@ pub fn flight_check_said(check: FlightCheck) -> &'static str {
     }
 }
 
+/// What a beacon's message says after its flight check where its memory
+/// flag says the vehicle's memory is not locked into RAM: it runs, without
+/// the lock. See "Locking memory" in `docs/tcspecial.rst`.
+pub const UNLOCKED_SAID: &str = ", MEMORY NOT LOCKED";
+
+/// What it says after that where its status flag says to send QUERY_STATUS:
+/// something the vehicle's status answers for is wrong. See
+/// [`crate::client::TcsClient::query_status`].
+pub const ASK_STATUS_SAID: &str = ", ASK STATUS";
+
 /// What a beacon's message says after what the vehicle read while its
 /// restart flag is set: that it has started, or taken a RESTART, and has not
 /// been matched since.
@@ -1101,6 +1128,12 @@ pub struct Pass {
     pub restarted: bool,
     /// Whether the last beacon's restart flag was set. Kept as `at` is.
     pub restart_flag: bool,
+    /// Whether the last beacon's memory flag said the vehicle's memory is
+    /// locked into RAM. Kept as `at` is; false before any beacon.
+    pub memory_locked: bool,
+    /// Whether the last beacon's status flag said to send QUERY_STATUS.
+    /// Kept as `at` is.
+    pub ask_status: bool,
     /// The configuration checksum the last beacon carried, if one has
     /// arrived. Kept as `at` is: with the flag and the stage it is what says
     /// whether a station is matched -- see [`crate::matched`].
@@ -1478,6 +1511,8 @@ impl Hearing {
             said,
             restarted: false,
             restart_flag: false,
+            memory_locked: false,
+            ask_status: false,
             digest: None,
             mismatch: None,
             contact: Contact::Lost,
@@ -1645,6 +1680,8 @@ impl Hearing {
             self.count = Some(now_count);
             self.last.restarted = kind == Counted::Restarted;
             self.last.restart_flag = beacon.restart_flag;
+            self.last.memory_locked = beacon.memory_locked;
+            self.last.ask_status = beacon.ask_status;
             self.last.digest = Some(beacon.digest);
             self.last.mismatch = heard.mismatch;
         }
@@ -2137,7 +2174,9 @@ mod tests {
             patch: 3,
         };
         let digest = ConfigDigest([0xab; 16]);
-        let datagram = Beacon::new(3, version, digest, links()).to_bytes();
+        let datagram = Beacon::new(3, version, digest, links())
+            .memory_locked(true)
+            .to_bytes();
 
         // Each labelled, the version three decimal parts, and the digest hex
         // with nothing between the bytes. No configuration version: a
@@ -2152,14 +2191,31 @@ mod tests {
         // A beacon from flight code says so, and is heard as flight.
         let flight = Beacon::new(3, version, digest, links())
             .flight_check(FlightCheck::Flight)
+            .memory_locked(true)
             .to_bytes();
         assert_eq!(message_of(&flight), format!("{read}, FLIGHT"));
         assert!(hear(&flight, None).flight);
         assert!(!hear(&datagram, None).flight);
         let read = format!("{read}, TEST");
 
+        // A beacon from a vehicle whose memory is not locked says so, and
+        // so does one whose status flag says to ask; neither is said of a
+        // beacon that says neither.
+        let unlocked = Beacon::new(3, version, digest, links()).to_bytes();
+        assert_eq!(message_of(&unlocked), format!("{read}, MEMORY NOT LOCKED"));
+        assert!(!hear(&unlocked, None).memory_locked);
+        assert!(hear(&datagram, None).memory_locked);
+        let asking = Beacon::new(3, version, digest, links())
+            .memory_locked(true)
+            .ask_status(true)
+            .to_bytes();
+        assert_eq!(message_of(&asking), format!("{read}, ASK STATUS"));
+        assert!(hear(&asking, None).ask_status);
+        assert!(!hear(&datagram, None).ask_status);
+
         // A beacon sent with the restart flag set says so.
         let flagged = Beacon::new(4, version, digest, links())
+            .memory_locked(true)
             .restart_flag(true)
             .to_bytes();
         assert_eq!(

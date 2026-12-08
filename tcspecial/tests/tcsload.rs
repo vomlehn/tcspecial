@@ -35,7 +35,6 @@ fn ping() -> PathBuf {
 /// Where it cannot be run.
 fn tcspecial_in(dir: &Path) -> (String, bool) {
     let ran = Command::new(dir.join("tcspecial"))
-        .arg("--no-memlock")
         .arg(ping())
         .env_remove("DEVICE_SIM_YAML")
         .output()

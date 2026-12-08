@@ -2791,7 +2791,7 @@ mod tests {
         crate::graph::parameters::nest(
             &[
                 ("gateway", "radio"),
-                ("interface", "57de636f90bc814a70b30ed7b2d29aac"),
+                ("interface", "497219d6e4802ddcb202f31cab5942bc"),
                 ("tcs_cmd.recv", "0.0.0.0:4000"),
                 ("tcs_cmd.send", "127.0.0.1:4100"),
                 ("device_telemetry.source_base", "0.0.0.0:6000"),

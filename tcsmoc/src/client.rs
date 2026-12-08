@@ -23,7 +23,7 @@ use tcsprotocol::{
     CommandType, ConfigDigest, ConfigVersion, ConnectCommand,
     ConsolidatorCommand, DHSample, NodeCommand, NodeCounts, NodeId,
     PingCommand, ProcessMemory, Reason, RestartArmCommand, RestartCommand,
-    SetNodeCommand, TcsError, TcsResult, Telemetry, ThreadStack,
+    SetNodeCommand, StatusCommand, TcsError, TcsResult, Telemetry, ThreadStack,
     ThreadsCommand, Timestamp,
 };
 
@@ -900,6 +900,31 @@ impl TcsClient {
             Telemetry::QueryThreads(tm) => {
                 Ok((tm.header.status, tm.memory, tm.total, tm.told().to_vec()))
             }
+            _ => {
+                Err(TcsError::Protocol("Unexpected telemetry type".to_string()))
+            }
+        }
+    }
+
+    /// What is wrong with what the vehicle runs beside its nodes, each
+    /// thing as an error number: QUERY_STATUS. Asked when a beacon's
+    /// status flag says to (see [`tcsprotocol::Beacon::ask_status`]), and
+    /// at any time.
+    ///
+    /// # Returns
+    ///
+    /// The status the vehicle answered with, and the vehicle's status.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`TcsClient::query_threads`].
+    pub fn query_status(
+        &mut self,
+    ) -> TcsResult<(CommandStatus, tcsprotocol::status::VehicleStatus)> {
+        let seq = self.next_sequence();
+        let cmd = Command::QueryStatus(StatusCommand::new(seq));
+        match self.send_command(cmd)? {
+            Telemetry::QueryStatus(tm) => Ok((tm.header.status, tm.status)),
             _ => {
                 Err(TcsError::Protocol("Unexpected telemetry type".to_string()))
             }

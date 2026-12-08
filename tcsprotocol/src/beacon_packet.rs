@@ -51,6 +51,10 @@ pub struct Beacon {
     pub beacon_flag: pk::FixedString<7>,
     /// `/TcsBeacon/BeaconChecks` (/TcsBeacon/BeaconChecksType)
     pub beacon_checks: pk::FixedString<6>,
+    /// `/TcsBeacon/BeaconMemory` (/TcsBeacon/BeaconMemoryType)
+    pub beacon_memory: pk::FixedString<8>,
+    /// `/TcsBeacon/BeaconStatus` (/TcsBeacon/BeaconStatusType)
+    pub beacon_status: pk::FixedString<10>,
     /// `/TcsBeacon/BeaconLinks` (/TcsBeacon/BeaconLinksType)
     pub beacon_links: pk::FixedString<32>,
     /// `/TcsBeacon/BeaconInterface` (/TcsBeacon/BeaconInterfaceType)
@@ -110,7 +114,7 @@ impl Beacon {
 
 impl Packet for Beacon {
     const NAME: &'static str = "/TcsBeacon/Beacon";
-    const MAX_BYTES: usize = 146;
+    const MAX_BYTES: usize = 166;
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
@@ -180,7 +184,29 @@ impl Packet for Beacon {
             },
             "BeaconChecks",
         )?;
-        let v7 = pk::read_fixed_string::<32, 33>(
+        let v7 = pk::read_fixed_string::<8, 9>(
+            &mut r,
+            &StringSpec {
+                fixed_bits: None,
+                max_bits: 72,
+                terminator: Some(&[0x3a]),
+                size_tag_bits: 0,
+                charset: pk::Charset::Utf8,
+            },
+            "BeaconMemory",
+        )?;
+        let v8 = pk::read_fixed_string::<10, 11>(
+            &mut r,
+            &StringSpec {
+                fixed_bits: None,
+                max_bits: 88,
+                terminator: Some(&[0x3a]),
+                size_tag_bits: 0,
+                charset: pk::Charset::Utf8,
+            },
+            "BeaconStatus",
+        )?;
+        let v9 = pk::read_fixed_string::<32, 33>(
             &mut r,
             &StringSpec {
                 fixed_bits: None,
@@ -191,7 +217,7 @@ impl Packet for Beacon {
             },
             "BeaconLinks",
         )?;
-        let v8 = pk::read_fixed_string::<32, 32>(
+        let v10 = pk::read_fixed_string::<32, 32>(
             &mut r,
             &StringSpec {
                 fixed_bits: Some(256),
@@ -210,8 +236,10 @@ impl Packet for Beacon {
                 beacon_number: v4,
                 beacon_flag: v5,
                 beacon_checks: v6,
-                beacon_links: v7,
-                beacon_interface: v8,
+                beacon_memory: v7,
+                beacon_status: v8,
+                beacon_links: v9,
+                beacon_interface: v10,
             },
             r.used(),
         ))
@@ -294,6 +322,30 @@ impl Packet for Beacon {
             w,
             &StringSpec {
                 fixed_bits: None,
+                max_bits: 72,
+                terminator: Some(&[0x3a]),
+                size_tag_bits: 0,
+                charset: pk::Charset::Utf8,
+            },
+            &self.beacon_memory,
+            "BeaconMemory",
+        )?;
+        pk::write_string(
+            w,
+            &StringSpec {
+                fixed_bits: None,
+                max_bits: 88,
+                terminator: Some(&[0x3a]),
+                size_tag_bits: 0,
+                charset: pk::Charset::Utf8,
+            },
+            &self.beacon_status,
+            "BeaconStatus",
+        )?;
+        pk::write_string(
+            w,
+            &StringSpec {
+                fixed_bits: None,
                 max_bits: 264,
                 terminator: Some(&[0x3a]),
                 size_tag_bits: 0,
@@ -333,6 +385,10 @@ impl fmt::Display for Beacon {
         pk::describe_str(&self.beacon_flag, f)?;
         f.write_str(", beacon_checks=")?;
         pk::describe_str(&self.beacon_checks, f)?;
+        f.write_str(", beacon_memory=")?;
+        pk::describe_str(&self.beacon_memory, f)?;
+        f.write_str(", beacon_status=")?;
+        pk::describe_str(&self.beacon_status, f)?;
         f.write_str(", beacon_links=")?;
         pk::describe_str(&self.beacon_links, f)?;
         f.write_str(", beacon_interface=")?;

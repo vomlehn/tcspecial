@@ -121,3 +121,44 @@ opt-level = "s"
 
 [profile.release.package.tcsxtce]
 opt-level = "s"
+
+# The dev build, which every test runs tcspecial from, is optimised for
+# size too, in one code unit a crate, keeping all its debug information and
+# its checks, so that a test's tcspecial locks its memory as a vehicle's
+# does: unoptimised, its code alone is 6.7 MB and it maps nearly 10 MiB,
+# more than the 8 MiB most desks let a process lock. The workspace's other
+# crates, the ground programs, stay unoptimised, quicker to build and to
+# step through; the crates they are built from from elsewhere are optimised
+# with tcspecial's. See "Locking memory" in docs/tcspecial.rst.
+
+[profile.dev.package.tcspecial]
+opt-level = "s"
+codegen-units = 1
+
+[profile.dev.package.tcsprotocol]
+opt-level = "s"
+codegen-units = 1
+
+[profile.dev.package.tcsverify]
+opt-level = "s"
+codegen-units = 1
+
+[profile.dev.package.tcsos]
+opt-level = "s"
+codegen-units = 1
+
+[profile.dev.package.tcsapp]
+opt-level = "s"
+codegen-units = 1
+
+[profile.dev.package.tcslog]
+opt-level = "s"
+codegen-units = 1
+
+[profile.dev.package.tcsxtce]
+opt-level = "s"
+codegen-units = 1
+
+[profile.dev.package."*"]
+opt-level = "s"
+codegen-units = 1

@@ -276,24 +276,18 @@ pub fn main() {
     // Locked before the configuration is built, so that everything a start
     // makes is locked as it is made: see `runtime::memory`. What tcsload
     // sent is locked with the rest of what is there already.
+    // A lock that fails is said, and the vehicle runs without it, in every
+    // simulation mode: every beacon says so too.
     match runtime::memory::lock(memlock, simulate) {
-        Ok(runtime::memory::Locked::Locked) => {
+        runtime::memory::Locked::Locked => {
             runtime::start::summary("memory: locked");
         }
-        Ok(runtime::memory::Locked::NotAsked) => {
+        runtime::memory::Locked::NotAsked => {
             runtime::start::summary("memory: not locked, as --no-memlock asks");
         }
-        Ok(runtime::memory::Locked::Unlocked(why)) => {
+        runtime::memory::Locked::Unlocked(why) => {
             error!("running unlocked: {why}");
             runtime::start::summary(format!("memory: not locked: {why}"));
-        }
-        Err(why) => {
-            eprintln!(
-                "tcspecial: {why}. Under simulate: {simulate} a lock that \
-                 fails stops tcspecial, since aboard it would mean a \
-                 vehicle whose memory is not held"
-            );
-            process::exit(runtime::supervisor::FATAL);
         }
     }
 

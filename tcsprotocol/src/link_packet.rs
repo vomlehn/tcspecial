@@ -116,6 +116,44 @@ impl fmt::Display for ThreadRoleType {
     }
 }
 
+/// Enumeration `/TcsLink/ErrorNumberType`; holds the raw value so unlisted
+/// values survive decoding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct ErrorNumberType(pub i64);
+
+impl ErrorNumberType {
+    pub const NO_ERROR: Self = Self(0);
+    pub const NOT_FOUND: Self = Self(1);
+    pub const NOT_EXECUTABLE: Self = Self(2);
+    pub const NOT_STARTED: Self = Self(3);
+    pub const STOPPED: Self = Self(4);
+
+    /// Names this value of enumeration `/TcsLink/ErrorNumberType`.
+    ///
+    /// # Returns
+    ///
+    /// The value's label, or `None` if the enumeration doesn't list it.
+    pub fn label(self) -> Option<&'static str> {
+        match self.0 {
+            0 => Some("NoError"),
+            1 => Some("NotFound"),
+            2 => Some("NotExecutable"),
+            3 => Some("NotStarted"),
+            4 => Some("Stopped"),
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for ErrorNumberType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.label() {
+            Some(l) => f.write_str(l),
+            None => write!(f, "{}", self.0),
+        }
+    }
+}
+
 /// Aggregate `/TcsLink/ThreadType`; its members are encoded in this order.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ThreadType {
@@ -1885,6 +1923,147 @@ impl fmt::Display for QueryConsolidatorAnswer {
     }
 }
 
+/// Sequence container `/TcsLink/QueryStatusAnswer`.
+///
+/// Fixed by its inheritance: `Opcode` = 55.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct QueryStatusAnswer {
+    /// `/TcsLink/Sequence` (/TcsLink/U32Type)
+    pub sequence: u32,
+    /// `/TcsLink/Status` (/TcsLink/StatusType)
+    pub status: StatusType,
+    /// `/TcsLink/Timestamp` (/TcsLink/U64Type)
+    pub timestamp: u64,
+    /// `/TcsLink/Segsend` (/TcsLink/ErrorNumberType)
+    pub segsend: ErrorNumberType,
+}
+
+impl QueryStatusAnswer {
+    /// The number of fields with an alarm.
+    pub const ALARMS: usize = 0;
+
+    /// Evaluates the alarms of this `/TcsLink/QueryStatusAnswer` packet's
+    /// fields. Alarms that depend on earlier samples count only this one (see
+    /// `monitor`).
+    ///
+    /// # Returns
+    ///
+    /// The alarm level of each field with an alarm, `None` when the field is
+    /// absent.
+    pub fn alarms(&self) -> pk::Alarms<0> {
+        let mut a = pk::Alarms::new();
+        a
+    }
+
+    /// Evaluates the alarms of this `/TcsLink/QueryStatusAnswer` packet's
+    /// fields like `alarms()`, counting the earlier samples for change ranges,
+    /// minViolations and minConformance.
+    ///
+    /// # Arguments
+    ///
+    /// * `m` - The state of the alarms that depend on earlier samples, which
+    ///         the method reads and updates.
+    /// * `t` - This sample's time, in seconds.
+    ///
+    /// # Returns
+    ///
+    /// The alarm level of each field with an alarm, `None` when the field is
+    /// absent.
+    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
+        let mut a = pk::Alarms::new();
+        a
+    }
+
+    /// The number of MathAlgorithms this packet triggers.
+    pub const ALGORITHMS: usize = 0;
+
+    /// Evaluates the MathAlgorithms that a `/TcsLink/QueryStatusAnswer` packet
+    /// triggers, from this one's values.
+    ///
+    /// # Returns
+    ///
+    /// The output of each, `None` when an input is absent or a custom
+    /// algorithm's function isn't set or fails.
+    pub fn algorithms(&self) -> pk::Outputs<0> {
+        let mut o = pk::Outputs::new();
+        o
+    }
+}
+
+impl Packet for QueryStatusAnswer {
+    const NAME: &'static str = "/TcsLink/QueryStatusAnswer";
+    const MAX_BYTES: usize = 16;
+
+    fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
+        let mut r = BitReader::new(data);
+        let v1 = r.uint_order(8, false, "Opcode")? as u8;
+        let v2 = r.uint_order(32, false, "Sequence")? as u32;
+        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
+        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        if !((v1 as i128) == 55) {
+            return Err(PacketError::Mismatch {
+                container: "/TcsLink/QueryStatusAnswer",
+                criterion: "/TcsLink/Opcode == 55",
+            });
+        }
+        let v58 = ErrorNumberType(r.uint_order(16, false, "Segsend")? as i64);
+        Ok((
+            QueryStatusAnswer {
+                sequence: v2,
+                status: v3,
+                timestamp: v4,
+                segsend: v58,
+            },
+            r.used(),
+        ))
+    }
+
+    fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
+        w.uint_order(8, false, pk::from_unsigned(55 as u64, 8, "Opcode")?);
+        w.uint_order(
+            32,
+            false,
+            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
+        );
+        w.uint_order(
+            8,
+            false,
+            pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
+        );
+        w.uint_order(
+            64,
+            false,
+            pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
+        );
+        w.uint_order(
+            16,
+            false,
+            pk::from_signed(
+                self.segsend.0,
+                16,
+                IntEncoding::Unsigned,
+                "Segsend",
+            )?,
+        );
+        Ok(())
+    }
+}
+
+impl fmt::Display for QueryStatusAnswer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("QueryStatusAnswer{")?;
+        f.write_str("sequence=")?;
+        write!(f, "{}", self.sequence)?;
+        f.write_str(", status=")?;
+        write!(f, "{}", self.status)?;
+        f.write_str(", timestamp=")?;
+        write!(f, "{}", self.timestamp)?;
+        f.write_str(", segsend=")?;
+        write!(f, "{}", self.segsend)?;
+        f.write_char('}')
+    }
+}
+
 /// Meta-command `/TcsLink/Ping`.
 ///
 /// Fixed by its inheritance: `Opcode` = 1.
@@ -1951,15 +2130,15 @@ impl Packet for Ping {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v58 as i128) == 1) {
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 1) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/Ping",
                 criterion: "Opcode = 1",
             });
         }
-        Ok((Ping { sequence: v59 }, r.used()))
+        Ok((Ping { sequence: v60 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -2051,19 +2230,19 @@ impl Packet for StartNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v58 as i128) == 48) {
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 48) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StartNode",
                 criterion: "Opcode = 48",
             });
         }
-        let v60 = r.uint_order(32, false, "Node")? as u32;
+        let v61 = r.uint_order(32, false, "Node")? as u32;
         Ok((
             StartNode {
-                sequence: v59,
-                node: v60,
+                sequence: v60,
+                node: v61,
             },
             r.used(),
         ))
@@ -2164,19 +2343,19 @@ impl Packet for StopNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v58 as i128) == 49) {
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 49) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StopNode",
                 criterion: "Opcode = 49",
             });
         }
-        let v61 = r.uint_order(32, false, "Node")? as u32;
+        let v62 = r.uint_order(32, false, "Node")? as u32;
         Ok((
             StopNode {
-                sequence: v59,
-                node: v61,
+                sequence: v60,
+                node: v62,
             },
             r.used(),
         ))
@@ -2284,16 +2463,16 @@ impl Packet for SetNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v58 as i128) == 50) {
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 50) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/SetNode",
                 criterion: "Opcode = 50",
             });
         }
-        let v62 = r.uint_order(32, false, "Node")? as u32;
-        let v63 = pk::read_fixed_string::<64, 65>(
+        let v63 = r.uint_order(32, false, "Node")? as u32;
+        let v64 = pk::read_fixed_string::<64, 65>(
             &mut r,
             &StringSpec {
                 fixed_bits: None,
@@ -2304,24 +2483,24 @@ impl Packet for SetNode {
             },
             "Attribute",
         )?;
-        let v64 = r.uint_order(16, false, "ValueLength")? as u16;
-        let v65 = r.fixed_bytes::<256>(
-            pk::dynamic_size(v64 as f64, 8.0, 0.0, 8, 256, "Value")?,
+        let v65 = r.uint_order(16, false, "ValueLength")? as u16;
+        let v66 = r.fixed_bytes::<256>(
+            pk::dynamic_size(v65 as f64, 8.0, 0.0, 8, 256, "Value")?,
             "Value",
         )?;
         Ok((
             SetNode {
-                sequence: v59,
-                node: v62,
-                attribute: v63,
-                value_: v65,
+                sequence: v60,
+                node: v63,
+                attribute: v64,
+                value_: v66,
             },
             r.used(),
         ))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d64 = u16::try_from(pk::size_source(
+        let d65 = u16::try_from(pk::size_source(
             self.value_.len(),
             8.0,
             0.0,
@@ -2358,10 +2537,10 @@ impl Packet for SetNode {
         w.uint_order(
             16,
             false,
-            pk::from_unsigned(d64 as u64, 16, "ValueLength")?,
+            pk::from_unsigned(d65 as u64, 16, "ValueLength")?,
         );
         {
-            let n = pk::dynamic_size(d64 as f64, 8.0, 0.0, 8, 256, "Value")?;
+            let n = pk::dynamic_size(d65 as f64, 8.0, 0.0, 8, 256, "Value")?;
             if self.value_.len() != n {
                 return Err(PacketError::BadSize { field: "Value" });
             }
@@ -2455,19 +2634,19 @@ impl Packet for QueryNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v58 as i128) == 51) {
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 51) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNode",
                 criterion: "Opcode = 51",
             });
         }
-        let v66 = r.uint_order(32, false, "Node")? as u32;
+        let v67 = r.uint_order(32, false, "Node")? as u32;
         Ok((
             QueryNode {
-                sequence: v59,
-                node: v66,
+                sequence: v60,
+                node: v67,
             },
             r.used(),
         ))
@@ -2569,19 +2748,19 @@ impl Packet for QueryNodeSample {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v58 as i128) == 52) {
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 52) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNodeSample",
                 criterion: "Opcode = 52",
             });
         }
-        let v67 = r.uint_order(32, false, "Node")? as u32;
+        let v68 = r.uint_order(32, false, "Node")? as u32;
         Ok((
             QueryNodeSample {
-                sequence: v59,
-                node: v67,
+                sequence: v60,
+                node: v68,
             },
             r.used(),
         ))
@@ -2683,19 +2862,19 @@ impl Packet for QueryThreads {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v58 as i128) == 53) {
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 53) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryThreads",
                 criterion: "Opcode = 53",
             });
         }
-        let v68 = r.uint_order(32, false, "First")? as u32;
+        let v69 = r.uint_order(32, false, "First")? as u32;
         Ok((
             QueryThreads {
-                sequence: v59,
-                first: v68,
+                sequence: v60,
+                first: v69,
             },
             r.used(),
         ))
@@ -2799,21 +2978,21 @@ impl Packet for QueryConsolidator {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if !((v58 as i128) == 54) {
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 54) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryConsolidator",
                 criterion: "Opcode = 54",
             });
         }
-        let v69 = r.uint_order(32, false, "Node")? as u32;
-        let v70 = r.uint_order(32, false, "First")? as u32;
+        let v70 = r.uint_order(32, false, "Node")? as u32;
+        let v71 = r.uint_order(32, false, "First")? as u32;
         Ok((
             QueryConsolidator {
-                sequence: v59,
-                node: v69,
-                first: v70,
+                sequence: v60,
+                node: v70,
+                first: v71,
             },
             r.used(),
         ))
@@ -2853,6 +3032,104 @@ impl fmt::Display for QueryConsolidator {
     }
 }
 
+/// Meta-command `/TcsLink/QueryStatus`.
+///
+/// Fixed by its inheritance: `Opcode` = 55.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct QueryStatus {
+    /// `/TcsLink/TcsCommand#Sequence` (/TcsLink/U32Arg)
+    pub sequence: u32,
+}
+
+impl QueryStatus {
+    /// The number of fields with an alarm.
+    pub const ALARMS: usize = 0;
+
+    /// Evaluates the alarms of this `/TcsLink/QueryStatus` packet's fields.
+    /// Alarms that depend on earlier samples count only this one (see
+    /// `monitor`).
+    ///
+    /// # Returns
+    ///
+    /// The alarm level of each field with an alarm, `None` when the field is
+    /// absent.
+    pub fn alarms(&self) -> pk::Alarms<0> {
+        let mut a = pk::Alarms::new();
+        a
+    }
+
+    /// Evaluates the alarms of this `/TcsLink/QueryStatus` packet's fields like
+    /// `alarms()`, counting the earlier samples for change ranges,
+    /// minViolations and minConformance.
+    ///
+    /// # Arguments
+    ///
+    /// * `m` - The state of the alarms that depend on earlier samples, which
+    ///         the method reads and updates.
+    /// * `t` - This sample's time, in seconds.
+    ///
+    /// # Returns
+    ///
+    /// The alarm level of each field with an alarm, `None` when the field is
+    /// absent.
+    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
+        let mut a = pk::Alarms::new();
+        a
+    }
+
+    /// The number of MathAlgorithms this packet triggers.
+    pub const ALGORITHMS: usize = 0;
+
+    /// Evaluates the MathAlgorithms that a `/TcsLink/QueryStatus` packet
+    /// triggers, from this one's values.
+    ///
+    /// # Returns
+    ///
+    /// The output of each, `None` when an input is absent or a custom
+    /// algorithm's function isn't set or fails.
+    pub fn algorithms(&self) -> pk::Outputs<0> {
+        let mut o = pk::Outputs::new();
+        o
+    }
+}
+
+impl Packet for QueryStatus {
+    const NAME: &'static str = "/TcsLink/QueryStatus";
+    const MAX_BYTES: usize = 5;
+
+    fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
+        let mut r = BitReader::new(data);
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if !((v59 as i128) == 55) {
+            return Err(PacketError::Mismatch {
+                container: "/TcsLink/QueryStatus",
+                criterion: "Opcode = 55",
+            });
+        }
+        Ok((QueryStatus { sequence: v60 }, r.used()))
+    }
+
+    fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
+        w.uint_order(8, false, pk::from_unsigned(55 as u64, 8, "Opcode")?);
+        w.uint_order(
+            32,
+            false,
+            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
+        );
+        Ok(())
+    }
+}
+
+impl fmt::Display for QueryStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("QueryStatus{")?;
+        f.write_str("sequence=")?;
+        write!(f, "{}", self.sequence)?;
+        f.write_char('}')
+    }
+}
+
 /// Every concrete packet derived from `/TcsLink/AnswerLayout`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum AnswerLayoutKind {
@@ -2864,6 +3141,7 @@ pub enum AnswerLayoutKind {
     QueryNodeSampleAnswer(QueryNodeSampleAnswer),
     QueryThreadsAnswer(QueryThreadsAnswer),
     QueryConsolidatorAnswer(QueryConsolidatorAnswer),
+    QueryStatusAnswer(QueryStatusAnswer),
 }
 
 impl Packet for AnswerLayoutKind {
@@ -3108,6 +3386,19 @@ impl Packet for AnswerLayoutKind {
                 r.used(),
             ));
         }
+        if (v1 as i128) == 55 {
+            let v58 =
+                ErrorNumberType(r.uint_order(16, false, "Segsend")? as i64);
+            return Ok((
+                Self::QueryStatusAnswer(QueryStatusAnswer {
+                    sequence: v2,
+                    status: v3,
+                    timestamp: v4,
+                    segsend: v58,
+                }),
+                r.used(),
+            ));
+        }
         return Err(PacketError::NoMatch {
             container: "/TcsLink/AnswerLayout",
         });
@@ -3123,6 +3414,7 @@ impl Packet for AnswerLayoutKind {
             Self::QueryNodeSampleAnswer(p) => p.encode_into(w),
             Self::QueryThreadsAnswer(p) => p.encode_into(w),
             Self::QueryConsolidatorAnswer(p) => p.encode_into(w),
+            Self::QueryStatusAnswer(p) => p.encode_into(w),
         }
     }
 }
@@ -3138,6 +3430,7 @@ impl fmt::Display for AnswerLayoutKind {
             Self::QueryNodeSampleAnswer(p) => p.fmt(f),
             Self::QueryThreadsAnswer(p) => p.fmt(f),
             Self::QueryConsolidatorAnswer(p) => p.fmt(f),
+            Self::QueryStatusAnswer(p) => p.fmt(f),
         }
     }
 }
@@ -3196,6 +3489,11 @@ impl AnswerLayoutKind {
                     out.push(a.field, a.level);
                 }
             }
+            Self::QueryStatusAnswer(p) => {
+                for a in p.alarms().as_slice() {
+                    out.push(a.field, a.level);
+                }
+            }
         }
         out
     }
@@ -3248,6 +3546,11 @@ impl AnswerLayoutKind {
                 }
             }
             Self::QueryConsolidatorAnswer(p) => {
+                for o in p.algorithms().as_slice() {
+                    out.push(o.name, o.value);
+                }
+            }
+            Self::QueryStatusAnswer(p) => {
                 for o in p.algorithms().as_slice() {
                     out.push(o.name, o.value);
                 }
@@ -3312,6 +3615,11 @@ impl AnswerLayoutKind {
                     out.push(a.field, a.level);
                 }
             }
+            Self::QueryStatusAnswer(p) => {
+                for a in p.monitor(m, t).as_slice() {
+                    out.push(a.field, a.level);
+                }
+            }
         }
         out
     }
@@ -3365,6 +3673,12 @@ impl From<QueryConsolidatorAnswer> for AnswerLayoutKind {
     }
 }
 
+impl From<QueryStatusAnswer> for AnswerLayoutKind {
+    fn from(p: QueryStatusAnswer) -> Self {
+        Self::QueryStatusAnswer(p)
+    }
+}
+
 /// Every concrete packet derived from `/TcsLink/TcsCommand`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TcsCommandKind {
@@ -3376,6 +3690,7 @@ pub enum TcsCommandKind {
     QueryNodeSample(QueryNodeSample),
     QueryThreads(QueryThreads),
     QueryConsolidator(QueryConsolidator),
+    QueryStatus(QueryStatus),
 }
 
 impl Packet for TcsCommandKind {
@@ -3386,34 +3701,34 @@ impl Packet for TcsCommandKind {
     /// document order) whose criteria match, recursively.
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v58 = r.uint_order(8, false, "Opcode")? as u8;
-        let v59 = r.uint_order(32, false, "Sequence")? as u32;
-        if (v58 as i128) == 1 {
-            return Ok((Self::Ping(Ping { sequence: v59 }), r.used()));
+        let v59 = r.uint_order(8, false, "Opcode")? as u8;
+        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        if (v59 as i128) == 1 {
+            return Ok((Self::Ping(Ping { sequence: v60 }), r.used()));
         }
-        if (v58 as i128) == 48 {
-            let v60 = r.uint_order(32, false, "Node")? as u32;
-            return Ok((
-                Self::StartNode(StartNode {
-                    sequence: v59,
-                    node: v60,
-                }),
-                r.used(),
-            ));
-        }
-        if (v58 as i128) == 49 {
+        if (v59 as i128) == 48 {
             let v61 = r.uint_order(32, false, "Node")? as u32;
             return Ok((
-                Self::StopNode(StopNode {
-                    sequence: v59,
+                Self::StartNode(StartNode {
+                    sequence: v60,
                     node: v61,
                 }),
                 r.used(),
             ));
         }
-        if (v58 as i128) == 50 {
+        if (v59 as i128) == 49 {
             let v62 = r.uint_order(32, false, "Node")? as u32;
-            let v63 = pk::read_fixed_string::<64, 65>(
+            return Ok((
+                Self::StopNode(StopNode {
+                    sequence: v60,
+                    node: v62,
+                }),
+                r.used(),
+            ));
+        }
+        if (v59 as i128) == 50 {
+            let v63 = r.uint_order(32, false, "Node")? as u32;
+            let v64 = pk::read_fixed_string::<64, 65>(
                 &mut r,
                 &StringSpec {
                     fixed_bits: None,
@@ -3424,60 +3739,66 @@ impl Packet for TcsCommandKind {
                 },
                 "Attribute",
             )?;
-            let v64 = r.uint_order(16, false, "ValueLength")? as u16;
-            let v65 = r.fixed_bytes::<256>(
-                pk::dynamic_size(v64 as f64, 8.0, 0.0, 8, 256, "Value")?,
+            let v65 = r.uint_order(16, false, "ValueLength")? as u16;
+            let v66 = r.fixed_bytes::<256>(
+                pk::dynamic_size(v65 as f64, 8.0, 0.0, 8, 256, "Value")?,
                 "Value",
             )?;
             return Ok((
                 Self::SetNode(SetNode {
-                    sequence: v59,
-                    node: v62,
-                    attribute: v63,
-                    value_: v65,
+                    sequence: v60,
+                    node: v63,
+                    attribute: v64,
+                    value_: v66,
                 }),
                 r.used(),
             ));
         }
-        if (v58 as i128) == 51 {
-            let v66 = r.uint_order(32, false, "Node")? as u32;
-            return Ok((
-                Self::QueryNode(QueryNode {
-                    sequence: v59,
-                    node: v66,
-                }),
-                r.used(),
-            ));
-        }
-        if (v58 as i128) == 52 {
+        if (v59 as i128) == 51 {
             let v67 = r.uint_order(32, false, "Node")? as u32;
             return Ok((
-                Self::QueryNodeSample(QueryNodeSample {
-                    sequence: v59,
+                Self::QueryNode(QueryNode {
+                    sequence: v60,
                     node: v67,
                 }),
                 r.used(),
             ));
         }
-        if (v58 as i128) == 53 {
-            let v68 = r.uint_order(32, false, "First")? as u32;
+        if (v59 as i128) == 52 {
+            let v68 = r.uint_order(32, false, "Node")? as u32;
             return Ok((
-                Self::QueryThreads(QueryThreads {
-                    sequence: v59,
-                    first: v68,
+                Self::QueryNodeSample(QueryNodeSample {
+                    sequence: v60,
+                    node: v68,
                 }),
                 r.used(),
             ));
         }
-        if (v58 as i128) == 54 {
-            let v69 = r.uint_order(32, false, "Node")? as u32;
-            let v70 = r.uint_order(32, false, "First")? as u32;
+        if (v59 as i128) == 53 {
+            let v69 = r.uint_order(32, false, "First")? as u32;
+            return Ok((
+                Self::QueryThreads(QueryThreads {
+                    sequence: v60,
+                    first: v69,
+                }),
+                r.used(),
+            ));
+        }
+        if (v59 as i128) == 54 {
+            let v70 = r.uint_order(32, false, "Node")? as u32;
+            let v71 = r.uint_order(32, false, "First")? as u32;
             return Ok((
                 Self::QueryConsolidator(QueryConsolidator {
-                    sequence: v59,
-                    node: v69,
-                    first: v70,
+                    sequence: v60,
+                    node: v70,
+                    first: v71,
                 }),
+                r.used(),
+            ));
+        }
+        if (v59 as i128) == 55 {
+            return Ok((
+                Self::QueryStatus(QueryStatus { sequence: v60 }),
                 r.used(),
             ));
         }
@@ -3496,6 +3817,7 @@ impl Packet for TcsCommandKind {
             Self::QueryNodeSample(p) => p.encode_into(w),
             Self::QueryThreads(p) => p.encode_into(w),
             Self::QueryConsolidator(p) => p.encode_into(w),
+            Self::QueryStatus(p) => p.encode_into(w),
         }
     }
 }
@@ -3511,6 +3833,7 @@ impl fmt::Display for TcsCommandKind {
             Self::QueryNodeSample(p) => p.fmt(f),
             Self::QueryThreads(p) => p.fmt(f),
             Self::QueryConsolidator(p) => p.fmt(f),
+            Self::QueryStatus(p) => p.fmt(f),
         }
     }
 }
@@ -3569,6 +3892,11 @@ impl TcsCommandKind {
                     out.push(a.field, a.level);
                 }
             }
+            Self::QueryStatus(p) => {
+                for a in p.alarms().as_slice() {
+                    out.push(a.field, a.level);
+                }
+            }
         }
         out
     }
@@ -3621,6 +3949,11 @@ impl TcsCommandKind {
                 }
             }
             Self::QueryConsolidator(p) => {
+                for o in p.algorithms().as_slice() {
+                    out.push(o.name, o.value);
+                }
+            }
+            Self::QueryStatus(p) => {
                 for o in p.algorithms().as_slice() {
                     out.push(o.name, o.value);
                 }
@@ -3685,6 +4018,11 @@ impl TcsCommandKind {
                     out.push(a.field, a.level);
                 }
             }
+            Self::QueryStatus(p) => {
+                for a in p.monitor(m, t).as_slice() {
+                    out.push(a.field, a.level);
+                }
+            }
         }
         out
     }
@@ -3735,5 +4073,11 @@ impl From<QueryThreads> for TcsCommandKind {
 impl From<QueryConsolidator> for TcsCommandKind {
     fn from(p: QueryConsolidator) -> Self {
         Self::QueryConsolidator(p)
+    }
+}
+
+impl From<QueryStatus> for TcsCommandKind {
+    fn from(p: QueryStatus) -> Self {
+        Self::QueryStatus(p)
     }
 }

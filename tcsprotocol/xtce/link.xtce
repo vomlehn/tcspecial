@@ -91,6 +91,25 @@
           <Enumeration value="10" label="Unmatched"/>
         </EnumerationList>
       </EnumeratedParameterType>
+      <!-- An error number: what the vehicle found of one thing a
+           QUERY_STATUS answers for, 0 where nothing is wrong with it.
+           tcsprotocol::status::ErrorNumber, whose numbers these are, is
+           where the vehicle and every ground station read them, so that
+           the two say the same of each. -->
+      <EnumeratedParameterType name="ErrorNumberType">
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NoError"/>
+          <!-- The program is not where it is looked for. -->
+          <Enumeration value="1" label="NotFound"/>
+          <!-- It is there, and this process may not run it. -->
+          <Enumeration value="2" label="NotExecutable"/>
+          <!-- It is there and runnable, and could not be started. -->
+          <Enumeration value="3" label="NotStarted"/>
+          <!-- What runs it has stopped. -->
+          <Enumeration value="4" label="Stopped"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
       <!-- What a thread of tcspecial's is for: tcsprotocol::ThreadRole,
            whose numbers these are. A node's thread and a device's link to
            the ground belong to the node their Node names; the rest to no
@@ -247,6 +266,10 @@
       <Parameter name="InputTotal" parameterTypeRef="U32Type"/>
       <Parameter name="InputsTold" parameterTypeRef="InputsToldType"/>
       <Parameter name="Inputs" parameterTypeRef="InputsCountsType"/>
+      <!-- An answer to QUERY_STATUS: of each thing it answers for, an
+           error number. The first is segsend, the program each filled
+           telemetry log segment is handed to. -->
+      <Parameter name="Segsend" parameterTypeRef="ErrorNumberType"/>
     </ParameterSet>
     <ContainerSet>
       <!-- What every answer holds first. -->
@@ -379,6 +402,16 @@
         <BaseContainer containerRef="AnswerLayout">
           <RestrictionCriteria>
             <Comparison parameterRef="Opcode" value="54"/>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="QueryStatusAnswer">
+        <EntryList>
+          <ParameterRefEntry parameterRef="Segsend"/>
+        </EntryList>
+        <BaseContainer containerRef="AnswerLayout">
+          <RestrictionCriteria>
+            <Comparison parameterRef="Opcode" value="55"/>
           </RestrictionCriteria>
         </BaseContainer>
       </SequenceContainer>
@@ -584,6 +617,21 @@
             <ArgumentRefEntry argumentRef="Node"/>
             <ArgumentRefEntry argumentRef="First"/>
           </EntryList>
+          <BaseContainer containerRef="TcsCommandContainer"/>
+        </CommandContainer>
+      </MetaCommand>
+      <!-- The vehicle's status: what is wrong with what it runs beside the
+           nodes, each thing as an error number. Asked when a beacon says
+           to, and at any time; asking changes nothing aboard. See
+           tcsprotocol/src/status.rs. -->
+      <MetaCommand name="QueryStatus">
+        <BaseMetaCommand metaCommandRef="TcsCommand">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="Opcode" argumentValue="55"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <CommandContainer name="QueryStatusContainer">
+          <EntryList/>
           <BaseContainer containerRef="TcsCommandContainer"/>
         </CommandContainer>
       </MetaCommand>

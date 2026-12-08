@@ -40,6 +40,18 @@
 //! and starts `segsend` with `posix_spawn` from it. Nothing a segment is handed over with comes from the heap. A
 //! queue that is full -- `segsend` slower than the log fills -- leaves the
 //! segment renamed in the directory, said once, for the next start to send.
+//!
+//! # A segsend that is not there
+//!
+//! `segsend` is looked for at every start, whether or not the configuration
+//! keeps a log, and what was found is the first thing the vehicle's status
+//! answers for (`runtime::vehicle_status`), which every beacon's status flag
+//! says is worth asking, and QUERY_STATUS answers. A vehicle without it runs
+//! on: each filled segment is renamed out of the log as ever, and left in
+//! its directory for the next start that has `segsend`, as a segment the
+//! queue had no room for is. Each time `segsend` is run says again what
+//! became of it, so a `segsend` that goes missing, or is put back, while the
+//! vehicle runs is told of too.
 
 use std::ffi::{CStr, CString};
 use std::path::{Path, PathBuf};
@@ -47,6 +59,9 @@ use std::sync::{Arc, Mutex};
 use tcsos::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
 
 use log::{error, info};
+use tcsprotocol::status::ErrorNumber;
+
+use crate::runtime::vehicle_status;
 
 /// What the program a filled segment is handed to is called.
 pub const SEGSEND: &str = "segsend";
@@ -182,8 +197,12 @@ struct Dirs {
 /// the order they filled. Cloning yields another handle on the same queue.
 #[derive(Clone)]
 pub struct SegSend {
-    /// `None` where nothing was started: see [`SegSend::none`].
+    /// `None` where nothing was started: see [`SegSend::none`] and
+    /// [`SegSend::left`].
     queue: Option<SyncSender<Name>>,
+    /// Whether a filled segment is renamed out of the log: always, but for
+    /// [`SegSend::none`].
+    renames: bool,
     /// The log directories, each looked through once for segments a
     /// previous run left pending, so that two logs kept in one directory do
     /// not hand the same segment over twice.
@@ -227,16 +246,33 @@ impl SegSend {
         })?;
         Ok(SegSend {
             queue: Some(queue),
+            renames: true,
             dirs,
         })
+    }
+
+    /// Makes a handle for a vehicle that keeps a log and has no `segsend`
+    /// it can run: each filled segment is renamed out of the log, as ever,
+    /// and left in its directory, said once a log, for the next start that
+    /// has `segsend` to hand over.
+    ///
+    /// # Returns
+    ///
+    /// The handle, with no queue.
+    pub fn left() -> SegSend {
+        SegSend {
+            queue: None,
+            renames: true,
+            dirs: Arc::new(Mutex::new(Dirs::default())),
+        }
     }
 
     /// Makes a handle that starts nothing and leaves filled segments where
     /// they are.
     ///
     /// For a vehicle that keeps no log -- no `log.directory` and no `log`
-    /// node -- which has nothing to hand over and so does not need `segsend`
-    /// to be there; and for the tests, which fill no segments.
+    /// node -- which has nothing to hand over; and for the tests, which fill
+    /// no segments.
     ///
     /// # Returns
     ///
@@ -244,6 +280,7 @@ impl SegSend {
     pub fn none() -> SegSend {
         SegSend {
             queue: None,
+            renames: false,
             dirs: Arc::new(Mutex::new(Dirs::default())),
         }
     }
@@ -307,6 +344,7 @@ impl SegSend {
         }
         Ok(Handoff {
             queue: self.queue.clone(),
+            renames: self.renames,
             overflowing: false,
             dir: dir.to_path_buf(),
             place,
@@ -322,8 +360,11 @@ impl SegSend {
 pub struct Handoff {
     /// The queue, or `None` where nothing was started.
     queue: Option<SyncSender<Name>>,
-    /// Whether the last segment found the queue full, so that a run of them
-    /// is said once rather than once a segment.
+    /// Whether a filled segment is renamed out of the log: see
+    /// [`SegSend::renames`].
+    renames: bool,
+    /// Whether the last segment found the queue full, or no queue, so that
+    /// a run of them is said once rather than once a segment.
     overflowing: bool,
     /// The log's directory, which every segment it hands over is in.
     dir: PathBuf,
@@ -342,10 +383,10 @@ impl tcslog::WriteCallbacks for Handoff {
     /// An error only where the file could not be renamed, which is the one
     /// case in which the log's bound on its directory has stopped holding.
     fn send(&mut self, path: &Path) -> std::io::Result<()> {
-        let Some(queue) = &self.queue else {
+        if !self.renames {
             // Nothing to hand it to: see `SegSend::none`.
             return Ok(());
-        };
+        }
         let invalid = |why: &str| {
             std::io::Error::new(std::io::ErrorKind::InvalidInput, why)
         };
@@ -368,6 +409,19 @@ impl tcslog::WriteCallbacks for Handoff {
         };
         tcsos::fs::rename_c(from, to)?;
 
+        let Some(queue) = &self.queue else {
+            // No segsend to hand it to: see `SegSend::left`.
+            if !self.overflowing {
+                error!(
+                    "{} and the segments that fill after it are left in the \
+                     log directory, there being no {SEGSEND} this start can \
+                     run; the next start that has one hands them over",
+                    String::from_utf8_lossy(queued.file()),
+                );
+            }
+            self.overflowing = true;
+            return Ok(());
+        };
         match queue.try_send(queued) {
             Ok(()) => {
                 if self.overflowing {
@@ -388,6 +442,7 @@ impl tcslog::WriteCallbacks for Handoff {
                 self.overflowing = true;
             }
             Err(TrySendError::Disconnected(to)) => {
+                vehicle_status::set_segsend(ErrorNumber::Stopped);
                 error!(
                     "{} is left in the log directory: the thread that runs \
                      {SEGSEND} has stopped",
@@ -466,17 +521,33 @@ fn send_each(
             );
             continue;
         };
+        // Each run says again what became of segsend, so that one that has
+        // gone, or come back, since the start is told of.
         match tcsos::child::run(program, path) {
-            Ok(0) => {}
-            Ok(status) => error!(
-                "{shown} {} ended with status {status}; what it did with the \
-                 segment is its own to say",
-                path.to_string_lossy()
-            ),
-            Err(e) => error!(
-                "{shown} {} could not be run: {e}",
-                path.to_string_lossy()
-            ),
+            Ok(status) => {
+                vehicle_status::set_segsend(ErrorNumber::NoError);
+                if status != 0 {
+                    error!(
+                        "{shown} {} ended with status {status}; what it did \
+                         with the segment is its own to say",
+                        path.to_string_lossy()
+                    );
+                }
+            }
+            Err(e) => {
+                vehicle_status::set_segsend(match e.kind() {
+                    std::io::ErrorKind::NotFound => ErrorNumber::NotFound,
+                    std::io::ErrorKind::PermissionDenied => {
+                        ErrorNumber::NotExecutable
+                    }
+                    _ => ErrorNumber::NotStarted,
+                });
+                error!(
+                    "{shown} {} could not be run: {e}; the segment is left \
+                     in the log directory for the next start",
+                    path.to_string_lossy()
+                );
+            }
         }
     }
 }
@@ -484,9 +555,10 @@ fn send_each(
 /// Finds `segsend`: beside tcspecial's own executable, where a build puts
 /// both and where tcs-moc finds tcspecial.
 ///
-/// Found once, as the vehicle starts, and refused then if it is not there: a
-/// vehicle that discovered at its first full segment that it had nothing to
-/// hand it to would fill its log directory without a word.
+/// Looked for at every start, so that a vehicle without it says so at once,
+/// in its log, its startup summary and every beacon, rather than filling its
+/// log directory without a word from its first full segment on; and runs
+/// on without it.
 ///
 /// # Returns
 ///
@@ -495,9 +567,29 @@ fn send_each(
 /// # Errors
 ///
 /// What is wrong, said in the user's terms, where this program's own path
-/// cannot be found or `segsend` is not a program this process may run.
-pub fn beside_this_program() -> Result<PathBuf, String> {
+/// cannot be found or `segsend` is not a program this process may run, and
+/// whether it is there.
+pub fn beside_this_program() -> Result<PathBuf, crate::beside::Unusable> {
     crate::beside::program(SEGSEND, &fix())
+}
+
+/// The error number the vehicle's status gives a `segsend` that cannot be
+/// run.
+///
+/// # Arguments
+///
+/// * `unusable` - Why it cannot.
+///
+/// # Returns
+///
+/// [`ErrorNumber::NotExecutable`] where it is there, and
+/// [`ErrorNumber::NotFound`] where it is not.
+pub fn error_number(unusable: &crate::beside::Unusable) -> ErrorNumber {
+    if unusable.there {
+        ErrorNumber::NotExecutable
+    } else {
+        ErrorNumber::NotFound
+    }
 }
 
 /// How to put right a `segsend` that is not there or cannot be run.
@@ -509,8 +601,9 @@ fn fix() -> String {
     format!(
         "put the program that takes filled telemetry log segments there, \
          named {SEGSEND} (`cargo build --workspace` builds the one that \
-         deletes them), or take log.directory out of the configuration's \
-         tcspecial section"
+         deletes them); until it is, the vehicle runs without it, and each \
+         filled segment is left in its log directory, its name ending \
+         {PENDING_SUFFIX}, for the next start that has it"
     )
 }
 
@@ -715,18 +808,20 @@ mod tests {
 
     /// A `segsend` that is not there, or cannot be run, is refused by name.
     #[test]
-    fn a_segsend_that_cannot_be_run_is_refused_by_name() {
+    fn a_segsend_that_cannot_be_run_is_told_of_by_name() {
         let tools = tempfile::tempdir().expect("a directory");
         let missing = tools.path().join("segsend");
         let said = crate::beside::usable(&missing, &fix())
             .expect_err("nothing is there");
-        assert!(said.contains(&missing.display().to_string()), "{said}");
-        assert!(said.contains("log.directory"), "{said}");
+        assert!(said.why.contains(&missing.display().to_string()), "{said}");
+        assert!(said.why.contains(PENDING_SUFFIX), "{said}");
+        assert_eq!(error_number(&said), ErrorNumber::NotFound);
 
         tcsos::fs::write(&missing, b"#!/bin/sh\n").expect("written");
         tcsos::fs::set_mode(&missing, 0o644).expect("made unexecutable");
         let said = crate::beside::usable(&missing, &fix())
             .expect_err("it cannot be run");
-        assert!(said.contains("executable"), "{said}");
+        assert!(said.why.contains("executable"), "{said}");
+        assert_eq!(error_number(&said), ErrorNumber::NotExecutable);
     }
 }

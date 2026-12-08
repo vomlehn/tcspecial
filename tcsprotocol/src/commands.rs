@@ -51,6 +51,10 @@ pub enum CommandType {
     /// What a consolidator has sent, and how often each of its inputs went
     /// in held or as its default: see [`crate::consolidation::ConsolidatorCounts`].
     QueryConsolidator,
+    /// What is wrong with what the vehicle runs beside its nodes, as error
+    /// numbers: see [`crate::status`]. A beacon's status flag says when to
+    /// ask.
+    QueryStatus,
 }
 
 /// Which of the command interpreter's two links a command belongs on.
@@ -120,7 +124,8 @@ impl CommandType {
             // About the vehicle, not a device, but asked at leisure, and
             // nothing that cannot wait should wait behind it.
             | CommandType::QueryThreads
-            | CommandType::QueryConsolidator => CommandLink::Device,
+            | CommandType::QueryConsolidator
+            | CommandType::QueryStatus => CommandLink::Device,
         }
     }
 
@@ -161,7 +166,8 @@ impl CommandType {
             | CommandType::QueryNode
             | CommandType::QueryNodeSample
             | CommandType::QueryThreads
-            | CommandType::QueryConsolidator => false,
+            | CommandType::QueryConsolidator
+            | CommandType::QueryStatus => false,
         }
     }
 
@@ -206,7 +212,8 @@ impl CommandType {
             | CommandType::QueryNode
             | CommandType::QueryNodeSample
             | CommandType::QueryThreads
-            | CommandType::QueryConsolidator => false,
+            | CommandType::QueryConsolidator
+            | CommandType::QueryStatus => false,
         }
     }
 
@@ -234,6 +241,7 @@ impl CommandType {
             CommandType::QueryNodeSample => 0x34,
             CommandType::QueryThreads => 0x35,
             CommandType::QueryConsolidator => 0x36,
+            CommandType::QueryStatus => 0x37,
         }
     }
 
@@ -260,6 +268,7 @@ impl CommandType {
             0x34 => Some(CommandType::QueryNodeSample),
             0x35 => Some(CommandType::QueryThreads),
             0x36 => Some(CommandType::QueryConsolidator),
+            0x37 => Some(CommandType::QueryStatus),
             _ => None,
         }
     }
@@ -459,6 +468,36 @@ impl ThreadsCommand {
                 cmd_type: CommandType::QueryThreads,
             },
             first,
+        }
+    }
+}
+
+/// QUERY_STATUS: what is wrong with what the vehicle runs beside its
+/// nodes, each thing as an error number: see [`crate::status`].
+///
+/// Asked when a beacon's status flag says to, and at any time; asking
+/// changes nothing aboard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatusCommand {
+    pub header: CommandHeader,
+}
+
+impl StatusCommand {
+    /// Asks the vehicle's status.
+    ///
+    /// # Arguments
+    ///
+    /// * `sequence` - The command's sequence number.
+    ///
+    /// # Returns
+    ///
+    /// The command.
+    pub fn new(sequence: u32) -> Self {
+        Self {
+            header: CommandHeader {
+                sequence,
+                cmd_type: CommandType::QueryStatus,
+            },
         }
     }
 }
@@ -823,6 +862,7 @@ pub enum Command {
     QueryNodeSample(NodeCommand),
     QueryThreads(ThreadsCommand),
     QueryConsolidator(ConsolidatorCommand),
+    QueryStatus(StatusCommand),
 }
 
 impl Command {
@@ -844,6 +884,7 @@ impl Command {
             Command::SetNode(cmd) => cmd.header.sequence,
             Command::QueryThreads(cmd) => cmd.header.sequence,
             Command::QueryConsolidator(cmd) => cmd.header.sequence,
+            Command::QueryStatus(cmd) => cmd.header.sequence,
         }
     }
 
@@ -866,7 +907,8 @@ impl Command {
             | Command::Connect(_)
             | Command::RestartArm(_)
             | Command::Restart(_)
-            | Command::QueryThreads(_) => None,
+            | Command::QueryThreads(_)
+            | Command::QueryStatus(_) => None,
         }
     }
 
@@ -893,6 +935,7 @@ impl Command {
             Command::SetNode(cmd) => cmd.header.cmd_type,
             Command::QueryThreads(cmd) => cmd.header.cmd_type,
             Command::QueryConsolidator(cmd) => cmd.header.cmd_type,
+            Command::QueryStatus(cmd) => cmd.header.cmd_type,
         }
     }
 }
@@ -1021,6 +1064,8 @@ mod tests {
             // asked at leisure too.
             CommandType::QueryThreads,
             CommandType::QueryConsolidator,
+            // And the vehicle's status, which a beacon asks for.
+            CommandType::QueryStatus,
         ];
 
         for kind in spacecraft {

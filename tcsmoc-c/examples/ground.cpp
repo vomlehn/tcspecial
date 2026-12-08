@@ -352,6 +352,20 @@ int main(int argc, char **argv)
 			std::printf("\n");
 		}
 
+		// What is wrong aboard beside the nodes, asked because the
+		// beacon's status flag said to.
+		if (pass.ask_status) {
+			tcs_vehicle_status vehicle{};
+			if (tcs_client_query_status(client.get(), &status,
+						    &vehicle) != 0) {
+				return fail("status");
+			}
+			std::printf("status: %s, segsend %s: %s\n",
+				    tcs_status_name(status),
+				    tcs_error_number_name(vehicle.segsend),
+				    tcs_error_number_meaning(vehicle.segsend));
+		}
+
 		// What a consolidator has sent, and how often each input went
 		// into a datum held or as its default. Asked of a node that is
 		// not one, it is refused, which is what this shows of a ping

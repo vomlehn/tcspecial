@@ -108,7 +108,7 @@ fn configuration(dir: &std::path::Path, devices: &str) -> std::path::PathBuf {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"57de636f90bc814a70b30ed7b2d29aac\"
+  interface: \"497219d6e4802ddcb202f31cab5942bc\"
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", recv: \
             \"127.0.0.1:1\", send: \"127.0.0.1:2\" }}
   log: {{ directory: \"{}\", segment_size: \"65536\" }}
@@ -217,7 +217,6 @@ fn run(mode: Option<&str>, devices: &str) -> String {
         command
             // This desk cannot lock tcspecial's memory: see the manual's
             // "Locking memory".
-            .arg("--no-memlock")
             .arg(&path),
     )
 }
@@ -294,7 +293,7 @@ fn a_sim_address_is_where_a_simulated_channel_is_reached() {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"57de636f90bc814a70b30ed7b2d29aac\"
+  interface: \"497219d6e4802ddcb202f31cab5942bc\"
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", recv: \
             \"127.0.0.1:1\", send: \"127.0.0.1:2\" }}
   device_command: {{ dest_base: \"127.0.0.1:3\", source_base: \
@@ -320,7 +319,6 @@ devices:
         stderr_of(
             Command::new(env!("CARGO_BIN_EXE_tcspecial"))
                 .env("DEVICE_SIM_YAML", sim(mode))
-                .arg("--no-memlock")
                 .arg(&path),
         )
     };

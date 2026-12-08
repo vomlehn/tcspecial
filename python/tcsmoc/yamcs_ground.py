@@ -21,7 +21,9 @@ station and the vehicle share -- ping-yamcs and thermostat-yamcs:
   :func:`set_node`, SET_NODE: one attribute of one node set, such as a
   thermostat's setpoint, as the configuration's command bindings allow;
   :func:`query_consolidator`, QUERY_CONSOLIDATOR: what a consolidator has
-  sent and how often each of its inputs went in held or as its default.
+  sent and how often each of its inputs went in held or as its default;
+  and :func:`query_status`, QUERY_STATUS: what is wrong with what the
+  vehicle runs beside its nodes, which a beacon's status flag says to ask.
 
 Only the standard library is used, but for PyYAML, with which the
 instance's configuration is written.
@@ -781,6 +783,42 @@ def query_threads(yamcs, sequence, first=0, timeout=5.0):
                          "built": thread["BuiltBytes"]}
                         for thread in values["/TcsLink/Threads"] or []],
                 }
+        time.sleep(0.05)
+    return None
+
+
+#: The parameters of an answer to QUERY_STATUS, in tcsprotocol's
+#: ``link.xtce``: the sequence of the command it answers, and each error
+#: number the vehicle's status holds.
+STATUS_PARAMETERS = ("/TcsLink/Sequence", "/TcsLink/Status",
+                     "/TcsLink/Segsend")
+
+
+def query_status(yamcs, sequence, timeout=5.0):
+    """Has Yamcs send QUERY_STATUS, and reads the answer it receives.
+
+    Args:
+        yamcs:    The :class:`Yamcs` instance of the tcspecial to ask.
+        sequence: The command's sequence number: past every command this
+                  start of tcspecial has taken, or it is answered Stale.
+        timeout:  How long to wait for the answer, in seconds.
+
+    Returns:
+        A dictionary: ``status``, the answer's status as Yamcs names it,
+        and ``segsend``, segsend's error number as ``link.xtce`` labels it
+        (``NoError``, ``NotFound`` and so on). ``None`` where no answer to
+        this command arrives.
+    """
+    yamcs.issue(generated.qualified(generated.QUERY_STATUS),
+                {"Sequence": sequence})
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        said = yamcs.parameters(list(STATUS_PARAMETERS))
+        if said is not None:
+            values, _ = said
+            if values["/TcsLink/Sequence"] == sequence:
+                return {"status": values["/TcsLink/Status"],
+                        "segsend": values["/TcsLink/Segsend"]}
         time.sleep(0.05)
     return None
 

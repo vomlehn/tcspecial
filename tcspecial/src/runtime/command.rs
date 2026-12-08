@@ -1200,6 +1200,17 @@ impl Serving {
                 Telemetry::QueryThreads(answer.tell(total, told))
             }
 
+            // The vehicle's status, read from the atomics it is kept in:
+            // nothing waits and nothing is allocated. See
+            // `runtime::vehicle_status`.
+            Command::QueryStatus(_) => {
+                Telemetry::QueryStatus(tcsprotocol::QueryStatusTelemetry::new(
+                    sequence,
+                    CommandStatus::Success,
+                    crate::runtime::vehicle_status::now(),
+                ))
+            }
+
             // A consolidator's counters, which its port writes as atomics
             // in the pass, read into the answer itself: as the queries
             // above, nothing waits for a pass and nothing is allocated. A

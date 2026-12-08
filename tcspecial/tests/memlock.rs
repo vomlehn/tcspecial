@@ -1,5 +1,6 @@
-//! The memory lock, as tcspecial meets it: a lock the limit refuses stops a
-//! desk run and is run without in flight, and `--no-memlock` asks for none.
+//! The memory lock, as tcspecial meets it: a lock the limit refuses is said,
+//! and run without, on a desk as in flight, and `--no-memlock` asks for
+//! none.
 //!
 //! Each run is given a limit on locked memory of 1 MiB, far less than
 //! tcspecial maps, so that the lock fails here whatever limit the machine
@@ -143,29 +144,20 @@ fn run(
     )
 }
 
-/// In a simulated run, a lock the limit refuses stops tcspecial, saying
-/// the limit, and what to change.
+/// A lock the limit refuses is said, with the limit and what to change,
+/// and the vehicle runs unlocked: in flight, and on a desk too, where it
+/// once stopped. Every beacon says so, in its memory flag.
 #[test]
-fn a_refused_lock_stops_a_desk_run() {
-    for mode in ["all", "some"] {
-        let (by_itself, status, said) = run(Some(mode), &[], 20);
-        assert!(by_itself, "{mode}: it stops by itself: {said}");
-        assert_ne!(status, Some(0), "{mode}: {said}");
-        assert!(said.contains("cannot be locked"), "{mode}: {said}");
-        assert!(said.contains("1024 KiB"), "{mode}: the limit: {said}");
-        assert!(said.contains("--no-memlock"), "{mode}: {said}");
-        assert!(said.contains("LimitMEMLOCK"), "{mode}: {said}");
+fn a_refused_lock_is_run_without() {
+    for mode in [None, Some("all")] {
+        let (by_itself, _, said) = run(mode, &[], 3);
+        assert!(!by_itself, "{mode:?}: it runs on: {said}");
+        assert!(said.contains("memory: not locked: "), "{mode:?}: {said}");
+        assert!(said.contains("cannot be locked"), "{mode:?}: {said}");
+        assert!(said.contains("1024 KiB"), "{mode:?}: the limit: {said}");
+        assert!(said.contains("--no-memlock"), "{mode:?}: {said}");
+        assert!(said.contains("LimitMEMLOCK"), "{mode:?}: {said}");
     }
-}
-
-/// In flight, a lock the limit refuses is said, and the vehicle runs
-/// unlocked.
-#[test]
-fn a_refused_lock_is_run_without_in_flight() {
-    let (by_itself, _, said) = run(None, &[], 3);
-    assert!(!by_itself, "it runs on: {said}");
-    assert!(said.contains("memory: not locked: "), "{said}");
-    assert!(said.contains("1024 KiB"), "{said}");
 }
 
 /// `--no-memlock` asks for no lock, under any mode, and the summary says

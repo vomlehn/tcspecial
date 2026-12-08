@@ -27,13 +27,14 @@ use std::time::Duration;
 use tcsprotocol::config_digest::{digest_of_file, ConfigVersion};
 use tcsprotocol::node::vehicle::ping;
 // The link's command, beside std's process Command.
+use tcsprotocol::status::{ErrorNumber, VehicleStatus};
 use tcsprotocol::Command as LinkCommand;
 use tcsprotocol::{
     Beacon, CommandStatus, ConnectTelemetry, DHSample, NodeCounts, NodeId,
     PingTelemetry, QueryConsolidatorTelemetry, QueryNodeSampleTelemetry,
-    QueryNodeTelemetry, QueryThreadsTelemetry, Reason, RestartArmTelemetry,
-    RestartTelemetry, SetNodeTelemetry, Telemetry, ThreadRole, ThreadStack,
-    Timestamp, NO_NODE,
+    QueryNodeTelemetry, QueryStatusTelemetry, QueryThreadsTelemetry, Reason,
+    RestartArmTelemetry, RestartTelemetry, SetNodeTelemetry, Telemetry,
+    ThreadRole, ThreadStack, Timestamp, NO_NODE,
 };
 
 fn here() -> PathBuf {
@@ -222,7 +223,7 @@ fn against_a_vehicle(program: &Path) -> String {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"57de636f90bc814a70b30ed7b2d29aac\"
+  interface: \"497219d6e4802ddcb202f31cab5942bc\"
   beacon:
     default_interval: \"5 s\"
     recv: \"127.0.0.1:{beacons}\"
@@ -288,7 +289,12 @@ vehicle:
             while !stop.load(Ordering::Relaxed) {
                 sequence += 1;
                 let datagram =
-                    Beacon::new(sequence, version, digest, links).to_bytes();
+                    // Locked, and without its segsend, so that the
+                    // station asks its status.
+                    Beacon::new(sequence, version, digest, links)
+                        .memory_locked(true)
+                        .ask_status(true)
+                        .to_bytes();
                 let _ = beacon.send_to(&datagram, ("127.0.0.1", beacons));
 
                 // A ping, answered as the ping node answers it, down to where
@@ -419,6 +425,15 @@ vehicle:
                             };
                             Telemetry::QueryThreads(answer.tell(3, 3))
                         }
+                        LinkCommand::QueryStatus(_) => {
+                            Telemetry::QueryStatus(QueryStatusTelemetry::new(
+                                seq,
+                                CommandStatus::Success,
+                                VehicleStatus {
+                                    segsend: ErrorNumber::NotFound,
+                                },
+                            ))
+                        }
                         // The ping node is no consolidator, and is refused
                         // as tcspecial refuses it.
                         LinkCommand::QueryConsolidator(cmd) => {
@@ -498,6 +513,7 @@ vehicle:
             tcsprotocol::CommandType::SetNode,
             tcsprotocol::CommandType::QueryNodeSample,
             tcsprotocol::CommandType::QueryThreads,
+            tcsprotocol::CommandType::QueryStatus,
             tcsprotocol::CommandType::QueryConsolidator,
             tcsprotocol::CommandType::RestartArm,
             tcsprotocol::CommandType::Restart,
@@ -520,7 +536,11 @@ vehicle:
         "ping before a match: refused, unsent".to_string(),
         "send before a match: refused, unsent".to_string(),
         // The flight check, `test`: the run simulates.
-        format!("beacon: Heard, tcspecial v{version} md5 {digest}, TEST"),
+        // The flight check, `test`: the run simulates; and the status
+        // flag, set.
+        format!(
+            "beacon: Heard, tcspecial v{version} md5 {digest}, TEST, ASK STATUS"
+        ),
         "matched: listening yes, commanding no".to_string(),
         "connect: agrees".to_string(),
         "matched: listening yes, commanding yes".to_string(),
@@ -539,6 +559,8 @@ vehicle:
         "thread main: 40960 of 8388608 bytes".to_string(),
         "thread commands: 12288 of 262144 bytes".to_string(),
         "thread node (node 1): 8192 of 65536 bytes, built 20480".to_string(),
+        "status: Success, segsend NotFound: the program is not there"
+            .to_string(),
         "consolidator ping: InvalidParameter".to_string(),
         "restart: armed done, restarted done".to_string(),
         "ping ping through gateway: sent".to_string(),
@@ -546,10 +568,10 @@ vehicle:
         "ping ping: answered, round trip timed, up and down summing to it \
         yes"
         .to_string(),
-        // Nine answers and two data, every one read: the vehicle beacons
+        // Ten answers and two data, every one read: the vehicle beacons
         // clear and with this configuration's checksum, so nothing it sends
         // is dropped.
-        "packets: 11 received = 11 processed + 0 malformed + 0 mismatched"
+        "packets: 12 received = 12 processed + 0 malformed + 0 mismatched"
             .to_string(),
     ];
     let lines: Vec<&str> = printed.lines().collect();

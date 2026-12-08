@@ -3423,37 +3423,42 @@ none of it is the program's own:
   find where the beacons are, starts the loop on a thread of its own, and puts
   each pass in the window.
 
-A beacon is a line of text, at most 146 bytes and with no newline at the
-end: eight fields with a colon between each -- the name ``tcspecial``, the
+A beacon is a line of text, at most 166 bytes and with no newline at the
+end: ten fields with a colon between each -- the name ``tcspecial``, the
 version as ``major.minor.patch``, the configuration's MD5 digest as 32
 lower-case hex digits, the beacon's number in decimal, the restart flag,
 written ``restart`` from every start of tcspecial -- the first included --
 and from its taking a restart, until it takes a ``CONNECT`` carrying its
 configuration's checksum, and ``normal`` otherwise, the flight check --
 ``flight`` where the run has no test code in it and the build none that could
-be, ``test`` otherwise, see `Test code and the flight check`_ -- the link
-digest -- the
+be, ``test`` otherwise, see `Test code and the flight check`_ -- the
+memory flag -- ``locked`` where tcspecial's memory is locked into RAM,
+``unlocked`` where it runs without the lock, see `Locking memory`_ -- the
+status flag -- ``ask-status`` where something QUERY_STATUS answers for is
+wrong, ``status-ok`` otherwise, see `The vehicle's status: QUERY_STATUS`_ --
+the link digest -- the
 MD5 of what tcspecial worked out of its configuration, its ports, APIDs and
 consolidations, as ``tcs-verify --links`` prints them -- and the interface's
 digest, each also as 32 hex digits:
 
 .. code-block:: text
 
-   tcspecial:0.1.0:36999e46a4bf436854442d8f97a2248d:42:normal:flight:89ab...4567:0123...cdef
+   tcspecial:0.1.0:36999e46a4bf436854442d8f97a2248d:42:normal:flight:locked:status-ok:89ab...4567:0123...cdef
 
 It is text so that it can be read as it is, in a packet capture, a log or with
 any UDP listener, with nothing to decode it. Its layout is stated in XTCE, in
-``tcsprotocol/xtce/beacon.xtce``, as eight text fields -- each but the last
+``tcsprotocol/xtce/beacon.xtce``, as ten text fields -- each but the last
 ended by its colon -- and nothing else, so a ground system that reads XTCE can
 read it too. That is what goes on the wire; what the window shows on its ``Last
 msg:`` line is written for the window, as ``tcspecial v0.1.0 md5``, the
-digest, and ``FLIGHT`` or ``TEST``. tcspecial writes each beacon, and
+digest, ``FLIGHT`` or ``TEST``, and ``MEMORY NOT LOCKED`` and ``ASK
+STATUS`` where the flags say so. tcspecial writes each beacon, and
 ``tcsmoc::beacon`` reads it, with
 ``tcsprotocol::Beacon``, which the Python in
 ``python/tcsprotocol/beacon.py`` calls through tcsmoc-python, so the two read
 a beacon by the same code. The example's test writes the beacon it sends the
-same way. A beacon is read strictly: anything with a field out of its form, a
-ninth field, a trailing colon or newline, or more than 146 bytes, is not a
+same way. A beacon is read strictly: anything with a field out of its form, an
+eleventh field, a trailing colon or newline, or more than 166 bytes, is not a
 beacon.
 A beacon whose configuration digest, link digest or interface digest is not
 the station's says so first on that line -- ``CONFIGURATION DIFFERS``,
@@ -5034,8 +5039,8 @@ statistics is a spacecraft that cannot be rescued while it is busy. ``PING``,
 ``QUERY_NODE_SAMPLE`` go to ``device_command.dest_base``, one socket for
 every node, the node's id being in the command, and so does
 ``QUERY_THREADS``, which is about the vehicle's threads but asked at
-leisure, and ``QUERY_CONSOLIDATOR``, which asks what a consolidator has
-sent.
+leisure, ``QUERY_CONSOLIDATOR``, which asks what a consolidator has
+sent, and ``QUERY_STATUS``, which asks what is wrong beside the nodes.
 ``CONNECT`` goes to ``tcs_cmd.recv`` with the rest of the spacecraft's own:
 it asks whether there is a connection to the vehicle at all, and a ground
 station without one has nothing to ask a device. One table in the library
@@ -5488,8 +5493,7 @@ thread that overflows its stack aborts tcspecial, and the deepest node
 thread its tests run reaches 26 KiB. The startup summary says what each
 node's thread was given. tcspecial's own threads are given stacks of
 their own, whatever the configuration says: 32 KiB for signals and for
-segsend, 64 KiB for beacons, and 256 KiB for commands, which was sized
-when it read configurations itself, which tcsload does now. The main thread's
+segsend, and 64 KiB for beacons and for commands. The main thread's
 stack is set as the process starts, by ``ulimit -s`` or a systemd unit's
 ``LimitSTACK``.
 
@@ -5726,11 +5730,14 @@ The limit
 Linux refuses a lock of more than the process's limit on locked memory, and
 the lock covers everything the process has mapped -- its code, its
 libraries, its threads' stacks -- not only what it has touched. A release
-build running the ping example, with its two nodes, maps about 5.7 MiB, and
+build running the ping example, with its two nodes, maps about 5.4 MiB, and
 each node adds a little more than its threads' stacks, about 0.3 MiB for a
-ping node; a debug build maps about 10.5 MiB with the same two. The limit
-many desktop systems give is 8 MiB, which is enough for a release build with
-a few nodes and too little for a debug build.
+ping node. A debug build of this workspace builds tcspecial, the crates it
+is built from and every library they use optimised for size, as a release
+build is, keeping its debugging information, so that it locks too: about 7.6
+MiB for the thermostat example and 7.9 MiB for a lander's. The limit many
+desktop systems give is 8 MiB, which is enough for every shipped example in
+either build, the landers' debug builds with little to spare.
 
 Under systemd, the unit that starts tcspecial sets it; the one shipped with
 tcspecial does:
@@ -5760,17 +5767,25 @@ to, and a refused lock says both the limit and how much was mapped.
 When the lock fails
 ^^^^^^^^^^^^^^^^^^^
 
-What happens depends on the simulation mode:
+A lock that fails does not stop tcspecial, in any simulation mode. The
+failure is logged, and said in the startup summary as ``memory: not
+locked:`` with the reason -- the limit, how much is mapped, and what to
+change -- and the vehicle runs unlocked. Every beacon says so from then on,
+in its memory flag, ``unlocked`` where it would say ``locked``, and the
+ground stations' beacon panels show ``MEMORY NOT LOCKED`` after the flight
+check (see `The beacon example`_). A vehicle that would not start for want
+of a setting would be lost for want of it, and the ground, told in every
+beacon, can decide what to do about it.
 
-* In flight -- ``simulate: none``, or no simulator file at all -- the
-  failure is logged and said in the startup summary as ``memory: not
-  locked:`` and the reason, and the vehicle runs unlocked. A vehicle that
-  would not start for want of a setting would be lost for want of it.
+To see it on a desk, start tcspecial from a shell whose limit is smaller
+than tcspecial maps:
 
-* Under ``simulate: some`` or ``all`` it stops tcspecial with the fatal
-  status, saying why on its error output; the supervisor stops too. A desk
-  is meant to be set up as a vehicle is, and a vehicle that cannot have its
-  memory on a desk would not have it in flight either.
+.. code-block:: console
+
+   $ (ulimit -l 1024; tcspecial examples/ping/ping.xtcs)
+   memory: not locked: its memory cannot be locked into RAM (Cannot allocate memory (os error 12)): the limit on what it may lock is 1024 KiB and it has 5668 KiB mapped. ...
+
+and a ground station watching its beacons shows ``MEMORY NOT LOCKED``.
 
 Once the lock has succeeded, everything made later is locked as it is
 made, and memory that cannot be had -- a buffer a configuration needs, the
@@ -5786,10 +5801,11 @@ simulated run it ends with the fatal status.
 
 ``--no-memlock`` runs tcspecial without the lock, in any simulation mode;
 the startup summary says ``memory: not locked, as --no-memlock asks``.
-Without it the memory is always locked. It is for a desk that cannot be
-given the limit, and is what tcspecial's own tests give: memory that runs
-out is then found when a page is first written, if at all, and is no test
-of whether a vehicle has enough.
+Without it the memory is always locked, as it is in tcspecial's own tests
+but for those of the window and of the lock itself. It is for a desk that
+cannot be given the limit: memory that runs out is then found when a page
+is first written, if at all, and is no test of whether a vehicle has enough.
+Beacons say ``unlocked`` under it, as they do for a lock that failed.
 
 ``--visual``
 ^^^^^^^^^^^^
@@ -5915,7 +5931,7 @@ for, and every configuration states it:
 .. code-block:: yaml
 
    tcspecial:
-     interface: "57de636f90bc814a70b30ed7b2d29aac"
+     interface: "497219d6e4802ddcb202f31cab5942bc"
 
 It is the digest of the ``tcsprotocol/xtce/link.xtce`` a build was made from
 -- the layouts of every command but CONNECT, RESTART_ARM and RESTART -- as 32
@@ -5930,7 +5946,7 @@ To find the value, ask the build that is to fly it:
 .. code-block:: text
 
    $ tcs-verify --interface-digest
-   57de636f90bc814a70b30ed7b2d29aac
+   497219d6e4802ddcb202f31cab5942bc
 
 The same digest is the last field of every beacon that build's tcspecial
 sends, so a person with only a packet capture can read it there too.
@@ -5941,8 +5957,8 @@ configuration to the build that is to fly it:
 .. code-block:: text
 
    $ tcs-verify --set-interface vehicle.ytcs vehicle.xtcs
-   vehicle.ytcs: interface set to 57de636f90bc814a70b30ed7b2d29aac, from 0123...
-   vehicle.xtcs: interface is 57de636f90bc814a70b30ed7b2d29aac already
+   vehicle.ytcs: interface set to 497219d6e4802ddcb202f31cab5942bc, from 0123...
+   vehicle.xtcs: interface is 497219d6e4802ddcb202f31cab5942bc already
 
 It changes that one value -- or adds the attribute where the section has
 none -- and leaves every other byte of the file as it was, comments and
@@ -6170,11 +6186,80 @@ file before it ends: tcspecial hands each segment over once. A segment left
 with ``.segsend`` on its name when tcspecial stopped is handed over again at
 the next start.
 
-A configuration that keeps a log does not start without a ``segsend`` there:
+tcspecial looks for ``segsend`` at every start, whether or not the
+configuration keeps a log, and the startup summary says what it found:
 
 .. code-block:: console
 
    filled log segments: /opt/tcs/bin/segsend
+
+A ``segsend`` that is not there, or that this user may not run, does not
+stop tcspecial. It is said in the log and the startup summary, with what to
+do about it:
+
+.. code-block:: console
+
+   filled log segments: no segsend: /opt/tcs/bin/segsend is not there: put the program that takes filled telemetry log segments there, ...
+
+and the vehicle runs on. Each segment that fills is renamed out of the log,
+``.segsend`` on its name, as ever, and left in the log directory, to be
+handed over at the next start that has a ``segsend``. Every beacon's status
+flag says ``ask-status`` while it is missing, and QUERY_STATUS says which
+it is (see `The vehicle's status: QUERY_STATUS`_). A ``segsend`` that
+cannot be started, or one that stops working while the vehicle runs, is
+told of the same way, and one put back is found the next time a segment
+fills. The log directory then grows as the log is written, so see
+"Managing Storage Space" in tcslog's manual for what to do about the
+segments it holds.
+
+The vehicle's status: QUERY_STATUS
+----------------------------------
+
+Some of what is wrong aboard is wrong with something tcspecial runs beside
+its nodes, not with a node. QUERY_STATUS asks for it. Its answer gives,
+for each thing it answers for, an error number, ``0`` (``NoError``) where
+nothing is wrong. There is one so far:
+
+``segsend``
+    The program each filled log segment is handed to: see `Where the logs'
+    segments go`_.
+
+The error numbers are the same for everything QUERY_STATUS answers for,
+and stated once, in ``tcsprotocol::status``, for tcspecial and every ground
+station, and in ``tcsprotocol/xtce/link.xtce``, as ``ErrorNumberType``, for
+a ground system that reads XTCE:
+
+=====  ==================  ================================================
+ No.   Name                Meaning
+=====  ==================  ================================================
+ 0     ``NoError``         nothing is wrong
+ 1     ``NotFound``        the program is not there
+ 2     ``NotExecutable``   the program is there, and may not be run
+ 3     ``NotStarted``      the program is there, and could not be started
+ 4     ``Stopped``         what runs the program has stopped
+=====  ==================  ================================================
+
+A number is never given another meaning; a vehicle of a later build may
+answer with one a station does not know, which the station shows as the
+number.
+
+A ground station does not have to ask all the time. Every beacon carries a
+status flag, ``status-ok`` or ``ask-status``, which says ``ask-status``
+while any error number in the status is not ``0``, and the beacon panels
+show ``ASK STATUS`` after the flight check while it does. The flag stays
+set for as long as the fault does, not until the status has been asked:
+asking changes nothing aboard.
+
+QUERY_STATUS goes on the node command link, with QUERY_THREADS, and is
+taken only from a matched station. From Rust it is
+``TcsClient::query_status``; from C and C++, ``tcs_client_query_status``,
+with ``tcs_error_number_name`` and ``tcs_error_number_meaning`` to say a
+number; and through Yamcs, the ``QueryStatus`` command, whose answer is the
+``/TcsLink/Segsend`` parameter:
+
+.. code-block:: console
+
+   status: Success, segsend NotFound: the program is not there
 
 ``RUST_LOG`` sets the logging, which the Makefile leaves at ``info``; it
 overrides the quieter default as well.

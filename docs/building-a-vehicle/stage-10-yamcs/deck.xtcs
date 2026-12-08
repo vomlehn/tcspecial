@@ -33,7 +33,7 @@
              APID: the beacon's here, the commands' in tcs_cmd, and the
              readings' in device_telemetry and the gateway node. -->
         <gateway>yamcs</gateway>
-        <interface>57de636f90bc814a70b30ed7b2d29aac</interface>
+        <interface>497219d6e4802ddcb202f31cab5942bc</interface>
         <log>
             <directory>/tmp/telemetry/building-a-vehicle</directory>
             <segment_size>65536</segment_size>

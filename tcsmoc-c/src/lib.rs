@@ -59,6 +59,7 @@ use tcsprotocol::graph::{telemetry, Graph};
 use tcsprotocol::node::vehicle::compute::{
     from_decision, from_value, node_sends_a_decision, node_sends_a_value,
 };
+use tcsprotocol::status::ErrorNumber;
 use tcsprotocol::unit::Unit;
 use tcsprotocol::{
     ArmKey, DHSample, NodeId, ThreadRole, DH_SAMPLE_BYTES, THREADS_PER_ANSWER,
@@ -701,6 +702,8 @@ pub struct tcs_pass {
     at_nanos: u32,
     restarted: c_int,
     restart_flag: c_int,
+    memory_locked: c_int,
+    ask_status: c_int,
 }
 
 /// Names a stage as a person reads it.
@@ -835,6 +838,8 @@ pub unsafe extern "C" fn tcs_beacons_pass(
             at_nanos: at.subsec_nanos(),
             restarted: c_int::from(found.restarted),
             restart_flag: c_int::from(found.restart_flag),
+            memory_locked: c_int::from(found.memory_locked),
+            ask_status: c_int::from(found.ask_status),
         };
         watch.said.set(&found.said);
         watch.remarks.set(&found.remarks);
@@ -2635,6 +2640,96 @@ pub extern "C" fn tcs_thread_role_name(role: c_int) -> *const c_char {
         Ok(ThreadRole::Unknown(_)) | Err(_) => c"",
     };
     name.as_ptr()
+}
+
+/// What the header's `tcs_vehicle_status` is.
+#[repr(C)]
+pub struct tcs_vehicle_status {
+    segsend: c_int,
+}
+
+/// Reads an error number C was handed.
+///
+/// # Arguments
+///
+/// * `number` - The number.
+///
+/// # Returns
+///
+/// The error number, or `None` for one this library does not know.
+fn error_number_of(number: c_int) -> Option<ErrorNumber> {
+    u16::try_from(number).ok().and_then(ErrorNumber::from_u16)
+}
+
+/// Names an error number, as the header's `tcs_error_number_name` says.
+///
+/// # Arguments
+///
+/// * `number` - The error number.
+///
+/// # Returns
+///
+/// Its name, or "" for a number this library does not know: static.
+#[no_mangle]
+pub extern "C" fn tcs_error_number_name(number: c_int) -> *const c_char {
+    error_number_of(number)
+        .map_or(c"", ErrorNumber::c_name)
+        .as_ptr()
+}
+
+/// Says what an error number means, as the header's
+/// `tcs_error_number_meaning` says.
+///
+/// # Arguments
+///
+/// * `number` - The error number.
+///
+/// # Returns
+///
+/// The words, or "" for a number this library does not know: static.
+#[no_mangle]
+pub extern "C" fn tcs_error_number_meaning(number: c_int) -> *const c_char {
+    error_number_of(number)
+        .map_or(c"", ErrorNumber::c_meaning)
+        .as_ptr()
+}
+
+/// Sends QUERY_STATUS, to ask what is wrong with what the vehicle runs
+/// beside its nodes.
+///
+/// # Arguments
+///
+/// * `client`  - The client.
+/// * `status`  - Where what the vehicle answered is written.
+/// * `vehicle` - Where the vehicle's status is written.
+///
+/// # Returns
+///
+/// 0, or -1 on an error.
+///
+/// # Safety
+///
+/// As [`tcs_client_connect`]; `status` and `vehicle` NULL or writable.
+#[no_mangle]
+pub unsafe extern "C" fn tcs_client_query_status(
+    client: *mut tcs_client,
+    status: *mut c_int,
+    vehicle: *mut tcs_vehicle_status,
+) -> c_int {
+    guard(-1, || {
+        let link = handle_of_mut(client, "the client")?;
+        let status_out = out_of(status, "the status")?;
+        let vehicle_out = out_of(vehicle, "the vehicle's status")?;
+        let (answered, said) = link
+            .client
+            .query_status()
+            .map_err(|e| fail(format_args!("QUERY_STATUS: {e}")))?;
+        *status_out = status_number(answered);
+        *vehicle_out = tcs_vehicle_status {
+            segsend: c_int::from(said.segsend.to_u16()),
+        };
+        Ok(0)
+    })
 }
 
 /// Sends QUERY_THREADS, to ask what tcspecial's threads are for and how deep

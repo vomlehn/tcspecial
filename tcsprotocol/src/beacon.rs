@@ -4,8 +4,9 @@
 //! anything has connected to it: the build it is, the digest of the
 //! configuration it read, the beacon's own number, whether this start has
 //! yet been matched by the ground, whether it found test code in this run
-//! or this build, the digest of what it worked out of its configuration,
-//! and which interface it speaks. A ground
+//! or this build, whether its memory is locked into RAM, whether the ground
+//! should ask its status, the digest of what it worked out of its
+//! configuration, and which interface it speaks. A ground
 //! station that is only listening can then see which software is flying,
 //! which device set it is serving and whether it has just come back, rather
 //! than having to ask before it can know.
@@ -15,18 +16,20 @@
 //! as it is, with no decoder. Numbers are decimal and digests hexadecimal:
 //!
 //! ```text
-//! tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:89ab...4567:0123...cdef
+//! tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:locked:status-ok:89ab...4567:0123...cdef
 //! ```
 //!
 //! which is the name, the version, the configuration's digest, the beacon's
 //! number, `restart` or `normal` for the restart flag, `flight` or `test` for
-//! the flight check (see [`FlightCheck`]), the link digest (see
-//! [`crate::graph::link_table`]) and the interface's digest. It is read strictly: anything else at the beacon
-//! port, or a field out of its form, is not a beacon. A beacon carries no
+//! the flight check (see [`FlightCheck`]), `locked` or `unlocked` for the
+//! memory flag, `status-ok` or `ask-status` for the status flag, the link
+//! digest (see [`crate::graph::link_table`]) and the interface's digest. It
+//! is read strictly: anything else at the beacon port, or a field out of
+//! its form, is not a beacon. A beacon carries no
 //! check of its own: the transport under it checks it, as UDP's checksum
 //! does here.
 //!
-//! Its layout -- eight text fields, each but the last ended by a colon, the
+//! Its layout -- ten text fields, each but the last ended by a colon, the
 //! last 32 characters that end the datagram -- is stated in XTCE in
 //! `xtce/beacon.xtce`, which changes only deliberately, and packed and unpacked by the code
 //! tcs-xtce generates from it, which allocates nothing. What the text must say
@@ -59,6 +62,19 @@ pub const NORMAL_FLAG: &str = "normal";
 pub const FLIGHT_CHECK: &str = "flight";
 /// What it says of a run that has test code in it, or might.
 pub const TEST_CHECK: &str = "test";
+
+/// What the memory flag's field says where the vehicle's memory is locked
+/// into RAM.
+pub const LOCKED_FLAG: &str = "locked";
+/// What it says where it is not: the lock failed, or was not asked for,
+/// and the vehicle runs without it.
+pub const UNLOCKED_FLAG: &str = "unlocked";
+
+/// What the status flag's field says where nothing QUERY_STATUS answers
+/// for is wrong.
+pub const STATUS_OK_FLAG: &str = "status-ok";
+/// What it says where something is: the ground should send QUERY_STATUS.
+pub const ASK_STATUS_FLAG: &str = "ask-status";
 
 /// What tcspecial found when it checked, before its first beacon, whether
 /// test code is in this run.
@@ -101,9 +117,10 @@ impl fmt::Display for FlightCheck {
 
 /// The longest a beacon is: the name, a version of three parts of up to
 /// three digits, three digests of thirty-two hex digits, a number of up to
-/// ten digits, the longer restart flag and the longer flight check, with
-/// the seven colons between them.
-pub const BEACON_BYTES: usize = 9 + 11 + 32 + 10 + 7 + 6 + 32 + 32 + 7;
+/// ten digits, the longer restart flag, the longer flight check, the longer
+/// memory flag and the longer status flag, with the nine colons between
+/// them.
+pub const BEACON_BYTES: usize = 9 + 11 + 32 + 10 + 7 + 6 + 8 + 10 + 32 + 32 + 9;
 
 /// What a beacon says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,6 +152,14 @@ pub struct Beacon {
     /// Whether the sender found test code in its run or its build, checked
     /// before its first beacon: see [`FlightCheck`].
     pub flight_check: FlightCheck,
+    /// Whether the sender's memory is locked into RAM. A vehicle whose lock
+    /// failed runs without it rather than not at all, and says so here, in
+    /// every beacon, because any one can be lost: see "Locking memory" in
+    /// `docs/tcspecial.rst`.
+    pub memory_locked: bool,
+    /// Whether the ground should send QUERY_STATUS: set while anything it
+    /// answers for is wrong. See [`crate::status`].
+    pub ask_status: bool,
     /// The digest of what the sender worked out of its configuration: its
     /// ports, APIDs and message IDs, and how it lays out consolidations. See
     /// [`crate::graph::link_table`]. A ground station that worked out
@@ -146,9 +171,10 @@ pub struct Beacon {
 }
 
 impl Beacon {
-    /// Makes a beacon with its restart flag clear and its flight check
-    /// [`FlightCheck::Test`], which claims nothing, speaking the interface
-    /// this build was generated from.
+    /// Makes a beacon with its restart flag clear, its flight check
+    /// [`FlightCheck::Test`] and its memory unlocked, which claim nothing,
+    /// asking no status, speaking the interface this build was generated
+    /// from.
     ///
     /// # Arguments
     ///
@@ -159,7 +185,8 @@ impl Beacon {
     ///
     /// # Returns
     ///
-    /// The beacon, with `restart_flag` clear and `flight_check` `Test`.
+    /// The beacon, with `restart_flag` clear, `flight_check` `Test`,
+    /// `memory_locked` and `ask_status` false.
     pub fn new(
         sequence: u32,
         version: ConfigVersion,
@@ -172,6 +199,8 @@ impl Beacon {
             digest,
             restart_flag: false,
             flight_check: FlightCheck::Test,
+            memory_locked: false,
+            ask_status: false,
             links,
             interface: InterfaceDigest::of_this_build(),
         }
@@ -210,6 +239,35 @@ impl Beacon {
         }
     }
 
+    /// Says whether the sender's memory is locked into RAM.
+    ///
+    /// # Arguments
+    ///
+    /// * `memory_locked` - Whether it is.
+    ///
+    /// # Returns
+    ///
+    /// This beacon, with `memory_locked` set to the value given.
+    pub fn memory_locked(self, memory_locked: bool) -> Self {
+        Self {
+            memory_locked,
+            ..self
+        }
+    }
+
+    /// Says whether the ground should send QUERY_STATUS.
+    ///
+    /// # Arguments
+    ///
+    /// * `ask_status` - Whether anything QUERY_STATUS answers for is wrong.
+    ///
+    /// # Returns
+    ///
+    /// This beacon, with `ask_status` set to the value given.
+    pub fn ask_status(self, ask_status: bool) -> Self {
+        Self { ask_status, ..self }
+    }
+
     /// Reads the beacon a datagram holds.
     ///
     /// A datagram must be a beacon and nothing else, field for field: one
@@ -244,7 +302,7 @@ impl Beacon {
         let (fields, used) = packet::Beacon::decode_prefix(datagram)
             .map_err(|why| BeaconError::Field(missing(&why)))?;
         if used != datagram.len() {
-            return Err(BeaconError::Field("it has more than eight fields"));
+            return Err(BeaconError::Field("it has more than ten fields"));
         }
 
         if fields.beacon_name.as_str() != BEACON_NAME {
@@ -274,6 +332,24 @@ impl Beacon {
                 ))
             }
         };
+        let memory_locked =
+            match fields.beacon_memory.as_str() {
+                LOCKED_FLAG => true,
+                UNLOCKED_FLAG => false,
+                _ => return Err(BeaconError::Field(
+                    "the memory flag is neither \"locked\" nor \"unlocked\"",
+                )),
+            };
+        let ask_status = match fields.beacon_status.as_str() {
+            ASK_STATUS_FLAG => true,
+            STATUS_OK_FLAG => false,
+            _ => {
+                return Err(BeaconError::Field(
+                    "the status flag is neither \"status-ok\" nor \
+                     \"ask-status\"",
+                ))
+            }
+        };
         let links = hex_of(&fields.beacon_links).ok_or(BeaconError::Field(
             "the link digest is not 32 hex digits",
         ))?;
@@ -286,6 +362,8 @@ impl Beacon {
             digest: ConfigDigest(digest),
             restart_flag,
             flight_check,
+            memory_locked,
+            ask_status,
             links: LinkDigest(links),
             interface: InterfaceDigest(interface),
         })
@@ -337,7 +415,15 @@ fn missing(why: &PacketError) -> &'static str {
         ("BeaconChecks", true) => {
             "the flight check is neither \"flight\" nor \"test\""
         }
-        ("BeaconChecks", false) => "it has no link digest",
+        ("BeaconChecks", false) => "it has no memory flag",
+        ("BeaconMemory", true) => {
+            "the memory flag is neither \"locked\" nor \"unlocked\""
+        }
+        ("BeaconMemory", false) => "it has no status flag",
+        ("BeaconStatus", true) => {
+            "the status flag is neither \"status-ok\" nor \"ask-status\""
+        }
+        ("BeaconStatus", false) => "it has no link digest",
         ("BeaconLinks", true) => "the link digest is not 32 hex digits",
         ("BeaconLinks", false) => "it has no interface digest",
         _ => "the interface digest is not 32 hex digits",
@@ -463,6 +549,16 @@ impl BeaconPacker {
                 NORMAL_FLAG
             }),
             beacon_checks: text(beacon.flight_check),
+            beacon_memory: text(if beacon.memory_locked {
+                LOCKED_FLAG
+            } else {
+                UNLOCKED_FLAG
+            }),
+            beacon_status: text(if beacon.ask_status {
+                ASK_STATUS_FLAG
+            } else {
+                STATUS_OK_FLAG
+            }),
             beacon_links: text(beacon.links),
             beacon_interface: text(beacon.interface),
         };
@@ -547,7 +643,7 @@ mod tests {
             .restart_flag(true);
         let want = format!(
             "tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:16909060:\
-             restart:test:{LINKS}:{}",
+             restart:test:unlocked:status-ok:{LINKS}:{}",
             InterfaceDigest::of_this_build()
         );
         assert_eq!(beacon.to_bytes(), want.as_bytes());
@@ -587,7 +683,8 @@ mod tests {
             links(),
         )
         .restart_flag(true)
-        .flight_check(FlightCheck::Flight);
+        .flight_check(FlightCheck::Flight)
+        .ask_status(true);
         let packed = longest.to_bytes();
         assert_eq!(packed.len(), BEACON_BYTES);
         assert_eq!(Beacon::read(&packed), Ok(longest));
@@ -601,8 +698,9 @@ mod tests {
     /// The beacon the generated code packs is byte for byte the one the
     /// hand-written packer that came before it wrote, for the same beacons,
     /// with the link digest the beacon has carried since 2026-11-15 before
-    /// the interface's, and the flight check it has carried since
-    /// 2026-11-18 after the restart flag: these are what it wrote, with
+    /// the interface's, the flight check it has carried since 2026-11-18
+    /// after the restart flag, and the memory and status flags it has
+    /// carried since 2026-12-07 after that: these are what it wrote, with
     /// those.
     #[test]
     fn the_beacon_is_what_the_hand_written_packer_wrote() {
@@ -612,7 +710,8 @@ mod tests {
                 Beacon::new(0x01020304, version(), digest(), links())
                     .restart_flag(true),
                 "tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:16909060:\
-                 restart:test:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a:\
+                 restart:test:unlocked:status-ok:\
+                 5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a:\
                  abababababababababababababababab",
             ),
             (
@@ -622,9 +721,10 @@ mod tests {
                     digest(),
                     links(),
                 )
-                .flight_check(FlightCheck::Flight),
+                .flight_check(FlightCheck::Flight)
+                .memory_locked(true),
                 "tcspecial:0.1.0:d41d8cd98f00b204e9800998ecf8427e:1:normal:\
-                 flight:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a:\
+                 flight:locked:status-ok:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a:\
                  abababababababababababababababab",
             ),
             (
@@ -638,9 +738,11 @@ mod tests {
                     ConfigDigest([0; 16]),
                     LinkDigest([0xff; 16]),
                 )
-                .restart_flag(true),
+                .restart_flag(true)
+                .ask_status(true),
                 "tcspecial:255.255.255:00000000000000000000000000000000:\
-                 4294967295:restart:test:ffffffffffffffffffffffffffffffff:\
+                 4294967295:restart:test:unlocked:ask-status:\
+                 ffffffffffffffffffffffffffffffff:\
                  abababababababababababababababab",
             ),
         ] {
@@ -663,6 +765,8 @@ mod tests {
         assert_eq!(Beacon::read(&beacon.to_bytes()), Ok(beacon));
         let flagged = beacon.restart_flag(true);
         assert_eq!(Beacon::read(&flagged.to_bytes()), Ok(flagged));
+        let locked = beacon.memory_locked(true).ask_status(true);
+        assert_eq!(Beacon::read(&locked.to_bytes()), Ok(locked));
     }
 
     #[test]
@@ -696,35 +800,48 @@ mod tests {
         let upper = md5.to_uppercase();
         let l = LINKS;
         let f = "flight";
+        let m = "locked:status-ok";
+        // Everything before the memory flag, as it is in a beacon.
+        let h = format!("tcspecial:1.2.3:{md5}:1:normal:{f}");
         for bad in [
-            format!("Tcspecial:1.2.3:{md5}:1:normal:{f}:{l}:{interface}"),
-            format!("tcspecial:1.2:{md5}:1:normal:{f}:{l}:{interface}"),
-            format!("tcspecial:1.2.256:{md5}:1:normal:{f}:{l}:{interface}"),
+            format!("Tcspecial:1.2.3:{md5}:1:normal:{f}:{m}:{l}:{interface}"),
+            format!("tcspecial:1.2:{md5}:1:normal:{f}:{m}:{l}:{interface}"),
+            format!("tcspecial:1.2.256:{md5}:1:normal:{f}:{m}:{l}:{interface}"),
             format!(
-                "tcspecial:1.2.3:{}:1:normal:{f}:{l}:{interface}",
+                "tcspecial:1.2.3:{}:1:normal:{f}:{m}:{l}:{interface}",
                 &md5[1..]
             ),
-            format!("tcspecial:1.2.3:{upper}:1:normal:{f}:{l}:{interface}"),
-            format!("tcspecial:1.2.3:{md5}:+1:normal:{f}:{l}:{interface}"),
-            format!("tcspecial:1.2.3:{md5}: 1:normal:{f}:{l}:{interface}"),
+            format!("tcspecial:1.2.3:{upper}:1:normal:{f}:{m}:{l}:{interface}"),
+            format!("tcspecial:1.2.3:{md5}:+1:normal:{f}:{m}:{l}:{interface}"),
+            format!("tcspecial:1.2.3:{md5}: 1:normal:{f}:{m}:{l}:{interface}"),
             format!(
-                "tcspecial:1.2.3:{md5}:4294967296:normal:{f}:{l}:{interface}"
+                "tcspecial:1.2.3:{md5}:4294967296:normal:{f}:{m}:{l}:\
+                 {interface}"
             ),
-            format!("tcspecial:1.2.3:{md5}:1:yes:{f}:{l}:{interface}"),
-            format!("tcspecial:1.2.3:{md5}:1:normal:Flight:{l}:{interface}"),
-            format!("tcspecial:1.2.3:{md5}:1:normal:tests:{l}:{interface}"),
-            format!("tcspecial:1.2.3:{md5}:1:normal::{l}:{interface}"),
+            format!("tcspecial:1.2.3:{md5}:1:yes:{f}:{m}:{l}:{interface}"),
             format!(
-                "tcspecial:1.2.3:{md5}:1:normal:{f}:{}:{interface}",
+                "tcspecial:1.2.3:{md5}:1:normal:Flight:{m}:{l}:{interface}"
+            ),
+            format!("tcspecial:1.2.3:{md5}:1:normal:tests:{m}:{l}:{interface}"),
+            format!("tcspecial:1.2.3:{md5}:1:normal::{m}:{l}:{interface}"),
+            format!(
+                "tcspecial:1.2.3:{md5}:1:normal:{f}:{m}:{}:{interface}",
                 &l[1..]
             ),
-            format!("tcspecial:1.2.3:{md5}:1:normal:{f}:{upper}:{interface}"),
-            // A beacon of the seven fields before the flight check, and of
-            // the six before the link digest.
+            format!("{h}:{m}:{upper}:{interface}"),
+            // The memory flag and the status flag out of their forms.
+            format!("{h}:Locked:status-ok:{l}:{interface}"),
+            format!("{h}:locked:ok:{l}:{interface}"),
+            format!("{h}:status-ok:locked:{l}:{interface}"),
+            format!("{h}::status-ok:{l}:{interface}"),
+            // A beacon of the eight fields before the memory and status
+            // flags, of the seven before the flight check, and of the six
+            // before the link digest.
+            format!("{h}:{l}:{interface}"),
             format!("tcspecial:1.2.3:{md5}:1:normal:{l}:{interface}"),
             format!("tcspecial:1.2.3:{md5}:1:normal:{interface}"),
-            format!("tcspecial:1.2.3:{md5}:1:normal:{f}:{l}"),
-            format!("tcspecial:1.2.3:{md5}:1:normal:{f}:{l}:{interface}:"),
+            format!("{h}:{m}:{l}"),
+            format!("{h}:{m}:{l}:{interface}:"),
             format!("{good}\n"),
         ] {
             assert!(

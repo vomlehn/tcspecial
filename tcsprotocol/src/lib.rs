@@ -88,6 +88,8 @@ pub mod sim_reshaped;
 /// The simulation mode, as a run's simulator file states it, which
 /// tcspecial, tcs-sim, tcs-moc and the ground's programs read.
 pub mod simulate;
+/// What the vehicle's status says, and the error numbers it says it in.
+pub mod status;
 /// Configurations kept on board, named by their checksum.
 pub mod store;
 pub mod telemetry;

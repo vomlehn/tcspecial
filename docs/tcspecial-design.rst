@@ -1327,9 +1327,9 @@ Requirement
 
     **Built** (2026-11-15): ``runtime::memory::lock``, called by the child
     before it reads the configuration, and said in the summary as
-    ``memory:``. tcspecial's own tests, and the scripts that run it on a
-    desk, give ``--no-memlock``, since the desks they run on may not let it
-    lock.
+    ``memory:``. tcspecial's own tests lock, as a vehicle does, since
+    2026-12-07 (see the next requirement); only those of the window and of
+    the lock itself give ``--no-memlock``.
 
 Requirement
     What is locked is mostly code: before a configuration is loaded, the
@@ -1341,15 +1341,23 @@ Requirement
     it that tcspecial does not use -- ``env_logger`` without the regular
     expressions a ``RUST_LOG`` filter may otherwise use. Panics still
     unwind, since a node's panic is caught and reported against it rather
-    than ending the pass. A debug build's code, unoptimised, is several
-    times larger, which is one more reason a desk run on a debug build is
-    given ``--no-memlock`` or a raised limit.
+    than ending the pass. A debug build is built the same way but for the
+    link-time optimisation, keeping its debugging information: tcspecial,
+    the operational crates and every library they use optimised for size,
+    in one code unit each, so that a desk running a debug build locks as a
+    vehicle does, under the 8 MiB a desktop distribution lets a user lock.
+    Unoptimised, its code was several times larger and could not be locked
+    there.
 
     **Built** (2026-12-03): ``[profile.release]`` in the workspace's
     ``Cargo.toml``. On the minimal example the child maps 7.9 MB running,
     where it mapped 10.4 MB, and so locks under the 8 MB that a desktop
     distribution lets a user lock by default; a vehicle's unit raises the
     limit all the same, since buffers grow with the configuration.
+
+    **Built** for the debug build (2026-12-07): ``[profile.dev.package]``
+    in ``Cargo.toml``. The thermostat example's child maps 7,580 KiB, a
+    lander's 7,884 KiB.
 
 A lock can fail at two moments, and only the second depends on the
 configuration. The call itself locks everything the process has mapped
@@ -1361,10 +1369,19 @@ needs more of them: one may run out where a smaller one fits.
 
 Requirement
     A lock call that fails does not depend on the configuration, so
-    nothing falls back for it. In flight, the start says so in its log and
-    its startup summary and runs the configuration it chose unlocked: a
-    vehicle that would not start for want of a lock would be lost for want
-    of a setting, and no other configuration would lock either.
+    nothing falls back for it. In every simulation mode, the start says so
+    in its log and its startup summary and runs the configuration it chose
+    unlocked: a vehicle that would not start for want of a lock would be
+    lost for want of a setting, and no other configuration would lock
+    either. Every beacon says whether the memory is locked, in its memory
+    flag (see `Asynchronous Telemetry`_), so the ground knows it runs
+    unlocked without asking.
+
+    **Built** (2026-12-07): ``runtime::memory::lock`` returns
+    ``Locked::Unlocked`` rather than an error, and tells
+    ``runtime::vehicle_status``, which the beacon reads.
+    ``tests/memlock.rs`` holds a run in flight and one under ``simulate:
+    all`` to it, with a limit of 1 MiB.
 
 Requirement
     Memory that cannot be had once the lock has succeeded -- a buffer, a
@@ -1390,16 +1407,17 @@ Requirement
     than the desks the tests run on have.
 
 Requirement
-    Under ``simulate: some`` or ``all`` -- a desk, a test bench -- a lock
-    that fails, at either moment, stops tcspecial at once, saying why on
-    its error output: the child exits with the fatal status, the
-    supervisor stops, nothing falls back and nothing runs unlocked. A desk
-    is set up to lock, as a vehicle is, so a lock that fails there is not
-    expected, and may be the first sign of a failure a vehicle would meet;
-    a start that carried on would hide it.
+    Under ``simulate: some`` or ``all`` -- a desk, a test bench -- memory
+    that cannot be had once the lock has succeeded stops tcspecial at once,
+    saying why on its error output: the child exits with the fatal status,
+    the supervisor stops, and nothing falls back. A desk is set up as a
+    vehicle is, so a shortage there may be the first sign of one a vehicle
+    would meet; a start that carried on would hide it. A lock call that
+    fails does not stop a desk run (see above), as it once did: it says
+    nothing about the configuration, and the beacon says it.
 
-    **Built** (2026-11-15), and ``tests/memlock.rs`` holds a run to both
-    this and the flight setting's, with a limit of 1 MiB.
+    **Built** (2026-11-15; the lock call's failure no longer stops a desk
+    run since 2026-12-07).
 
 Requirement
     The manual says how a system lets tcspecial lock what it needs --
@@ -1423,15 +1441,19 @@ Requirement
     (``runtime::thread::service_stack``), two and a half times the deepest
     that thread reaches in the tests in a debug build, rounded up to a
     multiple of 16 KiB: signals 32 KiB (reaching about 7 KiB), segsend
-    32 KiB (11 KiB), beacons 64 KiB (20 KiB) and commands 256 KiB (101
-    KiB): commands read configurations when that was measured, which
-    tcsload does now, so its figure is to be measured again (see
-    `Configurations read by tcsload`_), and beacons writes the telemetry
-    log, which as a segment fills closes it, hands it to segsend and opens
-    the next. The same in every build, so that what a vehicle locks is
-    what the desk measured. One fixed 256 KiB for all four locked 640 KiB
-    more for nothing; beacons and segsend went 101 and 48 KiB deep while a
-    segment's name was a whole path's buffer (2026-12-07). A
+    32 KiB (11 KiB), beacons 64 KiB (20 KiB) and commands 64 KiB (22
+    KiB, and 16 KiB for a RESTART, which runs tcsload and reads its
+    answer; ``runtime::load``'s test holds that to the stack). Beacons
+    writes the telemetry log, which as a segment fills closes it, hands it
+    to segsend and opens the next. The same in every build, so that what a
+    vehicle locks is what the desk measured. One fixed 256 KiB for all four
+    locked 640 KiB more for nothing; commands went 101 KiB deep while it
+    read configurations itself, before tcsload did (see `Configurations
+    read by tcsload`_), and beacons and segsend 101 and 48 KiB while a
+    segment's name was a whole path's buffer (2026-12-07). The main
+    thread's stack is the kernel's, of which the first 144 KiB is filled to
+    be measured, and so locked: two and a half times the 52 KiB it reaches.
+    The tests check each of tcspecial's own threads against its figure. A
     thread's figure is the deepest over every path the tests take it down,
     the telemetry log's rollover among them, which the segments test holds
     tcspecial to by requiring it still to be running when it is done.
@@ -1756,7 +1778,7 @@ section every configuration holds, and it is required of every one of them.
 
    tcspecial:
      gateway: radio
-     interface: "57de636f90bc814a70b30ed7b2d29aac"
+     interface: "497219d6e4802ddcb202f31cab5942bc"
      tcs_cmd:
        recv: 0.0.0.0:4000
        send: 127.0.0.1:4100
@@ -4619,6 +4641,11 @@ both ends read; what follows is what a vehicle made of nodes does with each.
     default, from the input the command names: see `Compute elements`_. On
     the node link, as ``QUERY_NODE`` is.
 
+``QUERY_STATUS``
+    What is wrong with what tcspecial runs beside its nodes: see `The
+    vehicle's status`_. About the vehicle rather than a node, but asked at
+    leisure, so on the node link, as ``QUERY_THREADS`` is.
+
 ``QUERY_THREADS``
     What tcspecial's threads are for -- each node's, each device's link to
     the ground, and its own -- the stack each was given, how deep each
@@ -4992,12 +5019,31 @@ Requirement
 
 Requirement
     ``segsend`` is the program of that name beside tcspecial's own
-    executable, where a build puts both and where tcs-moc finds tcspecial. A
-    configuration that keeps a log -- a ``log.directory``, or a ``log`` node --
-    does not start without one there that this user may run, and is told
-    where it was looked for. A vehicle that found out at its first full
+    executable, where a build puts both and where tcs-moc finds tcspecial.
+    It is looked for at every start, whether or not the configuration
+    keeps a log -- a ``log.directory``, or a ``log`` node -- and the startup
+    summary says what was found. One that is not there, or that this user
+    may not run, does not stop the start: it is said in the log and the
+    summary, with where it was looked for and what to do, the vehicle's
+    status says it (see `The vehicle's status`_), every beacon's status flag
+    says to ask, and the vehicle runs on. Each segment that fills is still
+    renamed out of the log, and is left in its directory for the next start
+    that has ``segsend``. A vehicle that found out at its first full
     segment that it had nothing to hand it to would fill its log directory
-    without a word. A configuration that keeps no log does not need one.
+    without a word; one that refused to start for want of it would lose
+    everything else it does for the want of the one thing.
+
+    **Built** (2026-12-07): ``runtime::start::segsend_for`` and
+    ``SegSend::left``; ``tests/no_segsend.rs`` runs a tcspecial copied
+    where no ``segsend`` is beside it.
+
+Requirement
+    Each time ``segsend`` is run says again what became of it -- run,
+    not there, not runnable, not started -- and the vehicle's status
+    follows, so a ``segsend`` that goes missing, or is put back, while the
+    vehicle runs is told of too. One whose thread has ended is ``Stopped``.
+
+    **Built** (2026-12-07): ``segsend::send_each``.
 
 Requirement
     A segment leaves the log's name before it is handed over: ``.segsend``
@@ -6149,14 +6195,60 @@ Requirement
     ``tests/restart.rs``, whose command after the first beacon went
     unanswered on a loaded machine.
 
+The vehicle's status
+--------------------
+
+Some of what can be wrong aboard is wrong with something tcspecial runs
+beside its nodes, not with a node: so far, ``segsend``, which takes each
+filled log segment. None of it is a reason to stop, and each is said where
+it is found, so the ground needs to be told of it, and told cheaply.
+
+Requirement
+    QUERY_STATUS asks the vehicle's status: for each thing it answers for,
+    an *error number*, ``0`` (``NoError``) where nothing is wrong. Its
+    answer carries one per thing, in an order fixed by the interface, and
+    nothing else; a thing added later is a field added to the answer, and
+    so a change of the interface digest.
+
+    **Built** (2026-12-07): opcode 55 in ``tcsprotocol/xtce/link.xtce``,
+    ``tcsprotocol::status::VehicleStatus``, and its answer by the commands
+    thread from ``runtime::vehicle_status``.
+
+Requirement
+    The error numbers are one list, for everything the status answers for,
+    stated once for the vehicle and every ground station, in
+    ``tcsprotocol::status::ErrorNumber``, and in ``link.xtce`` as
+    ``ErrorNumberType``, a test holding the two to each other. C and C++
+    have them through tcsmoc-c, by name and meaning; Python and Yamcs
+    through the XTCE. A number is never given another meaning: one no
+    longer used is left out. ``1`` (``NotFound``) the program is not there;
+    ``2`` (``NotExecutable``) it is there and may not be run; ``3``
+    (``NotStarted``) it could not be started; ``4`` (``Stopped``) what runs
+    it has stopped.
+
+Requirement
+    Every beacon carries a *status flag*, ``ask-status`` while any error
+    number in the status is not ``0`` and ``status-ok`` otherwise, so that a
+    station that only listens knows to ask, and one that asks needs to ask
+    only then. The flag follows the fault, not the asking: it stays set
+    while the fault does, and asking changes nothing aboard, as every
+    command that asks does not.
+
+Requirement
+    Each part of the status is set where it is found and read by the
+    beacon and command threads without a lock and without allocating: an
+    atomic each.
+
+    **Built** (2026-12-07): ``runtime::vehicle_status``.
+
 Asynchronous Telemetry
 ----------------------
 Beacon
 
 The beacon answers no command and has a form of its own: a line of text,
-eight fields with a colon between each, and no newline at the end. Its layout is
+ten fields with a colon between each, and no newline at the end. Its layout is
 stated in XTCE in ``tcsprotocol/xtce/beacon.xtce``, a document of its own:
-six string fields of UTF-8, each but the last ended by the termination character
+string fields of UTF-8, each but the last ended by the termination character
 ``:`` (``0x3A``) and no longer than its field can be, and the last 32 characters
 that end the datagram. It is packed and unpacked by the Rust tcs-xtce generates
 from that document, without allocating; what each field must say -- the name,
@@ -6168,7 +6260,7 @@ the hand-written packer that came before wrote, byte for byte. For example:
 
 .. code-block:: text
 
-   tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:89ab...4567:0123...cdef
+   tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:locked:status-ok:89ab...4567:0123...cdef
 
 +-----------+--------------------------------------------------------------+
 | Field     | What it says, and how it is written                          |
@@ -6196,6 +6288,15 @@ the hand-written packer that came before wrote, byte for byte. For example:
 |           | *flight check*, ``flight_check`` in code. See `Test Code     |
 |           | Never Flies`_                                                |
 +-----------+--------------------------------------------------------------+
+| memory    | ``locked`` where this tcspecial's memory is locked into RAM, |
+|           | and ``unlocked`` where it runs without the lock, because the |
+|           | lock failed or ``--no-memlock`` asked for none: the *memory  |
+|           | flag*, ``memory_locked`` in code: see ``runtime::memory``    |
++-----------+--------------------------------------------------------------+
+| status    | ``ask-status`` while anything the vehicle's status answers   |
+|           | for is wrong, and ``status-ok`` otherwise: the *status       |
+|           | flag*, ``ask_status`` in code. See `The vehicle's status`_   |
++-----------+--------------------------------------------------------------+
 | links     | The *link digest*: MD5 of what this tcspecial worked out of  |
 |           | its configuration -- ports, APIDs, message IDs, the layout   |
 |           | of each consolidation -- as 32 lower-case hex digits: see    |
@@ -6216,9 +6317,9 @@ Requirement
 Requirement
     A beacon is read strictly, by ``tcsprotocol::Beacon::read`` in Rust and
     ``tcsprotocol.beacon.Beacon.read`` in Python, and by nothing else:
-    exactly eight fields, each in the form the table gives. A datagram longer
-    than the longest beacon, 146 bytes (``BEACON_BYTES``), that is not UTF-8,
-    or that has a field out of its form, a ninth field, a trailing colon or a
+    exactly ten fields, each in the form the table gives. A datagram longer
+    than the longest beacon, 166 bytes (``BEACON_BYTES``), that is not UTF-8,
+    or that has a field out of its form, an eleventh field, a trailing colon or a
     trailing newline, is not a beacon, and the ground shows what arrived rather than a
     beacon (``BeaconError::Length`` or ``BeaconError::Field``, naming the
     field). Something else sending to the beacon port is then seen for what it
@@ -9412,8 +9513,8 @@ itself: each operation sends its command, waits for the answering telemetry,
 and hands back what that telemetry carried. The spacecraft's own operations
 are PING, CONNECT, RESTART_ARM and RESTART; the per-node ones are
 START_NODE, STOP_NODE, SET_NODE, QUERY_NODE, QUERY_NODE_SAMPLE and
-QUERY_CONSOLIDATOR; and QUERY_THREADS asks of the vehicle's threads, on the
-node link.
+QUERY_CONSOLIDATOR; and QUERY_THREADS asks of the vehicle's threads, and
+QUERY_STATUS of what is wrong beside its nodes, on the node link.
 
 Requirement
     An operation that is not answered within the client's timeout is an error.

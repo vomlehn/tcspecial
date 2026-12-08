@@ -302,7 +302,6 @@ fn fly(configuration: &Path) -> Flying {
                     "/tests/simulate/all-sim.yaml"
                 ),
             )
-            .arg("--no-memlock")
             .env_remove("RUST_LOG")
             .stdout(Stdio::null())
             .stderr(Stdio::null())

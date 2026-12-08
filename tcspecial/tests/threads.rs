@@ -128,12 +128,13 @@ vehicle:
     let answer = threads(&nodes, to, 0);
     assert_eq!(answer.header.status, CommandStatus::Success);
     assert_eq!(answer.first, 0);
-    // The whole process's memory: mapped, some of it resident, none of it
-    // locked, since the tests run it with --no-memlock, and a limit.
+    // The whole process's memory: mapped, some of it resident, and locked,
+    // as a vehicle's is, its code with it; within a limit.
     let memory = answer.memory;
     assert!(memory.mapped >= memory.resident, "{memory:?}");
     assert!(memory.resident > 0, "{memory:?}");
-    assert_eq!(memory.locked, 0, "{memory:?}");
+    assert!(memory.locked <= memory.mapped, "{memory:?}");
+    assert!(memory.locked >= memory.code, "{memory:?}");
     assert!(memory.lock_limit > 0, "{memory:?}");
     // Where it is: the program's file and the libraries, the first stack,
     // and the heap, which the nodes' buffers are in; all within what is
@@ -168,6 +169,9 @@ vehicle:
         assert_eq!(of.len(), 1, "{role:?}: {told:?}");
         assert_eq!(of[0].node, NO_NODE, "{role:?}");
         assert_eq!(of[0].stack as usize, service_stack(role), "{role:?}");
+        // Two and a half times the deepest it has gone, as its stack is
+        // sized: see `runtime::thread`.
+        assert!(of[0].deepest * 5 / 2 <= of[0].stack, "{:?}", of[0]);
     }
     let main: Vec<_> =
         told.iter().filter(|t| t.role == ThreadRole::Main).collect();

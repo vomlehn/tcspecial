@@ -26,7 +26,7 @@ fn a_missing_log_directory_is_named_with_what_to_do() {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"57de636f90bc814a70b30ed7b2d29aac\"
+  interface: \"497219d6e4802ddcb202f31cab5942bc\"
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", \
   recv: \"{}\", send: \"{}\" }}
   log: {{ directory: \"{}\", segment_size: \"65536\" }}
@@ -56,7 +56,6 @@ fn a_missing_log_directory_is_named_with_what_to_do() {
             "DEVICE_SIM_YAML",
             concat!(env!("CARGO_MANIFEST_DIR"), "/tests/simulate/all-sim.yaml"),
         )
-        .arg("--no-memlock")
         .env_remove("RUST_LOG")
         .output()
         .expect("tcspecial runs");

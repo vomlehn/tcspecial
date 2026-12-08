@@ -101,19 +101,21 @@ XTCE_NAME = re.compile(r"[^./:\[\] ]+")
 RESTRICTED = {"beacon": "BeaconPacket", "commands": "AnswerPacket"}
 
 #: The template's commands the command links' APID is assigned to: CONNECT,
-#: on the spacecraft command link, and QUERY_THREADS, QUERY_CONSOLIDATOR and
-#: SET_NODE, on the node command link, which tcspecial frames with the same
-#: APID.
+#: on the spacecraft command link, and QUERY_THREADS, QUERY_CONSOLIDATOR,
+#: QUERY_STATUS and SET_NODE, on the node command link, which tcspecial
+#: frames with the same APID.
 CONNECT = "Connect"
 QUERY_THREADS = "QueryThreads"
 QUERY_CONSOLIDATOR = "QueryConsolidator"
+QUERY_STATUS = "QueryStatus"
 SET_NODE = "SetNode"
 
 #: Every node command the template has, which the node command link's
 #: stream routes there. Each ground station names the ones it has, its
 #: own list, and the wrapper and streams it is given hold those and no
 #: others: see :func:`node_commands`.
-NODE_COMMANDS = (QUERY_THREADS, QUERY_CONSOLIDATOR, SET_NODE)
+NODE_COMMANDS = (QUERY_THREADS, QUERY_CONSOLIDATOR, QUERY_STATUS,
+                 SET_NODE)
 
 #: The binary parameter type a node's data is read as where it is a
 #: structure: what follows the header, whole.

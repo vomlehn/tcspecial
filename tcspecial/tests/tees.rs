@@ -164,7 +164,6 @@ fn a_tee_sends_each_datum_both_ways() {
                     "/tests/simulate/all-sim.yaml"
                 ),
             )
-            .arg("--no-memlock")
             .env_remove("RUST_LOG")
             .stdout(Stdio::null())
             .stderr(Stdio::null())

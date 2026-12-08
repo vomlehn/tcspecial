@@ -21,6 +21,7 @@ use log::{debug, error, info, warn};
 use tcsprotocol::config_digest::{ConfigDigest, ConfigVersion};
 use tcsprotocol::graph::Graph;
 use tcsprotocol::simulate::{judge, refusals, Host, Judged, Mode};
+use tcsprotocol::status::ErrorNumber;
 use tcsprotocol::Links;
 
 use crate::beacon_send::BeaconSend;
@@ -33,6 +34,7 @@ use crate::runtime::held::Held;
 use crate::runtime::matched::Matched;
 use crate::runtime::restart;
 use crate::runtime::system::{described, System};
+use crate::runtime::vehicle_status;
 use crate::segsend::{self, SegSend};
 use crate::telemetry_log::TelemetryLog;
 
@@ -497,14 +499,16 @@ fn telemetry_log(
     Ok(log)
 }
 
-/// Starts the thread that hands every log's filled segments to `segsend`,
-/// if this configuration keeps a log.
+/// Looks for `segsend`, and starts the thread that hands every log's filled
+/// segments to it, if this configuration keeps a log.
 ///
-/// A configuration that keeps one -- a `log.directory` in its `tcspecial`
-/// section, or a `log` node -- does not start without a `segsend` beside
-/// tcspecial: a vehicle that found out at its first full segment that it had
-/// nothing to hand it to would fill its log directory without a word. One
-/// that keeps none has nothing to hand over, and does not need one.
+/// It is looked for at every start, whether or not the configuration keeps
+/// a log -- a `log.directory` in its `tcspecial` section, or a `log` node --
+/// and what was found is the vehicle's status (`runtime::vehicle_status`),
+/// which every beacon flags and QUERY_STATUS answers. Where it cannot be
+/// run, that is said in the log and the startup summary, and the vehicle
+/// runs on without it: a configuration that keeps a log leaves each filled
+/// segment in its log directory for the next start that has `segsend`.
 ///
 /// # Arguments
 ///
@@ -512,13 +516,13 @@ fn telemetry_log(
 ///
 /// # Returns
 ///
-/// The started handover, or [`SegSend::none`] for a configuration that
-/// keeps no log.
+/// The started handover; [`SegSend::left`] for a configuration that keeps
+/// a log where `segsend` cannot be run, and [`SegSend::none`] for one that
+/// keeps none.
 ///
 /// # Errors
 ///
-/// The section's parameters not making a configuration, no `segsend`
-/// beside this program, or its not starting, as a message.
+/// The section's parameters not making a configuration, as a message.
 fn segsend_for(graph: &Graph) -> Result<SegSend, String> {
     let telemetry = match graph.tcspecial.as_ref() {
         Some(section) => tcsprotocol::graph::parameters::ci_config_of(
@@ -530,13 +534,48 @@ fn segsend_for(graph: &Graph) -> Result<SegSend, String> {
         None => false,
     };
     let nodes = graph.nodes.iter().any(|node| node.node_type == "log");
-    if !telemetry && !nodes {
+    let keeps = telemetry || nodes;
+    let program = match segsend::beside_this_program() {
+        Ok(program) => program,
+        Err(unusable) => {
+            vehicle_status::set_segsend(segsend::error_number(&unusable));
+            error!("{unusable}");
+            summary(format!(
+                "filled log segments: no segsend: {unusable}{}",
+                if keeps {
+                    ""
+                } else {
+                    "; this configuration keeps no log, so none is filled"
+                }
+            ));
+            return Ok(if keeps {
+                SegSend::left()
+            } else {
+                SegSend::none()
+            });
+        }
+    };
+    vehicle_status::set_segsend(ErrorNumber::NoError);
+    if !keeps {
+        summary(format!(
+            "filled log segments: none, this configuration keeping no log; \
+             {} is there",
+            program.display()
+        ));
         return Ok(SegSend::none());
     }
-    let program = segsend::beside_this_program()?;
-    let started = SegSend::start(&program)?;
-    summary(format!("filled log segments: {}", program.display()));
-    Ok(started)
+    match SegSend::start(&program) {
+        Ok(started) => {
+            summary(format!("filled log segments: {}", program.display()));
+            Ok(started)
+        }
+        Err(why) => {
+            vehicle_status::set_segsend(ErrorNumber::NotStarted);
+            error!("{why}");
+            summary(format!("filled log segments: not handed over: {why}"));
+            Ok(SegSend::left())
+        }
+    }
 }
 
 /// Opens the software bus a configuration that answers to cFS is on: binds

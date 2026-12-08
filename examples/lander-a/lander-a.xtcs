@@ -21,7 +21,7 @@
             <send>127.0.0.24:19500</send>
         </beacon>
         <gateway>yamcs</gateway>
-        <interface>57de636f90bc814a70b30ed7b2d29aac</interface>
+        <interface>497219d6e4802ddcb202f31cab5942bc</interface>
         <log>
             <directory>/tmp/telemetry/lander-a</directory>
             <segment_size>65536</segment_size>

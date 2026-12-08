@@ -40,14 +40,14 @@ use tcsprotocol::{NodeId, ThreadRole, ThreadStack, NO_NODE};
 // a half times the deepest its thread goes in tcspecial's tests in a debug
 // build, which goes deeper than a release build, rounded up to a multiple
 // of 16 KiB. Measured 2026-12-07, debug and release: signals 6.8 and 6.0
-// KiB, beacons 20.2 and 8.9, segsend 11.2 and 7.4; commands, 2026-12-06,
-// 100.8 and 36.4, when it read configurations itself, which tcsload does
-// now (see `crate::runtime::load`): it is to be measured again, from a real
-// tcspecial, since its tests still read them in the thread. The beacons
-// thread is deepest when a segment of the
-// telemetry log fills and is handed to segsend, which went 101 KiB deep
-// while a segment's name was a whole path's buffer, copied from frame to
-// frame; see `crate::segsend`. The same in every build, so that what a
+// KiB, beacons 20.2 and 8.9, segsend 11.2 and 7.4, commands 22.4 and 22.0;
+// a RESTART, which runs tcsload and reads its answer in the commands
+// thread, 15.5 and 14.2 (`runtime::load`'s test holds it to the stack).
+// The commands thread went 101 KiB deep while it read configurations
+// itself, before tcsload did. The beacons thread is deepest when a segment
+// of the telemetry log fills and is handed to segsend, which went 101 KiB
+// deep while a segment's name was a whole path's buffer, copied from frame
+// to frame; see `crate::segsend`. The same in every build, so that what a
 // vehicle locks is what the desk measured.
 
 /// The signals thread's stack, in bytes.
@@ -56,9 +56,8 @@ pub const SIGNALS_STACK: usize = 32 * 1024;
 pub const BEACONS_STACK: usize = 64 * 1024;
 /// The segsend thread's stack, in bytes.
 pub const SEGSEND_STACK: usize = 32 * 1024;
-/// The commands thread's stack, in bytes: the deepest, sized when it read
-/// configurations itself.
-pub const COMMANDS_STACK: usize = 256 * 1024;
+/// The commands thread's stack, in bytes: the deepest of the four.
+pub const COMMANDS_STACK: usize = 64 * 1024;
 
 /// The stack one of tcspecial's own threads is given.
 ///
@@ -81,10 +80,12 @@ pub fn service_stack(role: ThreadRole) -> usize {
 }
 
 /// How much of the main thread's stack below where [`watch_main`] is called
-/// is filled, in bytes: as much as the commands thread is given. The kernel
-/// grows that stack as it is used, up to `ulimit -s`, so filling all it may
-/// grow to would make all of it real.
-const MAIN_FILLED: usize = COMMANDS_STACK;
+/// is filled, in bytes: two and a half times the deepest it went in the
+/// tests, 31.2 KiB debug and 51.5 release, measured 2026-12-07, rounded up
+/// as the others are. The kernel grows that stack as it is used, up to
+/// `ulimit -s`, so filling all it may grow to would make all of it real,
+/// and locked.
+const MAIN_FILLED: usize = 144 * 1024;
 
 /// What a stack is filled with: eight bytes no pointer or count a thread
 /// keeps is likely to be, "tcsstack" in ASCII.

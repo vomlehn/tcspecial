@@ -333,6 +333,26 @@
           <BaseContainer containerRef="CcsdsTcContainer"/>
         </CommandContainer>
       </MetaCommand>
+      <!-- QUERY_STATUS, as QUERY_THREADS is: the command of
+           tcsprotocol/xtce/link.xtce, opcode 55, behind the header, on
+           tcs_cmd.apid and the node command link. It asks what is wrong
+           with what the vehicle runs beside its nodes, which a beacon's
+           status flag says is worth asking; its answer is read by
+           LinkAnswerPacket. -->
+      <MetaCommand name="QueryStatus">
+        <BaseMetaCommand metaCommandRef="CcsdsTc"/>
+        <ArgumentList>
+          <Argument name="Opcode" argumentTypeRef="U8Arg" initialValue="55"/>
+          <Argument name="Sequence" argumentTypeRef="U32Arg"/>
+        </ArgumentList>
+        <CommandContainer name="QueryStatusPacket">
+          <EntryList>
+            <ArgumentRefEntry argumentRef="Opcode"/>
+            <ArgumentRefEntry argumentRef="Sequence"/>
+          </EntryList>
+          <BaseContainer containerRef="CcsdsTcContainer"/>
+        </CommandContainer>
+      </MetaCommand>
       <!-- SET_NODE, as QUERY_THREADS is: the command of
            tcsprotocol/xtce/link.xtce, opcode 50, behind the header, on
            tcs_cmd.apid and the node command link. It sets one attribute of

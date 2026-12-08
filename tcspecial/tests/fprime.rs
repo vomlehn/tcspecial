@@ -197,7 +197,6 @@ fn a_vehicle_answering_to_fprime_reports_to_the_bridge_and_takes_its_commands()
                     "/tests/simulate/all-sim.yaml"
                 ),
             )
-            .arg("--no-memlock")
             .env_remove("RUST_LOG")
             .stdout(Stdio::null())
             .stderr(Stdio::null())

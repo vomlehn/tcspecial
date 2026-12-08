@@ -183,7 +183,6 @@ impl Flying {
                     "/tests/simulate/all-sim.yaml"
                 ),
             )
-            .arg("--no-memlock")
             .env_remove("RUST_LOG")
             .stdout(Stdio::null())
             .stderr(out)
@@ -226,7 +225,12 @@ impl Flying {
 
 impl Drop for Flying {
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        // SIGTERM, not SIGKILL: the supervisor passes it to the child that
+        // runs the nodes and waits for that child to end, so that what the
+        // child held -- a GPIO chip's lines, a port -- is free when this
+        // returns. Killed, the supervisor would leave the child to end by
+        // itself, after the next test had begun.
+        let _ = tcsos::process::terminate(self.child.id());
         let _ = self.child.wait();
         if let (true, Some(log)) = (tcsos::thread::panicking(), &self.log) {
             let said = tcsos::fs::read_to_string(log).unwrap_or_default();

@@ -37,7 +37,7 @@ use tcsxtce::packet::{
 use crate::commands::{
     Attribute, Command, CommandHeader, CommandType, ConnectCommand,
     ConsolidatorCommand, NodeCommand, PingCommand, RestartArmCommand,
-    RestartCommand, SetNodeCommand, ThreadsCommand, Value,
+    RestartCommand, SetNodeCommand, StatusCommand, ThreadsCommand, Value,
 };
 use crate::config_digest::{ConfigDigest, ConfigVersion};
 use crate::consolidation::{
@@ -45,11 +45,12 @@ use crate::consolidation::{
 };
 use crate::fixed_packet as fixed;
 use crate::link_packet as packet;
+use crate::status::{ErrorNumber, VehicleStatus};
 use crate::telemetry::{
     ConnectTelemetry, NodeTelemetry, PingTelemetry, QueryConsolidatorTelemetry,
-    QueryNodeSampleTelemetry, QueryNodeTelemetry, QueryThreadsTelemetry,
-    Reason, RestartArmTelemetry, RestartTelemetry, SetNodeTelemetry, Telemetry,
-    TelemetryHeader, TelemetryType,
+    QueryNodeSampleTelemetry, QueryNodeTelemetry, QueryStatusTelemetry,
+    QueryThreadsTelemetry, Reason, RestartArmTelemetry, RestartTelemetry,
+    SetNodeTelemetry, Telemetry, TelemetryHeader, TelemetryType,
 };
 use crate::threads::{
     ProcessMemory, ThreadRole, ThreadStack, THREADS_PER_ANSWER,
@@ -292,6 +293,9 @@ impl Command {
             K::QueryConsolidator(p) => Command::QueryConsolidator(
                 ConsolidatorCommand::new(p.sequence, NodeId(p.node), p.first),
             ),
+            K::QueryStatus(p) => {
+                Command::QueryStatus(StatusCommand::new(p.sequence))
+            }
             K::SetNode(p) => Command::SetNode(SetNodeCommand {
                 header: header(p.sequence, CommandType::SetNode),
                 node: NodeId(p.node),
@@ -414,6 +418,9 @@ impl CommandPacker {
                     node: c.node.0,
                     first: c.first,
                 })
+            }
+            Command::QueryStatus(_) => {
+                K::QueryStatus(packet::QueryStatus { sequence })
             }
         };
         encoded(&mut self.ordinary, &ordinary)
@@ -688,6 +695,14 @@ impl Telemetry {
                     inputs,
                 })
             }
+            K::QueryStatusAnswer(p) => {
+                Telemetry::QueryStatus(QueryStatusTelemetry {
+                    header: head!(p, TelemetryType::QueryStatus),
+                    status: VehicleStatus {
+                        segsend: error_number_of(p.segsend)?,
+                    },
+                })
+            }
         })
     }
 
@@ -893,9 +908,40 @@ impl AnswerPacker {
                         inputs: inputs,
                 ))
             }
+            Telemetry::QueryStatus(t) => K::QueryStatusAnswer(fill!(
+                packet,
+                QueryStatusAnswer,
+                t.header;
+                    segsend: packet::ErrorNumberType(i64::from(
+                        t.status.segsend.to_u16()
+                    )),
+            )),
         };
         encoded(&mut self.ordinary, &p)
     }
+}
+
+/// Reads an error number from an answer.
+///
+/// # Arguments
+///
+/// * `number` - The number as the generated code read it.
+///
+/// # Returns
+///
+/// The error number.
+///
+/// # Errors
+///
+/// [`LinkError::Value`] for a number no error has: one from a newer
+/// vehicle than this build.
+fn error_number_of(
+    number: packet::ErrorNumberType,
+) -> Result<ErrorNumber, LinkError> {
+    u16::try_from(number.0)
+        .ok()
+        .and_then(ErrorNumber::from_u16)
+        .ok_or(LinkError::Value("an error number"))
 }
 
 impl Default for AnswerPacker {
@@ -935,9 +981,14 @@ mod tests {
     /// as deliberately, on 2026-11-18, from `6d8f5990...`, when the flight
     /// check was added after the restart flag: whether test code is in the
     /// run must be said in every beacon, since any one packet can be lost,
-    /// and no other field could say it. A test that fails here is a change
-    /// to undo unless it is as deliberate, and says so here.
-    const BEACON_DIGEST: &str = "11e3c1223709ab51125e75f806297842";
+    /// and no other field could say it. It changed again, as deliberately,
+    /// on 2026-12-07, from `11e3c122...`, when the memory flag and the
+    /// status flag were added after the flight check: a vehicle that could
+    /// not lock its memory runs on, and one with something wrong in its
+    /// status asks the ground to ask, and each must be said in every beacon
+    /// for the same reason. A test that fails here is a change to undo
+    /// unless it is as deliberate, and says so here.
+    const BEACON_DIGEST: &str = "e1b495288f193e376631a702427c285f";
 
     /// Makes one command of every kind, and a SET_NODE as long as one can be.
     ///
@@ -968,6 +1019,7 @@ mod tests {
                 NodeId(7),
                 64,
             )),
+            Command::QueryStatus(StatusCommand::new(12)),
             Command::SetNode(
                 SetNodeCommand::new(10, NodeId(7), "setpoint", b"295.0")
                     .expect("it fits"),
@@ -1081,7 +1133,41 @@ mod tests {
             Telemetry::QueryConsolidator(inputs_told(17, 0)),
             Telemetry::QueryConsolidator(inputs_told(18, 3)),
             Telemetry::QueryConsolidator(inputs_told(19, INPUTS_PER_ANSWER)),
+            // And the vehicle's status, with nothing wrong and with each
+            // error number.
+            Telemetry::QueryStatus(QueryStatusTelemetry::new(
+                20,
+                CommandStatus::Success,
+                VehicleStatus::default(),
+            )),
         ]
+        .into_iter()
+        .chain(ErrorNumber::ALL.into_iter().map(|segsend| {
+            Telemetry::QueryStatus(QueryStatusTelemetry::new(
+                21,
+                CommandStatus::Success,
+                VehicleStatus { segsend },
+            ))
+        }))
+        .collect()
+    }
+
+    /// Each error number has the number `link.xtce` gives it, so that the
+    /// two cannot come to differ.
+    #[test]
+    fn every_error_number_has_the_number_the_xtce_gives_it() {
+        use packet::ErrorNumberType as X;
+        for (number, xtce) in [
+            (ErrorNumber::NoError, X::NO_ERROR),
+            (ErrorNumber::NotFound, X::NOT_FOUND),
+            (ErrorNumber::NotExecutable, X::NOT_EXECUTABLE),
+            (ErrorNumber::NotStarted, X::NOT_STARTED),
+            (ErrorNumber::Stopped, X::STOPPED),
+        ] {
+            assert_eq!(i64::from(number.to_u16()), xtce.0, "{number:?}");
+            assert_eq!(xtce.label(), Some(number.name()), "{number:?}");
+        }
+        assert_eq!(ErrorNumber::ALL.len(), 5, "each is listed above");
     }
 
     /// An answer to QUERY_CONSOLIDATOR telling of `told` inputs, each

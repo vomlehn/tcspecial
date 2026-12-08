@@ -502,22 +502,23 @@ ul.auto-toc {
 <li><a class="reference internal" href="#what-the-ground-is-told-the-configuration-s-own-xtce" id="toc-entry-105">What the ground is told: the configuration's own XTCE</a></li>
 <li><a class="reference internal" href="#where-the-links-are" id="toc-entry-106">Where the links are</a></li>
 <li><a class="reference internal" href="#where-the-logs-segments-go" id="toc-entry-107">Where the logs' segments go</a></li>
-<li><a class="reference internal" href="#simulated-dummy-or-real-devices-simulate" id="toc-entry-108">Simulated, Dummy or Real Devices: <tt class="docutils literal">simulate</tt></a><ul>
-<li><a class="reference internal" href="#choosing-a-simulated-or-a-dummy-device-reach" id="toc-entry-109">Choosing a simulated or a dummy device: <tt class="docutils literal">reach</tt></a></li>
-<li><a class="reference internal" href="#waiting-for-the-simulator" id="toc-entry-110">Waiting for the simulator</a></li>
-<li><a class="reference internal" href="#every-simulated-device-at-once" id="toc-entry-111">Every simulated device at once</a></li>
+<li><a class="reference internal" href="#the-vehicle-s-status-query-status" id="toc-entry-108">The vehicle's status: QUERY_STATUS</a></li>
+<li><a class="reference internal" href="#simulated-dummy-or-real-devices-simulate" id="toc-entry-109">Simulated, Dummy or Real Devices: <tt class="docutils literal">simulate</tt></a><ul>
+<li><a class="reference internal" href="#choosing-a-simulated-or-a-dummy-device-reach" id="toc-entry-110">Choosing a simulated or a dummy device: <tt class="docutils literal">reach</tt></a></li>
+<li><a class="reference internal" href="#waiting-for-the-simulator" id="toc-entry-111">Waiting for the simulator</a></li>
+<li><a class="reference internal" href="#every-simulated-device-at-once" id="toc-entry-112">Every simulated device at once</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#building-tcspecial-for-a-vehicle" id="toc-entry-112">Building tcspecial for a vehicle</a></li>
-<li><a class="reference internal" href="#watching-tcspecial-work" id="toc-entry-113">Watching tcspecial work</a></li>
-<li><a class="reference internal" href="#a-lossy-link-to-the-ground" id="toc-entry-114">A lossy link to the ground</a></li>
-<li><a class="reference internal" href="#test-code-and-the-flight-check" id="toc-entry-115">Test code and the flight check</a></li>
+<li><a class="reference internal" href="#building-tcspecial-for-a-vehicle" id="toc-entry-113">Building tcspecial for a vehicle</a></li>
+<li><a class="reference internal" href="#watching-tcspecial-work" id="toc-entry-114">Watching tcspecial work</a></li>
+<li><a class="reference internal" href="#a-lossy-link-to-the-ground" id="toc-entry-115">A lossy link to the ground</a></li>
+<li><a class="reference internal" href="#test-code-and-the-flight-check" id="toc-entry-116">Test code and the flight check</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#testing" id="toc-entry-116">Testing</a></li>
-<li><a class="reference internal" href="#crates-used" id="toc-entry-117">Crates Used</a></li>
-<li><a class="reference internal" href="#license" id="toc-entry-118">License</a></li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-119">See Also</a></li>
+<li><a class="reference internal" href="#testing" id="toc-entry-117">Testing</a></li>
+<li><a class="reference internal" href="#crates-used" id="toc-entry-118">Crates Used</a></li>
+<li><a class="reference internal" href="#license" id="toc-entry-119">License</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-120">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="tcs-in-plain-words">
@@ -3724,35 +3725,40 @@ it.</li>
 find where the beacons are, starts the loop on a thread of its own, and puts
 each pass in the window.</li>
 </ul>
-<p>A beacon is a line of text, at most 146 bytes and with no newline at the
-end: eight fields with a colon between each -- the name <tt class="docutils literal">tcspecial</tt>, the
+<p>A beacon is a line of text, at most 166 bytes and with no newline at the
+end: ten fields with a colon between each -- the name <tt class="docutils literal">tcspecial</tt>, the
 version as <tt class="docutils literal">major.minor.patch</tt>, the configuration's MD5 digest as 32
 lower-case hex digits, the beacon's number in decimal, the restart flag,
 written <tt class="docutils literal">restart</tt> from every start of tcspecial -- the first included --
 and from its taking a restart, until it takes a <tt class="docutils literal">CONNECT</tt> carrying its
 configuration's checksum, and <tt class="docutils literal">normal</tt> otherwise, the flight check --
 <tt class="docutils literal">flight</tt> where the run has no test code in it and the build none that could
-be, <tt class="docutils literal">test</tt> otherwise, see <a class="reference internal" href="#test-code-and-the-flight-check">Test code and the flight check</a> -- the link
-digest -- the
+be, <tt class="docutils literal">test</tt> otherwise, see <a class="reference internal" href="#test-code-and-the-flight-check">Test code and the flight check</a> -- the
+memory flag -- <tt class="docutils literal">locked</tt> where tcspecial's memory is locked into RAM,
+<tt class="docutils literal">unlocked</tt> where it runs without the lock, see <a class="reference internal" href="#locking-memory">Locking memory</a> -- the
+status flag -- <tt class="docutils literal"><span class="pre">ask-status</span></tt> where something QUERY_STATUS answers for is
+wrong, <tt class="docutils literal"><span class="pre">status-ok</span></tt> otherwise, see <a class="reference internal" href="#the-vehicle-s-status-query-status">The vehicle's status: QUERY_STATUS</a> --
+the link digest -- the
 MD5 of what tcspecial worked out of its configuration, its ports, APIDs and
 consolidations, as <tt class="docutils literal"><span class="pre">tcs-verify</span> <span class="pre">--links</span></tt> prints them -- and the interface's
 digest, each also as 32 hex digits:</p>
 <pre class="code text literal-block">
-tcspecial:0.1.0:36999e46a4bf436854442d8f97a2248d:42:normal:flight:89ab...4567:0123...cdef
+tcspecial:0.1.0:36999e46a4bf436854442d8f97a2248d:42:normal:flight:locked:status-ok:89ab...4567:0123...cdef
 </pre>
 <p>It is text so that it can be read as it is, in a packet capture, a log or with
 any UDP listener, with nothing to decode it. Its layout is stated in XTCE, in
-<tt class="docutils literal">tcsprotocol/xtce/beacon.xtce</tt>, as eight text fields -- each but the last
+<tt class="docutils literal">tcsprotocol/xtce/beacon.xtce</tt>, as ten text fields -- each but the last
 ended by its colon -- and nothing else, so a ground system that reads XTCE can
 read it too. That is what goes on the wire; what the window shows on its <tt class="docutils literal">Last
 msg:</tt> line is written for the window, as <tt class="docutils literal">tcspecial v0.1.0 md5</tt>, the
-digest, and <tt class="docutils literal">FLIGHT</tt> or <tt class="docutils literal">TEST</tt>. tcspecial writes each beacon, and
+digest, <tt class="docutils literal">FLIGHT</tt> or <tt class="docutils literal">TEST</tt>, and <tt class="docutils literal">MEMORY NOT LOCKED</tt> and <tt class="docutils literal">ASK
+STATUS</tt> where the flags say so. tcspecial writes each beacon, and
 <tt class="docutils literal"><span class="pre">tcsmoc::beacon</span></tt> reads it, with
 <tt class="docutils literal"><span class="pre">tcsprotocol::Beacon</span></tt>, which the Python in
 <tt class="docutils literal">python/tcsprotocol/beacon.py</tt> calls through tcsmoc-python, so the two read
 a beacon by the same code. The example's test writes the beacon it sends the
-same way. A beacon is read strictly: anything with a field out of its form, a
-ninth field, a trailing colon or newline, or more than 146 bytes, is not a
+same way. A beacon is read strictly: anything with a field out of its form, an
+eleventh field, a trailing colon or newline, or more than 166 bytes, is not a
 beacon.
 A beacon whose configuration digest, link digest or interface digest is not
 the station's says so first on that line -- <tt class="docutils literal">CONFIGURATION DIFFERS</tt>,
@@ -5176,8 +5182,8 @@ statistics is a spacecraft that cannot be rescued while it is busy. <tt class="d
 <tt class="docutils literal">QUERY_NODE_SAMPLE</tt> go to <tt class="docutils literal">device_command.dest_base</tt>, one socket for
 every node, the node's id being in the command, and so does
 <tt class="docutils literal">QUERY_THREADS</tt>, which is about the vehicle's threads but asked at
-leisure, and <tt class="docutils literal">QUERY_CONSOLIDATOR</tt>, which asks what a consolidator has
-sent.
+leisure, <tt class="docutils literal">QUERY_CONSOLIDATOR</tt>, which asks what a consolidator has
+sent, and <tt class="docutils literal">QUERY_STATUS</tt>, which asks what is wrong beside the nodes.
 <tt class="docutils literal">CONNECT</tt> goes to <tt class="docutils literal">tcs_cmd.recv</tt> with the rest of the spacecraft's own:
 it asks whether there is a connection to the vehicle at all, and a ground
 station without one has nothing to ask a device. One table in the library
@@ -5579,8 +5585,7 @@ thread that overflows its stack aborts tcspecial, and the deepest node
 thread its tests run reaches 26 KiB. The startup summary says what each
 node's thread was given. tcspecial's own threads are given stacks of
 their own, whatever the configuration says: 32 KiB for signals and for
-segsend, 64 KiB for beacons, and 256 KiB for commands, which was sized
-when it read configurations itself, which tcsload does now. The main thread's
+segsend, and 64 KiB for beacons and for commands. The main thread's
 stack is set as the process starts, by <tt class="docutils literal">ulimit <span class="pre">-s</span></tt> or a systemd unit's
 <tt class="docutils literal">LimitSTACK</tt>.</p>
 <div class="section" id="how-deep-each-thread-has-been">
@@ -5794,11 +5799,14 @@ the nodes locks; its supervisor, the process that was started, does not.</p>
 <p>Linux refuses a lock of more than the process's limit on locked memory, and
 the lock covers everything the process has mapped -- its code, its
 libraries, its threads' stacks -- not only what it has touched. A release
-build running the ping example, with its two nodes, maps about 5.7 MiB, and
+build running the ping example, with its two nodes, maps about 5.4 MiB, and
 each node adds a little more than its threads' stacks, about 0.3 MiB for a
-ping node; a debug build maps about 10.5 MiB with the same two. The limit
-many desktop systems give is 8 MiB, which is enough for a release build with
-a few nodes and too little for a debug build.</p>
+ping node. A debug build of this workspace builds tcspecial, the crates it
+is built from and every library they use optimised for size, as a release
+build is, keeping its debugging information, so that it locks too: about 7.6
+MiB for the thermostat example and 7.9 MiB for a lander's. The limit many
+desktop systems give is 8 MiB, which is enough for every shipped example in
+either build, the landers' debug builds with little to spare.</p>
 <p>Under systemd, the unit that starts tcspecial sets it; the one shipped with
 tcspecial does:</p>
 <pre class="code ini literal-block">
@@ -5820,17 +5828,22 @@ to, and a refused lock says both the limit and how much was mapped.</p>
 </div>
 <div class="section" id="when-the-lock-fails">
 <h3><a class="toc-backref" href="#toc-entry-96">When the lock fails</a></h3>
-<p>What happens depends on the simulation mode:</p>
-<ul class="simple">
-<li>In flight -- <tt class="docutils literal">simulate: none</tt>, or no simulator file at all -- the
-failure is logged and said in the startup summary as <tt class="docutils literal">memory: not
-locked:</tt> and the reason, and the vehicle runs unlocked. A vehicle that
-would not start for want of a setting would be lost for want of it.</li>
-<li>Under <tt class="docutils literal">simulate: some</tt> or <tt class="docutils literal">all</tt> it stops tcspecial with the fatal
-status, saying why on its error output; the supervisor stops too. A desk
-is meant to be set up as a vehicle is, and a vehicle that cannot have its
-memory on a desk would not have it in flight either.</li>
-</ul>
+<p>A lock that fails does not stop tcspecial, in any simulation mode. The
+failure is logged, and said in the startup summary as <tt class="docutils literal">memory: not
+locked:</tt> with the reason -- the limit, how much is mapped, and what to
+change -- and the vehicle runs unlocked. Every beacon says so from then on,
+in its memory flag, <tt class="docutils literal">unlocked</tt> where it would say <tt class="docutils literal">locked</tt>, and the
+ground stations' beacon panels show <tt class="docutils literal">MEMORY NOT LOCKED</tt> after the flight
+check (see <a class="reference internal" href="#the-beacon-example">The beacon example</a>). A vehicle that would not start for want
+of a setting would be lost for want of it, and the ground, told in every
+beacon, can decide what to do about it.</p>
+<p>To see it on a desk, start tcspecial from a shell whose limit is smaller
+than tcspecial maps:</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span><span class="operator">(</span><span class="name builtin">ulimit</span><span class="whitespace"> </span>-l<span class="whitespace"> </span><span class="literal number">1024</span><span class="punctuation">;</span><span class="whitespace"> </span>tcspecial<span class="whitespace"> </span>examples/ping/ping.xtcs<span class="operator">)</span><span class="whitespace">
+</span><span class="generic output">memory: not locked: its memory cannot be locked into RAM (Cannot allocate memory (os error 12)): the limit on what it may lock is 1024 KiB and it has 5668 KiB mapped. ...</span>
+</pre>
+<p>and a ground station watching its beacons shows <tt class="docutils literal">MEMORY NOT LOCKED</tt>.</p>
 <p>Once the lock has succeeded, everything made later is locked as it is
 made, and memory that cannot be had -- a buffer a configuration needs, the
 stack of a node's thread -- ends tcspecial at once, saying how many bytes it
@@ -5844,10 +5857,11 @@ simulated run it ends with the fatal status.</p>
 <h3><a class="toc-backref" href="#toc-entry-97"><tt class="docutils literal"><span class="pre">--no-memlock</span></tt></a></h3>
 <p><tt class="docutils literal"><span class="pre">--no-memlock</span></tt> runs tcspecial without the lock, in any simulation mode;
 the startup summary says <tt class="docutils literal">memory: not locked, as <span class="pre">--no-memlock</span> asks</tt>.
-Without it the memory is always locked. It is for a desk that cannot be
-given the limit, and is what tcspecial's own tests give: memory that runs
-out is then found when a page is first written, if at all, and is no test
-of whether a vehicle has enough.</p>
+Without it the memory is always locked, as it is in tcspecial's own tests
+but for those of the window and of the lock itself. It is for a desk that
+cannot be given the limit: memory that runs out is then found when a page
+is first written, if at all, and is no test of whether a vehicle has enough.
+Beacons say <tt class="docutils literal">unlocked</tt> under it, as they do for a lock that failed.</p>
 </div>
 <div class="section" id="visual">
 <h3><a class="toc-backref" href="#toc-entry-98"><tt class="docutils literal"><span class="pre">--visual</span></tt></a></h3>
@@ -5960,7 +5974,7 @@ several vehicles is not supported.</p>
 for, and every configuration states it:</p>
 <pre class="code yaml literal-block">
 <span class="name tag">tcspecial</span><span class="punctuation">:</span><span class="whitespace">
-  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;57de636f90bc814a70b30ed7b2d29aac&quot;</span>
+  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;497219d6e4802ddcb202f31cab5942bc&quot;</span>
 </pre>
 <p>It is the digest of the <tt class="docutils literal">tcsprotocol/xtce/link.xtce</tt> a build was made from
 -- the layouts of every command but CONNECT, RESTART_ARM and RESTART -- as 32
@@ -5972,7 +5986,7 @@ command happened to mean to it.</p>
 <p>To find the value, ask the build that is to fly it:</p>
 <pre class="code text literal-block">
 $ tcs-verify --interface-digest
-57de636f90bc814a70b30ed7b2d29aac
+497219d6e4802ddcb202f31cab5942bc
 </pre>
 <p>The same digest is the last field of every beacon that build's tcspecial
 sends, so a person with only a packet capture can read it there too.</p>
@@ -5980,8 +5994,8 @@ sends, so a person with only a packet capture can read it there too.</p>
 configuration to the build that is to fly it:</p>
 <pre class="code text literal-block">
 $ tcs-verify --set-interface vehicle.ytcs vehicle.xtcs
-vehicle.ytcs: interface set to 57de636f90bc814a70b30ed7b2d29aac, from 0123...
-vehicle.xtcs: interface is 57de636f90bc814a70b30ed7b2d29aac already
+vehicle.ytcs: interface set to 497219d6e4802ddcb202f31cab5942bc, from 0123...
+vehicle.xtcs: interface is 497219d6e4802ddcb202f31cab5942bc already
 </pre>
 <p>It changes that one value -- or adds the attribute where the section has
 none -- and leaves every other byte of the file as it was, comments and
@@ -6176,9 +6190,95 @@ one that sends the file to the ground -- and that program must deal with the
 file before it ends: tcspecial hands each segment over once. A segment left
 with <tt class="docutils literal">.segsend</tt> on its name when tcspecial stopped is handed over again at
 the next start.</p>
-<p>A configuration that keeps a log does not start without a <tt class="docutils literal">segsend</tt> there:</p>
+<p>tcspecial looks for <tt class="docutils literal">segsend</tt> at every start, whether or not the
+configuration keeps a log, and the startup summary says what it found:</p>
 <pre class="code console literal-block">
 <span class="generic output">filled log segments: /opt/tcs/bin/segsend</span>
+</pre>
+<p>A <tt class="docutils literal">segsend</tt> that is not there, or that this user may not run, does not
+stop tcspecial. It is said in the log and the startup summary, with what to
+do about it:</p>
+<pre class="code console literal-block">
+<span class="generic output">filled log segments: no segsend: /opt/tcs/bin/segsend is not there: put the program that takes filled telemetry log segments there, ...</span>
+</pre>
+<p>and the vehicle runs on. Each segment that fills is renamed out of the log,
+<tt class="docutils literal">.segsend</tt> on its name, as ever, and left in the log directory, to be
+handed over at the next start that has a <tt class="docutils literal">segsend</tt>. Every beacon's status
+flag says <tt class="docutils literal"><span class="pre">ask-status</span></tt> while it is missing, and QUERY_STATUS says which
+it is (see <a class="reference internal" href="#the-vehicle-s-status-query-status">The vehicle's status: QUERY_STATUS</a>). A <tt class="docutils literal">segsend</tt> that
+cannot be started, or one that stops working while the vehicle runs, is
+told of the same way, and one put back is found the next time a segment
+fills. The log directory then grows as the log is written, so see
+&quot;Managing Storage Space&quot; in tcslog's manual for what to do about the
+segments it holds.</p>
+</div>
+<div class="section" id="the-vehicle-s-status-query-status">
+<h2><a class="toc-backref" href="#toc-entry-108">The vehicle's status: QUERY_STATUS</a></h2>
+<p>Some of what is wrong aboard is wrong with something tcspecial runs beside
+its nodes, not with a node. QUERY_STATUS asks for it. Its answer gives,
+for each thing it answers for, an error number, <tt class="docutils literal">0</tt> (<tt class="docutils literal">NoError</tt>) where
+nothing is wrong. There is one so far:</p>
+<dl class="docutils">
+<dt><tt class="docutils literal">segsend</tt></dt>
+<dd>The program each filled log segment is handed to: see <a class="reference internal" href="#where-the-logs-segments-go">Where the logs'
+segments go</a>.</dd>
+</dl>
+<p>The error numbers are the same for everything QUERY_STATUS answers for,
+and stated once, in <tt class="docutils literal"><span class="pre">tcsprotocol::status</span></tt>, for tcspecial and every ground
+station, and in <tt class="docutils literal">tcsprotocol/xtce/link.xtce</tt>, as <tt class="docutils literal">ErrorNumberType</tt>, for
+a ground system that reads XTCE:</p>
+<table border="1" class="docutils">
+<colgroup>
+<col width="7%" />
+<col width="25%" />
+<col width="68%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">No.</th>
+<th class="head">Name</th>
+<th class="head">Meaning</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>0</td>
+<td><tt class="docutils literal">NoError</tt></td>
+<td>nothing is wrong</td>
+</tr>
+<tr><td>1</td>
+<td><tt class="docutils literal">NotFound</tt></td>
+<td>the program is not there</td>
+</tr>
+<tr><td>2</td>
+<td><tt class="docutils literal">NotExecutable</tt></td>
+<td>the program is there, and may not be run</td>
+</tr>
+<tr><td>3</td>
+<td><tt class="docutils literal">NotStarted</tt></td>
+<td>the program is there, and could not be started</td>
+</tr>
+<tr><td>4</td>
+<td><tt class="docutils literal">Stopped</tt></td>
+<td>what runs the program has stopped</td>
+</tr>
+</tbody>
+</table>
+<p>A number is never given another meaning; a vehicle of a later build may
+answer with one a station does not know, which the station shows as the
+number.</p>
+<p>A ground station does not have to ask all the time. Every beacon carries a
+status flag, <tt class="docutils literal"><span class="pre">status-ok</span></tt> or <tt class="docutils literal"><span class="pre">ask-status</span></tt>, which says <tt class="docutils literal"><span class="pre">ask-status</span></tt>
+while any error number in the status is not <tt class="docutils literal">0</tt>, and the beacon panels
+show <tt class="docutils literal">ASK STATUS</tt> after the flight check while it does. The flag stays
+set for as long as the fault does, not until the status has been asked:
+asking changes nothing aboard.</p>
+<p>QUERY_STATUS goes on the node command link, with QUERY_THREADS, and is
+taken only from a matched station. From Rust it is
+<tt class="docutils literal"><span class="pre">TcsClient::query_status</span></tt>; from C and C++, <tt class="docutils literal">tcs_client_query_status</tt>,
+with <tt class="docutils literal">tcs_error_number_name</tt> and <tt class="docutils literal">tcs_error_number_meaning</tt> to say a
+number; and through Yamcs, the <tt class="docutils literal">QueryStatus</tt> command, whose answer is the
+<tt class="docutils literal">/TcsLink/Segsend</tt> parameter:</p>
+<pre class="code console literal-block">
+<span class="generic output">status: Success, segsend NotFound: the program is not there</span>
 </pre>
 <p><tt class="docutils literal">RUST_LOG</tt> sets the logging, which the Makefile leaves at <tt class="docutils literal">info</tt>; it
 overrides the quieter default as well.</p>
@@ -6189,7 +6289,7 @@ overrides the quieter default as well.</p>
 </pre>
 </div>
 <div class="section" id="simulated-dummy-or-real-devices-simulate">
-<h2><a class="toc-backref" href="#toc-entry-108">Simulated, Dummy or Real Devices: <tt class="docutils literal">simulate</tt></a></h2>
+<h2><a class="toc-backref" href="#toc-entry-109">Simulated, Dummy or Real Devices: <tt class="docutils literal">simulate</tt></a></h2>
 <p>Nothing in a configuration says whether a device is a real device, a dummy
 device the kernel makes under a real device's name or a simulated device
 tcs-sim makes, and <tt class="docutils literal"><span class="pre">/dev/i2c-7</span></tt> can be the kernel's I2C stub on one host
@@ -6273,7 +6373,7 @@ named by <tt class="docutils literal">TCSPECIAL_SIM_FILE</tt> or <tt class="docu
 <span class="generic prompt">$ </span>make<span class="whitespace"> </span>runmocy<span class="whitespace"> </span><span class="name variable">TCSPECIAL_SIM_FILE</span><span class="operator">=</span>mine-some-sim.yaml
 </pre>
 <div class="section" id="choosing-a-simulated-or-a-dummy-device-reach">
-<h3><a class="toc-backref" href="#toc-entry-109">Choosing a simulated or a dummy device: <tt class="docutils literal">reach</tt></a></h3>
+<h3><a class="toc-backref" href="#toc-entry-110">Choosing a simulated or a dummy device: <tt class="docutils literal">reach</tt></a></h3>
 <p><strong>Not built yet.</strong> This is how it will work, and the design is in <a class="reference external" href="tcspecial-design.html#how-a-simulated-device-is-reached">How a
 Simulated Device Is Reached</a>. Until it is
 built, a device is moved to UDP by giving <tt class="docutils literal">sim_address</tt> in the
@@ -6439,7 +6539,7 @@ simulator file, with <tt class="docutils literal">reach: simulated</tt>.</li>
 and every device is opened at the hardware its configuration names.</p>
 </div>
 <div class="section" id="waiting-for-the-simulator">
-<h3><a class="toc-backref" href="#toc-entry-110">Waiting for the simulator</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-111">Waiting for the simulator</a></h3>
 <p>A simulated device has to exist before tcspecial looks for it, so in a run
 with simulated devices tcs-sim is started first, and tcspecial only once
 tcs-sim has said it has made them all. tcs-sim makes every simulated device as
@@ -6483,7 +6583,7 @@ every one sending, for a test with nobody at the window: the F´ bridge's is
 one (see <a class="reference internal" href="#the-f-bridge">The F´ bridge</a>).</p>
 </div>
 <div class="section" id="every-simulated-device-at-once">
-<h3><a class="toc-backref" href="#toc-entry-111">Every simulated device at once</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-112">Every simulated device at once</a></h3>
 <p><tt class="docutils literal">make <span class="pre">simulated-devices-test</span></tt> runs tcspecial against tcs-sim with a device
 of each type tcs-sim simulates, and checks that each one's data reaches the
 ground:</p>
@@ -6513,7 +6613,7 @@ test that starts tcspecial and tcs-sim and holds the same lock.</p>
 </div>
 </div>
 <div class="section" id="building-tcspecial-for-a-vehicle">
-<h2><a class="toc-backref" href="#toc-entry-112">Building tcspecial for a vehicle</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-113">Building tcspecial for a vehicle</a></h2>
 <p>A tcspecial contains the device types it was built with, and no others.
 Each type is a Cargo feature named as a configuration writes the type --
 <tt class="docutils literal"><span class="pre">device-file</span></tt>, <tt class="docutils literal">serial</tt>, <tt class="docutils literal">i2c</tt>, <tt class="docutils literal">spi</tt>, <tt class="docutils literal">i2c_tmass</tt>, <tt class="docutils literal">spi_tmass</tt>,
@@ -6551,7 +6651,7 @@ configuration</span>
 vehicle; see the <a class="reference external" href="tcs-verify.html">tcs-verify manual</a>.</p>
 </div>
 <div class="section" id="watching-tcspecial-work">
-<h2><a class="toc-backref" href="#toc-entry-113">Watching tcspecial work</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-114">Watching tcspecial work</a></h2>
 <p>A tcspecial built with the <tt class="docutils literal">visual</tt> feature can show what it is doing. Never
 build a tcspecial that flies this way: the feature is for a vehicle on a desk,
 and the window toolkit it brings in, Slint, is licensed to TCS for desktop
@@ -6585,7 +6685,7 @@ anything is opened: a window there would be a window opened in flight.</p>
 build one that has it.</p>
 </div>
 <div class="section" id="a-lossy-link-to-the-ground">
-<h2><a class="toc-backref" href="#toc-entry-114">A lossy link to the ground</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-115">A lossy link to the ground</a></h2>
 <p>The ground can lose packets on its link to the vehicle, to test a ground
 station or a vehicle against a link that drops them. tcspecial does not: no
 build of it holds anything that loses a packet, so none can fly. The rate is
@@ -6623,7 +6723,7 @@ flight setting, as it refuses the lander's delay: a ground that lost packets
 in a flight would be as wrong as a vehicle that did.</p>
 </div>
 <div class="section" id="test-code-and-the-flight-check">
-<h2><a class="toc-backref" href="#toc-entry-115">Test code and the flight check</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-116">Test code and the flight check</a></h2>
 <p><tt class="docutils literal"><span class="pre">--visual</span></tt> is <em>test code</em>: there for testing, and
 never to fly. tcspecial checks for test code before it sends its first beacon,
 and every beacon then says what it found, in the field after the restart
@@ -6643,7 +6743,7 @@ station that has heard no beacon has not heard the check.</p>
 </div>
 </div>
 <div class="section" id="testing">
-<h1><a class="toc-backref" href="#toc-entry-116">Testing</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-117">Testing</a></h1>
 <p>Testing is done with two programs, and a third that checks the files they
 read, each with a manual of its own:</p>
 <ul class="simple">
@@ -6656,7 +6756,7 @@ running any of it: see the <a class="reference external" href="tcs-verify.html">
 </ul>
 </div>
 <div class="section" id="crates-used">
-<h1><a class="toc-backref" href="#toc-entry-117">Crates Used</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-118">Crates Used</a></h1>
 <p>These are the crates the workspace's <tt class="docutils literal">Cargo.toml</tt> files name directly --
 every one of the nineteen manifests, the root and each crate under it. The
 crates they depend on in turn are not listed: <tt class="docutils literal">cargo tree</tt> shows the whole
@@ -6852,7 +6952,7 @@ $ cargo metadata --format-version 1
 </pre>
 </div>
 <div class="section" id="license">
-<h1><a class="toc-backref" href="#toc-entry-118">License</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-119">License</a></h1>
 <p>TCSpecial -- the flight software, the libraries, the ground programs and the
 examples -- is licensed under either of the Apache License, Version 2.0
 (<tt class="docutils literal"><span class="pre">LICENSE-APACHE</span></tt>, or <a class="reference external" href="http://www.apache.org/licenses/LICENSE-2.0">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
@@ -6865,7 +6965,7 @@ dual licensed as above, without any additional terms or conditions.</p>
 <a class="reference internal" href="#crates-used">Crates Used</a>.</p>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-119">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-120">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="manual.html">TCS Design and Documentation</a></dt>
 <dd>Every TCS manual and design document, divided by the category of

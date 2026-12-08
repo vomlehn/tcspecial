@@ -11,6 +11,7 @@ use crate::config_digest::{ConfigDigest, ConfigVersion};
 use crate::consolidation::{
     ConsolidatorCounts, InputCounts, INPUTS_PER_ANSWER,
 };
+use crate::status::VehicleStatus;
 use crate::threads::{ProcessMemory, ThreadStack, THREADS_PER_ANSWER};
 use crate::types::{CommandStatus, DHSample, NodeCounts, NodeId, Timestamp};
 
@@ -88,6 +89,8 @@ pub enum TelemetryType {
     QueryThreads,
     /// And to a QUERY_CONSOLIDATOR: see [`QueryConsolidatorTelemetry`].
     QueryConsolidator,
+    /// And to a QUERY_STATUS: see [`QueryStatusTelemetry`].
+    QueryStatus,
 }
 
 impl TelemetryType {
@@ -110,6 +113,7 @@ impl TelemetryType {
             TelemetryType::QueryNodeSample => CommandType::QueryNodeSample,
             TelemetryType::QueryThreads => CommandType::QueryThreads,
             TelemetryType::QueryConsolidator => CommandType::QueryConsolidator,
+            TelemetryType::QueryStatus => CommandType::QueryStatus,
         }
     }
 
@@ -149,6 +153,7 @@ impl TelemetryType {
             CommandType::QueryNodeSample => TelemetryType::QueryNodeSample,
             CommandType::QueryThreads => TelemetryType::QueryThreads,
             CommandType::QueryConsolidator => TelemetryType::QueryConsolidator,
+            CommandType::QueryStatus => TelemetryType::QueryStatus,
         })
     }
 }
@@ -692,6 +697,43 @@ impl QueryThreadsTelemetry {
     }
 }
 
+/// The answer to a QUERY_STATUS: what is wrong with what the vehicle runs
+/// beside its nodes, each thing as an error number. See [`crate::status`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QueryStatusTelemetry {
+    pub header: TelemetryHeader,
+    /// The status, as the answer was made.
+    pub status: VehicleStatus,
+}
+
+impl QueryStatusTelemetry {
+    /// Makes the answer to a QUERY_STATUS, made now.
+    ///
+    /// # Arguments
+    ///
+    /// * `sequence` - The sequence number of the command it answers.
+    /// * `status`   - How the command went.
+    /// * `vehicle`  - The vehicle's status.
+    ///
+    /// # Returns
+    ///
+    /// The answer.
+    pub fn new(
+        sequence: u32,
+        status: CommandStatus,
+        vehicle: VehicleStatus,
+    ) -> Self {
+        Self {
+            header: TelemetryHeader::new(
+                sequence,
+                TelemetryType::QueryStatus,
+                status,
+            ),
+            status: vehicle,
+        }
+    }
+}
+
 /// The answer to a QUERY_CONSOLIDATOR: what that consolidator has sent, by
 /// trigger, and how often each of its inputs, from the one the command
 /// asked for, went into a datum held or as its default.
@@ -855,6 +897,15 @@ pub fn answer_to(
         Command::QueryThreads(cmd) => Telemetry::QueryThreads(
             QueryThreadsTelemetry::new(sequence, status, cmd.first),
         ),
+        // A refused one tells of nothing wrong: the status it would have
+        // answered with was not looked at.
+        Command::QueryStatus(_) => {
+            Telemetry::QueryStatus(QueryStatusTelemetry::new(
+                sequence,
+                status,
+                VehicleStatus::default(),
+            ))
+        }
         Command::QueryConsolidator(cmd) => {
             Telemetry::QueryConsolidator(QueryConsolidatorTelemetry::new(
                 sequence, status, cmd.node, cmd.first,
@@ -882,6 +933,7 @@ pub enum Telemetry {
     QueryNodeSample(QueryNodeSampleTelemetry),
     QueryThreads(QueryThreadsTelemetry),
     QueryConsolidator(QueryConsolidatorTelemetry),
+    QueryStatus(QueryStatusTelemetry),
 }
 
 impl Telemetry {
@@ -902,6 +954,7 @@ impl Telemetry {
             Telemetry::QueryNodeSample(tm) => &tm.header,
             Telemetry::QueryThreads(tm) => &tm.header,
             Telemetry::QueryConsolidator(tm) => &tm.header,
+            Telemetry::QueryStatus(tm) => &tm.header,
         }
     }
 
@@ -924,6 +977,7 @@ impl Telemetry {
             Telemetry::QueryNodeSample(tm) => &mut tm.header,
             Telemetry::QueryThreads(tm) => &mut tm.header,
             Telemetry::QueryConsolidator(tm) => &mut tm.header,
+            Telemetry::QueryStatus(tm) => &mut tm.header,
         }
     }
 
@@ -1112,6 +1166,11 @@ mod tests {
                 CommandStatus::Success,
                 NodeId::of(2),
                 0,
+            )),
+            Telemetry::QueryStatus(QueryStatusTelemetry::new(
+                18,
+                CommandStatus::Success,
+                VehicleStatus::default(),
             )),
         ];
 

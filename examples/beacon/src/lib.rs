@@ -28,13 +28,15 @@ slint::include_modules!();
 /// # Returns
 ///
 /// The sixteen widest beacon messages, one for each hex digit, each with the
-/// restart flag's words, and the message shown before any beacon.
+/// longer flight check's words, the memory and status flags' and the
+/// restart flag's, and the message shown before any beacon.
 ///
 /// # Panics
 ///
 /// Never in practice: only if `255.255.255` were not a version.
 pub fn widest_messages() -> Vec<String> {
     use tcsprotocol::config_digest::{ConfigDigest, ConfigVersion};
+    use tcsprotocol::FlightCheck;
 
     let version = ConfigVersion::of_text("255.255.255")
         .expect("255.255.255 is a version");
@@ -43,7 +45,10 @@ pub fn widest_messages() -> Vec<String> {
             tcsmoc::beacon::what_it_read(
                 version,
                 ConfigDigest([digit * 0x11; 16]),
-            ) + tcsmoc::beacon::RESTART_FLAG_SAID
+            ) + tcsmoc::beacon::flight_check_said(FlightCheck::Flight)
+                + tcsmoc::beacon::UNLOCKED_SAID
+                + tcsmoc::beacon::ASK_STATUS_SAID
+                + tcsmoc::beacon::RESTART_FLAG_SAID
         })
         .collect();
     messages.push(tcsmoc::beacon::NO_BEACON_MESSAGE.to_string());

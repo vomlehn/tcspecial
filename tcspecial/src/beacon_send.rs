@@ -461,7 +461,9 @@ impl BeaconSend {
         let beacon =
             Beacon::new(sequence, self.version, self.digest, self.links)
                 .restart_flag(!self.matched.is_matched())
-                .flight_check(self.flight_check);
+                .flight_check(self.flight_check)
+                .memory_locked(crate::runtime::vehicle_status::memory_locked())
+                .ask_status(crate::runtime::vehicle_status::now().any_error());
         let data = packer.pack(&beacon);
         trace!("send_beacon: sending to {}", self.dest_addr);
         // Recorded before it is sent, as a command response is, so that a

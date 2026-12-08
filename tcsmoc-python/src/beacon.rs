@@ -4,7 +4,8 @@
 //! `python/tcsprotocol/beacon.py` holds what a beacon says as a dataclass
 //! and calls these to read and pack one, in the field order the dataclass
 //! has: the sequence number, the version, the configuration's digest, the
-//! restart flag, the interface, the link digest and the flight check.
+//! restart flag, the interface, the link digest, the flight check, the
+//! memory flag and the status flag.
 
 use pyo3::create_exception;
 use pyo3::exceptions::PyValueError;
@@ -14,8 +15,9 @@ use pyo3::types::PyBytes;
 use tcsprotocol::graph::link_table::LinkDigest;
 use tcsprotocol::interface::InterfaceDigest;
 use tcsprotocol::{
-    Beacon, ConfigDigest, ConfigVersion, FlightCheck, BEACON_BYTES,
-    BEACON_NAME, FLIGHT_CHECK, NORMAL_FLAG, RESTART_FLAG, TEST_CHECK,
+    Beacon, ConfigDigest, ConfigVersion, FlightCheck, ASK_STATUS_FLAG,
+    BEACON_BYTES, BEACON_NAME, FLIGHT_CHECK, LOCKED_FLAG, NORMAL_FLAG,
+    RESTART_FLAG, STATUS_OK_FLAG, TEST_CHECK, UNLOCKED_FLAG,
 };
 
 create_exception!(
@@ -27,8 +29,9 @@ create_exception!(
 
 /// What a beacon says, as Python is handed it: the sequence number, the
 /// version as major, minor and patch, the configuration's digest, the
-/// restart flag, the interface, the link digest, and whether the flight
-/// check found no test code.
+/// restart flag, the interface, the link digest, whether the flight
+/// check found no test code, whether the sender's memory is locked, and
+/// whether the ground should ask its status.
 type Fields<'py> = (
     u32,
     (u8, u8, u8),
@@ -36,6 +39,8 @@ type Fields<'py> = (
     bool,
     Bound<'py, PyBytes>,
     Bound<'py, PyBytes>,
+    bool,
+    bool,
     bool,
 );
 
@@ -89,6 +94,8 @@ fn read<'py>(py: Python<'py>, datagram: &[u8]) -> PyResult<Fields<'py>> {
         PyBytes::new(py, &beacon.interface.0),
         PyBytes::new(py, &beacon.links.0),
         beacon.flight_check == FlightCheck::Flight,
+        beacon.memory_locked,
+        beacon.ask_status,
     ))
 }
 
@@ -105,6 +112,8 @@ fn read<'py>(py: Python<'py>, datagram: &[u8]) -> PyResult<Fields<'py>> {
 /// * `interface`    - The interface's digest, sixteen bytes.
 /// * `links`        - The link digest, sixteen bytes.
 /// * `flight`       - Whether the flight check found no test code.
+/// * `locked`       - Whether the sender's memory is locked.
+/// * `ask_status`   - Whether the ground should send QUERY_STATUS.
 ///
 /// # Returns
 ///
@@ -124,6 +133,8 @@ fn to_bytes<'py>(
     interface: &[u8],
     links: &[u8],
     flight: bool,
+    locked: bool,
+    ask_status: bool,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let (major, minor, patch) = version;
     let beacon = Beacon {
@@ -140,6 +151,8 @@ fn to_bytes<'py>(
         } else {
             FlightCheck::Test
         },
+        memory_locked: locked,
+        ask_status,
         links: LinkDigest(self::digest("the link digest", links)?),
         interface: InterfaceDigest(self::digest(
             "the interface digest",
@@ -172,6 +185,10 @@ pub fn module(py: Python<'_>) -> PyResult<Bound<'_, PyModule>> {
     module.add("NORMAL_FLAG", NORMAL_FLAG)?;
     module.add("FLIGHT_CHECK", FLIGHT_CHECK)?;
     module.add("TEST_CHECK", TEST_CHECK)?;
+    module.add("LOCKED_FLAG", LOCKED_FLAG)?;
+    module.add("UNLOCKED_FLAG", UNLOCKED_FLAG)?;
+    module.add("STATUS_OK_FLAG", STATUS_OK_FLAG)?;
+    module.add("ASK_STATUS_FLAG", ASK_STATUS_FLAG)?;
     module.add("BEACON_BYTES", BEACON_BYTES)?;
     Ok(module)
 }

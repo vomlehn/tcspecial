@@ -4,12 +4,15 @@ A beacon is text, and nothing but text: its fields in order, a colon between
 each, so that a person reading a packet capture or a log reads it as it is,
 with no decoder::
 
-    tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:89ab...4567:0123...cdef
+    tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:locked:status-ok:89ab...4567:0123...cdef
 
 which is the name, the version, the configuration's digest, the beacon's
 number, ``restart`` or ``normal`` for the restart flag, ``flight`` or
 ``test`` for the flight check (whether the sender found test code in its run
-or its build), the link digest of what the sender worked out of its
+or its build), ``locked`` or ``unlocked`` for the memory flag (whether the
+sender's memory is locked into RAM), ``status-ok`` or ``ask-status`` for the
+status flag (whether the ground should send QUERY_STATUS), the link digest
+of what the sender worked out of its
 configuration (``graph::link_table``) and the interface's digest, numbers
 in decimal and digests in lower-case hex. A beacon carries no check of its
 own: the transport under it checks it, as UDP's checksum does here.
@@ -40,6 +43,14 @@ FLIGHT_CHECK = _beacon.FLIGHT_CHECK
 #: What it says of a run that has test code in it or in its build, or whose
 #: sender has not said: the value that claims less.
 TEST_CHECK = _beacon.TEST_CHECK
+#: What the memory flag's field says where the sender's memory is locked
+#: into RAM, and where it is not.
+LOCKED_FLAG = _beacon.LOCKED_FLAG
+UNLOCKED_FLAG = _beacon.UNLOCKED_FLAG
+#: What the status flag's field says where nothing QUERY_STATUS answers for
+#: is wrong, and where something is and the ground should ask.
+STATUS_OK_FLAG = _beacon.STATUS_OK_FLAG
+ASK_STATUS_FLAG = _beacon.ASK_STATUS_FLAG
 #: The longest a beacon is.
 BEACON_BYTES = _beacon.BEACON_BYTES
 #: Why a datagram is not a beacon: a :class:`ValueError`.
@@ -73,6 +84,14 @@ class Beacon:
     #: ``test`` where false. False where not given, which claims less. Said
     #: in every beacon, since any one beacon can be lost.
     flight: bool = False
+    #: Whether the sender's memory is locked into RAM: ``locked`` on the
+    #: link where true, ``unlocked`` where false. False where not given,
+    #: which claims less.
+    memory_locked: bool = False
+    #: Whether the ground should send QUERY_STATUS, something the vehicle's
+    #: status answers for being wrong: ``ask-status`` on the link where
+    #: true, ``status-ok`` where false.
+    ask_status: bool = False
 
     def __post_init__(self):
         if self.interface is None:
@@ -97,10 +116,11 @@ class Beacon:
             BeaconError: The datagram holds no beacon; the message says why.
         """
         (sequence, version, digest, restart_flag, interface, links,
-         flight) = _beacon.read(bytes(datagram))
+         flight, memory_locked, ask_status) = _beacon.read(bytes(datagram))
         return Beacon(sequence=sequence, version=version, digest=digest,
                       restart_flag=restart_flag, interface=interface,
-                      links=links, flight=flight)
+                      links=links, flight=flight,
+                      memory_locked=memory_locked, ask_status=ask_status)
 
     def to_bytes(self):
         """This beacon as it goes on the link.
@@ -111,4 +131,5 @@ class Beacon:
         """
         return _beacon.to_bytes(self.sequence, tuple(self.version),
                                 self.digest, self.restart_flag,
-                                self.interface, self.links, self.flight)
+                                self.interface, self.links, self.flight,
+                                self.memory_locked, self.ask_status)

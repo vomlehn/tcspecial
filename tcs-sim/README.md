@@ -40,14 +40,15 @@ dual licensed as above, without any additional terms or conditions.
 
 ## Deliverables
 
-- **crates.io:**
-  - `tcs-sim`, the device simulator, the `tcs-sim` program (not yet
-    published). Needs:
+- **source:**
+  - `tcs-sim`, the device simulator, the `tcs-sim` program (built from this
+    repository, not published on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol`, `tcsos`,
-      `slint`, `serde`, `rand`, `rand_distr` and `getrandom`: crates.io;
-      Cargo fetches them.
+    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol` and `tcsos`:
+      this repository; Cargo builds them from it.
+    - `slint`, `serde`, `rand`, `rand_distr` and `getrandom`: crates.io; Cargo
+      fetches them.
     - to build and run its windows, the system's display libraries
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.

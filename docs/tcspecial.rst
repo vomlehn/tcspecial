@@ -4434,10 +4434,11 @@ of its own beside it, each on GitHub too: `tcslog
 crates.io
 ---------
 
-The Rust crates are published on `crates.io <https://crates.io>`__, the
-Rust package registry, under their own names, so a program built on one
-names it in its ``Cargo.toml`` as it would any crate, and its documentation
-is on `docs.rs <https://docs.rs>`__ under the same name:
+The operational crates are published on `crates.io <https://crates.io>`__,
+the Rust package registry, under their own names, so a program built on one
+names it in its ``Cargo.toml`` as it would any crate and Cargo fetches it
+from there, and its documentation is on `docs.rs <https://docs.rs>`__ under
+the same name:
 
 .. list-table::
    :header-rows: 1
@@ -4453,15 +4454,24 @@ is on `docs.rs <https://docs.rs>`__ under the same name:
    * - `tcsmoc <https://crates.io/crates/tcsmoc>`__
      - What a ground station is built on: commands, the vehicle's data and
        its beacons.
-   * - `tcsmoc-c <https://crates.io/crates/tcsmoc-c>`__
-     - tcsmoc for C and C++, behind one header, ``tcsmoc-c.h``.
    * - `tcsapp <https://crates.io/crates/tcsapp>`__
      - The file interfaces an app node's program is run with.
    * - `tcsverify <https://crates.io/crates/tcsverify>`__
      - The checking of a configuration and its simulator file, which every
        TCS program checks through.
-   * - `tcs-verify <https://crates.io/crates/tcs-verify>`__
-     - The program that prints what is wrong with a configuration.
+   * - `tcsos <https://crates.io/crates/tcsos>`__
+     - What the TCS programs ask of the operating system.
+   * - `tcs-diagram <https://crates.io/crates/tcs-diagram>`__
+     - How a configuration is drawn, which tcspecial's visual window draws
+       with. It is not operational code and never flies; it is published
+       because the visual window may be used in ground testing on real
+       devices, not simulated ones.
+
+tcsmoc-c and tcsmoc-python, tcsmoc's bridges to C and C++ and to Python,
+are not on crates.io: they reach users in the ``tcsmoc`` package and the
+``tcspecial-moc`` distribution. Nor are the tools -- tcs-cfge, tcs-verify,
+tcs-conflict, tcs-ui, tcs-moc and tcs-sim -- which come in the packages
+`Installing`_ describes, or are built from this repository.
 
 The crates TCSpecial is built from, its own projects' among them --
 `tcslog <https://crates.io/crates/tcslog>`__ and `tcsxtce

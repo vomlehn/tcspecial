@@ -129,7 +129,7 @@ dual licensed as above, without any additional terms or conditions.
 - **crates.io:**
   - `tcsprotocol`, what the ground and the vehicle share: the command and
     telemetry protocol, the beacon, and how every configuration file is read
-    and checked (not yet published). Needs:
+    and checked ([crates.io](https://crates.io/crates/tcsprotocol)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsos`, `tcsxtce`, `serde`, `serde_json`, `serde_norway`,

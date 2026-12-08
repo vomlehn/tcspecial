@@ -100,9 +100,9 @@ dual licensed as above, without any additional terms or conditions.
 ## Deliverables
 
 - **crates.io:**
-  - `tcsmoc`, what a ground station is built on: commands, the vehicle's
-    data from a gateway node, beacons, the cFS software bus (not yet
-    published). Needs:
+  - `tcsmoc`, what a ground station is built on: commands, the vehicle's data
+    from a gateway node, beacons, the cFS software bus
+    ([crates.io](https://crates.io/crates/tcsmoc)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsprotocol`, `tcsos`, `serde` and `thiserror`: crates.io; Cargo

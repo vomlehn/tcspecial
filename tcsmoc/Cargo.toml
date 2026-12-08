@@ -11,9 +11,9 @@ commands to the Flight Executive, the vehicle's data from a gateway node, and \
 its beacons"""
 
 [dependencies]
-tcsprotocol = { path = "../tcsprotocol" }
+tcsprotocol = { path = "../tcsprotocol", version = "=0.1.0" }
 serde = { version = "1.0", features = ["derive"] }
-tcsos = { path = "../tcsos" }
+tcsos = { path = "../tcsos", version = "=0.1.0" }
 thiserror = "1.0"
 #log = "0.4"
 

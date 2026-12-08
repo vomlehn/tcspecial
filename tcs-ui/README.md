@@ -36,12 +36,14 @@ dual licensed as above, without any additional terms or conditions.
 
 ## Deliverables
 
-- **crates.io:**
-  - `tcs-ui`, the window pieces the ground programs share: the beacon panel
-    and what to show on it (not yet published). Needs:
+- **source:**
+  - `tcs-ui`, the window pieces the ground programs share: the beacon panel and
+    what to show on it (built from this repository, not published on
+    crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsmoc`, `tcsos` and `slint`: crates.io; Cargo fetches them.
+    - `tcsmoc` and `tcsos`: this repository; Cargo builds them from it.
+    - `slint`: crates.io; Cargo fetches it.
     - to build and run its windows, the system's display libraries
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.

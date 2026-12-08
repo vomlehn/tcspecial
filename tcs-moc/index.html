@@ -213,16 +213,18 @@ license, shall be dual licensed as above, without any additional terms
 or conditions.</p>
 <h1 id="deliverables">Deliverables</h1>
 <ul>
-<li><strong>crates.io:</strong>
+<li><strong>source:</strong>
 <ul>
 <li><code>tcs-moc</code>, the test ground station, the
-<code>tcs-moc</code> program (not yet published). Needs:
+<code>tcs-moc</code> program (built from this repository, not published
+on crates.io). Needs:
 <ul>
 <li>a Rust toolchain: <a href="https://rustup.rs">rustup</a> or the
 system; not supplied.</li>
 <li><code>tcsmoc</code>, <code>tcs-ui</code>, <code>tcs-verify</code>,
-<code>tcsverify</code>, <code>tcsprotocol</code>, <code>tcsos</code>,
-<code>slint</code> and <code>serde</code>: crates.io; Cargo fetches
+<code>tcsverify</code>, <code>tcsprotocol</code> and <code>tcsos</code>:
+this repository; Cargo builds them from it.</li>
+<li><code>slint</code> and <code>serde</code>: crates.io; Cargo fetches
 them.</li>
 <li>to build and run its windows, the system’s display libraries
 (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the distribution;

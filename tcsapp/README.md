@@ -35,8 +35,8 @@ dual licensed as above, without any additional terms or conditions.
 ## Deliverables
 
 - **crates.io:**
-  - `tcsapp`, the file interfaces an app node's program is run with, both
-    ends (not yet published). Needs:
+  - `tcsapp`, the file interfaces an app node's program is run with, both ends
+    ([crates.io](https://crates.io/crates/tcsapp)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsos`: crates.io; Cargo fetches it.

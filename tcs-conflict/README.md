@@ -35,12 +35,13 @@ dual licensed as above, without any additional terms or conditions.
 
 ## Deliverables
 
-- **crates.io:**
+- **source:**
   - `tcs-conflict`, the `tcs-conflict` program, which says whether two
-    configurations can run at once (not yet published). Needs:
+    configurations can run at once (built from this repository, not published
+    on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsverify`: crates.io; Cargo fetches it.
+    - `tcsverify`: this repository; Cargo builds it from it.
 - **rpm:**
   - [`tcs-tools`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
     0.3.1 on GitHub, the configuration editor and checkers: `tcs-cfge`,

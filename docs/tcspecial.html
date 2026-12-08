@@ -4631,10 +4631,11 @@ of its own beside it, each on GitHub too: <a class="reference external" href="ht
 </div>
 <div class="section" id="crates-io">
 <h2><a class="toc-backref" href="#toc-entry-66">crates.io</a></h2>
-<p>The Rust crates are published on <a class="reference external" href="https://crates.io">crates.io</a>, the
-Rust package registry, under their own names, so a program built on one
-names it in its <tt class="docutils literal">Cargo.toml</tt> as it would any crate, and its documentation
-is on <a class="reference external" href="https://docs.rs">docs.rs</a> under the same name:</p>
+<p>The operational crates are published on <a class="reference external" href="https://crates.io">crates.io</a>,
+the Rust package registry, under their own names, so a program built on one
+names it in its <tt class="docutils literal">Cargo.toml</tt> as it would any crate and Cargo fetches it
+from there, and its documentation is on <a class="reference external" href="https://docs.rs">docs.rs</a> under
+the same name:</p>
 <table border="1" class="docutils">
 <colgroup>
 <col width="25%" />
@@ -4657,9 +4658,6 @@ protocol, and how every configuration file is read and checked.</td>
 <td>What a ground station is built on: commands, the vehicle's data and
 its beacons.</td>
 </tr>
-<tr><td><a class="reference external" href="https://crates.io/crates/tcsmoc-c">tcsmoc-c</a></td>
-<td>tcsmoc for C and C++, behind one header, <tt class="docutils literal"><span class="pre">tcsmoc-c.h</span></tt>.</td>
-</tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/tcsapp">tcsapp</a></td>
 <td>The file interfaces an app node's program is run with.</td>
 </tr>
@@ -4667,11 +4665,22 @@ its beacons.</td>
 <td>The checking of a configuration and its simulator file, which every
 TCS program checks through.</td>
 </tr>
-<tr><td><a class="reference external" href="https://crates.io/crates/tcs-verify">tcs-verify</a></td>
-<td>The program that prints what is wrong with a configuration.</td>
+<tr><td><a class="reference external" href="https://crates.io/crates/tcsos">tcsos</a></td>
+<td>What the TCS programs ask of the operating system.</td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/tcs-diagram">tcs-diagram</a></td>
+<td>How a configuration is drawn, which tcspecial's visual window draws
+with. It is not operational code and never flies; it is published
+because the visual window may be used in ground testing on real
+devices, not simulated ones.</td>
 </tr>
 </tbody>
 </table>
+<p>tcsmoc-c and tcsmoc-python, tcsmoc's bridges to C and C++ and to Python,
+are not on crates.io: they reach users in the <tt class="docutils literal">tcsmoc</tt> package and the
+<tt class="docutils literal"><span class="pre">tcspecial-moc</span></tt> distribution. Nor are the tools -- tcs-cfge, tcs-verify,
+tcs-conflict, tcs-ui, tcs-moc and tcs-sim -- which come in the packages
+<a class="reference internal" href="#installing">Installing</a> describes, or are built from this repository.</p>
 <p>The crates TCSpecial is built from, its own projects' among them --
 <a class="reference external" href="https://crates.io/crates/tcslog">tcslog</a> and <a class="reference external" href="https://crates.io/crates/tcsxtce">tcsxtce</a> -- are fetched from crates.io too
 (see <a class="reference internal" href="#crates-used">Crates Used</a>).</p>

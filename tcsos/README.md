@@ -38,8 +38,8 @@ dual licensed as above, without any additional terms or conditions.
 ## Deliverables
 
 - **crates.io:**
-  - `tcsos`, what the TCS programs ask of the operating system, on Linux and
-    in a web page (not yet published). Needs:
+  - `tcsos`, what the TCS programs ask of the operating system, on Linux and in
+    a web page ([crates.io](https://crates.io/crates/tcsos)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `libc` and `signal-hook`: crates.io; Cargo fetches them.

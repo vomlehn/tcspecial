@@ -33,13 +33,14 @@ dual licensed as above, without any additional terms or conditions.
 
 ## Deliverables
 
-- **crates.io:**
-  - `tcs-moc`, the test ground station, the `tcs-moc` program (not yet
-    published). Needs:
+- **source:**
+  - `tcs-moc`, the test ground station, the `tcs-moc` program (built from this
+    repository, not published on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol`, `tcsos`,
-      `slint` and `serde`: crates.io; Cargo fetches them.
+    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol` and `tcsos`:
+      this repository; Cargo builds them from it.
+    - `slint` and `serde`: crates.io; Cargo fetches them.
     - to build and run its windows, the system's display libraries
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.

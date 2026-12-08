@@ -40,12 +40,13 @@ dual licensed as above, without any additional terms or conditions.
 
 ## Deliverables
 
-- **crates.io:**
+- **source:**
   - `tcs-verify`, the `tcs-verify` program, which prints a configuration's
-    problems (not yet published). Needs:
+    problems (built from this repository, not published on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsverify`, `tcsprotocol` and `tcsos`: crates.io; Cargo fetches them.
+    - `tcsverify`, `tcsprotocol` and `tcsos`: this repository; Cargo builds
+      them from it.
 - **rpm:**
   - [`tcs-tools`](https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1),
     0.3.1 on GitHub, the configuration editor and checkers: `tcs-cfge`,

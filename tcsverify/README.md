@@ -36,8 +36,8 @@ dual licensed as above, without any additional terms or conditions.
 ## Deliverables
 
 - **crates.io:**
-  - `tcsverify`, the checks of a configuration, every problem with its file
-    and line (not yet published). Needs:
+  - `tcsverify`, the checks of a configuration, every problem with its file and
+    line ([crates.io](https://crates.io/crates/tcsverify)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsprotocol`, `tcsos` and `serde_json`: crates.io; Cargo fetches

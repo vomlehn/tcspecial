@@ -34,14 +34,15 @@ dual licensed as above, without any additional terms or conditions.
 
 ## Deliverables
 
-- **crates.io:**
-  - `tcs-cfge`, the configuration editor, the `tcs-cfge` program (not yet
-    published). Needs:
+- **source:**
+  - `tcs-cfge`, the configuration editor, the `tcs-cfge` program (built from
+    this repository, not published on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsprotocol`, `tcsverify`, `tcs-diagram`, `tcsos`, `slint`, `rfd`,
-      `serde`, `serde_norway`, `quick-xml`, `md5`, `miniz_oxide`,
-      `path-clean` and `similar`: crates.io; Cargo fetches them.
+    - `tcsprotocol`, `tcsverify`, `tcs-diagram` and `tcsos`: this repository;
+      Cargo builds them from it.
+    - `slint`, `rfd`, `serde`, `serde_norway`, `quick-xml`, `md5`,
+      `miniz_oxide`, `path-clean` and `similar`: crates.io; Cargo fetches them.
     - to build and run its windows, the system's display libraries
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.

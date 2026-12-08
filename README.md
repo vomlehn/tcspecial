@@ -409,7 +409,8 @@ Deliverables
 ============
 - **crates.io:**
   - `tcspecial`, the flight software, the `tcspecial` program, and with the
-    `visual` feature its window, which never flies (not yet published).
+    `visual` feature its window, which never flies
+    ([crates.io](https://crates.io/crates/tcspecial)).
     Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
@@ -423,7 +424,7 @@ Deliverables
       distribution; not supplied.
   - `tcsprotocol`, what the ground and the vehicle share: the command and
     telemetry protocol, the beacon, and how every configuration file is read
-    and checked (not yet published). Needs:
+    and checked ([crates.io](https://crates.io/crates/tcsprotocol)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsos`, `tcsxtce`, `serde`, `serde_json`, `serde_norway`,
@@ -433,82 +434,93 @@ Deliverables
       node's `checksum` names: [tcscrc](https://github.com/vomlehn/tcscrc),
       a Rust library with C/C++ and Python bridges, a deliverable of its
       own; crates.io; Cargo fetches it.
-  - `tcsmoc`, what a ground station is built on: commands, the vehicle's
-    data from a gateway node, beacons, the cFS software bus (not yet
-    published). Needs:
+  - `tcsmoc`, what a ground station is built on: commands, the vehicle's data
+    from a gateway node, beacons, the cFS software bus
+    ([crates.io](https://crates.io/crates/tcsmoc)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsprotocol`, `tcsos`, `serde` and `thiserror`: crates.io; Cargo
       fetches them.
-  - `tcsos`, what the TCS programs ask of the operating system, on Linux and
-    in a web page (not yet published). Needs:
+  - `tcsos`, what the TCS programs ask of the operating system, on Linux and in
+    a web page ([crates.io](https://crates.io/crates/tcsos)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `libc` and `signal-hook`: crates.io; Cargo fetches them.
     - in a web page, `wasm-bindgen`, `wasm_thread`, `web-sys` and
       `web-time`: crates.io; Cargo fetches them.
-  - `tcsverify`, the checks of a configuration, every problem with its file
-    and line (not yet published). Needs:
+  - `tcsverify`, the checks of a configuration, every problem with its file and
+    line ([crates.io](https://crates.io/crates/tcsverify)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsprotocol`, `tcsos` and `serde_json`: crates.io; Cargo fetches
       them.
-  - `tcsapp`, the file interfaces an app node's program is run with, both
-    ends (not yet published). Needs:
+  - `tcsapp`, the file interfaces an app node's program is run with, both ends
+    ([crates.io](https://crates.io/crates/tcsapp)). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsos`: crates.io; Cargo fetches it.
-  - `tcs-ui`, the window pieces the ground programs share: the beacon panel
-    and what to show on it (not yet published). Needs:
-    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
-      supplied.
-    - `tcsmoc`, `tcsos` and `slint`: crates.io; Cargo fetches them.
-    - to build and run its windows, the system's display libraries
-      (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
-      distribution; not supplied.
   - `tcs-diagram`, how a configuration is drawn: panes, node shapes, link
-    routes and colours (not yet published). Needs:
+    routes and colours ([crates.io](https://crates.io/crates/tcs-diagram)).
+    It is not operational code and never flies: it is published because
+    tcspecial's `visual` window draws with it, which may be used in ground
+    testing on real devices, not simulated ones. Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsprotocol`: crates.io; Cargo fetches it.
-  - `tcs-cfge`, the configuration editor, the `tcs-cfge` program (not yet
-    published). Needs:
+- **source:**
+  - `tcs-ui`, the window pieces the ground programs share: the beacon panel and
+    what to show on it (built from this repository, not published on
+    crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsprotocol`, `tcsverify`, `tcs-diagram`, `tcsos`, `slint`, `rfd`,
-      `serde`, `serde_norway`, `quick-xml`, `md5`, `miniz_oxide`,
-      `path-clean` and `similar`: crates.io; Cargo fetches them.
+    - `tcsmoc` and `tcsos`: this repository; Cargo builds them from it.
+    - `slint`: crates.io; Cargo fetches it.
+    - to build and run its windows, the system's display libraries
+      (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
+      distribution; not supplied.
+  - `tcs-cfge`, the configuration editor, the `tcs-cfge` program (built from
+    this repository, not published on crates.io). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsprotocol`, `tcsverify`, `tcs-diagram` and `tcsos`: this repository;
+      Cargo builds them from it.
+    - `slint`, `rfd`, `serde`, `serde_norway`, `quick-xml`, `md5`,
+      `miniz_oxide`, `path-clean` and `similar`: crates.io; Cargo fetches them.
     - to build and run its windows, the system's display libraries
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.
     - for its file dialogs, D-Bus and an XDG desktop portal: the
       distribution; not supplied.
   - `tcs-verify`, the `tcs-verify` program, which prints a configuration's
-    problems (not yet published). Needs:
+    problems (built from this repository, not published on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsverify`, `tcsprotocol` and `tcsos`: crates.io; Cargo fetches them.
+    - `tcsverify`, `tcsprotocol` and `tcsos`: this repository; Cargo builds
+      them from it.
   - `tcs-conflict`, the `tcs-conflict` program, which says whether two
-    configurations can run at once (not yet published). Needs:
+    configurations can run at once (built from this repository, not published
+    on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsverify`: crates.io; Cargo fetches it.
-  - `tcs-moc`, the test ground station, the `tcs-moc` program (not yet
-    published). Needs:
+    - `tcsverify`: this repository; Cargo builds it from it.
+  - `tcs-moc`, the test ground station, the `tcs-moc` program (built from this
+    repository, not published on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol`, `tcsos`,
-      `slint` and `serde`: crates.io; Cargo fetches them.
+    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol` and `tcsos`:
+      this repository; Cargo builds them from it.
+    - `slint` and `serde`: crates.io; Cargo fetches them.
     - to build and run its windows, the system's display libraries
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.
-  - `tcs-sim`, the device simulator, the `tcs-sim` program (not yet
-    published). Needs:
+  - `tcs-sim`, the device simulator, the `tcs-sim` program (built from this
+    repository, not published on crates.io). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol`, `tcsos`,
-      `slint`, `serde`, `rand`, `rand_distr` and `getrandom`: crates.io;
-      Cargo fetches them.
+    - `tcsmoc`, `tcs-ui`, `tcs-verify`, `tcsverify`, `tcsprotocol` and `tcsos`:
+      this repository; Cargo builds them from it.
+    - `slint`, `serde`, `rand`, `rand_distr` and `getrandom`: crates.io; Cargo
+      fetches them.
     - to build and run its windows, the system's display libraries
       (fontconfig, xkbcommon, X11 or Wayland, EGL, OpenGL): the
       distribution; not supplied.

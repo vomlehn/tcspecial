@@ -35,7 +35,10 @@ dual licensed as above, without any additional terms or conditions.
 
 - **crates.io:**
   - `tcs-diagram`, how a configuration is drawn: panes, node shapes, link
-    routes and colours (not yet published). Needs:
+    routes and colours ([crates.io](https://crates.io/crates/tcs-diagram)).
+    It is not operational code and never flies: it is published because
+    tcspecial's `visual` window draws with it, which may be used in ground
+    testing on real devices, not simulated ones. Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `tcsprotocol`: crates.io; Cargo fetches it.

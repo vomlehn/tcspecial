@@ -166,7 +166,11 @@ run at once; ``tcs-conflict`` checks the pair. Each has:
 * one actuator, its axis's thrust;
 * ``to_value`` nodes for the readings;
 * the joystick's reading passed through to the thrust, so that the pilot
-  is in the loop and nothing aboard needs floating point;
+  is in the loop and nothing aboard computes a control law (the
+  ``to_value`` nodes still use floating point, as "Floating point" under
+  `Limitations
+  <https://vomlehn.github.io/tcspecial/docs/tcspecial.html#limitations>`__
+  in the tcspecial manual says);
 * a ``gateway_yamcs`` gateway, which takes the four values to the ground;
   lander-b's takes the ``landed`` and ``crashed`` signals too, each the
   text ``1`` or ``0``, typed ``string(1)`` so that Yamcs shows that text

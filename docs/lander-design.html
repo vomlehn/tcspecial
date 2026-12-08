@@ -537,7 +537,10 @@ velocity and acceleration;</li>
 <li>one actuator, its axis's thrust;</li>
 <li><tt class="docutils literal">to_value</tt> nodes for the readings;</li>
 <li>the joystick's reading passed through to the thrust, so that the pilot
-is in the loop and nothing aboard needs floating point;</li>
+is in the loop and nothing aboard computes a control law (the
+<tt class="docutils literal">to_value</tt> nodes still use floating point, as &quot;Floating point&quot; under
+<a class="reference external" href="https://vomlehn.github.io/tcspecial/docs/tcspecial.html#limitations">Limitations</a>
+in the tcspecial manual says);</li>
 <li>a <tt class="docutils literal">gateway_yamcs</tt> gateway, which takes the four values to the ground;
 lander-b's takes the <tt class="docutils literal">landed</tt> and <tt class="docutils literal">crashed</tt> signals too, each the
 text <tt class="docutils literal">1</tt> or <tt class="docutils literal">0</tt>, typed <tt class="docutils literal">string(1)</tt> so that Yamcs shows that text

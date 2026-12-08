@@ -14,6 +14,9 @@ publish = false
 # Python to -- the configuration's facts, the ping format and the beacon's
 # layout.
 [dev-dependencies]
+# The suites' own X display is started to end with the test: see
+# python-common/display.rs.
+tcsos = { path = "../../tcsos" }
 tcsprotocol = { path = "../../tcsprotocol" }
 tempfile = "3"
 # Ports for the programs the tests start, never the same twice: see

@@ -12,5 +12,10 @@ publish = false
 # Nothing is built for the example itself: its ground station is memusage.py
 # beside this.
 
+[dev-dependencies]
+# The suites' own X display is started to end with the test: see
+# python-common/display.rs.
+tcsos = { path = "../../tcsos" }
+
 [lints]
 workspace = true

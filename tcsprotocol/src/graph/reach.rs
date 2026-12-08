@@ -1877,7 +1877,7 @@ mod tests {
             "{said}"
         );
 
-        let said = reach_of(graph.node("housekeeping").expect("the log"))
+        let said = reach_of(graph.node("hkeeping").expect("the log"))
             .expect_err("a log opened");
         assert!(said.contains("directory"), "{said}");
 

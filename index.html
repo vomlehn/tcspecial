@@ -244,18 +244,19 @@ follows at greater length.</p>
 <p>First the tools, then the two checkouts every build needs beside this
 one: <a href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a>,
 the make rules and packaging scripts the TCS projects share, and <a
-href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a>, whose Python
-package generates the link’s codecs. <code>make install-tools</code>
-installs, with apt-get or dnf under sudo, everything building, testing,
-checking, documenting and packaging need (<code>DRY_RUN=1</code> shows
-the commands, <code>PACKAGING=0</code> leaves out the packaging tools),
-and says what it cannot: a Rust older than 1.92, a Python older than
-3.11, and the checkouts. tcslog, the telemetry log, comes from
-crates.io, so it needs no checkout.</p>
+href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a>, whose
+generator, <code>tcs-xtce</code>, wrote the link’s codecs, and whose
+checker holds the documentation’s headers to the TCS rule.
+<code>make install-tools</code> installs, with apt-get or dnf under
+sudo, everything building, testing, checking, documenting and packaging
+need (<code>DRY_RUN=1</code> shows the commands,
+<code>PACKAGING=0</code> leaves out the packaging tools), and says what
+it cannot: a Rust older than 1.92, a Python older than 3.11, and the
+checkouts. tcslog, the telemetry log, comes from crates.io, so it needs
+no checkout.</p>
 <pre><code> git clone https://github.com/vomlehn/tcspecial.git
  git clone https://github.com/vomlehn/tcs-helpers.git
  git clone https://github.com/vomlehn/tcs-xtce.git
- make -C tcs-xtce python/tcs_xtce/generated.py
  cd tcspecial
  make install-tools</code></pre>
 <p>Then build, and run:</p>
@@ -265,6 +266,9 @@ crates.io, so it needs no checkout.</p>
  make buildmoc        # tcs-moc alone; buildsim, buildgui (tcs-cfge) too
  make test            # every test; tcs-sim&#39;s opens a window
  make check           # cargo check, clippy, rustfmt, and the rest
+ make test-all        # make check, then the whole TCS set as its
+                      # checkouts stand, and each published crate
+                      # built from its package
  make docs            # every page under docs/, with rst2html
  make runmocy         # run tcs-moc on example.ytcs, which starts
                       # tcspecial and tcs-sim; runmocx on example.xtcs
@@ -348,8 +352,7 @@ examples’ diagrams, so <code>tcspecial-doc</code> depends on it.</li>
 </ul>
 <p>Building them needs checkouts of <a
 href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a> and <a
-href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a> beside this one,
-the second with its <code>python/tcs_xtce/generated.py</code> made;
+href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a> beside this one;
 <code>make tcs-helpers</code> and <code>make tcs-xtce</code> say what is
 missing. To build them, install them, or install without them:</p>
 <pre><code> make deb                                # build/packages/*.deb

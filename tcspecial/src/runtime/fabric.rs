@@ -2150,7 +2150,7 @@ mod tests {
         let (log, log_port) = recorder();
         fabric.hold("gateway", gateway_port);
         fabric.hold("ambient", mean_port);
-        fabric.hold("housekeeping", log_port);
+        fabric.hold("hkeeping", log_port);
 
         let moved = fabric.deliver("temp1", &[1, 2, 3, 4]);
 
@@ -2266,7 +2266,7 @@ vehicle:
         let (log, log_port) = recorder();
         fabric.hold("ambient", mean_port);
         fabric.hold("gateway", gateway_port);
-        fabric.hold("housekeeping", log_port);
+        fabric.hold("hkeeping", log_port);
 
         // Each a value in kelvin, which is what the vote carries: four
         // bytes.
@@ -2329,7 +2329,7 @@ vehicle:
         let (first, first_port) = recorder();
         let (second, second_port) = recorder();
         fabric.hold("gateway", gateway_port);
-        fabric.hold("housekeeping", log_port);
+        fabric.hold("hkeeping", log_port);
         fabric.hold("heaters_1", first_port);
         fabric.hold("heaters_2", second_port);
 
@@ -2458,7 +2458,7 @@ vehicle:
         let (heaters, heater_port) = recorder();
         let (_, second_port) = recorder();
         fabric.hold("gateway", gateway_port);
-        fabric.hold("housekeeping", log_port);
+        fabric.hold("hkeeping", log_port);
         fabric.hold("heaters_1", heater_port);
         fabric.hold("heaters_2", second_port);
 
@@ -2557,7 +2557,7 @@ vehicle:
         let (_, gateway_port) = recorder();
         fabric.hold("heaters_1", heater_port);
         fabric.hold("heaters_2", second_port);
-        fabric.hold("housekeeping", log_port);
+        fabric.hold("hkeeping", log_port);
         fabric.hold("gateway", gateway_port);
 
         // 294 kelvin against a setpoint of 293.15 with two degrees either
@@ -2631,7 +2631,7 @@ vehicle:
         let (gateway, gateway_port) = recorder();
         fabric.hold("heaters_1", heater_port);
         fabric.hold("heaters_2", second_port);
-        fabric.hold("housekeeping", log_port);
+        fabric.hold("hkeeping", log_port);
         fabric.hold("gateway", gateway_port);
 
         // Cold: the first decision, which is a change and goes everywhere its
@@ -2880,7 +2880,7 @@ vehicle:
             Some("the device is full".to_string());
         fabric.hold("gateway", gateway_port);
         fabric.hold("ambient", mean_port);
-        fabric.hold("housekeeping", log_port);
+        fabric.hold("hkeeping", log_port);
 
         let moved = fabric.deliver("temp1", &[0, 0, 0, 9]);
 
@@ -2891,10 +2891,7 @@ vehicle:
         assert!(!moved.all_delivered());
         assert_eq!(
             moved.refused,
-            vec![(
-                "housekeeping".to_string(),
-                "the device is full".to_string()
-            )],
+            vec![("hkeeping".to_string(), "the device is full".to_string())],
             "the refusal should name the node and say why"
         );
         assert_eq!(gateway.lock().expect("the record").given.len(), 1);
@@ -2907,7 +2904,7 @@ vehicle:
         let mut fabric = Fabric::new(thermostat(), 64);
         let (gateway, gateway_port) = recorder();
         fabric.hold("gateway", gateway_port);
-        // ambient and housekeeping are not held.
+        // ambient and hkeeping are not held.
 
         let moved = fabric.deliver("temp1", &[7]);
 

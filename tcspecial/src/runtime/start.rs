@@ -413,7 +413,7 @@ fn judged_against(graph: &Graph, mode: Mode) -> Vec<String> {
 
 /// Says what a configuration is, in a line: how many nodes, groups and
 /// logs, each counted in words -- `1 node, no groups, no logs`, `11 nodes, 1
-/// group, 1 log (housekeeping)` -- and the logs named, a log being where to
+/// group, 1 log (hkeeping)` -- and the logs named, a log being where to
 /// look for what the vehicle kept.
 ///
 /// # Arguments

@@ -21,8 +21,10 @@
 //! names its interface" in `docs/tcspecial-design.rst`.
 
 use std::fmt;
+#[cfg(feature = "xtce-files")]
 use std::path::Path;
 
+#[cfg(feature = "xtce-files")]
 use crate::error::{TcsError, TcsResult};
 use crate::interface_digest::INTERFACE_DIGEST;
 
@@ -70,8 +72,9 @@ impl InterfaceDigest {
     ///
     /// [`TcsError::Config`], naming the documents, if they cannot be read or
     /// digested.
+    #[cfg(feature = "xtce-files")]
     pub fn of_files<P: AsRef<Path>>(paths: &[P]) -> TcsResult<InterfaceDigest> {
-        tcsxtce::digest::digest_files_bytes(paths)
+        tcsxtce_parse::digest::digest_files_bytes(paths)
             .map(InterfaceDigest)
             .map_err(|why| {
                 let named: Vec<String> = paths
@@ -167,7 +170,7 @@ mod tests {
     ///
     /// Their paths.
     fn documents() -> Vec<std::path::PathBuf> {
-        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         vec![here.join("xtce/link.xtce"), here.join("xtce/types.xtce")]
     }
 
@@ -177,7 +180,10 @@ mod tests {
     #[test]
     fn this_builds_interface_is_the_digest_of_its_documents() {
         assert_eq!(
-            InterfaceDigest::of_files(&documents()).expect("they read"),
+            InterfaceDigest(
+                tcsxtce_parse::digest::digest_files_bytes(&documents())
+                    .expect("they read")
+            ),
             InterfaceDigest::of_this_build(),
             "tcsprotocol/xtce/link.xtce or types.xtce has changed: run \
              `make interface-digest` \
@@ -205,6 +211,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "xtce-files")]
     #[test]
     fn documents_that_cannot_be_read_say_which() {
         let why = InterfaceDigest::of_files(&["/nonexistent/fallback.xtce"])

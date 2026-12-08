@@ -1,7 +1,7 @@
 // @generated automatically by tcs-xtce from tcsprotocol/xtce/ping.xtce
 // (SpaceSystem 'TcsPing').
 // Any changes made to this file will be lost when it is regenerated;
-// change the XTCE document instead and rerun `python3 -m tcs_xtce`.
+// change the XTCE document instead and rerun `tcs-xtce`.
 // tcs-xtce: https://github.com/vomlehn/tcs-xtce
 // Runtime crate: https://crates.io/crates/tcsxtce
 //! Packet codecs for the `TcsPing` mission.
@@ -31,10 +31,17 @@ use tcsxtce::packet::{
 /// them, or it fails with `NoAlgorithm`.
 pub mod hooks {}
 
-/// The alarm state of each parameter whose alarms depend on earlier
-/// samples, which the packets' `monitor()` reads and updates.
-#[derive(Debug, Clone, Default)]
+/// The alarm state of each value whose alarms depend on earlier
+/// samples, which the packets' `monitor()` reads and updates: one
+/// for each element of a value in an array, all made at setup.
+#[derive(Debug, Clone)]
 pub struct AlarmMonitor {}
+
+impl Default for AlarmMonitor {
+    fn default() -> Self {
+        Self {}
+    }
+}
 
 /// Sequence container `/TcsPing/PingReply`.
 ///
@@ -54,39 +61,47 @@ pub struct PingReply {
 }
 
 impl PingReply {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsPing/PingReply` packet's fields.
+    /// Evaluates the alarms of this `/TcsPing/PingReply` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsPing/PingReply` packet's fields like
+    /// Evaluates the alarms of this `/TcsPing/PingReply` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -103,6 +118,21 @@ impl PingReply {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsPing/PingReply`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for PingReply {
@@ -116,7 +146,7 @@ impl Packet for PingReply {
             &StringSpec {
                 fixed_bits: Some(48),
                 max_bits: 48,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -149,7 +179,7 @@ impl Packet for PingReply {
             &StringSpec {
                 fixed_bits: Some(72),
                 max_bits: 72,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -160,7 +190,7 @@ impl Packet for PingReply {
             &StringSpec {
                 fixed_bits: Some(8),
                 max_bits: 8,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -182,7 +212,7 @@ impl Packet for PingReply {
             &StringSpec {
                 fixed_bits: Some(72),
                 max_bits: 72,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -218,7 +248,7 @@ impl Packet for PingReply {
             &StringSpec {
                 fixed_bits: Some(48),
                 max_bits: 48,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -254,7 +284,7 @@ impl Packet for PingReply {
             &StringSpec {
                 fixed_bits: Some(72),
                 max_bits: 72,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -266,7 +296,7 @@ impl Packet for PingReply {
             &StringSpec {
                 fixed_bits: Some(8),
                 max_bits: 8,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -290,7 +320,7 @@ impl Packet for PingReply {
             &StringSpec {
                 fixed_bits: Some(72),
                 max_bits: 72,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -330,38 +360,47 @@ pub struct Ping {
 }
 
 impl Ping {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsPing/Ping` packet's fields. Alarms
-    /// that depend on earlier samples count only this one (see `monitor`).
+    /// Evaluates the alarms of this `/TcsPing/Ping` packet's values. Alarms
+    /// that depend on earlier samples count only this one (see `monitor`). Each
+    /// value with an alarm, a field or a member or element of one, gives one: a
+    /// value in no array always one, with no level when it is absent; an
+    /// array's elements one each for those decoded, none when the array is
+    /// absent. A value whose parameter's ValidityCondition doesn't hold has no
+    /// level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsPing/Ping` packet's fields like
+    /// Evaluates the alarms of this `/TcsPing/Ping` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -378,6 +417,21 @@ impl Ping {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsPing/Ping` packet's
+    /// fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for Ping {
@@ -386,7 +440,7 @@ impl Packet for Ping {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        r.uint(48, "/TcsPing/Ping")?;
+        r.be(48, "/TcsPing/Ping")?;
         let v8 = pk::read_fixed_string::<20, 21>(
             &mut r,
             &StringSpec {
@@ -414,7 +468,7 @@ impl Packet for Ping {
             &StringSpec {
                 fixed_bits: Some(72),
                 max_bits: 72,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -431,7 +485,7 @@ impl Packet for Ping {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint(48, 0x70696e672023);
+        w.be(48, 0x70696e672023)?;
         pk::write_string(
             w,
             &StringSpec {
@@ -461,7 +515,7 @@ impl Packet for Ping {
             &StringSpec {
                 fixed_bits: Some(72),
                 max_bits: 72,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -504,7 +558,7 @@ impl Packet for PingReplyFieldsKind {
             &StringSpec {
                 fixed_bits: Some(48),
                 max_bits: 48,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -537,7 +591,7 @@ impl Packet for PingReplyFieldsKind {
             &StringSpec {
                 fixed_bits: Some(72),
                 max_bits: 72,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -548,7 +602,7 @@ impl Packet for PingReplyFieldsKind {
             &StringSpec {
                 fixed_bits: Some(8),
                 max_bits: 8,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -570,7 +624,7 @@ impl Packet for PingReplyFieldsKind {
             &StringSpec {
                 fixed_bits: Some(72),
                 max_bits: 72,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Ascii,
             },
@@ -609,26 +663,21 @@ impl fmt::Display for PingReplyFieldsKind {
 }
 
 impl PingReplyFieldsKind {
-    /// The most fields with an alarm that a member has.
+    /// The most alarms that a member gives.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of the fields of this packet derived from
+    /// Evaluates the alarms of the values of this packet derived from
     /// `/TcsPing/PingReplyFields`, as its own `alarms()` does.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
         match self {
-            Self::PingReply(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
+            Self::PingReply(p) => p.alarms(out),
         }
-        out
     }
 
     /// The most MathAlgorithms that a member triggers.
@@ -652,29 +701,48 @@ impl PingReplyFieldsKind {
         out
     }
 
-    /// Evaluates the alarms of the fields of this packet derived from
-    /// `/TcsPing/PingReplyFields`, as its own `monitor()` does.
-    ///
-    /// # Arguments
-    ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
+    /// The most fields with a ValidityCondition that a member has.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityConditions of the fields of this packet derived
+    /// from `/TcsPing/PingReplyFields`, as its own `validity()` does.
     ///
     /// # Returns
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut out = pk::Validities::new();
         match self {
             Self::PingReply(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
         }
         out
+    }
+
+    /// Evaluates the alarms of the values of this packet derived from
+    /// `/TcsPing/PingReplyFields`, as its own `monitor()` does.
+    ///
+    /// # Arguments
+    ///
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        match self {
+            Self::PingReply(p) => p.monitor(m, t, out),
+        }
     }
 }
 
@@ -683,3 +751,11 @@ impl From<PingReply> for PingReplyFieldsKind {
         Self::PingReply(p)
     }
 }
+
+// Every type here can be sent to another thread and shared between threads.
+const _: () = {
+    tcsxtce::assert_send_sync::<AlarmMonitor>();
+    tcsxtce::assert_send_sync::<PingReply>();
+    tcsxtce::assert_send_sync::<Ping>();
+    tcsxtce::assert_send_sync::<PingReplyFieldsKind>();
+};

@@ -600,7 +600,7 @@ mod tests {
             from_k_fore.iter().map(|d| d.to.as_str()).collect();
         assert!(places.contains(&"temp1 to gateway"), "{places:?}");
         assert!(places.contains(&"ambient"), "{places:?}");
-        assert!(places.contains(&"housekeeping"), "{places:?}");
+        assert!(places.contains(&"hkeeping"), "{places:?}");
 
         // And the one into the mean knows which input it fills, where the
         // other two do not name one.
@@ -729,7 +729,7 @@ mod tests {
 
         // The three converted readings and the thermostat's decision all go
         // into the log, each named once.
-        let mut into_log = routes.arriving_at("housekeeping");
+        let mut into_log = routes.arriving_at("hkeeping");
         into_log.sort();
         assert_eq!(into_log, vec!["temp1", "temp2", "temp3", "thermostat"]);
 

@@ -34,11 +34,9 @@ use tcsprotocol::node::vehicle::log::{params_of, LogFormat, LogParams};
 
 use crate::segsend::{Handoff, SegSend};
 
-/// First part of every log segment file's name.
-///
-/// The node's own name goes after it, so one directory can hold the logs of
-/// several nodes and a reader can tell which is which: `log-housekeeping-`.
-pub const LOG_PREFIX: &str = "log-";
+/// First part of every log segment file's name: tcsprotocol's, which says
+/// how long a log node's name may be from it.
+pub const LOG_PREFIX: &str = tcsprotocol::node::vehicle::log::FILE_PREFIX;
 
 /// Last part of every log segment file's name, as the telemetry log's is.
 pub const LOG_SUFFIX: &str = ".tcslog";
@@ -255,12 +253,24 @@ mod tests {
         }
     }
 
+    /// tcsprotocol works out how long a log node's name may be from the
+    /// longest prefix tcslog takes, so the two must be the same: a tcslog
+    /// that took fewer would refuse, as tcspecial starts, a name every
+    /// check had passed.
+    #[test]
+    fn the_longest_prefix_is_tcslogs() {
+        assert_eq!(
+            tcsprotocol::node::vehicle::log::TCSLOG_PREFIX_MAX_CHARS,
+            tcslog::PREFIX_SUFFIX_MAX_CHARS
+        );
+    }
+
     /// A log node with nowhere to write is refused, saying where it looked.
     #[test]
     fn a_log_with_nowhere_to_write_is_refused() {
         let said = LogNode::of(
             &node(
-                "housekeeping",
+                "hkeeping",
                 &[
                     ("directory", "/nonesuch/nowhere"),
                     ("format", "variable_simple"),
@@ -270,14 +280,14 @@ mod tests {
         )
         .expect_err("a directory that is not there");
         assert!(
-            said.contains("/nonesuch/nowhere") && said.contains("housekeeping"),
+            said.contains("/nonesuch/nowhere") && said.contains("hkeeping"),
             "the complaint should name the log and the directory: {said}"
         );
 
         // And a log whose attributes are wrong never gets as far as looking:
         // the rules are the ground tool's, and they are applied here too.
         let said = LogNode::of(
-            &node("housekeeping", &[("format", "variable_simple")]),
+            &node("hkeeping", &[("format", "variable_simple")]),
             &SegSend::none(),
         )
         .expect_err("a log with no directory");
@@ -290,7 +300,7 @@ mod tests {
         let where_ = tempfile::tempdir().expect("a directory");
         let mut log = LogNode::of(
             &node(
-                "housekeeping",
+                "hkeeping",
                 &[
                     ("directory", where_.path().to_str().expect("a path")),
                     ("format", "variable_ts_rc"),
@@ -300,7 +310,7 @@ mod tests {
         )
         .expect("a log");
 
-        assert_eq!(log.name(), "housekeeping");
+        assert_eq!(log.name(), "hkeeping");
         assert_eq!(log.format(), Format::VariableTsRc);
 
         // Three readings and a decision, as the thermostat produces them.
@@ -323,18 +333,30 @@ mod tests {
             .collect();
         assert_eq!(written.len(), 1, "{written:?}");
         assert!(
-            written[0].starts_with("log-housekeeping-")
+            written[0].starts_with("log-hkeeping-")
                 && written[0].ends_with(".tcslog"),
             "the segment file should be named for the node: {written:?}"
         );
 
-        // And the records are in it: the file is at least their bytes plus
-        // the headers.
-        let bytes = tcsos::fs::metadata(where_.path().join(&written[0]))
-            .expect("the segment file")
-            .len();
-        let records = 6 + 6 + 8 + 1;
-        assert!(bytes >= records, "{bytes} bytes is not four records");
+        // And the records are in it, read back as tcslog-dump reads them:
+        // with tcslog's LogRead, from the version the release set holds
+        // tcspecial and tcslog-tools to alike, so that a log tcspecial
+        // writes is one the ground's tools can read.
+        let mut read = tcslog::LogRead::new(
+            where_.path().to_str().expect("a path"),
+            &format!("{LOG_PREFIX}hkeeping-"),
+            LOG_SUFFIX,
+        )
+        .expect("the log reads");
+        let records: Vec<Vec<u8>> = read
+            .iter()
+            .map(|r| {
+                assert!(!r.truncated, "a whole record");
+                r.payload
+            })
+            .collect();
+        let want: [&[u8]; 4] = [b"289.15", b"289.15", b"287.3188", b"1"];
+        assert_eq!(records, want, "the records read back");
     }
 
     /// A record the format cannot hold is refused, not silently cut.
@@ -373,14 +395,14 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let graph = Graph::load(root.join("tests/manual/thermostat.ytcs"))
             .expect("it reads");
-        let housekeeping = graph.node("housekeeping").expect("the log");
+        let hkeeping = graph.node("hkeeping").expect("the log");
 
         // Opened into a directory of this test's own, the example's being a
         // place on a vehicle: what is checked is that nothing else the node
         // says is refused, and that it dates its records -- which is what a
         // control loop is asked about afterwards.
         let where_ = tempfile::tempdir().expect("a directory");
-        let mut moved = housekeeping.clone();
+        let mut moved = hkeeping.clone();
         moved.attributes.insert(
             "directory".to_string(),
             Scalar::of(where_.path().to_str().expect("a path")),

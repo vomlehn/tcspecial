@@ -1,9 +1,10 @@
 // @generated automatically by tcs-xtce from tcsprotocol/xtce/fixed.xtce
 // (SpaceSystem 'TcsFixed').
 // Any changes made to this file will be lost when it is regenerated;
-// change the XTCE document instead and rerun `python3 -m tcs_xtce`.
+// change the XTCE document instead and rerun `tcs-xtce`.
 // tcs-xtce: https://github.com/vomlehn/tcs-xtce
 // Runtime crate: https://crates.io/crates/tcsxtce
+// Open XTCE issues resolved with --resolve-open=unlisted-enum:accept
 //! Packet codecs for the `TcsFixed` mission.
 //!
 //! Generated with `--dynamic-allocations false`: arrays, strings and binary
@@ -26,8 +27,8 @@ use tcsxtce::packet::{
     StringSpec,
 };
 
-/// Enumeration `/TcsFixed/StatusType`; holds the raw value so unlisted values
-/// survive decoding.
+/// Enumeration `/TcsFixed/StatusType`; holds the raw value, which only
+/// `--resolve-open unlisted-enum:accept` lets be one no label lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct StatusType(pub i64);
 
@@ -75,10 +76,17 @@ impl fmt::Display for StatusType {
 /// them, or it fails with `NoAlgorithm`.
 pub mod hooks {}
 
-/// The alarm state of each parameter whose alarms depend on earlier
-/// samples, which the packets' `monitor()` reads and updates.
-#[derive(Debug, Clone, Default)]
+/// The alarm state of each value whose alarms depend on earlier
+/// samples, which the packets' `monitor()` reads and updates: one
+/// for each element of a value in an array, all made at setup.
+#[derive(Debug, Clone)]
 pub struct AlarmMonitor {}
+
+impl Default for AlarmMonitor {
+    fn default() -> Self {
+        Self {}
+    }
+}
 
 /// Sequence container `/TcsFixed/RestartArmAnswer`.
 ///
@@ -94,39 +102,47 @@ pub struct RestartArmAnswer {
 }
 
 impl RestartArmAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
     /// Evaluates the alarms of this `/TcsFixed/RestartArmAnswer` packet's
-    /// fields. Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// values. Alarms that depend on earlier samples count only this one (see
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// Evaluates the alarms of this `/TcsFixed/RestartArmAnswer` packet's
-    /// fields like `alarms()`, counting the earlier samples for change ranges,
+    /// values like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -143,6 +159,21 @@ impl RestartArmAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsFixed/RestartArmAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for RestartArmAnswer {
@@ -151,10 +182,10 @@ impl Packet for RestartArmAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 2) {
             return Err(PacketError::Mismatch {
                 container: "/TcsFixed/RestartArmAnswer",
@@ -172,22 +203,16 @@ impl Packet for RestartArmAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(2 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(2 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -219,39 +244,47 @@ pub struct RestartAnswer {
 }
 
 impl RestartAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsFixed/RestartAnswer` packet's fields.
+    /// Evaluates the alarms of this `/TcsFixed/RestartAnswer` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsFixed/RestartAnswer` packet's fields
+    /// Evaluates the alarms of this `/TcsFixed/RestartAnswer` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -268,6 +301,21 @@ impl RestartAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsFixed/RestartAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for RestartAnswer {
@@ -276,10 +324,10 @@ impl Packet for RestartAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 3) {
             return Err(PacketError::Mismatch {
                 container: "/TcsFixed/RestartAnswer",
@@ -297,22 +345,16 @@ impl Packet for RestartAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(3 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(3 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -354,39 +396,47 @@ pub struct ConnectAnswer {
 }
 
 impl ConnectAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsFixed/ConnectAnswer` packet's fields.
+    /// Evaluates the alarms of this `/TcsFixed/ConnectAnswer` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsFixed/ConnectAnswer` packet's fields
+    /// Evaluates the alarms of this `/TcsFixed/ConnectAnswer` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -403,6 +453,21 @@ impl ConnectAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsFixed/ConnectAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for ConnectAnswer {
@@ -411,10 +476,10 @@ impl Packet for ConnectAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 4) {
             return Err(PacketError::Mismatch {
                 container: "/TcsFixed/ConnectAnswer",
@@ -422,10 +487,10 @@ impl Packet for ConnectAnswer {
             });
         }
         let v5 = r.fixed_bytes::<16>(16, "Running")?;
-        let v6 = r.uint_order(8, false, "Major")? as u8;
-        let v7 = r.uint_order(8, false, "Minor")? as u8;
-        let v8 = r.uint_order(8, false, "Patch")? as u8;
-        let v9 = r.uint_order(32, false, "NewestTaken")? as u32;
+        let v6 = r.be(8, "Major")? as u8;
+        let v7 = r.be(8, "Minor")? as u8;
+        let v8 = r.be(8, "Patch")? as u8;
+        let v9 = r.be(32, "NewestTaken")? as u32;
         Ok((
             ConnectAnswer {
                 sequence: v2,
@@ -442,43 +507,24 @@ impl Packet for ConnectAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(4 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(4 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
+        )?;
         pk::write_binary(w, &self.running, 16, "Running")?;
-        w.uint_order(
-            8,
-            false,
-            pk::from_unsigned(self.major as u64, 8, "Major")?,
-        );
-        w.uint_order(
-            8,
-            false,
-            pk::from_unsigned(self.minor as u64, 8, "Minor")?,
-        );
-        w.uint_order(
-            8,
-            false,
-            pk::from_unsigned(self.patch as u64, 8, "Patch")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(self.major as u64, 8, "Major")?)?;
+        w.be(8, pk::from_unsigned(self.minor as u64, 8, "Minor")?)?;
+        w.be(8, pk::from_unsigned(self.patch as u64, 8, "Patch")?)?;
+        w.be(
             32,
-            false,
             pk::from_unsigned(self.newest_taken as u64, 32, "NewestTaken")?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -520,39 +566,47 @@ pub struct RestartArm {
 }
 
 impl RestartArm {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsFixed/RestartArm` packet's fields.
+    /// Evaluates the alarms of this `/TcsFixed/RestartArm` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsFixed/RestartArm` packet's fields like
+    /// Evaluates the alarms of this `/TcsFixed/RestartArm` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -569,6 +623,21 @@ impl RestartArm {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsFixed/RestartArm`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for RestartArm {
@@ -577,15 +646,15 @@ impl Packet for RestartArm {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v10 = r.uint_order(8, false, "Opcode")? as u8;
-        let v11 = r.uint_order(32, false, "Sequence")? as u32;
+        let v10 = r.be(8, "Opcode")? as u8;
+        let v11 = r.be(32, "Sequence")? as u32;
         if !((v10 as i128) == 2) {
             return Err(PacketError::Mismatch {
                 container: "/TcsFixed/RestartArm",
                 criterion: "Opcode = 2",
             });
         }
-        let v12 = r.uint_order(64, false, "ArmKey")? as u64;
+        let v12 = r.be(64, "ArmKey")? as u64;
         let v13 = r.fixed_bytes::<16>(16, "Target")?;
         Ok((
             RestartArm {
@@ -598,17 +667,9 @@ impl Packet for RestartArm {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(2 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            64,
-            false,
-            pk::from_unsigned(self.arm_key as u64, 64, "ArmKey")?,
-        );
+        w.be(8, pk::from_unsigned(2 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(64, pk::from_unsigned(self.arm_key as u64, 64, "ArmKey")?)?;
         pk::write_binary(w, &self.target, 16, "Target")?;
         Ok(())
     }
@@ -641,38 +702,47 @@ pub struct Restart {
 }
 
 impl Restart {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsFixed/Restart` packet's fields. Alarms
-    /// that depend on earlier samples count only this one (see `monitor`).
+    /// Evaluates the alarms of this `/TcsFixed/Restart` packet's values. Alarms
+    /// that depend on earlier samples count only this one (see `monitor`). Each
+    /// value with an alarm, a field or a member or element of one, gives one: a
+    /// value in no array always one, with no level when it is absent; an
+    /// array's elements one each for those decoded, none when the array is
+    /// absent. A value whose parameter's ValidityCondition doesn't hold has no
+    /// level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsFixed/Restart` packet's fields like
+    /// Evaluates the alarms of this `/TcsFixed/Restart` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -689,6 +759,21 @@ impl Restart {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsFixed/Restart`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for Restart {
@@ -697,15 +782,15 @@ impl Packet for Restart {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v10 = r.uint_order(8, false, "Opcode")? as u8;
-        let v11 = r.uint_order(32, false, "Sequence")? as u32;
+        let v10 = r.be(8, "Opcode")? as u8;
+        let v11 = r.be(32, "Sequence")? as u32;
         if !((v10 as i128) == 3) {
             return Err(PacketError::Mismatch {
                 container: "/TcsFixed/Restart",
                 criterion: "Opcode = 3",
             });
         }
-        let v14 = r.uint_order(64, false, "ArmKey")? as u64;
+        let v14 = r.be(64, "ArmKey")? as u64;
         let v15 = r.fixed_bytes::<16>(16, "Target")?;
         Ok((
             Restart {
@@ -718,17 +803,9 @@ impl Packet for Restart {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(3 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            64,
-            false,
-            pk::from_unsigned(self.arm_key as u64, 64, "ArmKey")?,
-        );
+        w.be(8, pk::from_unsigned(3 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(64, pk::from_unsigned(self.arm_key as u64, 64, "ArmKey")?)?;
         pk::write_binary(w, &self.target, 16, "Target")?;
         Ok(())
     }
@@ -759,38 +836,47 @@ pub struct Connect {
 }
 
 impl Connect {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsFixed/Connect` packet's fields. Alarms
-    /// that depend on earlier samples count only this one (see `monitor`).
+    /// Evaluates the alarms of this `/TcsFixed/Connect` packet's values. Alarms
+    /// that depend on earlier samples count only this one (see `monitor`). Each
+    /// value with an alarm, a field or a member or element of one, gives one: a
+    /// value in no array always one, with no level when it is absent; an
+    /// array's elements one each for those decoded, none when the array is
+    /// absent. A value whose parameter's ValidityCondition doesn't hold has no
+    /// level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsFixed/Connect` packet's fields like
+    /// Evaluates the alarms of this `/TcsFixed/Connect` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -807,6 +893,21 @@ impl Connect {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsFixed/Connect`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for Connect {
@@ -815,8 +916,8 @@ impl Packet for Connect {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v10 = r.uint_order(8, false, "Opcode")? as u8;
-        let v11 = r.uint_order(32, false, "Sequence")? as u32;
+        let v10 = r.be(8, "Opcode")? as u8;
+        let v11 = r.be(32, "Sequence")? as u32;
         if !((v10 as i128) == 4) {
             return Err(PacketError::Mismatch {
                 container: "/TcsFixed/Connect",
@@ -834,12 +935,8 @@ impl Packet for Connect {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(4 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
+        w.be(8, pk::from_unsigned(4 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
         pk::write_binary(w, &self.checksum, 16, "Checksum")?;
         Ok(())
     }
@@ -872,10 +969,10 @@ impl Packet for FixedAnswerKind {
     /// document order) whose criteria match, recursively.
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if (v1 as i128) == 2 {
             return Ok((
                 Self::RestartArmAnswer(RestartArmAnswer {
@@ -898,10 +995,10 @@ impl Packet for FixedAnswerKind {
         }
         if (v1 as i128) == 4 {
             let v5 = r.fixed_bytes::<16>(16, "Running")?;
-            let v6 = r.uint_order(8, false, "Major")? as u8;
-            let v7 = r.uint_order(8, false, "Minor")? as u8;
-            let v8 = r.uint_order(8, false, "Patch")? as u8;
-            let v9 = r.uint_order(32, false, "NewestTaken")? as u32;
+            let v6 = r.be(8, "Major")? as u8;
+            let v7 = r.be(8, "Minor")? as u8;
+            let v8 = r.be(8, "Patch")? as u8;
+            let v9 = r.be(32, "NewestTaken")? as u32;
             return Ok((
                 Self::ConnectAnswer(ConnectAnswer {
                     sequence: v2,
@@ -941,36 +1038,23 @@ impl fmt::Display for FixedAnswerKind {
 }
 
 impl FixedAnswerKind {
-    /// The most fields with an alarm that a member has.
+    /// The most alarms that a member gives.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of the fields of this packet derived from
+    /// Evaluates the alarms of the values of this packet derived from
     /// `/TcsFixed/FixedAnswer`, as its own `alarms()` does.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
         match self {
-            Self::RestartArmAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::RestartAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::ConnectAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
+            Self::RestartArmAnswer(p) => p.alarms(out),
+            Self::RestartAnswer(p) => p.alarms(out),
+            Self::ConnectAnswer(p) => p.alarms(out),
         }
-        out
     }
 
     /// The most MathAlgorithms that a member triggers.
@@ -1004,39 +1088,60 @@ impl FixedAnswerKind {
         out
     }
 
-    /// Evaluates the alarms of the fields of this packet derived from
-    /// `/TcsFixed/FixedAnswer`, as its own `monitor()` does.
-    ///
-    /// # Arguments
-    ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
+    /// The most fields with a ValidityCondition that a member has.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityConditions of the fields of this packet derived
+    /// from `/TcsFixed/FixedAnswer`, as its own `validity()` does.
     ///
     /// # Returns
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut out = pk::Validities::new();
         match self {
             Self::RestartArmAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::RestartAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::ConnectAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
         }
         out
+    }
+
+    /// Evaluates the alarms of the values of this packet derived from
+    /// `/TcsFixed/FixedAnswer`, as its own `monitor()` does.
+    ///
+    /// # Arguments
+    ///
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        match self {
+            Self::RestartArmAnswer(p) => p.monitor(m, t, out),
+            Self::RestartAnswer(p) => p.monitor(m, t, out),
+            Self::ConnectAnswer(p) => p.monitor(m, t, out),
+        }
     }
 }
 
@@ -1074,10 +1179,10 @@ impl Packet for FixedCommandKind {
     /// document order) whose criteria match, recursively.
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v10 = r.uint_order(8, false, "Opcode")? as u8;
-        let v11 = r.uint_order(32, false, "Sequence")? as u32;
+        let v10 = r.be(8, "Opcode")? as u8;
+        let v11 = r.be(32, "Sequence")? as u32;
         if (v10 as i128) == 2 {
-            let v12 = r.uint_order(64, false, "ArmKey")? as u64;
+            let v12 = r.be(64, "ArmKey")? as u64;
             let v13 = r.fixed_bytes::<16>(16, "Target")?;
             return Ok((
                 Self::RestartArm(RestartArm {
@@ -1089,7 +1194,7 @@ impl Packet for FixedCommandKind {
             ));
         }
         if (v10 as i128) == 3 {
-            let v14 = r.uint_order(64, false, "ArmKey")? as u64;
+            let v14 = r.be(64, "ArmKey")? as u64;
             let v15 = r.fixed_bytes::<16>(16, "Target")?;
             return Ok((
                 Self::Restart(Restart {
@@ -1135,36 +1240,23 @@ impl fmt::Display for FixedCommandKind {
 }
 
 impl FixedCommandKind {
-    /// The most fields with an alarm that a member has.
+    /// The most alarms that a member gives.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of the fields of this packet derived from
+    /// Evaluates the alarms of the values of this packet derived from
     /// `/TcsFixed/FixedCommand`, as its own `alarms()` does.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
         match self {
-            Self::RestartArm(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::Restart(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::Connect(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
+            Self::RestartArm(p) => p.alarms(out),
+            Self::Restart(p) => p.alarms(out),
+            Self::Connect(p) => p.alarms(out),
         }
-        out
     }
 
     /// The most MathAlgorithms that a member triggers.
@@ -1198,39 +1290,60 @@ impl FixedCommandKind {
         out
     }
 
-    /// Evaluates the alarms of the fields of this packet derived from
-    /// `/TcsFixed/FixedCommand`, as its own `monitor()` does.
-    ///
-    /// # Arguments
-    ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
+    /// The most fields with a ValidityCondition that a member has.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityConditions of the fields of this packet derived
+    /// from `/TcsFixed/FixedCommand`, as its own `validity()` does.
     ///
     /// # Returns
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut out = pk::Validities::new();
         match self {
             Self::RestartArm(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::Restart(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::Connect(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
         }
         out
+    }
+
+    /// Evaluates the alarms of the values of this packet derived from
+    /// `/TcsFixed/FixedCommand`, as its own `monitor()` does.
+    ///
+    /// # Arguments
+    ///
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        match self {
+            Self::RestartArm(p) => p.monitor(m, t, out),
+            Self::Restart(p) => p.monitor(m, t, out),
+            Self::Connect(p) => p.monitor(m, t, out),
+        }
     }
 }
 
@@ -1251,3 +1364,17 @@ impl From<Connect> for FixedCommandKind {
         Self::Connect(p)
     }
 }
+
+// Every type here can be sent to another thread and shared between threads.
+const _: () = {
+    tcsxtce::assert_send_sync::<StatusType>();
+    tcsxtce::assert_send_sync::<AlarmMonitor>();
+    tcsxtce::assert_send_sync::<RestartArmAnswer>();
+    tcsxtce::assert_send_sync::<RestartAnswer>();
+    tcsxtce::assert_send_sync::<ConnectAnswer>();
+    tcsxtce::assert_send_sync::<RestartArm>();
+    tcsxtce::assert_send_sync::<Restart>();
+    tcsxtce::assert_send_sync::<Connect>();
+    tcsxtce::assert_send_sync::<FixedAnswerKind>();
+    tcsxtce::assert_send_sync::<FixedCommandKind>();
+};

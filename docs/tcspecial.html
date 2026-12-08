@@ -836,7 +836,11 @@ one, so a flight's housekeeping is one log with the records interleaved as
 they happened. Its directory and its record format are configured, and
 every source must produce records that format can hold -- which is settled
 when the configuration is loaded, so a log never has to refuse a record in
-flight.</dd>
+flight. Its segment files are named <tt class="docutils literal"><span class="pre">log-&lt;name&gt;-</span></tt> and a number, and
+tcslog takes at most 16 characters before the number, so a log node's name
+is at most 11 characters: tcs-verify, tcs-cfge and tcspecial refuse a
+longer one as an error, naming the line, and the fix is a shorter name,
+such as <tt class="docutils literal">hkeeping</tt> for <tt class="docutils literal">housekeeping</tt>.</dd>
 <dt>link</dt>
 <dd>A directed connection from one node to one or more destinations. A link
 with several destinations is how one reading reaches both the ground and an
@@ -4867,16 +4871,17 @@ each needs, since each is used without tcspecial as well.</p>
 <p>Building, installing and packaging from a checkout need two more checkouts
 beside this one: <a class="reference external" href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a>,
 the packaging scripts and make rules the TCS projects share, and
-<a class="reference external" href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a>, whose Python package
-generates the link's codecs and holds the runtime the Python ground
-packages use. <tt class="docutils literal">make <span class="pre">tcs-helpers</span></tt> and <tt class="docutils literal">make <span class="pre">tcs-xtce</span></tt> check that they
-are there and at the versions this tree needs, and the targets that use
-them do so first:</p>
+<a class="reference external" href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a>, whose generator,
+<tt class="docutils literal"><span class="pre">tcs-xtce</span></tt>, wrote the link's codecs, which are committed, and whose
+checker holds the documentation's headers to the TCS rule. <tt class="docutils literal">make
+<span class="pre">tcs-helpers</span></tt> and <tt class="docutils literal">make <span class="pre">tcs-xtce</span></tt> check that they are there and at the
+versions this tree needs, and the targets that use them do so first;
+<tt class="docutils literal">make <span class="pre">tcs-xtce</span></tt> also builds the generator in the tcs-xtce checkout, for
+regenerating the codecs:</p>
 <pre class="code console literal-block">
 <span class="generic prompt">$ </span><span class="name builtin">cd</span><span class="whitespace"> </span>..<span class="whitespace">
 </span><span class="generic prompt">$ </span>git<span class="whitespace"> </span>clone<span class="whitespace"> </span>https://github.com/vomlehn/tcs-helpers.git<span class="whitespace">
-</span><span class="generic prompt">$ </span>git<span class="whitespace"> </span>clone<span class="whitespace"> </span>https://github.com/vomlehn/tcs-xtce.git<span class="whitespace">
-</span><span class="generic prompt">$ </span>make<span class="whitespace"> </span>-C<span class="whitespace"> </span>tcs-xtce<span class="whitespace"> </span>python/tcs_xtce/generated.py
+</span><span class="generic prompt">$ </span>git<span class="whitespace"> </span>clone<span class="whitespace"> </span>https://github.com/vomlehn/tcs-xtce.git
 </pre>
 <p><tt class="docutils literal">make install</tt> builds the packages, as whoever ran it, and installs those
 of the kind this system takes with its usual installer, under sudo: apt-get

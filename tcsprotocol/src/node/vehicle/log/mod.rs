@@ -31,6 +31,28 @@ use crate::Scalar;
 /// from it for no stated reason would be two answers to one question.
 pub const DEFAULT_SEGMENT_BYTES: u32 = 65_536;
 
+/// First part of the name of every segment file a log node writes.
+///
+/// The node's own name and a hyphen go after it, so that one directory can
+/// hold the logs of several nodes and a reader can tell which is which:
+/// `log-hkeeping-`. tcspecial names its files with this, and
+/// [`NAME_MAX_CHARS`] is worked out from it.
+pub const FILE_PREFIX: &str = "log-";
+
+/// The most characters the log library takes before a segment file's
+/// number: `tcslog::PREFIX_SUFFIX_MAX_CHARS`, which keeps a segment file's
+/// whole name within what file systems allow. tcspecial's tests hold this
+/// to tcslog's own.
+pub const TCSLOG_PREFIX_MAX_CHARS: usize = 16;
+
+/// The longest name a log node may have, in characters: its files' prefix
+/// is [`FILE_PREFIX`], the name and a hyphen, and the log library takes at
+/// most [`TCSLOG_PREFIX_MAX_CHARS`] of those. A longer one is refused when
+/// the configuration is read, where tcslog would refuse it only when
+/// tcspecial opened the log.
+pub const NAME_MAX_CHARS: usize =
+    TCSLOG_PREFIX_MAX_CHARS - FILE_PREFIX.len() - 1;
+
 /// What the records of a log look like.
 ///
 /// The three `tcslog` offers, named as a configuration spells them.
@@ -127,6 +149,30 @@ pub struct LogParams {
     pub segment_bytes: u32,
 }
 
+/// Says whether a log node's name fits the prefix of its files' names.
+///
+/// # Arguments
+///
+/// * `what` - The node's name.
+///
+/// # Errors
+///
+/// A message naming the node, if its name is longer than
+/// [`NAME_MAX_CHARS`], saying how long it may be and why.
+pub fn name_fits(what: &str) -> Result<(), String> {
+    let length = what.chars().count();
+    if length > NAME_MAX_CHARS {
+        return Err(format!(
+            "\"{what}\" is a log node, and its name is {length} characters: \
+             a log node's name may be at most {NAME_MAX_CHARS}, because its \
+             segment files are named {FILE_PREFIX}{what}- and the log \
+             library takes at most {TCSLOG_PREFIX_MAX_CHARS} characters \
+             before a segment's number. Give it a shorter name"
+        ));
+    }
+    Ok(())
+}
+
 /// Reads what this log node says, or what is wrong with what it says.
 ///
 /// Every attribute is checked, including the ones that are not a log's: one
@@ -145,13 +191,16 @@ pub struct LogParams {
 ///
 /// # Errors
 ///
-/// A message naming the node for an attribute that is not a log's, a
-/// missing `directory` or `format`, a format [`LogFormat::of`] refuses, and
-/// a `segment_bytes` that is not a whole number or is smaller than a record.
+/// A message naming the node for a name longer than [`NAME_MAX_CHARS`],
+/// an attribute that is not a log's, a missing `directory` or `format`, a
+/// format [`LogFormat::of`] refuses, and a `segment_bytes` that is not a
+/// whole number or is smaller than a record.
 pub fn params_of(
     what: &str,
     attributes: &BTreeMap<String, Scalar>,
 ) -> Result<LogParams, String> {
+    name_fits(what)?;
+
     const OWN: [&str; 3] = ["directory", "format", "segment_bytes"];
     for attribute in attributes.keys() {
         if OWN.contains(&attribute.as_str()) {
@@ -248,6 +297,31 @@ mod tests {
             .collect()
     }
 
+    /// A name as long as a log node's may be is taken, and one a character
+    /// longer is refused, saying how long a name may be and why.
+    #[test]
+    fn a_log_nodes_name_fits_its_files_prefix() {
+        let stated = attributes(&[
+            ("directory", "/var/log/tcspecial"),
+            ("format", "variable_simple"),
+        ]);
+        let longest = "h".repeat(NAME_MAX_CHARS);
+        assert!(params_of(&longest, &stated).is_ok());
+        assert_eq!(
+            format!("{FILE_PREFIX}{longest}-").chars().count(),
+            TCSLOG_PREFIX_MAX_CHARS
+        );
+
+        let why = params_of("housekeeping", &stated)
+            .expect_err("twelve characters is one too many");
+        assert!(
+            why.contains("\"housekeeping\"")
+                && why.contains("12 characters")
+                && why.contains(&format!("at most {NAME_MAX_CHARS}")),
+            "{why}"
+        );
+    }
+
     /// The three formats, as a file spells them.
     #[test]
     fn the_formats_are_read_as_a_file_writes_them() {
@@ -293,7 +367,7 @@ mod tests {
     fn a_log_says_where_and_in_what_shape() {
         assert_eq!(
             params_of(
-                "housekeeping",
+                "hkeeping",
                 &attributes(&[
                     ("directory", "/var/log/tcspecial"),
                     ("format", "variable_ts_rc"),
@@ -309,7 +383,7 @@ mod tests {
         // And the one thing it may say beyond those two.
         assert_eq!(
             params_of(
-                "housekeeping",
+                "hkeeping",
                 &attributes(&[
                     ("directory", "/var/log/tcspecial"),
                     ("format", "fixed:16"),
@@ -371,7 +445,7 @@ mod tests {
                 "segment_bytes",
             ),
         ] {
-            let said = params_of("housekeeping", &attributes(&stated))
+            let said = params_of("hkeeping", &attributes(&stated))
                 .expect_err("a log that is wrong");
             assert!(
                 said.contains(wanted),

@@ -65,8 +65,9 @@ docs/tcspecial.rst, says all of what follows at greater length.
 First the tools, then the two checkouts every build needs beside this one:
 [tcs-helpers](https://github.com/vomlehn/tcs-helpers), the make rules and
 packaging scripts the TCS projects share, and
-[tcs-xtce](https://github.com/vomlehn/tcs-xtce), whose Python package
-generates the link's codecs. `make install-tools` installs, with apt-get or
+[tcs-xtce](https://github.com/vomlehn/tcs-xtce), whose generator,
+`tcs-xtce`, wrote the link's codecs, and whose checker holds the
+documentation's headers to the TCS rule. `make install-tools` installs, with apt-get or
 dnf under sudo, everything building, testing, checking, documenting and
 packaging need (`DRY_RUN=1` shows the commands, `PACKAGING=0` leaves out
 the packaging tools), and says what it cannot: a Rust older than 1.92, a
@@ -76,7 +77,6 @@ from crates.io, so it needs no checkout.
      git clone https://github.com/vomlehn/tcspecial.git
      git clone https://github.com/vomlehn/tcs-helpers.git
      git clone https://github.com/vomlehn/tcs-xtce.git
-     make -C tcs-xtce python/tcs_xtce/generated.py
      cd tcspecial
      make install-tools
 
@@ -88,6 +88,9 @@ Then build, and run:
      make buildmoc        # tcs-moc alone; buildsim, buildgui (tcs-cfge) too
      make test            # every test; tcs-sim's opens a window
      make check           # cargo check, clippy, rustfmt, and the rest
+     make test-all        # make check, then the whole TCS set as its
+                          # checkouts stand, and each published crate
+                          # built from its package
      make docs            # every page under docs/, with rst2html
      make runmocy         # run tcs-moc on example.ytcs, which starts
                           # tcspecial and tcs-sim; runmocx on example.xtcs
@@ -165,9 +168,8 @@ Everything installs under `/opt/tcs`, as six packages, each built as a
 
 Building them needs checkouts of
 [tcs-helpers](https://github.com/vomlehn/tcs-helpers) and
-[tcs-xtce](https://github.com/vomlehn/tcs-xtce) beside this one, the
-second with its `python/tcs_xtce/generated.py` made; `make tcs-helpers`
-and `make tcs-xtce` say what is missing. To build them, install them, or
+[tcs-xtce](https://github.com/vomlehn/tcs-xtce) beside this one;
+`make tcs-helpers` and `make tcs-xtce` say what is missing. To build them, install them, or
 install without them:
 
      make deb                                # build/packages/*.deb

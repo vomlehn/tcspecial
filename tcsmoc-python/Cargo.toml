@@ -27,13 +27,14 @@ doctest = false
 # extension-module, so that it takes libpython from the interpreter that
 # loads it rather than linking one of its own.
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }
-tcsprotocol = { path = "../tcsprotocol" }
+# With xtce-files, for interface.of_files, which reads the documents.
+tcsprotocol = { path = "../tcsprotocol", features = ["xtce-files"] }
 # The ground station's half: the watch on the beacon link, the station that
 # only listens, the wait for the simulator. See src/watch.rs.
 tcsmoc = { path = "../tcsmoc" }
 # The runtime of the code tcs-xtce generates, which the ping's fields are
 # split and joined with: see src/ping.rs. At the release tcsprotocol pins.
-tcsxtce = "=0.7.0"
+tcsxtce = "=0.8.1"
 
 [lints]
 workspace = true

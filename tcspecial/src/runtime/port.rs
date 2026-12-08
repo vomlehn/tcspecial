@@ -2199,7 +2199,7 @@ mod tests {
         // each source's own link to its ground_base.
         assert_eq!(Use::of(&routes, "gateway"), Ok(Use::Read));
         // A log takes and produces nothing of its own.
-        assert_eq!(Use::of(&routes, "housekeeping"), Ok(Use::Driven));
+        assert_eq!(Use::of(&routes, "hkeeping"), Ok(Use::Driven));
 
         assert!(Use::Read.produces() && !Use::Read.accepts());
         assert!(Use::Driven.accepts() && !Use::Driven.produces());
@@ -3079,7 +3079,7 @@ mod tests {
         let where_ = tempfile::tempdir().expect("a directory");
         let mut port = LogPort::open(
             &Node {
-                name: "housekeeping".to_string(),
+                name: "hkeeping".to_string(),
                 node_type: "log".to_string(),
                 group: None,
                 attributes: [
@@ -3117,7 +3117,7 @@ mod tests {
             .take(&mut [0u8; 64])
             .expect_err("a log read back into the vehicle");
         assert!(
-            said.contains("housekeeping") && said.contains("where data stops"),
+            said.contains("hkeeping") && said.contains("where data stops"),
             "{said}"
         );
     }

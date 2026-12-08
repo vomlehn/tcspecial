@@ -1,9 +1,10 @@
 // @generated automatically by tcs-xtce from tcsprotocol/xtce/link.xtce
 // (SpaceSystem 'TcsLink').
 // Any changes made to this file will be lost when it is regenerated;
-// change the XTCE document instead and rerun `python3 -m tcs_xtce`.
+// change the XTCE document instead and rerun `tcs-xtce`.
 // tcs-xtce: https://github.com/vomlehn/tcs-xtce
 // Runtime crate: https://crates.io/crates/tcsxtce
+// Open XTCE issues resolved with --resolve-open=unlisted-enum:accept
 //! Packet codecs for the `TcsLink` mission.
 //!
 //! Generated with `--dynamic-allocations false`: arrays, strings and binary
@@ -26,8 +27,8 @@ use tcsxtce::packet::{
     StringSpec,
 };
 
-/// Enumeration `/TcsLink/StatusType`; holds the raw value so unlisted values
-/// survive decoding.
+/// Enumeration `/TcsLink/StatusType`; holds the raw value, which only
+/// `--resolve-open unlisted-enum:accept` lets be one no label lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct StatusType(pub i64);
 
@@ -74,8 +75,8 @@ impl fmt::Display for StatusType {
     }
 }
 
-/// Enumeration `/TcsLink/ThreadRoleType`; holds the raw value so unlisted
-/// values survive decoding.
+/// Enumeration `/TcsLink/ThreadRoleType`; holds the raw value, which only
+/// `--resolve-open unlisted-enum:accept` lets be one no label lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct ThreadRoleType(pub i64);
 
@@ -116,8 +117,8 @@ impl fmt::Display for ThreadRoleType {
     }
 }
 
-/// Enumeration `/TcsLink/ErrorNumberType`; holds the raw value so unlisted
-/// values survive decoding.
+/// Enumeration `/TcsLink/ErrorNumberType`; holds the raw value, which only
+/// `--resolve-open unlisted-enum:accept` lets be one no label lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct ErrorNumberType(pub i64);
 
@@ -183,10 +184,17 @@ pub struct InputCountsType {
 /// them, or it fails with `NoAlgorithm`.
 pub mod hooks {}
 
-/// The alarm state of each parameter whose alarms depend on earlier
-/// samples, which the packets' `monitor()` reads and updates.
-#[derive(Debug, Clone, Default)]
+/// The alarm state of each value whose alarms depend on earlier
+/// samples, which the packets' `monitor()` reads and updates: one
+/// for each element of a value in an array, all made at setup.
+#[derive(Debug, Clone)]
 pub struct AlarmMonitor {}
+
+impl Default for AlarmMonitor {
+    fn default() -> Self {
+        Self {}
+    }
+}
 
 /// Sequence container `/TcsLink/PingAnswer`.
 ///
@@ -202,39 +210,47 @@ pub struct PingAnswer {
 }
 
 impl PingAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/PingAnswer` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/PingAnswer` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/PingAnswer` packet's fields like
+    /// Evaluates the alarms of this `/TcsLink/PingAnswer` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -251,6 +267,21 @@ impl PingAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/PingAnswer`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for PingAnswer {
@@ -259,10 +290,10 @@ impl Packet for PingAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 1) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/PingAnswer",
@@ -280,22 +311,16 @@ impl Packet for PingAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(1 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(1 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -329,39 +354,47 @@ pub struct StartNodeAnswer {
 }
 
 impl StartNodeAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/StartNodeAnswer` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/StartNodeAnswer` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/StartNodeAnswer` packet's fields
+    /// Evaluates the alarms of this `/TcsLink/StartNodeAnswer` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -378,6 +411,21 @@ impl StartNodeAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/StartNodeAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for StartNodeAnswer {
@@ -386,17 +434,17 @@ impl Packet for StartNodeAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 48) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StartNodeAnswer",
                 criterion: "/TcsLink/Opcode == 48",
             });
         }
-        let v5 = r.uint_order(32, false, "Node")? as u32;
+        let v5 = r.be(32, "Node")? as u32;
         Ok((
             StartNodeAnswer {
                 sequence: v2,
@@ -409,27 +457,17 @@ impl Packet for StartNodeAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(48 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(48 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
+        )?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
         Ok(())
     }
 }
@@ -465,39 +503,47 @@ pub struct StopNodeAnswer {
 }
 
 impl StopNodeAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/StopNodeAnswer` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/StopNodeAnswer` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/StopNodeAnswer` packet's fields
+    /// Evaluates the alarms of this `/TcsLink/StopNodeAnswer` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -514,6 +560,21 @@ impl StopNodeAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/StopNodeAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for StopNodeAnswer {
@@ -522,17 +583,17 @@ impl Packet for StopNodeAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 49) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StopNodeAnswer",
                 criterion: "/TcsLink/Opcode == 49",
             });
         }
-        let v6 = r.uint_order(32, false, "Node")? as u32;
+        let v6 = r.be(32, "Node")? as u32;
         Ok((
             StopNodeAnswer {
                 sequence: v2,
@@ -545,27 +606,17 @@ impl Packet for StopNodeAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(49 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(49 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
+        )?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
         Ok(())
     }
 }
@@ -603,39 +654,47 @@ pub struct SetNodeAnswer {
 }
 
 impl SetNodeAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/SetNodeAnswer` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/SetNodeAnswer` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/SetNodeAnswer` packet's fields
+    /// Evaluates the alarms of this `/TcsLink/SetNodeAnswer` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -652,6 +711,21 @@ impl SetNodeAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/SetNodeAnswer`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for SetNodeAnswer {
@@ -660,17 +734,17 @@ impl Packet for SetNodeAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 50) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/SetNodeAnswer",
                 criterion: "/TcsLink/Opcode == 50",
             });
         }
-        let v7 = r.uint_order(32, false, "Node")? as u32;
+        let v7 = r.be(32, "Node")? as u32;
         let v8 = pk::read_fixed_string::<160, 161>(
             &mut r,
             &StringSpec {
@@ -695,27 +769,17 @@ impl Packet for SetNodeAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(50 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(50 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
+        )?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
         pk::write_string(
             w,
             &StringSpec {
@@ -791,39 +855,47 @@ pub struct QueryNodeAnswer {
 }
 
 impl QueryNodeAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/QueryNodeAnswer` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/QueryNodeAnswer` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/QueryNodeAnswer` packet's fields
+    /// Evaluates the alarms of this `/TcsLink/QueryNodeAnswer` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -840,6 +912,21 @@ impl QueryNodeAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/QueryNodeAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryNodeAnswer {
@@ -848,30 +935,30 @@ impl Packet for QueryNodeAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 51) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNodeAnswer",
                 criterion: "/TcsLink/Opcode == 51",
             });
         }
-        let v9 = r.uint_order(32, false, "Node")? as u32;
-        let v10 = r.uint_order(8, false, "Enabled")? != 0;
-        let v11 = r.uint_order(64, false, "TakenBytes")? as u64;
-        let v12 = r.uint_order(64, false, "Reads")? as u64;
-        let v13 = r.uint_order(64, false, "ReadsFailed")? as u64;
-        let v14 = r.uint_order(64, false, "GivenBytes")? as u64;
-        let v15 = r.uint_order(64, false, "Writes")? as u64;
-        let v16 = r.uint_order(64, false, "WritesFailed")? as u64;
-        let v17 = r.uint_order(64, false, "Dropped")? as u64;
-        let v18 = r.uint_order(64, false, "Asks")? as u64;
-        let v19 = r.uint_order(64, false, "AsksFailed")? as u64;
-        let v20 = r.uint_order(64, false, "Strangers")? as u64;
-        let v21 = r.uint_order(8, false, "MovedKnown")? != 0;
-        let v22 = r.uint_order(64, false, "LastMoved")? as u64;
+        let v9 = r.be(32, "Node")? as u32;
+        let v10 = r.be(8, "Enabled")? != 0;
+        let v11 = r.be(64, "TakenBytes")? as u64;
+        let v12 = r.be(64, "Reads")? as u64;
+        let v13 = r.be(64, "ReadsFailed")? as u64;
+        let v14 = r.be(64, "GivenBytes")? as u64;
+        let v15 = r.be(64, "Writes")? as u64;
+        let v16 = r.be(64, "WritesFailed")? as u64;
+        let v17 = r.be(64, "Dropped")? as u64;
+        let v18 = r.be(64, "Asks")? as u64;
+        let v19 = r.be(64, "AsksFailed")? as u64;
+        let v20 = r.be(64, "Strangers")? as u64;
+        let v21 = r.be(8, "MovedKnown")? != 0;
+        let v22 = r.be(64, "LastMoved")? as u64;
         Ok((
             QueryNodeAnswer {
                 sequence: v2,
@@ -897,84 +984,51 @@ impl Packet for QueryNodeAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(51 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(51 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
-        w.uint_order(8, false, self.enabled as u64);
-        w.uint_order(
+        )?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
+        w.be(8, self.enabled as u64)?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.taken_bytes as u64, 64, "TakenBytes")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(64, pk::from_unsigned(self.reads as u64, 64, "Reads")?)?;
+        w.be(
             64,
-            false,
-            pk::from_unsigned(self.reads as u64, 64, "Reads")?,
-        );
-        w.uint_order(
-            64,
-            false,
             pk::from_unsigned(self.reads_failed as u64, 64, "ReadsFailed")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.given_bytes as u64, 64, "GivenBytes")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(64, pk::from_unsigned(self.writes as u64, 64, "Writes")?)?;
+        w.be(
             64,
-            false,
-            pk::from_unsigned(self.writes as u64, 64, "Writes")?,
-        );
-        w.uint_order(
-            64,
-            false,
             pk::from_unsigned(self.writes_failed as u64, 64, "WritesFailed")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(64, pk::from_unsigned(self.dropped as u64, 64, "Dropped")?)?;
+        w.be(64, pk::from_unsigned(self.asks as u64, 64, "Asks")?)?;
+        w.be(
             64,
-            false,
-            pk::from_unsigned(self.dropped as u64, 64, "Dropped")?,
-        );
-        w.uint_order(
-            64,
-            false,
-            pk::from_unsigned(self.asks as u64, 64, "Asks")?,
-        );
-        w.uint_order(
-            64,
-            false,
             pk::from_unsigned(self.asks_failed as u64, 64, "AsksFailed")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.strangers as u64, 64, "Strangers")?,
-        );
-        w.uint_order(8, false, self.moved_known as u64);
-        w.uint_order(
+        )?;
+        w.be(8, self.moved_known as u64)?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.last_moved as u64, 64, "LastMoved")?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1056,39 +1110,47 @@ pub struct QueryNodeSampleAnswer {
 }
 
 impl QueryNodeSampleAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
     /// Evaluates the alarms of this `/TcsLink/QueryNodeSampleAnswer` packet's
-    /// fields. Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// values. Alarms that depend on earlier samples count only this one (see
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// Evaluates the alarms of this `/TcsLink/QueryNodeSampleAnswer` packet's
-    /// fields like `alarms()`, counting the earlier samples for change ranges,
+    /// values like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1105,6 +1167,21 @@ impl QueryNodeSampleAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/QueryNodeSampleAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryNodeSampleAnswer {
@@ -1113,26 +1190,26 @@ impl Packet for QueryNodeSampleAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 52) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNodeSampleAnswer",
                 criterion: "/TcsLink/Opcode == 52",
             });
         }
-        let v23 = r.uint_order(32, false, "Node")? as u32;
-        let v24 = r.uint_order(8, false, "TakenKnown")? != 0;
-        let v25 = r.uint_order(64, false, "TakenTime")? as u64;
-        let v26 = r.uint_order(8, false, "TakenLength")? as u8;
-        let v27 = r.uint_order(32, false, "TakenTotal")? as u32;
+        let v23 = r.be(32, "Node")? as u32;
+        let v24 = r.be(8, "TakenKnown")? != 0;
+        let v25 = r.be(64, "TakenTime")? as u64;
+        let v26 = r.be(8, "TakenLength")? as u8;
+        let v27 = r.be(32, "TakenTotal")? as u32;
         let v28 = r.fixed_bytes::<8>(8, "TakenBytesShown")?;
-        let v29 = r.uint_order(8, false, "GivenKnown")? != 0;
-        let v30 = r.uint_order(64, false, "GivenTime")? as u64;
-        let v31 = r.uint_order(8, false, "GivenLength")? as u8;
-        let v32 = r.uint_order(32, false, "GivenTotal")? as u32;
+        let v29 = r.be(8, "GivenKnown")? != 0;
+        let v30 = r.be(64, "GivenTime")? as u64;
+        let v31 = r.be(8, "GivenLength")? as u8;
+        let v32 = r.be(32, "GivenTotal")? as u32;
         let v33 = r.fixed_bytes::<8>(8, "GivenBytesShown")?;
         Ok((
             QueryNodeSampleAnswer {
@@ -1156,60 +1233,44 @@ impl Packet for QueryNodeSampleAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(52 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(52 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
-        w.uint_order(8, false, self.taken_known as u64);
-        w.uint_order(
+        )?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
+        w.be(8, self.taken_known as u64)?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.taken_time as u64, 64, "TakenTime")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             8,
-            false,
             pk::from_unsigned(self.taken_length as u64, 8, "TakenLength")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             32,
-            false,
             pk::from_unsigned(self.taken_total as u64, 32, "TakenTotal")?,
-        );
+        )?;
         pk::write_binary(w, &self.taken_bytes_shown, 8, "TakenBytesShown")?;
-        w.uint_order(8, false, self.given_known as u64);
-        w.uint_order(
+        w.be(8, self.given_known as u64)?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.given_time as u64, 64, "GivenTime")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             8,
-            false,
             pk::from_unsigned(self.given_length as u64, 8, "GivenLength")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             32,
-            false,
             pk::from_unsigned(self.given_total as u64, 32, "GivenTotal")?,
-        );
+        )?;
         pk::write_binary(w, &self.given_bytes_shown, 8, "GivenBytesShown")?;
         Ok(())
     }
@@ -1293,39 +1354,47 @@ pub struct QueryThreadsAnswer {
 }
 
 impl QueryThreadsAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
     /// Evaluates the alarms of this `/TcsLink/QueryThreadsAnswer` packet's
-    /// fields. Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// values. Alarms that depend on earlier samples count only this one (see
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// Evaluates the alarms of this `/TcsLink/QueryThreadsAnswer` packet's
-    /// fields like `alarms()`, counting the earlier samples for change ranges,
+    /// values like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1342,6 +1411,21 @@ impl QueryThreadsAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/QueryThreadsAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryThreadsAnswer {
@@ -1350,41 +1434,47 @@ impl Packet for QueryThreadsAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 53) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryThreadsAnswer",
                 criterion: "/TcsLink/Opcode == 53",
             });
         }
-        let v34 = r.uint_order(64, false, "MappedBytes")? as u64;
-        let v35 = r.uint_order(64, false, "ResidentBytes")? as u64;
-        let v36 = r.uint_order(64, false, "LockedBytes")? as u64;
-        let v37 = r.uint_order(64, false, "LockLimitBytes")? as u64;
-        let v38 = r.uint_order(64, false, "CodeBytes")? as u64;
-        let v39 = r.uint_order(64, false, "LibraryBytes")? as u64;
-        let v40 = r.uint_order(64, false, "MainStackBytes")? as u64;
-        let v41 = r.uint_order(64, false, "HeapInUseBytes")? as u64;
-        let v42 = r.uint_order(64, false, "HeapFreeBytes")? as u64;
-        let v43 = r.uint_order(64, false, "LargeBlockBytes")? as u64;
-        let v44 = r.uint_order(32, false, "FirstThread")? as u32;
-        let v45 = r.uint_order(32, false, "ThreadTotal")? as u32;
-        let v46 = r.uint_order(8, false, "ThreadsTold")? as u8;
+        let v34 = r.be(64, "MappedBytes")? as u64;
+        let v35 = r.be(64, "ResidentBytes")? as u64;
+        let v36 = r.be(64, "LockedBytes")? as u64;
+        let v37 = r.be(64, "LockLimitBytes")? as u64;
+        let v38 = r.be(64, "CodeBytes")? as u64;
+        let v39 = r.be(64, "LibraryBytes")? as u64;
+        let v40 = r.be(64, "MainStackBytes")? as u64;
+        let v41 = r.be(64, "HeapInUseBytes")? as u64;
+        let v42 = r.be(64, "HeapFreeBytes")? as u64;
+        let v43 = r.be(64, "LargeBlockBytes")? as u64;
+        let v44 = r.be(32, "FirstThread")? as u32;
+        let v45 = r.be(32, "ThreadTotal")? as u32;
+        let v46 = {
+            let v = r.be(8, "ThreadsTold")? as u8;
+            if !(v as i128 <= 32i128) {
+                return Err(PacketError::OutOfRange {
+                    field: "ThreadsTold",
+                });
+            }
+            v
+        };
         let v47 = {
             let n = pk::dynamic_size(v46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
             let mut a = pk::FixedVec::<ThreadType, 32>::new();
             for i in 0..n {
                 if a.push(ThreadType {
-                    role: ThreadRoleType(
-                        r.uint_order(8, false, "Threads")? as i64
-                    ),
-                    node: r.uint_order(32, false, "Threads")? as u32,
-                    stack_bytes: r.uint_order(32, false, "Threads")? as u32,
-                    deepest_bytes: r.uint_order(32, false, "Threads")? as u32,
-                    built_bytes: r.uint_order(32, false, "Threads")? as u32,
+                    role: ThreadRoleType(r.be(8, "Threads")? as i64),
+                    node: r.be(32, "Threads")? as u32,
+                    stack_bytes: r.be(32, "Threads")? as u32,
+                    deepest_bytes: r.be(32, "Threads")? as u32,
+                    built_bytes: r.be(32, "Threads")? as u32,
                 })
                 .is_err()
                 {
@@ -1428,107 +1518,85 @@ impl Packet for QueryThreadsAnswer {
         .map_err(|_| PacketError::OutOfRange {
             field: "ThreadsTold",
         })?;
-        w.uint_order(8, false, pk::from_unsigned(53 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(53 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.mapped_bytes as u64, 64, "MappedBytes")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.resident_bytes as u64, 64, "ResidentBytes")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.locked_bytes as u64, 64, "LockedBytes")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(
                 self.lock_limit_bytes as u64,
                 64,
                 "LockLimitBytes",
             )?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.code_bytes as u64, 64, "CodeBytes")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.library_bytes as u64, 64, "LibraryBytes")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(
                 self.main_stack_bytes as u64,
                 64,
                 "MainStackBytes",
             )?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(
                 self.heap_in_use_bytes as u64,
                 64,
                 "HeapInUseBytes",
             )?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(
                 self.heap_free_bytes as u64,
                 64,
                 "HeapFreeBytes",
             )?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(
                 self.large_block_bytes as u64,
                 64,
                 "LargeBlockBytes",
             )?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             32,
-            false,
             pk::from_unsigned(self.first_thread as u64, 32, "FirstThread")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             32,
-            false,
             pk::from_unsigned(self.thread_total as u64, 32, "ThreadTotal")?,
-        );
-        w.uint_order(
-            8,
-            false,
-            pk::from_unsigned(d46 as u64, 8, "ThreadsTold")?,
-        );
+        )?;
+        w.be(8, pk::from_unsigned(d46 as u64, 8, "ThreadsTold")?)?;
         {
             let n = pk::dynamic_size(d46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
             if self.threads.len() != n {
@@ -1536,40 +1604,32 @@ impl Packet for QueryThreadsAnswer {
             }
             for (i, e) in self.threads.iter().enumerate() {
                 {
-                    w.uint_order(
+                    w.be(
                         8,
-                        false,
                         pk::from_signed(
                             e.role.0,
                             8,
                             IntEncoding::Unsigned,
                             "Threads",
                         )?,
-                    );
-                    w.uint_order(
+                    )?;
+                    w.be(32, pk::from_unsigned(e.node as u64, 32, "Threads")?)?;
+                    w.be(
                         32,
-                        false,
-                        pk::from_unsigned(e.node as u64, 32, "Threads")?,
-                    );
-                    w.uint_order(
-                        32,
-                        false,
                         pk::from_unsigned(e.stack_bytes as u64, 32, "Threads")?,
-                    );
-                    w.uint_order(
+                    )?;
+                    w.be(
                         32,
-                        false,
                         pk::from_unsigned(
                             e.deepest_bytes as u64,
                             32,
                             "Threads",
                         )?,
-                    );
-                    w.uint_order(
+                    )?;
+                    w.be(
                         32,
-                        false,
                         pk::from_unsigned(e.built_bytes as u64, 32, "Threads")?,
-                    );
+                    )?;
                 }
             }
         }
@@ -1673,39 +1733,47 @@ pub struct QueryConsolidatorAnswer {
 }
 
 impl QueryConsolidatorAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
     /// Evaluates the alarms of this `/TcsLink/QueryConsolidatorAnswer` packet's
-    /// fields. Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// values. Alarms that depend on earlier samples count only this one (see
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// Evaluates the alarms of this `/TcsLink/QueryConsolidatorAnswer` packet's
-    /// fields like `alarms()`, counting the earlier samples for change ranges,
+    /// values like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1722,6 +1790,21 @@ impl QueryConsolidatorAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/QueryConsolidatorAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryConsolidatorAnswer {
@@ -1730,32 +1813,40 @@ impl Packet for QueryConsolidatorAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 54) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryConsolidatorAnswer",
                 criterion: "/TcsLink/Opcode == 54",
             });
         }
-        let v48 = r.uint_order(32, false, "Node")? as u32;
-        let v49 = r.uint_order(64, false, "Sent")? as u64;
-        let v50 = r.uint_order(64, false, "SentAllNew")? as u64;
-        let v51 = r.uint_order(64, false, "SentInterval")? as u64;
-        let v52 = r.uint_order(64, false, "SentMoc")? as u64;
-        let v53 = r.uint_order(64, false, "Refused")? as u64;
-        let v54 = r.uint_order(32, false, "FirstInput")? as u32;
-        let v55 = r.uint_order(32, false, "InputTotal")? as u32;
-        let v56 = r.uint_order(8, false, "InputsTold")? as u8;
+        let v48 = r.be(32, "Node")? as u32;
+        let v49 = r.be(64, "Sent")? as u64;
+        let v50 = r.be(64, "SentAllNew")? as u64;
+        let v51 = r.be(64, "SentInterval")? as u64;
+        let v52 = r.be(64, "SentMoc")? as u64;
+        let v53 = r.be(64, "Refused")? as u64;
+        let v54 = r.be(32, "FirstInput")? as u32;
+        let v55 = r.be(32, "InputTotal")? as u32;
+        let v56 = {
+            let v = r.be(8, "InputsTold")? as u8;
+            if !(v as i128 <= 32i128) {
+                return Err(PacketError::OutOfRange {
+                    field: "InputsTold",
+                });
+            }
+            v
+        };
         let v57 = {
             let n = pk::dynamic_size(v56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
             let mut a = pk::FixedVec::<InputCountsType, 32>::new();
             for i in 0..n {
                 if a.push(InputCountsType {
-                    times_held: r.uint_order(64, false, "Inputs")? as u64,
-                    times_none: r.uint_order(64, false, "Inputs")? as u64,
+                    times_held: r.be(64, "Inputs")? as u64,
+                    times_none: r.be(64, "Inputs")? as u64,
                 })
                 .is_err()
                 {
@@ -1795,63 +1886,37 @@ impl Packet for QueryConsolidatorAnswer {
         .map_err(|_| PacketError::OutOfRange {
             field: "InputsTold",
         })?;
-        w.uint_order(8, false, pk::from_unsigned(54 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(54 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
+        w.be(64, pk::from_unsigned(self.sent as u64, 64, "Sent")?)?;
+        w.be(
             64,
-            false,
-            pk::from_unsigned(self.sent as u64, 64, "Sent")?,
-        );
-        w.uint_order(
-            64,
-            false,
             pk::from_unsigned(self.sent_all_new as u64, 64, "SentAllNew")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.sent_interval as u64, 64, "SentInterval")?,
-        );
-        w.uint_order(
-            64,
-            false,
-            pk::from_unsigned(self.sent_moc as u64, 64, "SentMoc")?,
-        );
-        w.uint_order(
-            64,
-            false,
-            pk::from_unsigned(self.refused as u64, 64, "Refused")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(64, pk::from_unsigned(self.sent_moc as u64, 64, "SentMoc")?)?;
+        w.be(64, pk::from_unsigned(self.refused as u64, 64, "Refused")?)?;
+        w.be(
             32,
-            false,
             pk::from_unsigned(self.first_input as u64, 32, "FirstInput")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             32,
-            false,
             pk::from_unsigned(self.input_total as u64, 32, "InputTotal")?,
-        );
-        w.uint_order(8, false, pk::from_unsigned(d56 as u64, 8, "InputsTold")?);
+        )?;
+        w.be(8, pk::from_unsigned(d56 as u64, 8, "InputsTold")?)?;
         {
             let n = pk::dynamic_size(d56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
             if self.inputs.len() != n {
@@ -1859,16 +1924,14 @@ impl Packet for QueryConsolidatorAnswer {
             }
             for (i, e) in self.inputs.iter().enumerate() {
                 {
-                    w.uint_order(
+                    w.be(
                         64,
-                        false,
                         pk::from_unsigned(e.times_held as u64, 64, "Inputs")?,
-                    );
-                    w.uint_order(
+                    )?;
+                    w.be(
                         64,
-                        false,
                         pk::from_unsigned(e.times_none as u64, 64, "Inputs")?,
-                    );
+                    )?;
                 }
             }
         }
@@ -1939,39 +2002,47 @@ pub struct QueryStatusAnswer {
 }
 
 impl QueryStatusAnswer {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
     /// Evaluates the alarms of this `/TcsLink/QueryStatusAnswer` packet's
-    /// fields. Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// values. Alarms that depend on earlier samples count only this one (see
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// Evaluates the alarms of this `/TcsLink/QueryStatusAnswer` packet's
-    /// fields like `alarms()`, counting the earlier samples for change ranges,
+    /// values like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1988,6 +2059,21 @@ impl QueryStatusAnswer {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/QueryStatusAnswer` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryStatusAnswer {
@@ -1996,17 +2082,17 @@ impl Packet for QueryStatusAnswer {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if !((v1 as i128) == 55) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryStatusAnswer",
                 criterion: "/TcsLink/Opcode == 55",
             });
         }
-        let v58 = ErrorNumberType(r.uint_order(16, false, "Segsend")? as i64);
+        let v58 = ErrorNumberType(r.be(16, "Segsend")? as i64);
         Ok((
             QueryStatusAnswer {
                 sequence: v2,
@@ -2019,32 +2105,25 @@ impl Packet for QueryStatusAnswer {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(55 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
+        w.be(8, pk::from_unsigned(55 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(
             8,
-            false,
             pk::from_signed(self.status.0, 8, IntEncoding::Unsigned, "Status")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.timestamp as u64, 64, "Timestamp")?,
-        );
-        w.uint_order(
+        )?;
+        w.be(
             16,
-            false,
             pk::from_signed(
                 self.segsend.0,
                 16,
                 IntEncoding::Unsigned,
                 "Segsend",
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -2074,38 +2153,47 @@ pub struct Ping {
 }
 
 impl Ping {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/Ping` packet's fields. Alarms
-    /// that depend on earlier samples count only this one (see `monitor`).
+    /// Evaluates the alarms of this `/TcsLink/Ping` packet's values. Alarms
+    /// that depend on earlier samples count only this one (see `monitor`). Each
+    /// value with an alarm, a field or a member or element of one, gives one: a
+    /// value in no array always one, with no level when it is absent; an
+    /// array's elements one each for those decoded, none when the array is
+    /// absent. A value whose parameter's ValidityCondition doesn't hold has no
+    /// level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/Ping` packet's fields like
+    /// Evaluates the alarms of this `/TcsLink/Ping` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -2122,6 +2210,21 @@ impl Ping {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/Ping` packet's
+    /// fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for Ping {
@@ -2130,8 +2233,8 @@ impl Packet for Ping {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 1) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/Ping",
@@ -2142,12 +2245,8 @@ impl Packet for Ping {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(1 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
+        w.be(8, pk::from_unsigned(1 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
         Ok(())
     }
 }
@@ -2173,39 +2272,47 @@ pub struct StartNode {
 }
 
 impl StartNode {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/StartNode` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/StartNode` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/StartNode` packet's fields like
+    /// Evaluates the alarms of this `/TcsLink/StartNode` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -2222,6 +2329,21 @@ impl StartNode {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/StartNode`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for StartNode {
@@ -2230,15 +2352,15 @@ impl Packet for StartNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 48) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StartNode",
                 criterion: "Opcode = 48",
             });
         }
-        let v61 = r.uint_order(32, false, "Node")? as u32;
+        let v61 = r.be(32, "Node")? as u32;
         Ok((
             StartNode {
                 sequence: v60,
@@ -2249,17 +2371,9 @@ impl Packet for StartNode {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(48 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
+        w.be(8, pk::from_unsigned(48 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
         Ok(())
     }
 }
@@ -2287,38 +2401,47 @@ pub struct StopNode {
 }
 
 impl StopNode {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/StopNode` packet's fields. Alarms
-    /// that depend on earlier samples count only this one (see `monitor`).
+    /// Evaluates the alarms of this `/TcsLink/StopNode` packet's values. Alarms
+    /// that depend on earlier samples count only this one (see `monitor`). Each
+    /// value with an alarm, a field or a member or element of one, gives one: a
+    /// value in no array always one, with no level when it is absent; an
+    /// array's elements one each for those decoded, none when the array is
+    /// absent. A value whose parameter's ValidityCondition doesn't hold has no
+    /// level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/StopNode` packet's fields like
+    /// Evaluates the alarms of this `/TcsLink/StopNode` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -2335,6 +2458,21 @@ impl StopNode {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/StopNode`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for StopNode {
@@ -2343,15 +2481,15 @@ impl Packet for StopNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 49) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StopNode",
                 criterion: "Opcode = 49",
             });
         }
-        let v62 = r.uint_order(32, false, "Node")? as u32;
+        let v62 = r.be(32, "Node")? as u32;
         Ok((
             StopNode {
                 sequence: v60,
@@ -2362,17 +2500,9 @@ impl Packet for StopNode {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(49 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
+        w.be(8, pk::from_unsigned(49 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
         Ok(())
     }
 }
@@ -2407,38 +2537,47 @@ pub struct SetNode {
 }
 
 impl SetNode {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/SetNode` packet's fields. Alarms
-    /// that depend on earlier samples count only this one (see `monitor`).
+    /// Evaluates the alarms of this `/TcsLink/SetNode` packet's values. Alarms
+    /// that depend on earlier samples count only this one (see `monitor`). Each
+    /// value with an alarm, a field or a member or element of one, gives one: a
+    /// value in no array always one, with no level when it is absent; an
+    /// array's elements one each for those decoded, none when the array is
+    /// absent. A value whose parameter's ValidityCondition doesn't hold has no
+    /// level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/SetNode` packet's fields like
+    /// Evaluates the alarms of this `/TcsLink/SetNode` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -2455,6 +2594,21 @@ impl SetNode {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/SetNode`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for SetNode {
@@ -2463,15 +2617,15 @@ impl Packet for SetNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 50) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/SetNode",
                 criterion: "Opcode = 50",
             });
         }
-        let v63 = r.uint_order(32, false, "Node")? as u32;
+        let v63 = r.be(32, "Node")? as u32;
         let v64 = pk::read_fixed_string::<64, 65>(
             &mut r,
             &StringSpec {
@@ -2483,7 +2637,15 @@ impl Packet for SetNode {
             },
             "Attribute",
         )?;
-        let v65 = r.uint_order(16, false, "ValueLength")? as u16;
+        let v65 = {
+            let v = r.be(16, "ValueLength")? as u16;
+            if !(v as i128 <= 256i128) {
+                return Err(PacketError::OutOfRange {
+                    field: "ValueLength",
+                });
+            }
+            v
+        };
         let v66 = r.fixed_bytes::<256>(
             pk::dynamic_size(v65 as f64, 8.0, 0.0, 8, 256, "Value")?,
             "Value",
@@ -2511,17 +2673,9 @@ impl Packet for SetNode {
         .map_err(|_| PacketError::OutOfRange {
             field: "ValueLength",
         })?;
-        w.uint_order(8, false, pk::from_unsigned(50 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
+        w.be(8, pk::from_unsigned(50 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
         pk::write_string(
             w,
             &StringSpec {
@@ -2534,17 +2688,13 @@ impl Packet for SetNode {
             &self.attribute,
             "Attribute",
         )?;
-        w.uint_order(
-            16,
-            false,
-            pk::from_unsigned(d65 as u64, 16, "ValueLength")?,
-        );
+        w.be(16, pk::from_unsigned(d65 as u64, 16, "ValueLength")?)?;
         {
             let n = pk::dynamic_size(d65 as f64, 8.0, 0.0, 8, 256, "Value")?;
             if self.value_.len() != n {
                 return Err(PacketError::BadSize { field: "Value" });
             }
-            w.bytes(&self.value_);
+            w.bytes(&self.value_)?;
         }
         Ok(())
     }
@@ -2577,39 +2727,47 @@ pub struct QueryNode {
 }
 
 impl QueryNode {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/QueryNode` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/QueryNode` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/QueryNode` packet's fields like
+    /// Evaluates the alarms of this `/TcsLink/QueryNode` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -2626,6 +2784,21 @@ impl QueryNode {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/QueryNode`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryNode {
@@ -2634,15 +2807,15 @@ impl Packet for QueryNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 51) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNode",
                 criterion: "Opcode = 51",
             });
         }
-        let v67 = r.uint_order(32, false, "Node")? as u32;
+        let v67 = r.be(32, "Node")? as u32;
         Ok((
             QueryNode {
                 sequence: v60,
@@ -2653,17 +2826,9 @@ impl Packet for QueryNode {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(51 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
+        w.be(8, pk::from_unsigned(51 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
         Ok(())
     }
 }
@@ -2691,39 +2856,47 @@ pub struct QueryNodeSample {
 }
 
 impl QueryNodeSample {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/QueryNodeSample` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/QueryNodeSample` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/QueryNodeSample` packet's fields
+    /// Evaluates the alarms of this `/TcsLink/QueryNodeSample` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -2740,6 +2913,21 @@ impl QueryNodeSample {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/QueryNodeSample` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryNodeSample {
@@ -2748,15 +2936,15 @@ impl Packet for QueryNodeSample {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 52) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNodeSample",
                 criterion: "Opcode = 52",
             });
         }
-        let v68 = r.uint_order(32, false, "Node")? as u32;
+        let v68 = r.be(32, "Node")? as u32;
         Ok((
             QueryNodeSample {
                 sequence: v60,
@@ -2767,17 +2955,9 @@ impl Packet for QueryNodeSample {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(52 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
+        w.be(8, pk::from_unsigned(52 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
         Ok(())
     }
 }
@@ -2805,39 +2985,47 @@ pub struct QueryThreads {
 }
 
 impl QueryThreads {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/QueryThreads` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/QueryThreads` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/QueryThreads` packet's fields
+    /// Evaluates the alarms of this `/TcsLink/QueryThreads` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -2854,6 +3042,21 @@ impl QueryThreads {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/QueryThreads`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryThreads {
@@ -2862,15 +3065,15 @@ impl Packet for QueryThreads {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 53) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryThreads",
                 criterion: "Opcode = 53",
             });
         }
-        let v69 = r.uint_order(32, false, "First")? as u32;
+        let v69 = r.be(32, "First")? as u32;
         Ok((
             QueryThreads {
                 sequence: v60,
@@ -2881,17 +3084,9 @@ impl Packet for QueryThreads {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(53 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.first as u64, 32, "First")?,
-        );
+        w.be(8, pk::from_unsigned(53 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(32, pk::from_unsigned(self.first as u64, 32, "First")?)?;
         Ok(())
     }
 }
@@ -2921,39 +3116,47 @@ pub struct QueryConsolidator {
 }
 
 impl QueryConsolidator {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
     /// Evaluates the alarms of this `/TcsLink/QueryConsolidator` packet's
-    /// fields. Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// values. Alarms that depend on earlier samples count only this one (see
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// Evaluates the alarms of this `/TcsLink/QueryConsolidator` packet's
-    /// fields like `alarms()`, counting the earlier samples for change ranges,
+    /// values like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -2970,6 +3173,21 @@ impl QueryConsolidator {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsLink/QueryConsolidator` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryConsolidator {
@@ -2978,16 +3196,16 @@ impl Packet for QueryConsolidator {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 54) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryConsolidator",
                 criterion: "Opcode = 54",
             });
         }
-        let v70 = r.uint_order(32, false, "Node")? as u32;
-        let v71 = r.uint_order(32, false, "First")? as u32;
+        let v70 = r.be(32, "Node")? as u32;
+        let v71 = r.be(32, "First")? as u32;
         Ok((
             QueryConsolidator {
                 sequence: v60,
@@ -2999,22 +3217,10 @@ impl Packet for QueryConsolidator {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(54 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.node as u64, 32, "Node")?,
-        );
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.first as u64, 32, "First")?,
-        );
+        w.be(8, pk::from_unsigned(54 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
+        w.be(32, pk::from_unsigned(self.node as u64, 32, "Node")?)?;
+        w.be(32, pk::from_unsigned(self.first as u64, 32, "First")?)?;
         Ok(())
     }
 }
@@ -3042,39 +3248,47 @@ pub struct QueryStatus {
 }
 
 impl QueryStatus {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsLink/QueryStatus` packet's fields.
+    /// Evaluates the alarms of this `/TcsLink/QueryStatus` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsLink/QueryStatus` packet's fields like
+    /// Evaluates the alarms of this `/TcsLink/QueryStatus` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -3091,6 +3305,21 @@ impl QueryStatus {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsLink/QueryStatus`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for QueryStatus {
@@ -3099,8 +3328,8 @@ impl Packet for QueryStatus {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if !((v59 as i128) == 55) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryStatus",
@@ -3111,12 +3340,8 @@ impl Packet for QueryStatus {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, pk::from_unsigned(55 as u64, 8, "Opcode")?);
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(self.sequence as u64, 32, "Sequence")?,
-        );
+        w.be(8, pk::from_unsigned(55 as u64, 8, "Opcode")?)?;
+        w.be(32, pk::from_unsigned(self.sequence as u64, 32, "Sequence")?)?;
         Ok(())
     }
 }
@@ -3152,10 +3377,10 @@ impl Packet for AnswerLayoutKind {
     /// document order) whose criteria match, recursively.
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "Opcode")? as u8;
-        let v2 = r.uint_order(32, false, "Sequence")? as u32;
-        let v3 = StatusType(r.uint_order(8, false, "Status")? as i64);
-        let v4 = r.uint_order(64, false, "Timestamp")? as u64;
+        let v1 = r.be(8, "Opcode")? as u8;
+        let v2 = r.be(32, "Sequence")? as u32;
+        let v3 = StatusType(r.be(8, "Status")? as i64);
+        let v4 = r.be(64, "Timestamp")? as u64;
         if (v1 as i128) == 1 {
             return Ok((
                 Self::PingAnswer(PingAnswer {
@@ -3167,7 +3392,7 @@ impl Packet for AnswerLayoutKind {
             ));
         }
         if (v1 as i128) == 48 {
-            let v5 = r.uint_order(32, false, "Node")? as u32;
+            let v5 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::StartNodeAnswer(StartNodeAnswer {
                     sequence: v2,
@@ -3179,7 +3404,7 @@ impl Packet for AnswerLayoutKind {
             ));
         }
         if (v1 as i128) == 49 {
-            let v6 = r.uint_order(32, false, "Node")? as u32;
+            let v6 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::StopNodeAnswer(StopNodeAnswer {
                     sequence: v2,
@@ -3191,7 +3416,7 @@ impl Packet for AnswerLayoutKind {
             ));
         }
         if (v1 as i128) == 50 {
-            let v7 = r.uint_order(32, false, "Node")? as u32;
+            let v7 = r.be(32, "Node")? as u32;
             let v8 = pk::read_fixed_string::<160, 161>(
                 &mut r,
                 &StringSpec {
@@ -3215,20 +3440,20 @@ impl Packet for AnswerLayoutKind {
             ));
         }
         if (v1 as i128) == 51 {
-            let v9 = r.uint_order(32, false, "Node")? as u32;
-            let v10 = r.uint_order(8, false, "Enabled")? != 0;
-            let v11 = r.uint_order(64, false, "TakenBytes")? as u64;
-            let v12 = r.uint_order(64, false, "Reads")? as u64;
-            let v13 = r.uint_order(64, false, "ReadsFailed")? as u64;
-            let v14 = r.uint_order(64, false, "GivenBytes")? as u64;
-            let v15 = r.uint_order(64, false, "Writes")? as u64;
-            let v16 = r.uint_order(64, false, "WritesFailed")? as u64;
-            let v17 = r.uint_order(64, false, "Dropped")? as u64;
-            let v18 = r.uint_order(64, false, "Asks")? as u64;
-            let v19 = r.uint_order(64, false, "AsksFailed")? as u64;
-            let v20 = r.uint_order(64, false, "Strangers")? as u64;
-            let v21 = r.uint_order(8, false, "MovedKnown")? != 0;
-            let v22 = r.uint_order(64, false, "LastMoved")? as u64;
+            let v9 = r.be(32, "Node")? as u32;
+            let v10 = r.be(8, "Enabled")? != 0;
+            let v11 = r.be(64, "TakenBytes")? as u64;
+            let v12 = r.be(64, "Reads")? as u64;
+            let v13 = r.be(64, "ReadsFailed")? as u64;
+            let v14 = r.be(64, "GivenBytes")? as u64;
+            let v15 = r.be(64, "Writes")? as u64;
+            let v16 = r.be(64, "WritesFailed")? as u64;
+            let v17 = r.be(64, "Dropped")? as u64;
+            let v18 = r.be(64, "Asks")? as u64;
+            let v19 = r.be(64, "AsksFailed")? as u64;
+            let v20 = r.be(64, "Strangers")? as u64;
+            let v21 = r.be(8, "MovedKnown")? != 0;
+            let v22 = r.be(64, "LastMoved")? as u64;
             return Ok((
                 Self::QueryNodeAnswer(QueryNodeAnswer {
                     sequence: v2,
@@ -3253,16 +3478,16 @@ impl Packet for AnswerLayoutKind {
             ));
         }
         if (v1 as i128) == 52 {
-            let v23 = r.uint_order(32, false, "Node")? as u32;
-            let v24 = r.uint_order(8, false, "TakenKnown")? != 0;
-            let v25 = r.uint_order(64, false, "TakenTime")? as u64;
-            let v26 = r.uint_order(8, false, "TakenLength")? as u8;
-            let v27 = r.uint_order(32, false, "TakenTotal")? as u32;
+            let v23 = r.be(32, "Node")? as u32;
+            let v24 = r.be(8, "TakenKnown")? != 0;
+            let v25 = r.be(64, "TakenTime")? as u64;
+            let v26 = r.be(8, "TakenLength")? as u8;
+            let v27 = r.be(32, "TakenTotal")? as u32;
             let v28 = r.fixed_bytes::<8>(8, "TakenBytesShown")?;
-            let v29 = r.uint_order(8, false, "GivenKnown")? != 0;
-            let v30 = r.uint_order(64, false, "GivenTime")? as u64;
-            let v31 = r.uint_order(8, false, "GivenLength")? as u8;
-            let v32 = r.uint_order(32, false, "GivenTotal")? as u32;
+            let v29 = r.be(8, "GivenKnown")? != 0;
+            let v30 = r.be(64, "GivenTime")? as u64;
+            let v31 = r.be(8, "GivenLength")? as u8;
+            let v32 = r.be(32, "GivenTotal")? as u32;
             let v33 = r.fixed_bytes::<8>(8, "GivenBytesShown")?;
             return Ok((
                 Self::QueryNodeSampleAnswer(QueryNodeSampleAnswer {
@@ -3285,33 +3510,38 @@ impl Packet for AnswerLayoutKind {
             ));
         }
         if (v1 as i128) == 53 {
-            let v34 = r.uint_order(64, false, "MappedBytes")? as u64;
-            let v35 = r.uint_order(64, false, "ResidentBytes")? as u64;
-            let v36 = r.uint_order(64, false, "LockedBytes")? as u64;
-            let v37 = r.uint_order(64, false, "LockLimitBytes")? as u64;
-            let v38 = r.uint_order(64, false, "CodeBytes")? as u64;
-            let v39 = r.uint_order(64, false, "LibraryBytes")? as u64;
-            let v40 = r.uint_order(64, false, "MainStackBytes")? as u64;
-            let v41 = r.uint_order(64, false, "HeapInUseBytes")? as u64;
-            let v42 = r.uint_order(64, false, "HeapFreeBytes")? as u64;
-            let v43 = r.uint_order(64, false, "LargeBlockBytes")? as u64;
-            let v44 = r.uint_order(32, false, "FirstThread")? as u32;
-            let v45 = r.uint_order(32, false, "ThreadTotal")? as u32;
-            let v46 = r.uint_order(8, false, "ThreadsTold")? as u8;
+            let v34 = r.be(64, "MappedBytes")? as u64;
+            let v35 = r.be(64, "ResidentBytes")? as u64;
+            let v36 = r.be(64, "LockedBytes")? as u64;
+            let v37 = r.be(64, "LockLimitBytes")? as u64;
+            let v38 = r.be(64, "CodeBytes")? as u64;
+            let v39 = r.be(64, "LibraryBytes")? as u64;
+            let v40 = r.be(64, "MainStackBytes")? as u64;
+            let v41 = r.be(64, "HeapInUseBytes")? as u64;
+            let v42 = r.be(64, "HeapFreeBytes")? as u64;
+            let v43 = r.be(64, "LargeBlockBytes")? as u64;
+            let v44 = r.be(32, "FirstThread")? as u32;
+            let v45 = r.be(32, "ThreadTotal")? as u32;
+            let v46 = {
+                let v = r.be(8, "ThreadsTold")? as u8;
+                if !(v as i128 <= 32i128) {
+                    return Err(PacketError::OutOfRange {
+                        field: "ThreadsTold",
+                    });
+                }
+                v
+            };
             let v47 = {
                 let n =
                     pk::dynamic_size(v46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
                 let mut a = pk::FixedVec::<ThreadType, 32>::new();
                 for i in 0..n {
                     if a.push(ThreadType {
-                        role: ThreadRoleType(
-                            r.uint_order(8, false, "Threads")? as i64,
-                        ),
-                        node: r.uint_order(32, false, "Threads")? as u32,
-                        stack_bytes: r.uint_order(32, false, "Threads")? as u32,
-                        deepest_bytes: r.uint_order(32, false, "Threads")?
-                            as u32,
-                        built_bytes: r.uint_order(32, false, "Threads")? as u32,
+                        role: ThreadRoleType(r.be(8, "Threads")? as i64),
+                        node: r.be(32, "Threads")? as u32,
+                        stack_bytes: r.be(32, "Threads")? as u32,
+                        deepest_bytes: r.be(32, "Threads")? as u32,
+                        built_bytes: r.be(32, "Threads")? as u32,
                     })
                     .is_err()
                     {
@@ -3343,23 +3573,31 @@ impl Packet for AnswerLayoutKind {
             ));
         }
         if (v1 as i128) == 54 {
-            let v48 = r.uint_order(32, false, "Node")? as u32;
-            let v49 = r.uint_order(64, false, "Sent")? as u64;
-            let v50 = r.uint_order(64, false, "SentAllNew")? as u64;
-            let v51 = r.uint_order(64, false, "SentInterval")? as u64;
-            let v52 = r.uint_order(64, false, "SentMoc")? as u64;
-            let v53 = r.uint_order(64, false, "Refused")? as u64;
-            let v54 = r.uint_order(32, false, "FirstInput")? as u32;
-            let v55 = r.uint_order(32, false, "InputTotal")? as u32;
-            let v56 = r.uint_order(8, false, "InputsTold")? as u8;
+            let v48 = r.be(32, "Node")? as u32;
+            let v49 = r.be(64, "Sent")? as u64;
+            let v50 = r.be(64, "SentAllNew")? as u64;
+            let v51 = r.be(64, "SentInterval")? as u64;
+            let v52 = r.be(64, "SentMoc")? as u64;
+            let v53 = r.be(64, "Refused")? as u64;
+            let v54 = r.be(32, "FirstInput")? as u32;
+            let v55 = r.be(32, "InputTotal")? as u32;
+            let v56 = {
+                let v = r.be(8, "InputsTold")? as u8;
+                if !(v as i128 <= 32i128) {
+                    return Err(PacketError::OutOfRange {
+                        field: "InputsTold",
+                    });
+                }
+                v
+            };
             let v57 = {
                 let n =
                     pk::dynamic_size(v56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
                 let mut a = pk::FixedVec::<InputCountsType, 32>::new();
                 for i in 0..n {
                     if a.push(InputCountsType {
-                        times_held: r.uint_order(64, false, "Inputs")? as u64,
-                        times_none: r.uint_order(64, false, "Inputs")? as u64,
+                        times_held: r.be(64, "Inputs")? as u64,
+                        times_none: r.be(64, "Inputs")? as u64,
                     })
                     .is_err()
                     {
@@ -3387,8 +3625,7 @@ impl Packet for AnswerLayoutKind {
             ));
         }
         if (v1 as i128) == 55 {
-            let v58 =
-                ErrorNumberType(r.uint_order(16, false, "Segsend")? as i64);
+            let v58 = ErrorNumberType(r.be(16, "Segsend")? as i64);
             return Ok((
                 Self::QueryStatusAnswer(QueryStatusAnswer {
                     sequence: v2,
@@ -3436,66 +3673,29 @@ impl fmt::Display for AnswerLayoutKind {
 }
 
 impl AnswerLayoutKind {
-    /// The most fields with an alarm that a member has.
+    /// The most alarms that a member gives.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of the fields of this packet derived from
+    /// Evaluates the alarms of the values of this packet derived from
     /// `/TcsLink/AnswerLayout`, as its own `alarms()` does.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
         match self {
-            Self::PingAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::StartNodeAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::StopNodeAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::SetNodeAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryNodeAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryNodeSampleAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryThreadsAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryConsolidatorAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryStatusAnswer(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
+            Self::PingAnswer(p) => p.alarms(out),
+            Self::StartNodeAnswer(p) => p.alarms(out),
+            Self::StopNodeAnswer(p) => p.alarms(out),
+            Self::SetNodeAnswer(p) => p.alarms(out),
+            Self::QueryNodeAnswer(p) => p.alarms(out),
+            Self::QueryNodeSampleAnswer(p) => p.alarms(out),
+            Self::QueryThreadsAnswer(p) => p.alarms(out),
+            Self::QueryConsolidatorAnswer(p) => p.alarms(out),
+            Self::QueryStatusAnswer(p) => p.alarms(out),
         }
-        out
     }
 
     /// The most MathAlgorithms that a member triggers.
@@ -3559,69 +3759,96 @@ impl AnswerLayoutKind {
         out
     }
 
-    /// Evaluates the alarms of the fields of this packet derived from
-    /// `/TcsLink/AnswerLayout`, as its own `monitor()` does.
-    ///
-    /// # Arguments
-    ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
+    /// The most fields with a ValidityCondition that a member has.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityConditions of the fields of this packet derived
+    /// from `/TcsLink/AnswerLayout`, as its own `validity()` does.
     ///
     /// # Returns
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut out = pk::Validities::new();
         match self {
             Self::PingAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::StartNodeAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::StopNodeAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::SetNodeAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryNodeAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryNodeSampleAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryThreadsAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryConsolidatorAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryStatusAnswer(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
         }
         out
+    }
+
+    /// Evaluates the alarms of the values of this packet derived from
+    /// `/TcsLink/AnswerLayout`, as its own `monitor()` does.
+    ///
+    /// # Arguments
+    ///
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        match self {
+            Self::PingAnswer(p) => p.monitor(m, t, out),
+            Self::StartNodeAnswer(p) => p.monitor(m, t, out),
+            Self::StopNodeAnswer(p) => p.monitor(m, t, out),
+            Self::SetNodeAnswer(p) => p.monitor(m, t, out),
+            Self::QueryNodeAnswer(p) => p.monitor(m, t, out),
+            Self::QueryNodeSampleAnswer(p) => p.monitor(m, t, out),
+            Self::QueryThreadsAnswer(p) => p.monitor(m, t, out),
+            Self::QueryConsolidatorAnswer(p) => p.monitor(m, t, out),
+            Self::QueryStatusAnswer(p) => p.monitor(m, t, out),
+        }
     }
 }
 
@@ -3701,13 +3928,13 @@ impl Packet for TcsCommandKind {
     /// document order) whose criteria match, recursively.
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.uint_order(8, false, "Opcode")? as u8;
-        let v60 = r.uint_order(32, false, "Sequence")? as u32;
+        let v59 = r.be(8, "Opcode")? as u8;
+        let v60 = r.be(32, "Sequence")? as u32;
         if (v59 as i128) == 1 {
             return Ok((Self::Ping(Ping { sequence: v60 }), r.used()));
         }
         if (v59 as i128) == 48 {
-            let v61 = r.uint_order(32, false, "Node")? as u32;
+            let v61 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::StartNode(StartNode {
                     sequence: v60,
@@ -3717,7 +3944,7 @@ impl Packet for TcsCommandKind {
             ));
         }
         if (v59 as i128) == 49 {
-            let v62 = r.uint_order(32, false, "Node")? as u32;
+            let v62 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::StopNode(StopNode {
                     sequence: v60,
@@ -3727,7 +3954,7 @@ impl Packet for TcsCommandKind {
             ));
         }
         if (v59 as i128) == 50 {
-            let v63 = r.uint_order(32, false, "Node")? as u32;
+            let v63 = r.be(32, "Node")? as u32;
             let v64 = pk::read_fixed_string::<64, 65>(
                 &mut r,
                 &StringSpec {
@@ -3739,7 +3966,15 @@ impl Packet for TcsCommandKind {
                 },
                 "Attribute",
             )?;
-            let v65 = r.uint_order(16, false, "ValueLength")? as u16;
+            let v65 = {
+                let v = r.be(16, "ValueLength")? as u16;
+                if !(v as i128 <= 256i128) {
+                    return Err(PacketError::OutOfRange {
+                        field: "ValueLength",
+                    });
+                }
+                v
+            };
             let v66 = r.fixed_bytes::<256>(
                 pk::dynamic_size(v65 as f64, 8.0, 0.0, 8, 256, "Value")?,
                 "Value",
@@ -3755,7 +3990,7 @@ impl Packet for TcsCommandKind {
             ));
         }
         if (v59 as i128) == 51 {
-            let v67 = r.uint_order(32, false, "Node")? as u32;
+            let v67 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::QueryNode(QueryNode {
                     sequence: v60,
@@ -3765,7 +4000,7 @@ impl Packet for TcsCommandKind {
             ));
         }
         if (v59 as i128) == 52 {
-            let v68 = r.uint_order(32, false, "Node")? as u32;
+            let v68 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::QueryNodeSample(QueryNodeSample {
                     sequence: v60,
@@ -3775,7 +4010,7 @@ impl Packet for TcsCommandKind {
             ));
         }
         if (v59 as i128) == 53 {
-            let v69 = r.uint_order(32, false, "First")? as u32;
+            let v69 = r.be(32, "First")? as u32;
             return Ok((
                 Self::QueryThreads(QueryThreads {
                     sequence: v60,
@@ -3785,8 +4020,8 @@ impl Packet for TcsCommandKind {
             ));
         }
         if (v59 as i128) == 54 {
-            let v70 = r.uint_order(32, false, "Node")? as u32;
-            let v71 = r.uint_order(32, false, "First")? as u32;
+            let v70 = r.be(32, "Node")? as u32;
+            let v71 = r.be(32, "First")? as u32;
             return Ok((
                 Self::QueryConsolidator(QueryConsolidator {
                     sequence: v60,
@@ -3839,66 +4074,29 @@ impl fmt::Display for TcsCommandKind {
 }
 
 impl TcsCommandKind {
-    /// The most fields with an alarm that a member has.
+    /// The most alarms that a member gives.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of the fields of this packet derived from
+    /// Evaluates the alarms of the values of this packet derived from
     /// `/TcsLink/TcsCommand`, as its own `alarms()` does.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
         match self {
-            Self::Ping(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::StartNode(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::StopNode(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::SetNode(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryNode(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryNodeSample(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryThreads(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryConsolidator(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
-            Self::QueryStatus(p) => {
-                for a in p.alarms().as_slice() {
-                    out.push(a.field, a.level);
-                }
-            }
+            Self::Ping(p) => p.alarms(out),
+            Self::StartNode(p) => p.alarms(out),
+            Self::StopNode(p) => p.alarms(out),
+            Self::SetNode(p) => p.alarms(out),
+            Self::QueryNode(p) => p.alarms(out),
+            Self::QueryNodeSample(p) => p.alarms(out),
+            Self::QueryThreads(p) => p.alarms(out),
+            Self::QueryConsolidator(p) => p.alarms(out),
+            Self::QueryStatus(p) => p.alarms(out),
         }
-        out
     }
 
     /// The most MathAlgorithms that a member triggers.
@@ -3962,69 +4160,96 @@ impl TcsCommandKind {
         out
     }
 
-    /// Evaluates the alarms of the fields of this packet derived from
-    /// `/TcsLink/TcsCommand`, as its own `monitor()` does.
-    ///
-    /// # Arguments
-    ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
+    /// The most fields with a ValidityCondition that a member has.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityConditions of the fields of this packet derived
+    /// from `/TcsLink/TcsCommand`, as its own `validity()` does.
     ///
     /// # Returns
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut out = pk::Alarms::new();
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut out = pk::Validities::new();
         match self {
             Self::Ping(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::StartNode(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::StopNode(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::SetNode(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryNode(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryNodeSample(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryThreads(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryConsolidator(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
             Self::QueryStatus(p) => {
-                for a in p.monitor(m, t).as_slice() {
-                    out.push(a.field, a.level);
+                for v in p.validity().as_slice() {
+                    out.push(v.field, v.valid);
                 }
             }
         }
         out
+    }
+
+    /// Evaluates the alarms of the values of this packet derived from
+    /// `/TcsLink/TcsCommand`, as its own `monitor()` does.
+    ///
+    /// # Arguments
+    ///
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        match self {
+            Self::Ping(p) => p.monitor(m, t, out),
+            Self::StartNode(p) => p.monitor(m, t, out),
+            Self::StopNode(p) => p.monitor(m, t, out),
+            Self::SetNode(p) => p.monitor(m, t, out),
+            Self::QueryNode(p) => p.monitor(m, t, out),
+            Self::QueryNodeSample(p) => p.monitor(m, t, out),
+            Self::QueryThreads(p) => p.monitor(m, t, out),
+            Self::QueryConsolidator(p) => p.monitor(m, t, out),
+            Self::QueryStatus(p) => p.monitor(m, t, out),
+        }
     }
 }
 
@@ -4081,3 +4306,33 @@ impl From<QueryStatus> for TcsCommandKind {
         Self::QueryStatus(p)
     }
 }
+
+// Every type here can be sent to another thread and shared between threads.
+const _: () = {
+    tcsxtce::assert_send_sync::<StatusType>();
+    tcsxtce::assert_send_sync::<ThreadRoleType>();
+    tcsxtce::assert_send_sync::<ErrorNumberType>();
+    tcsxtce::assert_send_sync::<ThreadType>();
+    tcsxtce::assert_send_sync::<InputCountsType>();
+    tcsxtce::assert_send_sync::<AlarmMonitor>();
+    tcsxtce::assert_send_sync::<PingAnswer>();
+    tcsxtce::assert_send_sync::<StartNodeAnswer>();
+    tcsxtce::assert_send_sync::<StopNodeAnswer>();
+    tcsxtce::assert_send_sync::<SetNodeAnswer>();
+    tcsxtce::assert_send_sync::<QueryNodeAnswer>();
+    tcsxtce::assert_send_sync::<QueryNodeSampleAnswer>();
+    tcsxtce::assert_send_sync::<QueryThreadsAnswer>();
+    tcsxtce::assert_send_sync::<QueryConsolidatorAnswer>();
+    tcsxtce::assert_send_sync::<QueryStatusAnswer>();
+    tcsxtce::assert_send_sync::<Ping>();
+    tcsxtce::assert_send_sync::<StartNode>();
+    tcsxtce::assert_send_sync::<StopNode>();
+    tcsxtce::assert_send_sync::<SetNode>();
+    tcsxtce::assert_send_sync::<QueryNode>();
+    tcsxtce::assert_send_sync::<QueryNodeSample>();
+    tcsxtce::assert_send_sync::<QueryThreads>();
+    tcsxtce::assert_send_sync::<QueryConsolidator>();
+    tcsxtce::assert_send_sync::<QueryStatus>();
+    tcsxtce::assert_send_sync::<AnswerLayoutKind>();
+    tcsxtce::assert_send_sync::<TcsCommandKind>();
+};

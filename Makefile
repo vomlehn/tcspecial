@@ -58,10 +58,11 @@ include $(CURDIR)/beside.mk
 # unless TCS_HELPERS names another, used where it is rather than installed.
 # Installing and packaging check it first: see the tcs-helpers target.
 TCS_HELPERS ?= $(BESIDE)/tcs-helpers
-TCS_HELPERS_REQUIRED := 0.13.0
-# tcs-xtce, whose Python package generates the link's codecs and checks the
-# documentation's headers: a checkout of https://github.com/vomlehn/tcs-xtce
-# beside this one. See the tcs-xtce target in tcsprotocol/Makefile.
+TCS_HELPERS_REQUIRED := 0.16.0
+# tcs-xtce, whose generator, tcs-xtce, writes the link's codecs and whose
+# checker checks the documentation's headers: a checkout of
+# https://github.com/vomlehn/tcs-xtce beside this one. See the tcs-xtce
+# target in tcsprotocol/Makefile.
 TCS_XTCE := $(BESIDE)/tcs-xtce
 BINDIR = $(PREFIX)/bin
 SBINDIR = $(PREFIX)/sbin
@@ -154,6 +155,11 @@ help:
 	@echo "  make buildsim    - Build tcs-sim"
 	@echo "  make buildgui    - Build tcs-cfge"
 	@echo "  make test        - Run all tests"
+	@echo "  make test-all    - make check, whole-set and package-check"
+	@echo "  make whole-set   - Test against the TCS checkouts beside" \
+		"this, not crates.io"
+	@echo "  make package-check - Build each published crate from its" \
+		"package"
 	@echo "  make run         - Run tcspecial"
 	@echo "  make runmocy     - Run tcs-moc, which starts tcspecial and" \
 		"tcs-sim"
@@ -216,6 +222,14 @@ help:
 		"built from a"
 	@echo "                     tool's crate, or a directory is in no" \
 		"category"
+	@echo "  make release-set - Fail where a TCS deliverable this is" \
+		"built from"
+	@echo "                     is not the release set's version, or" \
+		"is a checkout"
+	@echo "  make generated-check - Fail where tcsprotocol's committed" \
+		"codecs are"
+	@echo "                     not what the pinned tcs-xtce" \
+		"generates"
 	@echo "  make screenshots - Make the GUI manuals' screenshots" \
 		"again, drawn in memory"
 	@echo "  make example-pdfs - Print every example's configuration to" \
@@ -584,6 +598,51 @@ operational-names: tcs-helpers
 		--desk-feature tcspecial/visual=tcs-diagram \
 		--pyproject python/pyproject.toml \
 		--pyproject tcs-ui/python/pyproject.toml
+
+# Fail where a TCS deliverable this is built from -- a crate on crates.io
+# or a Python distribution -- is at another version than the release
+# set's, or taken from a checkout of another project rather than from
+# crates.io. The set, and the check, are tcs-helpers' release-set: see
+# "The release set" in its README.
+.PHONY: release-set
+release-set: tcs-helpers
+	$(TCS_HELPERS)/bin/release-set
+
+# Build and test tcspecial against the other TCS projects as they stand in
+# the checkouts beside it, rather than as they are on crates.io: every
+# crate of the release set that one of them holds is patched to it, in a
+# cargo home of its own, which the builds tests start read as well. Run it
+# before publishing a set, so that a change in one project that breaks
+# another is found while both can still change. Each checkout must be at
+# the set's version.
+WHOLE_SET_HOME := $(CURDIR)/target/whole-set
+
+.PHONY: whole-set
+whole-set: tcs-helpers
+	$(TCS_HELPERS)/bin/release-set --cargo-home $(WHOLE_SET_HOME)
+	cd $(RUST) && CARGO_HOME=$(WHOLE_SET_HOME) cargo test --workspace
+
+# Package each crate this tree publishes -- those whose manifests do not
+# say publish = false -- and build it from its package, as crates.io
+# will: what a package leaves out that the tree has, such as a generated
+# file git ignores, fails here rather than for whoever installs it.
+.PHONY: package-check
+package-check:
+	cd $(RUST) && cargo package --allow-dirty $$(cargo metadata -q \
+		--no-deps --format-version 1 | python3 -c 'import json, sys; \
+		print(" ".join("-p " + p["name"] for p in \
+		json.load(sys.stdin)["packages"] if p["publish"] != []))')
+
+# Everything make check does, and then the two above.
+.PHONY: test-all
+test-all: check whole-set package-check
+
+# Fail where tcsprotocol's committed codecs are not what the tcs-xtce its
+# runtime is pinned to generates from their documents: see the target of
+# that name in tcsprotocol/Makefile.
+.PHONY: generated-check
+generated-check:
+	@$(MAKE) --no-print-directory -C tcsprotocol generated-check
 
 # Compare the two spellings of every one of them.
 #
@@ -1558,6 +1617,8 @@ check:
 	$(MAKE) --no-print-directory xtce-check
 	$(MAKE) --no-print-directory wasm-check
 	$(MAKE) --no-print-directory operational-names
+	$(MAKE) --no-print-directory release-set
+	$(MAKE) --no-print-directory generated-check
 	$(MAKE) --no-print-directory doc-headers
 	$(MAKE) --no-print-directory html-check
 	$(MAKE) --no-print-directory -C container check

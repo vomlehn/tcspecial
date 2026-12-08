@@ -19,12 +19,16 @@ serde_norway = "0.9.42"
 quick-xml = { version = "0.42", features = ["serialize"] }
 md5 = "0.8"
 # Packs and unpacks the commands and answers, from the code tcs-xtce generated
-# from xtce/link.xtce, and computes the interface's digest: tcsxtce,
-# tcs-xtce's runtime, the one part of tcs-xtce that is operational code. The
-# version is the one the tcs-xtce checkout beside this tree, whose generator
-# wrote that code, must be at, as the code calls this runtime: see the
-# tcs-xtce target in Makefile.
-tcsxtce = "=0.7.0"
+# from xtce/link.xtce: tcsxtce, tcs-xtce's runtime. The version is the one
+# the tcs-xtce checkout beside this tree, whose generator wrote that code,
+# must be at, as the code calls this runtime: see the tcs-xtce target in
+# Makefile.
+tcsxtce = "=0.8.1"
+# Reads XTCE documents to digest the interface they state, for
+# InterfaceDigest::of_files: only with the xtce-files feature, which a
+# ground station that reads the documents asks for. Nothing that flies
+# reads XTCE, so tcspecial is built without the parser.
+tcsxtce-parse = { version = "=0.8.1", optional = true }
 # Writes and reads the count before a string or bytes sent the ground where
 # no XTCE decodes it: unsigned LEB128. See link_type::Count.
 leb128 = "0.2"
@@ -33,8 +37,14 @@ leb128 = "0.2"
 # with C/C++ and Python bridges, in a repository of its own.
 tcscrc = "=0.1.0"
 
+[features]
+# InterfaceDigest::of_files, which reads XTCE documents with tcsxtce-parse.
+xtce-files = ["dep:tcsxtce-parse"]
+
 [dev-dependencies]
 tempfile = "3"
+# The tests digest xtce/'s documents, to hold the committed digests to them.
+tcsxtce-parse = "=0.8.1"
 
 [lints]
 workspace = true

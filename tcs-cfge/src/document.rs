@@ -5033,14 +5033,9 @@ pub fn thermostat_example() -> Document {
          the other goes on warming the mass.",
     );
 
-    place(&mut document, "housekeeping", "log", (469, 374));
-    set(
-        &mut document,
-        "housekeeping",
-        "directory",
-        "/var/log/tcspecial",
-    );
-    set(&mut document, "housekeeping", "format", "variable_ts_rc");
+    place(&mut document, "hkeeping", "log", (469, 374));
+    set(&mut document, "hkeeping", "directory", "/var/log/tcspecial");
+    set(&mut document, "hkeeping", "format", "variable_ts_rc");
 
     // Every link names the data source it leaves by, which is the attribute
     // it is written under: the readings go groundward and what drives a
@@ -5065,7 +5060,7 @@ pub fn thermostat_example() -> Document {
     {
         link(&mut document, from, "world-out", "gateway", None);
         link(&mut document, from, "world-out", "ambient", Some(input));
-        link(&mut document, from, "world-out", "housekeeping", None);
+        link(&mut document, from, "world-out", "hkeeping", None);
     }
 
     link(&mut document, "ambient", "world-out", "gateway", None);
@@ -5074,13 +5069,7 @@ pub fn thermostat_example() -> Document {
     // its moc-out: the vehicleward stream, which is what reaches a device.
     link(&mut document, "thermostat", "moc-out", "heaters_1", None);
     link(&mut document, "thermostat", "moc-out", "heaters_2", None);
-    link(
-        &mut document,
-        "thermostat",
-        "world-out",
-        "housekeeping",
-        None,
-    );
+    link(&mut document, "thermostat", "world-out", "hkeeping", None);
     link(&mut document, "thermostat", "world-out", "gateway", None);
     // The comment belongs to the terminal rather than to one link, so both
     // of the heaters carry it: that is what reading the file back gives, a
@@ -7138,7 +7127,7 @@ mod tests {
             ("sensor", "i2c"),
             ("ground", "gateway_radio"),
             ("zone_temp", "compute"),
-            ("housekeeping", "log"),
+            ("hkeeping", "log"),
         ] {
             document.apply(&add(name, node_type));
         }
@@ -7197,15 +7186,12 @@ mod tests {
             link: Link::joining(
                 "zone_temp",
                 Some("world-out"),
-                "housekeeping",
+                "hkeeping",
                 None,
             ),
         });
         assert!(
-            !document
-                .concerns()
-                .iter()
-                .any(|c| c.node() == "housekeeping"),
+            !document.concerns().iter().any(|c| c.node() == "hkeeping"),
             "{:?}",
             document.concerns()
         );

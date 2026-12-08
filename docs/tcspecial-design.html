@@ -956,7 +956,7 @@ the name it arrives there by, separated by a dot.</p>
       </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace">
         </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">gateway.k_fore</span><span class="whitespace">
         </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">mean_temp.in0</span><span class="whitespace">
-        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">housekeeping.k_fore</span>
+        </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="literal scalar plain">hkeeping.k_fore</span>
 </pre>
 <p>One line per entry is what makes several of them safe: nothing pairs by
 position, so a list one name short cannot deliver a reading to somebody
@@ -1464,6 +1464,16 @@ say what it is.</p>
 datum of each is what tcs-xtce generates from it, committed beside the code
 generated from <tt class="docutils literal">link.xtce</tt>. No node type has a document of types of its
 own: what any terminal carries is one of these, or built from them.</dd>
+<dt>Requirement</dt>
+<dd>The generated Rust committed for <tt class="docutils literal">link.xtce</tt>, <tt class="docutils literal">types.xtce</tt> and the
+other documents in <tt class="docutils literal">tcsprotocol/xtce</tt> is what the tcs-xtce that
+tcsprotocol's runtime is pinned to generates from them, and this is
+checked rather than trusted: <tt class="docutils literal">make <span class="pre">generated-check</span></tt>, part of <tt class="docutils literal">make
+check</tt>, generates each again, apart from the committed copy, and fails
+where the two differ, naming the file and the command that brings it up
+to date. A document edited without generating its code again, or a
+runtime moved to a tcs-xtce whose generator writes something else, is
+found before it is built from.</dd>
 </dl>
 <p>The types are few, because what a vehicle's nodes hand each other is:</p>
 <dl class="docutils">
@@ -3502,6 +3512,16 @@ link out of a log would be a log read back into the vehicle that wrote it.</dd>
 housekeeping log and a log of one noisy instrument, say -- and a reader of
 that directory has to be able to tell which files are which.</dd>
 <dt>Requirement</dt>
+<dd>A log node's name is at most 11 characters, and a longer one is an error,
+not a warning, wherever a configuration is read: tcs-verify, tcs-cfge and
+tcspecial refuse it alike. tcslog takes at most 16 characters before a
+segment's number, which keeps a segment file's whole name within what file
+systems allow, and <tt class="docutils literal">log-</tt>, the name and a hyphen must fit in them. A name
+that tcslog would refuse only as tcspecial opened the log is one that
+passed every check on the ground and failed aboard. The limit is worked
+out once, in <tt class="docutils literal"><span class="pre">tcsprotocol::node::vehicle::log</span></tt>, from tcslog's, and a test
+in tcspecial holds the two equal.</dd>
+<dt>Requirement</dt>
 <dd>A log node may say <tt class="docutils literal">segment_bytes</tt> and need not. The default is the
 telemetry log's, because a log node whose segment size differed from it for
 no stated reason would be two answers to one question; a segment smaller
@@ -3529,16 +3549,16 @@ recording with everything else still working.</dd>
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type compute</span><span class="punctuation">:</span><span class="whitespace">
       </span><span class="comment single"># Each a conversion, its function and its terms as above.</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">compute</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">k_aft</span><span class="whitespace">
-        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">gateway</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">mean_temp.in1</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">housekeeping</span><span class="punctuation indicator">]</span><span class="whitespace">
+        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">gateway</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">mean_temp.in1</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">hkeeping</span><span class="punctuation indicator">]</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">compute</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">k_bay</span><span class="whitespace">
-        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">gateway</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">mean_temp.in2</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">housekeeping</span><span class="punctuation indicator">]</span><span class="whitespace">
+        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">gateway</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">mean_temp.in2</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">hkeeping</span><span class="punctuation indicator">]</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">compute</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">k_fore</span><span class="whitespace">
-        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">gateway</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">mean_temp.in0</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">housekeeping</span><span class="punctuation indicator">]</span><span class="whitespace">
+        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">gateway</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">mean_temp.in0</span><span class="punctuation indicator">,</span><span class="whitespace"> </span><span class="name variable">hkeeping</span><span class="punctuation indicator">]</span><span class="whitespace">
       </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">compute</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">thermostat</span><span class="whitespace">
         </span><span class="name tag">moc-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">heaters</span><span class="punctuation indicator">]</span><span class="whitespace">
-        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">housekeeping</span><span class="punctuation indicator">]</span><span class="whitespace">
+        </span><span class="name tag">world-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation indicator">[</span><span class="name variable">hkeeping</span><span class="punctuation indicator">]</span><span class="whitespace">
   </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type log</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">compute</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">housekeeping</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">compute</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">hkeeping</span><span class="whitespace">
         </span><span class="name tag">directory</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">/var/log/tcspecial</span><span class="whitespace">
         </span><span class="name tag">format</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">variable_ts_rc</span>
 </pre>

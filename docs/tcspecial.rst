@@ -353,7 +353,11 @@ log node
     they happened. Its directory and its record format are configured, and
     every source must produce records that format can hold -- which is settled
     when the configuration is loaded, so a log never has to refuse a record in
-    flight.
+    flight. Its segment files are named ``log-<name>-`` and a number, and
+    tcslog takes at most 16 characters before the number, so a log node's name
+    is at most 11 characters: tcs-verify, tcs-cfge and tcspecial refuse a
+    longer one as an error, naming the line, and the fix is a shorter name,
+    such as ``hkeeping`` for ``housekeeping``.
 
 link
     A directed connection from one node to one or more destinations. A link
@@ -4678,18 +4682,19 @@ each needs, since each is used without tcspecial as well.
 Building, installing and packaging from a checkout need two more checkouts
 beside this one: `tcs-helpers <https://github.com/vomlehn/tcs-helpers>`__,
 the packaging scripts and make rules the TCS projects share, and
-`tcs-xtce <https://github.com/vomlehn/tcs-xtce>`__, whose Python package
-generates the link's codecs and holds the runtime the Python ground
-packages use. ``make tcs-helpers`` and ``make tcs-xtce`` check that they
-are there and at the versions this tree needs, and the targets that use
-them do so first:
+`tcs-xtce <https://github.com/vomlehn/tcs-xtce>`__, whose generator,
+``tcs-xtce``, wrote the link's codecs, which are committed, and whose
+checker holds the documentation's headers to the TCS rule. ``make
+tcs-helpers`` and ``make tcs-xtce`` check that they are there and at the
+versions this tree needs, and the targets that use them do so first;
+``make tcs-xtce`` also builds the generator in the tcs-xtce checkout, for
+regenerating the codecs:
 
 .. code-block:: console
 
    $ cd ..
    $ git clone https://github.com/vomlehn/tcs-helpers.git
    $ git clone https://github.com/vomlehn/tcs-xtce.git
-   $ make -C tcs-xtce python/tcs_xtce/generated.py
 
 ``make install`` builds the packages, as whoever ran it, and installs those
 of the kind this system takes with its usual installer, under sudo: apt-get

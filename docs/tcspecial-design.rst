@@ -396,7 +396,7 @@ link
              world-out:
                - gateway.k_fore
                - mean_temp.in0
-               - housekeeping.k_fore
+               - hkeeping.k_fore
 
     One line per entry is what makes several of them safe: nothing pairs by
     position, so a list one name short cannot deliver a reading to somebody
@@ -941,6 +941,17 @@ Requirement
     datum of each is what tcs-xtce generates from it, committed beside the code
     generated from ``link.xtce``. No node type has a document of types of its
     own: what any terminal carries is one of these, or built from them.
+
+Requirement
+    The generated Rust committed for ``link.xtce``, ``types.xtce`` and the
+    other documents in ``tcsprotocol/xtce`` is what the tcs-xtce that
+    tcsprotocol's runtime is pinned to generates from them, and this is
+    checked rather than trusted: ``make generated-check``, part of ``make
+    check``, generates each again, apart from the committed copy, and fails
+    where the two differ, naming the file and the command that brings it up
+    to date. A document edited without generating its code again, or a
+    runtime moved to a tcs-xtce whose generator writes something else, is
+    found before it is built from.
 
 The types are few, because what a vehicle's nodes hand each other is:
 
@@ -3074,6 +3085,17 @@ Requirement
     that directory has to be able to tell which files are which.
 
 Requirement
+    A log node's name is at most 11 characters, and a longer one is an error,
+    not a warning, wherever a configuration is read: tcs-verify, tcs-cfge and
+    tcspecial refuse it alike. tcslog takes at most 16 characters before a
+    segment's number, which keeps a segment file's whole name within what file
+    systems allow, and ``log-``, the name and a hyphen must fit in them. A name
+    that tcslog would refuse only as tcspecial opened the log is one that
+    passed every check on the ground and failed aboard. The limit is worked
+    out once, in ``tcsprotocol::node::vehicle::log``, from tcslog's, and a test
+    in tcspecial holds the two equal.
+
+Requirement
     A log node may say ``segment_bytes`` and need not. The default is the
     telemetry log's, because a log node whose segment size differed from it for
     no stated reason would be two answers to one question; a segment smaller
@@ -3105,16 +3127,16 @@ Requirement
      - type compute:
          # Each a conversion, its function and its terms as above.
          - compute: k_aft
-           world-out: [gateway, mean_temp.in1, housekeeping]
+           world-out: [gateway, mean_temp.in1, hkeeping]
          - compute: k_bay
-           world-out: [gateway, mean_temp.in2, housekeeping]
+           world-out: [gateway, mean_temp.in2, hkeeping]
          - compute: k_fore
-           world-out: [gateway, mean_temp.in0, housekeeping]
+           world-out: [gateway, mean_temp.in0, hkeeping]
          - compute: thermostat
            moc-out: [heaters]
-           world-out: [housekeeping]
+           world-out: [hkeeping]
      - type log:
-         - compute: housekeeping
+         - compute: hkeeping
            directory: /var/log/tcspecial
            format: variable_ts_rc
 

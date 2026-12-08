@@ -12878,7 +12878,7 @@ mod tests {
             ("ambient", "compute", Some("vote")),
             ("thermostat", "compute", Some("thermostat")),
             ("unsure", "compute", None),
-            ("housekeeping", "log", None),
+            ("hkeeping", "log", None),
         ] {
             editor.edit(Edit::AddNode {
                 name: name.into(),
@@ -12902,7 +12902,7 @@ mod tests {
         assert_eq!(said["ambient"], "vote");
         assert_eq!(said["thermostat"], "thermostat");
         assert_eq!(said["unsure"], "compute");
-        assert_eq!(said["housekeeping"], "log");
+        assert_eq!(said["hkeeping"], "log");
     }
 
     /// On a subdiagram's page the left margin, its terminals and the lines
@@ -14303,7 +14303,7 @@ mod tests {
             ("ground", "gateway_radio"),
             ("sensor", "i2c"),
             ("other", "i2c"),
-            ("housekeeping", "log"),
+            ("hkeeping", "log"),
         ] {
             document.apply(&Edit::AddNode {
                 name: name.into(),
@@ -14339,12 +14339,7 @@ mod tests {
         // A second destination from the same source: now the source has two,
         // and nothing says which a drag meant.
         document.apply(&Edit::AddLink {
-            link: Link::joining(
-                "sensor",
-                Some("world-out"),
-                "housekeeping",
-                None,
-            ),
+            link: Link::joining("sensor", Some("world-out"), "hkeeping", None),
         });
         assert_eq!(
             attached(&document, &at("sensor", "world-out"), false).len(),

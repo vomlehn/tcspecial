@@ -1,7 +1,7 @@
 // @generated automatically by tcs-xtce from tcsprotocol/xtce/beacon.xtce
 // (SpaceSystem 'TcsBeacon').
 // Any changes made to this file will be lost when it is regenerated;
-// change the XTCE document instead and rerun `python3 -m tcs_xtce`.
+// change the XTCE document instead and rerun `tcs-xtce`.
 // tcs-xtce: https://github.com/vomlehn/tcs-xtce
 // Runtime crate: https://crates.io/crates/tcsxtce
 //! Packet codecs for the `TcsBeacon` mission.
@@ -31,10 +31,17 @@ use tcsxtce::packet::{
 /// them, or it fails with `NoAlgorithm`.
 pub mod hooks {}
 
-/// The alarm state of each parameter whose alarms depend on earlier
-/// samples, which the packets' `monitor()` reads and updates.
-#[derive(Debug, Clone, Default)]
+/// The alarm state of each value whose alarms depend on earlier
+/// samples, which the packets' `monitor()` reads and updates: one
+/// for each element of a value in an array, all made at setup.
+#[derive(Debug, Clone)]
 pub struct AlarmMonitor {}
+
+impl Default for AlarmMonitor {
+    fn default() -> Self {
+        Self {}
+    }
+}
 
 /// Sequence container `/TcsBeacon/Beacon`.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -62,38 +69,47 @@ pub struct Beacon {
 }
 
 impl Beacon {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsBeacon/Beacon` packet's fields. Alarms
-    /// that depend on earlier samples count only this one (see `monitor`).
+    /// Evaluates the alarms of this `/TcsBeacon/Beacon` packet's values. Alarms
+    /// that depend on earlier samples count only this one (see `monitor`). Each
+    /// value with an alarm, a field or a member or element of one, gives one: a
+    /// value in no array always one, with no level when it is absent; an
+    /// array's elements one each for those decoded, none when the array is
+    /// absent. A value whose parameter's ValidityCondition doesn't hold has no
+    /// level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsBeacon/Beacon` packet's fields like
+    /// Evaluates the alarms of this `/TcsBeacon/Beacon` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -109,6 +125,21 @@ impl Beacon {
     pub fn algorithms(&self) -> pk::Outputs<0> {
         let mut o = pk::Outputs::new();
         o
+    }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsBeacon/Beacon`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
     }
 }
 
@@ -222,7 +253,7 @@ impl Packet for Beacon {
             &StringSpec {
                 fixed_bits: Some(256),
                 max_bits: 256,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Utf8,
             },
@@ -359,7 +390,7 @@ impl Packet for Beacon {
             &StringSpec {
                 fixed_bits: Some(256),
                 max_bits: 256,
-                terminator: Some(&[0x00]),
+                terminator: None,
                 size_tag_bits: 0,
                 charset: pk::Charset::Utf8,
             },
@@ -396,3 +427,9 @@ impl fmt::Display for Beacon {
         f.write_char('}')
     }
 }
+
+// Every type here can be sent to another thread and shared between threads.
+const _: () = {
+    tcsxtce::assert_send_sync::<AlarmMonitor>();
+    tcsxtce::assert_send_sync::<Beacon>();
+};

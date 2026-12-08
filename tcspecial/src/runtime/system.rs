@@ -3548,7 +3548,7 @@ vehicle:
             "the example's sensors are all in zone_temps: {:?}",
             vehicle.system.polled()
         );
-        assert_eq!(vehicle.system.logs(), ["housekeeping"]);
+        assert_eq!(vehicle.system.logs(), ["hkeeping"]);
         assert_eq!(
             vehicle.system.holds(),
             17,
@@ -3622,7 +3622,7 @@ vehicle:
         assert!(
             refused.iter().any(|why| why.contains("temp_1"))
                 && refused.iter().any(|why| why.contains("temp_2"))
-                && refused.iter().any(|why| why.contains("housekeeping")),
+                && refused.iter().any(|why| why.contains("hkeeping")),
             "every reason should be given: {refused:?}"
         );
     }
@@ -3640,7 +3640,7 @@ vehicle:
         assert_eq!(described["heaters_2"], "gpio_out, driven");
         assert_eq!(described["gateway"], "gateway_radio, read");
         assert_eq!(described["temp1"], "compute");
-        assert_eq!(described["housekeeping"], "log");
+        assert_eq!(described["hkeeping"], "log");
     }
 
     /// A setpoint the ground sets through the pass changes what the vehicle

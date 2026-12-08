@@ -181,6 +181,11 @@ pub enum Problem {
     BindingTwice { from: String, sets: String },
     /// A log node whose attributes are not a log's.
     BadLog { node: String, why: String },
+    /// A log node whose name is too long to name its files with: an error
+    /// and not, as a log's attributes are, a warning, because a name is not
+    /// a field somebody has yet to fill in. See
+    /// [`crate::node::vehicle::log::name_fits`].
+    LogNameTooLong { node: String, why: String },
     /// A compute node whose attributes are not its computation's.
     BadCompute { node: String, why: String },
     /// A vote whose declared inputs are not the ones the links bind.
@@ -625,6 +630,7 @@ impl Problem {
             Problem::TooLarge { node, .. } => About::Node(node.clone()),
             Problem::Clash { node, .. } => About::Node(node.clone()),
             Problem::BadLog { node, .. } => About::Node(node.clone()),
+            Problem::LogNameTooLong { node, .. } => About::Node(node.clone()),
             Problem::BadCompute { node, .. } => About::Node(node.clone()),
             Problem::VoteInputs { node, .. } => About::Node(node.clone()),
             // Reported on the source and not on the log: the log is right
@@ -920,6 +926,8 @@ impl Problem {
                  nothing may be delivered to"
             ),
             Problem::BadLog { node, why } => format!("log \"{node}\": {why}"),
+            // The reason names the node already.
+            Problem::LogNameTooLong { why, .. } => why.clone(),
             // The reason already names the node and the computation: see
             // crate::node::vehicle::compute::params_of.
             Problem::BadCompute { why, .. } => why.clone(),
@@ -2087,6 +2095,13 @@ impl Graph {
         // would have to refuse a record in flight loses telemetry at the
         // moment telemetry is worth most.
         for node in self.nodes.iter().filter(|n| n.node_type == "log") {
+            if let Err(why) = crate::node::vehicle::log::name_fits(&node.name) {
+                problems.push(Problem::LogNameTooLong {
+                    node: node.name.clone(),
+                    why,
+                });
+                continue;
+            }
             let params = match crate::node::vehicle::log::params_of(
                 &node.name,
                 &node.attributes,
@@ -5197,9 +5212,34 @@ mod tests {
     /// A log says what a log says, and is refused for the rest.
     #[test]
     fn a_log_whose_attributes_are_not_a_logs_is_refused() {
-        let mut log = node("housekeeping", "log");
+        let mut log = node("hkeeping", "log");
         log.attributes
             .insert("format".to_string(), Scalar::of("compressed"));
+        log.attributes
+            .insert("directory".to_string(), Scalar::of("/var/log/tcspecial"));
+
+        let g = graph(
+            vec![node("sensor", "i2c"), log],
+            vec![link("sensor", &["hkeeping"])],
+        );
+        let problems = g.check();
+        assert!(
+            problems.iter().any(|p| matches!(
+                p,
+                Problem::BadLog { node, why }
+                    if node == "hkeeping" && why.contains("compressed")
+            )),
+            "{problems:?}"
+        );
+    }
+
+    /// A log node whose name is too long to name its files with is an
+    /// error, not a warning: tcs-verify fails on it, as tcspecial does.
+    #[test]
+    fn a_log_whose_name_is_too_long_is_an_error() {
+        let mut log = node("housekeeping", "log");
+        log.attributes
+            .insert("format".to_string(), Scalar::of("variable_simple"));
         log.attributes
             .insert("directory".to_string(), Scalar::of("/var/log/tcspecial"));
 
@@ -5208,13 +5248,14 @@ mod tests {
             vec![link("sensor", &["housekeeping"])],
         );
         let problems = g.check();
+        let too_long = problems
+            .iter()
+            .find(|p| matches!(p, Problem::LogNameTooLong { .. }))
+            .unwrap_or_else(|| panic!("{problems:?}"));
+        assert_eq!(too_long.severity(), Severity::Error);
         assert!(
-            problems.iter().any(|p| matches!(
-                p,
-                Problem::BadLog { node, why }
-                    if node == "housekeeping" && why.contains("compressed")
-            )),
-            "{problems:?}"
+            too_long.describe().contains("\"housekeeping\""),
+            "{too_long:?}"
         );
     }
 
@@ -5226,7 +5267,7 @@ mod tests {
     #[test]
     fn a_fixed_length_log_takes_only_what_fits() {
         let fixed_log = |format: &str| {
-            let mut log = node("housekeeping", "log");
+            let mut log = node("hkeeping", "log");
             log.attributes
                 .insert("format".to_string(), Scalar::of(format));
             log.attributes.insert(
@@ -5253,10 +5294,7 @@ mod tests {
                 sensor("temp_2", Some("2")),
                 fixed_log("fixed:2"),
             ],
-            vec![
-                link("temp_1", &["housekeeping"]),
-                link("temp_2", &["housekeeping"]),
-            ],
+            vec![link("temp_1", &["hkeeping"]), link("temp_2", &["hkeeping"])],
         );
         assert!(
             !g.check()
@@ -5274,10 +5312,7 @@ mod tests {
                 sensor("temp_3", Some("3")),
                 fixed_log("fixed:2"),
             ],
-            vec![
-                link("temp_1", &["housekeeping"]),
-                link("temp_3", &["housekeeping"]),
-            ],
+            vec![link("temp_1", &["hkeeping"]), link("temp_3", &["hkeeping"])],
         );
         let problems = g.check();
         let mismatches: Vec<&Problem> = problems
@@ -5310,8 +5345,8 @@ mod tests {
                 fixed_log("fixed:2"),
             ],
             vec![
-                link("thermostat", &["housekeeping"]),
-                link("temp_1", &["housekeeping"]),
+                link("thermostat", &["hkeeping"]),
+                link("temp_1", &["hkeeping"]),
             ],
         );
         let problems = g.check();
@@ -5337,8 +5372,8 @@ mod tests {
                     fixed_log(format),
                 ],
                 vec![
-                    link("thermostat", &["housekeeping"]),
-                    link("temp_3", &["housekeeping"]),
+                    link("thermostat", &["hkeeping"]),
+                    link("temp_3", &["hkeeping"]),
                 ],
             );
             assert!(

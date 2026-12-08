@@ -1,7 +1,7 @@
 // @generated automatically by tcs-xtce from tcsprotocol/xtce/types.xtce
 // (SpaceSystem 'TcsTypes').
 // Any changes made to this file will be lost when it is regenerated;
-// change the XTCE document instead and rerun `python3 -m tcs_xtce`.
+// change the XTCE document instead and rerun `tcs-xtce`.
 // tcs-xtce: https://github.com/vomlehn/tcs-xtce
 // Runtime crate: https://crates.io/crates/tcsxtce
 //! Packet codecs for the `TcsTypes` mission.
@@ -31,10 +31,17 @@ use tcsxtce::packet::{
 /// them, or it fails with `NoAlgorithm`.
 pub mod hooks {}
 
-/// The alarm state of each parameter whose alarms depend on earlier
-/// samples, which the packets' `monitor()` reads and updates.
-#[derive(Debug, Clone, Default)]
+/// The alarm state of each value whose alarms depend on earlier
+/// samples, which the packets' `monitor()` reads and updates: one
+/// for each element of a value in an array, all made at setup.
+#[derive(Debug, Clone)]
 pub struct AlarmMonitor {}
+
+impl Default for AlarmMonitor {
+    fn default() -> Self {
+        Self {}
+    }
+}
 
 /// Sequence container `/TcsTypes/u8_packet`.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -44,39 +51,47 @@ pub struct U8Packet {
 }
 
 impl U8Packet {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/u8_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/u8_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/u8_packet` packet's fields like
+    /// Evaluates the alarms of this `/TcsTypes/u8_packet` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -93,6 +108,21 @@ impl U8Packet {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/u8_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for U8Packet {
@@ -101,16 +131,12 @@ impl Packet for U8Packet {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v1 = r.uint_order(8, false, "u8_datum")? as u8;
+        let v1 = r.be(8, "u8_datum")? as u8;
         Ok((U8Packet { u8_datum: v1 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
-            8,
-            false,
-            pk::from_unsigned(self.u8_datum as u64, 8, "u8_datum")?,
-        );
+        w.be(8, pk::from_unsigned(self.u8_datum as u64, 8, "u8_datum")?)?;
         Ok(())
     }
 }
@@ -132,39 +158,47 @@ pub struct U16Packet {
 }
 
 impl U16Packet {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/u16_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/u16_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/u16_packet` packet's fields like
+    /// Evaluates the alarms of this `/TcsTypes/u16_packet` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -181,6 +215,21 @@ impl U16Packet {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/u16_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for U16Packet {
@@ -189,16 +238,15 @@ impl Packet for U16Packet {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v2 = r.uint_order(16, false, "u16_datum")? as u16;
+        let v2 = r.be(16, "u16_datum")? as u16;
         Ok((U16Packet { u16_datum: v2 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             16,
-            false,
             pk::from_unsigned(self.u16_datum as u64, 16, "u16_datum")?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -220,39 +268,47 @@ pub struct U32Packet {
 }
 
 impl U32Packet {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/u32_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/u32_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/u32_packet` packet's fields like
+    /// Evaluates the alarms of this `/TcsTypes/u32_packet` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -269,6 +325,21 @@ impl U32Packet {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/u32_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for U32Packet {
@@ -277,16 +348,15 @@ impl Packet for U32Packet {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v3 = r.uint_order(32, false, "u32_datum")? as u32;
+        let v3 = r.be(32, "u32_datum")? as u32;
         Ok((U32Packet { u32_datum: v3 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::from_unsigned(self.u32_datum as u64, 32, "u32_datum")?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -308,39 +378,47 @@ pub struct U64Packet {
 }
 
 impl U64Packet {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/u64_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/u64_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/u64_packet` packet's fields like
+    /// Evaluates the alarms of this `/TcsTypes/u64_packet` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -357,6 +435,21 @@ impl U64Packet {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/u64_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for U64Packet {
@@ -365,16 +458,15 @@ impl Packet for U64Packet {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v4 = r.uint_order(64, false, "u64_datum")? as u64;
+        let v4 = r.be(64, "u64_datum")? as u64;
         Ok((U64Packet { u64_datum: v4 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             64,
-            false,
             pk::from_unsigned(self.u64_datum as u64, 64, "u64_datum")?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -396,39 +488,47 @@ pub struct I8Packet {
 }
 
 impl I8Packet {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/i8_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/i8_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/i8_packet` packet's fields like
+    /// Evaluates the alarms of this `/TcsTypes/i8_packet` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -445,6 +545,21 @@ impl I8Packet {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/i8_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for I8Packet {
@@ -453,25 +568,22 @@ impl Packet for I8Packet {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v5 = pk::to_signed(
-            r.uint_order(8, false, "i8_datum")?,
-            8,
-            IntEncoding::TwosComplement,
-        ) as i8;
+        let v5 =
+            pk::to_signed(r.be(8, "i8_datum")?, 8, IntEncoding::TwosComplement)
+                as i8;
         Ok((I8Packet { i8_datum: v5 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             8,
-            false,
             pk::from_signed(
                 self.i8_datum as i64,
                 8,
                 IntEncoding::TwosComplement,
                 "i8_datum",
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -493,39 +605,47 @@ pub struct I16Packet {
 }
 
 impl I16Packet {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/i16_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/i16_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/i16_packet` packet's fields like
+    /// Evaluates the alarms of this `/TcsTypes/i16_packet` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -542,6 +662,21 @@ impl I16Packet {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/i16_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for I16Packet {
@@ -551,7 +686,7 @@ impl Packet for I16Packet {
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
         let v6 = pk::to_signed(
-            r.uint_order(16, false, "i16_datum")?,
+            r.be(16, "i16_datum")?,
             16,
             IntEncoding::TwosComplement,
         ) as i16;
@@ -559,16 +694,15 @@ impl Packet for I16Packet {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             16,
-            false,
             pk::from_signed(
                 self.i16_datum as i64,
                 16,
                 IntEncoding::TwosComplement,
                 "i16_datum",
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -590,39 +724,47 @@ pub struct I32Packet {
 }
 
 impl I32Packet {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/i32_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/i32_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/i32_packet` packet's fields like
+    /// Evaluates the alarms of this `/TcsTypes/i32_packet` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -639,6 +781,21 @@ impl I32Packet {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/i32_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for I32Packet {
@@ -648,7 +805,7 @@ impl Packet for I32Packet {
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
         let v7 = pk::to_signed(
-            r.uint_order(32, false, "i32_datum")?,
+            r.be(32, "i32_datum")?,
             32,
             IntEncoding::TwosComplement,
         ) as i32;
@@ -656,16 +813,15 @@ impl Packet for I32Packet {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::from_signed(
                 self.i32_datum as i64,
                 32,
                 IntEncoding::TwosComplement,
                 "i32_datum",
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -687,39 +843,47 @@ pub struct I64Packet {
 }
 
 impl I64Packet {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/i64_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/i64_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/i64_packet` packet's fields like
+    /// Evaluates the alarms of this `/TcsTypes/i64_packet` packet's values like
     /// `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -736,6 +900,21 @@ impl I64Packet {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/i64_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for I64Packet {
@@ -745,7 +924,7 @@ impl Packet for I64Packet {
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
         let v8 = pk::to_signed(
-            r.uint_order(64, false, "i64_datum")?,
+            r.be(64, "i64_datum")?,
             64,
             IntEncoding::TwosComplement,
         ) as i64;
@@ -753,16 +932,15 @@ impl Packet for I64Packet {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             64,
-            false,
             pk::from_signed(
                 self.i64_datum as i64,
                 64,
                 IntEncoding::TwosComplement,
                 "i64_datum",
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -784,39 +962,47 @@ pub struct BooleanPacket {
 }
 
 impl BooleanPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/boolean_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/boolean_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/boolean_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/boolean_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -833,6 +1019,21 @@ impl BooleanPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsTypes/boolean_packet` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for BooleanPacket {
@@ -841,12 +1042,12 @@ impl Packet for BooleanPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v9 = r.uint_order(8, false, "boolean_datum")? != 0;
+        let v9 = r.be(8, "boolean_datum")? != 0;
         Ok((BooleanPacket { boolean_datum: v9 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(8, false, self.boolean_datum as u64);
+        w.be(8, self.boolean_datum as u64)?;
         Ok(())
     }
 }
@@ -868,39 +1069,47 @@ pub struct KelvinPacket {
 }
 
 impl KelvinPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/kelvin_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/kelvin_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/kelvin_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/kelvin_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -917,6 +1126,21 @@ impl KelvinPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsTypes/kelvin_packet` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for KelvinPacket {
@@ -927,7 +1151,7 @@ impl Packet for KelvinPacket {
         let mut r = BitReader::new(data);
         let v10 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "kelvin_datum")?,
+                r.be(32, "kelvin_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -937,16 +1161,16 @@ impl Packet for KelvinPacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(self.kelvin_datum, 0.0, 1e-06),
                 32,
                 IntEncoding::TwosComplement,
                 "kelvin_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -968,39 +1192,47 @@ pub struct VoltPacket {
 }
 
 impl VoltPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/volt_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/volt_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/volt_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/volt_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1017,6 +1249,21 @@ impl VoltPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/volt_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for VoltPacket {
@@ -1027,7 +1274,7 @@ impl Packet for VoltPacket {
         let mut r = BitReader::new(data);
         let v11 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "volt_datum")?,
+                r.be(32, "volt_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -1037,16 +1284,16 @@ impl Packet for VoltPacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(self.volt_datum, 0.0, 1e-06),
                 32,
                 IntEncoding::TwosComplement,
                 "volt_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1068,39 +1315,47 @@ pub struct AmperePacket {
 }
 
 impl AmperePacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/ampere_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/ampere_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/ampere_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/ampere_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1117,6 +1372,21 @@ impl AmperePacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsTypes/ampere_packet` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for AmperePacket {
@@ -1127,7 +1397,7 @@ impl Packet for AmperePacket {
         let mut r = BitReader::new(data);
         let v12 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "ampere_datum")?,
+                r.be(32, "ampere_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -1137,16 +1407,16 @@ impl Packet for AmperePacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(self.ampere_datum, 0.0, 1e-06),
                 32,
                 IntEncoding::TwosComplement,
                 "ampere_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1168,39 +1438,47 @@ pub struct WattPacket {
 }
 
 impl WattPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/watt_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/watt_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/watt_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/watt_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1217,6 +1495,21 @@ impl WattPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/watt_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for WattPacket {
@@ -1227,7 +1520,7 @@ impl Packet for WattPacket {
         let mut r = BitReader::new(data);
         let v13 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "watt_datum")?,
+                r.be(32, "watt_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -1237,16 +1530,16 @@ impl Packet for WattPacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(self.watt_datum, 0.0, 0.001),
                 32,
                 IntEncoding::TwosComplement,
                 "watt_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1268,39 +1561,47 @@ pub struct MetrePacket {
 }
 
 impl MetrePacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/metre_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/metre_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/metre_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/metre_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1317,6 +1618,21 @@ impl MetrePacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/metre_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for MetrePacket {
@@ -1327,7 +1643,7 @@ impl Packet for MetrePacket {
         let mut r = BitReader::new(data);
         let v14 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "metre_datum")?,
+                r.be(32, "metre_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -1337,16 +1653,16 @@ impl Packet for MetrePacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(self.metre_datum, 0.0, 0.001),
                 32,
                 IntEncoding::TwosComplement,
                 "metre_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1368,39 +1684,48 @@ pub struct MetrePerSecondPacket {
 }
 
 impl MetrePerSecondPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
     /// Evaluates the alarms of this `/TcsTypes/metre_per_second_packet`
-    /// packet's fields. Alarms that depend on earlier samples count only this
-    /// one (see `monitor`).
+    /// packet's values. Alarms that depend on earlier samples count only this
+    /// one (see `monitor`). Each value with an alarm, a field or a member or
+    /// element of one, gives one: a value in no array always one, with no level
+    /// when it is absent; an array's elements one each for those decoded, none
+    /// when the array is absent. A value whose parameter's ValidityCondition
+    /// doesn't hold has no level, and the monitor neither counts nor records
+    /// it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// Evaluates the alarms of this `/TcsTypes/metre_per_second_packet`
-    /// packet's fields like `alarms()`, counting the earlier samples for change
+    /// packet's values like `alarms()`, counting the earlier samples for change
     /// ranges, minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1417,6 +1742,21 @@ impl MetrePerSecondPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsTypes/metre_per_second_packet` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for MetrePerSecondPacket {
@@ -1427,7 +1767,7 @@ impl Packet for MetrePerSecondPacket {
         let mut r = BitReader::new(data);
         let v15 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "metre_per_second_datum")?,
+                r.be(32, "metre_per_second_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -1442,16 +1782,16 @@ impl Packet for MetrePerSecondPacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(self.metre_per_second_datum, 0.0, 1e-06),
                 32,
                 IntEncoding::TwosComplement,
                 "metre_per_second_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1473,39 +1813,47 @@ pub struct NewtonPacket {
 }
 
 impl NewtonPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/newton_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/newton_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/newton_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/newton_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1522,6 +1870,21 @@ impl NewtonPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsTypes/newton_packet` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for NewtonPacket {
@@ -1532,7 +1895,7 @@ impl Packet for NewtonPacket {
         let mut r = BitReader::new(data);
         let v16 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "newton_datum")?,
+                r.be(32, "newton_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -1542,16 +1905,16 @@ impl Packet for NewtonPacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(self.newton_datum, 0.0, 0.001),
                 32,
                 IntEncoding::TwosComplement,
                 "newton_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1573,39 +1936,48 @@ pub struct KilogramPerSecondPacket {
 }
 
 impl KilogramPerSecondPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
     /// Evaluates the alarms of this `/TcsTypes/kilogram_per_second_packet`
-    /// packet's fields. Alarms that depend on earlier samples count only this
-    /// one (see `monitor`).
+    /// packet's values. Alarms that depend on earlier samples count only this
+    /// one (see `monitor`). Each value with an alarm, a field or a member or
+    /// element of one, gives one: a value in no array always one, with no level
+    /// when it is absent; an array's elements one each for those decoded, none
+    /// when the array is absent. A value whose parameter's ValidityCondition
+    /// doesn't hold has no level, and the monitor neither counts nor records
+    /// it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// Evaluates the alarms of this `/TcsTypes/kilogram_per_second_packet`
-    /// packet's fields like `alarms()`, counting the earlier samples for change
+    /// packet's values like `alarms()`, counting the earlier samples for change
     /// ranges, minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1623,6 +1995,21 @@ impl KilogramPerSecondPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsTypes/kilogram_per_second_packet` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for KilogramPerSecondPacket {
@@ -1633,7 +2020,7 @@ impl Packet for KilogramPerSecondPacket {
         let mut r = BitReader::new(data);
         let v17 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "kilogram_per_second_datum")?,
+                r.be(32, "kilogram_per_second_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -1648,9 +2035,8 @@ impl Packet for KilogramPerSecondPacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(
                     self.kilogram_per_second_datum,
@@ -1660,8 +2046,9 @@ impl Packet for KilogramPerSecondPacket {
                 32,
                 IntEncoding::TwosComplement,
                 "kilogram_per_second_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1683,39 +2070,47 @@ pub struct RatioPacket {
 }
 
 impl RatioPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/ratio_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/ratio_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/ratio_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/ratio_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1732,6 +2127,21 @@ impl RatioPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/ratio_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for RatioPacket {
@@ -1742,7 +2152,7 @@ impl Packet for RatioPacket {
         let mut r = BitReader::new(data);
         let v18 = pk::polynomial(
             pk::int_to_f64(
-                r.uint_order(32, false, "ratio_datum")?,
+                r.be(32, "ratio_datum")?,
                 32,
                 IntEncoding::TwosComplement,
             ),
@@ -1752,16 +2162,16 @@ impl Packet for RatioPacket {
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        w.uint_order(
+        w.be(
             32,
-            false,
             pk::f64_to_int(
                 pk::polynomial_inverse(self.ratio_datum, 0.0, 1e-06),
                 32,
                 IntEncoding::TwosComplement,
                 "ratio_datum",
+                pk::Rounding::HalfUp,
             )?,
-        );
+        )?;
         Ok(())
     }
 }
@@ -1783,39 +2193,47 @@ pub struct StringPacket {
 }
 
 impl StringPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/string_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/string_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/string_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/string_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1831,6 +2249,21 @@ impl StringPacket {
     pub fn algorithms(&self) -> pk::Outputs<0> {
         let mut o = pk::Outputs::new();
         o
+    }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this
+    /// `/TcsTypes/string_packet` packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
     }
 }
 
@@ -1891,39 +2324,47 @@ pub struct BytesPacket {
 }
 
 impl BytesPacket {
-    /// The number of fields with an alarm.
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
     pub const ALARMS: usize = 0;
 
-    /// Evaluates the alarms of this `/TcsTypes/bytes_packet` packet's fields.
+    /// Evaluates the alarms of this `/TcsTypes/bytes_packet` packet's values.
     /// Alarms that depend on earlier samples count only this one (see
-    /// `monitor`).
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
     ///
-    /// # Returns
+    /// # Arguments
     ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn alarms(&self) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
-    /// Evaluates the alarms of this `/TcsTypes/bytes_packet` packet's fields
+    /// Evaluates the alarms of this `/TcsTypes/bytes_packet` packet's values
     /// like `alarms()`, counting the earlier samples for change ranges,
     /// minViolations and minConformance.
     ///
     /// # Arguments
     ///
-    /// * `m` - The state of the alarms that depend on earlier samples, which
-    ///         the method reads and updates.
-    /// * `t` - This sample's time, in seconds.
-    ///
-    /// # Returns
-    ///
-    /// The alarm level of each field with an alarm, `None` when the field is
-    /// absent.
-    pub fn monitor(&self, m: &mut AlarmMonitor, t: f64) -> pk::Alarms<0> {
-        let mut a = pk::Alarms::new();
-        a
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
     }
 
     /// The number of MathAlgorithms this packet triggers.
@@ -1940,6 +2381,21 @@ impl BytesPacket {
         let mut o = pk::Outputs::new();
         o
     }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/bytes_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
 }
 
 impl Packet for BytesPacket {
@@ -1948,7 +2404,15 @@ impl Packet for BytesPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v20 = r.uint_order(32, false, "bytes_length")? as u32;
+        let v20 = {
+            let v = r.be(32, "bytes_length")? as u32;
+            if !(v as i128 <= 4096i128) {
+                return Err(PacketError::OutOfRange {
+                    field: "bytes_length",
+                });
+            }
+            v
+        };
         let v21 = r.fixed_bytes::<4096>(
             pk::dynamic_size(v20 as f64, 8.0, 0.0, 8, 4096, "bytes_datum")?,
             "bytes_datum",
@@ -1968,11 +2432,7 @@ impl Packet for BytesPacket {
         .map_err(|_| PacketError::OutOfRange {
             field: "bytes_length",
         })?;
-        w.uint_order(
-            32,
-            false,
-            pk::from_unsigned(d20 as u64, 32, "bytes_length")?,
-        );
+        w.be(32, pk::from_unsigned(d20 as u64, 32, "bytes_length")?)?;
         {
             let n =
                 pk::dynamic_size(d20 as f64, 8.0, 0.0, 8, 4096, "bytes_datum")?;
@@ -1981,7 +2441,7 @@ impl Packet for BytesPacket {
                     field: "bytes_datum",
                 });
             }
-            w.bytes(&self.bytes_datum);
+            w.bytes(&self.bytes_datum)?;
         }
         Ok(())
     }
@@ -1995,3 +2455,28 @@ impl fmt::Display for BytesPacket {
         f.write_char('}')
     }
 }
+
+// Every type here can be sent to another thread and shared between threads.
+const _: () = {
+    tcsxtce::assert_send_sync::<AlarmMonitor>();
+    tcsxtce::assert_send_sync::<U8Packet>();
+    tcsxtce::assert_send_sync::<U16Packet>();
+    tcsxtce::assert_send_sync::<U32Packet>();
+    tcsxtce::assert_send_sync::<U64Packet>();
+    tcsxtce::assert_send_sync::<I8Packet>();
+    tcsxtce::assert_send_sync::<I16Packet>();
+    tcsxtce::assert_send_sync::<I32Packet>();
+    tcsxtce::assert_send_sync::<I64Packet>();
+    tcsxtce::assert_send_sync::<BooleanPacket>();
+    tcsxtce::assert_send_sync::<KelvinPacket>();
+    tcsxtce::assert_send_sync::<VoltPacket>();
+    tcsxtce::assert_send_sync::<AmperePacket>();
+    tcsxtce::assert_send_sync::<WattPacket>();
+    tcsxtce::assert_send_sync::<MetrePacket>();
+    tcsxtce::assert_send_sync::<MetrePerSecondPacket>();
+    tcsxtce::assert_send_sync::<NewtonPacket>();
+    tcsxtce::assert_send_sync::<KilogramPerSecondPacket>();
+    tcsxtce::assert_send_sync::<RatioPacket>();
+    tcsxtce::assert_send_sync::<StringPacket>();
+    tcsxtce::assert_send_sync::<BytesPacket>();
+};

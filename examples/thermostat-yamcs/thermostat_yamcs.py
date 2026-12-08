@@ -82,7 +82,7 @@ from tcsmoc.yamcs_ground import (  # noqa: E402
 from tcsprotocol import configuration  # noqa: E402
 from tcsprotocol import simulate  # noqa: E402
 from tcsprotocol import yamcs as generated  # noqa: E402
-from tcsprotocol.yamcs import SET_NODE  # noqa: E402
+from tcsprotocol.yamcs import QUERY_STATUS, SET_NODE  # noqa: E402
 from tcsprotocol.form import UNITS, Form  # noqa: E402
 
 #: The forms a switch's data take: a decision, sent as a boolean, or the
@@ -99,9 +99,11 @@ INSTANCE = "thermostat"
 WRITER = "thermostat_yamcs.py"
 
 #: The node commands this ground station has, the example's own: the one
-#: that sets the thermostat's setpoint. Its mission database has these and
-#: no others: see :func:`tcsprotocol.yamcs.node_commands`.
-NODE_COMMANDS = (SET_NODE,)
+#: that sets the thermostat's setpoint, and QUERY_STATUS, which an operator
+#: may send from Yamcs's web interface when a beacon says to ask. Its
+#: mission database has these and no others: see
+#: :func:`tcsprotocol.yamcs.node_commands`.
+NODE_COMMANDS = (SET_NODE, QUERY_STATUS)
 
 #: How long tcs-sim is given to say it is ready, in seconds.
 SIMULATOR_PATIENCE = 60

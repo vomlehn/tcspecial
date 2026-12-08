@@ -109,6 +109,14 @@ def test_beacons_are_heard(fprime_test_api):
     fprime_test_api.assert_telemetry(
         of_bridge("RestartFlag"), value=False, timeout=ARRIVING
     )
+    # The vehicle beside its segsend, with its memory locked: nothing in
+    # its status to ask about.
+    fprime_test_api.assert_telemetry(
+        of_bridge("VehicleMemoryLocked"), value=True, timeout=ARRIVING
+    )
+    fprime_test_api.assert_telemetry(
+        of_bridge("AskStatus"), value=False, timeout=ARRIVING
+    )
 
 
 def test_a_simulated_reading_arrives_as_a_channel_value(fprime_test_api):
@@ -172,6 +180,19 @@ def test_the_vehicles_memory_and_threads_are_told(fprime_test_api):
     )
     deepest, given = (arg.val for arg in fullest.get_args()[2:4])
     assert 0 < deepest <= given, (deepest, given)
+
+
+def test_the_vehicles_status_is_told(fprime_test_api):
+    fprime_test_api.send_and_assert_command(
+        of_bridge("QUERY_STATUS"), timeout=ANSWERING, commander=COMMANDER
+    )
+    # segsend is beside the tcspecial the test flies, so nothing is wrong.
+    fprime_test_api.assert_event(
+        of_bridge("StatusQueried"), [0, "NoError", None], timeout=ANSWERING
+    )
+    fprime_test_api.assert_telemetry(
+        of_bridge("SegsendStatus"), value=0, timeout=ANSWERING
+    )
 
 
 def test_a_node_that_is_no_consolidator_is_refused_its_counts(fprime_test_api):

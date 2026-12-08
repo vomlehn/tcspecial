@@ -367,6 +367,8 @@ void TcsBridge::writeChannels(const Heard &heard)
 	this->tlmWrite_BeaconStage(heard.pass.heard ?
 		stageOf(heard.pass.stage) : Stage(Stage::UNHEARD));
 	this->tlmWrite_RestartFlag(heard.pass.restart_flag != 0);
+	this->tlmWrite_VehicleMemoryLocked(heard.pass.memory_locked != 0);
+	this->tlmWrite_AskStatus(heard.pass.ask_status != 0);
 	// What the beacon says is longer than a channel's text may be, so it
 	// is an event, each time it changes.
 	if (heard.pass.heard && std::strcmp(heard.said, m_said) != 0) {
@@ -579,6 +581,45 @@ void TcsBridge::QUERY_THREADS_cmdHandler(FwOpcodeType opCode, U32 cmdSeq)
 			Fw::String(tcs_thread_role_name(fullest.role)),
 			fullest.node, fullest.deepest, fullest.stack);
 	}
+	this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
+}
+
+/**
+ * Sends QUERY_STATUS: segsend's error number goes to the SegsendStatus
+ * channel and, with its name and meaning, to a StatusQueried event.
+ *
+ * @param opCode  The command's opcode, which its response carries.
+ * @param cmdSeq  Its sequence, likewise.
+ */
+void TcsBridge::QUERY_STATUS_cmdHandler(FwOpcodeType opCode, U32 cmdSeq)
+{
+	if (!this->open("QUERY_STATUS", opCode, cmdSeq)) {
+		return;
+	}
+	tcs_status status = TCS_STATUS_FAILURE;
+	tcs_vehicle_status vehicle{};
+	if (tcs_client_query_status(m_client, &status, &vehicle) != 0) {
+		this->log_WARNING_LO_CommandFailed(
+			Fw::String("QUERY_STATUS"),
+			Fw::String(tcs_last_error()));
+		this->cmdResponse_out(opCode, cmdSeq,
+				      Fw::CmdResponse::EXECUTION_ERROR);
+		return;
+	}
+	if (status != TCS_STATUS_SUCCESS) {
+		// Refused: what tcspecial answered is why.
+		this->log_WARNING_LO_CommandFailed(
+			Fw::String("QUERY_STATUS"),
+			Fw::String(tcs_status_name(status)));
+		this->cmdResponse_out(opCode, cmdSeq,
+				      Fw::CmdResponse::EXECUTION_ERROR);
+		return;
+	}
+	const U16 segsend = static_cast<U16>(vehicle.segsend);
+	this->tlmWrite_SegsendStatus(segsend);
+	this->log_ACTIVITY_HI_StatusQueried(
+		segsend, Fw::String(tcs_error_number_name(vehicle.segsend)),
+		Fw::String(tcs_error_number_meaning(vehicle.segsend)));
 	this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 

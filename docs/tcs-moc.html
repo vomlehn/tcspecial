@@ -696,9 +696,10 @@ what comes back.</p>
 <ol class="arabic">
 <li><p class="first">The <tt class="docutils literal">Command</tt> button opens the menu of the commands that are not about
 one node: see <a class="reference internal" href="#commands">Commands</a>. <tt class="docutils literal">Query</tt> asks the vehicle about every
-panel's node at once, and <tt class="docutils literal">Threads</tt> about its memory and threads.</p>
+panel's node at once, <tt class="docutils literal">Threads</tt> about its memory and threads, and
+<tt class="docutils literal">Status</tt> what is wrong beside its nodes.</p>
 <div class="figure">
-<img alt="The Command menu open below the Command button, listing Ping, ARM Restart, Initiate restart, Query, Threads, Query DH, Start DH and Stop DH." src="shots/tcs-moc-command-menu.png" />
+<img alt="The Command menu open below the Command button, listing Ping, ARM Restart, Initiate restart, Query, Threads, Status, Query DH, Start DH and Stop DH." src="shots/tcs-moc-command-menu.png" />
 <p class="caption">The <tt class="docutils literal">Command</tt> menu.</p>
 </div>
 </li>
@@ -1110,9 +1111,9 @@ outage, and <tt class="docutils literal">Disconnect</tt> and then <tt class="doc
 </div>
 <div class="section" id="commands">
 <h1><a class="toc-backref" href="#toc-entry-13">Commands</a></h1>
-<p>From the <tt class="docutils literal">Command</tt> menu, whose eight items are <tt class="docutils literal">Ping</tt>, <tt class="docutils literal">ARM Restart</tt>,
-<tt class="docutils literal">Initiate restart</tt>, <tt class="docutils literal">Query</tt>, <tt class="docutils literal">Threads</tt>, <tt class="docutils literal">Query DH</tt>, <tt class="docutils literal">Start DH</tt> and
-<tt class="docutils literal">Stop DH</tt>. The first five send a command; the restart target, in the row under the
+<p>From the <tt class="docutils literal">Command</tt> menu, whose nine items are <tt class="docutils literal">Ping</tt>, <tt class="docutils literal">ARM Restart</tt>,
+<tt class="docutils literal">Initiate restart</tt>, <tt class="docutils literal">Query</tt>, <tt class="docutils literal">Threads</tt>, <tt class="docutils literal">Status</tt>, <tt class="docutils literal">Query DH</tt>,
+<tt class="docutils literal">Start DH</tt> and <tt class="docutils literal">Stop DH</tt>. The first six send a command; the restart target, in the row under the
 <tt class="docutils literal">Command</tt> button, says what the two restarts restart onto.</p>
 <dl class="docutils">
 <dt>Ping</dt>
@@ -1263,6 +1264,22 @@ deep each thread has been&quot; and &quot;Locking memory&quot; in <a class="refe
 <p class="caption">What <tt class="docutils literal">Threads</tt> shows. A node with no panel of its own is named by
 its id.</p>
 </div>
+</dd>
+<dt>Status</dt>
+<dd><p class="first">Sends <tt class="docutils literal">QUERY_STATUS</tt> and says in <tt class="docutils literal">Last Response</tt> what the vehicle
+answered: each thing its status answers for, by its error number's name
+and meaning -- <tt class="docutils literal">QUERY_STATUS: segsend NotFound: the program is not
+there</tt> for a vehicle whose <tt class="docutils literal">segsend</tt> is missing, <tt class="docutils literal">segsend NoError:
+nothing is wrong</tt> for one with nothing wrong. The answer is printed on
+the console too. Refused unsent, as the others are, while the window is
+not matched for commanding.</p>
+<p class="last">Tcs-moc sends it without a press too: once, as soon as the window is
+matched for commanding while the beacons' status flag says to ask --
+<tt class="docutils literal">ASK STATUS</tt> in the beacon box. It is not sent again while the flag
+stays set, since the flag stays set for as long as something is wrong;
+it is sent again once the flag has cleared and been set again, or the
+match has been lost and made again. See &quot;The vehicle's status:
+QUERY_STATUS&quot; in <a class="reference external" href="tcspecial.html">the tcspecial manual</a>.</p>
 </dd>
 </dl>
 <p>The remaining three -- <tt class="docutils literal">Query DH</tt>, <tt class="docutils literal">Start DH</tt> and <tt class="docutils literal">Stop DH</tt> -- send

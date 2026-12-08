@@ -44,9 +44,9 @@ MODEL = $(CURDIR)/Tcs/TcsBridge/model
 RUN = $(CURDIR)/build-test
 
 # The directory the configuration's log node writes in, which must be there:
-# the fprime example's. Emptied before each test, as the examples' run
-# targets empty theirs.
-TELEMETRY ?= /tmp/telemetry
+# the fprime example's own, under /tmp/telemetry as every example's is.
+# Emptied before each test, as the examples' run targets empty theirs.
+TELEMETRY ?= /tmp/telemetry/fprime
 
 
 .PHONY: all
@@ -144,7 +144,7 @@ build: settings model
 .PHONY: test
 test: build
 	rm -rf $(TELEMETRY)
-	mkdir $(TELEMETRY)
+	mkdir -p $(TELEMETRY)
 	FPRIME_BIN=$(FPRIME_BIN) flock $(TCS_PORTS_LOCK) $(CURDIR)/bridge-test \
 		$(TOP) $(FPRIME_CONFIG) $(FPRIME_SIM) $(ARTIFACTS) $(RUN)
 

@@ -375,7 +375,8 @@ component DHPanel inherits Rectangle {
 }
 
 export enum MenuAction {
-    ping, arm-restart, restart, query, threads, query-dh, start-dh, stop-dh
+    ping, arm-restart, restart, query, threads, status, query-dh, start-dh,
+    stop-dh
 }
 
 // Asked when tcspecial announces a configuration other than the one this MOC
@@ -910,6 +911,17 @@ export component MainWindow inherits Window {
                                     text: "Threads";
                                     clicked => {
                                         menu-action(MenuAction.threads);
+                                        popup.close();
+                                    }
+                                }
+                                // QUERY_STATUS: what is wrong beside the
+                                // nodes, such as segsend missing, in Last
+                                // Response. Sent without a press too, as a
+                                // beacon first says ASK STATUS.
+                                Button {
+                                    text: "Status";
+                                    clicked => {
+                                        menu-action(MenuAction.status);
                                         popup.close();
                                     }
                                 }

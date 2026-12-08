@@ -80,7 +80,7 @@ from tcsmoc.yamcs_ground import (  # noqa: E402
     connect,
     query_threads, write_yamcs_instances, yamcs_home)
 from tcsprotocol import configuration  # noqa: E402
-from tcsprotocol.yamcs import QUERY_THREADS  # noqa: E402
+from tcsprotocol.yamcs import QUERY_STATUS, QUERY_THREADS  # noqa: E402
 
 #: Where Yamcs's web interface and REST API are, unless --http-port says.
 HTTP_PORT = 18090
@@ -89,9 +89,11 @@ HTTP_PORT = 18090
 INTERVAL = 5.0
 
 #: The node commands this ground station has, the example's own: the one
-#: it asks each tcspecial with. Its mission databases have these and no
-#: others: see :func:`tcsprotocol.yamcs.node_commands`.
-NODE_COMMANDS = (QUERY_THREADS,)
+#: it asks each tcspecial with, and QUERY_STATUS, which an operator may
+#: send from Yamcs's web interface when a beacon says to ask. Its mission
+#: databases have these and no others: see
+#: :func:`tcsprotocol.yamcs.node_commands`.
+NODE_COMMANDS = (QUERY_THREADS, QUERY_STATUS)
 
 #: The parameter list each instance is given, which Yamcs's web interface
 #: shows: the answer's parameters.

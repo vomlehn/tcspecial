@@ -189,7 +189,7 @@ class MdbTest(unittest.TestCase):
         named = {command.get("name") for command in
                  self.root.iterfind(".//x:MetaCommand", namespace)}
         self.assertEqual(named & set(generated.NODE_COMMANDS),
-                         {generated.SET_NODE})
+                         {generated.SET_NODE, generated.QUERY_STATUS})
 
     def test_no_line_is_wider_than_80_columns(self):
         config = configuration.load(HERE / "thermostat-yamcs.xtcs")

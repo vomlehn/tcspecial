@@ -200,6 +200,18 @@ so a question is never owed indefinitely, to go out at a moment nobody
 chose.
 
 Requirement
+    The vehicle's status is asked, by ``QUERY_STATUS``, once as the window
+    is matched for commanding while the beacons' status flag says to ask,
+    and again only once the flag or the match has ended and both hold
+    again. Its answer goes in ``Last Response`` and on the console. The
+    flag says that something beside the nodes is wrong -- ``segsend``
+    missing, for one -- and stays set for as long as it is, so asking on
+    every beacon would spend a command each time to be told the same
+    thing; asking once, unpressed, means the operator learns what is wrong
+    without having to notice ``ASK STATUS`` and press ``Status``. It is
+    asked on a thread of its own, as the question about the nodes is.
+
+Requirement
     The ground does not ask about its devices on a timer. It asks at the two
     moments above and when somebody chooses Query, and otherwise watches
     what arrives.

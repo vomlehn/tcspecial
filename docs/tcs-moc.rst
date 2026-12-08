@@ -363,12 +363,13 @@ Commanding a node
 
 1. The ``Command`` button opens the menu of the commands that are not about
    one node: see `Commands`_. ``Query`` asks the vehicle about every
-   panel's node at once, and ``Threads`` about its memory and threads.
+   panel's node at once, ``Threads`` about its memory and threads, and
+   ``Status`` what is wrong beside its nodes.
 
    .. figure:: shots/tcs-moc-command-menu.png
       :alt: The Command menu open below the Command button, listing Ping,
-            ARM Restart, Initiate restart, Query, Threads, Query DH, Start DH
-            and Stop DH.
+            ARM Restart, Initiate restart, Query, Threads, Status, Query DH,
+            Start DH and Stop DH.
 
       The ``Command`` menu.
 
@@ -870,9 +871,9 @@ outage, and ``Disconnect`` and then ``Connect`` otherwise.
 
 Commands
 ========
-From the ``Command`` menu, whose eight items are ``Ping``, ``ARM Restart``,
-``Initiate restart``, ``Query``, ``Threads``, ``Query DH``, ``Start DH`` and
-``Stop DH``. The first five send a command; the restart target, in the row under the
+From the ``Command`` menu, whose nine items are ``Ping``, ``ARM Restart``,
+``Initiate restart``, ``Query``, ``Threads``, ``Status``, ``Query DH``,
+``Start DH`` and ``Stop DH``. The first six send a command; the restart target, in the row under the
 ``Command`` button, says what the two restarts restart onto.
 
 Ping
@@ -1040,6 +1041,23 @@ Threads
 
      What ``Threads`` shows. A node with no panel of its own is named by
      its id.
+
+Status
+  Sends ``QUERY_STATUS`` and says in ``Last Response`` what the vehicle
+  answered: each thing its status answers for, by its error number's name
+  and meaning -- ``QUERY_STATUS: segsend NotFound: the program is not
+  there`` for a vehicle whose ``segsend`` is missing, ``segsend NoError:
+  nothing is wrong`` for one with nothing wrong. The answer is printed on
+  the console too. Refused unsent, as the others are, while the window is
+  not matched for commanding.
+
+  Tcs-moc sends it without a press too: once, as soon as the window is
+  matched for commanding while the beacons' status flag says to ask --
+  ``ASK STATUS`` in the beacon box. It is not sent again while the flag
+  stays set, since the flag stays set for as long as something is wrong;
+  it is sent again once the flag has cleared and been set again, or the
+  match has been lost and made again. See "The vehicle's status:
+  QUERY_STATUS" in `the tcspecial manual <tcspecial.html>`__.
 
 The remaining three -- ``Query DH``, ``Start DH`` and ``Stop DH`` -- send
 nothing, and ``Last Response`` says why: a graph has nodes, which each

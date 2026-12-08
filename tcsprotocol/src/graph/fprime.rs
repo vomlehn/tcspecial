@@ -153,6 +153,25 @@ pub const OWN_CHANNELS: &[Own] = &[
                 where there is none, as its last answer to QUERY_THREADS \
                 said",
     },
+    Own {
+        name: "VehicleMemoryLocked",
+        fpp_type: "bool",
+        about: "Whether the vehicle's last beacon said its memory is locked \
+                into RAM: false where the lock failed and it runs without",
+    },
+    Own {
+        name: "AskStatus",
+        fpp_type: "bool",
+        about: "Whether the vehicle's last beacon said to ask its status: \
+                something beside its nodes is wrong, which QUERY_STATUS \
+                says",
+    },
+    Own {
+        name: "SegsendStatus",
+        fpp_type: "U16",
+        about: "segsend's error number, as tcspecial's last answer to \
+                QUERY_STATUS said: 0 where nothing is wrong with it",
+    },
 ];
 
 /// What a source's channel holds: what the configuration says the source's
@@ -1147,8 +1166,8 @@ mod tests {
             "{}",
             refused.why
         );
-        assert!(of(&based_at("0xffffffeb"), "fsw").is_ok());
-        assert!(of(&based_at("0xffffffec"), "fsw").is_err());
+        assert!(of(&based_at("0xffffffe8"), "fsw").is_ok());
+        assert!(of(&based_at("0xffffffe9"), "fsw").is_err());
     }
 
     /// Two bridges whose IDs overlap are refused, naming both and their

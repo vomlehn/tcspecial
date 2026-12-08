@@ -115,6 +115,11 @@ module Tcs {
       node: string size NODE_NAME_BYTES @< The consolidator's name
     ) opcode 8
 
+    @ Ask what is wrong with what tcspecial runs beside its nodes, as a
+    @ beacon's status flag, the AskStatus channel, says to: segsend's error
+    @ number goes to the SegsendStatus channel and a StatusQueried event
+    async command QUERY_STATUS opcode 9
+
     @ Send a datum up to the gateway node, which leaves it by its
     @ moc-out links for the nodes they reach: 1 or 0 to a heater, say.
     @ Sent only while the bridge is matched for commanding
@@ -308,6 +313,16 @@ module Tcs {
       timesNone: U64 @< Those it went into as its default
     ) severity activity high id 24 \
       format "{}'s input {} went into {} datums held and {} none"
+
+    @ tcspecial said what is wrong with what it runs beside its nodes:
+    @ of segsend, its error number, with its name and meaning as
+    @ tcsmoc-c gives them
+    event StatusQueried(
+      segsend: U16 @< segsend's error number, 0 where nothing is wrong
+      name: string size 32 @< The number's name
+      meaning: string size 64 @< What it means
+    ) severity activity high id 25 \
+      format "segsend {} ({}): {}"
 
     @ A datum went up to the gateway node
     event DataSent(

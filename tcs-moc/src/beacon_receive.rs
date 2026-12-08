@@ -76,6 +76,10 @@ pub struct Contacts {
     /// As the window becomes matched for commanding, which is when a
     /// question owed since contact was made can first be asked.
     pub commanding: Option<OnContact>,
+    /// As the beacons' status flag says to ask the vehicle's status while
+    /// the window is matched for commanding: on the pass where both first
+    /// hold, which [`status_owed`] says.
+    pub status: Option<OnContact>,
 }
 
 /// Whether a pass that reads `now` is the one where contact was lost, the
@@ -92,6 +96,28 @@ pub fn contact_lost(was: Contact, now: Contact) -> bool {
 /// first beacon, or the first after an outage.
 pub fn contact_made(was: Contact, now: Contact) -> bool {
     was == Contact::Lost && now == Contact::Made
+}
+
+/// Whether a pass is the one where QUERY_STATUS is first owed: the window is
+/// matched for commanding and the last beacon's status flag says to ask, and
+/// on the pass before it they did not both hold.
+///
+/// Once, as it begins, rather than on every beacon while the flag stays set:
+/// the flag says something is wrong, and stays set for as long as it is, so
+/// asking on every beacon would only ask the same question again. Losing
+/// the match, or the flag going clear, ends it, and the next time both hold
+/// it is asked again.
+///
+/// # Arguments
+///
+/// * `was` - Whether both held on the pass before.
+/// * `now` - Whether both hold on this pass.
+///
+/// # Returns
+///
+/// `true` on the pass where QUERY_STATUS is to be sent.
+pub fn status_owed(was: bool, now: bool) -> bool {
+    !was && now
 }
 
 /// That this window's beacons are being watched.
@@ -141,6 +167,9 @@ impl BeaconReceive {
         } = decided;
 
         let held = contact.clone();
+        // Whether the window was matched for commanding with the status
+        // flag set, on the pass before: see [`status_owed`].
+        let mut was_owed = false;
         thread::spawn(move || loop {
             let pass = beacons.pass();
 
@@ -209,6 +238,14 @@ impl BeaconReceive {
                     commanding();
                 }
             }
+            // The vehicle's status, asked once each time it is owed.
+            let now_owed = now_commanding && pass.ask_status;
+            if status_owed(was_owed, now_owed) {
+                if let Some(status) = &contacts.status {
+                    status();
+                }
+            }
+            was_owed = now_owed;
 
             let shown = Shown::of(pass);
             // Copied, and made words on the window's thread: the pop-ups
@@ -270,5 +307,16 @@ mod tests {
         assert!(!contact_made(Contact::Made, Contact::Made));
         assert!(!contact_made(Contact::Lost, Contact::Lost));
         assert!(!contact_made(Contact::Made, Contact::Lost));
+    }
+
+    /// QUERY_STATUS is owed once as the flag and the match first both hold,
+    /// not on each beacon after, and again once both hold after either
+    /// ended.
+    #[test]
+    fn the_status_is_asked_once_each_time_it_is_owed() {
+        assert!(status_owed(false, true));
+        assert!(!status_owed(true, true));
+        assert!(!status_owed(true, false));
+        assert!(!status_owed(false, false));
     }
 }

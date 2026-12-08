@@ -835,9 +835,10 @@ node whose data reaches the ground, <code>pingPacket</code> here; a
 command for each gateway node; and a link on every port. Of the node
 commands the template has, a mission database holds only those its
 ground station names as its own, <code>NODE_COMMANDS</code> in its
-program: <code>ping_yamcs.py</code> names QUERY_THREADS and
-QUERY_CONSOLIDATOR, which it does not send itself but an operator may
-from Yamcs’s web interface. The ping node has an interface document of
+program: <code>ping_yamcs.py</code> names QUERY_THREADS,
+QUERY_CONSOLIDATOR and QUERY_STATUS, which it does not send itself but
+an operator may from Yamcs’s web interface – QUERY_STATUS when a beacon
+says <code>ask-status</code>. The ping node has an interface document of
 its own, <code>tcsprotocol/xtce/ping.xtce</code>, which states a ping
 and its answer field by field – the prefix <code>ping #</code>, the
 count, the seconds and the nine digits of nanoseconds, and for the
@@ -1183,15 +1184,16 @@ href="memusage/memusage.pdf"><code>memusage.pdf</code></a>.</p>
 <p>A vehicle to watch the memory of: a <code>gateway_yamcs</code> node
 and three ping nodes, each a thread of its own, answering to Yamcs.
 Nothing is pinged. <code>memusage.py</code> has Yamcs send
-QUERY_THREADS, on the node command link, every five seconds – the one
-node command it names as its own, its <code>NODE_COMMANDS</code>, and so
-the one its mission databases have – and prints what each tcspecial
-answers: what the whole process has mapped, resident and locked, the
-limit on what it may lock, where what is mapped is – code, libraries,
-stacks, heap, as <code>tcsmoc.memory.breakdown</code> puts it together –
-and, for each thread, what it is for, its node, the most of its stack it
-has used of the stack it was given, and what of the heap its node
-built.</p>
+QUERY_THREADS, on the node command link, every five seconds – one of the
+two node commands it names as its own, its <code>NODE_COMMANDS</code>,
+and so of the two its mission databases have; the other is QUERY_STATUS,
+for an operator to send from Yamcs’s web interface when a beacon says
+<code>ask-status</code> – and prints what each tcspecial answers: what
+the whole process has mapped, resident and locked, the limit on what it
+may lock, where what is mapped is – code, libraries, stacks, heap, as
+<code>tcsmoc.memory.breakdown</code> puts it together – and, for each
+thread, what it is for, its node, the most of its stack it has used of
+the stack it was given, and what of the heap its node built.</p>
 <pre><code>make run-memusage
 make run-memusage NO_MEMLOCK=1   # a desk&#39;s small limit
 make run-memusage \
@@ -1327,9 +1329,11 @@ stated again from <code>tcsprotocol/xtce/link.xtce</code>, to the
 thermostat node, its value encoded as the binding says by
 <code>tcsprotocol::graph::settings::encoded</code>, and the vehicle’s
 answer is shown: <code>setpoint = 300.15 K: Success</code>. The heaters
-then hold the zone about the new setpoint. SET_NODE is the one node
-command <code>thermostat_yamcs.py</code> names as its own, its
-<code>NODE_COMMANDS</code>, and so the one its mission database has.</p>
+then hold the zone about the new setpoint. SET_NODE and QUERY_STATUS are
+the node commands <code>thermostat_yamcs.py</code> names as its own, its
+<code>NODE_COMMANDS</code>, and so the ones its mission database has;
+QUERY_STATUS is for an operator to send from Yamcs’s web interface when
+a beacon says <code>ask-status</code>.</p>
 <pre><code>make run-thermostat-yamcs   # the window
 python3 examples/thermostat-yamcs/thermostat_yamcs.py --seconds 120
 python3 examples/thermostat-yamcs/thermostat_yamcs.py --seconds 120 --setpoint 300.15

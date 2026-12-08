@@ -4312,8 +4312,10 @@ follow every node id: <tt class="docutils literal">BeaconStage</tt>, <tt class="
 <tt class="docutils literal">ListeningMatched</tt>, <tt class="docutils literal">CommandingMatched</tt>, <tt class="docutils literal">PacketsReceived</tt>,
 <tt class="docutils literal">PacketsProcessed</tt>, <tt class="docutils literal">PacketsMalformed</tt>, <tt class="docutils literal">PacketsMismatched</tt>,
 <tt class="docutils literal">DataCutShort</tt>, <tt class="docutils literal">DataNotValues</tt>, <tt class="docutils literal">DataNotDecisions</tt>,
-<tt class="docutils literal">DataNotWholes</tt>, and <tt class="docutils literal">MemoryMapped</tt>, <tt class="docutils literal">MemoryResident</tt>,
-<tt class="docutils literal">MemoryLocked</tt> and <tt class="docutils literal">MemoryLockLimit</tt>, which <tt class="docutils literal">QUERY_THREADS</tt> fills.</p>
+<tt class="docutils literal">DataNotWholes</tt>, <tt class="docutils literal">MemoryMapped</tt>, <tt class="docutils literal">MemoryResident</tt>,
+<tt class="docutils literal">MemoryLocked</tt> and <tt class="docutils literal">MemoryLockLimit</tt>, which <tt class="docutils literal">QUERY_THREADS</tt> fills,
+<tt class="docutils literal">VehicleMemoryLocked</tt> and <tt class="docutils literal">AskStatus</tt>, the beacon's memory and status
+flags, and <tt class="docutils literal">SegsendStatus</tt>, which <tt class="docutils literal">QUERY_STATUS</tt> fills.</p>
 <p>The bridge is built for that configuration and runs on no other: given
 another, it says so in a <tt class="docutils literal">ModelDiffers</tt> event and does nothing. It sends
 CONNECT itself, once for each beacon heard while it is unmatched, and says
@@ -4331,7 +4333,11 @@ four <tt class="docutils literal">Memory</tt> channels and a <tt class="docutils
 has used the most of its stack, as a share of what it was given, to a
 <tt class="docutils literal">FullestThread</tt> event. One event rather than one for each thread, so that a
 vehicle of many threads does not fill the deployment's event queue; every
-thread is seen from tcs-moc or the memusage example. <tt class="docutils literal">SEND_DATA</tt> sends its text up to the gateway node, which leaves it
+thread is seen from tcs-moc or the memusage example. <tt class="docutils literal">QUERY_STATUS</tt>,
+sent when <tt class="docutils literal">AskStatus</tt> says to, asks what is wrong beside the nodes:
+segsend's error number goes to <tt class="docutils literal">SegsendStatus</tt>, and with its name and
+meaning to a <tt class="docutils literal">StatusQueried</tt> event -- <tt class="docutils literal">segsend 1 (NotFound): the program
+is not there</tt> for a vehicle without it. <tt class="docutils literal">SEND_DATA</tt> sends its text up to the gateway node, which leaves it
 by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> links -- <tt class="docutils literal">SEND_DATA 1</tt> turns the example's heater on,
 and <tt class="docutils literal">SEND_DATA 0</tt> off -- and is said in a <tt class="docutils literal">DataSent</tt> event; it goes only
 while the bridge is matched for commanding, and is refused before, as every
@@ -5326,7 +5332,8 @@ soon as it is regenerated:</p>
 <tt class="docutils literal">AnswerPacket</tt>, restricted to <tt class="docutils literal">beacon.apid</tt> and <tt class="docutils literal">tcs_cmd.apid</tt>, and
 <tt class="docutils literal">Connect</tt> on <tt class="docutils literal">tcs_cmd.apid</tt>;</li>
 <li>of the node commands the template states -- <tt class="docutils literal">QueryThreads</tt>,
-<tt class="docutils literal">QueryConsolidator</tt> and <tt class="docutils literal">SetNode</tt> -- the ground station's own, on
+<tt class="docutils literal">QueryConsolidator</tt>, <tt class="docutils literal">QueryStatus</tt> and <tt class="docutils literal">SetNode</tt> -- the ground
+station's own, on
 <tt class="docutils literal">tcs_cmd.apid</tt>, and no others. Each ground station names those it has,
 its own list, <tt class="docutils literal">NODE_COMMANDS</tt> in each example's program, which
 <tt class="docutils literal">tcsprotocol.yamcs.node_commands</tt> checks; one that has none has no node

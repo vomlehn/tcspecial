@@ -1320,6 +1320,58 @@ fn query_threads(
     }
 }
 
+/// Asks the vehicle QUERY_STATUS, and says in Last Response what it
+/// answered: what is wrong beside its nodes, such as `segsend` missing.
+///
+/// Nothing is asked where the window is not matched for commanding; Last
+/// Response says so. Pressed from the Command menu's Status, and sent
+/// without a press as a beacon first says to ask: see [`Asking::status`].
+///
+/// # Arguments
+///
+/// * `ui`   - The window, whose Last Response shows the answer.
+/// * `link` - The link the question goes on.
+///
+/// # Panics
+///
+/// If the lock on the link is poisoned.
+fn query_status(ui: &MainWindow, link: &Arc<Mutex<CiLink>>) {
+    if refused_unmatched(ui, link, tcsprotocol::CommandType::QueryStatus) {
+        return;
+    }
+    ui.set_last_response(SharedString::from(status_said(link)));
+}
+
+/// Sends QUERY_STATUS and puts its answer in words. Touches no window, so
+/// that it can be asked off the window's thread.
+///
+/// # Arguments
+///
+/// * `link` - The link the question goes on.
+///
+/// # Returns
+///
+/// What Last Response says: each thing the status answers for, with its
+/// error number's name and meaning, or why there is no answer.
+fn status_said(link: &Mutex<CiLink>) -> String {
+    let answer = match link.lock() {
+        Ok(mut guard) => guard.client().map(|client| client.query_status()),
+        Err(_) => None,
+    };
+    let said = match answer {
+        Some(Ok((tcsprotocol::CommandStatus::Success, status))) => format!(
+            "QUERY_STATUS: segsend {}: {}",
+            status.segsend.name(),
+            status.segsend.meaning()
+        ),
+        Some(Ok((refused, _))) => format!("QUERY_STATUS: {refused:?}"),
+        Some(Err(e)) => format!("QUERY_STATUS failed: {e}"),
+        None => crate::ci_link::NOT_CONNECTED.to_string(),
+    };
+    eprintln!("{said}");
+    said
+}
+
 /// A size as an operator reads one: in KiB, in MiB from ten of those, or
 /// "unlimited".
 ///
@@ -1767,6 +1819,22 @@ impl Asking {
         }
     }
 
+    /// A beacon has said to ask the vehicle's status, while the window is
+    /// matched for commanding: QUERY_STATUS is sent on a thread of its own,
+    /// and Last Response says what it answered, on the window's.
+    pub(crate) fn status(&self) {
+        let link = self.link.clone();
+        let weak = self.ui.clone();
+        thread::spawn(move || {
+            let said = status_said(&link);
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(ui) = weak.upgrade() {
+                    ui.set_last_response(SharedString::from(said));
+                }
+            });
+        });
+    }
+
     /// Settles an owed question on a thread of its own, and shows what it
     /// came to on the window's.
     ///
@@ -2181,7 +2249,8 @@ fn command_a_node(
 /// The beacon watch's callbacks: contact lost makes every node's status
 /// stale, on the window's thread, and forgets what was owed; contact made
 /// owes the question, and the window becoming matched for commanding asks
-/// it, both off the window's thread.
+/// it, both off the window's thread; and a beacon saying to ask the
+/// vehicle's status, while the window is matched, sends QUERY_STATUS.
 pub(crate) fn contacts_for(
     ui: &MainWindow,
     asking: Option<&Asking>,
@@ -2209,6 +2278,10 @@ pub(crate) fn contacts_for(
         }),
         commanding: asking.cloned().map(|asking| {
             Arc::new(move || asking.may_ask_now())
+                as crate::beacon_receive::OnContact
+        }),
+        status: asking.cloned().map(|asking| {
+            Arc::new(move || asking.status())
                 as crate::beacon_receive::OnContact
         }),
     }
@@ -2546,6 +2619,7 @@ pub(crate) fn command_buttons(
                 MenuAction::Threads => {
                     query_threads(&ui, &link, &agreed, &model)
                 }
+                MenuAction::Status => query_status(&ui, &link),
                 MenuAction::Ping => {
                     if refused_unmatched(
                         &ui,
@@ -4406,6 +4480,66 @@ pub(crate) mod tests {
         at.parse::<tcsos::net::SocketAddr>()
             .expect("an address")
             .port()
+    }
+
+    /// QUERY_STATUS, sent where the window is matched for commanding, is
+    /// answered with what is wrong beside the nodes, and Last Response says
+    /// it by its error number's name and meaning.
+    #[test]
+    fn the_vehicles_status_is_said_by_name_and_meaning() {
+        use tcsos::net::UdpSocket;
+        use tcsprotocol::status::{ErrorNumber, VehicleStatus};
+        use tcsprotocol::{
+            Command, ConfigDigest, HostPort, QueryStatusTelemetry, Telemetry,
+        };
+
+        let ours = ConfigDigest([0x5Au8; 16]);
+        let matched = Matched::for_configuration(ours);
+        matched.beacon(false, Some(ours), tcsmoc::beacon::Stage::Heard, false);
+        matched.connect_answered(ours, matched.before_connect());
+        assert!(matched.for_commanding());
+
+        // A simulated vehicle whose segsend is not there.
+        let vehicle = UdpSocket::bind("127.0.0.1:0").expect("a stub socket");
+        let at = vehicle.local_addr().expect("where it is").to_string();
+        let answering = tcsos::thread::spawn(move || {
+            let mut buffer = [0u8; 256];
+            let (size, from) = vehicle.recv_from(&mut buffer).expect("asked");
+            let command = Command::read(&buffer[..size]).expect("a command");
+            let Command::QueryStatus(asked) = &command else {
+                panic!("the window sent {:?}", command.cmd_type());
+            };
+            let answer = Telemetry::QueryStatus(QueryStatusTelemetry::new(
+                asked.header.sequence,
+                tcsprotocol::CommandStatus::Success,
+                VehicleStatus {
+                    segsend: ErrorNumber::NotFound,
+                },
+            ));
+            vehicle.send_to(&answer.to_bytes(), from).expect("answered");
+        });
+
+        let here = |port| HostPort {
+            address: "127.0.0.1".to_string(),
+            port,
+        };
+        let link = Mutex::new(CiLink::down_commanding(
+            "127.0.0.1:0",
+            Commanded {
+                from: here(0),
+                to: here(vehicle_port(&at)),
+            },
+            matched,
+        ));
+        link.lock()
+            .unwrap()
+            .connect(&at)
+            .expect("the link comes up");
+        assert_eq!(
+            status_said(&link),
+            "QUERY_STATUS: segsend NotFound: the program is not there"
+        );
+        answering.join().expect("the stub");
     }
 
     /// What a refused node command says is one sentence, spaced as one: a

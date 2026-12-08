@@ -2513,8 +2513,10 @@ gives each source its port, so a channel's ID and its port are the one node id
 counted on from two bases. Each source drawn into the node is the channel at
 ``fprime_id_base`` plus its node id, named after it; the bridge's own channels
 -- the beacon's stage and restart flag, the two halves of the match, the four
-counts of what has arrived, how many data were longer than a channel holds, and
-how many from a node of values were not one -- follow every node id the
+counts of what has arrived, how many data were longer than a channel holds,
+how many from a node of values were not one, the memory ``QUERY_THREADS``
+reports, the beacon's memory and status flags, and segsend's status -- follow
+every node id the
 configuration has, so that drawing a new link never moves one. The component
 instance's base ID is
 ``fprime_id_base``, so an ID within the component is the node id itself;
@@ -2555,8 +2557,8 @@ Requirement
 
 The commands are one for each tcspecial command the bridge sends: ``PING``;
 ``START_NODE``, ``STOP_NODE`` and ``QUERY_NODE``, each naming a node by its
-name, which the model turns into the node id; ``QUERY_THREADS``; and
-``RESTART_ARM`` and ``RESTART``. CONNECT is not a command: the bridge sends one for each
+name, which the model turns into the node id; ``QUERY_THREADS``;
+``QUERY_STATUS``; and ``RESTART_ARM`` and ``RESTART``. CONNECT is not a command: the bridge sends one for each
 beacon heard while it is not matched for commanding, because nothing comes down until one is answered and a flight
 computer has nobody at it to press a button. A node command naming a node
 the configuration lacks is refused unsent. What tcspecial answers is the
@@ -2572,6 +2574,15 @@ is sized for the events its components send in the ordinary run of things, and
 a vehicle of a few dozen threads overflows it, losing the command's own
 completion with the rest; the thread nearest to overflowing its stack is what
 a flight computer acts on.
+
+The beacon's memory and status flags go to two channels of the bridge's own,
+``VehicleMemoryLocked`` and ``AskStatus``, written on every pass as
+``RestartFlag`` is. ``QUERY_STATUS`` writes segsend's error number to a
+third, ``SegsendStatus``, and says it, with its name and meaning as tcsmoc-c
+gives them, in a ``StatusQueried`` event. The bridge does not send it by
+itself when ``AskStatus`` is set: a flight computer acts on its channels by
+its own sequences, as it does on every other channel, and an F´ command it
+sends is one it can see in its own command history.
 
 ``SEND_DATA`` is the one command that is not tcspecial's: it sends its text up
 to the gateway node, as one datum, by tcsmoc-c's ``tcs_uplink``, and the

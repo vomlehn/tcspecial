@@ -6807,6 +6807,10 @@ is developed in.
 *asked* are two crates asking differently, which Cargo settles on one version
 that satisfies both.
 
+``make crates-used-check``, part of ``make check``, holds the table to the
+manifests and ``Cargo.lock``: it fails where a crate they name has no row, a
+row names one they do not, or a row's *asked* or *locked* is out of date.
+
 .. list-table::
    :header-rows: 1
    :widths: 18 10 14 22 26 10
@@ -6872,7 +6876,7 @@ that satisfies both.
      - Packs the picture File > Print makes into its PDF, as the PDF's own Flate.
      - `repository <https://github.com/Frommi/miniz_oxide>`__
    * - `path-clean <https://crates.io/crates/path-clean>`__
-     - 1.0
+     - 1.0.1
      - `1.0.1 <https://docs.rs/path-clean/1.0.1>`__
      - tcs-cfge
      - Where a name with ``..`` in it leads, for the files Save as writes.
@@ -6908,7 +6912,7 @@ that satisfies both.
      - The normal distribution of a simulated sensor's noise and the physical model's wander.
      - `repository <https://github.com/rust-random/rand>`__
    * - `rfd <https://crates.io/crates/rfd>`__
-     - 0.17
+     - 0.17.2
      - `0.17.2 <https://docs.rs/rfd/0.17.2>`__
      - tcs-cfge
      - The desktop's own Save dialog, for Save as, through the XDG desktop portal.
@@ -6920,7 +6924,7 @@ that satisfies both.
      - Turns the configuration, the commands and the telemetry into Rust types and back.
      - `repository <https://github.com/serde-rs/serde>`__
    * - `serde_json <https://crates.io/crates/serde_json>`__
-     - 1.0
+     - 1, 1.0
      - `1.0.151 <https://docs.rs/serde_json/1.0.151>`__
      - tcs-cfge (tests only), tcsprotocol, tcs-verify
      - The value tree a configuration's digest is taken over and its two spellings are compared as, and the schema tests. Nothing on the link is JSON.

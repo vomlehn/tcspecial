@@ -226,6 +226,10 @@ help:
 		"built from"
 	@echo "                     is not the release set's version, or" \
 		"is a checkout"
+	@echo "  make crates-used-check - Fail where the manual's Crates" \
+		"Used table"
+	@echo "                     is not what the manifests and" \
+		"Cargo.lock say"
 	@echo "  make generated-check - Fail where tcsprotocol's committed" \
 		"codecs are"
 	@echo "                     not what the pinned tcs-xtce" \
@@ -658,6 +662,14 @@ test-all: check whole-set package-check
 .PHONY: generated-check
 generated-check:
 	@$(MAKE) --no-print-directory -C tcsprotocol generated-check
+
+# Fail where the manual's Crates Used table is not what the manifests take
+# from crates.io and Cargo.lock builds: a crate missing or not used, or
+# its Asked or Locked out of date. The table is written by hand; this is
+# what keeps it true.
+.PHONY: crates-used-check
+crates-used-check:
+	cd $(RUST) && python3 -I bin/crates-used-check docs/tcspecial.rst
 
 # Compare the two spellings of every one of them.
 #
@@ -1634,6 +1646,7 @@ check:
 	$(MAKE) --no-print-directory operational-names
 	$(MAKE) --no-print-directory release-set
 	$(MAKE) --no-print-directory generated-check
+	$(MAKE) --no-print-directory crates-used-check
 	$(MAKE) --no-print-directory doc-headers
 	$(MAKE) --no-print-directory html-check
 	$(MAKE) --no-print-directory -C container check

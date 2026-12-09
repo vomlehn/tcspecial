@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""crates-used-check: holds the manual's Crates Used table to the build.
+
+    bin/crates-used-check MANUAL
+
+The manual's "Crates Used" section lists, in a table, every crate the
+workspace's manifests name directly from crates.io: what each asks for,
+the version Cargo.lock builds, who uses it and what for. The table is
+written by hand, and the manifests and the lock move under it, so this
+says where it and they part:
+
+  * a crate the manifests name from crates.io that the table lacks, or a
+    row for a crate they do not name;
+  * a row whose Asked is not what the manifests ask for, each request
+    written without its caret, separated by commas;
+  * a row whose Locked is not a version Cargo.lock builds of the crate,
+    or not one that what is asked admits.
+
+Used by and What for are prose, and are not checked. It runs cargo
+metadata, offline, from the current directory, which must be the
+workspace's top. Exits 0 where the table agrees, 1 naming each
+difference where it does not, and 2 where something cannot be read.
+"""
+
+import json
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+# The table's own heading, and the line its rows follow.
+SECTION = "Crates Used\n===========\n"
+HEADER_END = "     - Source\n"
+
+# A row's first three cells: the crate, as a link to crates.io; what is
+# asked; and the version locked, as a link to docs.rs or bare.
+ROW = re.compile(
+    r"^   \* - `([A-Za-z0-9_-]+) <https://crates\.io/crates/[^>]+>`__\n"
+    r"     - ([^\n]*)\n"
+    r"     - ([^\n]*)\n", re.M)
+
+
+def direct_dependencies(metadata):
+    """Lists what the workspace's manifests take from crates.io directly.
+
+    Args:
+        metadata: cargo metadata --no-deps, read.
+
+    Returns:
+        Each crate's name, with the set of requirements asked for it,
+        carets dropped: "^1.18" is "1.18".
+    """
+    asked = {}
+    for package in metadata["packages"]:
+        for dep in package["dependencies"]:
+            if not (dep.get("source") or "").startswith("registry"):
+                continue
+            asked.setdefault(dep["name"], set()).add(
+                dep["req"].removeprefix("^"))
+    return asked
+
+
+def locked_versions(lock):
+    """Lists the versions Cargo.lock builds of each crate from crates.io.
+
+    Args:
+        lock: Cargo.lock, read.
+
+    Returns:
+        Each crate's name, with the set of its versions locked.
+    """
+    versions = {}
+    for package in lock.get("package", []):
+        if package.get("source", "").startswith("registry"):
+            versions.setdefault(package["name"], set()).add(
+                package["version"])
+    return versions
+
+
+def numbers(text):
+    """Reads a version, or the version of a requirement, as numbers.
+
+    Args:
+        text: Such as "0.7.0", "1.18" or "=0.8.1".
+
+    Returns:
+        Its numbers, as many as it gives.
+    """
+    return [int(n) for n in re.findall(r"\d+", text)]
+
+
+def admits(requirement, version):
+    """Says whether a requirement, as the manifests write it, admits a
+    version.
+
+    Args:
+        requirement: Such as "1.18" (a caret requirement, its caret
+                     dropped), "=0.8.1", or "*".
+        version:     Such as "1.18.1".
+
+    Returns:
+        True if Cargo would take the version for the requirement.
+    """
+    if requirement == "*":
+        return True
+    want, have = numbers(requirement), numbers(version)
+    if requirement.startswith("="):
+        return have[:len(want)] == want
+    if requirement[0].isdigit() or requirement.startswith("^"):
+        if have[:len(want)] < want:
+            return False
+        # A caret requirement may not move the first figure that is not
+        # zero, or the last one it gives where all are zero.
+        fixed = next((i for i, n in enumerate(want) if n), len(want) - 1)
+        return have[:fixed + 1] == want[:fixed + 1]
+    # Other operators are not used in this workspace; say so rather than
+    # guess.
+    raise ValueError(f"cannot read the requirement {requirement!r}")
+
+
+def table_rows(manual):
+    """Reads the Crates Used table's rows.
+
+    Args:
+        manual: The manual's text.
+
+    Returns:
+        (name, asked, locked, line) for each row: asked as the set of
+        requests it gives, locked as the version it gives, and the line
+        the row starts on.
+
+    Raises:
+        ValueError: The manual has no Crates Used table.
+    """
+    start = manual.find(SECTION)
+    if start < 0:
+        raise ValueError("there is no \"Crates Used\" section")
+    header = manual.find(HEADER_END, start)
+    if header < 0:
+        raise ValueError("the \"Crates Used\" section has no table")
+    header += len(HEADER_END)
+    # The table ends at the first line that is not indented.
+    end = re.compile(r"\n(?! |\n)").search(manual, header)
+    end = end.start() + 1 if end else len(manual)
+    rows = []
+    for row in ROW.finditer(manual, header, end):
+        locked = re.search(r"\d+(\.\d+)*", row.group(3))
+        rows.append((row.group(1),
+                     {a.strip() for a in row.group(2).split(",")},
+                     locked.group(0) if locked else row.group(3),
+                     manual.count("\n", 0, row.start()) + 1))
+    return rows
+
+
+def differences(rows, asked, locked, where):
+    """Says where the table and the build part.
+
+    Args:
+        rows:   The table's rows, from table_rows.
+        asked:  What the manifests ask for, from direct_dependencies.
+        locked: What the lock builds, from locked_versions.
+        where:  The manual's name, for the messages.
+
+    Returns:
+        A message for each difference, naming the line and what to write.
+    """
+    found = []
+    named = {row[0] for row in rows}
+    for name in sorted(set(asked) - named):
+        found.append(f"{where}: Crates Used has no row for {name}, which "
+                     f"the manifests ask for as "
+                     f"{', '.join(sorted(asked[name]))}: add one")
+    for name, row_asked, row_locked, line in rows:
+        if name not in asked:
+            found.append(f"{where}:{line}: {name} is in Crates Used, but no "
+                         f"manifest names it: remove its row")
+            continue
+        if row_asked != asked[name]:
+            found.append(f"{where}:{line}: {name}'s Asked is "
+                         f"{', '.join(sorted(row_asked))}, but the "
+                         f"manifests ask for "
+                         f"{', '.join(sorted(asked[name]))}")
+        versions = locked.get(name, set())
+        if row_locked not in versions:
+            found.append(f"{where}:{line}: {name}'s Locked is {row_locked}, "
+                         f"but Cargo.lock builds "
+                         f"{', '.join(sorted(versions)) or 'none'}")
+        elif not any(admits(a, row_locked) for a in asked[name]):
+            fits = sorted(v for v in versions
+                          if any(admits(a, v) for a in asked[name]))
+            found.append(f"{where}:{line}: {name}'s Locked is {row_locked}, "
+                         f"which the manifests' requests do not admit: "
+                         f"write {', '.join(fits) or 'the one they build'}")
+    return found
+
+
+def main(argv):
+    """Checks the table the command line names.
+
+    Args:
+        argv: The command line, the program's name first.
+
+    Returns:
+        The exit status: 0, 1 or 2, as the module's head says.
+    """
+    if len(argv) != 2:
+        print(__doc__.split("\n\n")[1].strip(), file=sys.stderr)
+        return 2
+    try:
+        manual = Path(argv[1]).read_text()
+        metadata = json.loads(subprocess.run(
+            ["cargo", "metadata", "-q", "--offline", "--no-deps",
+             "--format-version", "1"],
+            check=True, capture_output=True, text=True).stdout)
+        lock = tomllib.loads(Path("Cargo.lock").read_text())
+        rows = table_rows(manual)
+        found = differences(rows, direct_dependencies(metadata),
+                            locked_versions(lock), argv[1])
+    except (OSError, ValueError, subprocess.CalledProcessError,
+            tomllib.TOMLDecodeError) as error:
+        print(f"crates-used-check: {error}", file=sys.stderr)
+        return 2
+    for message in found:
+        print(message, file=sys.stderr)
+    if found:
+        print(f"crates-used-check: {len(found)} to change in Crates Used",
+              file=sys.stderr)
+        return 1
+    print(f"crates-used-check: Crates Used names the {len(rows)} crates the "
+          f"manifests take from crates.io, as asked and locked")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

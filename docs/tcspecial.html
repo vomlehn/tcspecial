@@ -6791,6 +6791,9 @@ is developed in.</p>
 1.18 on -- and <em>locked</em> is the one <tt class="docutils literal">Cargo.lock</tt> builds. Two figures under
 <em>asked</em> are two crates asking differently, which Cargo settles on one version
 that satisfies both.</p>
+<p><tt class="docutils literal">make <span class="pre">crates-used-check</span></tt>, part of <tt class="docutils literal">make check</tt>, holds the table to the
+manifests and <tt class="docutils literal">Cargo.lock</tt>: it fails where a crate they name has no row, a
+row names one they do not, or a row's <em>asked</em> or <em>locked</em> is out of date.</p>
 <table border="1" class="docutils">
 <colgroup>
 <col width="18%" />
@@ -6874,7 +6877,7 @@ that satisfies both.</p>
 <td><a class="reference external" href="https://github.com/Frommi/miniz_oxide">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/path-clean">path-clean</a></td>
-<td>1.0</td>
+<td>1.0.1</td>
 <td><a class="reference external" href="https://docs.rs/path-clean/1.0.1">1.0.1</a></td>
 <td>tcs-cfge</td>
 <td>Where a name with <tt class="docutils literal">..</tt> in it leads, for the files Save as writes.</td>
@@ -6916,7 +6919,7 @@ that satisfies both.</p>
 <td><a class="reference external" href="https://github.com/rust-random/rand">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/rfd">rfd</a></td>
-<td>0.17</td>
+<td>0.17.2</td>
 <td><a class="reference external" href="https://docs.rs/rfd/0.17.2">0.17.2</a></td>
 <td>tcs-cfge</td>
 <td>The desktop's own Save dialog, for Save as, through the XDG desktop portal.</td>
@@ -6930,7 +6933,7 @@ that satisfies both.</p>
 <td><a class="reference external" href="https://github.com/serde-rs/serde">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/serde_json">serde_json</a></td>
-<td>1.0</td>
+<td>1, 1.0</td>
 <td><a class="reference external" href="https://docs.rs/serde_json/1.0.151">1.0.151</a></td>
 <td>tcs-cfge (tests only), tcsprotocol, tcs-verify</td>
 <td>The value tree a configuration's digest is taken over and its two spellings are compared as, and the schema tests. Nothing on the link is JSON.</td>

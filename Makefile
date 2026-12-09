@@ -58,7 +58,7 @@ include $(CURDIR)/beside.mk
 # unless TCS_HELPERS names another, used where it is rather than installed.
 # Installing and packaging check it first: see the tcs-helpers target.
 TCS_HELPERS ?= $(BESIDE)/tcs-helpers
-TCS_HELPERS_REQUIRED := 0.16.0
+TCS_HELPERS_REQUIRED := 0.17.0
 # tcs-xtce, whose generator, tcs-xtce, writes the link's codecs and whose
 # checker checks the documentation's headers: a checkout of
 # https://github.com/vomlehn/tcs-xtce beside this one. See the tcs-xtce
@@ -611,7 +611,9 @@ release-set: tcs-helpers
 # Build and test tcspecial against the other TCS projects as they stand in
 # the checkouts beside it, rather than as they are on crates.io: every
 # crate of the release set that one of them holds is patched to it, in a
-# cargo home of its own, which the builds tests start read as well. Run it
+# cargo home of its own, which the builds tests start read as well, and
+# release-set puts the lock back afterwards, the patched build having
+# rewritten it to take those crates from the checkouts. Run it
 # before publishing a set, so that a change in one project that breaks
 # another is found while both can still change. Each checkout must be at
 # the set's version.
@@ -619,8 +621,8 @@ WHOLE_SET_HOME := $(CURDIR)/target/whole-set
 
 .PHONY: whole-set
 whole-set: tcs-helpers
-	$(TCS_HELPERS)/bin/release-set --cargo-home $(WHOLE_SET_HOME)
-	cd $(RUST) && CARGO_HOME=$(WHOLE_SET_HOME) cargo test --workspace
+	$(TCS_HELPERS)/bin/release-set --cargo-home $(WHOLE_SET_HOME) \
+		-- cargo test --workspace
 
 # Package each crate this tree publishes -- those whose manifests do not
 # say publish = false -- and build it from its package, as crates.io

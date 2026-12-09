@@ -12,7 +12,7 @@ build-backend = "setuptools.build_meta"
 name = "tcs-ui"
 # The workspace's version, [workspace.metadata.tcs] in ../../Cargo.toml.
 # python/tests/test_version.py fails when the two differ.
-version = "0.3.1"
+version = "0.4.0"
 description = "The beacon panel and the Tk theme of tcspecial's windows"
 readme = "README.md"
 license = { text = "MIT OR Apache-2.0" }

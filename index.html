@@ -225,9 +225,9 @@ from nothing to a vehicle, a simulator of its hardware and a ground
 station running on your desk, in about fifteen minutes, from the
 released packages: no build. On Ubuntu 22.04 or later, or Debian 12 or
 later:</p>
-<pre><code> release=https://github.com/vomlehn/tcspecial/releases/download/v0.3.1
+<pre><code> release=https://github.com/vomlehn/tcspecial/releases/download/v0.4.0
  for p in tcspecial tcsmoc tcs-tools tcspecial-test tcspecial-examples
- do curl -fLO &quot;$release/${p}_0.3.1-1_amd64.deb&quot;; done
+ do curl -fLO &quot;$release/${p}_0.4.0-1_amd64.deb&quot;; done
  sudo apt update &amp;&amp; sudo apt install ./*.deb
  export PATH=/opt/tcs/bin:$PATH
  tcsx --no-memlock thermostat</code></pre>
@@ -775,16 +775,16 @@ not supplied.</li>
 <li><strong>rpm:</strong>
 <ul>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial</code></a>,
-0.3.1 on GitHub, the flight software: the <code>tcspecial</code> program
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcspecial</code></a>,
+0.4.0 on GitHub, the flight software: the <code>tcspecial</code> program
 and its systemd unit, <code>tcspecial.service</code>. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcsmoc</code></a>,
-0.3.1 on GitHub, what a ground station is built on:
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcsmoc</code></a>,
+0.4.0 on GitHub, what a ground station is built on:
 <code>libtcsmoc-c</code>, shared and static, its header
 <code>tcsmoc-c.h</code> and <code>tcsmoc-c.pc</code>; the Python
 packages <code>tcsprotocol</code> and <code>tcsmoc</code>; the
@@ -798,8 +798,8 @@ distribution; installed with it.</li>
 recommended, so installed unless weak dependencies are off.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcs-tools</code></a>,
-0.3.1 on GitHub, the configuration editor and checkers:
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcs-tools</code></a>,
+0.4.0 on GitHub, the configuration editor and checkers:
 <code>tcs-cfge</code>, <code>tcs-verify</code> and
 <code>tcs-conflict</code>, and the Python package <code>tcs_ui</code>.
 Needs:
@@ -814,8 +814,8 @@ OpenGL, Wayland): the distribution; installed with it.</li>
 recommended, so installed unless weak dependencies are off.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-test</code></a>,
-0.3.1 on GitHub, the test ground station and the simulator:
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcspecial-test</code></a>,
+0.4.0 on GitHub, the test ground station and the simulator:
 <code>tcs-moc</code>, <code>tcs-sim</code>, <code>tcs-relay</code> and
 <code>segsend</code>, and the five test apps. Needs:
 <ul>
@@ -827,8 +827,8 @@ fetched, so install it with this one, in one dnf command.</li>
 OpenGL, Wayland): the distribution; installed with it.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-examples</code></a>,
-0.3.1 on GitHub, the examples – configurations in both spellings,
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcspecial-examples</code></a>,
+0.4.0 on GitHub, the examples – configurations in both spellings,
 simulator files, diagrams, the Python ground stations, the
 <code>beacon</code> and <code>lorem_gateway</code> programs – and
 <code>tcsx</code>, which runs them. Needs:
@@ -845,8 +845,8 @@ installed with it.</li>
 OpenGL, Wayland): the distribution; installed with it.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-doc</code></a>,
-0.3.1 on GitHub, the manuals and designs, as HTML and PDF. Needs:
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcspecial-doc</code></a>,
+0.4.0 on GitHub, the manuals and designs, as HTML and PDF. Needs:
 <ul>
 <li><code>tcspecial-examples</code>, the same version: the same release;
 not fetched, so install it with this one, in one dnf command.</li>
@@ -855,16 +855,16 @@ not fetched, so install it with this one, in one dnf command.</li>
 <li><strong>deb:</strong>
 <ul>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial</code></a>,
-0.3.1 on GitHub, the flight software: the <code>tcspecial</code> program
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcspecial</code></a>,
+0.4.0 on GitHub, the flight software: the <code>tcspecial</code> program
 and its systemd unit, <code>tcspecial.service</code>. Needs:
 <ul>
 <li>the C library and the other shared libraries it links: the
 distribution; installed with it.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcsmoc</code></a>,
-0.3.1 on GitHub, what a ground station is built on:
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcsmoc</code></a>,
+0.4.0 on GitHub, what a ground station is built on:
 <code>libtcsmoc-c</code>, shared and static, its header
 <code>tcsmoc-c.h</code> and <code>tcsmoc-c.pc</code>; the Python
 packages <code>tcsprotocol</code> and <code>tcsmoc</code>; the
@@ -878,8 +878,8 @@ distribution; installed with it.</li>
 recommends are off.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcs-tools</code></a>,
-0.3.1 on GitHub, the configuration editor and checkers:
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcs-tools</code></a>,
+0.4.0 on GitHub, the configuration editor and checkers:
 <code>tcs-cfge</code>, <code>tcs-verify</code> and
 <code>tcs-conflict</code>, and the Python package <code>tcs_ui</code>.
 Needs:
@@ -895,8 +895,8 @@ OpenGL, Wayland): the distribution; installed with it.</li>
 recommended, so installed unless recommends are off.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-test</code></a>,
-0.3.1 on GitHub, the test ground station and the simulator:
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcspecial-test</code></a>,
+0.4.0 on GitHub, the test ground station and the simulator:
 <code>tcs-moc</code>, <code>tcs-sim</code>, <code>tcs-relay</code> and
 <code>segsend</code>, and the five test apps. Needs:
 <ul>
@@ -908,8 +908,8 @@ fetched, so install it with this one, in one apt command.</li>
 OpenGL, Wayland): the distribution; installed with it.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-examples</code></a>,
-0.3.1 on GitHub, the examples – configurations in both spellings,
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcspecial-examples</code></a>,
+0.4.0 on GitHub, the examples – configurations in both spellings,
 simulator files, diagrams, the Python ground stations, the
 <code>beacon</code> and <code>lorem_gateway</code> programs – and
 <code>tcsx</code>, which runs them. Needs:
@@ -926,8 +926,8 @@ it.</li>
 OpenGL, Wayland): the distribution; installed with it.</li>
 </ul></li>
 <li><a
-href="https://github.com/vomlehn/tcspecial/releases/tag/v0.3.1"><code>tcspecial-doc</code></a>,
-0.3.1 on GitHub, the manuals and designs, as HTML and PDF. Needs:
+href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0"><code>tcspecial-doc</code></a>,
+0.4.0 on GitHub, the manuals and designs, as HTML and PDF. Needs:
 <ul>
 <li><code>tcspecial-examples</code>, the same version: the same release;
 not fetched, so install it with this one, in one apt command.</li>

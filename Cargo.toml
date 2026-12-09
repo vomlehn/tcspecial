@@ -86,7 +86,7 @@ repository = "https://github.com/vomlehn/tcspecial"
 # Here and not under [workspace.package], which is only for what members
 # inherit, so that cargo does not call it unused.
 [workspace.metadata.tcs]
-version = "0.3.1"
+version = "0.4.0"
 #log = "0.4"
 #env_logger = "0.10"
 

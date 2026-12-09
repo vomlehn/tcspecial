@@ -4568,8 +4568,8 @@ under ``build/stage``. Then, as root:
 
 .. code-block:: console
 
-   # apt install ./build/packages/tcspecial_0.3.1-1_amd64.deb
-   # dnf install ./build/packages/tcspecial-0.3.1-1.x86_64.rpm
+   # apt install ./build/packages/tcspecial_0.4.0-1_amd64.deb
+   # dnf install ./build/packages/tcspecial-0.4.0-1.x86_64.rpm
 
 A package also installs what makes ``/opt/tcs`` usable without being told
 of it, each file named after the package so that no two own one:
@@ -6792,7 +6792,7 @@ read, each with a manual of its own:
 Crates Used
 ===========
 These are the crates the workspace's ``Cargo.toml`` files name directly --
-every one of the nineteen manifests, the root and each crate under it. The
+every manifest in it, the root and each crate under it. The
 crates they depend on in turn are not listed: ``cargo tree`` shows the whole
 graph, and ``Cargo.lock`` says which version of each is built.
 
@@ -6823,12 +6823,30 @@ that satisfies both.
      - tcspecial
      - Prints tcspecial's log, at the level ``RUST_LOG`` sets.
      - `repository <https://github.com/rust-cli/env_logger>`__
+   * - `getrandom <https://crates.io/crates/getrandom>`__
+     - 0.2
+     - `0.2.17 <https://docs.rs/getrandom/0.2.17>`__
+     - tcs-sim, in a web page
+     - Tells rand to take its randomness from the browser, where there is no operating system to ask.
+     - `repository <https://github.com/rust-random/getrandom>`__
    * - `i-slint-backend-testing <https://crates.io/crates/i-slint-backend-testing>`__
      - 1.18
      - `1.18.1 <https://docs.rs/i-slint-backend-testing/1.18.1>`__
      - tcs-cfge, tcs-moc, tcs-sim, examples/beacon (tests only)
      - Runs the windows with no display, so their tests can press buttons.
      - `repository <https://github.com/slint-ui/slint>`__
+   * - `jsonschema <https://crates.io/crates/jsonschema>`__
+     - 0.60
+     - `0.60.2 <https://docs.rs/jsonschema/0.60.2>`__
+     - tcs-cfge (tests only)
+     - Checks the simulator file schema against the files it describes.
+     - `repository <https://github.com/Stranger6667/jsonschema>`__
+   * - `leb128 <https://crates.io/crates/leb128>`__
+     - 0.2
+     - `0.2.7 <https://docs.rs/leb128/0.2.7>`__
+     - tcsprotocol
+     - The variable-length counts the link's typed data are prefixed with.
+     - `repository <https://github.com/gimli-rs/leb128>`__
    * - `libc <https://crates.io/crates/libc>`__
      - 0.2
      - `0.2.190 <https://docs.rs/libc/0.2.190>`__
@@ -6847,18 +6865,30 @@ that satisfies both.
      - tcsprotocol
      - The digest of a configuration, which both ends compare.
      - `repository <https://github.com/stainless-steel/md5>`__
-   * - `nix <https://crates.io/crates/nix>`__
-     - 0.27
-     - `0.27.1 <https://docs.rs/nix/0.27.1>`__
-     - tcspecial
-     - Waiting on several descriptors at once, and file controls.
-     - `repository <https://github.com/nix-rust/nix>`__
+   * - `miniz_oxide <https://crates.io/crates/miniz_oxide>`__
+     - 0.8
+     - `0.8.9 <https://docs.rs/miniz_oxide/0.8.9>`__
+     - tcs-cfge
+     - Packs the picture File > Print makes into its PDF, as the PDF's own Flate.
+     - `repository <https://github.com/Frommi/miniz_oxide>`__
    * - `path-clean <https://crates.io/crates/path-clean>`__
      - 1.0
      - `1.0.1 <https://docs.rs/path-clean/1.0.1>`__
      - tcs-cfge
      - Where a name with ``..`` in it leads, for the files Save as writes.
      - `repository <https://github.com/danreeves/path-clean>`__
+   * - `png <https://crates.io/crates/png>`__
+     - 0.18
+     - `0.18.1 <https://docs.rs/png/0.18.1>`__
+     - tcs-cfge, tcs-moc, tcs-sim and examples/lander (tests only)
+     - Writes the windows' screenshots, which the manuals' pictures are.
+     - `repository <https://github.com/image-rs/image-png>`__
+   * - `pyo3 <https://crates.io/crates/pyo3>`__
+     - 0.30
+     - `0.30.1 <https://docs.rs/pyo3/0.30.1>`__
+     - tcsmoc-python
+     - The Python extension module through which the Python ground stations use the Rust.
+     - `repository <https://github.com/pyo3/pyo3>`__
    * - `quick-xml <https://crates.io/crates/quick-xml>`__
      - 0.42
      - `0.42.0 <https://docs.rs/quick-xml/0.42.0>`__
@@ -6871,6 +6901,12 @@ that satisfies both.
      - tcs-sim
      - What a simulated device sends, and the faults it is told to make.
      - `repository <https://github.com/rust-random/rand>`__
+   * - `rand_distr <https://crates.io/crates/rand_distr>`__
+     - 0.4
+     - `0.4.3 <https://docs.rs/rand_distr/0.4.3>`__
+     - tcs-sim
+     - The normal distribution of a simulated sensor's noise and the physical model's wander.
+     - `repository <https://github.com/rust-random/rand>`__
    * - `rfd <https://crates.io/crates/rfd>`__
      - 0.17
      - `0.17.2 <https://docs.rs/rfd/0.17.2>`__
@@ -6879,7 +6915,7 @@ that satisfies both.
      - `repository <https://github.com/PolyMeilex/rfd>`__
    * - `serde <https://crates.io/crates/serde>`__
      - 1.0
-     - `1.0.229 <https://docs.rs/serde/1.0.229>`__
+     - `1.0.230 <https://docs.rs/serde/1.0.230>`__
      - tcs-cfge, tcsmoc, tcsprotocol, tcs-moc, tcspecial, tcs-sim
      - Turns the configuration, the commands and the telemetry into Rust types and back.
      - `repository <https://github.com/serde-rs/serde>`__
@@ -6896,6 +6932,12 @@ that satisfies both.
      - Reads configuration files written in YAML, and the editor's undo
        history, which it keeps on disk.
      - `repository <https://github.com/cafkafk/serde-yaml>`__
+   * - `signal-hook <https://crates.io/crates/signal-hook>`__
+     - 0.4
+     - `0.4.6 <https://docs.rs/signal-hook/0.4.6>`__
+     - tcsos, on Linux
+     - Notes a signal in a flag, which is all a signal handler may safely do.
+     - `repository <https://github.com/vorner/signal-hook>`__
    * - `similar <https://crates.io/crates/similar>`__
      - 3.2
      - `3.2.1 <https://docs.rs/similar/3.2.1>`__
@@ -6922,17 +6964,29 @@ that satisfies both.
      - tcspecial
      - Sets a socket up before it is bound, which the standard library cannot.
      - `repository <https://github.com/rust-lang/socket2>`__
+   * - `tcscrc <https://crates.io/crates/tcscrc>`__
+     - =0.1.0
+     - `0.1.0 <https://docs.rs/tcscrc/0.1.0>`__
+     - tcsprotocol
+     - The CRCs, sums and exclusive ors that frame and check what a device sends.
+     - `repository <https://github.com/vomlehn/tcscrc>`__
    * - `tcslog <https://crates.io/crates/tcslog>`__
-     - 0.3.1
-     - `0.3.1 <https://docs.rs/tcslog/0.3.1>`__
+     - 0.7
+     - `0.7.0 <https://docs.rs/tcslog/0.7.0>`__
      - tcspecial
      - The vehicle's telemetry log: segment files, and recovering them after a power loss.
      - `repository <https://github.com/vomlehn/tcslog>`__
    * - `tcsxtce <https://crates.io/crates/tcsxtce>`__
-     - =0.7.0
-     - 0.7.0
-     - tcsprotocol
+     - =0.8.1
+     - `0.8.1 <https://docs.rs/tcsxtce/0.8.1>`__
+     - tcsprotocol, tcsmoc-python
      - tcs-xtce's runtime, the one part of tcs-xtce that is operational code: what the generated link packet code calls to pack and unpack the commands and answers, and the interface digest. Its Python, and tcs-xtce's generator, are taken from a checkout of tcs-xtce beside this tree, ``../tcs-xtce``, at the same version.
+     - `repository <https://github.com/vomlehn/tcs-xtce>`__
+   * - `tcsxtce-parse <https://crates.io/crates/tcsxtce-parse>`__
+     - =0.8.1
+     - `0.8.1 <https://docs.rs/tcsxtce-parse/0.8.1>`__
+     - tcsprotocol, with ``xtce-files``, and its tests
+     - Reads a device's XTCE document, where a configuration names one.
      - `repository <https://github.com/vomlehn/tcs-xtce>`__
    * - `tempfile <https://crates.io/crates/tempfile>`__
      - 3, 3.27.0
@@ -6947,10 +7001,38 @@ that satisfies both.
      - Writes the error types and their messages.
      - `repository <https://github.com/dtolnay/thiserror>`__
 
-``tcslog`` and ``tcs-xtce`` are this project's own: ``tcslog`` is the
-telemetry log, kept as a crate of its own so that it can be used and tested
-apart from tcspecial, and ``tcs-xtce`` is the packet compiler, a project of
-its own.
+   * - `wasm-bindgen <https://crates.io/crates/wasm-bindgen>`__
+     - 0.2
+     - `0.2.129 <https://docs.rs/wasm-bindgen/0.2.129>`__
+     - tcsos, in a web page
+     - Calls between the Rust and the page's JavaScript.
+     - `repository <https://github.com/wasm-bindgen/wasm-bindgen>`__
+   * - `wasm_thread <https://crates.io/crates/wasm_thread>`__
+     - 0.3.3
+     - `0.3.3 <https://docs.rs/wasm_thread/0.3.3>`__
+     - tcsos, in a web page
+     - Threads, as web workers sharing the page's memory.
+     - `repository <https://github.com/chemicstry/wasm_thread>`__
+   * - `web-sys <https://crates.io/crates/web-sys>`__
+     - 0.3
+     - `0.3.106 <https://docs.rs/web-sys/0.3.106>`__
+     - tcsos, in a web page
+     - The page's window, canvases and console.
+     - `repository <https://github.com/wasm-bindgen/wasm-bindgen>`__
+   * - `web-time <https://crates.io/crates/web-time>`__
+     - 1.1.0
+     - `1.1.0 <https://docs.rs/web-time/1.1.0>`__
+     - tcsos, in a web page
+     - The clock, where the standard library's has none.
+     - `repository <https://github.com/daxpedda/web-time>`__
+
+``tcslog``, ``tcsxtce``, ``tcsxtce-parse`` and ``tcscrc`` are TCS's own,
+each a project of its own so that it can be used and tested apart from
+tcspecial: ``tcslog`` is the telemetry log, ``tcsxtce`` and
+``tcsxtce-parse`` are tcs-xtce's runtime and its reader of XTCE
+documents, and ``tcscrc`` computes the CRCs and checksums. Each is at the
+version the TCS release set, tcs-helpers' ``release-set.toml``, holds it
+to.
 
 To see where everything in the build comes from, its dependencies included::
 

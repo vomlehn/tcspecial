@@ -4768,8 +4768,8 @@ into <tt class="docutils literal">build/packages</tt>; <tt class="docutils liter
 <tt class="docutils literal">make stage</tt>, which installs each package into a directory of its own
 under <tt class="docutils literal">build/stage</tt>. Then, as root:</p>
 <pre class="code console literal-block">
-<span class="generic prompt"># </span>apt<span class="whitespace"> </span>install<span class="whitespace"> </span>./build/packages/tcspecial_0.3.1-1_amd64.deb<span class="whitespace">
-</span><span class="generic prompt"># </span>dnf<span class="whitespace"> </span>install<span class="whitespace"> </span>./build/packages/tcspecial-0.3.1-1.x86_64.rpm
+<span class="generic prompt"># </span>apt<span class="whitespace"> </span>install<span class="whitespace"> </span>./build/packages/tcspecial_0.4.0-1_amd64.deb<span class="whitespace">
+</span><span class="generic prompt"># </span>dnf<span class="whitespace"> </span>install<span class="whitespace"> </span>./build/packages/tcspecial-0.4.0-1.x86_64.rpm
 </pre>
 <p>A package also installs what makes <tt class="docutils literal">/opt/tcs</tt> usable without being told
 of it, each file named after the package so that no two own one:
@@ -6779,7 +6779,7 @@ running any of it: see the <a class="reference external" href="tcs-verify.html">
 <div class="section" id="crates-used">
 <h1><a class="toc-backref" href="#toc-entry-118">Crates Used</a></h1>
 <p>These are the crates the workspace's <tt class="docutils literal">Cargo.toml</tt> files name directly --
-every one of the nineteen manifests, the root and each crate under it. The
+every manifest in it, the root and each crate under it. The
 crates they depend on in turn are not listed: <tt class="docutils literal">cargo tree</tt> shows the whole
 graph, and <tt class="docutils literal">Cargo.lock</tt> says which version of each is built.</p>
 <p>Every one is fetched from <a class="reference external" href="https://crates.io">crates.io</a>, the Rust package
@@ -6817,12 +6817,33 @@ that satisfies both.</p>
 <td>Prints tcspecial's log, at the level <tt class="docutils literal">RUST_LOG</tt> sets.</td>
 <td><a class="reference external" href="https://github.com/rust-cli/env_logger">repository</a></td>
 </tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/getrandom">getrandom</a></td>
+<td>0.2</td>
+<td><a class="reference external" href="https://docs.rs/getrandom/0.2.17">0.2.17</a></td>
+<td>tcs-sim, in a web page</td>
+<td>Tells rand to take its randomness from the browser, where there is no operating system to ask.</td>
+<td><a class="reference external" href="https://github.com/rust-random/getrandom">repository</a></td>
+</tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/i-slint-backend-testing">i-slint-backend-testing</a></td>
 <td>1.18</td>
 <td><a class="reference external" href="https://docs.rs/i-slint-backend-testing/1.18.1">1.18.1</a></td>
 <td>tcs-cfge, tcs-moc, tcs-sim, examples/beacon (tests only)</td>
 <td>Runs the windows with no display, so their tests can press buttons.</td>
 <td><a class="reference external" href="https://github.com/slint-ui/slint">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/jsonschema">jsonschema</a></td>
+<td>0.60</td>
+<td><a class="reference external" href="https://docs.rs/jsonschema/0.60.2">0.60.2</a></td>
+<td>tcs-cfge (tests only)</td>
+<td>Checks the simulator file schema against the files it describes.</td>
+<td><a class="reference external" href="https://github.com/Stranger6667/jsonschema">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/leb128">leb128</a></td>
+<td>0.2</td>
+<td><a class="reference external" href="https://docs.rs/leb128/0.2.7">0.2.7</a></td>
+<td>tcsprotocol</td>
+<td>The variable-length counts the link's typed data are prefixed with.</td>
+<td><a class="reference external" href="https://github.com/gimli-rs/leb128">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/libc">libc</a></td>
 <td>0.2</td>
@@ -6845,12 +6866,12 @@ that satisfies both.</p>
 <td>The digest of a configuration, which both ends compare.</td>
 <td><a class="reference external" href="https://github.com/stainless-steel/md5">repository</a></td>
 </tr>
-<tr><td><a class="reference external" href="https://crates.io/crates/nix">nix</a></td>
-<td>0.27</td>
-<td><a class="reference external" href="https://docs.rs/nix/0.27.1">0.27.1</a></td>
-<td>tcspecial</td>
-<td>Waiting on several descriptors at once, and file controls.</td>
-<td><a class="reference external" href="https://github.com/nix-rust/nix">repository</a></td>
+<tr><td><a class="reference external" href="https://crates.io/crates/miniz_oxide">miniz_oxide</a></td>
+<td>0.8</td>
+<td><a class="reference external" href="https://docs.rs/miniz_oxide/0.8.9">0.8.9</a></td>
+<td>tcs-cfge</td>
+<td>Packs the picture File &gt; Print makes into its PDF, as the PDF's own Flate.</td>
+<td><a class="reference external" href="https://github.com/Frommi/miniz_oxide">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/path-clean">path-clean</a></td>
 <td>1.0</td>
@@ -6858,6 +6879,20 @@ that satisfies both.</p>
 <td>tcs-cfge</td>
 <td>Where a name with <tt class="docutils literal">..</tt> in it leads, for the files Save as writes.</td>
 <td><a class="reference external" href="https://github.com/danreeves/path-clean">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/png">png</a></td>
+<td>0.18</td>
+<td><a class="reference external" href="https://docs.rs/png/0.18.1">0.18.1</a></td>
+<td>tcs-cfge, tcs-moc, tcs-sim and examples/lander (tests only)</td>
+<td>Writes the windows' screenshots, which the manuals' pictures are.</td>
+<td><a class="reference external" href="https://github.com/image-rs/image-png">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/pyo3">pyo3</a></td>
+<td>0.30</td>
+<td><a class="reference external" href="https://docs.rs/pyo3/0.30.1">0.30.1</a></td>
+<td>tcsmoc-python</td>
+<td>The Python extension module through which the Python ground stations use the Rust.</td>
+<td><a class="reference external" href="https://github.com/pyo3/pyo3">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/quick-xml">quick-xml</a></td>
 <td>0.42</td>
@@ -6873,6 +6908,13 @@ that satisfies both.</p>
 <td>What a simulated device sends, and the faults it is told to make.</td>
 <td><a class="reference external" href="https://github.com/rust-random/rand">repository</a></td>
 </tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/rand_distr">rand_distr</a></td>
+<td>0.4</td>
+<td><a class="reference external" href="https://docs.rs/rand_distr/0.4.3">0.4.3</a></td>
+<td>tcs-sim</td>
+<td>The normal distribution of a simulated sensor's noise and the physical model's wander.</td>
+<td><a class="reference external" href="https://github.com/rust-random/rand">repository</a></td>
+</tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/rfd">rfd</a></td>
 <td>0.17</td>
 <td><a class="reference external" href="https://docs.rs/rfd/0.17.2">0.17.2</a></td>
@@ -6882,7 +6924,7 @@ that satisfies both.</p>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/serde">serde</a></td>
 <td>1.0</td>
-<td><a class="reference external" href="https://docs.rs/serde/1.0.229">1.0.229</a></td>
+<td><a class="reference external" href="https://docs.rs/serde/1.0.230">1.0.230</a></td>
 <td>tcs-cfge, tcsmoc, tcsprotocol, tcs-moc, tcspecial, tcs-sim</td>
 <td>Turns the configuration, the commands and the telemetry into Rust types and back.</td>
 <td><a class="reference external" href="https://github.com/serde-rs/serde">repository</a></td>
@@ -6901,6 +6943,13 @@ that satisfies both.</p>
 <td>Reads configuration files written in YAML, and the editor's undo
 history, which it keeps on disk.</td>
 <td><a class="reference external" href="https://github.com/cafkafk/serde-yaml">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/signal-hook">signal-hook</a></td>
+<td>0.4</td>
+<td><a class="reference external" href="https://docs.rs/signal-hook/0.4.6">0.4.6</a></td>
+<td>tcsos, on Linux</td>
+<td>Notes a signal in a flag, which is all a signal handler may safely do.</td>
+<td><a class="reference external" href="https://github.com/vorner/signal-hook">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/similar">similar</a></td>
 <td>3.2</td>
@@ -6932,18 +6981,32 @@ built with <tt class="docutils literal">visual</tt></td>
 <td>Sets a socket up before it is bound, which the standard library cannot.</td>
 <td><a class="reference external" href="https://github.com/rust-lang/socket2">repository</a></td>
 </tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/tcscrc">tcscrc</a></td>
+<td>=0.1.0</td>
+<td><a class="reference external" href="https://docs.rs/tcscrc/0.1.0">0.1.0</a></td>
+<td>tcsprotocol</td>
+<td>The CRCs, sums and exclusive ors that frame and check what a device sends.</td>
+<td><a class="reference external" href="https://github.com/vomlehn/tcscrc">repository</a></td>
+</tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/tcslog">tcslog</a></td>
-<td>0.3.1</td>
-<td><a class="reference external" href="https://docs.rs/tcslog/0.3.1">0.3.1</a></td>
+<td>0.7</td>
+<td><a class="reference external" href="https://docs.rs/tcslog/0.7.0">0.7.0</a></td>
 <td>tcspecial</td>
 <td>The vehicle's telemetry log: segment files, and recovering them after a power loss.</td>
 <td><a class="reference external" href="https://github.com/vomlehn/tcslog">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/tcsxtce">tcsxtce</a></td>
-<td>=0.7.0</td>
-<td>0.7.0</td>
-<td>tcsprotocol</td>
+<td>=0.8.1</td>
+<td><a class="reference external" href="https://docs.rs/tcsxtce/0.8.1">0.8.1</a></td>
+<td>tcsprotocol, tcsmoc-python</td>
 <td>tcs-xtce's runtime, the one part of tcs-xtce that is operational code: what the generated link packet code calls to pack and unpack the commands and answers, and the interface digest. Its Python, and tcs-xtce's generator, are taken from a checkout of tcs-xtce beside this tree, <tt class="docutils literal"><span class="pre">../tcs-xtce</span></tt>, at the same version.</td>
+<td><a class="reference external" href="https://github.com/vomlehn/tcs-xtce">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/tcsxtce-parse">tcsxtce-parse</a></td>
+<td>=0.8.1</td>
+<td><a class="reference external" href="https://docs.rs/tcsxtce-parse/0.8.1">0.8.1</a></td>
+<td>tcsprotocol, with <tt class="docutils literal"><span class="pre">xtce-files</span></tt>, and its tests</td>
+<td>Reads a device's XTCE document, where a configuration names one.</td>
 <td><a class="reference external" href="https://github.com/vomlehn/tcs-xtce">repository</a></td>
 </tr>
 <tr><td><a class="reference external" href="https://crates.io/crates/tempfile">tempfile</a></td>
@@ -6960,12 +7023,43 @@ built with <tt class="docutils literal">visual</tt></td>
 <td>Writes the error types and their messages.</td>
 <td><a class="reference external" href="https://github.com/dtolnay/thiserror">repository</a></td>
 </tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/wasm-bindgen">wasm-bindgen</a></td>
+<td>0.2</td>
+<td><a class="reference external" href="https://docs.rs/wasm-bindgen/0.2.129">0.2.129</a></td>
+<td>tcsos, in a web page</td>
+<td>Calls between the Rust and the page's JavaScript.</td>
+<td><a class="reference external" href="https://github.com/wasm-bindgen/wasm-bindgen">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/wasm_thread">wasm_thread</a></td>
+<td>0.3.3</td>
+<td><a class="reference external" href="https://docs.rs/wasm_thread/0.3.3">0.3.3</a></td>
+<td>tcsos, in a web page</td>
+<td>Threads, as web workers sharing the page's memory.</td>
+<td><a class="reference external" href="https://github.com/chemicstry/wasm_thread">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/web-sys">web-sys</a></td>
+<td>0.3</td>
+<td><a class="reference external" href="https://docs.rs/web-sys/0.3.106">0.3.106</a></td>
+<td>tcsos, in a web page</td>
+<td>The page's window, canvases and console.</td>
+<td><a class="reference external" href="https://github.com/wasm-bindgen/wasm-bindgen">repository</a></td>
+</tr>
+<tr><td><a class="reference external" href="https://crates.io/crates/web-time">web-time</a></td>
+<td>1.1.0</td>
+<td><a class="reference external" href="https://docs.rs/web-time/1.1.0">1.1.0</a></td>
+<td>tcsos, in a web page</td>
+<td>The clock, where the standard library's has none.</td>
+<td><a class="reference external" href="https://github.com/daxpedda/web-time">repository</a></td>
+</tr>
 </tbody>
 </table>
-<p><tt class="docutils literal">tcslog</tt> and <tt class="docutils literal"><span class="pre">tcs-xtce</span></tt> are this project's own: <tt class="docutils literal">tcslog</tt> is the
-telemetry log, kept as a crate of its own so that it can be used and tested
-apart from tcspecial, and <tt class="docutils literal"><span class="pre">tcs-xtce</span></tt> is the packet compiler, a project of
-its own.</p>
+<p><tt class="docutils literal">tcslog</tt>, <tt class="docutils literal">tcsxtce</tt>, <tt class="docutils literal"><span class="pre">tcsxtce-parse</span></tt> and <tt class="docutils literal">tcscrc</tt> are TCS's own,
+each a project of its own so that it can be used and tested apart from
+tcspecial: <tt class="docutils literal">tcslog</tt> is the telemetry log, <tt class="docutils literal">tcsxtce</tt> and
+<tt class="docutils literal"><span class="pre">tcsxtce-parse</span></tt> are tcs-xtce's runtime and its reader of XTCE
+documents, and <tt class="docutils literal">tcscrc</tt> computes the CRCs and checksums. Each is at the
+version the TCS release set, tcs-helpers' <tt class="docutils literal"><span class="pre">release-set.toml</span></tt>, holds it
+to.</p>
 <p>To see where everything in the build comes from, its dependencies included:</p>
 <pre class="literal-block">
 $ cargo tree --workspace

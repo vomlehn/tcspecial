@@ -3,6 +3,7 @@ name = "tcs-diagram"
 version = "0.1.0"
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 # Published on crates.io, though it is not operational code: tcspecial's
 # visual window, built with the `visual` feature, draws with it. It never
 # flies, but may be used in ground testing on real devices, not simulated

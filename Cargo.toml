@@ -76,6 +76,8 @@ doc_overindented_list_items = "allow"
 [workspace.package]
 edition = "2021"
 license = "MIT OR Apache-2.0"
+# Where each published crate's page on crates.io links to.
+repository = "https://github.com/vomlehn/tcspecial"
 
 # The version of the project's releases: the .deb and .rpm packages the
 # Makefile builds, and the Python distributions, whose pyproject.toml files

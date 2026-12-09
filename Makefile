@@ -627,13 +627,26 @@ whole-set: tcs-helpers
 # Package each crate this tree publishes -- those whose manifests do not
 # say publish = false -- and build it from its package, as crates.io
 # will: what a package leaves out that the tree has, such as a generated
-# file git ignores, fails here rather than for whoever installs it.
+# file git ignores, fails here rather than for whoever installs it. A
+# yanked crate in the lock fails it too, since cargo only warns of one,
+# and a program's package carries the lock it is installed with.
 .PHONY: package-check
 package-check:
 	cd $(RUST) && cargo package --allow-dirty $$(cargo metadata -q \
 		--no-deps --format-version 1 | python3 -c 'import json, sys; \
 		print(" ".join("-p " + p["name"] for p in \
-		json.load(sys.stdin)["packages"] if p["publish"] != []))')
+		json.load(sys.stdin)["packages"] if p["publish"] != []))') \
+		> target/package-check.log 2>&1; \
+		status=$$?; cat target/package-check.log; exit $$status
+	@if grep -q "in Cargo.lock is yanked" target/package-check.log; \
+	then \
+		grep "in Cargo.lock is yanked" target/package-check.log \
+			| sort -u >&2; \
+		echo "package-check: the lock holds yanked crates, which" \
+			"a published program would be built with: cargo" \
+			"update -p each" >&2; \
+		exit 1; \
+	fi
 
 # Everything make check does, and then the two above.
 .PHONY: test-all

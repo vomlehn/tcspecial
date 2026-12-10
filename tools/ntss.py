@@ -402,12 +402,16 @@ def projects(skip):
         skip: The names of checkouts not to count.
 
     Returns:
-        Each ../tcs* git checkout, by name, but those skipped.
+        Each ../tcs* project's main checkout, by name, but those
+        skipped. Only the main line of a project is counted: a git
+        worktree beside it, whose .git is a file naming the main
+        checkout's repository rather than a directory, holds a branch
+        being worked on, and counting it would count the project again.
     """
     return sorted(p for p in TOP.glob("tcs*")
-              if re.fullmatch(r"tcs[a-z0-9-]*", p.name)
-              and p.name not in skip
-              and (p / ".git").exists())
+                  if re.fullmatch(r"tcs[a-z0-9-]*", p.name)
+                  and p.name not in skip
+                  and (p / ".git").is_dir())
 
 
 def subprojects(project, files):
@@ -515,8 +519,13 @@ def count(project, rules):
     Returns:
         {(category, subproject): {language: statements}}.
     """
+    # The files as they stand, tracked or new, so that a main line in
+    # flux is counted as it is: --others adds the files not yet added,
+    # and --exclude-standard leaves out those git ignores, such as
+    # build output.
     listed = subprocess.run(
-        ["git", "-C", str(project), "ls-files", "-z"],
+        ["git", "-C", str(project), "ls-files", "-z", "--cached",
+         "--others", "--exclude-standard"],
         capture_output=True, check=True,
     ).stdout.decode("utf-8", errors="replace").split("\0")
     files = [Path(f) for f in listed if f]

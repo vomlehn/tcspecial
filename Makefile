@@ -1109,12 +1109,15 @@ install-build:
 	cargo build --release $(addprefix -p ,$(INSTALL_CRATES))
 
 # Count each tcs project's and subproject's non-test source statements, of
-# every ../tcs* checkout beside this one, by the categories each one's
-# categories.toml puts its code in: see tools/ntss.py for what is counted. Printed, not kept: the counts
-# are of other repositories too, as they stand when it is run. CSV=1 prints
-# them as comma-separated values, for a spreadsheet. NTSS_SKIP names the
-# checkouts beside this one not to count: tcspecial-factor is an old copy
-# of tcspecial, which would count it twice.
+# the main checkout of every ../tcs* project beside this one, never a git
+# worktree, by the categories each one's categories.toml puts its code in:
+# see tools/ntss.py for what is counted. The main line is counted as it
+# stands, committed or not, new files included. Printed, not kept: the
+# counts are of other repositories too, as they stand when it is run.
+# CSV=1 prints them as comma-separated values, for a spreadsheet.
+# NTSS_SKIP names the checkouts beside this one not to count:
+# tcspecial-factor is an old copy of tcspecial, which would count it
+# twice.
 NTSS_SKIP ?= tcspecial-factor
 
 .PHONY: ntss

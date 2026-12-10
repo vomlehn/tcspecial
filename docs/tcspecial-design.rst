@@ -749,7 +749,7 @@ what the ground sends, on its way to a device. ``-in`` is where it arrives and
 ``-in`` a data sink**, which is the whole of the rule a reader has to remember.
 There are four:
 
-.. list-table::
+.. list-table:: The four terminals
    :header-rows: 1
    :widths: 20 20 20 40
 
@@ -1011,7 +1011,7 @@ Requirement
     vote's ``in0``, and each attribute a command can set. Which type is the
     node type's to say, either outright or by an attribute of the node:
 
-    .. list-table::
+    .. list-table:: What each node type takes and sends
        :header-rows: 1
        :widths: 22 39 39
 
@@ -1995,7 +1995,7 @@ rather than to the ground, and the computer answers to the ground in turn.
 Whatever tcspecial answers to is its commander, reached through a gateway
 node, and there are three kinds of gateway:
 
-.. list-table::
+.. list-table:: The three kinds of gateway
    :header-rows: 1
    :widths: 18 27 27 28
 
@@ -2058,7 +2058,7 @@ mission has asked for.
 So the kind decides how the other links in ``tcspecial`` are written, as an
 endpoint's type decides what locates it:
 
-.. list-table::
+.. list-table:: How each kind of gateway writes the links
    :header-rows: 1
    :widths: 22 39 39
 
@@ -3413,19 +3413,21 @@ Requirement
     while leaving the range a vehicle needs, and the table of them is
     ``tcsprotocol::unit``, the one place it is stated:
 
-    ============ ======= ============= ==================
-    unit         symbol  step          range, either way
-    ============ ======= ============= ==================
-    kelvin       K       micro-kelvin  2147 K
-    volt         V       micro-volt    2147 V
-    ampere       A       micro-ampere  2147 A
-    watt         W       milliwatt     2.1 MW
-    metre        m       millimetre    2147 km
-    metre/second m/s     micro-m/s     2147 m/s
-    newton       N       millinewton   2.1 MN
-    kg/second    kg/s    milligram/s   2147 kg/s
-    ratio        ratio   millionth     2147
-    ============ ======= ============= ==================
+    .. table:: The units and their steps
+
+       ============ ======= ============= ==================
+       unit         symbol  step          range, either way
+       ============ ======= ============= ==================
+       kelvin       K       micro-kelvin  2147 K
+       volt         V       micro-volt    2147 V
+       ampere       A       micro-ampere  2147 A
+       watt         W       milliwatt     2.1 MW
+       metre        m       millimetre    2147 km
+       metre/second m/s     micro-m/s     2147 m/s
+       newton       N       millinewton   2.1 MN
+       kg/second    kg/s    milligram/s   2147 kg/s
+       ratio        ratio   millionth     2147
+       ============ ======= ============= ==================
 
 Decimal text was tried first and gave the number up a digit at a time: a
 temperature written to four places is not the number the sensor's counts
@@ -6140,41 +6142,45 @@ PING
 ~~~~
 Verify that TLSpecial is able to process commands.
 
-+----------------+-------------------------------------------------------------+
-| Name           | Parameters                                                  |
-+================+============+===========+====================================+
-| PING_CM        | Name       | Type      | Description                        |
-|                +------------+-----------+------------------------------------+
-|                | None                                                        |
-+----------------+----------+-----------+--------------------------------------+
-| PING_TM        | Parameters                                                  |
-|                +------------+-----------+------------------------------------+
-|                | None, beyond the four fields every response starts with     |
-+----------------+-------------------------------------------------------------+
+.. table:: PING_CM
+
+   +-------------+-------------------------------------------------------------+
+   | Name        | Parameters                                                  |
+   +=============+============+===========+====================================+
+   | PING_CM     | Name       | Type      | Description                        |
+   |             +------------+-----------+------------------------------------+
+   |             | None                                                        |
+   +-------------+----------+-----------+--------------------------------------+
+   | PING_TM     | Parameters                                                  |
+   |             +------------+-----------+------------------------------------+
+   |             | None, beyond the four fields every response starts with     |
+   +-------------+-------------------------------------------------------------+
 
 RESTART_ARM
 ~~~~~~~~~~~
 Enable a restart of TCSpecial for as long as the ``tcspecial`` section's
 ``restart_arm_valid`` says, and for twenty minutes where it says nothing.
 
-+----------------+-------------------------------------------------------------+
-| Name           | Parameters                                                  |
-+================+============+===========+====================================+
-| RESTART_ARM_CM | Name       | Type      | Description                        |
-|                +------------+-----------+------------------------------------+
-|                | arm_key    | ArmKey    | Value that must match the RESTART  |
-|                |            |           | command key                        |
-|                +------------+-----------+------------------------------------+
-|                | target     | Checksum  | The configuration to restart onto: |
-|                |            |           | one the vehicle does not hold is   |
-|                |            |           | refused ``NotFound``               |
-+----------------+------------+-----------+------------------------------------+
-| RESTART_ARM_TM | Parameters                                                  |
-|                +------------+-----------+------------------------------------+
-|                | Name       | Type      |  Description                       |
-|                +------------+-----------+------------------------------------+
-|                | None                                                        |
-+----------------+------------+-----------+------------------------------------+
+.. table:: RESTART_ARM_CM
+
+   +----------------+----------------------------------------------------------+
+   | Name           | Parameters                                               |
+   +================+============+===========+=================================+
+   | RESTART_ARM_CM | Name       | Type      | Description                     |
+   |                +------------+-----------+---------------------------------+
+   |                | arm_key    | ArmKey    | Value that must match the       |
+   |                |            |           | RESTART command key             |
+   |                +------------+-----------+---------------------------------+
+   |                | target     | Checksum  | The configuration to restart    |
+   |                |            |           | onto: one the vehicle does not  |
+   |                |            |           | hold is refused ``NotFound``    |
+   +----------------+------------+-----------+---------------------------------+
+   | RESTART_ARM_TM | Parameters                                               |
+   |                +------------+-----------+---------------------------------+
+   |                | Name       | Type      |  Description                    |
+   |                +------------+-----------+---------------------------------+
+   |                | None                                                     |
+   +----------------+------------+-----------+---------------------------------+
 
 RESTART
 ~~~~~~~
@@ -6186,23 +6192,25 @@ not load, is answered ``NotFound``, and nothing restarts. See `Restarting`_
 for what a restart does. The layouts of the three on the link are in `The
 fixed commands`_.
 
-+----------------+-------------------------------------------------------------+
-| Name           | Parameters                                                  |
-+================+============+===========+====================================+
-| RESTART_CM     | Name       | Type      | Description                        |
-|                +------------+-----------+------------------------------------+
-|                | arm_key    | ArmKey    | Value that must match the          |
-|                |            |           | RESTART_ARM command key            |
-|                +------------+-----------+------------------------------------+
-|                | target     | Checksum  | Value that must match the          |
-|                |            |           | RESTART_ARM command's target       |
-+----------------+------------+-----------+------------------------------------+
-| RESTART_TM     | Parameters                                                  |
-|                +------------+-----------+------------------------------------+
-|                | Name       | Type      |  Description                       |
-|                +------------+-----------+------------------------------------+
-|                | None                                                        |
-+----------------+------------+-----------+------------------------------------+
+.. table:: RESTART_CM
+
+   +-------------+-------------------------------------------------------------+
+   | Name        | Parameters                                                  |
+   +=============+============+===========+====================================+
+   | RESTART_CM  | Name       | Type      | Description                        |
+   |             +------------+-----------+------------------------------------+
+   |             | arm_key    | ArmKey    | Value that must match the          |
+   |             |            |           | RESTART_ARM command key            |
+   |             +------------+-----------+------------------------------------+
+   |             | target     | Checksum  | Value that must match the          |
+   |             |            |           | RESTART_ARM command's target       |
+   +-------------+------------+-----------+------------------------------------+
+   | RESTART_TM  | Parameters                                                  |
+   |             +------------+-----------+------------------------------------+
+   |             | Name       | Type      |  Description                       |
+   |             +------------+-----------+------------------------------------+
+   |             | None                                                        |
+   +-------------+------------+-----------+------------------------------------+
 
 **The rest of these need work done, but do list the applicatable commands**
 
@@ -6295,49 +6303,51 @@ the hand-written packer that came before wrote, byte for byte. For example:
 
    tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:locked:status-ok:89ab...4567:0123...cdef
 
-+-----------+--------------------------------------------------------------+
-| Field     | What it says, and how it is written                          |
-+===========+==============================================================+
-| name      | ``tcspecial``, exactly                                       |
-+-----------+--------------------------------------------------------------+
-| version   | Major, minor and patch version of the tcspecial build        |
-|           | sending it, from its ``Cargo.toml``: three decimal numbers,  |
-|           | each 0 to 255, with a full stop between them                 |
-+-----------+--------------------------------------------------------------+
-| digest    | MD5 of the configuration file this tcspecial read, as 32     |
-|           | lower-case hex digits                                        |
-+-----------+--------------------------------------------------------------+
-| sequence  | Which beacon this is: the number of beacons this process has |
-|           | sent, from one, in decimal digits with no sign or space, and |
-|           | no more than 32 bits hold                                    |
-+-----------+--------------------------------------------------------------+
-| restart   | ``restart`` from every start of tcspecial, and from its      |
-|           | taking a RESTART, until the start takes a CONNECT carrying   |
-|           | its configuration's checksum, and ``normal`` otherwise: the  |
-|           | *restart flag*, ``restart_flag`` in code                     |
-+-----------+--------------------------------------------------------------+
-| checks    | ``flight`` where this run has no test code in it and this    |
-|           | build none that could be, and ``test`` otherwise: the        |
-|           | *flight check*, ``flight_check`` in code. See `Test Code     |
-|           | Never Flies`_                                                |
-+-----------+--------------------------------------------------------------+
-| memory    | ``locked`` where this tcspecial's memory is locked into RAM, |
-|           | and ``unlocked`` where it runs without the lock, because the |
-|           | lock failed or ``--no-memlock`` asked for none: the *memory  |
-|           | flag*, ``memory_locked`` in code: see ``runtime::memory``    |
-+-----------+--------------------------------------------------------------+
-| status    | ``ask-status`` while anything the vehicle's status answers   |
-|           | for is wrong, and ``status-ok`` otherwise: the *status       |
-|           | flag*, ``ask_status`` in code. See `The vehicle's status`_   |
-+-----------+--------------------------------------------------------------+
-| links     | The *link digest*: MD5 of what this tcspecial worked out of  |
-|           | its configuration -- ports, APIDs, message IDs, the layout   |
-|           | of each consolidation -- as 32 lower-case hex digits: see    |
-|           | ``tcsprotocol::graph::link_table``                           |
-+-----------+--------------------------------------------------------------+
-| interface | The digest of the interface this tcspecial speaks, as 32     |
-|           | lower-case hex digits                                        |
-+-----------+--------------------------------------------------------------+
+.. table:: The beacon's fields
+
+   +-----------+--------------------------------------------------------------+
+   | Field     | What it says, and how it is written                          |
+   +===========+==============================================================+
+   | name      | ``tcspecial``, exactly                                       |
+   +-----------+--------------------------------------------------------------+
+   | version   | Major, minor and patch version of the tcspecial build        |
+   |           | sending it, from its ``Cargo.toml``: three decimal numbers,  |
+   |           | each 0 to 255, with a full stop between them                 |
+   +-----------+--------------------------------------------------------------+
+   | digest    | MD5 of the configuration file this tcspecial read, as 32     |
+   |           | lower-case hex digits                                        |
+   +-----------+--------------------------------------------------------------+
+   | sequence  | Which beacon this is: the number of beacons this process has |
+   |           | sent, from one, in decimal digits with no sign or space, and |
+   |           | no more than 32 bits hold                                    |
+   +-----------+--------------------------------------------------------------+
+   | restart   | ``restart`` from every start of tcspecial, and from its      |
+   |           | taking a RESTART, until the start takes a CONNECT carrying   |
+   |           | its configuration's checksum, and ``normal`` otherwise: the  |
+   |           | *restart flag*, ``restart_flag`` in code                     |
+   +-----------+--------------------------------------------------------------+
+   | checks    | ``flight`` where this run has no test code in it and this    |
+   |           | build none that could be, and ``test`` otherwise: the        |
+   |           | *flight check*, ``flight_check`` in code. See `Test Code     |
+   |           | Never Flies`_                                                |
+   +-----------+--------------------------------------------------------------+
+   | memory    | ``locked`` where this tcspecial's memory is locked into RAM, |
+   |           | and ``unlocked`` where it runs without the lock, because the |
+   |           | lock failed or ``--no-memlock`` asked for none: the *memory  |
+   |           | flag*, ``memory_locked`` in code: see ``runtime::memory``    |
+   +-----------+--------------------------------------------------------------+
+   | status    | ``ask-status`` while anything the vehicle's status answers   |
+   |           | for is wrong, and ``status-ok`` otherwise: the *status       |
+   |           | flag*, ``ask_status`` in code. See `The vehicle's status`_   |
+   +-----------+--------------------------------------------------------------+
+   | links     | The *link digest*: MD5 of what this tcspecial worked out of  |
+   |           | its configuration -- ports, APIDs, message IDs, the layout   |
+   |           | of each consolidation -- as 32 lower-case hex digits: see    |
+   |           | ``tcsprotocol::graph::link_table``                           |
+   +-----------+--------------------------------------------------------------+
+   | interface | The digest of the interface this tcspecial speaks, as 32     |
+   |           | lower-case hex digits                                        |
+   +-----------+--------------------------------------------------------------+
 
 Requirement
     Every field of the beacon is text, with a colon between each field. The
@@ -6631,18 +6641,20 @@ Requirement
     nothing else, and are never given another field: a change to one is a
     new fixed command with an opcode of its own.
 
-    ============  ======  =====================================================
-    Packet        Opcode  Layout (bytes)
-    ============  ======  =====================================================
-    RESTART_ARM   0x02    opcode 1, sequence 4, arm key 8, target checksum 16
-    its answer    0x02    opcode 1, sequence 4, status 1, time 8
-    RESTART       0x03    opcode 1, sequence 4, arm key 8, target checksum 16
-    its answer    0x03    opcode 1, sequence 4, status 1, time 8
-    CONNECT       0x04    opcode 1, sequence 4, checksum 16 (the ground's)
-    its answer    0x04    opcode 1, sequence 4, status 1, time 8,
-                          running checksum 16, build version 3 (major, minor,
-                          patch), newest sequence taken 4
-    ============  ======  =====================================================
+    .. table:: The fixed commands' layouts
+
+       ============  ======  ===================================================
+       Packet        Opcode  Layout (bytes)
+       ============  ======  ===================================================
+       RESTART_ARM   0x02    opcode 1, sequence 4, arm key 8, target checksum 16
+       its answer    0x02    opcode 1, sequence 4, status 1, time 8
+       RESTART       0x03    opcode 1, sequence 4, arm key 8, target checksum 16
+       its answer    0x03    opcode 1, sequence 4, status 1, time 8
+       CONNECT       0x04    opcode 1, sequence 4, checksum 16 (the ground's)
+       its answer    0x04    opcode 1, sequence 4, status 1, time 8,
+                             running checksum 16, build version 3 (major,
+                             minor, patch), newest sequence taken 4
+       ============  ======  ===================================================
 
 Requirement
     The status values the fixed answers use keep their meanings for ever:
@@ -7786,7 +7798,7 @@ goes on serving whichever station matched it.
 What is dropped, and where
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. list-table::
+.. list-table:: What is dropped, and where
    :header-rows: 1
    :widths: 45 55
 
@@ -7897,23 +7909,25 @@ Requirement
 Requirement
     How the child ends says what the supervisor does next:
 
-    +----------------------------------+--------------------------------------+
-    | The child exits                  | The supervisor                       |
-    +==================================+======================================+
-    | good, having been told to stop   | stops too, the stack unchanged       |
-    +----------------------------------+--------------------------------------+
-    | restart, having taken a RESTART  | starts a child on the new top, the   |
-    |                                  | configuration the RESTART pushed     |
-    +----------------------------------+--------------------------------------+
-    | fatal: a lock that failed in a   | stops, the stack unchanged, saying   |
-    | simulated run, the command       | why                                  |
-    | line's configuration refused     |                                      |
-    | before anything was opened       |                                      |
-    +----------------------------------+--------------------------------------+
-    | bad, or ended by a signal        | pops the top, unless it is the       |
-    |                                  | bottom, and starts a child on what   |
-    |                                  | is then the top                      |
-    +----------------------------------+--------------------------------------+
+    .. table:: What the supervisor does as the child ends
+
+       +----------------------------------+------------------------------------+
+       | The child exits                  | The supervisor                     |
+       +==================================+====================================+
+       | good, having been told to stop   | stops too, the stack unchanged     |
+       +----------------------------------+------------------------------------+
+       | restart, having taken a RESTART  | starts a child on the new top, the |
+       |                                  | configuration the RESTART pushed   |
+       +----------------------------------+------------------------------------+
+       | fatal: a lock that failed in a   | stops, the stack unchanged, saying |
+       | simulated run, the command       | why                                |
+       | line's configuration refused     |                                    |
+       | before anything was opened       |                                    |
+       +----------------------------------+------------------------------------+
+       | bad, or ended by a signal        | pops the top, unless it is the     |
+       |                                  | bottom, and starts a child on what |
+       |                                  | is then the top                    |
+       +----------------------------------+------------------------------------+
 
     Each status is a number of its own, named once, in the code the
     supervisor and the child share.
@@ -8328,7 +8342,7 @@ whatever the beacon says, and tcs-moc takes its command link down. A number
 the same as the last is a beacon delivered twice, and counts for nothing; a
 number higher by more than one says how many were missed.
 
-.. list-table::
+.. list-table:: What a ground station hears of a restart
    :header-rows: 1
    :widths: 24 38 38
 
@@ -9015,82 +9029,82 @@ is a family whose sockets must be told one -- an ``IPPROTO_``, ``ETH_P_``,
 ``NETLINK_``, ``CAN_`` or ``BTPROTO_`` number -- and 0 one where the default
 will do.
 
-**Linux Networking Families and Types**
+.. table:: Linux Networking Families and Types
 
-+--------------+----------------+-----------+-----------+
-| domain       | type           | protocol  | Stream or |
-|              |                |           | Datagram  |
-+==============+================+===========+===========+
-| AF_UNIX      | SOCK_STREAM    | 0         | stream    |
-| or           +----------------+-----------+-----------+
-| AF_LOCAL     | SOCK_DGRAM     | 0         | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_SEQPACKET | 0         | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_INET      | SOCK_STREAM    | 0         | stream    |
-|              +----------------+-----------+-----------+
-|              | SOCK_DGRAM     | 0         | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_RAW       | yes       | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_AX25      | SOCK_SEQPACKET | 0         | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_DGRAM     | 0         | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_RAW       | yes       | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_APPLETALK | SOCK_DGRAM     | yes       | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_RAW       | yes       | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_X25       | SOCK_SEQPACKET | 0         | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_INET6     | SOCK_STREAM    | 0         | stream    |
-|              +----------------+-----------+-----------+
-|              | SOCK_DGRAM     | 0         | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_RAW       | yes       | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_NETLINK   | SOCK_DGRAM     | yes       | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_RAW       | yes       | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_PACKET    | SOCK_DGRAM     | yes       | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_RAW       | yes       | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_RDS       | SOCK_SEQPACKET | 0         | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_LLC       | SOCK_STREAM    | 0         | stream    |
-|              +----------------+-----------+-----------+
-|              | SOCK_DGRAM     | 0         | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_CAN       | SOCK_RAW       | yes       | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_DGRAM     | yes       | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_TIPC      | SOCK_STREAM    | 0         | stream    |
-|              +----------------+-----------+-----------+
-|              | SOCK_SEQPACKET | 0         | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_RDM       | 0         | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_DGRAM     | 0         | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_BLUETOOTH | SOCK_STREAM    | yes       | stream    |
-|              +----------------+-----------+-----------+
-|              | SOCK_SEQPACKET | yes       | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_DGRAM     | yes       | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_RAW       | yes       | datagram  |
-+--------------+----------------+-----------+-----------+
-| AF_VSOCK     | SOCK_STREAM    | 0         | stream    |
-|              +----------------+-----------+-----------+
-|              | SOCK_DGRAM     | 0         | datagram  |
-|              +----------------+-----------+-----------+
-|              | SOCK_SEQPACKET | 0         | datagram  |
-+--------------+----------------+-----------+-----------+
+   +--------------+----------------+-----------+-----------+
+   | domain       | type           | protocol  | Stream or |
+   |              |                |           | Datagram  |
+   +==============+================+===========+===========+
+   | AF_UNIX      | SOCK_STREAM    | 0         | stream    |
+   | or           +----------------+-----------+-----------+
+   | AF_LOCAL     | SOCK_DGRAM     | 0         | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_SEQPACKET | 0         | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_INET      | SOCK_STREAM    | 0         | stream    |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_DGRAM     | 0         | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_RAW       | yes       | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_AX25      | SOCK_SEQPACKET | 0         | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_DGRAM     | 0         | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_RAW       | yes       | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_APPLETALK | SOCK_DGRAM     | yes       | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_RAW       | yes       | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_X25       | SOCK_SEQPACKET | 0         | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_INET6     | SOCK_STREAM    | 0         | stream    |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_DGRAM     | 0         | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_RAW       | yes       | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_NETLINK   | SOCK_DGRAM     | yes       | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_RAW       | yes       | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_PACKET    | SOCK_DGRAM     | yes       | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_RAW       | yes       | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_RDS       | SOCK_SEQPACKET | 0         | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_LLC       | SOCK_STREAM    | 0         | stream    |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_DGRAM     | 0         | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_CAN       | SOCK_RAW       | yes       | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_DGRAM     | yes       | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_TIPC      | SOCK_STREAM    | 0         | stream    |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_SEQPACKET | 0         | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_RDM       | 0         | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_DGRAM     | 0         | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_BLUETOOTH | SOCK_STREAM    | yes       | stream    |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_SEQPACKET | yes       | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_DGRAM     | yes       | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_RAW       | yes       | datagram  |
+   +--------------+----------------+-----------+-----------+
+   | AF_VSOCK     | SOCK_STREAM    | 0         | stream    |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_DGRAM     | 0         | datagram  |
+   |              +----------------+-----------+-----------+
+   |              | SOCK_SEQPACKET | 0         | datagram  |
+   +--------------+----------------+-----------+-----------+
 
 Which protocol a type is given where the family needs one: ``AF_CAN``'s
 ``SOCK_RAW`` is ``CAN_RAW`` and its ``SOCK_DGRAM`` is ``CAN_BCM``,
@@ -9104,34 +9118,36 @@ connectionless L2CAP and its ``SOCK_RAW`` HCI.
 Families that carry nothing a device could send, or are gone from Linux, and
 which a network node will not be given.
 
-+--------------+-----------------------------------------------------------+
-| domain       | why                                                       |
-+==============+===========================================================+
-| AF_IPX       | removed from Linux in 4.18                                |
-+--------------+-----------------------------------------------------------+
-| AF_DECnet    | removed from Linux in 6.1                                 |
-+--------------+-----------------------------------------------------------+
-| AF_KEY       | ``SOCK_RAW`` with ``PF_KEY_V2``: IPsec key management, not|
-|              | a channel for data                                        |
-+--------------+-----------------------------------------------------------+
-| AF_PPPOX     | sets up a PPP channel -- PPPoE, L2TP -- whose data then   |
-|              | moves through ``/dev/ppp``, not the socket                |
-+--------------+-----------------------------------------------------------+
-| AF_IB        | an address family for the RDMA connection manager; Linux  |
-|              | makes no socket of it                                     |
-+--------------+-----------------------------------------------------------+
-| AF_MPLS      | configured over netlink; Linux makes no socket of it      |
-+--------------+-----------------------------------------------------------+
-| AF_ALG       | ``SOCK_SEQPACKET``: the kernel's cryptography, not a      |
-|              | channel for data                                          |
-+--------------+-----------------------------------------------------------+
-| AF_XDP       | ``SOCK_RAW``: packets pass through rings shared with the  |
-|              | kernel, not through reads and writes                      |
-+--------------+-----------------------------------------------------------+
-| AF_KCM       | ``SOCK_DGRAM`` or ``SOCK_SEQPACKET``: messages framed by  |
-|              | a BPF program over TCP connections it is handed, which is |
-|              | framing this software does itself                         |
-+--------------+-----------------------------------------------------------+
+.. table:: Families a network node is not given
+
+   +--------------+-----------------------------------------------------------+
+   | domain       | why                                                       |
+   +==============+===========================================================+
+   | AF_IPX       | removed from Linux in 4.18                                |
+   +--------------+-----------------------------------------------------------+
+   | AF_DECnet    | removed from Linux in 6.1                                 |
+   +--------------+-----------------------------------------------------------+
+   | AF_KEY       | ``SOCK_RAW`` with ``PF_KEY_V2``: IPsec key management, not|
+   |              | a channel for data                                        |
+   +--------------+-----------------------------------------------------------+
+   | AF_PPPOX     | sets up a PPP channel -- PPPoE, L2TP -- whose data then   |
+   |              | moves through ``/dev/ppp``, not the socket                |
+   +--------------+-----------------------------------------------------------+
+   | AF_IB        | an address family for the RDMA connection manager; Linux  |
+   |              | makes no socket of it                                     |
+   +--------------+-----------------------------------------------------------+
+   | AF_MPLS      | configured over netlink; Linux makes no socket of it      |
+   +--------------+-----------------------------------------------------------+
+   | AF_ALG       | ``SOCK_SEQPACKET``: the kernel's cryptography, not a      |
+   |              | channel for data                                          |
+   +--------------+-----------------------------------------------------------+
+   | AF_XDP       | ``SOCK_RAW``: packets pass through rings shared with the  |
+   |              | kernel, not through reads and writes                      |
+   +--------------+-----------------------------------------------------------+
+   | AF_KCM       | ``SOCK_DGRAM`` or ``SOCK_SEQPACKET``: messages framed by  |
+   |              | a BPF program over TCP connections it is handed, which is |
+   |              | framing this software does itself                         |
+   +--------------+-----------------------------------------------------------+
 
 
 Protocol support may require configuring the Linux kernel
@@ -9154,28 +9170,28 @@ and which implementation opens it. The two that are not device files at all
 are ``network``, which is a socket at an address, and ``can``, which is a
 socket on an interface.
 
-**Endpoints Opened Through Device Files**
+.. table:: Endpoints Opened Through Device Files
 
-+----------------+-------------------------------+--------------------------+
-| Name           | What is there                 | Endpoint type            |
-+================+===============================+==========================+
-| /dev/ttyS0     | Serial port, RS-232 or RS-422 | ``serial``: the line's   |
-|                |                               | rate and framing are     |
-|                |                               | configured with it       |
-+----------------+-------------------------------+--------------------------+
-| /dev/ttyUSB0   | USB serial adapter, to RS-232 | ``serial``, as above     |
-|                | or RS-422                     |                          |
-+----------------+-------------------------------+--------------------------+
-| /dev/i2c-2     | I2C bus, with several devices | ``i2c``: the endpoint    |
-|                | addressed on it               | carries the address too  |
-+----------------+-------------------------------+--------------------------+
-| /dev/spidev0.1 | SPI peripheral, bus and chip  | ``spi``: the clock, mode |
-|                | select named together         | and word are configured  |
-|                |                               | with it                  |
-+----------------+-------------------------------+--------------------------+
-| /dev/urandom   | A character device read as it | ``device-file``: only    |
-|                | comes                         | the path is needed       |
-+----------------+-------------------------------+--------------------------+
+   +----------------+-------------------------------+--------------------------+
+   | Name           | What is there                 | Endpoint type            |
+   +================+===============================+==========================+
+   | /dev/ttyS0     | Serial port, RS-232 or RS-422 | ``serial``: the line's   |
+   |                |                               | rate and framing are     |
+   |                |                               | configured with it       |
+   +----------------+-------------------------------+--------------------------+
+   | /dev/ttyUSB0   | USB serial adapter, to RS-232 | ``serial``, as above     |
+   |                | or RS-422                     |                          |
+   +----------------+-------------------------------+--------------------------+
+   | /dev/i2c-2     | I2C bus, with several devices | ``i2c``: the endpoint    |
+   |                | addressed on it               | carries the address too  |
+   +----------------+-------------------------------+--------------------------+
+   | /dev/spidev0.1 | SPI peripheral, bus and chip  | ``spi``: the clock, mode |
+   |                | select named together         | and word are configured  |
+   |                |                               | with it                  |
+   +----------------+-------------------------------+--------------------------+
+   | /dev/urandom   | A character device read as it | ``device-file``: only    |
+   |                | comes                         | the path is needed       |
+   +----------------+-------------------------------+--------------------------+
 
 A ``device-file`` endpoint is the last of these and only that: a file opened
 and read as it comes. The other three are device files too, and were device
@@ -9313,7 +9329,7 @@ tcspecial supports it, what Linux offers for it, and which landers offer it.
 Landers are named by series: Apollo 11 to 17 are "Apollo", Peregrine and
 Griffin are "Astrobotic".
 
-.. list-table::
+.. list-table:: Lunar lander device interfaces
    :header-rows: 1
    :widths: 24 22 26 28
 
@@ -9411,7 +9427,7 @@ table above has them all, the interfaces tcspecial does not yet support
 included -- SpaceWire, MIL-STD-1553B and time at the tone among them -- and
 where each row comes from.
 
-.. list-table::
+.. list-table:: Each lander interface's device type
    :header-rows: 1
    :widths: 30 30 40
 
@@ -10678,26 +10694,26 @@ Requirement
     ``simulate: none`` no simulated device starts, so a flight line always has
     the mode applied and read back.
 
-**A line's terms**
+.. table:: An RS-485 line's terms
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| datarate      | Yes      | Line rate in bits per second                     |
-+---------------+----------+--------------------------------------------------+
-| stop_bits     | Yes      | Stop bits after each byte: ``1``, ``1.5``,       |
-|               |          | ``2``                                            |
-+---------------+----------+--------------------------------------------------+
-| parity        | No       | ``none``, ``even``, ``odd``, ``mark`` or         |
-|               |          | ``space``, defaulting to ``none``                |
-+---------------+----------+--------------------------------------------------+
-| byte_length   | Yes      | Data bits in each byte, from 5 to 8              |
-+---------------+----------+--------------------------------------------------+
-| stream        | Yes      | Stream device protocol attributes, below         |
-+---------------+----------+--------------------------------------------------+
-| packet_size   | No       | Bytes in one packet. Shared by every type of     |
-|               |          | device, and listed with the rest above           |
-+---------------+----------+--------------------------------------------------+
+   +---------------+----------+------------------------------------------------+
+   | Name          | Required | Description                                    |
+   +===============+==========+================================================+
+   | datarate      | Yes      | Line rate in bits per second                   |
+   +---------------+----------+------------------------------------------------+
+   | stop_bits     | Yes      | Stop bits after each byte: ``1``, ``1.5``,     |
+   |               |          | ``2``                                          |
+   +---------------+----------+------------------------------------------------+
+   | parity        | No       | ``none``, ``even``, ``odd``, ``mark`` or       |
+   |               |          | ``space``, defaulting to ``none``              |
+   +---------------+----------+------------------------------------------------+
+   | byte_length   | Yes      | Data bits in each byte, from 5 to 8            |
+   +---------------+----------+------------------------------------------------+
+   | stream        | Yes      | Stream device protocol attributes, below       |
+   +---------------+----------+------------------------------------------------+
+   | packet_size   | No       | Bytes in one packet. Shared by every type of   |
+   |               |          | device, and listed with the rest above         |
+   +---------------+----------+------------------------------------------------+
 
 Requirement
     A serial device has a stream rule, because a serial port is a stream and
@@ -10796,38 +10812,38 @@ Requirement
     a CAN controller: ``ip link set dev hdlc0 up``, from whatever starts the
     vehicle. What this does is set the line's terms and move its frames.
 
-**A line's terms**
+.. table:: An HDLC line's terms
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| interface     | Yes      | The interface the card presents: ``hdlc0``       |
-+---------------+----------+--------------------------------------------------+
-| standard      | Yes      | How the port is wired: ``v35``, ``v24``,         |
-|               |          | ``x21`` or ``x21d``                              |
-+---------------+----------+--------------------------------------------------+
-| clock_type    | Yes      | Whose clock the bits are on: ``external``,       |
-|               |          | ``internal``, ``tx_internal``, ``tx_from_rx``    |
-+---------------+----------+--------------------------------------------------+
-| clock_rate    | If ours  | Bits per second, where this end generates the    |
-|               |          | clock. Refused where the far end does            |
-+---------------+----------+--------------------------------------------------+
-| encoding      | No       | How the bits are carried: ``nrz`` (the default), |
-|               |          | ``nrzi``, ``fm_mark``, ``fm_space``,             |
-|               |          | ``manchester``                                   |
-+---------------+----------+--------------------------------------------------+
-| frame_check   | No       | ``none`` (the default), ``crc16_pr0``,           |
-|               |          | ``crc16_pr1``, ``crc16_pr0_ccitt``,              |
-|               |          | ``crc16_pr1_ccitt``, ``crc32_pr0_ccitt`` or      |
-|               |          | ``crc32_pr1_ccitt``                              |
-+---------------+----------+--------------------------------------------------+
-| loopback      | No       | ``true`` to put the port in loopback, for        |
-|               |          | proving a card with no line attached. Default    |
-|               |          | ``false``                                        |
-+---------------+----------+--------------------------------------------------+
-| packet_size   | No       | Bytes in one packet. Shared by every type of     |
-|               |          | device, and listed with the rest above           |
-+---------------+----------+--------------------------------------------------+
+   +-------------+----------+--------------------------------------------------+
+   | Name        | Required | Description                                      |
+   +=============+==========+==================================================+
+   | interface   | Yes      | The interface the card presents: ``hdlc0``       |
+   +-------------+----------+--------------------------------------------------+
+   | standard    | Yes      | How the port is wired: ``v35``, ``v24``,         |
+   |             |          | ``x21`` or ``x21d``                              |
+   +-------------+----------+--------------------------------------------------+
+   | clock_type  | Yes      | Whose clock the bits are on: ``external``,       |
+   |             |          | ``internal``, ``tx_internal``, ``tx_from_rx``    |
+   +-------------+----------+--------------------------------------------------+
+   | clock_rate  | If ours  | Bits per second, where this end generates the    |
+   |             |          | clock. Refused where the far end does            |
+   +-------------+----------+--------------------------------------------------+
+   | encoding    | No       | How the bits are carried: ``nrz`` (the default), |
+   |             |          | ``nrzi``, ``fm_mark``, ``fm_space``,             |
+   |             |          | ``manchester``                                   |
+   +-------------+----------+--------------------------------------------------+
+   | frame_check | No       | ``none`` (the default), ``crc16_pr0``,           |
+   |             |          | ``crc16_pr1``, ``crc16_pr0_ccitt``,              |
+   |             |          | ``crc16_pr1_ccitt``, ``crc32_pr0_ccitt`` or      |
+   |             |          | ``crc32_pr1_ccitt``                              |
+   +-------------+----------+--------------------------------------------------+
+   | loopback    | No       | ``true`` to put the port in loopback, for        |
+   |             |          | proving a card with no line attached. Default    |
+   |             |          | ``false``                                        |
+   +-------------+----------+--------------------------------------------------+
+   | packet_size | No       | Bytes in one packet. Shared by every type of     |
+   |             |          | device, and listed with the rest above           |
+   +-------------+----------+--------------------------------------------------+
 
 I2C Devices: a Bus
 ~~~~~~~~~~~~~~~~~~~
@@ -10837,25 +10853,25 @@ data bits, most significant bit first, followed by an acknowledge bit. What a
 device does carry is how the master addresses the chip and how far it will go
 to complete a transfer.
 
-**A bus's terms**
+.. table:: An I2C bus's terms
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| ten_bit       | No       | Address the device with 10 address bits rather   |
-|               |          | than 7. Default ``false``                        |
-+---------------+----------+--------------------------------------------------+
-| pec           | No       | Append an SMBus packet error check, a CRC-8, to  |
-|               |          | each transfer. Default ``false``                 |
-+---------------+----------+--------------------------------------------------+
-| retries       | No       | Times a transfer is retried after a lost         |
-|               |          | arbitration or an unexpected NAK. Default ``0``  |
-+---------------+----------+--------------------------------------------------+
-| timeout       | No       | How long a transfer waits before it fails        |
-+---------------+----------+--------------------------------------------------+
-| packet_size   | No       | Bytes in one packet. Shared by every type of     |
-|               |          | device, and listed with the rest above           |
-+---------------+----------+--------------------------------------------------+
+   +--------------+----------+-------------------------------------------------+
+   | Name         | Required | Description                                     |
+   +==============+==========+=================================================+
+   | ten_bit      | No       | Address the device with 10 address bits rather  |
+   |              |          | than 7. Default ``false``                       |
+   +--------------+----------+-------------------------------------------------+
+   | pec          | No       | Append an SMBus packet error check, a CRC-8, to |
+   |              |          | each transfer. Default ``false``                |
+   +--------------+----------+-------------------------------------------------+
+   | retries      | No       | Times a transfer is retried after a lost        |
+   |              |          | arbitration or an unexpected NAK. Default ``0`` |
+   +--------------+----------+-------------------------------------------------+
+   | timeout      | No       | How long a transfer waits before it fails       |
+   +--------------+----------+-------------------------------------------------+
+   | packet_size  | No       | Bytes in one packet. Shared by every type of    |
+   |              |          | device, and listed with the rest above          |
+   +--------------+----------+-------------------------------------------------+
 
 Requirement
     An I2C device specifies no byte length, parity, or stop bits, because the
@@ -10924,23 +10940,26 @@ that can read only a stream cannot run any of them.
 So an I2C device may state four more terms, and is best under its maker
 and part (see `Devices by Maker and Part`_):
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| setup         | No       | The registers written once each time the device  |
-|               |          | is opened, in order: each a ``register``, its    |
-|               |          | ``bytes`` and the ``value`` written to it        |
-+---------------+----------+--------------------------------------------------+
-| reads         | No       | The registers read for each reading, in order:   |
-|               |          | each a ``register`` and its ``bytes``            |
-+---------------+----------+--------------------------------------------------+
-| read_once     | No       | The registers read once each time the device is  |
-|               |          | opened, after ``setup``, in order: each a        |
-|               |          | ``register`` and its ``bytes``                   |
-+---------------+----------+--------------------------------------------------+
-| read_once_file| With     | The file their values are written to, an         |
-|               | read_once| absolute path                                    |
-+---------------+----------+--------------------------------------------------+
+.. table:: An I2C device's further terms
+
+   +---------------+----------+------------------------------------------------+
+   | Name          | Required | Description                                    |
+   +===============+==========+================================================+
+   | setup         | No       | The registers written once each time the       |
+   |               |          | device is opened, in order: each a             |
+   |               |          | ``register``, its ``bytes`` and the ``value``  |
+   |               |          | written to it                                  |
+   +---------------+----------+------------------------------------------------+
+   | reads         | No       | The registers read for each reading, in order: |
+   |               |          | each a ``register`` and its ``bytes``          |
+   +---------------+----------+------------------------------------------------+
+   | read_once     | No       | The registers read once each time the device   |
+   |               |          | is opened, after ``setup``, in order: each a   |
+   |               |          | ``register`` and its ``bytes``                 |
+   +---------------+----------+------------------------------------------------+
+   | read_once_file| With     | The file their values are written to, an       |
+   |               | read_once| absolute path                                  |
+   +---------------+----------+------------------------------------------------+
 
 An INA226 watching a 2 mΩ shunt, with a current step of 1 mA, set to the
 chip's own default configuration and its calibration worked out by the
@@ -11204,28 +11223,28 @@ SPI is clocked and full duplex, so, as with I2C, there is no parity and there
 are no stop bits; a transfer is delimited by the chip select rather than by
 framing bits. What a device carries is the shape of the clock and of a word.
 
-**A peripheral's terms**
+.. table:: A SPI peripheral's terms
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| max_speed     | Yes      | Greatest clock rate the peripheral accepts, in   |
-|               |          | Hz                                               |
-+---------------+----------+--------------------------------------------------+
-| spi_mode      | Yes      | Clock polarity and phase: ``0``, ``1``, ``2``,   |
-|               |          | ``3``                                            |
-+---------------+----------+--------------------------------------------------+
-| bits_per_word | No       | Bits in each word. Default ``8``                 |
-+---------------+----------+--------------------------------------------------+
-| bit_order     | No       | Bit sent first: ``msb`` or ``lsb``. Default      |
-|               |          | ``msb``                                          |
-+---------------+----------+--------------------------------------------------+
-| cs_active     | No       | Chip select asserted ``low`` or ``high``.        |
-|               |          | Default ``low``                                  |
-+---------------+----------+--------------------------------------------------+
-| packet_size   | No       | Bytes in one packet. Shared by every type of     |
-|               |          | device, and listed with the rest above           |
-+---------------+----------+--------------------------------------------------+
+   +---------------+----------+------------------------------------------------+
+   | Name          | Required | Description                                    |
+   +===============+==========+================================================+
+   | max_speed     | Yes      | Greatest clock rate the peripheral accepts, in |
+   |               |          | Hz                                             |
+   +---------------+----------+------------------------------------------------+
+   | spi_mode      | Yes      | Clock polarity and phase: ``0``, ``1``, ``2``, |
+   |               |          | ``3``                                          |
+   +---------------+----------+------------------------------------------------+
+   | bits_per_word | No       | Bits in each word. Default ``8``               |
+   +---------------+----------+------------------------------------------------+
+   | bit_order     | No       | Bit sent first: ``msb`` or ``lsb``. Default    |
+   |               |          | ``msb``                                        |
+   +---------------+----------+------------------------------------------------+
+   | cs_active     | No       | Chip select asserted ``low`` or ``high``.      |
+   |               |          | Default ``low``                                |
+   +---------------+----------+------------------------------------------------+
+   | packet_size   | No       | Bytes in one packet. Shared by every type of   |
+   |               |          | device, and listed with the rest above         |
+   +---------------+----------+------------------------------------------------+
 
 Requirement
     A SPI device specifies ``spi_mode``, because the controller has no default that
@@ -11253,20 +11272,20 @@ same reads serve every one of them. An ``input`` node reads such a
 device. Its axes are absolute axes: the stick's place within a range the
 driver states.
 
-**An input device's terms**
+.. table:: An input device's terms
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| path          | Yes      | The event device, best a stable name such as     |
-|               |          | ``/dev/input/by-id/...``, since the numbers of   |
-|               |          | ``eventN`` follow the order devices are found in |
-+---------------+----------+--------------------------------------------------+
-| axes          | Yes      | The axes each reading reports, in order: each an |
-|               |          | ``axis``, by its Linux name such as ``ABS_X``,   |
-|               |          | and the ``minimum`` and ``maximum`` the device   |
-|               |          | must state for it                                |
-+---------------+----------+--------------------------------------------------+
+   +-------------+----------+--------------------------------------------------+
+   | Name        | Required | Description                                      |
+   +=============+==========+==================================================+
+   | path        | Yes      | The event device, best a stable name such as     |
+   |             |          | ``/dev/input/by-id/...``, since the numbers of   |
+   |             |          | ``eventN`` follow the order devices are found in |
+   +-------------+----------+--------------------------------------------------+
+   | axes        | Yes      | The axes each reading reports, in order: each an |
+   |             |          | ``axis``, by its Linux name such as ``ABS_X``,   |
+   |             |          | and the ``minimum`` and ``maximum`` the device   |
+   |             |          | must state for it                                |
+   +-------------+----------+--------------------------------------------------+
 
 .. code-block:: yaml
 
@@ -11343,20 +11362,22 @@ An ALSA PCM device, ``/dev/snd/pcmC0D0c`` to capture or
 ``/dev/snd/pcmC0D0p`` to play: a hydrophone, or the analogue side of an
 acoustic modem.
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| path          | Yes      | The PCM device. Its last letter, ``c`` or ``p``, |
-|               |          | says whether it captures or plays                |
-+---------------+----------+--------------------------------------------------+
-| rate          | Yes      | Samples a second, such as ``"48000 Hz"``         |
-+---------------+----------+--------------------------------------------------+
-| channels      | Yes      | Channels in each frame                           |
-+---------------+----------+--------------------------------------------------+
-| format        | Yes      | ALSA's name for a sample, such as ``S16_LE``     |
-+---------------+----------+--------------------------------------------------+
-| period        | Yes      | Frames in each packet                            |
-+---------------+----------+--------------------------------------------------+
+.. table:: An audio device's terms
+
+   +-------------+----------+--------------------------------------------------+
+   | Name        | Required | Description                                      |
+   +=============+==========+==================================================+
+   | path        | Yes      | The PCM device. Its last letter, ``c`` or ``p``, |
+   |             |          | says whether it captures or plays                |
+   +-------------+----------+--------------------------------------------------+
+   | rate        | Yes      | Samples a second, such as ``"48000 Hz"``         |
+   +-------------+----------+--------------------------------------------------+
+   | channels    | Yes      | Channels in each frame                           |
+   +-------------+----------+--------------------------------------------------+
+   | format      | Yes      | ALSA's name for a sample, such as ``S16_LE``     |
+   +-------------+----------+--------------------------------------------------+
+   | period      | Yes      | Frames in each packet                            |
+   +-------------+----------+--------------------------------------------------+
 
 Requirement
     A capturing device's reading is one period of frames, as the device
@@ -11369,20 +11390,22 @@ Requirement
 
 A V4L2 capture device, ``/dev/videoN``.
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| path          | Yes      | The capture device, best a stable name under     |
-|               |          | ``/dev/v4l/by-id``                               |
-+---------------+----------+--------------------------------------------------+
-| width,        | Yes      | The frame's size, in pixels                      |
-| height        |          |                                                  |
-+---------------+----------+--------------------------------------------------+
-| pixel_format  | Yes      | V4L2's four-character code, such as ``YUYV`` or  |
-|               |          | ``GREY``                                         |
-+---------------+----------+--------------------------------------------------+
-| buffers       | No       | Frame buffers to stream into. Default ``2``      |
-+---------------+----------+--------------------------------------------------+
+.. table:: A camera device's terms
+
+   +--------------+----------+-------------------------------------------------+
+   | Name         | Required | Description                                     |
+   +==============+==========+=================================================+
+   | path         | Yes      | The capture device, best a stable name under    |
+   |              |          | ``/dev/v4l/by-id``                              |
+   +--------------+----------+-------------------------------------------------+
+   | width,       | Yes      | The frame's size, in pixels                     |
+   | height       |          |                                                 |
+   +--------------+----------+-------------------------------------------------+
+   | pixel_format | Yes      | V4L2's four-character code, such as ``YUYV`` or |
+   |              |          | ``GREY``                                        |
+   +--------------+----------+-------------------------------------------------+
+   | buffers      | No       | Frame buffers to stream into. Default ``2``     |
+   +--------------+----------+-------------------------------------------------+
 
 Requirement
     A reading is one whole frame. Frames stream into buffers mapped from
@@ -11396,11 +11419,13 @@ Requirement
 A real-time clock, ``/dev/rtcN``: the vehicle's own clock, which keeps
 time with the computer off and drifts.
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| path          | Yes      | The clock device                                 |
-+---------------+----------+--------------------------------------------------+
+.. table:: A clock device's terms
+
+   +---------------+----------+------------------------------------------------+
+   | Name          | Required | Description                                    |
+   +===============+==========+================================================+
+   | path          | Yes      | The clock device                               |
+   +---------------+----------+------------------------------------------------+
 
 Requirement
     A reading is the clock's time, as whole seconds since 1970 UTC, a
@@ -11419,11 +11444,13 @@ The vehicle's Wi-Fi interface, read through nl80211: what an undersea
 vehicle on the surface, or a rover near its base, needs to know before
 it sends a large amount of data.
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| interface     | Yes      | The network interface, such as ``wlan0``         |
-+---------------+----------+--------------------------------------------------+
+.. table:: A Wi-Fi device's terms
+
+   +---------------+----------+------------------------------------------------+
+   | Name          | Required | Description                                    |
+   +===============+==========+================================================+
+   | interface     | Yes      | The network interface, such as ``wlan0``       |
+   +---------------+----------+------------------------------------------------+
 
 Requirement
     A reading is the interface's link: one byte, ``1`` when it is joined
@@ -11442,19 +11469,21 @@ Requirement
 A Bluetooth Low Energy sensor, read through the kernel's Bluetooth
 sockets: the attribute protocol over L2CAP, without a daemon.
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| adapter       | Yes      | The controller, such as ``hci0``                 |
-+---------------+----------+--------------------------------------------------+
-| address       | Yes      | The sensor's device address                      |
-+---------------+----------+--------------------------------------------------+
-| handle        | Yes      | The attribute handle of the value it reads       |
-+---------------+----------+--------------------------------------------------+
-| notify        | No       | ``true`` to take the value as the sensor         |
-|               |          | notifies it rather than reading it. Default      |
-|               |          | ``false``                                        |
-+---------------+----------+--------------------------------------------------+
+.. table:: A Bluetooth device's terms
+
+   +---------------+----------+------------------------------------------------+
+   | Name          | Required | Description                                    |
+   +===============+==========+================================================+
+   | adapter       | Yes      | The controller, such as ``hci0``               |
+   +---------------+----------+------------------------------------------------+
+   | address       | Yes      | The sensor's device address                    |
+   +---------------+----------+------------------------------------------------+
+   | handle        | Yes      | The attribute handle of the value it reads     |
+   +---------------+----------+------------------------------------------------+
+   | notify        | No       | ``true`` to take the value as the sensor       |
+   |               |          | notifies it rather than reading it. Default    |
+   |               |          | ``false``                                      |
+   +---------------+----------+------------------------------------------------+
 
 Requirement
     A reading is the attribute's value as the sensor gives it. A packet
@@ -11468,23 +11497,24 @@ needs to be told where one read ends. Four attributes say so, written flat
 beside the node's other terms. A stream is a line or a stream socket: a
 network node whose protocol is ``tcp`` or ``unix_stream``.
 
-**Stream attributes**
+.. table:: Stream attributes
 
-+---------------+----------+--------------------------------------------------+
-| Name          | Required | Description                                      |
-+===============+==========+==================================================+
-| max_length    | Yes      | The most one read may hold, in bytes             |
-+---------------+----------+--------------------------------------------------+
-| read_timeout  | See      | How long after its first byte a read ends with   |
-|               | below    | what has arrived, or ``none``                    |
-+---------------+----------+--------------------------------------------------+
-| terminators   | See      | A list of byte sequences, each in the notation a |
-|               | below    | trigger is written in, any of which ends a read  |
-+---------------+----------+--------------------------------------------------+
-| length_prefix | See      | What a read's first bytes say its length is:     |
-|               | below    | ``u8``, ``u16be``, ``u16le``, ``u32be`` or       |
-|               |          | ``u32le``                                        |
-+---------------+----------+--------------------------------------------------+
+   +---------------+----------+------------------------------------------------+
+   | Name          | Required | Description                                    |
+   +===============+==========+================================================+
+   | max_length    | Yes      | The most one read may hold, in bytes           |
+   +---------------+----------+------------------------------------------------+
+   | read_timeout  | See      | How long after its first byte a read ends with |
+   |               | below    | what has arrived, or ``none``                  |
+   +---------------+----------+------------------------------------------------+
+   | terminators   | See      | A list of byte sequences, each in the notation |
+   |               | below    | a trigger is written in, any of which ends a   |
+   |               |          | read                                           |
+   +---------------+----------+------------------------------------------------+
+   | length_prefix | See      | What a read's first bytes say its length is:   |
+   |               | below    | ``u8``, ``u16be``, ``u16le``, ``u32be`` or     |
+   |               |          | ``u32le``                                      |
+   +---------------+----------+------------------------------------------------+
 
 Requirement
     A line specifies the maximum read length, and it is at most what a datum
@@ -11615,26 +11645,26 @@ XML carries every attribute value as text, while YAML distinguishes
 numbers from strings. Both are accepted everywhere a value is expected, so the
 same value may be written ``8`` or ``"8"`` without changing its meaning.
 
-**Value syntax**
+.. table:: Value syntax
 
-+---------------+--------------------------------------------------------------+
-| Type          | Syntax                                                       |
-+===============+==============================================================+
-| Whole number  | Decimal, or hexadecimal with an ``0x`` prefix                |
-+---------------+--------------------------------------------------------------+
-| Bytes         | Parts one after another, each a C string in quotes or bytes  |
-|               | in hexadecimal in square brackets: ``"AT" [0D 0A]``          |
-+---------------+--------------------------------------------------------------+
-| Timeout       | A whole number with a unit of ``us``, ``ms``, or ``s``, or   |
-|               | the word ``none``                                            |
-+---------------+--------------------------------------------------------------+
-| List          | A YAML sequence, or one XML element for each entry           |
-+---------------+--------------------------------------------------------------+
-| Flag          | ``true`` or ``false``                                        |
-+---------------+--------------------------------------------------------------+
-| Bus address   | Decimal or ``0x`` hexadecimal, within the width the          |
-|               | device's addressing allows, and not one the bus reserves     |
-+---------------+--------------------------------------------------------------+
+   +---------------+-----------------------------------------------------------+
+   | Type          | Syntax                                                    |
+   +===============+===========================================================+
+   | Whole number  | Decimal, or hexadecimal with an ``0x`` prefix             |
+   +---------------+-----------------------------------------------------------+
+   | Bytes         | Parts one after another, each a C string in quotes or     |
+   |               | bytes in hexadecimal in square brackets: ``"AT" [0D 0A]`` |
+   +---------------+-----------------------------------------------------------+
+   | Timeout       | A whole number with a unit of ``us``, ``ms``, or ``s``,   |
+   |               | or the word ``none``                                      |
+   +---------------+-----------------------------------------------------------+
+   | List          | A YAML sequence, or one XML element for each entry        |
+   +---------------+-----------------------------------------------------------+
+   | Flag          | ``true`` or ``false``                                     |
+   +---------------+-----------------------------------------------------------+
+   | Bus address   | Decimal or ``0x`` hexadecimal, within the width the       |
+   |               | device's addressing allows, and not one the bus reserves  |
+   +---------------+-----------------------------------------------------------+
 
 Requirement
     A timeout carries an explicit unit. A bare number is an error, so that a
@@ -11710,7 +11740,7 @@ Linux-only
 Each of these uses an interface only Linux has: a kernel ABI through a
 character device and ``ioctl``, a socket family, or a Linux file system.
 
-.. list-table::
+.. list-table:: The Linux-only interfaces
    :header-rows: 1
    :widths: 20 40 40
 
@@ -12317,46 +12347,48 @@ device:
 
 Which ways a type has:
 
-+------------------------------+-----------------+---------------------------+
-| Types                        | Ways            | The dummy device          |
-+==============================+=================+===========================+
-| ``i2c`` with ``reads``,      | ``simulated``,  | an ``i2c-stub`` bus, from |
-| ``i2c_tmass``                | ``dummy``       | ``bin/mki2c``             |
-+------------------------------+-----------------+---------------------------+
-| ``gpio_in``, ``gpio_out``,   | ``simulated``,  | a ``gpio-sim`` chip, from |
-| ``gpio_inout``               | ``dummy``       | ``bin/mkgpio``            |
-+------------------------------+-----------------+---------------------------+
-| ``input``                    | ``simulated``,  | a ``uinput`` device       |
-|                              | ``dummy``       | tcs-sim makes, once       |
-|                              |                 | ``bin/mkuinput`` lets it  |
-+------------------------------+-----------------+---------------------------+
-| ``audio``                    | ``simulated``,  | a ``snd-aloop`` card,     |
-|                              | ``dummy``       | from ``bin/mkaloop``      |
-+------------------------------+-----------------+---------------------------+
-| ``camera``                   | ``simulated``,  | a ``vivid`` device, from  |
-|                              | ``dummy``       | ``bin/mkvivid``           |
-+------------------------------+-----------------+---------------------------+
-| ``rtc``                      | ``simulated``,  | an ``rtc-test`` clock,    |
-|                              | ``dummy``       | from ``bin/mkrtc``        |
-+------------------------------+-----------------+---------------------------+
-| ``wifi``                     | ``simulated``,  | a ``mac80211_hwsim``      |
-|                              | ``dummy``       | radio, from               |
-|                              |                 | ``bin/mkhwsim``           |
-+------------------------------+-----------------+---------------------------+
-| ``bluetooth``                | ``simulated``,  | a ``hci_vhci``            |
-|                              | ``dummy``       | controller tcs-sim makes, |
-|                              |                 | once ``bin/mkvhci`` lets  |
-|                              |                 | it                        |
-+------------------------------+-----------------+---------------------------+
-| ``iio``                      | ``simulated``,  | an ``iio_dummy`` device,  |
-|                              | ``pty``,        | from ``bin/mkiio``        |
-|                              | ``dummy``       |                           |
-+------------------------------+-----------------+---------------------------+
-| ``spi``, ``spi_tmass``,      | ``simulated``,  | none                      |
-| ``rpmsg``                    | ``pty``         |                           |
-+------------------------------+-----------------+---------------------------+
-| ``hdlc``                     | ``simulated``   | none                      |
-+------------------------------+-----------------+---------------------------+
+.. table:: The ways each type may be reached
+
+   +-----------------------------+-----------------+---------------------------+
+   | Types                       | Ways            | The dummy device          |
+   +=============================+=================+===========================+
+   | ``i2c`` with ``reads``,     | ``simulated``,  | an ``i2c-stub`` bus, from |
+   | ``i2c_tmass``               | ``dummy``       | ``bin/mki2c``             |
+   +-----------------------------+-----------------+---------------------------+
+   | ``gpio_in``, ``gpio_out``,  | ``simulated``,  | a ``gpio-sim`` chip, from |
+   | ``gpio_inout``              | ``dummy``       | ``bin/mkgpio``            |
+   +-----------------------------+-----------------+---------------------------+
+   | ``input``                   | ``simulated``,  | a ``uinput`` device       |
+   |                             | ``dummy``       | tcs-sim makes, once       |
+   |                             |                 | ``bin/mkuinput`` lets it  |
+   +-----------------------------+-----------------+---------------------------+
+   | ``audio``                   | ``simulated``,  | a ``snd-aloop`` card,     |
+   |                             | ``dummy``       | from ``bin/mkaloop``      |
+   +-----------------------------+-----------------+---------------------------+
+   | ``camera``                  | ``simulated``,  | a ``vivid`` device, from  |
+   |                             | ``dummy``       | ``bin/mkvivid``           |
+   +-----------------------------+-----------------+---------------------------+
+   | ``rtc``                     | ``simulated``,  | an ``rtc-test`` clock,    |
+   |                             | ``dummy``       | from ``bin/mkrtc``        |
+   +-----------------------------+-----------------+---------------------------+
+   | ``wifi``                    | ``simulated``,  | a ``mac80211_hwsim``      |
+   |                             | ``dummy``       | radio, from               |
+   |                             |                 | ``bin/mkhwsim``           |
+   +-----------------------------+-----------------+---------------------------+
+   | ``bluetooth``               | ``simulated``,  | a ``hci_vhci``            |
+   |                             | ``dummy``       | controller tcs-sim makes, |
+   |                             |                 | once ``bin/mkvhci`` lets  |
+   |                             |                 | it                        |
+   +-----------------------------+-----------------+---------------------------+
+   | ``iio``                     | ``simulated``,  | an ``iio_dummy`` device,  |
+   |                             | ``pty``,        | from ``bin/mkiio``        |
+   |                             | ``dummy``       |                           |
+   +-----------------------------+-----------------+---------------------------+
+   | ``spi``, ``spi_tmass``,     | ``simulated``,  | none                      |
+   | ``rpmsg``                   | ``pty``         |                           |
+   +-----------------------------+-----------------+---------------------------+
+   | ``hdlc``                    | ``simulated``   | none                      |
+   +-----------------------------+-----------------+---------------------------+
 
 Every other type is reached at the configuration's own endpoint, as now:
 it has one faithful simulated or dummy device, and nothing to choose.

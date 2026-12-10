@@ -368,8 +368,8 @@ ul.auto-toc {
 <p class="topic-title"><a class="reference internal" href="#top">Contents</a></p>
 <ul class="simple">
 <li><a class="reference internal" href="#introduction" id="toc-entry-1">Introduction</a></li>
-<li><a class="reference internal" href="#what-it-says" id="toc-entry-2">What it says</a></li>
-<li><a class="reference internal" href="#options" id="toc-entry-3">Options</a></li>
+<li><a class="reference internal" href="#options" id="toc-entry-2">Options</a></li>
+<li><a class="reference internal" href="#what-it-says" id="toc-entry-3">What it says</a></li>
 </ul>
 </div>
 <div class="section" id="introduction">
@@ -380,15 +380,25 @@ does, then everything both want: a socket, a device, an address on a bus,
 a GPIO line, a state file, a log directory, the directory configurations
 are kept in, and, with simulator files, where tcs-sim answers.</p>
 <pre class="code console literal-block">
-<span class="generic prompt">$ </span>cargo<span class="whitespace"> </span>run<span class="whitespace"> </span>--bin<span class="whitespace"> </span>tcs-conflict<span class="whitespace"> </span>--<span class="whitespace"> </span>vehicle-a.ytcs<span class="whitespace"> </span>vehicle-b.ytcs<span class="whitespace">
-</span><span class="generic prompt">$ </span>cargo<span class="whitespace"> </span>run<span class="whitespace"> </span>--bin<span class="whitespace"> </span>tcs-conflict<span class="whitespace"> </span>--<span class="whitespace"> </span>vehicle-a.ytcs<span class="whitespace"> </span>vehicle-a-sim.yaml<span class="whitespace"> </span><span class="literal string escape">\
+<span class="generic prompt">$ </span>tcs-conflict<span class="whitespace"> </span>vehicle-a.ytcs<span class="whitespace"> </span>vehicle-b.ytcs<span class="whitespace">
+</span><span class="generic prompt">$ </span>tcs-conflict<span class="whitespace"> </span>vehicle-a.ytcs<span class="whitespace"> </span>vehicle-a-sim.yaml<span class="whitespace"> </span><span class="literal string escape">\
 </span><span class="whitespace">    </span>vehicle-b.ytcs<span class="whitespace"> </span>vehicle-b-sim.yaml
 </pre>
-<p>Each configuration comes before its simulator file. <tt class="docutils literal"><span class="pre">-h</span></tt> or <tt class="docutils literal"><span class="pre">--help</span></tt>
+<p>It comes in the <tt class="docutils literal"><span class="pre">tcs-tools</span></tt> package. In a checkout, <tt class="docutils literal">cargo run <span class="pre">--bin</span>
+<span class="pre">tcs-conflict</span> <span class="pre">--</span></tt> takes its place. Each configuration comes before its
+simulator file. <tt class="docutils literal"><span class="pre">-h</span></tt> or <tt class="docutils literal"><span class="pre">--help</span></tt>
 prints how it is run.</p>
 </div>
+<div class="section" id="options">
+<h1><a class="toc-backref" href="#toc-entry-2">Options</a></h1>
+<p><tt class="docutils literal"><span class="pre">--error-limit=N</span></tt>, <tt class="docutils literal"><span class="pre">--warnings=on|off|errors</span></tt> and <tt class="docutils literal"><span class="pre">--fatal-warnings</span></tt>
+are tcs-verify's: see <a class="reference external" href="tcs-verify.html">the tcs-verify manual</a>.</p>
+<p>Exit status: 0 where no error was printed, 1 where one was or a warning
+under <tt class="docutils literal"><span class="pre">--fatal-warnings</span></tt>, 2 where the command line was not one of the
+shapes above.</p>
+</div>
 <div class="section" id="what-it-says">
-<h1><a class="toc-backref" href="#toc-entry-2">What it says</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-3">What it says</a></h1>
 <p>Nothing, with status 0, where the two can run together. Otherwise one line
 for each thing both want, against the second configuration, naming the
 first's file and line:</p>
@@ -407,14 +417,6 @@ nothing is compared.</p>
 <p>To run two on one machine, give the second its own <tt class="docutils literal">state_file</tt>,
 <tt class="docutils literal">log.directory</tt>, <tt class="docutils literal">configurations</tt> directory, command, beacon and
 telemetry addresses, and devices.</p>
-</div>
-<div class="section" id="options">
-<h1><a class="toc-backref" href="#toc-entry-3">Options</a></h1>
-<p><tt class="docutils literal"><span class="pre">--error-limit=N</span></tt>, <tt class="docutils literal"><span class="pre">--warnings=on|off|errors</span></tt> and <tt class="docutils literal"><span class="pre">--fatal-warnings</span></tt>
-are tcs-verify's: see <a class="reference external" href="tcs-verify.html">the tcs-verify manual</a>.</p>
-<p>Exit status: 0 where no error was printed, 1 where one was or a warning
-under <tt class="docutils literal"><span class="pre">--fatal-warnings</span></tt>, 2 where the command line was not one of the
-shapes above.</p>
 </div>
 </div>
 </body>

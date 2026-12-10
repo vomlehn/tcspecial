@@ -388,7 +388,8 @@ tcs-memory design</a> for why it works as it does.</p>
 <h1><a class="toc-backref" href="#toc-entry-1">Why it matters</a></h1>
 <p>tcspecial locks everything it maps into RAM, so a vehicle's limit on locked
 memory must hold all of it (see &quot;Locking memory&quot; in <a class="reference external" href="tcspecial.html">the tcspecial manual</a>). A tcspecial that grows by half a MiB between releases
-fails to start on a vehicle sized for the old one. tcs-memory finds that on
+can't lock its memory on a vehicle sized for the old one, and runs
+unlocked, which every beacon then reports. tcs-memory finds that on
 the desk, in the commit that made it.</p>
 </div>
 <div class="section" id="checking-a-build">

@@ -104,88 +104,95 @@ Requirement
     it has now and told that ``tools/convert-format.py`` rewrites the file,
     keeping its comments.
 
-**Settings**
+.. table:: A simulated device's settings
 
-+---------------------+--------+---------------------------------------------+
-| Attribute           | Type   | Meaning                                     |
-+=====================+========+=============================================+
-| simulate            | bool   | Whether the device is simulated: ``true``   |
-|                     |        | for tcs-sim to simulate it, ``false``       |
-|                     |        | for the real device. Required, from the     |
-|                     |        | device or its group and not both            |
-+---------------------+--------+---------------------------------------------+
-| packet_interval     | length | How long between packets, as a length of    |
-|                     | of     | time -- ``1 s``, ``500 ms`` -- or           |
-|                     | time   | ``continuous`` for as fast as the device    |
-|                     |        | can be driven                               |
-+---------------------+--------+---------------------------------------------+
-| segment_interval    | length | How long between the segments of one        |
-|                     | of     | packet, ``continuous`` included. Defaults   |
-|                     | time   | to the packet interval                      |
-+---------------------+--------+---------------------------------------------+
-| segment_size        | number | Bytes in one segment. Defaults to the whole |
-|                     |        | packet, whose size the tcspecial            |
-|                     |        | configuration gives                         |
-+---------------------+--------+---------------------------------------------+
+   +--------------------+--------+---------------------------------------------+
+   | Attribute          | Type   | Meaning                                     |
+   +====================+========+=============================================+
+   | simulate           | bool   | Whether the device is simulated: ``true``   |
+   |                    |        | for tcs-sim to simulate it, ``false``       |
+   |                    |        | for the real device. Required, from the     |
+   |                    |        | device or its group and not both            |
+   +--------------------+--------+---------------------------------------------+
+   | packet_interval    | length | How long between packets, as a length of    |
+   |                    | of     | time -- ``1 s``, ``500 ms`` -- or           |
+   |                    | time   | ``continuous`` for as fast as the device    |
+   |                    |        | can be driven                               |
+   +--------------------+--------+---------------------------------------------+
+   | segment_interval   | length | How long between the segments of one        |
+   |                    | of     | packet, ``continuous`` included. Defaults   |
+   |                    | time   | to the packet interval                      |
+   +--------------------+--------+---------------------------------------------+
+   | segment_size       | number | Bytes in one segment. Defaults to the whole |
+   |                    |        | packet, whose size the tcspecial            |
+   |                    |        | configuration gives                         |
+   +--------------------+--------+---------------------------------------------+
 
 **What it simulates.** Neither of these is a setting of the simulation.
 The tcspecial configuration decides both, and they are stated here again only so
 that the two files can be checked against each other.
 
-+---------------------+--------+---------------------------------------------+
-| Attribute           | Type   | Meaning                                     |
-+=====================+========+=============================================+
-| type                | string | The type of device this simulates, in the   |
-|                     |        | tcspecial configuration's own word:         |
-|                     |        | ``network``, ``device-file``, ``serial``,   |
-|                     |        | ``i2c``, ``spi``, ``can``, ``iio``,         |
-|                     |        | ``rpmsg``, ``gpio_in``, ``gpio_out``,       |
-|                     |        | ``gpio_inout`` or ``hdlc``. Not a           |
-|                     |        | setting of the entry: the type it is        |
-|                     |        | written under                               |
-+---------------------+--------+---------------------------------------------+
-| protocol            | string | Which transport, for a network device.      |
-|                     |        | Refused for every other type                |
-+---------------------+--------+---------------------------------------------+
+.. table:: What a simulated device simulates
+
+   +---------------------+--------+--------------------------------------------+
+   | Attribute           | Type   | Meaning                                    |
+   +=====================+========+============================================+
+   | type                | string | The type of device this simulates, in the  |
+   |                     |        | tcspecial configuration's own word:        |
+   |                     |        | ``network``, ``device-file``, ``serial``,  |
+   |                     |        | ``i2c``, ``spi``, ``can``, ``iio``,        |
+   |                     |        | ``rpmsg``, ``gpio_in``, ``gpio_out``,      |
+   |                     |        | ``gpio_inout`` or ``hdlc``. Not a          |
+   |                     |        | setting of the entry: the type it is       |
+   |                     |        | written under                              |
+   +---------------------+--------+--------------------------------------------+
+   | protocol            | string | Which transport, for a network device.     |
+   |                     |        | Refused for every other type               |
+   +---------------------+--------+--------------------------------------------+
 
 **The device's own end of the link**, which nothing else states:
 
-+---------------------+--------+---------------------------------------------+
-| Attribute           | Type   | Meaning                                     |
-+=====================+========+=============================================+
-| own_address         | string | The socket the device answers from: for a   |
-|                     |        | UDP device host:port, the host alone for    |
-|                     |        | any port, 0.0.0.0:port for any interface;   |
-|                     |        | for a Unix datagram one, a path. Optional,  |
-|                     |        | and only for those                          |
-+---------------------+--------+---------------------------------------------+
+.. table:: The device's own end of the link
+
+   +---------------------+--------+--------------------------------------------+
+   | Attribute           | Type   | Meaning                                    |
+   +=====================+========+============================================+
+   | own_address         | string | The socket the device answers from: for a  |
+   |                     |        | UDP device host:port, the host alone for   |
+   |                     |        | any port, 0.0.0.0:port for any interface;  |
+   |                     |        | for a Unix datagram one, a path. Optional, |
+   |                     |        | and only for those                         |
+   +---------------------+--------+--------------------------------------------+
 
 **Fault injection settings**, each defaulting to no fault at all:
 
-+------------------------+--------+------------------------------------------+
-| Attribute              | Type   | Meaning                                  |
-+========================+========+==========================================+
-| drop_percent           | number | Packets in a hundred that are never sent |
-+------------------------+--------+------------------------------------------+
-| corrupt_percent        | number | Packets in a hundred with one byte       |
-|                        |        | altered                                  |
-+------------------------+--------+------------------------------------------+
-| truncate_percent       | number | Packets in a hundred sent short of their |
-|                        |        | size                                     |
-+------------------------+--------+------------------------------------------+
-| jitter                 | length | How late a packet may be, as a length    |
-|                        | of     | of time, chosen afresh for each one      |
-|                        | time   |                                          |
-+------------------------+--------+------------------------------------------+
-| silent_after           | number | Packets after which the device sends no  |
-|                        |        | more, the link still open. 0 is never    |
-+------------------------+--------+------------------------------------------+
-| close_after            | number | Packets after which the device hangs     |
-|                        |        | up. 0 is never                           |
-+------------------------+--------+------------------------------------------+
-| ignore_trigger_percent | number | Requests in a hundred a triggered        |
-|                        |        | device leaves unanswered                 |
-+------------------------+--------+------------------------------------------+
+.. table:: Fault injection settings
+
+   +------------------------+--------+-----------------------------------------+
+   | Attribute              | Type   | Meaning                                 |
+   +========================+========+=========================================+
+   | drop_percent           | number | Packets in a hundred that are never     |
+   |                        |        | sent                                    |
+   +------------------------+--------+-----------------------------------------+
+   | corrupt_percent        | number | Packets in a hundred with one byte      |
+   |                        |        | altered                                 |
+   +------------------------+--------+-----------------------------------------+
+   | truncate_percent       | number | Packets in a hundred sent short of      |
+   |                        |        | their size                              |
+   +------------------------+--------+-----------------------------------------+
+   | jitter                 | length | How late a packet may be, as a length   |
+   |                        | of     | of time, chosen afresh for each one     |
+   |                        | time   |                                         |
+   +------------------------+--------+-----------------------------------------+
+   | silent_after           | number | Packets after which the device sends no |
+   |                        |        | more, the link still open. 0 is never   |
+   +------------------------+--------+-----------------------------------------+
+   | close_after            | number | Packets after which the device hangs    |
+   |                        |        | up. 0 is never                          |
+   +------------------------+--------+-----------------------------------------+
+   | ignore_trigger_percent | number | Requests in a hundred a triggered       |
+   |                        |        | device leaves unanswered                |
+   +------------------------+--------+-----------------------------------------+
 
 Requirement
     A simulated device takes each setting it does not state from the group it

@@ -17,7 +17,8 @@ Why it matters
 tcspecial locks everything it maps into RAM, so a vehicle's limit on locked
 memory must hold all of it (see "Locking memory" in `the tcspecial manual
 <tcspecial.html>`__). A tcspecial that grows by half a MiB between releases
-fails to start on a vehicle sized for the old one. tcs-memory finds that on
+can't lock its memory on a vehicle sized for the old one, and runs
+unlocked, which every beacon then reports. tcs-memory finds that on
 the desk, in the commit that made it.
 
 Checking a build

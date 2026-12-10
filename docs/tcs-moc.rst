@@ -1105,15 +1105,17 @@ missing since the last one arrived. A beacon is missed once the
 configuration's ``beacon.default_interval`` has passed without it, so the
 count goes up by one each interval, and a new beacon puts it back to nought:
 
-================  ===============  =======
-Beacons missed    Indicator        Stage
-================  ===============  =======
-none heard yet    steady grey      Unheard
-0 or 1            steady green     Heard
-2 or 3            blinking green   Heard
-4 to 7            blinking yellow  Aging
-8 or more         blinking red     Waiting
-================  ===============  =======
+.. table:: The beacon indicator's stages
+
+   ================  ===============  =======
+   Beacons missed    Indicator        Stage
+   ================  ===============  =======
+   none heard yet    steady grey      Unheard
+   0 or 1            steady green     Heard
+   2 or 3            blinking green   Heard
+   4 to 7            blinking yellow  Aging
+   8 or more         blinking red     Waiting
+   ================  ===============  =======
 
 The stage is what is true of the spacecraft, and the indicator is one way of
 saying it: Unheard before any beacon has arrived, Heard while the spacecraft

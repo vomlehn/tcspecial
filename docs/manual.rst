@@ -17,7 +17,9 @@ TCS Design and Documentation
 .. tip::
    **New to TCSpecial?** `Getting started <getting-started.html>`__
    installs the released packages and runs a vehicle, a simulator and a
-   ground station on your desk, in about fifteen minutes.
+   ground station on your desk, in about fifteen minutes. If something goes
+   wrong, `Troubleshooting <tcspecial.html#troubleshooting>`__ in the
+   tcspecial manual gives the messages you may see and what to do.
 
 .. tip::
    **A complete example, worked step by step:** `Building a vehicle

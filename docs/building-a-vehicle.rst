@@ -46,15 +46,17 @@ A lander's science deck, chosen so that each stage needs a different part of
 TCSpecial, and so that every device has a simulated device tcs-sim already
 provides:
 
-==========================  =========================  =====
-Device                      Interface                  Stage
-==========================  =========================  =====
-``seismometer``             network (UDP)              1
-``regolith_thermometer``    serial, asked with ``T?``  2
-``probe_heater``            GPIO line                  4
-``hull_temp_1`` to ``_3``   I\ :sup:`2`\ C             6
-``camera``                  an app node (a program)    9
-==========================  =========================  =====
+.. table:: The science deck's devices
+
+   ==========================  =========================  =====
+   Device                      Interface                  Stage
+   ==========================  =========================  =====
+   ``seismometer``             network (UDP)              1
+   ``regolith_thermometer``    serial, asked with ``T?``  2
+   ``probe_heater``            GPIO line                  4
+   ``hull_temp_1`` to ``_3``   I\ :sup:`2`\ C             6
+   ``camera``                  an app node (a program)    9
+   ==========================  =========================  =====
 
 The regolith thermometer and its heater are a heat-flow probe, as the Apollo
 landers carried: the probe is warmed above the ground around it, and how fast
@@ -139,12 +141,14 @@ The simulator file gains a device for it too, a pseudo-terminal at
 Adding a node can move every other node's port. Node ids are places in the
 sorted names, and ``regolith_thermometer`` sorts before ``seismometer``:
 
-========================  =========  =============  ================
-Node                      Node id    Port, stage 1  Port, stage 2
-========================  =========  =============  ================
-``regolith_thermometer``  0          --             6100
-``seismometer``           1 (was 0)  6100           **6101** (moved)
-========================  =========  =============  ================
+.. table:: Node ids and ports in stages 1 and 2
+
+   ========================  =========  =============  ================
+   Node                      Node id    Port, stage 1  Port, stage 2
+   ========================  =========  =============  ================
+   ``regolith_thermometer``  0          --             6100
+   ``seismometer``           1 (was 0)  6100           **6101** (moved)
+   ========================  =========  =============  ================
 
 A ground station written for stage 1 now listens to the thermometer on the
 seismometer's old port. This is why a ground station should take its ports from
@@ -479,22 +483,25 @@ its name, ``gateway``, which every line to it is written with, so no
 subsystem file changes. What does change is how each reading is addressed
 on its way:
 
-==================  ==========  ==================  ==============================
-Stage               gateway     gateway node        a reading from node id *k*
-==================  ==========  ==================  ==============================
-``stage-09``        ``radio``   ``gateway_radio``   a UDP datagram to
-                                                    ``ground_base`` + *k*
-``stage-10``        ``fprime``  ``gateway_fprime``  the same, to ``bridge_base`` +
-                                                    *k*, which F´'s TcsBridge
-                                                    gives the ID
-                                                    ``fprime_id_base`` + *k*
-``stage-10-cfs``    ``cfs``     ``gateway_cfs``     a cFS packet on the software
-                                                    bus, message ID
-                                                    ``tlm_base`` + *k*
-``stage-10-yamcs``  ``yamcs``   ``gateway_yamcs``   a CCSDS packet to
-                                                    ``ground_base`` + *k*, APID
-                                                    ``apid_base`` + *k*
-==================  ==========  ==================  ==============================
+.. table:: How a reading is addressed, by gateway
+
+   ==================  ==========  ==================  =========================
+   Stage               gateway     gateway node        reading from node id *k*
+   ==================  ==========  ==================  =========================
+   ``stage-09``        ``radio``   ``gateway_radio``   a UDP datagram to
+                                                       ``ground_base`` + *k*
+   ``stage-10``        ``fprime``  ``gateway_fprime``  the same, to
+                                                       ``bridge_base`` + *k*,
+                                                       which F´'s TcsBridge
+                                                       gives the ID
+                                                       ``fprime_id_base`` + *k*
+   ``stage-10-cfs``    ``cfs``     ``gateway_cfs``     a cFS packet on the
+                                                       software bus, message
+                                                       ID ``tlm_base`` + *k*
+   ``stage-10-yamcs``  ``yamcs``   ``gateway_yamcs``   a CCSDS packet to
+                                                       ``ground_base`` + *k*,
+                                                       APID ``apid_base`` + *k*
+   ==================  ==========  ==================  =========================
 
 F´ changes the gateway node and the ``tcspecial`` section's ``gateway``,
 and nothing else. Yamcs gives each link of the section an APID besides. cFS

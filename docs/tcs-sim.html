@@ -368,14 +368,14 @@ ul.auto-toc {
 <p class="topic-title"><a class="reference internal" href="#top">Contents</a></p>
 <ul class="simple">
 <li><a class="reference internal" href="#introduction" id="toc-entry-1">Introduction</a></li>
-<li><a class="reference internal" href="#the-simulator-configuration" id="toc-entry-2">The Simulator Configuration</a><ul>
-<li><a class="reference internal" href="#started-by-a-harness" id="toc-entry-3">Started by a harness</a></li>
-<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-4">Experimental and provisional</a></li>
+<li><a class="reference internal" href="#the-tcs-sim-window" id="toc-entry-2">The tcs-sim window</a><ul>
+<li><a class="reference internal" href="#the-lander-s-pane" id="toc-entry-3">The lander's pane</a></li>
+<li><a class="reference internal" href="#step-by-step" id="toc-entry-4">Step by step</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-tcs-sim-window" id="toc-entry-5">The tcs-sim window</a><ul>
-<li><a class="reference internal" href="#the-lander-s-pane" id="toc-entry-6">The lander's pane</a></li>
-<li><a class="reference internal" href="#step-by-step" id="toc-entry-7">Step by step</a></li>
+<li><a class="reference internal" href="#the-simulator-configuration" id="toc-entry-5">The Simulator Configuration</a><ul>
+<li><a class="reference internal" href="#started-by-a-harness" id="toc-entry-6">Started by a harness</a></li>
+<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-7">Experimental and provisional</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#see-also" id="toc-entry-8">See Also</a></li>
@@ -412,8 +412,306 @@ decided. The window (3) is how a person changes what tcs-sim does while it
 runs: see <a class="reference internal" href="#step-by-step">Step by step</a>.</p>
 </div>
 </div>
+<div class="section" id="the-tcs-sim-window">
+<h1><a class="toc-backref" href="#toc-entry-2">The tcs-sim window</a></h1>
+<p>One panel per simulated device, in a grid, and a <tt class="docutils literal">Quit All</tt> button at the
+foot of the window. Nothing in the window names a device or fixes how many
+there are: the two configuration files decide that, so a device added to or
+removed from them adds or removes a panel.</p>
+<p>Simulating several configurations together, as the lander's two do, tcs-sim
+shows each one's panels in a box of its own, one above the next, in the
+order the command line names them: &quot;TCSpecial A&quot; for the first, &quot;TCSpecial
+B&quot; for the second, each label inside its box at the top left. Within a box
+the panels are three across in their names' order, and each panel's number
+is its device's place in its own configuration.</p>
+<p>SIGHUP, SIGINT and SIGTERM do what <tt class="docutils literal">Quit All</tt> does: every device stops and
+its simulated device is cleared, and then tcs-sim exits with the status a shell
+gives a program the signal ended, 128 more than the signal's number -- 130 for
+SIGINT. A second signal, for a stop that is taking too long, ends tcs-sim at
+once with status 1 and clears nothing.</p>
+<p>Each panel shows, from the top:</p>
+<dl class="docutils">
+<dt>the name, the number and the status</dt>
+<dd>The number is the device's place in the configuration, as tcs-moc's
+panels show it, so the two windows name the same device the same way. The
+status says <tt class="docutils literal">Running</tt> while the device is sending and <tt class="docutils literal">Stopped</tt>
+while it is not, in black for the one and in bold red for the other.</dd>
+<dt>how the device is reached</dt>
+<dd>The same description tcs-moc's panels carry for the handler at the other end
+of the link.</dd>
+</dl>
+<p>A device's packet and segment sizes and the intervals between its packets
+and between their segments are not shown: they are the simulator
+configuration's, set there and read once (see <a class="reference internal" href="#the-simulator-configuration">The Simulator
+Configuration</a> below). A segment is a piece of a packet, so a simulator
+configuration stating a segment larger than the packet it is given is
+refused as it is read, by tcs-sim and by tcs-verify alike, naming the
+device.</p>
+<p>Below them are the two buttons -- one to start and stop the device, described
+under <a class="reference external" href="tcspecial.html#starting-and-stopping-a-device">Starting and stopping a device</a>, and <tt class="docutils literal">Configuration</tt>, described
+under <a class="reference external" href="tcspecial.html#seeing-what-was-read">Seeing what was read</a> -- and then three lines:</p>
+<dl class="docutils">
+<dt><tt class="docutils literal">Sent</tt></dt>
+<dd>When the last packet went, a colon, and what it was: a reading as its value in
+its unit, a signal as its state -- a lander's <tt class="docutils literal">landed</tt> or <tt class="docutils literal">not landed</tt> --
+a lander's ratings as each reads, <tt class="docutils literal">87.5%, Autoland, 10:03:12</tt>, and anything
+else as its first few bytes, as in <tt class="docutils literal">Sent: 10:00:03: 292.0875 K</tt>. Nothing
+sent yet ends the line at its time. A part the vehicle drives sends nothing,
+and this line says what it is doing instead, in words, naming the heater it
+switches in the physical model: <tt class="docutils literal">heating</tt> or <tt class="docutils literal">off</tt>, and <tt class="docutils literal">disabled, so
+off</tt> while its panel has it disabled -- see <a class="reference external" href="tcspecial.html#starting-and-stopping-a-device">Starting and stopping a device</a>. A switch joined to a
+<tt class="docutils literal">heater</tt> component's <tt class="docutils literal">on</tt> is named by the component, as in <tt class="docutils literal">heater_1:
+heating</tt>; one joined to a thermal mass's own <tt class="docutils literal">heater_1</tt> or <tt class="docutils literal">heater_2</tt>, as
+in the thermostat example, by the mass and the input, as in <tt class="docutils literal">zone.heater_2:
+off</tt>, so that a zone's two heaters' panels never say the same thing. A driven
+part that is not a heater says <tt class="docutils literal">on</tt> where a heater says <tt class="docutils literal">heating</tt>, or
+<tt class="docutils literal">at</tt> the value it is held at.</dd>
+<dt><tt class="docutils literal">Recv</tt></dt>
+<dd><p class="first">When the last packet arrived, a colon, and what it was -- for a device
+that answers requests. A device that sends of its own accord is never
+spoken to, so this line is left blank for it rather than showing
+<tt class="docutils literal"><span class="pre">--:--:--</span></tt> for the whole run. The line stays so that every panel is the
+same shape; it is the two items on it that go.</p>
+<p class="last">Tcs-moc's panels do the same thing in the other direction: a handler whose
+device sends of its own accord is never asked anything, so its <tt class="docutils literal">Last
+sent</tt> line is blank.</p>
+</dd>
+<dt><tt class="docutils literal">Pkts</tt></dt>
+<dd>How many packets have gone and arrived since the device started. The
+arrived half is there for a device that answers requests, as the <tt class="docutils literal">Recv</tt>
+line is and for the same reason: a device that sends of its own accord is
+never spoken to, so a count of what arrived could only ever read nought.
+A part the vehicle drives sends nothing, so its count stays at nought;
+what the vehicle sends it is counted, but not shown.</dd>
+</dl>
+<p>The times and bytes are the simulator's own account of what it did, where
+tcs-moc's panels show the same transfers as the spacecraft reported them. Two
+panels disagreeing about one transfer is worth knowing about, which is why
+both are shown the same way.</p>
+<div class="section" id="the-lander-s-pane">
+<h2><a class="toc-backref" href="#toc-entry-3">The lander's pane</a></h2>
+<p>Where the world has a <tt class="docutils literal">lander</tt>, tcs-sim's window has a pane for it at the
+left of the device panels, the window opening wide and tall enough for
+both. From the top:</p>
+<ul class="simple">
+<li>The landscape, drawn to scale with positive X to the right and positive Y
+up: a black sky with stars, the same for one landscape each
+time, as many and as bright as the night sky's to the sixth magnitude --
+a few bright ones as small disks and many faint ones as single points,
+dimmer the fainter; the ground, filled grey with a little brown below its line; the
+pad, a level white line with an upright mark at each end and a light
+flashing on top of each mark; and the lander
+where it is, in white with thin black lines, so that it shows against
+the sky and the ground alike. What it is doing is said in its top
+corner, <em>Flying</em> -- <em>Flying - autoland engaged</em> while Autoland flies
+it -- <em>Landed</em> or, on a crash, <em>On the Moon, no one can hear you
+CRASH!</em>, and while it stands on the pad, landed, a smiling face
+is drawn over it, gone as it lifts off again. Each landing is rated in
+the opposite corner as <em>Efficiency N%</em>: the least propellant any pilot
+could have landed with from where the lander was taken -- from Autoland
+as the joystick was first taken, or from the flight's start where nobody
+took it -- over what was used, so that a landing from far away is
+measured as fairly as one from near. Where Autoland flew it after the
+flight's first two seconds, the rating says <em>w/ Autoland</em>: a flight that
+starts by itself is Autoland's until the joystick is taken, and taking
+it at once is flying it by hand. The rating stays until the lander starts
+again or lifts off the pad, and then fades over three seconds. A crash
+is not rated, and nor is anything flown after a lift-off from the pad:
+rating begins again with the next flight the lander starts. In a web page on a small screen, while none of the
+panels is on the screen and nobody is flying the lander, the top of the
+picture says how to reach them: <em>Drag up for the MOC's view, 1.3 s late</em>,
+<em>Drag left for the Moon's, live</em>.</li>
+<li>The fuel left, as a percentage and as a bar.</li>
+<li>The lander's X and Y position, velocity and acceleration, each with its
+unit, and beside them:</li>
+<li>The joystick, where the world has one: a square, its dead zone, with a
+rectangle, as thick as the square is wide, extending from its left, right
+and top -- the lander has no thrust down, so nothing below -- each hatched
+along its outside a tenth of its travel apart. Press on the square, or
+within a fingertip's reach of it, and drag: each axis reads on its own,
+nought while the pointer is within the square's span along it, rising in a
+straight line to one across a rectangle, positive to the right and up, and
+held at one beyond it, so that a drag on a diagonal moves both; below the
+square, Y stays nought. At rest a plus is drawn across the square; held, two
+lines track the pointer instead, a vertical one across the left and right
+rectangles, from end to end, and a horizontal one across the top rectangle,
+from halfway up the square to its far end. When the button is let go the
+plus comes back and both axes read nought. The joystick's X, from minus one
+to one, and Y, from nought to one, are what its <tt class="docutils literal">x</tt> and <tt class="docutils literal">y</tt> give out,
+for the vehicle to read through the simulated sensors joined to them. When
+the window opens, and each time the lander starts again -- after a
+crash, from the pad, or by Restart, and even while Autoland flies it --
+unless a hand is on the joystick then, the joystick beckons: its square flashes orange
+inside a flashing ring, and &quot;Click or tap, and drag, to control&quot; is written
+above and to its right, with an arrow pointing down to the square. Taking
+hold of the square, or pressing Pause or Autoland, ends it.</li>
+</ul>
+<p>At the foot of the pane are two buttons:</p>
+<dl class="docutils">
+<dt><tt class="docutils literal">Pause</tt> and <tt class="docutils literal">Resume</tt></dt>
+<dd>Halt the simulated world, and set it going again from where it stood --
+the joystick takes nothing meanwhile: the
+lander hangs where it is, its fuel and speeds unchanged, its flashing
+lights, the pad's and the joystick's beckoning too, held as they were,
+and the sensors go on reporting it there. The time spent paused is left out of the
+world's time.</dd>
+<dt><tt class="docutils literal">Autoland</tt> and <tt class="docutils literal">Stop Autoland</tt></dt>
+<dd><p class="first">Have tcs-sim try to land the lander, flying it through the joystick as a
+pilot would -- so through the vehicles, as a pilot's commands go: up to a
+height clear of the ground between it and the pad, across to above the
+pad, and down onto it, slowing to a metre a second at touchdown. A
+landing is not certain: the fuel can run out. The joystick's lines show
+where it holds the stick; taking hold of the joystick hands it back to
+you, and a landing stops it; once landed, the lander can be flown off
+the pad again by hand, and landed again. A crash does not: it lets go
+while the lander lies crashed, and flies the next flight once the lander
+starts again, by Restart or by itself.</p>
+<p class="last">The autopilot flies every flight the lander starts again by itself: after a crash, once the lander's pause has run, and
+after a landing, once it has stood on the pad for its pad wait, 10 s,
+with nobody lifting it off meanwhile -- unless a hand flew any of the
+flight just ended, taking hold of the joystick or switching Autoland
+off. So a visitor who lets go at touchdown keeps the next flight, a
+booth nobody is at flies itself again once a flight nobody flew has
+ended, and anyone who takes the joystick takes over, Autoland going
+off. Greyed out where the world has no joystick.</p>
+</dd>
+</dl>
+<p>Each of the lander's engines shows a plume while it fires -- the bottom
+engine's below its nozzle, a side thruster's out of the body's side, away
+from the way it pushes -- a warm off-white core in a pale orange glow,
+longer and brighter the harder it fires, as its throttle says: the
+joystick's value as the vehicle passes it on to the thruster, as the
+engine burns it, so that the bottom engine, lit, shows no less than a
+tenth. None shows once the fuel is gone or the lander has crashed;
+standing on the pad, a plume shows while its engine burns.</p>
+<p>A crash on the display explodes. A fireball, its size in proportion to the
+fuel left, swells from the lower part of the lander and fades over the
+pause, and the lander's debris flies from where it met the ground, spread
+over ninety degrees either side of the ground's perpendicular there, at a
+speed in proportion to the square of the speed it hit at; each fragment
+tumbles, and stops, half buried, where it lands. A crash off the display
+shows nothing.</p>
+<p>The pane watches the world without starting it: until a simulated device
+first asks the world anything, which is when its run begins, the pane shows
+the lander where it starts, and the joystick, moved, is held where it is
+put.</p>
+</div>
+<div class="section" id="step-by-step">
+<h2><a class="toc-backref" href="#toc-entry-4">Step by step</a></h2>
+<p>What the window shows as the commonest things are done with it, on the
+thermostat example (<tt class="docutils literal">examples/thermostat</tt>), whose five panels are the
+three temperature sensors and the two heater switches of the figure in the
+<a class="reference internal" href="#introduction">Introduction</a>. The times are the simulated run's: it starts at 10:00:00,
+and each sensor sends a reading a second, its <tt class="docutils literal">packet_interval</tt>. The
+pictures are made by <tt class="docutils literal">make <span class="pre">screenshots-tcs-sim</span></tt> from the program's own
+window, drawn without opening it.</p>
+<p><strong>Enabling a sensor</strong></p>
+<ol class="arabic">
+<li><div class="first figure">
+<img alt="The tcs-sim window on the thermostat example: two rows of panels -- gpio-out-tmass1, gpio-out-tmass2 and temp_1, then temp_2 and temp_3 -- each Stopped, with an Enable button, and Quit All at the foot." src="shots/tcs-sim-open.png" />
+<p class="caption">The window as it opens. Every device is <tt class="docutils literal">Stopped</tt> -- its simulated
+device is made, so tcspecial finds it, but nothing goes over it -- and
+each panel offers <tt class="docutils literal">Enable</tt>. The heater switches' first line says what
+they are doing; the sensors' says <tt class="docutils literal">Sent: <span class="pre">--:--:--</span></tt>, nothing having
+gone yet.</p>
+</div>
+</li>
+<li><div class="first figure">
+<img alt="The temp_1 panel, now Running in black, its button reading Disable, its Sent line still --:--:-- and Pkts: 0 sent." src="shots/tcs-sim-enable-2.png" />
+<p class="caption"><tt class="docutils literal">Enable</tt> pressed on <tt class="docutils literal">temp_1</tt>. The status is <tt class="docutils literal">Running</tt> and the
+button offers <tt class="docutils literal">Disable</tt>; no reading has gone yet.</p>
+</div>
+</li>
+<li><div class="first figure">
+<img alt="The temp_1 panel three seconds later: Running, Sent: 10:00:03: 292.0875 K, and Pkts: 3 sent." src="shots/tcs-sim-enable-3.png" />
+<p class="caption">Three seconds on. <tt class="docutils literal">Sent</tt> gives the time of the last reading and
+what it was: the zone's temperature, read back from the sensor's
+bytes as tcspecial's conversion reads them, in kelvin -- as tcs-moc
+shows the value made of it -- and <tt class="docutils literal">Pkts</tt> counts three. A signal
+shows as its state, <tt class="docutils literal">landed</tt> or <tt class="docutils literal">not landed</tt>, a lander's ratings
+in words, and what the vehicle sent a part
+it drives as the value or whole number it drives it to; anything
+else, or anything that does not read as what it should be, as its
+bytes in hexadecimal.</p>
+</div>
+</li>
+</ol>
+<p><strong>Switching a heater</strong></p>
+<ol class="arabic">
+<li><div class="first figure">
+<img alt="The gpio-out-tmass1 panel: Stopped in bold red, an Enable button, and the line zone.heater_1: disabled, so off." src="shots/tcs-sim-heater-1.png" />
+<p class="caption">The heater switch <tt class="docutils literal"><span class="pre">gpio-out-tmass1</span></tt> as it opens. It drives the
+zone's <tt class="docutils literal">heater_1</tt>, so its line names that heater --
+<tt class="docutils literal"><span class="pre">gpio-out-tmass2</span></tt>'s says <tt class="docutils literal">zone.heater_2</tt> -- and disabled -- its
+button is its power -- it is off whatever it is sent.</p>
+</div>
+</li>
+<li><p class="first">tcspecial's thermostat switches it on. Nothing changes on the panel or in
+the zone, so the panel is drawn as above: a disabled heater stays off.
+What it was sent is kept.</p>
+</li>
+<li><div class="first figure">
+<img alt="The same panel after Enable: Running in black, a Disable button, and the line zone.heater_1: heating." src="shots/tcs-sim-heater-2.png" />
+<p class="caption"><tt class="docutils literal">Enable</tt> pressed. The <tt class="docutils literal">on</tt> it was sent is applied at once --
+<tt class="docutils literal">zone.heater_1: heating</tt> -- rather than at the thermostat's next
+decision, which comes only when the decision changes.</p>
+</div>
+</li>
+<li><div class="first figure">
+<img alt="The same panel after the vehicle has switched it off: Running, and the line zone.heater_1: off." src="shots/tcs-sim-heater-3.png" />
+<p class="caption">The thermostat switches it off, and the line says
+<tt class="docutils literal">zone.heater_1: off</tt>. A heater sends nothing, so its <tt class="docutils literal">Pkts</tt> stays
+at nought throughout.</p>
+</div>
+</li>
+</ol>
+<p><strong>A fault taking effect</strong></p>
+<p>Faults are asked for in the simulator configuration, not in the window (see
+<a class="reference internal" href="#fault-injection">Fault injection</a> below). Here the thermostat example's file has one line
+added to <tt class="docutils literal">temp_3</tt>'s entry:</p>
+<pre class="code yaml literal-block">
+<span class="name tag">simulated_devices</span><span class="punctuation">:</span><span class="whitespace">
+  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type spi_tmass</span><span class="punctuation">:</span><span class="whitespace">
+      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
+          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-5</span><span class="punctuation">:</span><span class="whitespace">
+              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_3</span><span class="whitespace">
+                </span><span class="name tag">silent_after</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">3</span><span class="whitespace">
+                </span><span class="name tag">accuracy</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.25 K</span><span class="whitespace">
+                </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone_temps</span><span class="whitespace">
+                </span><span class="name tag">lag</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">6 s</span><span class="whitespace">
+                </span><span class="name tag">noise</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.02 K</span><span class="whitespace">
+                </span><span class="name tag">offset</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">-0.3 K</span>
+</pre>
+<p><tt class="docutils literal">temp_2</tt>, which has no fault, and <tt class="docutils literal">temp_3</tt> are enabled together:</p>
+<ol class="arabic">
+<li><div class="first figure">
+<img alt="The temp_2 and temp_3 panels side by side, both Running, both Sent at 10:00:03 and both Pkts: 3 sent." src="shots/tcs-sim-fault-1.png" />
+<p class="caption">Three seconds on, <tt class="docutils literal">temp_2</tt> and <tt class="docutils literal">temp_3</tt> have each sent three
+readings, and look alike.</p>
+</div>
+</li>
+<li><div class="first figure">
+<img alt="The same two panels seven seconds later: temp_2 Sent at 10:00:10 with Pkts: 10 sent; temp_3 still Running but still Sent at 10:00:03 with Pkts: 3 sent." src="shots/tcs-sim-fault-2.png" />
+<p class="caption">Seven seconds later <tt class="docutils literal">temp_2</tt> has sent ten, the last at 10:00:10.
+<tt class="docutils literal">temp_3</tt> is still <tt class="docutils literal">Running</tt>, its link still open, but has sent
+nothing since its third: its <tt class="docutils literal">Sent</tt> time has stopped, which is the
+sign a wedged instrument gives, and what tcspecial's handler for it
+sees is readings that have stopped coming.</p>
+</div>
+</li>
+<li><div class="first figure">
+<img alt="temp_3's parameters popup scrolled to its foot: From the simulator configuration, packet_interval 1000 ms, segment_interval 1000 ms, segment_size 3 bytes, and under faults, silent_after 3 packets." src="shots/tcs-sim-fault-3.png" />
+<p class="caption"><tt class="docutils literal">temp_3</tt>'s <tt class="docutils literal">Configuration</tt> pressed, and its list scrolled to the
+foot with the mouse wheel: under <tt class="docutils literal">faults</tt>, at the end of what the
+simulator configuration said, is <tt class="docutils literal">silent_after 3 packets</tt>. The list
+is longer than the popup, and scrolls.</p>
+</div>
+</li>
+</ol>
+</div>
+</div>
 <div class="section" id="the-simulator-configuration">
-<h1><a class="toc-backref" href="#toc-entry-2">The Simulator Configuration</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-5">The Simulator Configuration</a></h1>
 <p>What simulating a device takes, which is not a property of the device: how
 often it produces a packet, and how it divides one into segments. Only tcs-sim
 acts on it, but for its <tt class="docutils literal">gateway</tt> section, which a tcspecial built for
@@ -1405,7 +1703,7 @@ the file, which is beside none of them, so it is named, with
 </span><span class="whitespace">    </span>lander-a.ytcs<span class="whitespace"> </span>lander-b.ytcs
 </pre>
 <div class="section" id="started-by-a-harness">
-<h2><a class="toc-backref" href="#toc-entry-3">Started by a harness</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-6">Started by a harness</a></h2>
 <p>What tcs-sim finds as it starts -- problems in the files, and the warning
 about experimental and provisional parts -- it shows in a window, and waits
 for the window to be closed. A harness that shows them itself, as tcs-moc
@@ -1418,7 +1716,7 @@ alone, goes on past a warning, and stops at once at an error.</p>
 printed if it stops before it is ready.</p>
 </div>
 <div class="section" id="experimental-and-provisional">
-<h2><a class="toc-backref" href="#toc-entry-4">Experimental and provisional</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-7">Experimental and provisional</a></h2>
 <p>Some of the physical model is experimental and provisional: what &quot;The
 vehicle in its surroundings&quot; in the <a class="reference external" href="tcs-sim-design.html">tcs-sim design</a> describes, which may change or become
 unsupported. A simulator file that uses any of it is refused, each use named,
@@ -1525,304 +1823,6 @@ example shares with thermostat-yamcs, its world shortened here:</p>
                 </span><span class="name tag">noise</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.02 K</span><span class="whitespace">
                 </span><span class="name tag">offset</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">-0.3 K</span>
 </pre>
-</div>
-</div>
-<div class="section" id="the-tcs-sim-window">
-<h1><a class="toc-backref" href="#toc-entry-5">The tcs-sim window</a></h1>
-<p>One panel per simulated device, in a grid, and a <tt class="docutils literal">Quit All</tt> button at the
-foot of the window. Nothing in the window names a device or fixes how many
-there are: the two configuration files decide that, so a device added to or
-removed from them adds or removes a panel.</p>
-<p>Simulating several configurations together, as the lander's two do, tcs-sim
-shows each one's panels in a box of its own, one above the next, in the
-order the command line names them: &quot;TCSpecial A&quot; for the first, &quot;TCSpecial
-B&quot; for the second, each label inside its box at the top left. Within a box
-the panels are three across in their names' order, and each panel's number
-is its device's place in its own configuration.</p>
-<p>SIGHUP, SIGINT and SIGTERM do what <tt class="docutils literal">Quit All</tt> does: every device stops and
-its simulated device is cleared, and then tcs-sim exits with the status a shell
-gives a program the signal ended, 128 more than the signal's number -- 130 for
-SIGINT. A second signal, for a stop that is taking too long, ends tcs-sim at
-once with status 1 and clears nothing.</p>
-<p>Each panel shows, from the top:</p>
-<dl class="docutils">
-<dt>the name, the number and the status</dt>
-<dd>The number is the device's place in the configuration, as tcs-moc's
-panels show it, so the two windows name the same device the same way. The
-status says <tt class="docutils literal">Running</tt> while the device is sending and <tt class="docutils literal">Stopped</tt>
-while it is not, in black for the one and in bold red for the other.</dd>
-<dt>how the device is reached</dt>
-<dd>The same description tcs-moc's panels carry for the handler at the other end
-of the link.</dd>
-</dl>
-<p>A device's packet and segment sizes and the intervals between its packets
-and between their segments are not shown: they are the simulator
-configuration's, set there and read once (see <a class="reference internal" href="#the-simulator-configuration">The Simulator
-Configuration</a> above). A segment is a piece of a packet, so a simulator
-configuration stating a segment larger than the packet it is given is
-refused as it is read, by tcs-sim and by tcs-verify alike, naming the
-device.</p>
-<p>Below them are the two buttons -- one to start and stop the device, described
-under <a class="reference external" href="tcspecial.html#starting-and-stopping-a-device">Starting and stopping a device</a>, and <tt class="docutils literal">Configuration</tt>, described
-under <a class="reference external" href="tcspecial.html#seeing-what-was-read">Seeing what was read</a> -- and then three lines:</p>
-<dl class="docutils">
-<dt><tt class="docutils literal">Sent</tt></dt>
-<dd>When the last packet went, a colon, and what it was: a reading as its value in
-its unit, a signal as its state -- a lander's <tt class="docutils literal">landed</tt> or <tt class="docutils literal">not landed</tt> --
-a lander's ratings as each reads, <tt class="docutils literal">87.5%, Autoland, 10:03:12</tt>, and anything
-else as its first few bytes, as in <tt class="docutils literal">Sent: 10:00:03: 292.0875 K</tt>. Nothing
-sent yet ends the line at its time. A part the vehicle drives sends nothing,
-and this line says what it is doing instead, in words, naming the heater it
-switches in the physical model: <tt class="docutils literal">heating</tt> or <tt class="docutils literal">off</tt>, and <tt class="docutils literal">disabled, so
-off</tt> while its panel has it disabled -- see <a class="reference external" href="tcspecial.html#starting-and-stopping-a-device">Starting and stopping a device</a>. A switch joined to a
-<tt class="docutils literal">heater</tt> component's <tt class="docutils literal">on</tt> is named by the component, as in <tt class="docutils literal">heater_1:
-heating</tt>; one joined to a thermal mass's own <tt class="docutils literal">heater_1</tt> or <tt class="docutils literal">heater_2</tt>, as
-in the thermostat example, by the mass and the input, as in <tt class="docutils literal">zone.heater_2:
-off</tt>, so that a zone's two heaters' panels never say the same thing. A driven
-part that is not a heater says <tt class="docutils literal">on</tt> where a heater says <tt class="docutils literal">heating</tt>, or
-<tt class="docutils literal">at</tt> the value it is held at.</dd>
-<dt><tt class="docutils literal">Recv</tt></dt>
-<dd><p class="first">When the last packet arrived, a colon, and what it was -- for a device
-that answers requests. A device that sends of its own accord is never
-spoken to, so this line is left blank for it rather than showing
-<tt class="docutils literal"><span class="pre">--:--:--</span></tt> for the whole run. The line stays so that every panel is the
-same shape; it is the two items on it that go.</p>
-<p class="last">Tcs-moc's panels do the same thing in the other direction: a handler whose
-device sends of its own accord is never asked anything, so its <tt class="docutils literal">Last
-sent</tt> line is blank.</p>
-</dd>
-<dt><tt class="docutils literal">Pkts</tt></dt>
-<dd>How many packets have gone and arrived since the device started. The
-arrived half is there for a device that answers requests, as the <tt class="docutils literal">Recv</tt>
-line is and for the same reason: a device that sends of its own accord is
-never spoken to, so a count of what arrived could only ever read nought.
-A part the vehicle drives sends nothing, so its count stays at nought;
-what the vehicle sends it is counted, but not shown.</dd>
-</dl>
-<p>The times and bytes are the simulator's own account of what it did, where
-tcs-moc's panels show the same transfers as the spacecraft reported them. Two
-panels disagreeing about one transfer is worth knowing about, which is why
-both are shown the same way.</p>
-<div class="section" id="the-lander-s-pane">
-<h2><a class="toc-backref" href="#toc-entry-6">The lander's pane</a></h2>
-<p>Where the world has a <tt class="docutils literal">lander</tt>, tcs-sim's window has a pane for it at the
-left of the device panels, the window opening wide and tall enough for
-both. From the top:</p>
-<ul class="simple">
-<li>The landscape, drawn to scale with positive X to the right and positive Y
-up: a black sky with stars, the same for one landscape each
-time, as many and as bright as the night sky's to the sixth magnitude --
-a few bright ones as small disks and many faint ones as single points,
-dimmer the fainter; the ground, filled grey with a little brown below its line; the
-pad, a level white line with an upright mark at each end and a light
-flashing on top of each mark; and the lander
-where it is, in white with thin black lines, so that it shows against
-the sky and the ground alike. What it is doing is said in its top
-corner, <em>Flying</em> -- <em>Flying - autoland engaged</em> while Autoland flies
-it -- <em>Landed</em> or, on a crash, <em>On the Moon, no one can hear you
-CRASH!</em>, and while it stands on the pad, landed, a smiling face
-is drawn over it, gone as it lifts off again. Each landing is rated in
-the opposite corner as <em>Efficiency N%</em>: the least propellant any pilot
-could have landed with from where the lander was taken -- from Autoland
-as the joystick was first taken, or from the flight's start where nobody
-took it -- over what was used, so that a landing from far away is
-measured as fairly as one from near. Where Autoland flew it after the
-flight's first two seconds, the rating says <em>w/ Autoland</em>: a flight that
-starts by itself is Autoland's until the joystick is taken, and taking
-it at once is flying it by hand. The rating stays until the lander starts
-again or lifts off the pad, and then fades over three seconds. A crash
-is not rated, and nor is anything flown after a lift-off from the pad:
-rating begins again with the next flight the lander starts. In a web page on a small screen, while none of the
-panels is on the screen and nobody is flying the lander, the top of the
-picture says how to reach them: <em>Drag up for the MOC's view, 1.3 s late</em>,
-<em>Drag left for the Moon's, live</em>.</li>
-<li>The fuel left, as a percentage and as a bar.</li>
-<li>The lander's X and Y position, velocity and acceleration, each with its
-unit, and beside them:</li>
-<li>The joystick, where the world has one: a square, its dead zone, with a
-rectangle, as thick as the square is wide, extending from its left, right
-and top -- the lander has no thrust down, so nothing below -- each hatched
-along its outside a tenth of its travel apart. Press on the square, or
-within a fingertip's reach of it, and drag: each axis reads on its own,
-nought while the pointer is within the square's span along it, rising in a
-straight line to one across a rectangle, positive to the right and up, and
-held at one beyond it, so that a drag on a diagonal moves both; below the
-square, Y stays nought. At rest a plus is drawn across the square; held, two
-lines track the pointer instead, a vertical one across the left and right
-rectangles, from end to end, and a horizontal one across the top rectangle,
-from halfway up the square to its far end. When the button is let go the
-plus comes back and both axes read nought. The joystick's X, from minus one
-to one, and Y, from nought to one, are what its <tt class="docutils literal">x</tt> and <tt class="docutils literal">y</tt> give out,
-for the vehicle to read through the simulated sensors joined to them. When
-the window opens, and each time the lander starts again -- after a
-crash, from the pad, or by Restart, and even while Autoland flies it --
-unless a hand is on the joystick then, the joystick beckons: its square flashes orange
-inside a flashing ring, and &quot;Click or tap, and drag, to control&quot; is written
-above and to its right, with an arrow pointing down to the square. Taking
-hold of the square, or pressing Pause or Autoland, ends it.</li>
-</ul>
-<p>At the foot of the pane are two buttons:</p>
-<dl class="docutils">
-<dt><tt class="docutils literal">Pause</tt> and <tt class="docutils literal">Resume</tt></dt>
-<dd>Halt the simulated world, and set it going again from where it stood --
-the joystick takes nothing meanwhile: the
-lander hangs where it is, its fuel and speeds unchanged, its flashing
-lights, the pad's and the joystick's beckoning too, held as they were,
-and the sensors go on reporting it there. The time spent paused is left out of the
-world's time.</dd>
-<dt><tt class="docutils literal">Autoland</tt> and <tt class="docutils literal">Stop Autoland</tt></dt>
-<dd><p class="first">Have tcs-sim try to land the lander, flying it through the joystick as a
-pilot would -- so through the vehicles, as a pilot's commands go: up to a
-height clear of the ground between it and the pad, across to above the
-pad, and down onto it, slowing to a metre a second at touchdown. A
-landing is not certain: the fuel can run out. The joystick's lines show
-where it holds the stick; taking hold of the joystick hands it back to
-you, and a landing stops it; once landed, the lander can be flown off
-the pad again by hand, and landed again. A crash does not: it lets go
-while the lander lies crashed, and flies the next flight once the lander
-starts again, by Restart or by itself.</p>
-<p class="last">The autopilot flies every flight the lander starts again by itself: after a crash, once the lander's pause has run, and
-after a landing, once it has stood on the pad for its pad wait, 10 s,
-with nobody lifting it off meanwhile -- unless a hand flew any of the
-flight just ended, taking hold of the joystick or switching Autoland
-off. So a visitor who lets go at touchdown keeps the next flight, a
-booth nobody is at flies itself again once a flight nobody flew has
-ended, and anyone who takes the joystick takes over, Autoland going
-off. Greyed out where the world has no joystick.</p>
-</dd>
-</dl>
-<p>Each of the lander's engines shows a plume while it fires -- the bottom
-engine's below its nozzle, a side thruster's out of the body's side, away
-from the way it pushes -- a warm off-white core in a pale orange glow,
-longer and brighter the harder it fires, as its throttle says: the
-joystick's value as the vehicle passes it on to the thruster, as the
-engine burns it, so that the bottom engine, lit, shows no less than a
-tenth. None shows once the fuel is gone or the lander has crashed;
-standing on the pad, a plume shows while its engine burns.</p>
-<p>A crash on the display explodes. A fireball, its size in proportion to the
-fuel left, swells from the lower part of the lander and fades over the
-pause, and the lander's debris flies from where it met the ground, spread
-over ninety degrees either side of the ground's perpendicular there, at a
-speed in proportion to the square of the speed it hit at; each fragment
-tumbles, and stops, half buried, where it lands. A crash off the display
-shows nothing.</p>
-<p>The pane watches the world without starting it: until a simulated device
-first asks the world anything, which is when its run begins, the pane shows
-the lander where it starts, and the joystick, moved, is held where it is
-put.</p>
-</div>
-<div class="section" id="step-by-step">
-<h2><a class="toc-backref" href="#toc-entry-7">Step by step</a></h2>
-<p>What the window shows as the commonest things are done with it, on the
-thermostat example (<tt class="docutils literal">examples/thermostat</tt>), whose five panels are the
-three temperature sensors and the two heater switches of the figure in the
-<a class="reference internal" href="#introduction">Introduction</a>. The times are the simulated run's: it starts at 10:00:00,
-and each sensor sends a reading a second, its <tt class="docutils literal">packet_interval</tt>. The
-pictures are made by <tt class="docutils literal">make <span class="pre">screenshots-tcs-sim</span></tt> from the program's own
-window, drawn without opening it.</p>
-<p><strong>Enabling a sensor</strong></p>
-<ol class="arabic">
-<li><div class="first figure">
-<img alt="The tcs-sim window on the thermostat example: two rows of panels -- gpio-out-tmass1, gpio-out-tmass2 and temp_1, then temp_2 and temp_3 -- each Stopped, with an Enable button, and Quit All at the foot." src="shots/tcs-sim-open.png" />
-<p class="caption">The window as it opens. Every device is <tt class="docutils literal">Stopped</tt> -- its simulated
-device is made, so tcspecial finds it, but nothing goes over it -- and
-each panel offers <tt class="docutils literal">Enable</tt>. The heater switches' first line says what
-they are doing; the sensors' says <tt class="docutils literal">Sent: <span class="pre">--:--:--</span></tt>, nothing having
-gone yet.</p>
-</div>
-</li>
-<li><div class="first figure">
-<img alt="The temp_1 panel, now Running in black, its button reading Disable, its Sent line still --:--:-- and Pkts: 0 sent." src="shots/tcs-sim-enable-2.png" />
-<p class="caption"><tt class="docutils literal">Enable</tt> pressed on <tt class="docutils literal">temp_1</tt>. The status is <tt class="docutils literal">Running</tt> and the
-button offers <tt class="docutils literal">Disable</tt>; no reading has gone yet.</p>
-</div>
-</li>
-<li><div class="first figure">
-<img alt="The temp_1 panel three seconds later: Running, Sent: 10:00:03: 292.0875 K, and Pkts: 3 sent." src="shots/tcs-sim-enable-3.png" />
-<p class="caption">Three seconds on. <tt class="docutils literal">Sent</tt> gives the time of the last reading and
-what it was: the zone's temperature, read back from the sensor's
-bytes as tcspecial's conversion reads them, in kelvin -- as tcs-moc
-shows the value made of it -- and <tt class="docutils literal">Pkts</tt> counts three. A signal
-shows as its state, <tt class="docutils literal">landed</tt> or <tt class="docutils literal">not landed</tt>, a lander's ratings
-in words, and what the vehicle sent a part
-it drives as the value or whole number it drives it to; anything
-else, or anything that does not read as what it should be, as its
-bytes in hexadecimal.</p>
-</div>
-</li>
-</ol>
-<p><strong>Switching a heater</strong></p>
-<ol class="arabic">
-<li><div class="first figure">
-<img alt="The gpio-out-tmass1 panel: Stopped in bold red, an Enable button, and the line zone.heater_1: disabled, so off." src="shots/tcs-sim-heater-1.png" />
-<p class="caption">The heater switch <tt class="docutils literal"><span class="pre">gpio-out-tmass1</span></tt> as it opens. It drives the
-zone's <tt class="docutils literal">heater_1</tt>, so its line names that heater --
-<tt class="docutils literal"><span class="pre">gpio-out-tmass2</span></tt>'s says <tt class="docutils literal">zone.heater_2</tt> -- and disabled -- its
-button is its power -- it is off whatever it is sent.</p>
-</div>
-</li>
-<li><p class="first">tcspecial's thermostat switches it on. Nothing changes on the panel or in
-the zone, so the panel is drawn as above: a disabled heater stays off.
-What it was sent is kept.</p>
-</li>
-<li><div class="first figure">
-<img alt="The same panel after Enable: Running in black, a Disable button, and the line zone.heater_1: heating." src="shots/tcs-sim-heater-2.png" />
-<p class="caption"><tt class="docutils literal">Enable</tt> pressed. The <tt class="docutils literal">on</tt> it was sent is applied at once --
-<tt class="docutils literal">zone.heater_1: heating</tt> -- rather than at the thermostat's next
-decision, which comes only when the decision changes.</p>
-</div>
-</li>
-<li><div class="first figure">
-<img alt="The same panel after the vehicle has switched it off: Running, and the line zone.heater_1: off." src="shots/tcs-sim-heater-3.png" />
-<p class="caption">The thermostat switches it off, and the line says
-<tt class="docutils literal">zone.heater_1: off</tt>. A heater sends nothing, so its <tt class="docutils literal">Pkts</tt> stays
-at nought throughout.</p>
-</div>
-</li>
-</ol>
-<p><strong>A fault taking effect</strong></p>
-<p>Faults are asked for in the simulator configuration, not in the window (see
-<a class="reference internal" href="#fault-injection">Fault injection</a> above). Here the thermostat example's file has one line
-added to <tt class="docutils literal">temp_3</tt>'s entry:</p>
-<pre class="code yaml literal-block">
-<span class="name tag">simulated_devices</span><span class="punctuation">:</span><span class="whitespace">
-  </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type spi_tmass</span><span class="punctuation">:</span><span class="whitespace">
-      </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">manufacturer unknown</span><span class="punctuation">:</span><span class="whitespace">
-          </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">part unk-5</span><span class="punctuation">:</span><span class="whitespace">
-              </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">device</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">temp_3</span><span class="whitespace">
-                </span><span class="name tag">silent_after</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">3</span><span class="whitespace">
-                </span><span class="name tag">accuracy</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.25 K</span><span class="whitespace">
-                </span><span class="name tag">group</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">zone_temps</span><span class="whitespace">
-                </span><span class="name tag">lag</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">6 s</span><span class="whitespace">
-                </span><span class="name tag">noise</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.02 K</span><span class="whitespace">
-                </span><span class="name tag">offset</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">-0.3 K</span>
-</pre>
-<p><tt class="docutils literal">temp_2</tt>, which has no fault, and <tt class="docutils literal">temp_3</tt> are enabled together:</p>
-<ol class="arabic">
-<li><div class="first figure">
-<img alt="The temp_2 and temp_3 panels side by side, both Running, both Sent at 10:00:03 and both Pkts: 3 sent." src="shots/tcs-sim-fault-1.png" />
-<p class="caption">Three seconds on, <tt class="docutils literal">temp_2</tt> and <tt class="docutils literal">temp_3</tt> have each sent three
-readings, and look alike.</p>
-</div>
-</li>
-<li><div class="first figure">
-<img alt="The same two panels seven seconds later: temp_2 Sent at 10:00:10 with Pkts: 10 sent; temp_3 still Running but still Sent at 10:00:03 with Pkts: 3 sent." src="shots/tcs-sim-fault-2.png" />
-<p class="caption">Seven seconds later <tt class="docutils literal">temp_2</tt> has sent ten, the last at 10:00:10.
-<tt class="docutils literal">temp_3</tt> is still <tt class="docutils literal">Running</tt>, its link still open, but has sent
-nothing since its third: its <tt class="docutils literal">Sent</tt> time has stopped, which is the
-sign a wedged instrument gives, and what tcspecial's handler for it
-sees is readings that have stopped coming.</p>
-</div>
-</li>
-<li><div class="first figure">
-<img alt="temp_3's parameters popup scrolled to its foot: From the simulator configuration, packet_interval 1000 ms, segment_interval 1000 ms, segment_size 3 bytes, and under faults, silent_after 3 packets." src="shots/tcs-sim-fault-3.png" />
-<p class="caption"><tt class="docutils literal">temp_3</tt>'s <tt class="docutils literal">Configuration</tt> pressed, and its list scrolled to the
-foot with the mouse wheel: under <tt class="docutils literal">faults</tt>, at the end of what the
-simulator configuration said, is <tt class="docutils literal">silent_after 3 packets</tt>. The list
-is longer than the popup, and scrolls.</p>
-</div>
-</li>
-</ol>
 </div>
 </div>
 <div class="section" id="see-also">

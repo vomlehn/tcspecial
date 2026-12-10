@@ -19,126 +19,9 @@ ground station. An example may hold a ground program without holding a
 device: `beacon` does, its ground station watching something tcspecial sends
 on its own account, and so does `ping`, whose ground station is Python 3.
 
-Each example has a pair of loopback hosts of its own, which need nothing set
-up: its MOC software on an odd host, such as `127.0.0.27` for `minimal`, and
-its vehicle, tcspecial and tcs-sim, on the even host after it, `127.0.0.28`.
-Yamcs always sends from `127.0.0.1`, so every example commanded through
-Yamcs has that as its MOC host. Each example also logs in a directory of its
-own, `/tmp/telemetry/<name>`, which `tcsx` makes afresh before running it, so
-two examples can run at once -- but two through Yamcs, whose web port is the
-same, or two that are one vehicle, as the two thermostats are: no two share a
-socket, a log directory or a state file, which a test holds them to. The table of pairs, and why, is
-"Each example's own hosts" in the tcspecial manual, `docs/tcspecial.rst`.
+## Running an example
 
-Two examples that are one example with another ground station share what
-they have in common from a directory of its own, which is not an example:
-`ping-common` holds the ping link and the window that `ping` and
-`ping-yamcs` both show, and `ping.ytcs` and `ping.xtcs`, the ping node,
-which both configurations include; `thermostat-common` holds
-`thermostat.ytcs` and `thermostat.xtcs`, the vehicle both thermostat
-configurations include, and `thermostat-sim.yaml`, the simulator file,
-physical model and all, which each thermostat example's `-sim.yaml` is a
-link to, so that each is found beside its configuration by name. Each
-configuration includes its common file as a subdiagram called
-`thermostat-common`, at its path from its own directory,
-`../thermostat-common/thermostat`, and keeps for itself only what
-differs: its `tcspecial` section, its gateway node -- called `gateway` in
-both, which is the name the common file's links send to -- and, for the
-thermostat, the three sensors, whose ports differ. A common file is not
-checked on its own, having no `tcspecial` section; it is checked as part
-of each configuration that includes it. A test holds the links to the
-shared simulator file:
-`examples/thermostat-yamcs/tests/shared.rs`. `yamcs-common` is not an
-example either: it is the Rust the tests of the examples through Yamcs share.
-
-A configuration and its simulator file are matched by device name. The
-simulator file can't name a device the configuration doesn't have, nor one
-the simulator would not simulate: a device that is a program, which
-tcspecial runs itself. `tcs-verify` refuses either, as tcs-sim does. A device
-that is only driven, such as `tees`' heater, is simulated like any other:
-tcs-sim counts what the vehicle sends it.
-
-The YAML and XML files must say the same thing, so change both together.
-
-Every device a simulator file names says `simulate: true` -- itself or in
-its group, not both -- for tcs-sim to simulate it; `simulate: false` would
-leave it to the real device. Every simulator file also has a `tcs-sim` section
-giving the address at which
-tcs-sim says it has made its simulated devices, a port no other example uses,
-so that tcs-moc starts tcspecial only once they are there. Every simulator
-file states the run's simulation mode in a `tcspecial` section, which every
-program reads there: `simulate: all`, the run being one with simulated and
-dummy devices only, but for `ping` and `ping-yamcs`, which run as a flight
-does, `simulate: none`. A run with no simulator file gets the flight
-setting, `none`, and refuses every simulated and dummy device. A `network` or
-`device-file` node is a real device under any mode, whether or not tcs-sim
-answers at its far end. See "Simulated, Dummy or
-Real Devices: simulate" in the manual.
-
-The examples' programs -- `beacon`, `lorem_gateway` and `ping_gateway.py` --
-are quiet unless given `-v` or `--verbose`: they print what they are for and
-any error, and with the flag they also say what they are doing, such as where
-they are listening. A tcspecial one of them starts is started `--quiet`, so
-that its startup summary does not fill the console, unless the program was
-given `-v` itself; whatever stops tcspecial starting is said either way.
-
-They also take `--yaml` or `--xml`, but not both, saying which of the
-example's two configuration files to read. With neither, `beacon` and
-`lorem_gateway` read the YAML and `ping_gateway.py` the XML. A file named on the
-command line beside one of the two has to be the spelling it asks for, and a
-vehicle the program starts reads the same file.
-
-Two sets of tests find the examples on their own, so adding one means adding
-its directory here, and a row to the table of its section below; there's no
-list in the tests to update:
-
-- `tcs-verify/tests/examples.rs` runs `tcs-verify` on each configuration and its
-  simulator file (any error or warning fails), and checks that the YAML and
-  XML read as the same configuration.
-- `tcs-cfge/tests/schema.rs` validates each XML file against `tcspecial.xsd`,
-  checks each YAML key against `tcspecial.schema.json`, and checks that every
-  file names its schema (`../../tcsprotocol/schema/...`).
-
-`make` in this directory builds `index.html` from this file, with
-`style.html` in its head -- which is where the tables' cells are told to sit
-at the top of their row, markdown having no way to say so. `make help` lists
-the targets, including the ones that run tcspecial on each example. Each
-`make run-*` below is run in this directory, or from the repository's top
-as `make -C examples run-*`, and builds what it runs first.
-
-## Examples that use provisional features
-
-Some of tcs-sim's physical model is **experimental and provisional**: the
-vehicle in its surroundings -- a sun's orbit worked out from its altitude, a
-`structure`, `at`, a load's `law`, a heater's `supply`, and a device that
-goes quiet without its power or outside its range, among others. These may
-change or become unsupported, and every program refuses a file using them
-unless given `--provisional-physical`. "The vehicle in its surroundings" in
-[`docs/tcs-sim-design.rst`](../docs/tcs-sim-design.rst) says what they are,
-and feedback on them is wanted, at
-<https://github.com/vomlehn/tcspecial/issues>.
-
-These examples use them:
-
-| Example | What it uses |
-|---|---|
-| `orbit` | A sun's body, altitude and beta; a `structure` and its attitude; `at` on the battery, the loads, the heater and the solar array; the loads' `law`; the heater's `supply`; and the inside sensor's `powered_by`, `min_voltage`, `at`, `min_temp` and `max_temp` |
-
-Each says so at the head of its simulator file and of its section here, and
-each part used is marked `Provisional` there. In the code, tcsprotocol's
-`node::physical::provisional::EXAMPLES` is the one list of them: `make
-run-*`, `tcsx` and the tests that read every example give the flag, or allow
-the parts, for these and no others, and a test holds that list to the
-examples' simulator files, so that an example that starts using them unlisted
-is refused, as a user's file would be. `tcs-verify` names everything such a
-file uses in its warning:
-
-```
-cargo run -q --bin tcs-verify -- --provisional-physical \
-    examples/orbit/orbit.ytcs examples/orbit/orbit-sim.yaml
-```
-
-## Installed: tcsx
+### Installed: tcsx
 
 The `tcspecial-examples` package installs every example under
 `/opt/tcs/share/examples/tcspecial`, laid out as here, with the programs
@@ -162,6 +45,13 @@ fetches the first time and keeps in `~/.cache/tcspecial`; Yamcs needs Java.
 `TCSX_EXAMPLES` and `TCSX_BIN` point `tcsx` at other examples and programs,
 such as these and a build's `target/debug`.
 
+### In a checkout
+
+Each `make run-*` below is run in this directory, or from the
+repository's top as `make -C examples run-*`, and builds what it runs
+first. `make help` lists the targets, including the ones that run
+tcspecial on each example.
+
 ## Simple examples
 
 Each shows one thing at its simplest: a device's data reaching the ground,
@@ -179,6 +69,8 @@ the vehicle saying it is alive, the vehicle answering a ping. Start with
 | `consolidator` | Three sensors' readings -- a `u16`, an `i32` and a `u8`, each at its own pace -- put together by a `consolidator` computation into one datum, a structure of the three, and sent down when all three are new or every two seconds. Each sensor's default goes in its place until it reports -- 255 for the battery, a charge no reading can be -- and its latest reading, held, after. A held reading looks like a new one, so `battery_age.py`, an `app_all_veh` program, sends how many seconds since the battery last reported, a fourth input beside the charge it is about. The datum arrives as the consolidator's own, which the configuration's own XTCE describes member by member, and the consolidator's `Configuration` in tcs-moc, after a Query, says how often each input went in held or with its default. `make run-consolidator` runs it, its sensors sending from the start, and needs Python 3; `tcspecial/tests/consolidator.rs` flies it. Printed by tcs-cfge: [`consolidator.pdf`](consolidator/consolidator.pdf). |
 | `fprime` | A vehicle that answers to an F´ flight computer rather than to the ground: a `gateway_fprime` node sends each reading, the temperature a `to_kelvin` node makes of it and what a `thermostat` node decides of that, to the deployment's bridge component at its `bridge_base`, and takes the bridge's commands on to a heater. `tcspecial/tests/fprime.rs` flies it, and `make fprime-test` runs the bridge itself, in `fprime/`, against it. Printed by tcs-cfge: [`fprime.pdf`](fprime/fprime.pdf). |
 | `cfs` | A vehicle that answers to a cFS flight computer: tcspecial joins its software bus as an SBN peer, a `gateway_cfs` node publishes each reading as its `tlm_base` plus the reading's node id, and a command published as its `cmd_msgid` goes on to a heater. Every link is carried over the one peer, as message IDs. `make run-cfs` runs tcs-moc on it, tcs-sim simulating the cFS side; `tcspecial/tests/cfs.rs` flies it against a test playing the cFS side, and `tcspecial/tests/cfs_ground.rs` commands it from tcsmoc. Printed by tcs-cfge: [`cfs.pdf`](cfs/cfs.pdf). |
+
+Table: The simple examples
 
 ### minimal
 
@@ -396,6 +288,8 @@ arrives:
 | a ping | up | the gateway node's `apid_base`, 0x200 |
 | its answer | down | `apid_base` plus the ping node's node id, 0x201 |
 
+Table: ping-yamcs's packets and their APIDs
+
 A device nothing in the drawing touches would report as telemetry of
 `device_telemetry.apid_base`, 0x300, plus its node id. This vehicle has
 none, so Yamcs is given no container for one -- until one is added to the
@@ -524,6 +418,8 @@ any of them does survives a reboot.
 | `gpio` | Two lines of a GPIO chip: a TI DRV5032 Hall switch on line 0, a `gpio_in`, reports its level to the ground twice a second as a `u8`, and a `u8` 1 or 0 from the ground drives a lamp on line 1, a `gpio_out`, through a TI TPS22918 load switch. |
 | `iio` | Experimental. A sensor's sample buffer, read through the kernel's IIO subsystem, its whole sample sets going to the ground. Nothing goes up: a buffer is read and never written. |
 
+Table: The examples on the kernel's dummy devices
+
 ### can
 
 Its configuration, printed by tcs-cfge: [`can.pdf`](can/can.pdf).
@@ -593,6 +489,8 @@ with it aboard and on the ground.
 | `orbit` | A small spacecraft in low Earth orbit, its inside and its sunlit panel read through each pass of the Earth's shadow, its battery's voltage, and a heater on the battery switched by a thermostat to keep the inside warm. tcs-sim simulates every device on a physical model of the box, the Sun and the Earth. **Uses provisional features**: see [Examples that use provisional features](#examples-that-use-provisional-features). |
 | `descent` | A lander's terminal descent: a radar altimeter's altitude flown down by a Python 3 guidance program throttling the engine, a Doppler velocimeter, and a touchdown switch that speaks the moment the lander is down. tcs-sim simulates every device, joined to a physical model of an engine and the body it brakes. |
 | `simple-app` | A device that is a program rather than hardware: an `app_dev` node sending a line of text one word per packet, and a ground station that prints the line. Two programs of its own beside the configuration: the device in Python 3, the ground station in Rust. |
+
+Table: The more complex examples
 
 ### thermostat
 
@@ -739,6 +637,8 @@ ground carries a CCSDS primary header:
 | `consensus_temp` | down | `apid_base` plus its node id, 0x400 |
 | `gpio-out-tmass1`, `gpio-out-tmass2` | down | 0x402 and 0x403 |
 | `to_k1`, `to_k2`, `to_k3` | down | 0x408 to 0x40a |
+
+Table: thermostat-yamcs's packets and their APIDs
 
 `thermostat_yamcs.py` writes Yamcs's configuration with
 `python/tcsmoc/yamcs_ground.py`, as `ping_yamcs.py` does, its mission
@@ -1154,3 +1054,126 @@ Languages:
 - MOC: Rust -- `lorem_gateway`, on `tcsmoc::gateway`.
 - Vehicle: Rust -- tcspecial, which runs the device as its `app_dev` node.
 - Device: Python 3 -- `lorem_dev.py`.
+
+## Examples that use provisional features
+
+Some of tcs-sim's physical model is **experimental and provisional**: the
+vehicle in its surroundings -- a sun's orbit worked out from its altitude, a
+`structure`, `at`, a load's `law`, a heater's `supply`, and a device that
+goes quiet without its power or outside its range, among others. These may
+change or become unsupported, and every program refuses a file using them
+unless given `--provisional-physical`. "The vehicle in its surroundings" in
+[`docs/tcs-sim-design.rst`](../docs/tcs-sim-design.rst) says what they are,
+and feedback on them is wanted, at
+<https://github.com/vomlehn/tcspecial/issues>.
+
+These examples use them:
+
+| Example | What it uses |
+|---|---|
+| `orbit` | A sun's body, altitude and beta; a `structure` and its attitude; `at` on the battery, the loads, the heater and the solar array; the loads' `law`; the heater's `supply`; and the inside sensor's `powered_by`, `min_voltage`, `at`, `min_temp` and `max_temp` |
+
+Table: The examples that use provisional features
+
+Each says so at the head of its simulator file and of its section here, and
+each part used is marked `Provisional` there. In the code, tcsprotocol's
+`node::physical::provisional::EXAMPLES` is the one list of them: `make
+run-*`, `tcsx` and the tests that read every example give the flag, or allow
+the parts, for these and no others, and a test holds that list to the
+examples' simulator files, so that an example that starts using them unlisted
+is refused, as a user's file would be. `tcs-verify` names everything such a
+file uses in its warning:
+
+```
+cargo run -q --bin tcs-verify -- --provisional-physical \
+    examples/orbit/orbit.ytcs examples/orbit/orbit-sim.yaml
+```
+
+## How the examples are arranged
+
+Each example has a pair of loopback hosts of its own, which need nothing set
+up: its MOC software on an odd host, such as `127.0.0.27` for `minimal`, and
+its vehicle, tcspecial and tcs-sim, on the even host after it, `127.0.0.28`.
+Yamcs always sends from `127.0.0.1`, so every example commanded through
+Yamcs has that as its MOC host. Each example also logs in a directory of its
+own, `/tmp/telemetry/<name>`, which `tcsx` makes afresh before running it, so
+two examples can run at once -- but two through Yamcs, whose web port is the
+same, or two that are one vehicle, as the two thermostats are: no two share a
+socket, a log directory or a state file, which a test holds them to. The table of pairs, and why, is
+"Each example's own hosts" in the tcspecial manual, `docs/tcspecial.rst`.
+
+Two examples that are one example with another ground station share what
+they have in common from a directory of its own, which is not an example:
+`ping-common` holds the ping link and the window that `ping` and
+`ping-yamcs` both show, and `ping.ytcs` and `ping.xtcs`, the ping node,
+which both configurations include; `thermostat-common` holds
+`thermostat.ytcs` and `thermostat.xtcs`, the vehicle both thermostat
+configurations include, and `thermostat-sim.yaml`, the simulator file,
+physical model and all, which each thermostat example's `-sim.yaml` is a
+link to, so that each is found beside its configuration by name. Each
+configuration includes its common file as a subdiagram called
+`thermostat-common`, at its path from its own directory,
+`../thermostat-common/thermostat`, and keeps for itself only what
+differs: its `tcspecial` section, its gateway node -- called `gateway` in
+both, which is the name the common file's links send to -- and, for the
+thermostat, the three sensors, whose ports differ. A common file is not
+checked on its own, having no `tcspecial` section; it is checked as part
+of each configuration that includes it. A test holds the links to the
+shared simulator file:
+`examples/thermostat-yamcs/tests/shared.rs`. `yamcs-common` is not an
+example either: it is the Rust the tests of the examples through Yamcs share.
+
+A configuration and its simulator file are matched by device name. The
+simulator file can't name a device the configuration doesn't have, nor one
+the simulator would not simulate: a device that is a program, which
+tcspecial runs itself. `tcs-verify` refuses either, as tcs-sim does. A device
+that is only driven, such as `tees`' heater, is simulated like any other:
+tcs-sim counts what the vehicle sends it.
+
+The YAML and XML files must say the same thing, so change both together.
+
+Every device a simulator file names says `simulate: true` -- itself or in
+its group, not both -- for tcs-sim to simulate it; `simulate: false` would
+leave it to the real device. Every simulator file also has a `tcs-sim` section
+giving the address at which
+tcs-sim says it has made its simulated devices, a port no other example uses,
+so that tcs-moc starts tcspecial only once they are there. Every simulator
+file states the run's simulation mode in a `tcspecial` section, which every
+program reads there: `simulate: all`, the run being one with simulated and
+dummy devices only, but for `ping` and `ping-yamcs`, which run as a flight
+does, `simulate: none`. A run with no simulator file gets the flight
+setting, `none`, and refuses every simulated and dummy device. A `network` or
+`device-file` node is a real device under any mode, whether or not tcs-sim
+answers at its far end. See "Simulated, Dummy or
+Real Devices: simulate" in the manual.
+
+The examples' programs -- `beacon`, `lorem_gateway` and `ping_gateway.py` --
+are quiet unless given `-v` or `--verbose`: they print what they are for and
+any error, and with the flag they also say what they are doing, such as where
+they are listening. A tcspecial one of them starts is started `--quiet`, so
+that its startup summary does not fill the console, unless the program was
+given `-v` itself; whatever stops tcspecial starting is said either way.
+
+They also take `--yaml` or `--xml`, but not both, saying which of the
+example's two configuration files to read. With neither, `beacon` and
+`lorem_gateway` read the YAML and `ping_gateway.py` the XML. A file named on the
+command line beside one of the two has to be the spelling it asks for, and a
+vehicle the program starts reads the same file.
+
+## Adding an example
+
+Two sets of tests find the examples on their own, so adding one means adding
+its directory here, and a row to the table of its section above; there's no
+list in the tests to update:
+
+- `tcs-verify/tests/examples.rs` runs `tcs-verify` on each configuration and its
+  simulator file (any error or warning fails), and checks that the YAML and
+  XML read as the same configuration.
+- `tcs-cfge/tests/schema.rs` validates each XML file against `tcspecial.xsd`,
+  checks each YAML key against `tcspecial.schema.json`, and checks that every
+  file names its schema (`../../tcsprotocol/schema/...`).
+
+`make` in this directory builds `index.html` from this file, with
+`style.html` in its head -- which is where the tables' cells are told to sit
+at the top of their row, markdown having no way to say so.
+

@@ -17,12 +17,24 @@ are kept in, and, with simulator files, where tcs-sim answers.
 
 .. code-block:: console
 
-   $ cargo run --bin tcs-conflict -- vehicle-a.ytcs vehicle-b.ytcs
-   $ cargo run --bin tcs-conflict -- vehicle-a.ytcs vehicle-a-sim.yaml \
+   $ tcs-conflict vehicle-a.ytcs vehicle-b.ytcs
+   $ tcs-conflict vehicle-a.ytcs vehicle-a-sim.yaml \
        vehicle-b.ytcs vehicle-b-sim.yaml
 
-Each configuration comes before its simulator file. ``-h`` or ``--help``
+It comes in the ``tcs-tools`` package. In a checkout, ``cargo run --bin
+tcs-conflict --`` takes its place. Each configuration comes before its
+simulator file. ``-h`` or ``--help``
 prints how it is run.
+
+Options
+=======
+
+``--error-limit=N``, ``--warnings=on|off|errors`` and ``--fatal-warnings``
+are tcs-verify's: see `the tcs-verify manual <tcs-verify.html>`__.
+
+Exit status: 0 where no error was printed, 1 where one was or a warning
+under ``--fatal-warnings``, 2 where the command line was not one of the
+shapes above.
 
 What it says
 ============
@@ -49,13 +61,3 @@ nothing is compared.
 To run two on one machine, give the second its own ``state_file``,
 ``log.directory``, ``configurations`` directory, command, beacon and
 telemetry addresses, and devices.
-
-Options
-=======
-
-``--error-limit=N``, ``--warnings=on|off|errors`` and ``--fatal-warnings``
-are tcs-verify's: see `the tcs-verify manual <tcs-verify.html>`__.
-
-Exit status: 0 where no error was printed, 1 where one was or a warning
-under ``--fatal-warnings``, 2 where the command line was not one of the
-shapes above.

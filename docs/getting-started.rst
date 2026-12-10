@@ -86,12 +86,11 @@ a program, which sends a line of text a word at a time, and a ground
 station that prints the words as they reach it.
 
 ``--no-memlock`` is there because of your desk, not the vehicle. Aboard,
-tcspecial locks its memory into RAM, so that it is never paged out, and
-refuses to run where it cannot: a vehicle whose memory is not held is not
-the vehicle that was tested. A desktop usually lets a program lock only
-8 MiB, a little less than tcspecial needs, so without the flag it stops
-and says so. Raising the limit, with ``ulimit -l unlimited`` in a shell
-whose limit allows it, does as well.
+tcspecial locks its memory into RAM, so that it is never paged out. A
+desktop limits how much a program may lock, often to 8 MiB, and where
+that is too little, tcspecial says so, in a line starting ``running
+unlocked: its memory cannot be locked into RAM``, and runs on without the
+lock. The flag leaves the lock out, and the message with it.
 
 A vehicle, a simulator and a ground station
 ===========================================
@@ -150,6 +149,14 @@ checksum, and keeps it in ``~/.cache/tcspecial`` for every run after. To
 use a Yamcs of your own instead, set ``YAMCS_HOME`` to where it is
 unpacked, the directory holding ``bin/yamcsd``.
 
+With the 0.4.0 packages, ``tcsx`` stops with ``YAMCS_HOME: parameter not
+set`` unless ``YAMCS_HOME`` is set. Set it empty, and it fetches Yamcs as
+described:
+
+.. code-block:: console
+
+   $ YAMCS_HOME= tcsx --no-memlock lander
+
 ``tcsx`` lists the other examples through Yamcs too: ``ping-yamcs``,
 ``thermostat-yamcs`` and ``memusage``.
 
@@ -178,6 +185,14 @@ already there. Closing the terminal stops the container, which keeps
 what was done in it for the next start. ``container/README.md`` says
 more, including how to use the Fedora image and the RPMs instead.
 
+If something goes wrong
+=======================
+
+`Troubleshooting <tcspecial.html#troubleshooting>`__, in the tcspecial
+manual, gives the messages you may see -- a program not found, a window
+that won't open, a port already in use, Yamcs that won't start -- and
+what to do about each.
+
 Where next
 ==========
 
@@ -190,7 +205,8 @@ Where next
 * `The TCS documentation <manual.html>`__ lists the manuals of tcs-moc,
   tcs-sim, tcs-cfge -- the configuration editor -- and the rest, and the
   design documents.
-* To build from source, see "Building from a checkout" in the README.
+* To build from source, see `Building from the Source
+  <tcspecial.html#building-from-the-source>`__ in the manual.
 
 TCSpecial is an alpha release: it is not fully tested and not feature
 complete. Feedback is welcome: open an issue at

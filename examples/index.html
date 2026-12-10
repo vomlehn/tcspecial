@@ -257,11 +257,14 @@
 <nav id="TOC" role="doc-toc">
 <h2 id="toc-title">Table of Contents</h2>
 <ul>
-<li><a href="#examples-that-use-provisional-features"
-id="toc-examples-that-use-provisional-features">Examples that use
-provisional features</a></li>
+<li><a href="#running-an-example" id="toc-running-an-example">Running an
+example</a>
+<ul>
 <li><a href="#installed-tcsx" id="toc-installed-tcsx">Installed:
 tcsx</a></li>
+<li><a href="#in-a-checkout" id="toc-in-a-checkout">In a
+checkout</a></li>
+</ul></li>
 <li><a href="#simple-examples" id="toc-simple-examples">Simple
 examples</a>
 <ul>
@@ -291,6 +294,14 @@ id="toc-thermostat-yamcs">thermostat-yamcs</a></li>
 <li><a href="#lander" id="toc-lander">lander</a></li>
 <li><a href="#simple-app" id="toc-simple-app">simple-app</a></li>
 </ul></li>
+<li><a href="#examples-that-use-provisional-features"
+id="toc-examples-that-use-provisional-features">Examples that use
+provisional features</a></li>
+<li><a href="#how-the-examples-are-arranged"
+id="toc-how-the-examples-are-arranged">How the examples are
+arranged</a></li>
+<li><a href="#adding-an-example" id="toc-adding-an-example">Adding an
+example</a></li>
 </ul>
 </nav>
 <p>Each example is a directory holding these files:</p>
@@ -316,163 +327,17 @@ device and a Rust ground station. An example may hold a ground program
 without holding a device: <code>beacon</code> does, its ground station
 watching something tcspecial sends on its own account, and so does
 <code>ping</code>, whose ground station is Python 3.</p>
-<p>Each example has a pair of loopback hosts of its own, which need
-nothing set up: its MOC software on an odd host, such as
-<code>127.0.0.27</code> for <code>minimal</code>, and its vehicle,
-tcspecial and tcs-sim, on the even host after it,
-<code>127.0.0.28</code>. Yamcs always sends from <code>127.0.0.1</code>,
-so every example commanded through Yamcs has that as its MOC host. Each
-example also logs in a directory of its own,
-<code>/tmp/telemetry/&lt;name&gt;</code>, which <code>tcsx</code> makes
-afresh before running it, so two examples can run at once – but two
-through Yamcs, whose web port is the same, or two that are one vehicle,
-as the two thermostats are: no two share a socket, a log directory or a
-state file, which a test holds them to. The table of pairs, and why, is
-“Each example’s own hosts” in the tcspecial manual,
-<code>docs/tcspecial.rst</code>.</p>
-<p>Two examples that are one example with another ground station share
-what they have in common from a directory of its own, which is not an
-example: <code>ping-common</code> holds the ping link and the window
-that <code>ping</code> and <code>ping-yamcs</code> both show, and
-<code>ping.ytcs</code> and <code>ping.xtcs</code>, the ping node, which
-both configurations include; <code>thermostat-common</code> holds
-<code>thermostat.ytcs</code> and <code>thermostat.xtcs</code>, the
-vehicle both thermostat configurations include, and
-<code>thermostat-sim.yaml</code>, the simulator file, physical model and
-all, which each thermostat example’s <code>-sim.yaml</code> is a link
-to, so that each is found beside its configuration by name. Each
-configuration includes its common file as a subdiagram called
-<code>thermostat-common</code>, at its path from its own directory,
-<code>../thermostat-common/thermostat</code>, and keeps for itself only
-what differs: its <code>tcspecial</code> section, its gateway node –
-called <code>gateway</code> in both, which is the name the common file’s
-links send to – and, for the thermostat, the three sensors, whose ports
-differ. A common file is not checked on its own, having no
-<code>tcspecial</code> section; it is checked as part of each
-configuration that includes it. A test holds the links to the shared
-simulator file: <code>examples/thermostat-yamcs/tests/shared.rs</code>.
-<code>yamcs-common</code> is not an example either: it is the Rust the
-tests of the examples through Yamcs share.</p>
-<p>A configuration and its simulator file are matched by device name.
-The simulator file can’t name a device the configuration doesn’t have,
-nor one the simulator would not simulate: a device that is a program,
-which tcspecial runs itself. <code>tcs-verify</code> refuses either, as
-tcs-sim does. A device that is only driven, such as <code>tees</code>’
-heater, is simulated like any other: tcs-sim counts what the vehicle
-sends it.</p>
-<p>The YAML and XML files must say the same thing, so change both
-together.</p>
-<p>Every device a simulator file names says <code>simulate: true</code>
-– itself or in its group, not both – for tcs-sim to simulate it;
-<code>simulate: false</code> would leave it to the real device. Every
-simulator file also has a <code>tcs-sim</code> section giving the
-address at which tcs-sim says it has made its simulated devices, a port
-no other example uses, so that tcs-moc starts tcspecial only once they
-are there. Every simulator file states the run’s simulation mode in a
-<code>tcspecial</code> section, which every program reads there:
-<code>simulate: all</code>, the run being one with simulated and dummy
-devices only, but for <code>ping</code> and <code>ping-yamcs</code>,
-which run as a flight does, <code>simulate: none</code>. A run with no
-simulator file gets the flight setting, <code>none</code>, and refuses
-every simulated and dummy device. A <code>network</code> or
-<code>device-file</code> node is a real device under any mode, whether
-or not tcs-sim answers at its far end. See “Simulated, Dummy or Real
-Devices: simulate” in the manual.</p>
-<p>The examples’ programs – <code>beacon</code>,
-<code>lorem_gateway</code> and <code>ping_gateway.py</code> – are quiet
-unless given <code>-v</code> or <code>--verbose</code>: they print what
-they are for and any error, and with the flag they also say what they
-are doing, such as where they are listening. A tcspecial one of them
-starts is started <code>--quiet</code>, so that its startup summary does
-not fill the console, unless the program was given <code>-v</code>
-itself; whatever stops tcspecial starting is said either way.</p>
-<p>They also take <code>--yaml</code> or <code>--xml</code>, but not
-both, saying which of the example’s two configuration files to read.
-With neither, <code>beacon</code> and <code>lorem_gateway</code> read
-the YAML and <code>ping_gateway.py</code> the XML. A file named on the
-command line beside one of the two has to be the spelling it asks for,
-and a vehicle the program starts reads the same file.</p>
-<p>Two sets of tests find the examples on their own, so adding one means
-adding its directory here, and a row to the table of its section below;
-there’s no list in the tests to update:</p>
-<ul>
-<li><code>tcs-verify/tests/examples.rs</code> runs
-<code>tcs-verify</code> on each configuration and its simulator file
-(any error or warning fails), and checks that the YAML and XML read as
-the same configuration.</li>
-<li><code>tcs-cfge/tests/schema.rs</code> validates each XML file
-against <code>tcspecial.xsd</code>, checks each YAML key against
-<code>tcspecial.schema.json</code>, and checks that every file names its
-schema (<code>../../tcsprotocol/schema/...</code>).</li>
-</ul>
-<p><code>make</code> in this directory builds <code>index.html</code>
-from this file, with <code>style.html</code> in its head – which is
-where the tables’ cells are told to sit at the top of their row,
-markdown having no way to say so. <code>make help</code> lists the
-targets, including the ones that run tcspecial on each example. Each
-<code>make run-*</code> below is run in this directory, or from the
-repository’s top as <code>make -C examples run-*</code>, and builds what
-it runs first.</p>
-<h1 id="examples-that-use-provisional-features">Examples that use
-provisional features</h1>
-<p>Some of tcs-sim’s physical model is <strong>experimental and
-provisional</strong>: the vehicle in its surroundings – a sun’s orbit
-worked out from its altitude, a <code>structure</code>, <code>at</code>,
-a load’s <code>law</code>, a heater’s <code>supply</code>, and a device
-that goes quiet without its power or outside its range, among others.
-These may change or become unsupported, and every program refuses a file
-using them unless given <code>--provisional-physical</code>. “The
-vehicle in its surroundings” in <a
-href="../docs/tcs-sim-design.rst"><code>docs/tcs-sim-design.rst</code></a>
-says what they are, and feedback on them is wanted, at <a
-href="https://github.com/vomlehn/tcspecial/issues"
-class="uri">https://github.com/vomlehn/tcspecial/issues</a>.</p>
-<p>These examples use them:</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr>
-<th>Example</th>
-<th>What it uses</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>orbit</code></td>
-<td>A sun’s body, altitude and beta; a <code>structure</code> and its
-attitude; <code>at</code> on the battery, the loads, the heater and the
-solar array; the loads’ <code>law</code>; the heater’s
-<code>supply</code>; and the inside sensor’s <code>powered_by</code>,
-<code>min_voltage</code>, <code>at</code>, <code>min_temp</code> and
-<code>max_temp</code></td>
-</tr>
-</tbody>
-</table>
-<p>Each says so at the head of its simulator file and of its section
-here, and each part used is marked <code>Provisional</code> there. In
-the code, tcsprotocol’s
-<code>node::physical::provisional::EXAMPLES</code> is the one list of
-them: <code>make run-*</code>, <code>tcsx</code> and the tests that read
-every example give the flag, or allow the parts, for these and no
-others, and a test holds that list to the examples’ simulator files, so
-that an example that starts using them unlisted is refused, as a user’s
-file would be. <code>tcs-verify</code> names everything such a file uses
-in its warning:</p>
-<pre><code>cargo run -q --bin tcs-verify -- --provisional-physical \
-    examples/orbit/orbit.ytcs examples/orbit/orbit-sim.yaml</code></pre>
-<h1 id="installed-tcsx">Installed: tcsx</h1>
+<h1 id="running-an-example">Running an example</h1>
+<h2 id="installed-tcsx">Installed: tcsx</h2>
 <p>The <code>tcspecial-examples</code> package installs every example
 under <code>/opt/tcs/share/examples/tcspecial</code>, laid out as here,
 with the programs each runs, the Rust ground stations
 <code>beacon</code> and <code>lorem_gateway</code> among them, and
 <code>tcsx</code>, which runs an example from there as its
 <code>make run-*</code> target does from here:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span>                        <span class="co"># list the examples, and what any needs</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span> thermostat             <span class="co"># run one, by tcs-moc</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span> <span class="at">--no-memlock</span> ping <span class="at">-v</span>   <span class="co"># one whose ground station is its own</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span>                        <span class="co"># list the examples, and what any needs</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span> thermostat             <span class="co"># run one, by tcs-moc</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">tcsx</span> <span class="at">--no-memlock</span> ping <span class="at">-v</span>   <span class="co"># one whose ground station is its own</span></span></code></pre></div>
 <p><code>--no-memlock</code> is for a desk whose limit on locked memory
 is too small for tcspecial to lock its memory into RAM. The simulation
 mode is each example’s simulator file’s; a run in another mode is one
@@ -485,12 +350,18 @@ their ground station fetches the first time and keeps in
 <code>TCSX_EXAMPLES</code> and <code>TCSX_BIN</code> point
 <code>tcsx</code> at other examples and programs, such as these and a
 build’s <code>target/debug</code>.</p>
+<h2 id="in-a-checkout">In a checkout</h2>
+<p>Each <code>make run-*</code> below is run in this directory, or from
+the repository’s top as <code>make -C examples run-*</code>, and builds
+what it runs first. <code>make help</code> lists the targets, including
+the ones that run tcspecial on each example.</p>
 <h1 id="simple-examples">Simple examples</h1>
 <p>Each shows one thing at its simplest: a device’s data reaching the
 ground, the vehicle saying it is alive, the vehicle answering a ping.
 Start with <code>minimal</code>, the smallest configuration that does
 anything.</p>
 <table>
+<caption>The simple examples</caption>
 <colgroup>
 <col style="width: 50%" />
 <col style="width: 50%" />
@@ -792,6 +663,7 @@ the configuration’s gateway, <code>yamcs</code>, so every packet to and
 from the ground carries a CCSDS primary header, which tcspecial adds as
 each goes and takes off as each arrives:</p>
 <table>
+<caption>ping-yamcs’s packets and their APIDs</caption>
 <thead>
 <tr>
 <th>What</th>
@@ -953,6 +825,7 @@ are still removed. Each type’s own is <code>bin/rmvcan</code>,
 <code>bin/rmgpio</code>, <code>bin/rmi2c</code> or
 <code>bin/rmiio</code>. Nothing any of them does survives a reboot.</p>
 <table>
+<caption>The examples on the kernel’s dummy devices</caption>
 <colgroup>
 <col style="width: 50%" />
 <col style="width: 50%" />
@@ -1037,6 +910,7 @@ far end for CAN and GPIO.</li>
 <p>Each puts the vehicle to work on its devices: what they send, and
 what is done with it aboard and on the ground.</p>
 <table>
+<caption>The more complex examples</caption>
 <colgroup>
 <col style="width: 50%" />
 <col style="width: 50%" />
@@ -1235,6 +1109,7 @@ their heaters being the same lines of one GPIO chip – and what differs
 is the configuration’s gateway, <code>yamcs</code>, so every packet to
 and from the ground carries a CCSDS primary header:</p>
 <table>
+<caption>thermostat-yamcs’s packets and their APIDs</caption>
 <thead>
 <tr>
 <th>What</th>
@@ -1676,5 +1551,152 @@ one constant both programs read.</p>
 <code>app_dev</code> node.</li>
 <li>Device: Python 3 – <code>lorem_dev.py</code>.</li>
 </ul>
+<h1 id="examples-that-use-provisional-features">Examples that use
+provisional features</h1>
+<p>Some of tcs-sim’s physical model is <strong>experimental and
+provisional</strong>: the vehicle in its surroundings – a sun’s orbit
+worked out from its altitude, a <code>structure</code>, <code>at</code>,
+a load’s <code>law</code>, a heater’s <code>supply</code>, and a device
+that goes quiet without its power or outside its range, among others.
+These may change or become unsupported, and every program refuses a file
+using them unless given <code>--provisional-physical</code>. “The
+vehicle in its surroundings” in <a
+href="../docs/tcs-sim-design.rst"><code>docs/tcs-sim-design.rst</code></a>
+says what they are, and feedback on them is wanted, at <a
+href="https://github.com/vomlehn/tcspecial/issues"
+class="uri">https://github.com/vomlehn/tcspecial/issues</a>.</p>
+<p>These examples use them:</p>
+<table>
+<caption>The examples that use provisional features</caption>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Example</th>
+<th>What it uses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orbit</code></td>
+<td>A sun’s body, altitude and beta; a <code>structure</code> and its
+attitude; <code>at</code> on the battery, the loads, the heater and the
+solar array; the loads’ <code>law</code>; the heater’s
+<code>supply</code>; and the inside sensor’s <code>powered_by</code>,
+<code>min_voltage</code>, <code>at</code>, <code>min_temp</code> and
+<code>max_temp</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each says so at the head of its simulator file and of its section
+here, and each part used is marked <code>Provisional</code> there. In
+the code, tcsprotocol’s
+<code>node::physical::provisional::EXAMPLES</code> is the one list of
+them: <code>make run-*</code>, <code>tcsx</code> and the tests that read
+every example give the flag, or allow the parts, for these and no
+others, and a test holds that list to the examples’ simulator files, so
+that an example that starts using them unlisted is refused, as a user’s
+file would be. <code>tcs-verify</code> names everything such a file uses
+in its warning:</p>
+<pre><code>cargo run -q --bin tcs-verify -- --provisional-physical \
+    examples/orbit/orbit.ytcs examples/orbit/orbit-sim.yaml</code></pre>
+<h1 id="how-the-examples-are-arranged">How the examples are
+arranged</h1>
+<p>Each example has a pair of loopback hosts of its own, which need
+nothing set up: its MOC software on an odd host, such as
+<code>127.0.0.27</code> for <code>minimal</code>, and its vehicle,
+tcspecial and tcs-sim, on the even host after it,
+<code>127.0.0.28</code>. Yamcs always sends from <code>127.0.0.1</code>,
+so every example commanded through Yamcs has that as its MOC host. Each
+example also logs in a directory of its own,
+<code>/tmp/telemetry/&lt;name&gt;</code>, which <code>tcsx</code> makes
+afresh before running it, so two examples can run at once – but two
+through Yamcs, whose web port is the same, or two that are one vehicle,
+as the two thermostats are: no two share a socket, a log directory or a
+state file, which a test holds them to. The table of pairs, and why, is
+“Each example’s own hosts” in the tcspecial manual,
+<code>docs/tcspecial.rst</code>.</p>
+<p>Two examples that are one example with another ground station share
+what they have in common from a directory of its own, which is not an
+example: <code>ping-common</code> holds the ping link and the window
+that <code>ping</code> and <code>ping-yamcs</code> both show, and
+<code>ping.ytcs</code> and <code>ping.xtcs</code>, the ping node, which
+both configurations include; <code>thermostat-common</code> holds
+<code>thermostat.ytcs</code> and <code>thermostat.xtcs</code>, the
+vehicle both thermostat configurations include, and
+<code>thermostat-sim.yaml</code>, the simulator file, physical model and
+all, which each thermostat example’s <code>-sim.yaml</code> is a link
+to, so that each is found beside its configuration by name. Each
+configuration includes its common file as a subdiagram called
+<code>thermostat-common</code>, at its path from its own directory,
+<code>../thermostat-common/thermostat</code>, and keeps for itself only
+what differs: its <code>tcspecial</code> section, its gateway node –
+called <code>gateway</code> in both, which is the name the common file’s
+links send to – and, for the thermostat, the three sensors, whose ports
+differ. A common file is not checked on its own, having no
+<code>tcspecial</code> section; it is checked as part of each
+configuration that includes it. A test holds the links to the shared
+simulator file: <code>examples/thermostat-yamcs/tests/shared.rs</code>.
+<code>yamcs-common</code> is not an example either: it is the Rust the
+tests of the examples through Yamcs share.</p>
+<p>A configuration and its simulator file are matched by device name.
+The simulator file can’t name a device the configuration doesn’t have,
+nor one the simulator would not simulate: a device that is a program,
+which tcspecial runs itself. <code>tcs-verify</code> refuses either, as
+tcs-sim does. A device that is only driven, such as <code>tees</code>’
+heater, is simulated like any other: tcs-sim counts what the vehicle
+sends it.</p>
+<p>The YAML and XML files must say the same thing, so change both
+together.</p>
+<p>Every device a simulator file names says <code>simulate: true</code>
+– itself or in its group, not both – for tcs-sim to simulate it;
+<code>simulate: false</code> would leave it to the real device. Every
+simulator file also has a <code>tcs-sim</code> section giving the
+address at which tcs-sim says it has made its simulated devices, a port
+no other example uses, so that tcs-moc starts tcspecial only once they
+are there. Every simulator file states the run’s simulation mode in a
+<code>tcspecial</code> section, which every program reads there:
+<code>simulate: all</code>, the run being one with simulated and dummy
+devices only, but for <code>ping</code> and <code>ping-yamcs</code>,
+which run as a flight does, <code>simulate: none</code>. A run with no
+simulator file gets the flight setting, <code>none</code>, and refuses
+every simulated and dummy device. A <code>network</code> or
+<code>device-file</code> node is a real device under any mode, whether
+or not tcs-sim answers at its far end. See “Simulated, Dummy or Real
+Devices: simulate” in the manual.</p>
+<p>The examples’ programs – <code>beacon</code>,
+<code>lorem_gateway</code> and <code>ping_gateway.py</code> – are quiet
+unless given <code>-v</code> or <code>--verbose</code>: they print what
+they are for and any error, and with the flag they also say what they
+are doing, such as where they are listening. A tcspecial one of them
+starts is started <code>--quiet</code>, so that its startup summary does
+not fill the console, unless the program was given <code>-v</code>
+itself; whatever stops tcspecial starting is said either way.</p>
+<p>They also take <code>--yaml</code> or <code>--xml</code>, but not
+both, saying which of the example’s two configuration files to read.
+With neither, <code>beacon</code> and <code>lorem_gateway</code> read
+the YAML and <code>ping_gateway.py</code> the XML. A file named on the
+command line beside one of the two has to be the spelling it asks for,
+and a vehicle the program starts reads the same file.</p>
+<h1 id="adding-an-example">Adding an example</h1>
+<p>Two sets of tests find the examples on their own, so adding one means
+adding its directory here, and a row to the table of its section above;
+there’s no list in the tests to update:</p>
+<ul>
+<li><code>tcs-verify/tests/examples.rs</code> runs
+<code>tcs-verify</code> on each configuration and its simulator file
+(any error or warning fails), and checks that the YAML and XML read as
+the same configuration.</li>
+<li><code>tcs-cfge/tests/schema.rs</code> validates each XML file
+against <code>tcspecial.xsd</code>, checks each YAML key against
+<code>tcspecial.schema.json</code>, and checks that every file names its
+schema (<code>../../tcsprotocol/schema/...</code>).</li>
+</ul>
+<p><code>make</code> in this directory builds <code>index.html</code>
+from this file, with <code>style.html</code> in its head – which is
+where the tables’ cells are told to sit at the top of their row,
+markdown having no way to say so.</p>
 </body>
 </html>

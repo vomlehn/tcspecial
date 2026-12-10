@@ -617,6 +617,2349 @@ Data sizes
    Aboard, one read delivers at most 4096 bytes, so ``max_length`` is at
    most 4096.
 
+Installing
+==========
+
+Everything installs under one prefix, ``/opt/tcs``, which the filesystem
+hierarchy standard gives an add-on package of its own, with its host
+configuration in ``/etc/opt/tcs`` and its variable data in ``/var/opt/tcs``.
+tcslog, tcslog-tools and tcs-xtce install under the same prefix, so a
+machine with all of them has one ``bin``, one ``lib`` and one ``include`` to
+be told of.
+
+Which way to take depends on what you are doing:
+
+* **Trying TCSpecial, writing configurations, or running a ground
+  station** takes the packages: see `From the packages`_. `Getting
+  started <getting-started.html>`__ does the same and then runs the
+  examples.
+* **A Rust program** -- a ground station, or a tool -- names the crates it
+  is built on in its ``Cargo.toml``: see `On crates.io`_.
+* **Working on TCSpecial itself**, or building it for a vehicle, takes a
+  checkout: see `Building from the Source`_.
+
+From the packages
+-----------------
+
+The packages are for x86-64 Linux with glibc 2.35 or later: Ubuntu 22.04
+or later, Debian 12 or later, or a current Fedora. ``ldd --version`` says
+which glibc you have; on an older system, see `Trying the packages in a
+container`_.
+
+1. Download the 0.4.0 packages from the `GitHub release
+   <https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0>`__. On
+   Ubuntu or Debian:
+
+   .. code-block:: console
+
+      $ mkdir tcs-0.4.0 && cd tcs-0.4.0
+      $ release=https://github.com/vomlehn/tcspecial/releases/download/v0.4.0
+      $ for p in tcspecial tcsmoc tcs-tools tcspecial-test tcspecial-examples
+      > do curl -fLO "$release/${p}_0.4.0-1_amd64.deb"; done
+
+   On Fedora, ``${p}-0.4.0-1.x86_64.rpm`` in place of
+   ``${p}_0.4.0-1_amd64.deb``. `The packages`_, below, says what each
+   holds; leave out what you don't need. A vehicle needs only
+   ``tcspecial``, and a ground station only ``tcsmoc``.
+
+2. Install them, giving each file's path, ``./`` included, so that the
+   installer takes the files rather than looking for packages of those
+   names. It fetches what they depend on:
+
+   .. code-block:: console
+
+      $ sudo apt update && sudo apt install ./*.deb      # Ubuntu, Debian
+      $ sudo dnf install ./*.rpm                         # Fedora
+
+3. Log out and in again, so that your shell has ``/opt/tcs/bin`` on its
+   path, or, in the shell you have:
+
+   .. code-block:: console
+
+      $ export PATH=/opt/tcs/bin:$PATH
+
+4. Check it. ``tcsx`` lists the examples:
+
+   .. code-block:: console
+
+      $ tcsx
+      battery
+      beacon
+      can (needs the kernel's dummy devices)
+      ...
+      thermostat
+
+   and ``tcs-verify`` passes one, printing nothing, as it does for a
+   configuration with no problems:
+
+   .. code-block:: console
+
+      $ tcs-verify /opt/tcs/share/examples/tcspecial/minimal/minimal.ytcs
+      $ echo $?
+      0
+
+To remove them: ``sudo apt remove tcspecial tcsmoc tcs-tools
+tcspecial-test tcspecial-examples``, or the same with ``sudo dnf
+remove``. A vehicle's configuration and its state, in ``/etc/opt/tcs``
+and ``/var/opt/tcs``, are the mission's, and are left.
+
+The packages
+------------
+
+There are six, each built as a ``.deb`` and as an RPM, because a package
+with operational code holds nothing else (see `The categories of TCS
+software <manual.html#the-categories-of-tcs-software>`__):
+
+``tcspecial``
+   Operational code: what flies. ``bin/tcspecial``, with its README,
+   licences and notices in ``share/doc/tcspecial``; and empty
+   ``/etc/opt/tcs/tcspecial`` and ``/var/opt/tcs/tcspecial`` for a
+   vehicle's configuration and its state and telemetry. No ``segsend``: a vehicle that keeps a log puts its own
+   in ``/opt/tcs/bin``, beside tcspecial (see `Where the logs' segments
+   go`_).
+``tcsmoc``
+   Operational code: what a ground station is built on.
+   ``lib/libtcsmoc-c.so.7`` and ``lib/libtcsmoc-c.a`` with
+   ``include/tcsmoc-c.h`` and ``lib/pkgconfig/tcsmoc-c.pc``; the Python
+   packages ``tcsprotocol`` and ``tcsmoc`` in ``lib/python3/site-packages``;
+   and the XTCS, YTCS and simulator schemas in ``share/tcspecial/schema``.
+   It was ``tcspecial-moc``, which it replaces.
+``tcs-tools``
+   Software tools, which never fly. ``bin/tcs-cfge`` with its descriptions in
+   ``share/tcs-cfge``; ``bin/tcs-verify``; and the Python ``tcs_ui``, the
+   ``tcs-ui`` distribution, with a ``.pth`` file of its own. It depends on
+   ``tcsmoc``, since ``tcs_ui`` imports ``tcsmoc``.
+``tcspecial-test``
+   Verification tools, which never fly. ``bin/tcs-moc`` and ``bin/tcs-sim``;
+   ``bin/segsend``, the test one, which deletes each segment it is given;
+   and the five test app programs, in ``libexec`` because tcspecial runs
+   them rather than a person -- a configuration names one as
+   ``executable: /opt/tcs/libexec/app_dev``. It depends on ``tcspecial``,
+   because an installed tcs-moc starts the tcspecial and the tcs-sim
+   installed beside it. The test ``segsend`` is here rather than in
+   ``tcspecial`` because a vehicle that flew it would throw its telemetry
+   away, and because a package that owned ``/opt/tcs/bin/segsend`` would
+   overwrite a mission's own on every upgrade.
+``tcspecial-doc``
+   The manuals and designs, as HTML with their figures and screenshots, in
+   ``share/doc/tcspecial-doc/docs``. Documentation alone, for whoever
+   writes or reads configurations: no vehicle or station needs it to run.
+   The manuals' figures are the examples' diagrams, so it depends on
+   ``tcspecial-examples``.
+``tcspecial-examples``
+   The examples, in ``share/examples/tcspecial``: each one's
+   configurations, in both spellings with their XTCE, simulator files and
+   diagrams, and the programs it runs, laid out as in ``examples/``; the
+   examples' Rust ground stations, ``bin/beacon`` and
+   ``bin/lorem_gateway``; and ``bin/tcsx``, which runs an example from
+   them. ``tcsx`` lists the examples, and ``tcsx NAME`` runs one, as its
+   ``make run-`` target does in a checkout; ``--no-memlock`` runs it on a
+   desk that cannot lock tcspecial's memory. It depends on
+   ``tcspecial-test``, ``tcs-tools`` and ``tcsmoc``, whose programs and
+   Python the examples run.
+
+Each takes the place of what was in an earlier package, so an upgrade
+from 0.1.0, when there were three -- ``tcspecial``, ``tcspecial-moc`` and
+``tcspecial-test`` -- moves each file to its new package.
+
+A package also installs what makes ``/opt/tcs`` usable without being told
+of it, each file named after the package so that no two own one:
+``/etc/profile.d/<package>.sh``, which puts ``/opt/tcs/bin`` on ``PATH`` --
+or, for ``tcsmoc``, which has no programs, ``/opt/tcs/lib/pkgconfig`` on
+``PKG_CONFIG_PATH``; ``/etc/ld.so.conf.d/tcsmoc.conf``, which puts
+``/opt/tcs/lib`` on the loader's path; a ``tcsmoc.pth`` in the system
+python3's own directory -- ``/usr/lib/python3/dist-packages`` on Debian,
+``/usr/lib/python3.<minor>/site-packages`` on Fedora, which has no
+directory every python3 reads, where the RPM writes it for the python3
+installed -- which puts the Python on python3's path;
+and ``/usr/lib/systemd/system/tcspecial.service`` (see `Running tcspecial
+under a supervisor`_).
+
+Trying the packages in a container
+----------------------------------
+
+``container/`` keeps a test system in a container, Kubuntu's for the
+``.deb`` files and Fedora's for the RPMs, in which the packages are
+installed and tried as an administrator would, without touching the
+machine it runs on. ``container/bin/start`` starts it and opens a
+terminal window with a shell in it; closing the window stops it, keeping
+what was done in it. The first time, or with ``--rebuild``, it is made
+from scratch, with the newest packages built here and in the TCS
+checkouts beside this one installed in it. It uses Podman, and ``make
+container`` in ``container/`` builds both images. See `The TCS test
+container <../container/index.html>`__.
+
+.. code-block:: console
+
+   $ make packages
+   $ container/bin/start             # the .debs, in Kubuntu
+   $ container/bin/start --fedora    # the RPMs, in Fedora
+   $ container/bin/start --rebuild   # Kubuntu, made again from scratch
+
+Three commands in the container use what is installed. The window's
+shell says how to use them as it starts, and each lists the examples it
+knows: ``tcsx`` given no name, ``cfge`` and ``xtcee`` given ``-e`` with
+none.
+
+``tcsx [NAME]``
+    Runs one of tcspecial's examples, or with no name lists them.
+
+``cfge FILE``, ``cfge -e NAME``
+    Edits a configuration in tcs-cfge: FILE, which need not exist yet, or
+    the ``.xtcs`` file of the example NAME, with its simulator file. The
+    examples are copied to ``~/tcspecial-examples`` the first time, and
+    edited there.
+
+``xtcee FILE``, ``xtcee -e NAME``
+    Edits XTCE in tcs-xtcee: FILE, or the ``.xtce`` file of the example
+    NAME, one of tcs-xtce's examples of XTCE or one of tcspecial's, each of
+    which has the XTCE of the vehicle it configures; every document of an
+    example made of several is opened together, as one mission.
+
+.. code-block:: console
+
+   $ tcsx thermostat
+   $ cfge -e thermostat
+   $ xtcee -e housekeeping
+
+Programs everywhere, not only in a login shell
+----------------------------------------------
+
+The packages' ``/etc/profile.d`` scripts put ``/opt/tcs/bin`` on ``PATH``,
+but only a login shell reads them: ``sudo``, ``cron``, a systemd unit and
+other minimal environments do not see it, and find the programs only by
+their full path. So each package with programs ships
+``/opt/tcs/sbin/<package>-links``,
+which links that package's programs into ``/usr/local/bin`` -- on every
+path, ``sudo``'s ``secure_path`` included, and the administrator's own,
+which is where the filesystem hierarchy standard lets an administrator link
+an ``/opt`` package's programs. Installing a package never does it; it is
+the administrator's choice:
+
+.. code-block:: console
+
+   # /opt/tcs/sbin/tcspecial-links
+   # /opt/tcs/sbin/tcs-tools-links
+   # /opt/tcs/sbin/tcspecial-test-links
+   # /opt/tcs/sbin/tcspecial-links --dir /opt/bin
+
+Each links only its own package's programs, named in it when it was
+installed, never everything in ``/opt/tcs/bin``, which every TCS package
+shares. A name already taken in the directory -- a file, or a link to
+somewhere else -- is left alone and said, and the script exits 1 once it has
+linked the rest. A directory that is not there is not made. To undo it:
+
+.. code-block:: console
+
+   # /opt/tcs/sbin/tcspecial-links --remove
+
+which takes away only links to the package's own programs. Removing a
+package does this itself, in ``/usr/local/bin`` and ``/opt/bin``, so no
+link is left pointing at nothing. After a ``make install-files``, ``make
+links`` and ``make unlinks`` run every package's script, with ``LINKDIR`` for
+another directory.
+
+The Python alone
+----------------
+
+``python/pyproject.toml`` makes ``tcsprotocol`` and ``tcsmoc``, the
+operational code, one distribution, ``tcspecial-moc``, and
+``tcs-ui/python/pyproject.toml`` makes ``tcs_ui``, a software tool, one of
+its own, ``tcs-ui``, which needs the first:
+
+.. code-block:: console
+
+   $ pip install ./python
+   $ pip install ./tcs-ui/python
+
+The first brings PyYAML, which reads a YAML configuration and the link
+table every station reads its ports and APIDs from, through libtcsmoc-c,
+which is installed with the ``tcsmoc`` package or built with ``cargo build
+-p tcsmoc-c``. ``tcs_ui`` needs tkinter, which pip cannot install: ``python3-tk`` on
+Debian, ``python3-tkinter`` on Fedora. The XTCE documents the interface
+digest is taken over, and the part of tcs-xtce that takes it, are inside
+``tcsprotocol``, so an installed station needs nothing from the source tree.
+
+A C or C++ ground station
+-------------------------
+
+With ``/opt/tcs/lib/pkgconfig`` on ``PKG_CONFIG_PATH`` -- the ground
+package's profile script puts it there -- a station includes
+``<tcsmoc-c.h>`` and is built with what ``tcsmoc-c.pc`` says:
+
+.. code-block:: console
+
+   $ cc  station.c   $(pkg-config --cflags --libs tcsmoc-c)
+   $ c++ station.cpp $(pkg-config --cflags --libs tcsmoc-c)
+
+That links with ``libtcsmoc-c.so.7``, which the loader finds through the
+ground package's ``ld.so.conf.d`` file. The ``4`` is libtcsmoc-c's ABI
+version, which is not the package's: it goes up only when a station built
+against the old ``tcsmoc-c.h`` would not work with the new library, so an
+upgrade that keeps it needs no station rebuilt. See tcsmoc-c's README. A
+station linked with ``libtcsmoc-c.a`` instead names it and what it needs
+besides:
+
+.. code-block:: console
+
+   $ cc station.c $(pkg-config --cflags tcsmoc-c) \
+       /opt/tcs/lib/libtcsmoc-c.a \
+       $(pkg-config --static --libs-only-l tcsmoc-c | \
+         sed 's/-ltcsmoc-c//')
+
+On GitHub
+---------
+
+The source, its history, its issues and its releases are at
+https://github.com/vomlehn/tcspecial. A release carries the packages
+`Installing`_ describes, as ``.deb`` and RPM files, beside the source; the
+manuals and design documents, this one among them, are read on the web at
+https://vomlehn.github.io/tcspecial/. TCSpecial is built with two projects
+of its own beside it, each on GitHub too: `tcslog
+<https://github.com/vomlehn/tcslog>`__, the onboard log, and `tcs-xtce
+<https://github.com/vomlehn/tcs-xtce>`__, the packet compiler.
+
+On crates.io
+------------
+
+The operational crates are published on `crates.io <https://crates.io>`__,
+the Rust package registry, under their own names, so a program built on one
+names it in its ``Cargo.toml`` as it would any crate and Cargo fetches it
+from there, and its documentation is on `docs.rs <https://docs.rs>`__ under
+the same name:
+
+.. list-table:: The crates on crates.io
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Crate
+     - What it is
+   * - `tcspecial <https://crates.io/crates/tcspecial>`__
+     - The flight software.
+   * - `tcsprotocol <https://crates.io/crates/tcsprotocol>`__
+     - What the ground and the vehicle share: the command and telemetry
+       protocol, and how every configuration file is read and checked.
+   * - `tcsmoc <https://crates.io/crates/tcsmoc>`__
+     - What a ground station is built on: commands, the vehicle's data and
+       its beacons.
+   * - `tcsapp <https://crates.io/crates/tcsapp>`__
+     - The file interfaces an app node's program is run with.
+   * - `tcsverify <https://crates.io/crates/tcsverify>`__
+     - The checking of a configuration and its simulator file, which every
+       TCS program checks through.
+   * - `tcsos <https://crates.io/crates/tcsos>`__
+     - What the TCS programs ask of the operating system.
+   * - `tcs-diagram <https://crates.io/crates/tcs-diagram>`__
+     - How a configuration is drawn, which tcspecial's visual window draws
+       with. It is not operational code and never flies; it is published
+       because the visual window may be used in ground testing on real
+       devices, not simulated ones.
+
+tcsmoc-c and tcsmoc-python, tcsmoc's bridges to C and C++ and to Python,
+are not on crates.io: they reach users in the ``tcsmoc`` package and the
+``tcspecial-moc`` distribution. Nor are the tools -- tcs-cfge, tcs-verify,
+tcs-conflict, tcs-ui, tcs-moc and tcs-sim -- which come in the packages
+`Installing`_ describes, or are built from this repository.
+
+The crates TCSpecial is built from, its own projects' among them --
+`tcslog <https://crates.io/crates/tcslog>`__ and `tcsxtce
+<https://crates.io/crates/tcsxtce>`__ -- are fetched from crates.io too
+(see `Crates Used`_).
+
+On PyPI
+-------
+
+The Python a ground station is built on -- the ``tcsprotocol`` and
+``tcsmoc`` packages, one distribution, ``tcspecial-moc`` -- and ``tcs_ui``,
+the ``tcs-ui`` distribution, are to be published on `PyPI
+<https://pypi.org>`__, the Python package index, under those names. They
+are not there yet. Until they are, they are installed from the source, as
+`Installing`_ says, or with the ``tcsmoc`` and ``tcs-tools`` packages.
+
+Getting Started
+===============
+
+`Getting started <getting-started.html>`__, a guide of its own, takes
+you from the packages to a vehicle, a simulator of its hardware and a
+ground station running on your desk, in about fifteen minutes. In short,
+with the packages installed:
+
+.. code-block:: console
+
+   $ tcsx --no-memlock thermostat
+
+starts tcs-moc, the test ground station, which starts tcs-sim, the device
+simulator, and tcspecial on the thermostat's configuration. Press
+``Connect`` in tcs-moc's window, and the readings come down. Closing
+tcs-moc's window stops all three. `The thermostat example`_ says what it
+does.
+
+Then:
+
+* `Building a vehicle <building-a-vehicle.html>`__ builds a small lunar
+  lander's science deck in ten stages, each a configuration that runs on
+  your desk, and is the way to learn to write a configuration.
+* `The Examples`_ describes every example ``tcsx`` runs.
+* If something doesn't go as described, see `Troubleshooting`_.
+
+Running the Programs
+====================
+The Makefile names a configuration once and gives it to every program that needs
+it, which is the point: tcs-moc builds its panels from the tcspecial
+configuration and hands that same file to the tcspecial and tcs-sim it starts,
+so a program
+reading a different one would serve or simulate devices the panels do not
+describe.
+
+``TCSPECIAL_CONFIG_FILE`` is the configuration, named without a suffix:
+``$(TCSPECIAL_CONFIG_FILE).ytcs`` is the tcspecial configuration, which
+reaches every program as a command line argument. It defaults to
+``tests/manual/thermostat``. ``TCSPECIAL_SIM_FILE`` is the simulator
+configuration, which reaches tcs-sim through the environment -- and tcs-moc
+too, which it inherits the same way: tcs-moc acts on none of it, and reads it
+only so a panel can show what the tcs-sim it started is simulating. It
+defaults to the file beside the configuration, ``$(TCSPECIAL_CONFIG_FILE)-sim.yaml``,
+as the examples and the thermostat fixture name theirs.
+
+The fixture lives under ``tests/manual`` because running it is something a
+person does at a terminal: it opens sockets and device nodes, so it does not
+belong in a test that runs on every build.
+
+The two windows open at opposite edges of the display -- tcs-moc at the top and
+tcs-sim at the bottom -- because they are read together and would otherwise
+land on top of each other. It is a request to the window system: X11 honours
+it, Wayland may ignore it, and a tiling window manager will do as it likes.
+
+Everything at once
+------------------
+``make runmocy`` runs tcs-moc, which starts a tcspecial and a tcs-sim of its
+own:
+
+.. code-block:: console
+
+   $ make runmocy
+   $ make runmocy TCSPECIAL_CONFIG_FILE=examples/minimal/minimal
+   $ make runmocy TCSPECIAL_CONFIG_FILE=examples/thermostat/thermostat
+
+The last letter is the spelling of the tcspecial configuration it reads:
+``runmocy`` the YAML and ``runmocx`` the XML. Both take the same
+``TCSPECIAL_CONFIG_FILE``, and add the suffix themselves, so the two are one
+configuration read two ways rather than two configurations. The simulator configuration is not
+spelled by it: only tcs-sim reads that one, and tcs-moc merely passes it on.
+
+Both files are named because tcs-moc passes the tcspecial configuration on to
+its children and never reads the simulator configuration, which reaches tcs-sim
+by being in tcs-moc's environment. Naming only one of a pair is how the two
+files come to describe different sets, which is reported rather than run:
+every data handler must have a simulated device naming it.
+
+If a tcspecial is already running, tcs-moc attaches to it instead of starting a
+second -- it asks by PING -- and leaves it running when the window is closed.
+One it starts itself is started on the address it will send commands to, so
+that half of the question never arises.
+Starting a second never worked: the command interpreter's address can be bound
+once. What it is serving, though, is the configuration it was started with: one
+left over from an earlier configuration goes on serving that one's nodes,
+and a device the new file plainly contains is then answered ``NotFound``.
+Stopping it and letting tcs-moc start a fresh one is the fix; tcspecial's log
+says which handlers it does serve.
+
+Run out of the source tree, tcs-moc starts its tcspecial and tcs-sim with
+``cargo run``, which builds each first, so a child is never older than the
+source. An installed tcs-moc -- one with no cargo build directory beside it,
+such as ``/opt/tcs/bin/tcs-moc`` -- starts the ``tcspecial`` and ``tcs-sim``
+in its own directory instead, so a ground station needs neither cargo nor
+the source to run one; see `Installing`_. Where either is not there it
+starts neither, and says which program is missing, where it looked, and
+which package puts it there: ``tcspecial`` for tcspecial, ``tcspecial-test``
+for tcs-sim. It never looks for them anywhere else, as a program found on
+``PATH`` could be another install's, at another version.
+
+One program at a time
+---------------------
+Useful when a program is to be run under a debugger, or restarted without
+disturbing the others, or watched with its own logging.
+
+.. code-block:: console
+
+   $ make run TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
+   $ make runsim TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
+   $ make runmocy TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
+
+``make run`` passes only the tcspecial configuration: tcspecial does not
+simulate anything. ``make runsim`` passes both, because tcs-sim run on its own
+needs the devices as well as the simulator configuration -- and one variable
+names both, so they cannot be given for different sets. Started in that order,
+tcs-moc finds the tcspecial already running and attaches to it.
+
+``make runmocy`` runs tcs-moc on the YAML spelling of the set and
+``make runmocx`` on the XML:
+
+.. code-block:: console
+
+   $ make runmocx TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
+
+One target per spelling rather than one target and a variable, so that a
+spelling is asked for the way everything else here is asked for -- by name,
+with nothing to remember about which variable selects it. The two are
+otherwise the same target. A set is transcribed by hand into the other format,
+so running the one you have not run lately is how the transcription gets
+exercised; the simulator configuration is YAML in both cases, there being only
+one of it, and ``make runverifyy`` and ``make runverifyx`` check the two
+spellings the same way.
+
+What the programs take without the Makefile
+-------------------------------------------
+.. code-block:: console
+
+   $ cargo run --bin tcspecial -- tests/manual/thermostat.ytcs
+   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
+       cargo run --bin tcs-sim -- tests/manual/thermostat.ytcs
+   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
+       cargo run --bin tcs-moc -- tests/manual/thermostat.ytcs
+
+Every tcspecial configuration above may end in ``.xtcs`` instead, and the same
+commands then run the same set in the other format:
+
+.. code-block:: console
+
+   $ cargo run --bin tcspecial -- tests/manual/thermostat.xtcs
+   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
+       cargo run --bin tcs-sim -- tests/manual/thermostat.xtcs
+   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
+       cargo run --bin tcs-moc -- tests/manual/thermostat.xtcs
+
+The extension is what says how to read a file -- see `Configuration File
+Formats`_ -- and it is read rather than guessed at, so a name ending in
+neither is refused rather than parsed as whichever the program tried first.
+The simulator configuration is YAML in these examples because
+``DEVICE_SIM_YAML`` names a file whose extension says the same thing: a
+simulator configuration may be XML as well, and the variable's name is older
+than that.
+
+An argument naming the configuration file beats any environment variable
+naming one.
+Failing an argument, tcspecial reads ``DEVICE_CONFIG_PATH`` and tcs-sim reads
+``SIM_DEVICE_CONFIG_PATH``; failing that, every program reads
+``tests/manual/thermostat.ytcs``. Tcs-moc has no variable of its own,
+because the programs it starts inherit its environment: a variable naming
+tcs-moc's file would name theirs as well.
+
+tcs-sim alone takes several configuration files, for two tcspecials on one
+vehicle whose devices read one physical model: it simulates all of them in
+one world, from one simulator file they share. That file is beside none of
+them, so it is named, by ``--simulator=FILE`` or ``DEVICE_SIM_YAML``, and
+each device it simulates belongs to exactly one of the
+configurations. See the `tcs-sim manual <tcs-sim.html>`__.
+
+.. code-block:: console
+
+   $ cargo run --bin tcs-sim -- \
+       --simulator=lander-sim.yaml lander-a.ytcs lander-b.ytcs
+
+The configuration file is the only argument tcspecial takes. Where it serves
+commands is in ``tcspecial.ytcs``:
+
+.. code-block:: yaml
+
+   tcs_cmd:
+     recv: "0.0.0.0:4000"           # commands about the spacecraft
+     send: "127.0.0.1:4100"         # the MOC's own end of that link
+   device_command:
+     source_base: "127.0.0.1:4300"  # a device's commands come from here
+     dest_base: "0.0.0.0:4200"      # and are taken here, plus its own id
+
+Two links, because what the ground needs in a hurry must never be queued
+behind what it asked for at leisure: a restart waiting behind a device's
+statistics is a spacecraft that cannot be rescued while it is busy. ``PING``,
+``RESTART_ARM``, ``RESTART`` and ``CONFIGURE`` go to ``tcs_cmd.recv``;
+``START_NODE``, ``STOP_NODE``, ``SET_NODE``, ``QUERY_NODE`` and
+``QUERY_NODE_SAMPLE`` go to ``device_command.dest_base``, one socket for
+every node, the node's id being in the command, and so does
+``QUERY_THREADS``, which is about the vehicle's threads but asked at
+leisure, ``QUERY_CONSOLIDATOR``, which asks what a consolidator has
+sent, and ``QUERY_STATUS``, which asks what is wrong beside the nodes.
+``CONNECT`` goes to ``tcs_cmd.recv`` with the rest of the spacecraft's own:
+it asks whether there is a connection to the vehicle at all, and a ground
+station without one has nothing to ask a device. One table in the library
+says which is which, so the two ends cannot disagree about it.
+
+Both are required, and they must differ -- one socket cannot be two links.
+Nothing else may bind either of them: a device given port 4000 is refused
+where its file is read, since it would take the commanding with it.
+
+The two links are waited on together, so a node command that takes its time
+holds up nothing on the other one. tcspecial says where both are as it starts,
+as the sockets were bound:
+
+.. code-block:: console
+
+   commands: spacecraft on 0.0.0.0:4000, nodes on 0.0.0.0:4200
+
+A command sent to the wrong one of the two is refused rather than served: it
+means one end is not reading the configuration the other is, and that is the
+last fault to hide on the link the spacecraft is restarted over.
+
+A spacecraft command is also taken only from where the configuration says the
+MOC sends them -- ``tcs_cmd.send``, which the MOC binds for that link -- and
+anything else arriving there is ignored, with nothing sent back to the sender.
+The other three links are checked the same way: the MOC takes a response only
+from the socket its command went to, a beacon only from ``beacon.send``, and a
+device's telemetry only from ``device_telemetry.source_base`` counted on by
+that device's id. Where the configuration names every interface --
+``0.0.0.0``, which the vehicle's side usually is -- the port is all there is to
+compare against, the address a datagram carries then being whichever interface
+it came in on.
+
+Each ignored datagram says so on the console, naming where it came from and
+where the configuration expected it from:
+
+.. code-block:: console
+
+   a command came from 127.0.0.1:53124 and not from 127.0.0.1:4100, which is where the configuration says the MOC sends from -- ignored
+
+Which is the message to look for when a link is deaf: it tells a link nothing
+is sending on from a link whose two ends have been given different files.
+
+The MOC opens both when it connects, and says so:
+
+.. code-block:: console
+
+   Connected to 127.0.0.1:4000, device commands to 127.0.0.1:4001
+
+The address box is the host and the spacecraft's command port, as before;
+device commands go to the same host on the port ``tcspecial.ytcs`` states,
+so moving the link moves both by typing one address. The MOC sends each
+command on the link it belongs on, and asks ``CONNECT`` of the spacecraft's:
+what comes back is what that end read, and ``Last Response`` says whether it
+is what this MOC read.
+
+Where its beacons come from, where they are received, and how often belong to
+the configuration -- its ground station being what listens for its beacons -- and are
+stated in the ``tcspecial`` section of the set's own device configuration
+file:
+
+.. code-block:: yaml
+
+   tcspecial:
+     beacon:
+       default_interval: 5 s
+       recv: "127.0.0.1:5650"
+       reset_interval: 1 s
+       send: "0.0.0.0:5550"
+
+What the vehicle answers to
+---------------------------
+
+The section's ``gateway`` says what commands the vehicle and takes its
+telemetry, and every configuration states it:
+
+.. code-block:: yaml
+
+   tcspecial:
+     gateway: "radio"
+
+``radio`` is the ground, over UDP through the vehicle's radio. ``yamcs`` is a
+Yamcs ground station, over the same UDP links, every packet carrying a CCSDS
+primary header: see below, and `The ping-yamcs example`_. ``fprime`` is an
+F´ flight computer, through a bridge component in its deployment, over the
+same links in the same protocol: see `The fprime example`_. ``cfs`` is a cFS
+flight computer's software bus, which tcspecial joins as a peer of its SBN,
+every link carried over that one peer as message IDs rather than sockets: see
+`The cfs example`_, which says what such a section states. An attribute of
+the other kind's links -- a ``tcs_cmd.recv`` in a configuration that answers
+to cFS, an ``sbn`` in one that answers to the radio -- is refused by name,
+saying what that kind states instead.
+A configuration that says nothing is refused too, rather than given ``radio``:
+what a vehicle answers to is a fact about the mission, and the kind decides
+how every link below is written.
+
+The gateway nodes are written in the ``gateways`` section: a radio's under
+``- type gateway_radio:``, a Yamcs station's under ``- type gateway_yamcs:``,
+an F´ bridge's under ``- type gateway_fprime:``, a cFS software bus's under
+``- type gateway_cfs:``, each one ``- gateway:`` and its name. Every
+node there is of the kind ``tcspecial.gateway`` names, and one of another kind is refused,
+naming both, because a vehicle answers to one: commands, beacons and data all go
+the one way.
+
+Nothing in the configuration says how what crosses a gateway is framed: the
+node type does. ``gateway_radio`` and ``gateway_fprime`` both carry
+tcspecial's packets as they are, one to a datagram, the F´ bridge speaking
+the radio's own protocol; ``gateway_cfs`` wraps each in the cFS packet the
+cFS software bus carries, and strips it from each it takes, refusing and
+counting as malformed what is not framed so.
+
+``gateway_yamcs`` puts a six-octet CCSDS Space Packet primary header, with no
+secondary header, on every packet the vehicle sends the ground, and takes one
+off every packet it takes, refusing and counting what is not framed so --
+with the wrong packet type, the wrong APID, a secondary header, a segment, or
+a length field that is not the packet's. The ground's packets are
+telecommands and the vehicle's telemetry, each unsegmented, each sender
+counting its own sequence per APID. Each link states its APID:
+
+.. code-block:: yaml
+
+   tcspecial:
+     gateway: "yamcs"
+     beacon:
+       apid: "0x100"       # the beacon
+     device_telemetry:
+       apid_base: "0x300"  # each untouched device's telemetry, plus its id
+     tcs_cmd:
+       apid: "0x101"       # commands, and their answers
+   gateways:
+     - type gateway_yamcs:
+         - gateway: gateway
+           apid_base: "0x200"
+
+A gateway node's uplink takes telecommands of its ``apid_base``, and each
+source sends through it as telemetry of ``apid_base`` plus its node id. A
+device nothing in the drawing touches, which reports over
+``device_telemetry``, is framed too: its telemetry goes as telemetry of
+``device_telemetry.apid_base`` plus its node id, to ``dest_base`` plus the
+same id. An APID is counted as a port is, so a ground station finds a
+device's APID where it finds its port. ``beacon.apid``, ``tcs_cmd.apid`` and
+``device_telemetry.apid_base`` are required in a yamcs configuration and
+refused in any other, as ``apid_base`` is on any node but a ``gateway_yamcs``.
+Each APID, counted ones included, is 0 to ``0x7FF``, and no two links may
+share one: the beacon, the commands, each gateway node's uplink and each of
+its sources, and each untouched device. The one exception is a gateway
+node's uplink and the downlink of the node of node id 0 through it, one
+telecommands and the other telemetry. A configuration that breaks either rule
+is refused where it is read, naming the two links and what to change.
+
+A command link's sender may be written with port ``0`` -- ``tcs_cmd.send:
+"127.0.0.1:0"`` -- to take commands from any port of that host, each answer
+still going back to the port its command came from. Yamcs needs it, sending
+its commands from a port the system chooses.
+
+A Yamcs ground station needs a container in its mission database for every APID
+the vehicle sends down, a command for every APID it sends up, and a link on
+every port. ``python/tcsprotocol/yamcs.py`` works all of them out of the
+configuration, as ``tcsprotocol`` counts the APIDs, so none is written by
+hand and a node added to the configuration is in Yamcs's mission database as
+soon as it is regenerated:
+
+* the beacon's container, ``BeaconPacket``, and the answers',
+  ``AnswerPacket``, restricted to ``beacon.apid`` and ``tcs_cmd.apid``, and
+  ``Connect`` on ``tcs_cmd.apid``;
+* of the node commands the template states -- ``QueryThreads``,
+  ``QueryConsolidator``, ``QueryStatus`` and ``SetNode`` -- the ground
+  station's own, on
+  ``tcs_cmd.apid``, and no others. Each ground station names those it has,
+  its own list, ``NODE_COMMANDS`` in each example's program, which
+  ``tcsprotocol.yamcs.node_commands`` checks; one that has none has no node
+  command link in its instance either, nothing being there to carry;
+* a command for each ``gateway_yamcs`` node, on its ``apid_base``: the
+  command of the nodes' interface document, where every node its data goes
+  to has the same one (see below); otherwise named after the node, carrying
+  its ``Data`` argument whole, ``DataBits`` saying how many bits it is;
+* for each source drawn into a ``gateway_yamcs`` node, and each device
+  nothing touches, a container ``<node>Packet`` on its APID, holding the
+  fields of its interface document's container, where its type has one,
+  and otherwise a parameter named after the node of the type the
+  configuration says its data are, as tcs-moc's plot window and the F´
+  bridge read it: a compute node's value a float in its unit (``K``,
+  ``V``, ...), read from its four bytes through a calibrator, with the unit
+  in a ``UnitSet``; a thermostat's decision a boolean, read from its ``1``
+  or ``0``; a GPIO device's lines read for their levels with no edges a
+  record for each line, in the order of its offsets --
+  ``<node>_line<offset>_time``, ``_offset``, and ``<node>_line<offset>``,
+  the level, a boolean from its 32-bit word; and any other node's data
+  binary, what follows the header, whole. (A source drawn into two such nodes gets one for each, named
+  ``<node>_to_<gateway>``);
+* a link on the command link, on the beacon, to each ``gateway_yamcs``
+  node's ``address`` and ``port``, and on each port a source's data arrives
+  at.
+
+A consolidator's datum reaches Yamcs as any node's does, on its own port
+and under its own APID, and Yamcs decodes it: its container is the one the
+configuration's own XTCE gives it, the count it is sent after, its members
+of a fixed width, and then each string or bytes with its count, each a
+parameter named ``<consolidator>_<input>`` -- ``housekeeping_sun`` -- of the
+input's type. Its inputs have no containers or links of their own.
+
+What does not depend on the configuration -- the header, the beacon's and the
+answers' layouts, which it takes from ``tcsprotocol/xtce``, and CONNECT --
+is ``python/tcsprotocol/yamcs.xtce``, to which the generated parts are
+added. A node whose name XTCE does not allow, or that is a name the mission
+database already has, is refused, naming the node, as is an APID used twice.
+
+A node type may have an *interface document*: XTCE that states what a node
+of the type takes from the ground and gives back. The ``ping`` type has
+one, ``tcsprotocol/xtce/ping.xtce``, which lays a ping out field by field --
+the prefix ``ping #``, the count ended by a space, the seconds ended by a
+point and nine digits of nanoseconds -- and its answer as the same, a
+space, and the vehicle's time. The document goes with the type, not with a
+configuration, so nothing in a configuration names it; it is the ground's,
+like every XTCE document, and the vehicle answers pings as it always has.
+Its command (``Ping``, with ``Count``, ``SentSeconds`` and
+``SentNanoseconds``) and its container's parameters (``ReplyCount``,
+``ReplySentSeconds`` and the rest) are copied into the mission database
+under the document's names, the command behind the header. Only what the
+copy says the same is copied: strings, integers and binary values of a
+fixed size or ended by a character, and entries one after another; a
+document that says more is refused, naming what. Yamcs's web interface
+then shows a ping and its answer as text.
+
+The mission database is written as the fixed part is, two spaces to a
+level, and no line of it wider than 80 columns: an element whose start tag
+would be wider has one attribute on each line, each under the first.
+``examples/ping-yamcs/ping_yamcs.py`` writes a Yamcs instance with it: see
+`The ping-yamcs example`_.
+
+Configurations kept on board
+----------------------------
+
+A vehicle may keep configurations of its own, beside the one on its
+command line, and a restart may name any of them, by its checksum:
+
+.. code-block:: yaml
+
+   tcspecial:
+     configurations: "/var/lib/tcspecial/configurations"
+     configurations_kept: "2"
+     load_trials: "3"
+
+``configurations`` is the directory they are kept in, each in a directory
+named by its checksum, its tree. In it, the top file is named by the
+checksum too, ``<checksum>.ytcs`` or ``<checksum>.xtcs``, and each file it
+includes is where its include name, read from the top file's directory,
+puts it. An include may climb out of that directory with ``..``, so the top
+file is kept as far down its tree as its includes climb: one directory
+named ``top`` for each ``..`` the furthest of them goes above it. The
+thermostat example, which includes ``../thermostat-common/thermostat``, is
+kept as
+
+.. code-block:: text
+
+   <checksum>/top/<checksum>.ytcs
+   <checksum>/thermostat-common/thermostat.ytcs
+
+and one whose includes are all beside it as ``<checksum>/<checksum>.ytcs``
+with its includes beside that. The checksum takes in the include names as
+they are written, so it says the shape of the tree as well as what is in
+it. Left out, the vehicle keeps none, and a restart may name only the
+configuration it runs. A part of an include name must not begin with a
+dot, unless it is ``..``, and its last part must not be the checksum.
+A checksum is computed again each time its configuration is loaded, and
+one whose checksum is not its name -- cut short as it was written, or
+damaged -- is not loaded, nor is one whose top file is not as far down
+its tree as its includes climb, which would read a file from outside it.
+
+To put one there, on the ground or at first provisioning, check and keep it
+with tcs-verify:
+
+.. code-block:: text
+
+   $ tcs-verify --keep=/var/lib/tcspecial/configurations vehicle.ytcs
+   vehicle.ytcs: md5 0123456789abcdef0123456789abcdef, kept as
+   /var/lib/tcspecial/configurations/0123456789abcdef0123456789abcdef/0123456789abcdef0123456789abcdef.ytcs
+
+It keeps nothing that has an error, writes nothing for a checksum already
+kept, and makes the files it writes read-only. Making the directory
+read-only, or immutable, once every configuration is in it is the
+provisioner's to do. In flight, which configurations the vehicle holds
+is managed from the ground, outside tcspecial: tcspecial transfers no
+files.
+
+Which configuration a start runs is the top of the *configuration stack*,
+which the state file keeps, and the start says which in its startup summary
+and its log. The bottom is the configuration on the command line, which is
+not written in the state file and is never popped. A ``Connect`` carrying a
+configuration's checksum pushes it, unless it is the top already, and a
+restart pushes the configuration it names. When a child fails -- a top
+that will not load or check, a vehicle that crashes -- the supervisor pops
+the top and starts a child on the one beneath, the last one the ground had
+heard. The supervisor also counts the children started on the top, in the
+state file, and pops a top that has had ``load_trials`` of them, three
+where it is not said, without a matching ``Connect``: a power cycle or a
+hang gives no failure to see, and the count still gives such a
+configuration up. A matching ``Connect`` sets the count back to nought. A
+state file that is missing or damaged names nothing, and the start runs
+the one on its command line. ``state_file``, ``configurations`` and
+``load_trials`` are always the command line's configuration's, whichever
+configuration runs.
+
+The state file is a few lines of text, the stack from the bottom up, one
+``stack`` line for each configuration above the command line's, then the
+top's count and, after a restart is taken, ``next_start commanded``, and
+last a CRC of everything before it:
+
+.. code-block:: text
+
+   # tcspecial's state, which it writes on every start: do not edit.
+   stack 0123456789abcdef0123456789abcdef
+   trials 1
+   crc16 0x1a2b
+
+Software outside tcspecial may push and pop the stack -- a mission's own
+tools, provisioning -- by changing this file while it holds an exclusive
+``flock`` on the file beside it named with ``.update`` added, as tcspecial
+does (``flock state.update -c ...``), and writing the new file beside the
+old and renaming it over, with its CRC -- the CCSDS CRC-16, which the CRC
+catalogue calls CRC-16/IBM-3740, of every byte before the ``crc16`` line,
+written ``0x`` and four hex digits; the supervisor reads it afresh
+before every child. What is pushed must be a configuration the vehicle
+holds.
+``configurations_kept``, two where it is not said, is the fewest the
+vehicle is to keep, which nothing removes below; nothing in flight removes
+configurations yet.
+
+Consolidators
+-------------
+
+A consolidator sends several readings to the ground as one datum, so that
+what belongs together arrives together: one datum arrives whole or not at
+all, where several packets may half arrive. It is a compute node, ``function:
+consolidator``:
+
+.. code-block:: yaml
+
+   vehicle:
+     - type compute:
+         - compute: housekeeping
+           function: consolidator
+           defaults: [sun=65535, wheel=0, battery=255]
+           send: [all_new, interval]
+           interval: "2 s"
+           world-in: [sun, wheel, battery]
+           world-out: [gateway.housekeeping]
+
+``world-in`` names its inputs, each linked from one node's ``world-out``, at
+least two. Each may be of any type a link carries, the type of the node
+linked to it. The datum is a structure of them in that order: every input of
+a fixed width at its own offset, each encoded as on any link, and after them
+each string or bytes, as a count of its bytes -- one byte for a most up to
+255, two up to 65,535 -- and the bytes. It may go to a gateway, a log or a
+tee, and nothing else. ``tcs-verify --summary`` shows its layout.
+
+``send`` says when it sends, any of ``all_new``, as soon as every input has
+a reading it has not sent; ``interval``, every ``interval``, where any input
+has; and ``moc``, whenever anything arrives at its ``moc-in``, new or not.
+``all_new`` alone is refused, since one input that stopped would stop it for
+good. The ground may set ``interval``.
+
+``defaults`` gives every input a value, one entry ``input=value`` for each,
+written as a value of the input's type is: a whole number in decimal, a
+value in its unit, ``1`` or ``0`` for a boolean, a structure as
+``name=value`` pairs, a string in quotes and bytes in hexadecimal in square
+brackets, ``""`` and ``[]`` being empty. In XML each is an element of its
+own, ``<defaults>sun=65535</defaults>``. A YAML entry with square brackets
+in it is quoted, ``"data=[de ad]"``, or YAML reads a list inside the list.
+A default that is not a value of its input's type, an entry for no input
+and an input with no entry are refused where the configuration is read.
+
+What defaults mean
+^^^^^^^^^^^^^^^^^^
+
+Defaults are what let a consolidator always send: it never waits for an
+input that has nothing, so one silent sensor cannot stop the datum. What
+goes down for each input is plain:
+
+* **Until its first reading, its default.** Choose a default no reading
+  can be -- 255 for a charge of 0 to 100, -1 for a count -- and the ground
+  can see that the sensor has never reported. A default a reading can
+  equal, such as a wheel's 0 at rest, cannot be told from that reading.
+* **After that, its latest reading, held** until another arrives. A sensor
+  that stops shows its last reading, not its default, for as long as it is
+  quiet.
+* **Only the latest.** Readings that arrive faster than the consolidator
+  sends replace one another, and only the last of them goes down. A source
+  whose every reading matters is linked to the gateway as well, which
+  ``tcs-verify --summary`` points out as sent twice.
+
+The datum carries values and nothing about them, so whether a reading is
+new, how old it is and whether its sensor is healthy are said, where they
+matter, by inputs of your own: a node that works out what you want said --
+an app node, a ``process`` -- linked to the consolidator as any input is,
+which puts it in the datum beside the reading it is about. `The consolidator
+example`_ does this for its battery: ``battery_age`` sends how many seconds
+it has been since the battery last reported. The counts
+``QUERY_CONSOLIDATOR`` answers say how often each input went down held or
+with its default, without costing the link anything until asked.
+
+How many inputs a consolidator may have
+---------------------------------------
+
+Every configuration states the most inputs one consolidator may have:
+
+.. code-block:: yaml
+
+   tcspecial:
+     max_consolidator_inputs: "32"
+
+It is required, and has no default: a configuration that has not been asked
+how large a consolidation may grow has not answered it. It is at least 2,
+the fewest a consolidator has. 32 is suggested, and more readings than that
+are better served by a second consolidator than by a larger one. One with
+more inputs than this is refused where the configuration is read; and
+tcspecial itself packs at most 256, so one with more than that, which only a
+setting above 256 lets through, is refused as tcspecial starts.
+
+What a consolidator has sent is asked with ``QUERY_CONSOLIDATOR``, on the
+node command link, naming it by its node id: the datums it has sent in all
+and those each trigger sent -- ``all_new``, ``interval`` and ``moc``, a
+datum two triggers sent in one pass counting under both -- the readings it
+has refused for not being of their input's type, and, for each input, how
+many datums it went into held and how many with its default. How many it
+went into new is the datums sent less those two. One answer tells of up to 32 inputs and
+says how many there are; ask again from where it stopped for the rest.
+``TcsClient::consolidator`` in tcsmoc reads them all;
+``tcs_client_query_consolidator`` asks from C and C++, an answer at a time
+of up to ``TCS_INPUTS_PER_ANSWER`` inputs; and a Python station that
+reaches tcspecial through Yamcs asks with
+``tcsmoc.yamcs_ground.query_consolidator``, which has Yamcs send the
+mission database's ``QueryConsolidator``, where the station names it among
+its node commands. A node that is not a consolidator
+is answered ``InvalidParameter``.
+
+Thread stacks
+-------------
+
+tcspecial runs a thread for each node, one for each device's link to the
+ground, and one each for its commands, its beacons, its signals and, where
+it keeps a log, segsend. Each node's thread, and each link's, is given
+``thread_stack`` bytes of stack, the running configuration's:
+
+.. code-block:: yaml
+
+   tcspecial:
+     thread_stack: "65536"
+
+Left out, it is 65536, 64 KiB. Less than 32768, 32 KiB, is refused: a
+thread that overflows its stack aborts tcspecial, and the deepest node
+thread its tests run reaches 26 KiB. The startup summary says what each
+node's thread was given. tcspecial's own threads are given stacks of
+their own, whatever the configuration says: 32 KiB for signals and for
+segsend, and 64 KiB for beacons and for commands. The main thread's
+stack is set as the process starts, by ``ulimit -s`` or a systemd unit's
+``LimitSTACK``.
+
+How deep each thread has been
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+What a vehicle's nodes need is best learned from the vehicle. tcspecial
+measures how deep each of its threads has been into its stack since it
+started, and ``QUERY_THREADS`` asks it, on the node command link: the
+answer gives each thread's role -- ``main``, ``signals``, ``commands``,
+``beacons``, ``segsend``, ``node`` or ``ground link`` -- the id of the node
+it belongs to, the stack it was given and the most of it it has used, a
+little more than it used and never less. One answer tells of up to 32
+threads and says how many there are in all; ask again from where it
+stopped for the rest. ``TcsClient::threads`` in tcsmoc reads them all, and
+``tcs_client_query_threads`` in the C/C++ library reads one answer.
+
+Set ``thread_stack`` from the deepest node thread a vehicle has reported
+after it has run through what it does in flight, with room to spare: twice
+is what the default leaves over what the tests reach.
+
+Where the memory is
+^^^^^^^^^^^^^^^^^^^
+
+The same answer says where what tcspecial maps is: its own program, the
+libraries, the first thread's stack, and the allocator's heap -- what is
+in use, what is free, and blocks large enough to be mapped on their own --
+and, with each node's thread, what of the heap that node made as it was
+built and still holds. ``tcsmoc::memory::Breakdown`` puts these together,
+with the threads' stacks summed and what is left over as ``other``, so
+that the parts add up to what is mapped; tcs-moc's Threads window shows
+it, ``tcsmoc.memory.breakdown`` gives it in Python, and the C/C++
+library's ``tcs_memory`` and ``tcs_thread`` carry the figures. A vehicle
+whose mapped memory has grown can be traced to the part that grew, and a
+node that built more than it should to the node. `tcs-memory
+<tcs-memory.html>`__ holds these figures to baselines committed with the
+tree, and warns when they grow.
+
+Managing memory
+---------------
+
+tcspecial is meant to run for months without a person nearby, so it takes
+all the memory it will need as a configuration starts, and holds on to it.
+This section says what that means for the rest of the vehicle, when
+tcspecial needs memory beyond what it holds, and how to see how much it and
+the system have.
+
+What locking memory means
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Linux does not keep all of a program's memory in RAM all the time. Memory
+a program has not used for a while may be moved out: written to swap, or,
+for the program's own code, dropped and read back from its file when it is
+next needed. A program that touches memory that was moved out stops until
+Linux has brought it back, which may take a long time, and on a system that
+is short of memory may not be possible at all, in which case the kernel ends
+a process to make room.
+
+Locking memory tells Linux to keep every page of a program's memory in RAM
+for as long as the program runs. tcspecial locks its memory as each
+configuration starts (see `Locking memory`_).
+
+What locking gains:
+
+* tcspecial never stops partway through a pass to wait for memory to be
+  brought back, so its timing does not depend on what else the vehicle is
+  doing.
+* A vehicle short of memory finds out as a configuration starts, when the
+  configuration fails to start and the one beneath it is tried, rather than
+  hours later, partway through a pass.
+* Nothing that runs later can take tcspecial's memory away from it.
+
+What locking costs:
+
+* Locked memory is not available to anything else on the vehicle for as
+  long as tcspecial runs, even the parts tcspecial seldom uses, such as the
+  code that reports errors.
+* Linux limits how much memory a program may lock, so the limit has to be
+  raised for tcspecial (see `The limit`_).
+* All of tcspecial's code counts, whether or not it runs. That is why
+  tcspecial does not read configuration files itself: the code that does is
+  in a separate program, tcsload, which is described next.
+
+Reading a configuration takes memory of its own
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tcspecial does not read its configuration files itself. tcsload, a program
+installed beside tcspecial, reads and checks the configuration and hands
+tcspecial the result. tcsload runs for a fraction of a second. While it runs
+it needs memory of its own, about 4 to 5 MiB for the shipped examples, and
+that memory is given back to the system when it ends. tcsload does not lock
+its memory.
+
+tcsload runs at these times:
+
+1. When tcspecial starts: once in the supervisor, the process that was
+   started, and once in the child the supervisor starts to run the nodes.
+   The two run one after the other, not at the same time.
+2. When the supervisor starts a new child, after a RESTART or after a child
+   has stopped: once, in the new child.
+3. When a RESTART is checked, just before it is taken: once, while the
+   configuration that is running goes on running with all its memory
+   locked.
+
+.. warning::
+
+   **Restarting onto a configuration needs memory beyond what tcspecial
+   holds.** As a RESTART is checked, tcsload runs beside a tcspecial whose
+   memory is all locked, so the vehicle needs about 5 MiB available on top
+   of what is in use. Where it is not there, tcsload fails and the RESTART
+   is refused: the ground is answered ``NotFound``, as it is for a
+   configuration that cannot be loaded, the vehicle's log says why, and
+   the configuration that is running goes on running. Where the RESTART is
+   taken, the new configuration starts in a new child, which locks what
+   that configuration needs: a configuration with more nodes or larger
+   buffers locks more than the one it replaces.
+
+   Before commanding a RESTART on a vehicle that is short of memory, check
+   how much memory it has available (step 3 below). It should be at least
+   5 MiB, plus whatever more the new configuration locks than the running
+   one, with room to spare: twice that is a reasonable margin.
+
+When tcsload fails, tcspecial says why on its error output and in its log,
+beginning with the file it was reading. The messages that mean the vehicle
+is short of memory say so:
+
+.. code-block:: text
+
+   examples/ping/ping.ytcs: tcsload, which reads configurations for
+   tcspecial, was ended by signal 9, which is what the kernel ends a
+   process with when the system is out of memory: ...
+
+What to do about it: find what else on the vehicle is using memory (step 3
+below), stop or shrink it, and try again; or run a smaller configuration.
+Where tcspecial is run by a systemd unit that sets ``MemoryMax=``, tcsload
+counts against that limit too, since tcspecial starts it, so the limit must
+leave room for it.
+
+How to see how much memory is in use
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Each of these is read on the vehicle, from a shell. The figures shown are
+from a release build running the ping example on a desk; a vehicle's will
+differ.
+
+1. **Find tcspecial's two processes.**
+
+   .. code-block:: sh
+
+      ps -o pid,ppid,rss,cmd -C tcspecial
+
+   You should see two lines. The child, which runs the nodes and holds the
+   locked memory, is the one whose ``PPID`` is the other's ``PID``:
+
+   .. code-block:: text
+
+          PID    PPID   RSS CMD
+       483789       1  3996 tcspecial examples/ping/ping.ytcs
+       483792  483789  5720 tcspecial examples/ping/ping.ytcs
+
+   ``RSS`` is in KiB. If you see only one line, the supervisor is between
+   children, or tcspecial has stopped: look at its log.
+
+2. **See how much the child has in RAM, and how much of that is locked.**
+   Put the child's ``PID`` in place of ``483792``:
+
+   .. code-block:: sh
+
+      grep -E 'VmRSS|VmLck' /proc/483792/status
+
+   .. code-block:: text
+
+      VmLck:      5744 kB
+      VmRSS:      5720 kB
+
+   ``VmRSS`` (resident) is how much of the child's memory is in RAM now.
+   ``VmLck`` (locked) is how much Linux may not move out. For a tcspecial
+   that locked its memory the two are nearly the same. A ``VmLck`` of 0
+   means it is running unlocked: its startup summary says why, on the line
+   that begins ``memory:``.
+
+3. **See how much memory the whole system has, and how much is
+   available.**
+
+   .. code-block:: sh
+
+      grep -E 'MemTotal|MemFree|MemAvailable|Mlocked' /proc/meminfo
+
+   .. code-block:: text
+
+      MemTotal:       32534796 kB
+      MemFree:         5544128 kB
+      MemAvailable:   18988440 kB
+      Mlocked:            5840 kB
+
+   * ``MemTotal`` is all the RAM Linux has to give out.
+   * ``MemAvailable`` is how much more Linux could give to programs
+     without moving anything out to swap. **This is the figure to check**
+     before a RESTART: it must cover what tcsload needs and what the new
+     configuration locks beyond the old one.
+   * ``MemFree`` is RAM that holds nothing at all. Do not use it to judge
+     whether there is room. Linux keeps copies of files in RAM that is
+     otherwise unused, and gives that RAM up as soon as a program asks, so
+     ``MemFree`` is often small on a healthy system; ``MemAvailable``
+     counts that RAM.
+   * ``Mlocked`` is all the memory every program on the system has locked:
+     tcspecial's child, and anything else that locks. It can never be
+     given to another program while those programs run.
+
+   ``free -k`` gives the same figures in a table; its ``available``
+   column is ``MemAvailable``.
+
+4. **See where tcspecial's memory is, from the ground.** QUERY_THREADS
+   asks tcspecial itself, over the node command link: how much it has
+   mapped, how much is resident and locked, and the parts that add up to
+   it -- its code, the libraries, each thread's stack, its heap. tcs-moc's
+   Threads window shows the answer; so do the memusage example and
+   `tcs-memory <tcs-memory.html>`__, which also says whether a build maps
+   more than it did. See `Where the memory is`_.
+
+Locking memory
+--------------
+
+tcspecial locks its memory into RAM: everything it has when it starts and
+everything it makes after, with ``mlockall``. A buffer is then real from
+the moment it is made, so a vehicle short of memory finds out while it
+loads a configuration, not partway through a pass, when a buffer is first
+written and the kernel has no page to give it. Only the tcspecial that runs
+the nodes locks; its supervisor, the process that was started, does not.
+
+The limit
+^^^^^^^^^
+
+Linux refuses a lock of more than the process's limit on locked memory, and
+the lock covers everything the process has mapped -- its code, its
+libraries, its threads' stacks -- not only what it has touched. A release
+build running the ping example, with its two nodes, maps about 5.4 MiB, and
+each node adds a little more than its threads' stacks, about 0.3 MiB for a
+ping node. A debug build of this workspace builds tcspecial, the crates it
+is built from and every library they use optimised for size, as a release
+build is, keeping its debugging information, so that it locks too: about 7.6
+MiB for the thermostat example and 7.9 MiB for a lander's. The limit many
+desktop systems give is 8 MiB, which is enough for every shipped example in
+either build, the landers' debug builds with little to spare.
+
+Under systemd, the unit that starts tcspecial sets it; the one shipped with
+tcspecial does:
+
+.. code-block:: ini
+
+   [Service]
+   LimitMEMLOCK=infinity
+
+Started from a shell, raise it in that shell before tcspecial starts:
+
+.. code-block:: sh
+
+   ulimit -l unlimited
+
+A user who may not raise their own hard limit is given a larger one in
+``/etc/security/limits.conf``, which takes effect at the next login:
+
+.. code-block:: text
+
+   youruser  -  memlock  unlimited
+
+A figure smaller than ``unlimited`` will do, so long as it is more than
+tcspecial maps: ``memory:`` in the startup summary says what the lock came
+to, and a refused lock says both the limit and how much was mapped.
+
+When the lock fails
+^^^^^^^^^^^^^^^^^^^
+
+A lock that fails does not stop tcspecial, in any simulation mode. The
+failure is logged, and said in the startup summary as ``memory: not
+locked:`` with the reason -- the limit, how much is mapped, and what to
+change -- and the vehicle runs unlocked. Every beacon says so from then on,
+in its memory flag, ``unlocked`` where it would say ``locked``, and the
+ground stations' beacon panels show ``MEMORY NOT LOCKED`` after the flight
+check (see `The beacon example`_). A vehicle that would not start for want
+of a setting would be lost for want of it, and the ground, told in every
+beacon, can decide what to do about it.
+
+To see it on a desk, start tcspecial from a shell whose limit is smaller
+than tcspecial maps:
+
+.. code-block:: console
+
+   $ (ulimit -l 1024; tcspecial examples/ping/ping.xtcs)
+   memory: not locked: its memory cannot be locked into RAM (Cannot allocate memory (os error 12)): the limit on what it may lock is 1024 KiB and it has 5668 KiB mapped. ...
+
+and a ground station watching its beacons shows ``MEMORY NOT LOCKED``.
+
+Once the lock has succeeded, everything made later is locked as it is
+made, and memory that cannot be had -- a buffer a configuration needs, the
+stack of a node's thread -- ends tcspecial at once, saying how many bytes it
+could not have. In flight it ends with the bad status, and the supervisor
+gives up that configuration for the one beneath it on the configuration
+stack, which probably has fewer nodes and needs less, in a fresh process,
+since what the failed one locked is not reliably given back. In a
+simulated run it ends with the fatal status.
+
+``--no-memlock``
+^^^^^^^^^^^^^^^^
+
+``--no-memlock`` runs tcspecial without the lock, in any simulation mode;
+the startup summary says ``memory: not locked, as --no-memlock asks``.
+Without it the memory is always locked, as it is in tcspecial's own tests
+but for those of the window and of the lock itself. It is for a desk that
+cannot be given the limit: memory that runs out is then found when a page
+is first written, if at all, and is no test of whether a vehicle has enough.
+Beacons say ``unlocked`` under it, as they do for a lock that failed.
+
+``--visual``
+^^^^^^^^^^^^
+
+tcspecial keeps every thread's allocations in one malloc arena, so that the
+reservation glibc makes for each thread's own -- 64 MiB of address space
+each, untouched but counted against the limit -- is not made. Built with
+the window and run with ``--visual``, it does not: the window's memory has
+no counterpart in flight, so a run with it is no measure of what a vehicle
+maps, and its threads are given the arenas glibc gives them.
+
+More than one tcspecial on a vehicle
+------------------------------------
+
+A vehicle may run several tcspecials at once, each on a configuration of
+its own: one for each group of devices, say, so that a fault that ends
+one leaves the others running, and each is restarted, rolled back and
+commanded apart from the rest. Nothing in tcspecial is shared between them.
+Each is a supervisor and its child, as `The supervisor and the
+configuration stack <tcspecial-design.html#the-supervisor-and-the-configuration-stack>`__
+in the design describes, with its own configuration stack, its own beacon,
+its own command links and its own memory lock.
+
+What each must have of its own
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Two tcspecials cannot share anything one of them binds, opens or keeps:
+
+* every socket either binds: ``tcs_cmd.recv``, ``device_command.dest_base``,
+  ``beacon.send``, each device's and each gateway node's address, and, on a
+  ground station on the same machine, ``tcs_cmd.send``, ``beacon.recv`` and
+  each ``ground_base``;
+* every device: a serial line, an I2C, SPI or IIO device, a GPIO line, an
+  rpmsg channel, an address on a bus;
+* ``state_file``, which holds the configuration stack;
+* ``configurations``, the directory the configurations a RESTART may name
+  are kept in;
+* ``log.directory``, and each log node's directory;
+* on a desk, where tcs-sim answers.
+
+A named pipe, a socket file or a plain file two tcspecials name is allowed,
+being a channel two processes may share by design, and so is a CAN
+identifier or a raw IP protocol on one interface, which each tcspecial then
+sees all of.
+
+Checking a pair before they fly
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``tcs-conflict`` says whether two configurations can run at once, naming
+everything both want, with its file and line: see `the tcs-conflict
+manual <tcs-conflict.html>`__. It compares a pair, so three tcspecials are
+three pairs:
+
+.. code-block:: console
+
+   $ tcs-conflict devices-a.ytcs devices-b.ytcs
+   $ tcs-conflict devices-a.ytcs devices-c.ytcs
+   $ tcs-conflict devices-b.ytcs devices-c.ytcs
+
+What it misses is caught as the second starts: a tcspecial locks its state
+file and every device it opens, and a second given either is refused,
+saying which, as is one whose socket is already bound.
+
+Starting each
+^^^^^^^^^^^^^
+
+Each tcspecial is started on its own configuration, by a unit or a script
+of its own. The shipped systemd unit, ``tcspecial.service``, starts one, on
+``tcspecial.ytcs``; for each more, make a unit beside it, the same but for
+the file it names:
+
+.. code-block:: ini
+
+   # /etc/systemd/system/tcspecial-b.service
+   [Unit]
+   Description=tcspecial: devices b
+   ConditionPathExists=/etc/opt/tcs/tcspecial/devices-b.ytcs
+
+   [Service]
+   WorkingDirectory=/var/opt/tcs/tcspecial
+   ExecStart=/opt/tcs/bin/tcspecial /etc/opt/tcs/tcspecial/devices-b.ytcs
+   Restart=always
+   RestartSec=1
+   LimitMEMLOCK=infinity
+
+   [Install]
+   WantedBy=multi-user.target
+
+Each locks its own memory, against its own limit, so ``LimitMEMLOCK`` is
+set in each unit; the RAM they lock between them is the sum of what each
+maps, which the vehicle must have.
+
+From the ground
+^^^^^^^^^^^^^^^
+
+To the ground each tcspecial is a vehicle of its own: it beacons with its
+own configuration's checksum, is matched by a CONNECT carrying that
+checksum, and is commanded on its own links, by a station that reads its
+configuration. So a ground station has one of everything for each
+tcspecial: in tcsmoc, a ``TcsClient``, a beacon listener and a
+``GatewayReceiver`` each; in the C/C++ library, a ``tcs_client`` and a
+``tcs_configuration`` each. Nothing in them is shared between two, but for
+the peer of a cFS software bus, of which there is one for each bus, which
+every configuration on that bus shares. tcs-moc shows one configuration, so
+two tcspecials are two tcs-moc windows.
+
+Every tcspecial on a vehicle can be watched in one Yamcs: one Yamcs server,
+with an instance for each tcspecial, each instance's links and mission
+database generated from that tcspecial's configuration. An instance each,
+because every tcspecial's answers are laid out by one mission database, whose
+parameters two in one instance would share. Yamcs's web interface shows
+every instance of the server. ``write_yamcs_instances`` in the Python
+``tcsmoc.yamcs_ground`` writes such a server, and the memusage example
+runs one: see `The memusage example`_. One Yamcs for the tcspecials of
+several vehicles is not supported.
+
+Which interface it is written for
+---------------------------------
+
+The section's ``interface`` says which commands the configuration is written
+for, and every configuration states it:
+
+.. code-block:: yaml
+
+   tcspecial:
+     interface: "497219d6e4802ddcb202f31cab5942bc"
+
+It is the digest of the ``tcsprotocol/xtce/link.xtce`` a build was made from
+-- the layouts of every command but CONNECT, RESTART_ARM and RESTART -- as 32
+lower-case hex digits. A build speaks only the interface it was made from, so
+tcs-verify, tcspecial, tcs-moc and the libraries all refuse a configuration
+whose ``interface`` is not their build's, saying both digests: a vehicle reading
+commands with other layouts than the ground's would be doing whatever each
+command happened to mean to it.
+
+To find the value, ask the build that is to fly it:
+
+.. code-block:: text
+
+   $ tcs-verify --interface-digest
+   497219d6e4802ddcb202f31cab5942bc
+
+The same digest is the last field of every beacon that build's tcspecial
+sends, so a person with only a packet capture can read it there too.
+
+To write it into a configuration, rather than copy it by hand, give the
+configuration to the build that is to fly it:
+
+.. code-block:: text
+
+   $ tcs-verify --set-interface vehicle.ytcs vehicle.xtcs
+   vehicle.ytcs: interface set to 497219d6e4802ddcb202f31cab5942bc, from 0123...
+   vehicle.xtcs: interface is 497219d6e4802ddcb202f31cab5942bc already
+
+It changes that one value -- or adds the attribute where the section has
+none -- and leaves every other byte of the file as it was, comments and
+layout included; a file that is right already is not written. After a
+change to ``tcsprotocol/xtce/link.xtce``, ``make set-interfaces`` does it to
+every configuration shipped in the tree. The
+configuration's checksum covers ``interface``, so a vehicle and a ground
+station whose checksums match are reading the same interface as well.
+
+Every digest you will see on the link stands for ``link.xtce``: the beacon's
+last field is its digest, and the checksums in the beacon, in CONNECT and its
+answer, and in RESTART_ARM and RESTART are configuration checksums, which cover
+``interface``. None covers ``tcsprotocol/xtce/fixed.xtce``, where the fixed
+commands are laid out, or ``tcsprotocol/xtce/beacon.xtce``, where the beacon
+is. Each is the same in every build, so there is nothing to compare, and a test
+in ``tcsprotocol`` fails if either is ever changed. Nor does any cover
+``tcsprotocol/xtce/ping.xtce``, the ping node's interface document, which is
+the ping node's and not tcspecial's: a test in ``tcsprotocol`` holds it to
+the code that writes and reads a ping instead.
+
+What the ground is told: the configuration's own XTCE
+-----------------------------------------------------
+
+Beside each configuration is an XTCE document of its own, of its name with the
+extension ``.xtce`` -- ``examples/thermostat/thermostat.xtce`` -- which says
+what the vehicle flying it sends the ground. Each node whose data reaches the
+ground, drawn into a gateway node or a device nothing touches, is a parameter
+named after the node, of the type its ``world-out`` sends, in a container of its
+own, ``<node>_packet``; the types are copied from
+``tcsprotocol/xtce/types.xtce``. A ground station that reads XTCE is given
+that one file, and adds to it how its gateway frames what it sends: the Yamcs
+ground programs build Yamcs's mission database on it.
+
+A string or bytes is sent the ground after a count of its bytes. Under Yamcs,
+which decodes what it is sent by XTCE, the count is the 32 bits the document
+states. Everywhere else it is in groups of seven bits, least significant first,
+each in a byte whose top bit says another follows: one byte for a datum shorter
+than 128 bytes, two for the longest. A ground program reading through tcsmoc
+-- tcs-moc, the C library, the F´ bridge -- is given each datum without its
+count; one reading a link's socket itself takes the count off, as
+``python/tcsprotocol/count.py`` does, by the same Rust.
+
+Nobody writes it by hand. tcs-verify writes it from the configuration, and
+writes the same from either spelling:
+
+.. code-block:: text
+
+   $ tcs-verify --xtce vehicle.ytcs
+   vehicle.xtce: written from vehicle.ytcs
+
+Commit it beside the configuration, and write it again whenever the
+configuration changes. ``tcs-verify --xtce-check`` names each configuration
+whose document is not what ``--xtce`` would write, and fails where there is
+one. In the tree, ``make xtce`` writes every shipped configuration's, and
+``make check`` fails while one is stale.
+
+Where the links are
+-------------------
+
+Five of the section's attributes are a host and a port written together, as
+``address:port``, and most of them sit in a subsection with the rest of what
+they are about:
+
+.. code-block:: yaml
+
+   tcspecial:
+     tcs_cmd:
+       recv: 0.0.0.0:4000
+       send: 127.0.0.1:4100
+     device_command:
+       source_base: 127.0.0.1:4300
+       dest_base: 0.0.0.0:4200
+     device_telemetry:
+       source_base: 0.0.0.0:6000
+       dest_base: 127.0.0.1:6100
+
+``tcs_cmd`` is the spacecraft command link, which is one conversation and two
+sockets. ``tcs_cmd.recv`` is tcspecial's own: it receives commands about the
+spacecraft there and sends its responses from there, a response going back out
+of the socket its command arrived on. ``tcs_cmd.send`` is the MOC's own, which
+it sends those commands from and receives the responses on. Both ends are in
+one file because both ends read this file, and two places to say one thing is
+one place for them to disagree.
+
+``device_command`` is where each device is commanded, and it has two bases
+for the same reason ``device_telemetry`` does: the link has two ends. A
+device's socket on each side is that side's base plus **the device's own
+id**, so a set of four devices based at 4300 and 4200 is commanded from 4300
+to 4303 on the ground and takes those commands on 4200 to 4203 aboard.
+
+Simple devices -- hardware or a socket that tcspecial reads or drives -- do
+not use device commands. What a simple device is configured with is in the
+tcspecial configuration file, and it is not changed while tcspecial is
+running. At present only applications, the devices and vehicle nodes that are
+programs of their own, use the ``device_command`` values.
+
+Both ends come out of the file, including the host: this is the one link the
+address box does not move. Every device command link is written down at both
+ends so that tcspecial can refuse a device command that came from anywhere
+else, which is the same rule the other three links are held to.
+
+It was one socket for all of them, ``device_interface``, which worked and
+left two things undone. Nothing said which socket the ground sent from, so
+tcspecial could not be told what a device command should come from; and one
+socket meant one queue, so a command about a slow device was ahead of a
+command about a quick one.
+
+``device_telemetry`` is where each device's own data link is, and it has two
+bases because the link has two ends. Every device has a UDP interface for
+exchanging data with the ground; tcspecial binds its end at
+``device_telemetry.source_base`` plus **the device's own id** -- the position
+its name has among the names of the configuration's nodes, counting from
+nought -- and the MOC binds
+its end at ``device_telemetry.dest_base`` plus the same id. So a set of four
+devices based at 6000 and 6100 has tcspecial at 6000 to 6003 and the ground at
+6100 to 6103.
+
+Both ends come out of the one file both ends read, so neither has to be told
+the other's: tcspecial sends a device's telemetry to the end the MOC binds,
+from its first datagram, and the MOC sends nothing on that link at all.
+
+It did have to be told. The ground's end used to be whatever port the system
+chose, so nothing said where it was, and the MOC taught tcspecial by saying
+hello -- an empty datagram to every device, once a second, because Enable and
+Disable rebind the handler's socket and what it had learnt went with it. A
+ground station that said hello once was silently cut off by the next Enable.
+Naming the ground's end ended that, and with it the only traffic the MOC sent
+on its own.
+
+That is why a device entry states no address for its ground link. It used to
+state ``oc_address`` and ``oc_port``, which for forty devices was forty
+chances to repeat a port -- and a repeated port is two devices whose data
+arrives interleaved, each reporting part of the other's stream as though it
+were the whole. One base and one arithmetic rule cannot be written
+inconsistently. A base so high that the devices counted from it would pass
+65535 is refused by name while somebody is reading the file.
+
+An address and a port are one attribute apiece for the same sort of reason:
+two things only ever used together are one fact about a configuration, and
+writing them apart invites a file that states one and not the other. Each is
+split at its last colon, so whatever a host is called the port is the part
+after it. None of them states a protocol and none can: every link here is UDP,
+and an attribute for it would be one that could say something untrue.
+
+All three are required of every command interpreter configuration, with no
+defaults: beacons are how the ground knows the spacecraft is alive, and a
+configuration that has not been asked where to send them has not answered.
+``tcspecial.ytcs`` states them too, and a set's section wins over it; the
+file's are what place a set whose configuration states no section at all.
+
+``beacon.send`` is where beacons come from: tcspecial makes the socket it
+sends them on out of it, binding that address and port, so every beacon leaves
+from there. ``beacon.recv`` is where they are received: tcs-moc makes the socket
+it receives them on out of it, binding that address and port, and it is where
+tcspecial sends. Both are an address and a port, like the links above, and both
+ends read both of them out of the same file -- which is how the two come to
+name one pair.
+
+Beacons went to a multicast group, with a second attribute naming the local
+interface to join it on. That bought something real: any number of ground
+stations could listen without being named, which a unicast beacon cannot offer,
+a port being bindable once. It cost two things to get right -- a group address
+that is nobody's, and an interface attribute whose being wrong lost every
+beacon in silence, there being nothing to report when a datagram is simply not
+joined for. One stated sender and one stated listener is what a configuration
+can say plainly, and what a firewall rule or a capture filter can be written
+against beforehand. A mission that needs more than one ground station listening
+sends to a relay that fans the beacons out, which is a thing somebody
+configured rather than a thing the network did silently.
+
+``127.0.0.4:5550`` and ``127.0.0.3:5650`` are what the thermostat example
+states, both programs being run on one machine; a real ground link names the
+interface facing it on each end.
+
+Tcs-moc reads both addresses from the configuration tcspecial reads, the same
+way, so moving a beacon moves both ends of it -- and so does moving a command
+link, which both ends read from the same ``tcs_cmd`` and ``device_command``.
+
+Tcspecial says both as it starts, on the terminal:
+
+.. code-block:: console
+
+   5000 ms beacon: 127.0.0.4:5550 to 127.0.0.3:5650
+
+``-q`` or ``--quiet`` leaves that startup summary unsaid -- the file, the
+nodes, the build and digest, the log, the beacon and the command addresses --
+and logs warnings and worse rather than information. It is for a program that
+starts tcspecial to show something else: the examples' ground stations start
+it quiet unless they are given ``-v`` themselves. What stops a start is said
+either way.
+
+.. code-block:: console
+
+   $ tcspecial --quiet examples/ping/ping.xtcs
+
+``tcspecial --help`` lists every option. The run targets of the
+Makefiles start tcspecial locking its memory, as it does by default; on a
+desk whose limit on locked memory is too small, ``NO_MEMLOCK=1`` has them
+give it ``--no-memlock``, and the examples' ground stations, the ping and
+the Yamcs ones, and the beacon example take ``--no-memlock`` themselves:
+
+.. code-block:: console
+
+   $ make -C examples run-thermostat NO_MEMLOCK=1
+
+A beacon address tcspecial cannot bind, or a ``beacon.recv`` that names no
+address, stops it before it starts, saying which setting to change: a vehicle
+flying without beacons is one the ground cannot tell from a dead one.
+
+Where the logs' segments go
+---------------------------
+
+A log -- the telemetry log under ``log.directory``, or a ``log`` node -- is
+written in segment files, and each one that fills is handed to a program
+called ``segsend``, beside tcspecial's own executable, with the segment's file
+name as its one argument. By then the name has ``.segsend`` on the end, which
+takes the file out of the log. tcspecial runs one ``segsend`` at a time, in
+the order the segments filled, and does not wait for it in the main loop.
+
+The ``segsend`` that ``cargo build --workspace`` builds, and the
+``tcspecial-test`` package installs, deletes the file it is
+given, which is for testing. A mission puts its own program in its place --
+one that sends the file to the ground -- and that program must deal with the
+file before it ends: tcspecial hands each segment over once. A segment left
+with ``.segsend`` on its name when tcspecial stopped is handed over again at
+the next start.
+
+tcspecial looks for ``segsend`` at every start, whether or not the
+configuration keeps a log, and the startup summary says what it found:
+
+.. code-block:: console
+
+   filled log segments: /opt/tcs/bin/segsend
+
+A ``segsend`` that is not there, or that this user may not run, does not
+stop tcspecial. It is said in the log and the startup summary, with what to
+do about it:
+
+.. code-block:: console
+
+   filled log segments: no segsend: /opt/tcs/bin/segsend is not there: put the program that takes filled telemetry log segments there, ...
+
+and the vehicle runs on. Each segment that fills is renamed out of the log,
+``.segsend`` on its name, as ever, and left in the log directory, to be
+handed over at the next start that has a ``segsend``. Every beacon's status
+flag says ``ask-status`` while it is missing, and QUERY_STATUS says which
+it is (see `The vehicle's status: QUERY_STATUS`_). A ``segsend`` that
+cannot be started, or one that stops working while the vehicle runs, is
+told of the same way, and one put back is found the next time a segment
+fills. The log directory then grows as the log is written, so see
+"Managing Storage Space" in tcslog's manual for what to do about the
+segments it holds.
+
+The vehicle's status: QUERY_STATUS
+----------------------------------
+
+Some of what is wrong aboard is wrong with something tcspecial runs beside
+its nodes, not with a node. QUERY_STATUS asks for it. Its answer gives,
+for each thing it answers for, an error number, ``0`` (``NoError``) where
+nothing is wrong. There is one so far:
+
+``segsend``
+    The program each filled log segment is handed to: see `Where the logs'
+    segments go`_.
+
+The error numbers are the same for everything QUERY_STATUS answers for,
+and stated once, in ``tcsprotocol::status``, for tcspecial and every ground
+station, and in ``tcsprotocol/xtce/link.xtce``, as ``ErrorNumberType``, for
+a ground system that reads XTCE:
+
+.. table:: QUERY_STATUS's error numbers
+
+   =====  ==================  ================================================
+    No.   Name                Meaning
+   =====  ==================  ================================================
+    0     ``NoError``         nothing is wrong
+    1     ``NotFound``        the program is not there
+    2     ``NotExecutable``   the program is there, and may not be run
+    3     ``NotStarted``      the program is there, and could not be started
+    4     ``Stopped``         what runs the program has stopped
+   =====  ==================  ================================================
+
+A number is never given another meaning; a vehicle of a later build may
+answer with one a station does not know, which the station shows as the
+number.
+
+A ground station does not have to ask all the time. Every beacon carries a
+status flag, ``status-ok`` or ``ask-status``, which says ``ask-status``
+while any error number in the status is not ``0``, and the beacon panels
+show ``ASK STATUS`` after the flight check while it does. The flag stays
+set for as long as the fault does, not until the status has been asked:
+asking changes nothing aboard.
+
+QUERY_STATUS goes on the node command link, with QUERY_THREADS, and is
+taken only from a matched station. From Rust it is
+``TcsClient::query_status``; from C and C++, ``tcs_client_query_status``,
+with ``tcs_error_number_name`` and ``tcs_error_number_meaning`` to say a
+number; and through Yamcs, the ``QueryStatus`` command, whose answer is the
+``/TcsLink/Segsend`` parameter:
+
+.. code-block:: console
+
+   status: Success, segsend NotFound: the program is not there
+
+``RUST_LOG`` sets the logging, which the Makefile leaves at ``info``; it
+overrides the quieter default as well.
+
+.. code-block:: console
+
+   $ make runmocy RUST_LOG=debug
+   $ RUST_LOG=tcspecial::ci=trace \
+       cargo run --bin tcspecial -- tests/manual/thermostat.ytcs
+
+Simulated, Dummy or Real Devices: ``simulate``
+----------------------------------------------
+Nothing in a configuration says whether a device is a real device, a dummy
+device the kernel makes under a real device's name or a simulated device
+tcs-sim makes, and ``/dev/i2c-7`` can be the kernel's I2C stub on one host
+and a real bus on the next. So each run says which kind of run it is, in its
+simulator file, as ``simulate`` in a ``tcspecial`` section, which tcspecial,
+tcs-sim, tcs-moc and the ground stations all read:
+
+.. code-block:: yaml
+
+   tcspecial:
+     simulate: all
+
+``none``
+    Every device must be a real device. This is the flight setting, and it
+    is what a run gets with no simulator file, or one that states no mode.
+``some``
+    At least one device is a simulated or dummy device and at least one is
+    a real device: a configuration being debugged against part of its
+    hardware.
+``all``
+    Every device is a simulated or dummy device, so that nothing exercises
+    hardware at all.
+
+The run's simulator file is the one ``DEVICE_SIM_YAML`` names, and
+otherwise the one beside the configuration, ``NAME-sim.yaml``. Every shipped
+example's states ``all``, but for ``ping`` and ``ping-yamcs``, which run as
+a flight does and state ``none``. Keep no simulator file beside a
+configuration that flies: the file decides the mode, and nothing on the
+command line does. ``--simulate``, which once gave the mode, is refused,
+saying where it is stated now.
+
+tcspecial decides for itself what each device is, from what is at the end
+of its endpoint, before it opens anything, and says so as it starts:
+
+.. code-block:: console
+
+   simulation mode: all
+     temp_1: hardware: /dev/i2c-1 is a real adapter (Synopsys DesignWare I2C adapter)
+     line: a simulated device: /tmp/ttyS0 resolves to a pseudo-terminal, /dev/pts/3
+
+A run whose devices the mode does not allow is refused there, each device
+named with what it reaches, what is there, and what would satisfy the mode.
+
+A device is a dummy device when its endpoint is one the scripts in ``bin/``
+have the kernel make: an I2C bus whose adapter is the kernel's ``i2c-stub``,
+a GPIO chip of ``gpio-sim``, a virtual CAN interface, an IIO sensor of
+``iio_dummy``. It is a simulated device when its endpoint is one tcs-sim
+makes: a path that leads to a pseudo-terminal, which is what tcs-sim makes
+for a serial, SPI, rpmsg or IIO device, or a loopback ``sim_address``,
+below. A synchronous HDLC line with no ``sim_address`` is always hardware,
+and anything that cannot be told -- nothing at the path -- is taken for
+hardware.
+
+A ``network`` or ``device-file`` node is a real device under every mode,
+and the mode does not count it: a socket or a file is the same node whether
+tcs-sim answers at its far end or something else does, so there is nothing
+to tell apart. tcs-sim answers there when the simulator file says
+``simulate: true`` for it. A run whose only devices are of these types
+satisfies ``none`` and ``all`` alike, and ``some`` never.
+
+Four types have nothing in the operating system to simulate them
+faithfully: an HDLC line has no virtual interface at all, and a
+pseudo-terminal carries a SPI peripheral's, an rpmsg channel's or an IIO
+sensor's bytes without its clock, its channel or its sysfs. Two more, the
+temperature sensors ``i2c_tmass`` and ``spi_tmass``, are simulated as the
+thermal mass they are fixed to. And the three GPIO types, whose dummy chip
+needs root to make, may be simulated without it: tcs-sim answers for their
+lines over UDP, see `A GPIO Device`_. A node of one of those types may give
+``sim_address``, a loopback address and port. Under ``simulate: some`` or
+``all`` tcspecial reaches it there over UDP instead of opening the device,
+and tcs-sim answers there, a simulated device; under ``none`` the device is
+opened, so the configuration that flies is the one that was tested:
+
+.. code-block:: yaml
+
+   devices:
+     - type hdlc:
+         - manufacturer unknown:
+             - part unk-7:
+                 - device: link
+                   interface: hdlc0
+                   standard: v35
+                   clock_type: external
+                   sim_address: "127.0.0.1:7950"
+
+The Makefiles' run targets give no mode: each program reads it from the
+simulator file, so a run in another mode is a simulator file that states it,
+named by ``TCSPECIAL_SIM_FILE`` or ``DEVICE_SIM_YAML``:
+
+.. code-block:: console
+
+   $ make runmocy TCSPECIAL_SIM_FILE=mine-some-sim.yaml
+
+Choosing a simulated or a dummy device: ``reach``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+**Not built yet.** This is how it will work, and the design is in `How a
+Simulated Device Is Reached
+<tcspecial-design.html#how-a-simulated-device-is-reached>`__. Until it is
+built, a device is moved to UDP by giving ``sim_address`` in the
+configuration, as above.
+
+Many devices can be stood in for two ways on a desk, and it helps to know
+what each one tests.
+
+**A simulated device** is made by tcs-sim. tcs-sim is the device: it
+answers tcspecial itself, over UDP at a loopback address, or, for a few
+types, through a pseudo-terminal it makes. Nothing needs root, and tcs-sim
+sees every transfer tcspecial makes.
+
+**A dummy device** is made by the kernel, by a script in ``bin/``, which asks
+for root: an I2C bus of ``i2c-stub``, a GPIO chip of ``gpio-sim``, an IIO
+sensor of ``iio_dummy``. tcspecial opens it in ``/dev`` exactly as it
+opens the hardware, with the same system calls, and tcs-sim keeps what the
+device holds up to date: the stub's registers, the chip's lines. There is
+no UDP between tcspecial and tcs-sim: the kernel's device is all the two
+share.
+
+.. table:: Simulated and dummy devices compared
+
+   +-------------------------+---------------------------+---------------------+
+   |                         | Simulated device          | Dummy device        |
+   +=========================+===========================+=====================+
+   | Made by                 | tcs-sim, as it starts     | the kernel, by a    |
+   |                         |                           | script in ``bin/``  |
+   +-------------------------+---------------------------+---------------------+
+   | Needs root              | No                        | Once, to make the   |
+   |                         |                           | device              |
+   +-------------------------+---------------------------+---------------------+
+   | tcspecial reaches it    | over UDP, or a            | by opening it in    |
+   |                         | pseudo-terminal           | ``/dev``, as the    |
+   |                         |                           | hardware            |
+   +-------------------------+---------------------------+---------------------+
+   | Code it tests           | everything above the      | everything, down to |
+   |                         | driver's transfers        | the kernel's system |
+   |                         |                           | calls               |
+   +-------------------------+---------------------------+---------------------+
+   | tcs-sim sees            | every read and write      | writes, at its next |
+   |                         |                           | step; never a read  |
+   +-------------------------+---------------------------+---------------------+
+   | Best for                | a laptop, a container, a  | the last test on a  |
+   |                         | quick run                 | desk before the     |
+   |                         |                           | hardware            |
+   +-------------------------+---------------------------+---------------------+
+
+So a dummy device is the better test, because the code that runs is the
+code that flies, and a simulated device is the easier one to run.
+
+You choose in the **simulator file**, never in the configuration, so the
+configuration you test is the one that flies, byte for byte. Each device
+of a type with a choice says ``reach``, and may keep the settings of both
+ways, so switching is changing one word:
+
+.. code-block:: yaml
+
+   # Not built yet: the design, for review.
+   simulated_devices:
+     - type i2c:
+         - manufacturer ti:             # under its maker and part, as in
+             - part ina226:             # the configuration
+                 - device: eps_monitor
+                   simulate: true
+                   reach: dummy         # or: simulated
+                   simulated:
+                     sim_address: "127.0.0.4:5300"
+                   dummy:
+                     path: /dev/i2c-7
+
+``reach`` takes:
+
+``simulated``
+    tcs-sim answers over UDP at ``sim_address``.
+``pty``
+    tcs-sim makes a pseudo-terminal and a link to it at ``path``: also a
+    simulated device, for the types that carry bytes, such as ``spi``.
+``dummy``
+    tcspecial opens the kernel's dummy device at ``path``.
+
+The types with a choice, and their ways:
+
+* ``i2c`` that reads registers, and ``i2c_tmass``: ``simulated``,
+  ``dummy``.
+* ``gpio_in``, ``gpio_out``, ``gpio_inout``: ``simulated``, ``dummy``.
+* ``input``, such as a joystick: ``simulated``, ``dummy``. Its dummy
+  device is one tcs-sim makes as it starts, once ``bin/mkuinput`` has
+  given you ``/dev/uinput``.
+* ``iio``: ``simulated``, ``pty``, ``dummy``.
+* ``spi``, ``spi_tmass``, ``rpmsg``: ``simulated``, ``pty``.
+* ``audio``, ``camera``, ``rtc``, ``wifi`` and ``bluetooth``: ``simulated``,
+  ``dummy``. Their dummy devices are the kernel's loopback sound card, its
+  video test driver, its test clock, its simulated Wi-Fi radios and a
+  virtual Bluetooth controller.
+* ``hdlc``: ``simulated`` only, since there is no HDLC dummy device.
+
+Every other type has one way, at the configuration's own endpoint, and
+says no ``reach``. A ``network`` device, over UDP or TCP, needs no choice
+at all: to tcspecial, the real device, a simulated one and a dummy one are
+all a socket at an address, and only the software answering at the far
+end differs. So a network device is the same test whatever answers it.
+
+To move a device from a simulated device to a dummy device:
+
+1. Make the dummy device, once per boot. For an I2C device at address
+   ``0x40``:
+
+   .. code-block:: console
+
+      $ bin/mki2c 0x40
+
+   It asks for your password, since loading the kernel's module needs
+   root, and ends by printing the bus it made, such as ``path:
+   /dev/i2c-7``. Give it every address the configuration's I2C devices
+   use, in one run: the stub takes its addresses only as it is loaded.
+
+2. Put that bus under the device's ``dummy:`` in the simulator file, as
+   ``path``, and set ``reach: dummy``.
+
+3. Check the pair:
+
+   .. code-block:: console
+
+      $ cargo run -q --bin tcs-verify -- mine.ytcs mine-sim.yaml
+
+   It prints nothing when they agree. A ``reach`` with no settings for its
+   way, or a way the type does not have, is named with what to write.
+
+4. Run as before. tcspecial's start-up summary says what it reached, for
+   example::
+
+      eps_monitor: a dummy device: /dev/i2c-7 is the i2c-stub's adapter
+
+   and with ``reach: simulated``::
+
+      eps_monitor: a simulated device: 127.0.0.4:5300 is a loopback address
+
+What goes wrong:
+
+* **"no chip at 0x40"**: the stub was made without that address. Run
+  ``bin/mki2c`` again with every address the configuration uses.
+* **"/dev/i2c-7 is a real adapter"**: the number moved, which bus numbers
+  do after a reboot or a new device. Run ``bin/mki2c`` again and use the
+  bus it prints.
+* **"reach is not stated"**: a device of a type with a choice gives none.
+  There is no default: say which way.
+* **"sim_address is no longer said in a configuration"**: an older
+  configuration. Move the address to the device's ``simulated:`` in the
+  simulator file, with ``reach: simulated``.
+
+Under ``simulate: none``, the flight setting, ``reach`` is not read at all,
+and every device is opened at the hardware its configuration names.
+
+Waiting for the simulator
+^^^^^^^^^^^^^^^^^^^^^^^^^
+A simulated device has to exist before tcspecial looks for it, so in a run
+with simulated devices tcs-sim is started first, and tcspecial only once
+tcs-sim has said it has made them all. tcs-sim makes every simulated device as
+it starts; a panel's button
+decides only whether that device sends.
+
+tcs-sim says whether it is ready at the UDP address its simulator file gives
+in a ``tcs-sim`` section, which every simulator file needs:
+
+.. code-block:: yaml
+
+   tcs-sim:
+     ready: "127.0.0.1:7903"
+
+Use an address no other run uses: a tcs-sim left running holds it, and a second
+one started on the same address is refused, naming it. tcs-sim does not start
+under ``simulate: none``, there being nothing for it to do.
+
+tcs-moc does the waiting itself. Under ``some`` or ``all`` it asks at that
+address first; a simulator already running on the same configuration,
+simulator file and mode is used and left running, one set up for anything
+else is refused, saying what differs, and otherwise tcs-moc starts tcs-sim and
+waits for it. The simulator file is compared as the configuration is, by a
+digest of what it says rather than of its bytes: of its settings and of its
+world, in one order, so that a comment or another order is the same file and
+a figure changed in the model is not. Under ``none`` it
+starts tcspecial alone. For a run started by hand, ``tcs-sim --wait`` is the
+waiting:
+
+.. code-block:: console
+
+   $ tcs-sim x.ytcs &
+   $ tcs-sim --wait x.ytcs && tcspecial x.ytcs
+
+``--wait`` waits thirty seconds, or as many as ``--wait=<seconds>`` says, and
+exits with a failure saying what it last heard: nothing, which is a tcs-sim not
+running or an address that is wrong, or a simulator still starting, or one that
+failed or is set up for another run. A simulator given several configurations
+is waited for with the same files, in the same order, and the same
+``--simulator``: what it is set up for is a digest of them in that order. A
+ground station of its own waits through ``tcsmoc::simulator::wait``, or
+``tcsmoc.simulator.wait`` in Python.
+
+Each device starts silent, until its panel's button is pressed, unless the
+simulator file says ``enable: true`` of it or of its group, and then it starts
+sending as though the button had been pressed. ``tcs-sim --sending`` starts
+every one sending, for a test with nobody at the window: the F´ bridge's is
+one (see `The F´ bridge`_).
+
+Every simulated device at once
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``make simulated-devices-test`` runs tcspecial against tcs-sim with a device
+of each type tcs-sim simulates, and checks that each one's data reaches the
+ground:
+
+.. code-block:: console
+
+   $ make simulated-devices-test
+   ...
+     ok   text: 50 datagrams, 800 bytes, part of tcs-sim's text
+     ok   line: 50 datagrams, 800 bytes
+     ok   bus: 50 datagrams, 800 bytes
+     ...
+     left out can: no virtual CAN bus is up; make mkvcan makes one, as root
+
+It writes its configuration into ``tests/simulated-devices/run``, where the
+simulated devices' paths are: a device file, a serial line, a serial line that
+is an RS-485 bus, a SPI peripheral, an rpmsg channel and an IIO buffer, each a
+file or pseudo-terminal tcs-sim makes, and an HDLC line reached at its
+``sim_address``. A CAN device is added where a virtual CAN bus is up, and a
+GPIO device where a ``gpio-sim`` chip is there for the user running it; the
+test makes neither, since both need root, and says which it left out. It starts
+tcs-sim with ``--sending``, waits for it, starts tcspecial, connects as a ground
+station does, and listens for ten seconds. Then it stops tcs-sim with a signal,
+as a harness does, and checks that every simulated device is gone. tcs-sim's
+window opens for the length of the test, so a display is needed.
+
+Its ports are 47000 to 47999, and it holds ``tcs-ports.lock``, beside the
+main checkout (``TCS_PORTS_LOCK``, from ``beside.mk``), while it runs, so that it never runs at the same time as another
+test that starts tcspecial and tcs-sim and holds the same lock.
+
+Building tcspecial for a vehicle
+--------------------------------
+
+A tcspecial contains the device types it was built with, and no others.
+Each type is a Cargo feature named as a configuration writes the type --
+``device-file``, ``serial``, ``i2c``, ``spi``, ``i2c_tmass``, ``spi_tmass``,
+``can``, ``iio``, ``rpmsg``, ``gpio_in``, ``gpio_out``, ``gpio_inout`` and
+``hdlc``, and ``raw`` for raw network sockets, a sensor's feature bringing its
+bus's with it -- and a build
+with the defaults has all of them, which is what ``cargo build --workspace``
+and the tests make. A build for a vehicle names the types it flies:
+
+.. code-block:: console
+
+   $ cargo build -p tcspecial --release --no-default-features \
+       --features serial,i2c
+
+Build it with ``-p tcspecial`` and nothing else beside it: Cargo turns on,
+for everything built in one command, every feature anything in that command
+asks for.
+
+The network type over UDP, TCP and Unix-domain sockets is in every build,
+because the link to the ground is UDP, and so is every node that reaches no
+interface: computations, logs, tees, null nodes, the ping node and the app
+nodes. ``i2c``, ``spi``, their sensors, ``can``, ``iio``, ``rpmsg``, the
+three kinds of discrete lines and ``hdlc`` are Linux interfaces, and asking for one when building for another operating
+system stops the build, saying which.
+
+A build says what it contains:
+
+.. code-block:: console
+
+   $ tcspecial --types
+   serial,i2c
+
+and says it again as it starts, as ``device types built:``. A configuration
+with a node of a type the build lacks is refused before anything is opened:
+
+.. code-block:: console
+
+   "heaters_1" is a gpio node, and the tcspecial it is for is built without
+   gpio: build tcspecial with --features gpio, or take the node out of the
+   configuration
+
+``tcs-verify --types=`` asks the same question on the ground, without the
+vehicle; see the `tcs-verify manual <tcs-verify.html>`__.
+
+Watching tcspecial work
+-----------------------
+
+A tcspecial built with the ``visual`` feature can show what it is doing. Never
+build a tcspecial that flies this way: the feature is for a vehicle on a desk,
+and the window toolkit it brings in, Slint, is licensed to TCS for desktop
+programs, not for embedded systems.
+
+.. code-block:: console
+
+   $ cargo build -p tcspecial --features visual
+   $ target/debug/tcspecial --visual examples/simple-app/simple-app.ytcs
+
+The window draws the configuration as tcs-cfge does -- the three working panes,
+every node where the editor puts it, every link along its route, and the
+simulator file's physical model in the Physical pane to their left, the
+simulator file being the one tcs-sim would read for the configuration,
+``DEVICE_SIM_YAML`` or the one beside it, read for the drawing and nothing else
+-- and lights a link each time data is sent over it: a wide line, a shade
+lighter than the link's own colour, appears under it and goes a quarter of a
+second later. A link carrying a reading every second blinks once a second.
+
+A configuration that includes other files opens a window for each of them as
+well, at any depth, drawn as tcs-cfge draws that subdiagram's page, with its
+edge in the margins and its own physical model; on the page of the file that
+includes it, each is a box, and a node inside it, however deep, is drawn at
+the box. A link blinks on every page it is drawn on.
+
+Nothing in the windows can be pressed. Close any of them to stop tcspecial,
+which stops as it does on an interrupt; if tcspecial stops first, the windows
+close.
+
+The window is for a run with simulated or dummy devices, so ``--visual`` wants
+a simulator file stating ``simulate: some`` or ``simulate: all`` -- the
+example's states ``all``. Under ``simulate: none``, which is the flight
+setting and what a run without a simulator file gets, it is refused before
+anything is opened: a window there would be a window opened in flight.
+
+A tcspecial built without the feature refuses ``--visual``, saying how to
+build one that has it.
+
+A lossy link to the ground
+--------------------------
+
+The ground can lose packets on its link to the vehicle, to test a ground
+station or a vehicle against a link that drops them. tcspecial does not: no
+build of it holds anything that loses a packet, so none can fly. The rate is
+in the run's simulator file, beside its other settings, in a section of its
+own:
+
+.. code-block:: yaml
+
+   gateway:
+     bit_error_rate: 1e-5
+     seed: 42
+
+tcs-moc and lander-station lose packets in their own links. A ground
+through Yamcs -- ``thermostat_yamcs.py``, ``ping_yamcs.py``,
+``lander_yamcs.py`` -- starts ``tcs-relay`` between Yamcs and the vehicle,
+which loses them there, and holds them for the lander's delay as well:
+
+.. code-block:: console
+
+   $ DEVICE_SIM_YAML=lossy-sim.yaml target/debug/tcs-moc \
+       examples/thermostat/thermostat.ytcs
+
+``bit_error_rate`` is flips per bit, from 0 to 1. Each packet up or down -- a
+command, an answer, a beacon, the gateway's data either way -- is lost whole
+with the chance that at least one of its bits flips, ``1 - (1 - p)^bits``: at
+``1e-5``, a 100-byte packet is lost about one time in 125. ``seed`` is where
+the random numbers start:
+
+* left out, or blank: the default, 1, so that every run loses the same
+  packets;
+* a whole number: that number, to have again the losses of a run that used
+  it;
+* ``random``: one drawn from the clock, for losses no run has had before.
+
+The ground says the seed and which of the three it was as it starts, so that
+a run with a random seed can be had again by stating the seed it drew.
+
+It is simulation, so the ground refuses it under ``simulate: none``, the
+flight setting, as it refuses the lander's delay: a ground that lost packets
+in a flight would be as wrong as a vehicle that did.
+
+Test code and the flight check
+------------------------------
+
+``--visual`` is *test code*: there for testing, and
+never to fly. tcspecial checks for test code before it sends its first beacon,
+and every beacon then says what it found, in the field after the restart
+flag:
+
+* ``flight``: the run is under ``simulate: none`` and the build has no
+  feature that never flies.
+* ``test``: anything else -- a run under ``simulate: some`` or ``all``, or a
+  build with the ``visual`` feature, whether or not it is asked for.
+
+It is in every beacon, not said once, because any packet can be lost.
+
+After starting tcspecial for a flight, wait long enough for it to start, then
+check the flight check of a beacon heard since: it must say ``flight``. tcs-moc
+run under ``simulate: none`` does this for you: a beacon saying ``test``
+puts ``TEST CODE`` first on its beacon line and asks whether to go on. A
+station that has heard no beacon has not heard the check.
+
+Running tcspecial under a supervisor
+------------------------------------
+
+tcspecial is two processes. The one that is started is tcspecial's own
+supervisor: it starts a second, its *child*, to run the vehicle, waits for
+it, and starts a fresh one when it ends -- on the configuration a RESTART
+named, or, when the child failed, on the configuration beneath the one that
+failed (see `Configurations kept on board`_). It passes SIGINT and SIGTERM
+on to the child, and a child whose supervisor has gone ends too. ``ps``
+shows both, the child the supervisor's. The supervisor exits 0 when its
+child was told to stop and stopped, and 1 when it gives up: the command
+line's configuration refused before anything was opened, which would be
+refused again at every start, or, in a simulated run, any failure of it.
+In flight, a command line's configuration that fails as it opens is
+started again, after a delay that doubles from a second to a minute.
+
+Something must still start the supervisor again if it ends: a power cycle
+and a machine that hangs end it too. The ``tcspecial`` package's systemd
+unit does that. It runs
+``/opt/tcs/bin/tcspecial /etc/opt/tcs/tcspecial/tcspecial.ytcs`` in
+``/var/opt/tcs/tcspecial``, with no simulator file and so the flight
+setting, and starts it again a second after it exits, however often it
+does. It is installed and not enabled, and does nothing until a
+configuration is at that path: no package ships one, because a vehicle that
+flew an example in place of its own would be flying the wrong devices.
+So, as root:
+
+.. code-block:: console
+
+   # cp vehicle.ytcs /etc/opt/tcs/tcspecial/tcspecial.ytcs
+   # tcs-verify --types=$(tcspecial --types) /etc/opt/tcs/tcspecial/tcspecial.ytcs
+   # systemctl enable --now tcspecial
+
+The configuration's ``state_file`` and ``log.directory`` belong under
+``/var/opt/tcs/tcspecial``, on storage that survives a power cycle. tcspecial
+keeps two locks beside the state file: its name with ``.lock`` added,
+which the supervisor holds for as long as it runs, so that a second
+tcspecial given the same state file is refused, naming it; and its name
+with ``.update`` added, which anything changing the state file takes while
+it does (see `Configurations kept on board`_). Each device its nodes open
+is locked too, and a second tcspecial given the same device is refused,
+naming it. To run two on one machine,
+give each its own ``state_file``, ``log.directory``, addresses and devices. An XML
+configuration is named with ``systemctl edit tcspecial``, in a drop-in
+that sets ``ExecStart`` and ``ConditionPathExists`` to the ``.xtcs`` file.
+
+Testing
+=======
+Testing is done with two programs, and a third that checks the files they
+read, each with a manual of its own:
+
+* tcs-moc - Simulates an operations center/mission control application. It
+  communicates to TCSpecial via UDP datagrams: see the `tcs-moc manual
+  <tcs-moc.html>`__.
+
+* tcs-sim - Simulates devices using various types of communication protocols
+  and errors: see the `tcs-sim manual <tcs-sim.html>`__.
+
+* tcs-verify - Checks a configuration and prints what is wrong with it, without
+  running any of it: see the `tcs-verify manual <tcs-verify.html>`__.
+
 Configuration File Formats
 ==========================
 A configuration file may be written in YAML or XML. Both describe the same
@@ -2692,7 +5035,7 @@ two thermostats -- are each one vehicle, and run one at a time. A device under
 ``/dev`` is left out: the examples are written for one board, a desk simulates
 every device they name, and two of them are never flown on one board.
 
-.. list-table::
+.. list-table:: The examples' hosts, by pair
    :header-rows: 1
    :widths: 8 18 18 56
 
@@ -4417,241 +6760,190 @@ runs tcs-moc on the example, and ``tcspecial/tests/kernel-dummies.rs`` is
 written to fly it, checking that what arrives is whole sample sets. Every port
 is in the thirty-two to thirty-seven hundreds, ending in 40 or 50.
 
-Where to Get It
+Troubleshooting
 ===============
 
-TCSpecial is published in three places, each for a different way of using
-it.
+Each entry starts with what you see, and says what it means and what to
+do. Errors in a configuration are tcs-verify's to explain: run
+``tcs-verify`` on the configuration, which gives every problem with its
+file and line (see the `tcs-verify manual <tcs-verify.html>`__).
 
-GitHub
-------
+When installing
+---------------
 
-The source, its history, its issues and its releases are at
-https://github.com/vomlehn/tcspecial. A release carries the packages
-`Installing`_ describes, as ``.deb`` and RPM files, beside the source; the
-manuals and design documents, this one among them, are read on the web at
-https://vomlehn.github.io/tcspecial/. TCSpecial is built with two projects
-of its own beside it, each on GitHub too: `tcslog
-<https://github.com/vomlehn/tcslog>`__, the onboard log, and `tcs-xtce
-<https://github.com/vomlehn/tcs-xtce>`__, the packet compiler.
+``tcsx: command not found``, and the same for the other programs
+    The shell was started before the packages were installed, so
+    ``/opt/tcs/bin`` isn't on its path. Log out and in again, or run
+    ``export PATH=/opt/tcs/bin:$PATH``. sudo, cron and systemd never see
+    it: see `Programs everywhere, not only in a login shell`_.
 
-crates.io
----------
+The installer refuses the packages, naming glibc or ``libc6``
+    The system is older than the packages are built for: they need glibc
+    2.35 or later. Run them in the test container instead, as `Trying the
+    packages in a container`_ says.
 
-The operational crates are published on `crates.io <https://crates.io>`__,
-the Rust package registry, under their own names, so a program built on one
-names it in its ``Cargo.toml`` as it would any crate and Cargo fetches it
-from there, and its documentation is on `docs.rs <https://docs.rs>`__ under
-the same name:
+When running the examples
+-------------------------
 
-.. list-table::
-   :header-rows: 1
-   :widths: 25 75
+``tcsx: no example NAME: tcsx lists them``
+    There is no example of that name. Run ``tcsx`` alone for the list.
 
-   * - Crate
-     - What it is
-   * - `tcspecial <https://crates.io/crates/tcspecial>`__
-     - The flight software.
-   * - `tcsprotocol <https://crates.io/crates/tcsprotocol>`__
-     - What the ground and the vehicle share: the command and telemetry
-       protocol, and how every configuration file is read and checked.
-   * - `tcsmoc <https://crates.io/crates/tcsmoc>`__
-     - What a ground station is built on: commands, the vehicle's data and
-       its beacons.
-   * - `tcsapp <https://crates.io/crates/tcsapp>`__
-     - The file interfaces an app node's program is run with.
-   * - `tcsverify <https://crates.io/crates/tcsverify>`__
-     - The checking of a configuration and its simulator file, which every
-       TCS program checks through.
-   * - `tcsos <https://crates.io/crates/tcsos>`__
-     - What the TCS programs ask of the operating system.
-   * - `tcs-diagram <https://crates.io/crates/tcs-diagram>`__
-     - How a configuration is drawn, which tcspecial's visual window draws
-       with. It is not operational code and never flies; it is published
-       because the visual window may be used in ground testing on real
-       devices, not simulated ones.
+``running unlocked: its memory cannot be locked into RAM``
+    tcspecial couldn't lock its memory, because the limit on what it may
+    lock is smaller than it needs, and it runs on without the lock. The
+    message says the limit and how much is mapped. On a desk, give
+    ``--no-memlock`` (``tcsx --no-memlock NAME``) to leave the lock out
+    and the message with it; on a vehicle, raise the limit, as `Locking
+    memory`_ says.
 
-tcsmoc-c and tcsmoc-python, tcsmoc's bridges to C and C++ and to Python,
-are not on crates.io: they reach users in the ``tcsmoc`` package and the
-``tcspecial-moc`` distribution. Nor are the tools -- tcs-cfge, tcs-verify,
-tcs-conflict, tcs-ui, tcs-moc and tcs-sim -- which come in the packages
-`Installing`_ describes, or are built from this repository.
+tcs-moc's window stays at ``Disconnected``
+    A vehicle sends nothing down until a ground station has connected
+    with the configuration it is running. Press ``Connect``.
 
-The crates TCSpecial is built from, its own projects' among them --
-`tcslog <https://crates.io/crates/tcslog>`__ and `tcsxtce
-<https://crates.io/crates/tcsxtce>`__ -- are fetched from crates.io too
-(see `Crates Used`_).
+``tcs-moc: what was found cannot be shown in a window: Could not initialize backend.``
+    followed by ``neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY
+    is set``. The windowed programs -- tcs-moc, tcs-sim and tcs-cfge --
+    need a desktop: run them from a terminal on one.
 
-PyPI
-----
+``can (needs the kernel's dummy devices)``, in ``tcsx``'s list
+    The ``can``, ``gpio`` and ``iio`` examples run against devices the
+    kernel makes, and refuse to start without them, saying, for ``can``,
+    ``there is no network interface called vcan0``. Make them, as root,
+    with ``bin/mk-kernel-dummies`` from a checkout of tcspecial: ``sudo
+    bin/mk-kernel-dummies can``, or ``all``. The packages don't install
+    it.
 
-The Python a ground station is built on -- the ``tcsprotocol`` and
-``tcsmoc`` packages, one distribution, ``tcspecial-moc`` -- and ``tcs_ui``,
-the ``tcs-ui`` distribution, are to be published on `PyPI
-<https://pypi.org>`__, the Python package index, under those names. They
-are not there yet. Until they are, they are installed from the source, as
-`Installing`_ says, or with the ``tcsmoc`` and ``tcs-tools`` packages.
+``tcsx: ...: YAMCS_HOME: parameter not set``
+    from ``tcsx lander``, ``ping-yamcs``, ``thermostat-yamcs`` or
+    ``memusage``, with the 0.4.0 packages. ``tcsx`` 0.4.0 stops when
+    ``YAMCS_HOME`` isn't set, instead of fetching Yamcs. Set it empty, and
+    it fetches Yamcs as it should: ``YAMCS_HOME= tcsx --no-memlock
+    lander``. Releases after 0.4.0 don't need this.
 
-Installing
-==========
+``Yamcs stopped: see /tmp/ping-yamcs/yamcs.log``
+    from ``tcsx lander``, ``ping-yamcs``, ``thermostat-yamcs`` or
+    ``memusage``. Yamcs, the ground system they run, ended. Read the end
+    of the log it names. ``exec: java: not found`` there means there is no
+    Java runtime: install ``default-jre-headless`` on Ubuntu or Debian,
+    ``java-25-openjdk-headless`` on Fedora.
 
-Everything installs under one prefix, ``/opt/tcs``, which the filesystem
-hierarchy standard gives an add-on package of its own, with its host
-configuration in ``/etc/opt/tcs`` and its variable data in ``/var/opt/tcs``.
-tcslog, tcslog-tools and tcs-xtce install under the same prefix, so a
-machine with all of them has one ``bin``, one ``lib`` and one ``include`` to
-be told of.
+When running tcspecial
+----------------------
 
-The packages
-------------
+``FILE:1: error: Configuration error: FILE: No such file or directory``
+    then ``FILE: not started``. tcspecial was given a configuration that
+    isn't there, or one that includes a file that isn't: the path after
+    ``Configuration error:`` is the missing one. An included file is
+    found from the directory of the file that includes it.
 
-There are five, each built as a ``.deb`` and as an RPM, because a package
-with operational code holds nothing else (see `The categories of TCS
-software <manual.html#the-categories-of-tcs-software>`__):
+``the telemetry log directory, DIR, does not exist``
+    The configuration keeps a log, and its directory isn't there.
+    tcspecial doesn't make it. Make it, or change ``log.directory`` in the
+    configuration's ``tcspecial`` section. ``tcsx`` makes each example's
+    for it, so this is met running tcspecial yourself.
 
-``tcspecial``
-   Operational code: what flies. ``bin/tcspecial``, with its README,
-   licences and notices in ``share/doc/tcspecial``; and empty
-   ``/etc/opt/tcs/tcspecial`` and ``/var/opt/tcs/tcspecial`` for a
-   vehicle's configuration and its state and telemetry. No ``segsend``: a vehicle that keeps a log puts its own
-   in ``/opt/tcs/bin``, beside tcspecial (see `Where the logs' segments
-   go`_).
-``tcsmoc``
-   Operational code: what a ground station is built on.
-   ``lib/libtcsmoc-c.so.7`` and ``lib/libtcsmoc-c.a`` with
-   ``include/tcsmoc-c.h`` and ``lib/pkgconfig/tcsmoc-c.pc``; the Python
-   packages ``tcsprotocol`` and ``tcsmoc`` in ``lib/python3/site-packages``;
-   and the XTCS, YTCS and simulator schemas in ``share/tcspecial/schema``.
-   It was ``tcspecial-moc``, which it replaces.
-``tcs-tools``
-   Software tools, which never fly. ``bin/tcs-cfge`` with its descriptions in
-   ``share/tcs-cfge``; ``bin/tcs-verify``; and the Python ``tcs_ui``, the
-   ``tcs-ui`` distribution, with a ``.pth`` file of its own. It depends on
-   ``tcsmoc``, since ``tcs_ui`` imports ``tcsmoc``.
-``tcspecial-test``
-   Verification tools, which never fly. ``bin/tcs-moc`` and ``bin/tcs-sim``;
-   ``bin/segsend``, the test one, which deletes each segment it is given;
-   and the five test app programs, in ``libexec`` because tcspecial runs
-   them rather than a person -- a configuration names one as
-   ``executable: /opt/tcs/libexec/app_dev``. It depends on ``tcspecial``,
-   because an installed tcs-moc starts the tcspecial and the tcs-sim
-   installed beside it. The test ``segsend`` is here rather than in
-   ``tcspecial`` because a vehicle that flew it would throw its telemetry
-   away, and because a package that owned ``/opt/tcs/bin/segsend`` would
-   overwrite a mission's own on every upgrade.
-``tcspecial-doc``
-   The manuals and designs, as HTML with their figures and screenshots, in
-   ``share/doc/tcspecial-doc/docs``. Documentation alone, for whoever
-   writes or reads configurations: no vehicle or station needs it to run.
-   The manuals' figures are the examples' diagrams, so it depends on
-   ``tcspecial-examples``.
-``tcspecial-examples``
-   The examples, in ``share/examples/tcspecial``: each one's
-   configurations, in both spellings with their XTCE, simulator files and
-   diagrams, and the programs it runs, laid out as in ``examples/``; the
-   examples' Rust ground stations, ``bin/beacon`` and
-   ``bin/lorem_gateway``; and ``bin/tcsx``, which runs an example from
-   them. ``tcsx`` lists the examples, and ``tcsx NAME`` runs one, as its
-   ``make run-`` target does in a checkout; ``--no-memlock`` runs it on a
-   desk that cannot lock tcspecial's memory. It depends on
-   ``tcspecial-test``, ``tcs-tools`` and ``tcsmoc``, whose programs and
-   Python the examples run.
+``the state file FILE is held by another process``
+    Another tcspecial is running with the same configuration, or one that
+    names the same ``state_file``. Stop the other, or give each its own
+    ``state_file``, as `More than one tcspecial on a vehicle`_ says.
 
-Each takes the place of what was in an earlier package, so an upgrade
-from 0.1.0, when there were three -- ``tcspecial``, ``tcspecial-moc`` and
-``tcspecial-test`` -- moves each file to its new package.
+``cannot listen on ADDRESS for the gateway UDP endpoint: address already in use``
+    Something else holds that address and port: most often another
+    tcspecial, or a tcs-moc that started one of its own. Stop it. A
+    tcspecial or tcs-sim started by tcs-moc ends when tcs-moc does; one
+    started some other way is left running, and ``ss -lunp`` shows what
+    holds the port.
 
-``make deb`` builds them as ``.deb`` files and ``make rpm`` as RPMs, both
-into ``build/packages``; ``make packages`` builds both. Each is cut from
-``make stage``, which installs each package into a directory of its own
-under ``build/stage``. Then, as root:
+``... simulate: all allows only simulated and dummy devices``
+    The simulator file says ``simulate: all``, and a device's endpoint is
+    neither tcs-sim's nor one of the kernel's dummy devices. On a desk,
+    point the device at a simulated or dummy device, as the message says;
+    see `Simulated, Dummy or Real Devices: simulate`_.
+
+``tcs-sim: FILE states simulate: none, or no mode``
+    The simulator file says ``none``, the flight setting, or says nothing,
+    which means the same. Under ``none`` every device is real, so tcs-sim
+    has nothing to do. For a run on a desk, give ``simulate: all`` in the
+    simulator file's ``tcspecial`` section, as every example's does.
+
+Building from the Source
+========================
+
+Build TCSpecial yourself to work on it, to build a tcspecial with only
+the device types a vehicle flies (see `Building tcspecial for a
+vehicle`_), or where the packages don't serve.
+
+Building and testing
+--------------------
+
+1. Clone this repository and the two checkouts every build needs beside
+   it: `tcs-helpers <https://github.com/vomlehn/tcs-helpers>`__, the make
+   rules and packaging scripts the TCS projects share, and `tcs-xtce
+   <https://github.com/vomlehn/tcs-xtce>`__, whose generator wrote the
+   link's codecs and whose checker holds the documentation's headers to
+   the TCS rule. tcslog comes from crates.io, so it needs no checkout:
+
+   .. code-block:: console
+
+      $ git clone https://github.com/vomlehn/tcspecial.git
+      $ git clone https://github.com/vomlehn/tcs-helpers.git
+      $ git clone https://github.com/vomlehn/tcs-xtce.git
+      $ cd tcspecial
+
+2. Install the tools, as `The tools`_ below says:
+
+   .. code-block:: console
+
+      $ make install-tools
+
+3. Build, test and check:
+
+   .. code-block:: console
+
+      $ make                 # build tcspecial, then run every test
+      $ cargo build --workspace   # every program and library
+      $ make test            # every test; tcs-sim's opens a window
+      $ make check           # cargo check, clippy, rustfmt, and the rest
+
+The rest of the targets, each described by ``make help``:
 
 .. code-block:: console
 
-   # apt install ./build/packages/tcspecial_0.4.0-1_amd64.deb
-   # dnf install ./build/packages/tcspecial-0.4.0-1.x86_64.rpm
+   $ make buildmoc        # tcs-moc alone; buildsim, buildgui (tcs-cfge) too
+   $ make test-all        # make check, then the whole TCS set as its
+                          # checkouts stand, and each published crate
+                          # built from its package
+   $ make docs            # every page under docs/, with rst2html
+   $ make runmocy         # run tcs-moc on example.ytcs, which starts
+                          # tcspecial and tcs-sim; runmocx on example.xtcs
+   $ make run             # run tcspecial alone
+   $ make clean           # and make distclean
 
-A package also installs what makes ``/opt/tcs`` usable without being told
-of it, each file named after the package so that no two own one:
-``/etc/profile.d/<package>.sh``, which puts ``/opt/tcs/bin`` on ``PATH`` --
-or, for ``tcsmoc``, which has no programs, ``/opt/tcs/lib/pkgconfig`` on
-``PKG_CONFIG_PATH``; ``/etc/ld.so.conf.d/tcsmoc.conf``, which puts
-``/opt/tcs/lib`` on the loader's path; a ``tcsmoc.pth`` in the system
-python3's own directory -- ``/usr/lib/python3/dist-packages`` on Debian,
-``/usr/lib/python3.<minor>/site-packages`` on Fedora, which has no
-directory every python3 reads, where the RPM writes it for the python3
-installed -- which puts the Python on python3's path;
-and ``/usr/lib/systemd/system/tcspecial.service`` (see `Running tcspecial
-under a supervisor`_).
+The examples build and run from ``examples/``, as `its README
+<../examples/index.html>`__ says.
 
-Each .deb also carries what Debian expects of every package, outside
-``/opt/tcs`` as the files above are: ``/usr/share/doc/<package>/copyright``, in
-Debian's machine-readable format, and ``changelog.Debian.gz``, both made as the
-package is built, from ``LICENSE-MIT`` and the version; and lintian's overrides,
-in ``/usr/share/lintian/overrides/<package>``. ``tcsmoc`` also has a
-trigger that has dpkg run ``ldconfig`` once ``libtcsmoc-c.so.7`` is
-installed or removed. The RPMs say the same in their own ``License``,
-``%changelog``, ``%post`` and ``%postun``. ``libtcsmoc-c.so.7`` is not
-executable in the .deb, as Debian wants a shared library to be, and is in the
-RPM, where rpm reads what a library provides only from an executable file;
-otherwise the two hold the same files under ``/opt/tcs``.
-
-``make lint-packages`` checks the packages ``make packages`` built with
-lintian and rpmlint, and the shell scripts they run or install with
-shellcheck: the profile.d hooks and the links scripts as the stage has
-them, the .debs' maintainer scripts and the packaging scripts. It skips, in
-a line, any of the three that is not installed, and fails on any finding
-that is not overridden. What is overridden is intended, and says why: for
-lintian in ``packaging/deb/<package>/lintian-overrides``, which each .deb
-carries, and for rpmlint in ``packaging/rpm/rpmlint.toml``, which is not
-shipped.
-
-Trying the packages in a container
-----------------------------------
-
-``container/`` keeps a test system in a container, Kubuntu's for the
-``.deb`` files and Fedora's for the RPMs, in which the packages are
-installed and tried as an administrator would, without touching the
-machine it runs on. ``container/bin/start`` starts it and opens a
-terminal window with a shell in it; closing the window stops it, keeping
-what was done in it. The first time, or with ``--rebuild``, it is made
-from scratch, with the newest packages built here and in the TCS
-checkouts beside this one installed in it. It uses Podman, and ``make
-container`` in ``container/`` builds both images. See `The TCS test
-container <../container/index.html>`__.
+The cFS and F´ sides are built from those projects' own trees, which this
+one does not hold:
 
 .. code-block:: console
 
-   $ make packages
-   $ container/bin/start             # the .debs, in Kubuntu
-   $ container/bin/start --fedora    # the RPMs, in Fedora
-   $ container/bin/start --rebuild   # Kubuntu, made again from scratch
+   $ make fprime-build FPRIME_FRAMEWORK=$HOME/fprime FPRIME_VENV=$HOME/fprime-venv
+   $ make fprime-test  FPRIME_FRAMEWORK=$HOME/fprime FPRIME_VENV=$HOME/fprime-venv
+   $ make cfs-build CFS_PRISTINE=$HOME/cFS SBN_SRC=$HOME/sbn
+   $ make cfs-test  CFS_PRISTINE=$HOME/cFS SBN_SRC=$HOME/sbn
 
-Three commands in the container use what is installed. The window's
-shell says how to use them as it starts, and each lists the examples it
-knows: ``tcsx`` given no name, ``cfge`` and ``xtcee`` given ``-e`` with
-none.
+The F´ side needs an F´ checkout, v4.4.1 or later, and a Python environment
+holding F´'s tools; the cFS side a cFS checkout and a git checkout of SBN
+v7.0.1. Left out, each is looked for beside this checkout: see `The fprime
+example`_ and `The cfs example`_.
 
-``tcsx [NAME]``
-    Runs one of tcspecial's examples, or with no name lists them.
-
-``cfge FILE``, ``cfge -e NAME``
-    Edits a configuration in tcs-cfge: FILE, which need not exist yet, or
-    the ``.xtcs`` file of the example NAME, with its simulator file. The
-    examples are copied to ``~/tcspecial-examples`` the first time, and
-    edited there.
-
-``xtcee FILE``, ``xtcee -e NAME``
-    Edits XTCE in tcs-xtcee: FILE, or the ``.xtce`` file of the example
-    NAME, one of tcs-xtce's examples of XTCE or one of tcspecial's, each of
-    which has the XTCE of the vehicle it configures; every document of an
-    example made of several is opened together, as one mission.
-
-.. code-block:: console
-
-   $ tcsx thermostat
-   $ cfge -e thermostat
-   $ xtcee -e housekeeping
+The other TCS projects are each built from their own checkout, beside
+this one, as its README says: `tcs-xtce
+<https://github.com/vomlehn/tcs-xtce#building>`__, `tcslog
+<https://github.com/vomlehn/tcslog#building>`__, `tcslog-tools
+<https://github.com/vomlehn/tcslog-tools#building>`__ and
+`tcswebasm <https://github.com/vomlehn/tcswebasm>`__; tcs-helpers has
+nothing to build.
 
 The tools
 ---------
@@ -4736,63 +7028,40 @@ debugged:
 
    $ make packages STRIP=0
 
-Programs everywhere, not only in a login shell
-----------------------------------------------
+Packages
+--------
 
-The packages' ``/etc/profile.d`` scripts put ``/opt/tcs/bin`` on ``PATH``,
-but only a login shell reads them: ``sudo``, ``cron``, a systemd unit and
-other minimal environments do not see it, and find the programs only by
-their full path. So each package with programs ships
-``/opt/tcs/sbin/<package>-links``,
-which links that package's programs into ``/usr/local/bin`` -- on every
-path, ``sudo``'s ``secure_path`` included, and the administrator's own,
-which is where the filesystem hierarchy standard lets an administrator link
-an ``/opt`` package's programs. Installing a package never does it; it is
-the administrator's choice:
+``make deb`` builds them as ``.deb`` files and ``make rpm`` as RPMs, both
+into ``build/packages``; ``make packages`` builds both. Each is cut from
+``make stage``, which installs each package into a directory of its own
+under ``build/stage``. Then, as root:
 
 .. code-block:: console
 
-   # /opt/tcs/sbin/tcspecial-links
-   # /opt/tcs/sbin/tcs-tools-links
-   # /opt/tcs/sbin/tcspecial-test-links
-   # /opt/tcs/sbin/tcspecial-links --dir /opt/bin
+   # apt install ./build/packages/tcspecial_0.4.0-1_amd64.deb
+   # dnf install ./build/packages/tcspecial-0.4.0-1.x86_64.rpm
 
-Each links only its own package's programs, named in it when it was
-installed, never everything in ``/opt/tcs/bin``, which every TCS package
-shares. A name already taken in the directory -- a file, or a link to
-somewhere else -- is left alone and said, and the script exits 1 once it has
-linked the rest. A directory that is not there is not made. To undo it:
+Each .deb also carries what Debian expects of every package, outside
+``/opt/tcs`` as the files above are: ``/usr/share/doc/<package>/copyright``, in
+Debian's machine-readable format, and ``changelog.Debian.gz``, both made as the
+package is built, from ``LICENSE-MIT`` and the version; and lintian's overrides,
+in ``/usr/share/lintian/overrides/<package>``. ``tcsmoc`` also has a
+trigger that has dpkg run ``ldconfig`` once ``libtcsmoc-c.so.7`` is
+installed or removed. The RPMs say the same in their own ``License``,
+``%changelog``, ``%post`` and ``%postun``. ``libtcsmoc-c.so.7`` is not
+executable in the .deb, as Debian wants a shared library to be, and is in the
+RPM, where rpm reads what a library provides only from an executable file;
+otherwise the two hold the same files under ``/opt/tcs``.
 
-.. code-block:: console
-
-   # /opt/tcs/sbin/tcspecial-links --remove
-
-which takes away only links to the package's own programs. Removing a
-package does this itself, in ``/usr/local/bin`` and ``/opt/bin``, so no
-link is left pointing at nothing. After a ``make install-files``, ``make
-links`` and ``make unlinks`` run every package's script, with ``LINKDIR`` for
-another directory.
-
-The Python alone
-----------------
-
-``python/pyproject.toml`` makes ``tcsprotocol`` and ``tcsmoc``, the
-operational code, one distribution, ``tcspecial-moc``, and
-``tcs-ui/python/pyproject.toml`` makes ``tcs_ui``, a software tool, one of
-its own, ``tcs-ui``, which needs the first:
-
-.. code-block:: console
-
-   $ pip install ./python
-   $ pip install ./tcs-ui/python
-
-The first brings PyYAML, which reads a YAML configuration and the link
-table every station reads its ports and APIDs from, through libtcsmoc-c,
-which is installed with the ``tcsmoc`` package or built with ``cargo build
--p tcsmoc-c``. ``tcs_ui`` needs tkinter, which pip cannot install: ``python3-tk`` on
-Debian, ``python3-tkinter`` on Fedora. The XTCE documents the interface
-digest is taken over, and the part of tcs-xtce that takes it, are inside
-``tcsprotocol``, so an installed station needs nothing from the source tree.
+``make lint-packages`` checks the packages ``make packages`` built with
+lintian and rpmlint, and the shell scripts they run or install with
+shellcheck: the profile.d hooks and the links scripts as the stage has
+them, the .debs' maintainer scripts and the packaging scripts. It skips, in
+a line, any of the three that is not installed, and fails on any finding
+that is not overridden. What is overridden is intended, and says why: for
+lintian in ``packaging/deb/<package>/lintian-overrides``, which each .deb
+carries, and for rpmlint in ``packaging/rpm/rpmlint.toml``, which is not
+shipped.
 
 The Rust programs alone
 -----------------------
@@ -4811,1983 +7080,6 @@ no descriptions or schemas until ``make install-data`` puts them in
 ``bin`` rather than ``libexec``. The library crates -- ``tcsprotocol``,
 ``tcsmoc`` and the rest -- are taken by a Rust ground station as path or git
 dependencies, and are not installed.
-
-A C or C++ ground station
--------------------------
-
-With ``/opt/tcs/lib/pkgconfig`` on ``PKG_CONFIG_PATH`` -- the ground
-package's profile script puts it there -- a station includes
-``<tcsmoc-c.h>`` and is built with what ``tcsmoc-c.pc`` says:
-
-.. code-block:: console
-
-   $ cc  station.c   $(pkg-config --cflags --libs tcsmoc-c)
-   $ c++ station.cpp $(pkg-config --cflags --libs tcsmoc-c)
-
-That links with ``libtcsmoc-c.so.7``, which the loader finds through the
-ground package's ``ld.so.conf.d`` file. The ``4`` is libtcsmoc-c's ABI
-version, which is not the package's: it goes up only when a station built
-against the old ``tcsmoc-c.h`` would not work with the new library, so an
-upgrade that keeps it needs no station rebuilt. See tcsmoc-c's README. A
-station linked with ``libtcsmoc-c.a`` instead names it and what it needs
-besides:
-
-.. code-block:: console
-
-   $ cc station.c $(pkg-config --cflags tcsmoc-c) \
-       /opt/tcs/lib/libtcsmoc-c.a \
-       $(pkg-config --static --libs-only-l tcsmoc-c | \
-         sed 's/-ltcsmoc-c//')
-
-Running tcspecial under a supervisor
-------------------------------------
-
-tcspecial is two processes. The one that is started is tcspecial's own
-supervisor: it starts a second, its *child*, to run the vehicle, waits for
-it, and starts a fresh one when it ends -- on the configuration a RESTART
-named, or, when the child failed, on the configuration beneath the one that
-failed (see `Configurations kept on board`_). It passes SIGINT and SIGTERM
-on to the child, and a child whose supervisor has gone ends too. ``ps``
-shows both, the child the supervisor's. The supervisor exits 0 when its
-child was told to stop and stopped, and 1 when it gives up: the command
-line's configuration refused before anything was opened, which would be
-refused again at every start, or, in a simulated run, any failure of it.
-In flight, a command line's configuration that fails as it opens is
-started again, after a delay that doubles from a second to a minute.
-
-Something must still start the supervisor again if it ends: a power cycle
-and a machine that hangs end it too. The ``tcspecial`` package's systemd
-unit does that. It runs
-``/opt/tcs/bin/tcspecial /etc/opt/tcs/tcspecial/tcspecial.ytcs`` in
-``/var/opt/tcs/tcspecial``, with no simulator file and so the flight
-setting, and starts it again a second after it exits, however often it
-does. It is installed and not enabled, and does nothing until a
-configuration is at that path: no package ships one, because a vehicle that
-flew an example in place of its own would be flying the wrong devices.
-So, as root:
-
-.. code-block:: console
-
-   # cp vehicle.ytcs /etc/opt/tcs/tcspecial/tcspecial.ytcs
-   # tcs-verify --types=$(tcspecial --types) /etc/opt/tcs/tcspecial/tcspecial.ytcs
-   # systemctl enable --now tcspecial
-
-The configuration's ``state_file`` and ``log.directory`` belong under
-``/var/opt/tcs/tcspecial``, on storage that survives a power cycle. tcspecial
-keeps two locks beside the state file: its name with ``.lock`` added,
-which the supervisor holds for as long as it runs, so that a second
-tcspecial given the same state file is refused, naming it; and its name
-with ``.update`` added, which anything changing the state file takes while
-it does (see `Configurations kept on board`_). Each device its nodes open
-is locked too, and a second tcspecial given the same device is refused,
-naming it. To run two on one machine,
-give each its own ``state_file``, ``log.directory``, addresses and devices. An XML
-configuration is named with ``systemctl edit tcspecial``, in a drop-in
-that sets ``ExecStart`` and ``ConditionPathExists`` to the ``.xtcs`` file.
-
-Running the Programs
-====================
-The Makefile names a configuration once and gives it to every program that needs
-it, which is the point: tcs-moc builds its panels from the tcspecial
-configuration and hands that same file to the tcspecial and tcs-sim it starts,
-so a program
-reading a different one would serve or simulate devices the panels do not
-describe.
-
-``TCSPECIAL_CONFIG_FILE`` is the configuration, named without a suffix:
-``$(TCSPECIAL_CONFIG_FILE).ytcs`` is the tcspecial configuration, which
-reaches every program as a command line argument. It defaults to
-``tests/manual/thermostat``. ``TCSPECIAL_SIM_FILE`` is the simulator
-configuration, which reaches tcs-sim through the environment -- and tcs-moc
-too, which it inherits the same way: tcs-moc acts on none of it, and reads it
-only so a panel can show what the tcs-sim it started is simulating. It
-defaults to the file beside the configuration, ``$(TCSPECIAL_CONFIG_FILE)-sim.yaml``,
-as the examples and the thermostat fixture name theirs.
-
-The fixture lives under ``tests/manual`` because running it is something a
-person does at a terminal: it opens sockets and device nodes, so it does not
-belong in a test that runs on every build.
-
-The two windows open at opposite edges of the display -- tcs-moc at the top and
-tcs-sim at the bottom -- because they are read together and would otherwise
-land on top of each other. It is a request to the window system: X11 honours
-it, Wayland may ignore it, and a tiling window manager will do as it likes.
-
-Everything at once
-------------------
-``make runmocy`` runs tcs-moc, which starts a tcspecial and a tcs-sim of its
-own:
-
-.. code-block:: console
-
-   $ make runmocy
-   $ make runmocy TCSPECIAL_CONFIG_FILE=examples/minimal/minimal
-   $ make runmocy TCSPECIAL_CONFIG_FILE=examples/thermostat/thermostat
-
-The last letter is the spelling of the tcspecial configuration it reads:
-``runmocy`` the YAML and ``runmocx`` the XML. Both take the same
-``TCSPECIAL_CONFIG_FILE``, and add the suffix themselves, so the two are one
-configuration read two ways rather than two configurations. The simulator configuration is not
-spelled by it: only tcs-sim reads that one, and tcs-moc merely passes it on.
-
-Both files are named because tcs-moc passes the tcspecial configuration on to
-its children and never reads the simulator configuration, which reaches tcs-sim
-by being in tcs-moc's environment. Naming only one of a pair is how the two
-files come to describe different sets, which is reported rather than run:
-every data handler must have a simulated device naming it.
-
-If a tcspecial is already running, tcs-moc attaches to it instead of starting a
-second -- it asks by PING -- and leaves it running when the window is closed.
-One it starts itself is started on the address it will send commands to, so
-that half of the question never arises.
-Starting a second never worked: the command interpreter's address can be bound
-once. What it is serving, though, is the configuration it was started with: one
-left over from an earlier configuration goes on serving that one's nodes,
-and a device the new file plainly contains is then answered ``NotFound``.
-Stopping it and letting tcs-moc start a fresh one is the fix; tcspecial's log
-says which handlers it does serve.
-
-Run out of the source tree, tcs-moc starts its tcspecial and tcs-sim with
-``cargo run``, which builds each first, so a child is never older than the
-source. An installed tcs-moc -- one with no cargo build directory beside it,
-such as ``/opt/tcs/bin/tcs-moc`` -- starts the ``tcspecial`` and ``tcs-sim``
-in its own directory instead, so a ground station needs neither cargo nor
-the source to run one; see `Installing`_. Where either is not there it
-starts neither, and says which program is missing, where it looked, and
-which package puts it there: ``tcspecial`` for tcspecial, ``tcspecial-test``
-for tcs-sim. It never looks for them anywhere else, as a program found on
-``PATH`` could be another install's, at another version.
-
-One program at a time
----------------------
-Useful when a program is to be run under a debugger, or restarted without
-disturbing the others, or watched with its own logging.
-
-.. code-block:: console
-
-   $ make run TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
-   $ make runsim TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
-   $ make runmocy TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
-
-``make run`` passes only the tcspecial configuration: tcspecial does not
-simulate anything. ``make runsim`` passes both, because tcs-sim run on its own
-needs the devices as well as the simulator configuration -- and one variable
-names both, so they cannot be given for different sets. Started in that order,
-tcs-moc finds the tcspecial already running and attaches to it.
-
-``make runmocy`` runs tcs-moc on the YAML spelling of the set and
-``make runmocx`` on the XML:
-
-.. code-block:: console
-
-   $ make runmocx TCSPECIAL_CONFIG_FILE=tests/manual/thermostat
-
-One target per spelling rather than one target and a variable, so that a
-spelling is asked for the way everything else here is asked for -- by name,
-with nothing to remember about which variable selects it. The two are
-otherwise the same target. A set is transcribed by hand into the other format,
-so running the one you have not run lately is how the transcription gets
-exercised; the simulator configuration is YAML in both cases, there being only
-one of it, and ``make runverifyy`` and ``make runverifyx`` check the two
-spellings the same way.
-
-What the programs take without the Makefile
--------------------------------------------
-.. code-block:: console
-
-   $ cargo run --bin tcspecial -- tests/manual/thermostat.ytcs
-   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
-       cargo run --bin tcs-sim -- tests/manual/thermostat.ytcs
-   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
-       cargo run --bin tcs-moc -- tests/manual/thermostat.ytcs
-
-Every tcspecial configuration above may end in ``.xtcs`` instead, and the same
-commands then run the same set in the other format:
-
-.. code-block:: console
-
-   $ cargo run --bin tcspecial -- tests/manual/thermostat.xtcs
-   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
-       cargo run --bin tcs-sim -- tests/manual/thermostat.xtcs
-   $ DEVICE_SIM_YAML=examples/thermostat/thermostat-sim.yaml \
-       cargo run --bin tcs-moc -- tests/manual/thermostat.xtcs
-
-The extension is what says how to read a file -- see `Configuration File
-Formats`_ -- and it is read rather than guessed at, so a name ending in
-neither is refused rather than parsed as whichever the program tried first.
-The simulator configuration is YAML in these examples because
-``DEVICE_SIM_YAML`` names a file whose extension says the same thing: a
-simulator configuration may be XML as well, and the variable's name is older
-than that.
-
-An argument naming the configuration file beats any environment variable
-naming one.
-Failing an argument, tcspecial reads ``DEVICE_CONFIG_PATH`` and tcs-sim reads
-``SIM_DEVICE_CONFIG_PATH``; failing that, every program reads
-``tests/manual/thermostat.ytcs``. Tcs-moc has no variable of its own,
-because the programs it starts inherit its environment: a variable naming
-tcs-moc's file would name theirs as well.
-
-tcs-sim alone takes several configuration files, for two tcspecials on one
-vehicle whose devices read one physical model: it simulates all of them in
-one world, from one simulator file they share. That file is beside none of
-them, so it is named, by ``--simulator=FILE`` or ``DEVICE_SIM_YAML``, and
-each device it simulates belongs to exactly one of the
-configurations. See the `tcs-sim manual <tcs-sim.html>`__.
-
-.. code-block:: console
-
-   $ cargo run --bin tcs-sim -- \
-       --simulator=lander-sim.yaml lander-a.ytcs lander-b.ytcs
-
-The configuration file is the only argument tcspecial takes. Where it serves
-commands is in ``tcspecial.ytcs``:
-
-.. code-block:: yaml
-
-   tcs_cmd:
-     recv: "0.0.0.0:4000"           # commands about the spacecraft
-     send: "127.0.0.1:4100"         # the MOC's own end of that link
-   device_command:
-     source_base: "127.0.0.1:4300"  # a device's commands come from here
-     dest_base: "0.0.0.0:4200"      # and are taken here, plus its own id
-
-Two links, because what the ground needs in a hurry must never be queued
-behind what it asked for at leisure: a restart waiting behind a device's
-statistics is a spacecraft that cannot be rescued while it is busy. ``PING``,
-``RESTART_ARM``, ``RESTART`` and ``CONFIGURE`` go to ``tcs_cmd.recv``;
-``START_NODE``, ``STOP_NODE``, ``SET_NODE``, ``QUERY_NODE`` and
-``QUERY_NODE_SAMPLE`` go to ``device_command.dest_base``, one socket for
-every node, the node's id being in the command, and so does
-``QUERY_THREADS``, which is about the vehicle's threads but asked at
-leisure, ``QUERY_CONSOLIDATOR``, which asks what a consolidator has
-sent, and ``QUERY_STATUS``, which asks what is wrong beside the nodes.
-``CONNECT`` goes to ``tcs_cmd.recv`` with the rest of the spacecraft's own:
-it asks whether there is a connection to the vehicle at all, and a ground
-station without one has nothing to ask a device. One table in the library
-says which is which, so the two ends cannot disagree about it.
-
-Both are required, and they must differ -- one socket cannot be two links.
-Nothing else may bind either of them: a device given port 4000 is refused
-where its file is read, since it would take the commanding with it.
-
-The two links are waited on together, so a node command that takes its time
-holds up nothing on the other one. tcspecial says where both are as it starts,
-as the sockets were bound:
-
-.. code-block:: console
-
-   commands: spacecraft on 0.0.0.0:4000, nodes on 0.0.0.0:4200
-
-A command sent to the wrong one of the two is refused rather than served: it
-means one end is not reading the configuration the other is, and that is the
-last fault to hide on the link the spacecraft is restarted over.
-
-A spacecraft command is also taken only from where the configuration says the
-MOC sends them -- ``tcs_cmd.send``, which the MOC binds for that link -- and
-anything else arriving there is ignored, with nothing sent back to the sender.
-The other three links are checked the same way: the MOC takes a response only
-from the socket its command went to, a beacon only from ``beacon.send``, and a
-device's telemetry only from ``device_telemetry.source_base`` counted on by
-that device's id. Where the configuration names every interface --
-``0.0.0.0``, which the vehicle's side usually is -- the port is all there is to
-compare against, the address a datagram carries then being whichever interface
-it came in on.
-
-Each ignored datagram says so on the console, naming where it came from and
-where the configuration expected it from:
-
-.. code-block:: console
-
-   a command came from 127.0.0.1:53124 and not from 127.0.0.1:4100, which is where the configuration says the MOC sends from -- ignored
-
-Which is the message to look for when a link is deaf: it tells a link nothing
-is sending on from a link whose two ends have been given different files.
-
-The MOC opens both when it connects, and says so:
-
-.. code-block:: console
-
-   Connected to 127.0.0.1:4000, device commands to 127.0.0.1:4001
-
-The address box is the host and the spacecraft's command port, as before;
-device commands go to the same host on the port ``tcspecial.ytcs`` states,
-so moving the link moves both by typing one address. The MOC sends each
-command on the link it belongs on, and asks ``CONNECT`` of the spacecraft's:
-what comes back is what that end read, and ``Last Response`` says whether it
-is what this MOC read.
-
-Where its beacons come from, where they are received, and how often belong to
-the configuration -- its ground station being what listens for its beacons -- and are
-stated in the ``tcspecial`` section of the set's own device configuration
-file:
-
-.. code-block:: yaml
-
-   tcspecial:
-     beacon:
-       default_interval: 5 s
-       recv: "127.0.0.1:5650"
-       reset_interval: 1 s
-       send: "0.0.0.0:5550"
-
-What the vehicle answers to
----------------------------
-
-The section's ``gateway`` says what commands the vehicle and takes its
-telemetry, and every configuration states it:
-
-.. code-block:: yaml
-
-   tcspecial:
-     gateway: "radio"
-
-``radio`` is the ground, over UDP through the vehicle's radio. ``yamcs`` is a
-Yamcs ground station, over the same UDP links, every packet carrying a CCSDS
-primary header: see below, and `The ping-yamcs example`_. ``fprime`` is an
-F´ flight computer, through a bridge component in its deployment, over the
-same links in the same protocol: see `The fprime example`_. ``cfs`` is a cFS
-flight computer's software bus, which tcspecial joins as a peer of its SBN,
-every link carried over that one peer as message IDs rather than sockets: see
-`The cfs example`_, which says what such a section states. An attribute of
-the other kind's links -- a ``tcs_cmd.recv`` in a configuration that answers
-to cFS, an ``sbn`` in one that answers to the radio -- is refused by name,
-saying what that kind states instead.
-A configuration that says nothing is refused too, rather than given ``radio``:
-what a vehicle answers to is a fact about the mission, and the kind decides
-how every link below is written.
-
-The gateway nodes are written in the ``gateways`` section: a radio's under
-``- type gateway_radio:``, a Yamcs station's under ``- type gateway_yamcs:``,
-an F´ bridge's under ``- type gateway_fprime:``, a cFS software bus's under
-``- type gateway_cfs:``, each one ``- gateway:`` and its name. Every
-node there is of the kind ``tcspecial.gateway`` names, and one of another kind is refused,
-naming both, because a vehicle answers to one: commands, beacons and data all go
-the one way.
-
-Nothing in the configuration says how what crosses a gateway is framed: the
-node type does. ``gateway_radio`` and ``gateway_fprime`` both carry
-tcspecial's packets as they are, one to a datagram, the F´ bridge speaking
-the radio's own protocol; ``gateway_cfs`` wraps each in the cFS packet the
-cFS software bus carries, and strips it from each it takes, refusing and
-counting as malformed what is not framed so.
-
-``gateway_yamcs`` puts a six-octet CCSDS Space Packet primary header, with no
-secondary header, on every packet the vehicle sends the ground, and takes one
-off every packet it takes, refusing and counting what is not framed so --
-with the wrong packet type, the wrong APID, a secondary header, a segment, or
-a length field that is not the packet's. The ground's packets are
-telecommands and the vehicle's telemetry, each unsegmented, each sender
-counting its own sequence per APID. Each link states its APID:
-
-.. code-block:: yaml
-
-   tcspecial:
-     gateway: "yamcs"
-     beacon:
-       apid: "0x100"       # the beacon
-     device_telemetry:
-       apid_base: "0x300"  # each untouched device's telemetry, plus its id
-     tcs_cmd:
-       apid: "0x101"       # commands, and their answers
-   gateways:
-     - type gateway_yamcs:
-         - gateway: gateway
-           apid_base: "0x200"
-
-A gateway node's uplink takes telecommands of its ``apid_base``, and each
-source sends through it as telemetry of ``apid_base`` plus its node id. A
-device nothing in the drawing touches, which reports over
-``device_telemetry``, is framed too: its telemetry goes as telemetry of
-``device_telemetry.apid_base`` plus its node id, to ``dest_base`` plus the
-same id. An APID is counted as a port is, so a ground station finds a
-device's APID where it finds its port. ``beacon.apid``, ``tcs_cmd.apid`` and
-``device_telemetry.apid_base`` are required in a yamcs configuration and
-refused in any other, as ``apid_base`` is on any node but a ``gateway_yamcs``.
-Each APID, counted ones included, is 0 to ``0x7FF``, and no two links may
-share one: the beacon, the commands, each gateway node's uplink and each of
-its sources, and each untouched device. The one exception is a gateway
-node's uplink and the downlink of the node of node id 0 through it, one
-telecommands and the other telemetry. A configuration that breaks either rule
-is refused where it is read, naming the two links and what to change.
-
-A command link's sender may be written with port ``0`` -- ``tcs_cmd.send:
-"127.0.0.1:0"`` -- to take commands from any port of that host, each answer
-still going back to the port its command came from. Yamcs needs it, sending
-its commands from a port the system chooses.
-
-A Yamcs ground station needs a container in its mission database for every APID
-the vehicle sends down, a command for every APID it sends up, and a link on
-every port. ``python/tcsprotocol/yamcs.py`` works all of them out of the
-configuration, as ``tcsprotocol`` counts the APIDs, so none is written by
-hand and a node added to the configuration is in Yamcs's mission database as
-soon as it is regenerated:
-
-* the beacon's container, ``BeaconPacket``, and the answers',
-  ``AnswerPacket``, restricted to ``beacon.apid`` and ``tcs_cmd.apid``, and
-  ``Connect`` on ``tcs_cmd.apid``;
-* of the node commands the template states -- ``QueryThreads``,
-  ``QueryConsolidator``, ``QueryStatus`` and ``SetNode`` -- the ground
-  station's own, on
-  ``tcs_cmd.apid``, and no others. Each ground station names those it has,
-  its own list, ``NODE_COMMANDS`` in each example's program, which
-  ``tcsprotocol.yamcs.node_commands`` checks; one that has none has no node
-  command link in its instance either, nothing being there to carry;
-* a command for each ``gateway_yamcs`` node, on its ``apid_base``: the
-  command of the nodes' interface document, where every node its data goes
-  to has the same one (see below); otherwise named after the node, carrying
-  its ``Data`` argument whole, ``DataBits`` saying how many bits it is;
-* for each source drawn into a ``gateway_yamcs`` node, and each device
-  nothing touches, a container ``<node>Packet`` on its APID, holding the
-  fields of its interface document's container, where its type has one,
-  and otherwise a parameter named after the node of the type the
-  configuration says its data are, as tcs-moc's plot window and the F´
-  bridge read it: a compute node's value a float in its unit (``K``,
-  ``V``, ...), read from its four bytes through a calibrator, with the unit
-  in a ``UnitSet``; a thermostat's decision a boolean, read from its ``1``
-  or ``0``; a GPIO device's lines read for their levels with no edges a
-  record for each line, in the order of its offsets --
-  ``<node>_line<offset>_time``, ``_offset``, and ``<node>_line<offset>``,
-  the level, a boolean from its 32-bit word; and any other node's data
-  binary, what follows the header, whole. (A source drawn into two such nodes gets one for each, named
-  ``<node>_to_<gateway>``);
-* a link on the command link, on the beacon, to each ``gateway_yamcs``
-  node's ``address`` and ``port``, and on each port a source's data arrives
-  at.
-
-A consolidator's datum reaches Yamcs as any node's does, on its own port
-and under its own APID, and Yamcs decodes it: its container is the one the
-configuration's own XTCE gives it, the count it is sent after, its members
-of a fixed width, and then each string or bytes with its count, each a
-parameter named ``<consolidator>_<input>`` -- ``housekeeping_sun`` -- of the
-input's type. Its inputs have no containers or links of their own.
-
-What does not depend on the configuration -- the header, the beacon's and the
-answers' layouts, which it takes from ``tcsprotocol/xtce``, and CONNECT --
-is ``python/tcsprotocol/yamcs.xtce``, to which the generated parts are
-added. A node whose name XTCE does not allow, or that is a name the mission
-database already has, is refused, naming the node, as is an APID used twice.
-
-A node type may have an *interface document*: XTCE that states what a node
-of the type takes from the ground and gives back. The ``ping`` type has
-one, ``tcsprotocol/xtce/ping.xtce``, which lays a ping out field by field --
-the prefix ``ping #``, the count ended by a space, the seconds ended by a
-point and nine digits of nanoseconds -- and its answer as the same, a
-space, and the vehicle's time. The document goes with the type, not with a
-configuration, so nothing in a configuration names it; it is the ground's,
-like every XTCE document, and the vehicle answers pings as it always has.
-Its command (``Ping``, with ``Count``, ``SentSeconds`` and
-``SentNanoseconds``) and its container's parameters (``ReplyCount``,
-``ReplySentSeconds`` and the rest) are copied into the mission database
-under the document's names, the command behind the header. Only what the
-copy says the same is copied: strings, integers and binary values of a
-fixed size or ended by a character, and entries one after another; a
-document that says more is refused, naming what. Yamcs's web interface
-then shows a ping and its answer as text.
-
-The mission database is written as the fixed part is, two spaces to a
-level, and no line of it wider than 80 columns: an element whose start tag
-would be wider has one attribute on each line, each under the first.
-``examples/ping-yamcs/ping_yamcs.py`` writes a Yamcs instance with it: see
-`The ping-yamcs example`_.
-
-Configurations kept on board
-----------------------------
-
-A vehicle may keep configurations of its own, beside the one on its
-command line, and a restart may name any of them, by its checksum:
-
-.. code-block:: yaml
-
-   tcspecial:
-     configurations: "/var/lib/tcspecial/configurations"
-     configurations_kept: "2"
-     load_trials: "3"
-
-``configurations`` is the directory they are kept in, each in a directory
-named by its checksum, its tree. In it, the top file is named by the
-checksum too, ``<checksum>.ytcs`` or ``<checksum>.xtcs``, and each file it
-includes is where its include name, read from the top file's directory,
-puts it. An include may climb out of that directory with ``..``, so the top
-file is kept as far down its tree as its includes climb: one directory
-named ``top`` for each ``..`` the furthest of them goes above it. The
-thermostat example, which includes ``../thermostat-common/thermostat``, is
-kept as
-
-.. code-block:: text
-
-   <checksum>/top/<checksum>.ytcs
-   <checksum>/thermostat-common/thermostat.ytcs
-
-and one whose includes are all beside it as ``<checksum>/<checksum>.ytcs``
-with its includes beside that. The checksum takes in the include names as
-they are written, so it says the shape of the tree as well as what is in
-it. Left out, the vehicle keeps none, and a restart may name only the
-configuration it runs. A part of an include name must not begin with a
-dot, unless it is ``..``, and its last part must not be the checksum.
-A checksum is computed again each time its configuration is loaded, and
-one whose checksum is not its name -- cut short as it was written, or
-damaged -- is not loaded, nor is one whose top file is not as far down
-its tree as its includes climb, which would read a file from outside it.
-
-To put one there, on the ground or at first provisioning, check and keep it
-with tcs-verify:
-
-.. code-block:: text
-
-   $ tcs-verify --keep=/var/lib/tcspecial/configurations vehicle.ytcs
-   vehicle.ytcs: md5 0123456789abcdef0123456789abcdef, kept as
-   /var/lib/tcspecial/configurations/0123456789abcdef0123456789abcdef/0123456789abcdef0123456789abcdef.ytcs
-
-It keeps nothing that has an error, writes nothing for a checksum already
-kept, and makes the files it writes read-only. Making the directory
-read-only, or immutable, once every configuration is in it is the
-provisioner's to do. In flight, which configurations the vehicle holds
-is managed from the ground, outside tcspecial: tcspecial transfers no
-files.
-
-Which configuration a start runs is the top of the *configuration stack*,
-which the state file keeps, and the start says which in its startup summary
-and its log. The bottom is the configuration on the command line, which is
-not written in the state file and is never popped. A ``Connect`` carrying a
-configuration's checksum pushes it, unless it is the top already, and a
-restart pushes the configuration it names. When a child fails -- a top
-that will not load or check, a vehicle that crashes -- the supervisor pops
-the top and starts a child on the one beneath, the last one the ground had
-heard. The supervisor also counts the children started on the top, in the
-state file, and pops a top that has had ``load_trials`` of them, three
-where it is not said, without a matching ``Connect``: a power cycle or a
-hang gives no failure to see, and the count still gives such a
-configuration up. A matching ``Connect`` sets the count back to nought. A
-state file that is missing or damaged names nothing, and the start runs
-the one on its command line. ``state_file``, ``configurations`` and
-``load_trials`` are always the command line's configuration's, whichever
-configuration runs.
-
-The state file is a few lines of text, the stack from the bottom up, one
-``stack`` line for each configuration above the command line's, then the
-top's count and, after a restart is taken, ``next_start commanded``, and
-last a CRC of everything before it:
-
-.. code-block:: text
-
-   # tcspecial's state, which it writes on every start: do not edit.
-   stack 0123456789abcdef0123456789abcdef
-   trials 1
-   crc16 0x1a2b
-
-Software outside tcspecial may push and pop the stack -- a mission's own
-tools, provisioning -- by changing this file while it holds an exclusive
-``flock`` on the file beside it named with ``.update`` added, as tcspecial
-does (``flock state.update -c ...``), and writing the new file beside the
-old and renaming it over, with its CRC -- the CCSDS CRC-16, which the CRC
-catalogue calls CRC-16/IBM-3740, of every byte before the ``crc16`` line,
-written ``0x`` and four hex digits; the supervisor reads it afresh
-before every child. What is pushed must be a configuration the vehicle
-holds.
-``configurations_kept``, two where it is not said, is the fewest the
-vehicle is to keep, which nothing removes below; nothing in flight removes
-configurations yet.
-
-Consolidators
--------------
-
-A consolidator sends several readings to the ground as one datum, so that
-what belongs together arrives together: one datum arrives whole or not at
-all, where several packets may half arrive. It is a compute node, ``function:
-consolidator``:
-
-.. code-block:: yaml
-
-   vehicle:
-     - type compute:
-         - compute: housekeeping
-           function: consolidator
-           defaults: [sun=65535, wheel=0, battery=255]
-           send: [all_new, interval]
-           interval: "2 s"
-           world-in: [sun, wheel, battery]
-           world-out: [gateway.housekeeping]
-
-``world-in`` names its inputs, each linked from one node's ``world-out``, at
-least two. Each may be of any type a link carries, the type of the node
-linked to it. The datum is a structure of them in that order: every input of
-a fixed width at its own offset, each encoded as on any link, and after them
-each string or bytes, as a count of its bytes -- one byte for a most up to
-255, two up to 65,535 -- and the bytes. It may go to a gateway, a log or a
-tee, and nothing else. ``tcs-verify --summary`` shows its layout.
-
-``send`` says when it sends, any of ``all_new``, as soon as every input has
-a reading it has not sent; ``interval``, every ``interval``, where any input
-has; and ``moc``, whenever anything arrives at its ``moc-in``, new or not.
-``all_new`` alone is refused, since one input that stopped would stop it for
-good. The ground may set ``interval``.
-
-``defaults`` gives every input a value, one entry ``input=value`` for each,
-written as a value of the input's type is: a whole number in decimal, a
-value in its unit, ``1`` or ``0`` for a boolean, a structure as
-``name=value`` pairs, a string in quotes and bytes in hexadecimal in square
-brackets, ``""`` and ``[]`` being empty. In XML each is an element of its
-own, ``<defaults>sun=65535</defaults>``. A YAML entry with square brackets
-in it is quoted, ``"data=[de ad]"``, or YAML reads a list inside the list.
-A default that is not a value of its input's type, an entry for no input
-and an input with no entry are refused where the configuration is read.
-
-What defaults mean
-^^^^^^^^^^^^^^^^^^
-
-Defaults are what let a consolidator always send: it never waits for an
-input that has nothing, so one silent sensor cannot stop the datum. What
-goes down for each input is plain:
-
-* **Until its first reading, its default.** Choose a default no reading
-  can be -- 255 for a charge of 0 to 100, -1 for a count -- and the ground
-  can see that the sensor has never reported. A default a reading can
-  equal, such as a wheel's 0 at rest, cannot be told from that reading.
-* **After that, its latest reading, held** until another arrives. A sensor
-  that stops shows its last reading, not its default, for as long as it is
-  quiet.
-* **Only the latest.** Readings that arrive faster than the consolidator
-  sends replace one another, and only the last of them goes down. A source
-  whose every reading matters is linked to the gateway as well, which
-  ``tcs-verify --summary`` points out as sent twice.
-
-The datum carries values and nothing about them, so whether a reading is
-new, how old it is and whether its sensor is healthy are said, where they
-matter, by inputs of your own: a node that works out what you want said --
-an app node, a ``process`` -- linked to the consolidator as any input is,
-which puts it in the datum beside the reading it is about. `The consolidator
-example`_ does this for its battery: ``battery_age`` sends how many seconds
-it has been since the battery last reported. The counts
-``QUERY_CONSOLIDATOR`` answers say how often each input went down held or
-with its default, without costing the link anything until asked.
-
-How many inputs a consolidator may have
----------------------------------------
-
-Every configuration states the most inputs one consolidator may have:
-
-.. code-block:: yaml
-
-   tcspecial:
-     max_consolidator_inputs: "32"
-
-It is required, and has no default: a configuration that has not been asked
-how large a consolidation may grow has not answered it. It is at least 2,
-the fewest a consolidator has. 32 is suggested, and more readings than that
-are better served by a second consolidator than by a larger one. One with
-more inputs than this is refused where the configuration is read; and
-tcspecial itself packs at most 256, so one with more than that, which only a
-setting above 256 lets through, is refused as tcspecial starts.
-
-What a consolidator has sent is asked with ``QUERY_CONSOLIDATOR``, on the
-node command link, naming it by its node id: the datums it has sent in all
-and those each trigger sent -- ``all_new``, ``interval`` and ``moc``, a
-datum two triggers sent in one pass counting under both -- the readings it
-has refused for not being of their input's type, and, for each input, how
-many datums it went into held and how many with its default. How many it
-went into new is the datums sent less those two. One answer tells of up to 32 inputs and
-says how many there are; ask again from where it stopped for the rest.
-``TcsClient::consolidator`` in tcsmoc reads them all;
-``tcs_client_query_consolidator`` asks from C and C++, an answer at a time
-of up to ``TCS_INPUTS_PER_ANSWER`` inputs; and a Python station that
-reaches tcspecial through Yamcs asks with
-``tcsmoc.yamcs_ground.query_consolidator``, which has Yamcs send the
-mission database's ``QueryConsolidator``, where the station names it among
-its node commands. A node that is not a consolidator
-is answered ``InvalidParameter``.
-
-Thread stacks
--------------
-
-tcspecial runs a thread for each node, one for each device's link to the
-ground, and one each for its commands, its beacons, its signals and, where
-it keeps a log, segsend. Each node's thread, and each link's, is given
-``thread_stack`` bytes of stack, the running configuration's:
-
-.. code-block:: yaml
-
-   tcspecial:
-     thread_stack: "65536"
-
-Left out, it is 65536, 64 KiB. Less than 32768, 32 KiB, is refused: a
-thread that overflows its stack aborts tcspecial, and the deepest node
-thread its tests run reaches 26 KiB. The startup summary says what each
-node's thread was given. tcspecial's own threads are given stacks of
-their own, whatever the configuration says: 32 KiB for signals and for
-segsend, and 64 KiB for beacons and for commands. The main thread's
-stack is set as the process starts, by ``ulimit -s`` or a systemd unit's
-``LimitSTACK``.
-
-How deep each thread has been
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-What a vehicle's nodes need is best learned from the vehicle. tcspecial
-measures how deep each of its threads has been into its stack since it
-started, and ``QUERY_THREADS`` asks it, on the node command link: the
-answer gives each thread's role -- ``main``, ``signals``, ``commands``,
-``beacons``, ``segsend``, ``node`` or ``ground link`` -- the id of the node
-it belongs to, the stack it was given and the most of it it has used, a
-little more than it used and never less. One answer tells of up to 32
-threads and says how many there are in all; ask again from where it
-stopped for the rest. ``TcsClient::threads`` in tcsmoc reads them all, and
-``tcs_client_query_threads`` in the C/C++ library reads one answer.
-
-Set ``thread_stack`` from the deepest node thread a vehicle has reported
-after it has run through what it does in flight, with room to spare: twice
-is what the default leaves over what the tests reach.
-
-Where the memory is
-^^^^^^^^^^^^^^^^^^^
-
-The same answer says where what tcspecial maps is: its own program, the
-libraries, the first thread's stack, and the allocator's heap -- what is
-in use, what is free, and blocks large enough to be mapped on their own --
-and, with each node's thread, what of the heap that node made as it was
-built and still holds. ``tcsmoc::memory::Breakdown`` puts these together,
-with the threads' stacks summed and what is left over as ``other``, so
-that the parts add up to what is mapped; tcs-moc's Threads window shows
-it, ``tcsmoc.memory.breakdown`` gives it in Python, and the C/C++
-library's ``tcs_memory`` and ``tcs_thread`` carry the figures. A vehicle
-whose mapped memory has grown can be traced to the part that grew, and a
-node that built more than it should to the node. `tcs-memory
-<tcs-memory.html>`__ holds these figures to baselines committed with the
-tree, and warns when they grow.
-
-Managing memory
----------------
-
-tcspecial is meant to run for months without a person nearby, so it takes
-all the memory it will need as a configuration starts, and holds on to it.
-This section says what that means for the rest of the vehicle, when
-tcspecial needs memory beyond what it holds, and how to see how much it and
-the system have.
-
-What locking memory means
-^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Linux does not keep all of a program's memory in RAM all the time. Memory
-a program has not used for a while may be moved out: written to swap, or,
-for the program's own code, dropped and read back from its file when it is
-next needed. A program that touches memory that was moved out stops until
-Linux has brought it back, which may take a long time, and on a system that
-is short of memory may not be possible at all, in which case the kernel ends
-a process to make room.
-
-Locking memory tells Linux to keep every page of a program's memory in RAM
-for as long as the program runs. tcspecial locks its memory as each
-configuration starts (see `Locking memory`_).
-
-What locking gains:
-
-* tcspecial never stops partway through a pass to wait for memory to be
-  brought back, so its timing does not depend on what else the vehicle is
-  doing.
-* A vehicle short of memory finds out as a configuration starts, when the
-  configuration fails to start and the one beneath it is tried, rather than
-  hours later, partway through a pass.
-* Nothing that runs later can take tcspecial's memory away from it.
-
-What locking costs:
-
-* Locked memory is not available to anything else on the vehicle for as
-  long as tcspecial runs, even the parts tcspecial seldom uses, such as the
-  code that reports errors.
-* Linux limits how much memory a program may lock, so the limit has to be
-  raised for tcspecial (see `The limit`_).
-* All of tcspecial's code counts, whether or not it runs. That is why
-  tcspecial does not read configuration files itself: the code that does is
-  in a separate program, tcsload, which is described next.
-
-Reading a configuration takes memory of its own
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-tcspecial does not read its configuration files itself. tcsload, a program
-installed beside tcspecial, reads and checks the configuration and hands
-tcspecial the result. tcsload runs for a fraction of a second. While it runs
-it needs memory of its own, about 4 to 5 MiB for the shipped examples, and
-that memory is given back to the system when it ends. tcsload does not lock
-its memory.
-
-tcsload runs at these times:
-
-1. When tcspecial starts: once in the supervisor, the process that was
-   started, and once in the child the supervisor starts to run the nodes.
-   The two run one after the other, not at the same time.
-2. When the supervisor starts a new child, after a RESTART or after a child
-   has stopped: once, in the new child.
-3. When a RESTART is checked, just before it is taken: once, while the
-   configuration that is running goes on running with all its memory
-   locked.
-
-.. warning::
-
-   **Restarting onto a configuration needs memory beyond what tcspecial
-   holds.** As a RESTART is checked, tcsload runs beside a tcspecial whose
-   memory is all locked, so the vehicle needs about 5 MiB available on top
-   of what is in use. Where it is not there, tcsload fails and the RESTART
-   is refused: the ground is answered ``NotFound``, as it is for a
-   configuration that cannot be loaded, the vehicle's log says why, and
-   the configuration that is running goes on running. Where the RESTART is
-   taken, the new configuration starts in a new child, which locks what
-   that configuration needs: a configuration with more nodes or larger
-   buffers locks more than the one it replaces.
-
-   Before commanding a RESTART on a vehicle that is short of memory, check
-   how much memory it has available (step 3 below). It should be at least
-   5 MiB, plus whatever more the new configuration locks than the running
-   one, with room to spare: twice that is a reasonable margin.
-
-When tcsload fails, tcspecial says why on its error output and in its log,
-beginning with the file it was reading. The messages that mean the vehicle
-is short of memory say so:
-
-.. code-block:: text
-
-   examples/ping/ping.ytcs: tcsload, which reads configurations for
-   tcspecial, was ended by signal 9, which is what the kernel ends a
-   process with when the system is out of memory: ...
-
-What to do about it: find what else on the vehicle is using memory (step 3
-below), stop or shrink it, and try again; or run a smaller configuration.
-Where tcspecial is run by a systemd unit that sets ``MemoryMax=``, tcsload
-counts against that limit too, since tcspecial starts it, so the limit must
-leave room for it.
-
-How to see how much memory is in use
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Each of these is read on the vehicle, from a shell. The figures shown are
-from a release build running the ping example on a desk; a vehicle's will
-differ.
-
-1. **Find tcspecial's two processes.**
-
-   .. code-block:: sh
-
-      ps -o pid,ppid,rss,cmd -C tcspecial
-
-   You should see two lines. The child, which runs the nodes and holds the
-   locked memory, is the one whose ``PPID`` is the other's ``PID``:
-
-   .. code-block:: text
-
-          PID    PPID   RSS CMD
-       483789       1  3996 tcspecial examples/ping/ping.ytcs
-       483792  483789  5720 tcspecial examples/ping/ping.ytcs
-
-   ``RSS`` is in KiB. If you see only one line, the supervisor is between
-   children, or tcspecial has stopped: look at its log.
-
-2. **See how much the child has in RAM, and how much of that is locked.**
-   Put the child's ``PID`` in place of ``483792``:
-
-   .. code-block:: sh
-
-      grep -E 'VmRSS|VmLck' /proc/483792/status
-
-   .. code-block:: text
-
-      VmLck:      5744 kB
-      VmRSS:      5720 kB
-
-   ``VmRSS`` (resident) is how much of the child's memory is in RAM now.
-   ``VmLck`` (locked) is how much Linux may not move out. For a tcspecial
-   that locked its memory the two are nearly the same. A ``VmLck`` of 0
-   means it is running unlocked: its startup summary says why, on the line
-   that begins ``memory:``.
-
-3. **See how much memory the whole system has, and how much is
-   available.**
-
-   .. code-block:: sh
-
-      grep -E 'MemTotal|MemFree|MemAvailable|Mlocked' /proc/meminfo
-
-   .. code-block:: text
-
-      MemTotal:       32534796 kB
-      MemFree:         5544128 kB
-      MemAvailable:   18988440 kB
-      Mlocked:            5840 kB
-
-   * ``MemTotal`` is all the RAM Linux has to give out.
-   * ``MemAvailable`` is how much more Linux could give to programs
-     without moving anything out to swap. **This is the figure to check**
-     before a RESTART: it must cover what tcsload needs and what the new
-     configuration locks beyond the old one.
-   * ``MemFree`` is RAM that holds nothing at all. Do not use it to judge
-     whether there is room. Linux keeps copies of files in RAM that is
-     otherwise unused, and gives that RAM up as soon as a program asks, so
-     ``MemFree`` is often small on a healthy system; ``MemAvailable``
-     counts that RAM.
-   * ``Mlocked`` is all the memory every program on the system has locked:
-     tcspecial's child, and anything else that locks. It can never be
-     given to another program while those programs run.
-
-   ``free -k`` gives the same figures in a table; its ``available``
-   column is ``MemAvailable``.
-
-4. **See where tcspecial's memory is, from the ground.** QUERY_THREADS
-   asks tcspecial itself, over the node command link: how much it has
-   mapped, how much is resident and locked, and the parts that add up to
-   it -- its code, the libraries, each thread's stack, its heap. tcs-moc's
-   Threads window shows the answer; so do the memusage example and
-   `tcs-memory <tcs-memory.html>`__, which also says whether a build maps
-   more than it did. See `Where the memory is`_.
-
-Locking memory
---------------
-
-tcspecial locks its memory into RAM: everything it has when it starts and
-everything it makes after, with ``mlockall``. A buffer is then real from
-the moment it is made, so a vehicle short of memory finds out while it
-loads a configuration, not partway through a pass, when a buffer is first
-written and the kernel has no page to give it. Only the tcspecial that runs
-the nodes locks; its supervisor, the process that was started, does not.
-
-The limit
-^^^^^^^^^
-
-Linux refuses a lock of more than the process's limit on locked memory, and
-the lock covers everything the process has mapped -- its code, its
-libraries, its threads' stacks -- not only what it has touched. A release
-build running the ping example, with its two nodes, maps about 5.4 MiB, and
-each node adds a little more than its threads' stacks, about 0.3 MiB for a
-ping node. A debug build of this workspace builds tcspecial, the crates it
-is built from and every library they use optimised for size, as a release
-build is, keeping its debugging information, so that it locks too: about 7.6
-MiB for the thermostat example and 7.9 MiB for a lander's. The limit many
-desktop systems give is 8 MiB, which is enough for every shipped example in
-either build, the landers' debug builds with little to spare.
-
-Under systemd, the unit that starts tcspecial sets it; the one shipped with
-tcspecial does:
-
-.. code-block:: ini
-
-   [Service]
-   LimitMEMLOCK=infinity
-
-Started from a shell, raise it in that shell before tcspecial starts:
-
-.. code-block:: sh
-
-   ulimit -l unlimited
-
-A user who may not raise their own hard limit is given a larger one in
-``/etc/security/limits.conf``, which takes effect at the next login:
-
-.. code-block:: text
-
-   youruser  -  memlock  unlimited
-
-A figure smaller than ``unlimited`` will do, so long as it is more than
-tcspecial maps: ``memory:`` in the startup summary says what the lock came
-to, and a refused lock says both the limit and how much was mapped.
-
-When the lock fails
-^^^^^^^^^^^^^^^^^^^
-
-A lock that fails does not stop tcspecial, in any simulation mode. The
-failure is logged, and said in the startup summary as ``memory: not
-locked:`` with the reason -- the limit, how much is mapped, and what to
-change -- and the vehicle runs unlocked. Every beacon says so from then on,
-in its memory flag, ``unlocked`` where it would say ``locked``, and the
-ground stations' beacon panels show ``MEMORY NOT LOCKED`` after the flight
-check (see `The beacon example`_). A vehicle that would not start for want
-of a setting would be lost for want of it, and the ground, told in every
-beacon, can decide what to do about it.
-
-To see it on a desk, start tcspecial from a shell whose limit is smaller
-than tcspecial maps:
-
-.. code-block:: console
-
-   $ (ulimit -l 1024; tcspecial examples/ping/ping.xtcs)
-   memory: not locked: its memory cannot be locked into RAM (Cannot allocate memory (os error 12)): the limit on what it may lock is 1024 KiB and it has 5668 KiB mapped. ...
-
-and a ground station watching its beacons shows ``MEMORY NOT LOCKED``.
-
-Once the lock has succeeded, everything made later is locked as it is
-made, and memory that cannot be had -- a buffer a configuration needs, the
-stack of a node's thread -- ends tcspecial at once, saying how many bytes it
-could not have. In flight it ends with the bad status, and the supervisor
-gives up that configuration for the one beneath it on the configuration
-stack, which probably has fewer nodes and needs less, in a fresh process,
-since what the failed one locked is not reliably given back. In a
-simulated run it ends with the fatal status.
-
-``--no-memlock``
-^^^^^^^^^^^^^^^^
-
-``--no-memlock`` runs tcspecial without the lock, in any simulation mode;
-the startup summary says ``memory: not locked, as --no-memlock asks``.
-Without it the memory is always locked, as it is in tcspecial's own tests
-but for those of the window and of the lock itself. It is for a desk that
-cannot be given the limit: memory that runs out is then found when a page
-is first written, if at all, and is no test of whether a vehicle has enough.
-Beacons say ``unlocked`` under it, as they do for a lock that failed.
-
-``--visual``
-^^^^^^^^^^^^
-
-tcspecial keeps every thread's allocations in one malloc arena, so that the
-reservation glibc makes for each thread's own -- 64 MiB of address space
-each, untouched but counted against the limit -- is not made. Built with
-the window and run with ``--visual``, it does not: the window's memory has
-no counterpart in flight, so a run with it is no measure of what a vehicle
-maps, and its threads are given the arenas glibc gives them.
-
-More than one tcspecial on a vehicle
-------------------------------------
-
-A vehicle may run several tcspecials at once, each on a configuration of
-its own: one for each group of devices, say, so that a fault that ends
-one leaves the others running, and each is restarted, rolled back and
-commanded apart from the rest. Nothing in tcspecial is shared between them.
-Each is a supervisor and its child, as `The supervisor and the
-configuration stack <tcspecial-design.html#the-supervisor-and-the-configuration-stack>`__
-in the design describes, with its own configuration stack, its own beacon,
-its own command links and its own memory lock.
-
-What each must have of its own
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Two tcspecials cannot share anything one of them binds, opens or keeps:
-
-* every socket either binds: ``tcs_cmd.recv``, ``device_command.dest_base``,
-  ``beacon.send``, each device's and each gateway node's address, and, on a
-  ground station on the same machine, ``tcs_cmd.send``, ``beacon.recv`` and
-  each ``ground_base``;
-* every device: a serial line, an I2C, SPI or IIO device, a GPIO line, an
-  rpmsg channel, an address on a bus;
-* ``state_file``, which holds the configuration stack;
-* ``configurations``, the directory the configurations a RESTART may name
-  are kept in;
-* ``log.directory``, and each log node's directory;
-* on a desk, where tcs-sim answers.
-
-A named pipe, a socket file or a plain file two tcspecials name is allowed,
-being a channel two processes may share by design, and so is a CAN
-identifier or a raw IP protocol on one interface, which each tcspecial then
-sees all of.
-
-Checking a pair before they fly
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-``tcs-conflict`` says whether two configurations can run at once, naming
-everything both want, with its file and line: see `the tcs-conflict
-manual <tcs-conflict.html>`__. It compares a pair, so three tcspecials are
-three pairs:
-
-.. code-block:: console
-
-   $ tcs-conflict devices-a.ytcs devices-b.ytcs
-   $ tcs-conflict devices-a.ytcs devices-c.ytcs
-   $ tcs-conflict devices-b.ytcs devices-c.ytcs
-
-What it misses is caught as the second starts: a tcspecial locks its state
-file and every device it opens, and a second given either is refused,
-saying which, as is one whose socket is already bound.
-
-Starting each
-^^^^^^^^^^^^^
-
-Each tcspecial is started on its own configuration, by a unit or a script
-of its own. The shipped systemd unit, ``tcspecial.service``, starts one, on
-``tcspecial.ytcs``; for each more, make a unit beside it, the same but for
-the file it names:
-
-.. code-block:: ini
-
-   # /etc/systemd/system/tcspecial-b.service
-   [Unit]
-   Description=tcspecial: devices b
-   ConditionPathExists=/etc/opt/tcs/tcspecial/devices-b.ytcs
-
-   [Service]
-   WorkingDirectory=/var/opt/tcs/tcspecial
-   ExecStart=/opt/tcs/bin/tcspecial /etc/opt/tcs/tcspecial/devices-b.ytcs
-   Restart=always
-   RestartSec=1
-   LimitMEMLOCK=infinity
-
-   [Install]
-   WantedBy=multi-user.target
-
-Each locks its own memory, against its own limit, so ``LimitMEMLOCK`` is
-set in each unit; the RAM they lock between them is the sum of what each
-maps, which the vehicle must have.
-
-From the ground
-^^^^^^^^^^^^^^^
-
-To the ground each tcspecial is a vehicle of its own: it beacons with its
-own configuration's checksum, is matched by a CONNECT carrying that
-checksum, and is commanded on its own links, by a station that reads its
-configuration. So a ground station has one of everything for each
-tcspecial: in tcsmoc, a ``TcsClient``, a beacon listener and a
-``GatewayReceiver`` each; in the C/C++ library, a ``tcs_client`` and a
-``tcs_configuration`` each. Nothing in them is shared between two, but for
-the peer of a cFS software bus, of which there is one for each bus, which
-every configuration on that bus shares. tcs-moc shows one configuration, so
-two tcspecials are two tcs-moc windows.
-
-Every tcspecial on a vehicle can be watched in one Yamcs: one Yamcs server,
-with an instance for each tcspecial, each instance's links and mission
-database generated from that tcspecial's configuration. An instance each,
-because every tcspecial's answers are laid out by one mission database, whose
-parameters two in one instance would share. Yamcs's web interface shows
-every instance of the server. ``write_yamcs_instances`` in the Python
-``tcsmoc.yamcs_ground`` writes such a server, and the memusage example
-runs one: see `The memusage example`_. One Yamcs for the tcspecials of
-several vehicles is not supported.
-
-Which interface it is written for
----------------------------------
-
-The section's ``interface`` says which commands the configuration is written
-for, and every configuration states it:
-
-.. code-block:: yaml
-
-   tcspecial:
-     interface: "497219d6e4802ddcb202f31cab5942bc"
-
-It is the digest of the ``tcsprotocol/xtce/link.xtce`` a build was made from
--- the layouts of every command but CONNECT, RESTART_ARM and RESTART -- as 32
-lower-case hex digits. A build speaks only the interface it was made from, so
-tcs-verify, tcspecial, tcs-moc and the libraries all refuse a configuration
-whose ``interface`` is not their build's, saying both digests: a vehicle reading
-commands with other layouts than the ground's would be doing whatever each
-command happened to mean to it.
-
-To find the value, ask the build that is to fly it:
-
-.. code-block:: text
-
-   $ tcs-verify --interface-digest
-   497219d6e4802ddcb202f31cab5942bc
-
-The same digest is the last field of every beacon that build's tcspecial
-sends, so a person with only a packet capture can read it there too.
-
-To write it into a configuration, rather than copy it by hand, give the
-configuration to the build that is to fly it:
-
-.. code-block:: text
-
-   $ tcs-verify --set-interface vehicle.ytcs vehicle.xtcs
-   vehicle.ytcs: interface set to 497219d6e4802ddcb202f31cab5942bc, from 0123...
-   vehicle.xtcs: interface is 497219d6e4802ddcb202f31cab5942bc already
-
-It changes that one value -- or adds the attribute where the section has
-none -- and leaves every other byte of the file as it was, comments and
-layout included; a file that is right already is not written. After a
-change to ``tcsprotocol/xtce/link.xtce``, ``make set-interfaces`` does it to
-every configuration shipped in the tree. The
-configuration's checksum covers ``interface``, so a vehicle and a ground
-station whose checksums match are reading the same interface as well.
-
-Every digest you will see on the link stands for ``link.xtce``: the beacon's
-last field is its digest, and the checksums in the beacon, in CONNECT and its
-answer, and in RESTART_ARM and RESTART are configuration checksums, which cover
-``interface``. None covers ``tcsprotocol/xtce/fixed.xtce``, where the fixed
-commands are laid out, or ``tcsprotocol/xtce/beacon.xtce``, where the beacon
-is. Each is the same in every build, so there is nothing to compare, and a test
-in ``tcsprotocol`` fails if either is ever changed. Nor does any cover
-``tcsprotocol/xtce/ping.xtce``, the ping node's interface document, which is
-the ping node's and not tcspecial's: a test in ``tcsprotocol`` holds it to
-the code that writes and reads a ping instead.
-
-What the ground is told: the configuration's own XTCE
------------------------------------------------------
-
-Beside each configuration is an XTCE document of its own, of its name with the
-extension ``.xtce`` -- ``examples/thermostat/thermostat.xtce`` -- which says
-what the vehicle flying it sends the ground. Each node whose data reaches the
-ground, drawn into a gateway node or a device nothing touches, is a parameter
-named after the node, of the type its ``world-out`` sends, in a container of its
-own, ``<node>_packet``; the types are copied from
-``tcsprotocol/xtce/types.xtce``. A ground station that reads XTCE is given
-that one file, and adds to it how its gateway frames what it sends: the Yamcs
-ground programs build Yamcs's mission database on it.
-
-A string or bytes is sent the ground after a count of its bytes. Under Yamcs,
-which decodes what it is sent by XTCE, the count is the 32 bits the document
-states. Everywhere else it is in groups of seven bits, least significant first,
-each in a byte whose top bit says another follows: one byte for a datum shorter
-than 128 bytes, two for the longest. A ground program reading through tcsmoc
--- tcs-moc, the C library, the F´ bridge -- is given each datum without its
-count; one reading a link's socket itself takes the count off, as
-``python/tcsprotocol/count.py`` does, by the same Rust.
-
-Nobody writes it by hand. tcs-verify writes it from the configuration, and
-writes the same from either spelling:
-
-.. code-block:: text
-
-   $ tcs-verify --xtce vehicle.ytcs
-   vehicle.xtce: written from vehicle.ytcs
-
-Commit it beside the configuration, and write it again whenever the
-configuration changes. ``tcs-verify --xtce-check`` names each configuration
-whose document is not what ``--xtce`` would write, and fails where there is
-one. In the tree, ``make xtce`` writes every shipped configuration's, and
-``make check`` fails while one is stale.
-
-Where the links are
--------------------
-
-Five of the section's attributes are a host and a port written together, as
-``address:port``, and most of them sit in a subsection with the rest of what
-they are about:
-
-.. code-block:: yaml
-
-   tcspecial:
-     tcs_cmd:
-       recv: 0.0.0.0:4000
-       send: 127.0.0.1:4100
-     device_command:
-       source_base: 127.0.0.1:4300
-       dest_base: 0.0.0.0:4200
-     device_telemetry:
-       source_base: 0.0.0.0:6000
-       dest_base: 127.0.0.1:6100
-
-``tcs_cmd`` is the spacecraft command link, which is one conversation and two
-sockets. ``tcs_cmd.recv`` is tcspecial's own: it receives commands about the
-spacecraft there and sends its responses from there, a response going back out
-of the socket its command arrived on. ``tcs_cmd.send`` is the MOC's own, which
-it sends those commands from and receives the responses on. Both ends are in
-one file because both ends read this file, and two places to say one thing is
-one place for them to disagree.
-
-``device_command`` is where each device is commanded, and it has two bases
-for the same reason ``device_telemetry`` does: the link has two ends. A
-device's socket on each side is that side's base plus **the device's own
-id**, so a set of four devices based at 4300 and 4200 is commanded from 4300
-to 4303 on the ground and takes those commands on 4200 to 4203 aboard.
-
-Simple devices -- hardware or a socket that tcspecial reads or drives -- do
-not use device commands. What a simple device is configured with is in the
-tcspecial configuration file, and it is not changed while tcspecial is
-running. At present only applications, the devices and vehicle nodes that are
-programs of their own, use the ``device_command`` values.
-
-Both ends come out of the file, including the host: this is the one link the
-address box does not move. Every device command link is written down at both
-ends so that tcspecial can refuse a device command that came from anywhere
-else, which is the same rule the other three links are held to.
-
-It was one socket for all of them, ``device_interface``, which worked and
-left two things undone. Nothing said which socket the ground sent from, so
-tcspecial could not be told what a device command should come from; and one
-socket meant one queue, so a command about a slow device was ahead of a
-command about a quick one.
-
-``device_telemetry`` is where each device's own data link is, and it has two
-bases because the link has two ends. Every device has a UDP interface for
-exchanging data with the ground; tcspecial binds its end at
-``device_telemetry.source_base`` plus **the device's own id** -- the position
-its name has among the names of the configuration's nodes, counting from
-nought -- and the MOC binds
-its end at ``device_telemetry.dest_base`` plus the same id. So a set of four
-devices based at 6000 and 6100 has tcspecial at 6000 to 6003 and the ground at
-6100 to 6103.
-
-Both ends come out of the one file both ends read, so neither has to be told
-the other's: tcspecial sends a device's telemetry to the end the MOC binds,
-from its first datagram, and the MOC sends nothing on that link at all.
-
-It did have to be told. The ground's end used to be whatever port the system
-chose, so nothing said where it was, and the MOC taught tcspecial by saying
-hello -- an empty datagram to every device, once a second, because Enable and
-Disable rebind the handler's socket and what it had learnt went with it. A
-ground station that said hello once was silently cut off by the next Enable.
-Naming the ground's end ended that, and with it the only traffic the MOC sent
-on its own.
-
-That is why a device entry states no address for its ground link. It used to
-state ``oc_address`` and ``oc_port``, which for forty devices was forty
-chances to repeat a port -- and a repeated port is two devices whose data
-arrives interleaved, each reporting part of the other's stream as though it
-were the whole. One base and one arithmetic rule cannot be written
-inconsistently. A base so high that the devices counted from it would pass
-65535 is refused by name while somebody is reading the file.
-
-An address and a port are one attribute apiece for the same sort of reason:
-two things only ever used together are one fact about a configuration, and
-writing them apart invites a file that states one and not the other. Each is
-split at its last colon, so whatever a host is called the port is the part
-after it. None of them states a protocol and none can: every link here is UDP,
-and an attribute for it would be one that could say something untrue.
-
-All three are required of every command interpreter configuration, with no
-defaults: beacons are how the ground knows the spacecraft is alive, and a
-configuration that has not been asked where to send them has not answered.
-``tcspecial.ytcs`` states them too, and a set's section wins over it; the
-file's are what place a set whose configuration states no section at all.
-
-``beacon.send`` is where beacons come from: tcspecial makes the socket it
-sends them on out of it, binding that address and port, so every beacon leaves
-from there. ``beacon.recv`` is where they are received: tcs-moc makes the socket
-it receives them on out of it, binding that address and port, and it is where
-tcspecial sends. Both are an address and a port, like the links above, and both
-ends read both of them out of the same file -- which is how the two come to
-name one pair.
-
-Beacons went to a multicast group, with a second attribute naming the local
-interface to join it on. That bought something real: any number of ground
-stations could listen without being named, which a unicast beacon cannot offer,
-a port being bindable once. It cost two things to get right -- a group address
-that is nobody's, and an interface attribute whose being wrong lost every
-beacon in silence, there being nothing to report when a datagram is simply not
-joined for. One stated sender and one stated listener is what a configuration
-can say plainly, and what a firewall rule or a capture filter can be written
-against beforehand. A mission that needs more than one ground station listening
-sends to a relay that fans the beacons out, which is a thing somebody
-configured rather than a thing the network did silently.
-
-``127.0.0.4:5550`` and ``127.0.0.3:5650`` are what the thermostat example
-states, both programs being run on one machine; a real ground link names the
-interface facing it on each end.
-
-Tcs-moc reads both addresses from the configuration tcspecial reads, the same
-way, so moving a beacon moves both ends of it -- and so does moving a command
-link, which both ends read from the same ``tcs_cmd`` and ``device_command``.
-
-Tcspecial says both as it starts, on the terminal:
-
-.. code-block:: console
-
-   5000 ms beacon: 127.0.0.4:5550 to 127.0.0.3:5650
-
-``-q`` or ``--quiet`` leaves that startup summary unsaid -- the file, the
-nodes, the build and digest, the log, the beacon and the command addresses --
-and logs warnings and worse rather than information. It is for a program that
-starts tcspecial to show something else: the examples' ground stations start
-it quiet unless they are given ``-v`` themselves. What stops a start is said
-either way.
-
-.. code-block:: console
-
-   $ tcspecial --quiet examples/ping/ping.xtcs
-
-``tcspecial --help`` lists every option. The run targets of the
-Makefiles start tcspecial locking its memory, as it does by default; on a
-desk whose limit on locked memory is too small, ``NO_MEMLOCK=1`` has them
-give it ``--no-memlock``, and the examples' ground stations, the ping and
-the Yamcs ones, and the beacon example take ``--no-memlock`` themselves:
-
-.. code-block:: console
-
-   $ make -C examples run-thermostat NO_MEMLOCK=1
-
-A beacon address tcspecial cannot bind, or a ``beacon.recv`` that names no
-address, stops it before it starts, saying which setting to change: a vehicle
-flying without beacons is one the ground cannot tell from a dead one.
-
-Where the logs' segments go
----------------------------
-
-A log -- the telemetry log under ``log.directory``, or a ``log`` node -- is
-written in segment files, and each one that fills is handed to a program
-called ``segsend``, beside tcspecial's own executable, with the segment's file
-name as its one argument. By then the name has ``.segsend`` on the end, which
-takes the file out of the log. tcspecial runs one ``segsend`` at a time, in
-the order the segments filled, and does not wait for it in the main loop.
-
-The ``segsend`` that ``cargo build --workspace`` builds, and the
-``tcspecial-test`` package installs, deletes the file it is
-given, which is for testing. A mission puts its own program in its place --
-one that sends the file to the ground -- and that program must deal with the
-file before it ends: tcspecial hands each segment over once. A segment left
-with ``.segsend`` on its name when tcspecial stopped is handed over again at
-the next start.
-
-tcspecial looks for ``segsend`` at every start, whether or not the
-configuration keeps a log, and the startup summary says what it found:
-
-.. code-block:: console
-
-   filled log segments: /opt/tcs/bin/segsend
-
-A ``segsend`` that is not there, or that this user may not run, does not
-stop tcspecial. It is said in the log and the startup summary, with what to
-do about it:
-
-.. code-block:: console
-
-   filled log segments: no segsend: /opt/tcs/bin/segsend is not there: put the program that takes filled telemetry log segments there, ...
-
-and the vehicle runs on. Each segment that fills is renamed out of the log,
-``.segsend`` on its name, as ever, and left in the log directory, to be
-handed over at the next start that has a ``segsend``. Every beacon's status
-flag says ``ask-status`` while it is missing, and QUERY_STATUS says which
-it is (see `The vehicle's status: QUERY_STATUS`_). A ``segsend`` that
-cannot be started, or one that stops working while the vehicle runs, is
-told of the same way, and one put back is found the next time a segment
-fills. The log directory then grows as the log is written, so see
-"Managing Storage Space" in tcslog's manual for what to do about the
-segments it holds.
-
-The vehicle's status: QUERY_STATUS
-----------------------------------
-
-Some of what is wrong aboard is wrong with something tcspecial runs beside
-its nodes, not with a node. QUERY_STATUS asks for it. Its answer gives,
-for each thing it answers for, an error number, ``0`` (``NoError``) where
-nothing is wrong. There is one so far:
-
-``segsend``
-    The program each filled log segment is handed to: see `Where the logs'
-    segments go`_.
-
-The error numbers are the same for everything QUERY_STATUS answers for,
-and stated once, in ``tcsprotocol::status``, for tcspecial and every ground
-station, and in ``tcsprotocol/xtce/link.xtce``, as ``ErrorNumberType``, for
-a ground system that reads XTCE:
-
-=====  ==================  ================================================
- No.   Name                Meaning
-=====  ==================  ================================================
- 0     ``NoError``         nothing is wrong
- 1     ``NotFound``        the program is not there
- 2     ``NotExecutable``   the program is there, and may not be run
- 3     ``NotStarted``      the program is there, and could not be started
- 4     ``Stopped``         what runs the program has stopped
-=====  ==================  ================================================
-
-A number is never given another meaning; a vehicle of a later build may
-answer with one a station does not know, which the station shows as the
-number.
-
-A ground station does not have to ask all the time. Every beacon carries a
-status flag, ``status-ok`` or ``ask-status``, which says ``ask-status``
-while any error number in the status is not ``0``, and the beacon panels
-show ``ASK STATUS`` after the flight check while it does. The flag stays
-set for as long as the fault does, not until the status has been asked:
-asking changes nothing aboard.
-
-QUERY_STATUS goes on the node command link, with QUERY_THREADS, and is
-taken only from a matched station. From Rust it is
-``TcsClient::query_status``; from C and C++, ``tcs_client_query_status``,
-with ``tcs_error_number_name`` and ``tcs_error_number_meaning`` to say a
-number; and through Yamcs, the ``QueryStatus`` command, whose answer is the
-``/TcsLink/Segsend`` parameter:
-
-.. code-block:: console
-
-   status: Success, segsend NotFound: the program is not there
-
-``RUST_LOG`` sets the logging, which the Makefile leaves at ``info``; it
-overrides the quieter default as well.
-
-.. code-block:: console
-
-   $ make runmocy RUST_LOG=debug
-   $ RUST_LOG=tcspecial::ci=trace \
-       cargo run --bin tcspecial -- tests/manual/thermostat.ytcs
-
-Simulated, Dummy or Real Devices: ``simulate``
-----------------------------------------------
-Nothing in a configuration says whether a device is a real device, a dummy
-device the kernel makes under a real device's name or a simulated device
-tcs-sim makes, and ``/dev/i2c-7`` can be the kernel's I2C stub on one host
-and a real bus on the next. So each run says which kind of run it is, in its
-simulator file, as ``simulate`` in a ``tcspecial`` section, which tcspecial,
-tcs-sim, tcs-moc and the ground stations all read:
-
-.. code-block:: yaml
-
-   tcspecial:
-     simulate: all
-
-``none``
-    Every device must be a real device. This is the flight setting, and it
-    is what a run gets with no simulator file, or one that states no mode.
-``some``
-    At least one device is a simulated or dummy device and at least one is
-    a real device: a configuration being debugged against part of its
-    hardware.
-``all``
-    Every device is a simulated or dummy device, so that nothing exercises
-    hardware at all.
-
-The run's simulator file is the one ``DEVICE_SIM_YAML`` names, and
-otherwise the one beside the configuration, ``NAME-sim.yaml``. Every shipped
-example's states ``all``, but for ``ping`` and ``ping-yamcs``, which run as
-a flight does and state ``none``. Keep no simulator file beside a
-configuration that flies: the file decides the mode, and nothing on the
-command line does. ``--simulate``, which once gave the mode, is refused,
-saying where it is stated now.
-
-tcspecial decides for itself what each device is, from what is at the end
-of its endpoint, before it opens anything, and says so as it starts:
-
-.. code-block:: console
-
-   simulation mode: all
-     temp_1: hardware: /dev/i2c-1 is a real adapter (Synopsys DesignWare I2C adapter)
-     line: a simulated device: /tmp/ttyS0 resolves to a pseudo-terminal, /dev/pts/3
-
-A run whose devices the mode does not allow is refused there, each device
-named with what it reaches, what is there, and what would satisfy the mode.
-
-A device is a dummy device when its endpoint is one the scripts in ``bin/``
-have the kernel make: an I2C bus whose adapter is the kernel's ``i2c-stub``,
-a GPIO chip of ``gpio-sim``, a virtual CAN interface, an IIO sensor of
-``iio_dummy``. It is a simulated device when its endpoint is one tcs-sim
-makes: a path that leads to a pseudo-terminal, which is what tcs-sim makes
-for a serial, SPI, rpmsg or IIO device, or a loopback ``sim_address``,
-below. A synchronous HDLC line with no ``sim_address`` is always hardware,
-and anything that cannot be told -- nothing at the path -- is taken for
-hardware.
-
-A ``network`` or ``device-file`` node is a real device under every mode,
-and the mode does not count it: a socket or a file is the same node whether
-tcs-sim answers at its far end or something else does, so there is nothing
-to tell apart. tcs-sim answers there when the simulator file says
-``simulate: true`` for it. A run whose only devices are of these types
-satisfies ``none`` and ``all`` alike, and ``some`` never.
-
-Four types have nothing in the operating system to simulate them
-faithfully: an HDLC line has no virtual interface at all, and a
-pseudo-terminal carries a SPI peripheral's, an rpmsg channel's or an IIO
-sensor's bytes without its clock, its channel or its sysfs. Two more, the
-temperature sensors ``i2c_tmass`` and ``spi_tmass``, are simulated as the
-thermal mass they are fixed to. And the three GPIO types, whose dummy chip
-needs root to make, may be simulated without it: tcs-sim answers for their
-lines over UDP, see `A GPIO Device`_. A node of one of those types may give
-``sim_address``, a loopback address and port. Under ``simulate: some`` or
-``all`` tcspecial reaches it there over UDP instead of opening the device,
-and tcs-sim answers there, a simulated device; under ``none`` the device is
-opened, so the configuration that flies is the one that was tested:
-
-.. code-block:: yaml
-
-   devices:
-     - type hdlc:
-         - manufacturer unknown:
-             - part unk-7:
-                 - device: link
-                   interface: hdlc0
-                   standard: v35
-                   clock_type: external
-                   sim_address: "127.0.0.1:7950"
-
-The Makefiles' run targets give no mode: each program reads it from the
-simulator file, so a run in another mode is a simulator file that states it,
-named by ``TCSPECIAL_SIM_FILE`` or ``DEVICE_SIM_YAML``:
-
-.. code-block:: console
-
-   $ make runmocy TCSPECIAL_SIM_FILE=mine-some-sim.yaml
-
-Choosing a simulated or a dummy device: ``reach``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-**Not built yet.** This is how it will work, and the design is in `How a
-Simulated Device Is Reached
-<tcspecial-design.html#how-a-simulated-device-is-reached>`__. Until it is
-built, a device is moved to UDP by giving ``sim_address`` in the
-configuration, as above.
-
-Many devices can be stood in for two ways on a desk, and it helps to know
-what each one tests.
-
-**A simulated device** is made by tcs-sim. tcs-sim is the device: it
-answers tcspecial itself, over UDP at a loopback address, or, for a few
-types, through a pseudo-terminal it makes. Nothing needs root, and tcs-sim
-sees every transfer tcspecial makes.
-
-**A dummy device** is made by the kernel, by a script in ``bin/``, which asks
-for root: an I2C bus of ``i2c-stub``, a GPIO chip of ``gpio-sim``, an IIO
-sensor of ``iio_dummy``. tcspecial opens it in ``/dev`` exactly as it
-opens the hardware, with the same system calls, and tcs-sim keeps what the
-device holds up to date: the stub's registers, the chip's lines. There is
-no UDP between tcspecial and tcs-sim: the kernel's device is all the two
-share.
-
-+-------------------------+---------------------------+---------------------------+
-|                         | Simulated device          | Dummy device              |
-+=========================+===========================+===========================+
-| Made by                 | tcs-sim, as it starts     | the kernel, by a script   |
-|                         |                           | in ``bin/``               |
-+-------------------------+---------------------------+---------------------------+
-| Needs root              | No                        | Once, to make the device  |
-+-------------------------+---------------------------+---------------------------+
-| tcspecial reaches it    | over UDP, or a            | by opening it in          |
-|                         | pseudo-terminal           | ``/dev``, as the hardware |
-+-------------------------+---------------------------+---------------------------+
-| Code it tests           | everything above the      | everything, down to the   |
-|                         | driver's transfers        | kernel's system calls     |
-+-------------------------+---------------------------+---------------------------+
-| tcs-sim sees            | every read and write      | writes, at its next step; |
-|                         |                           | never a read              |
-+-------------------------+---------------------------+---------------------------+
-| Best for                | a laptop, a container, a  | the last test on a desk   |
-|                         | quick run                 | before the hardware       |
-+-------------------------+---------------------------+---------------------------+
-
-So a dummy device is the better test, because the code that runs is the
-code that flies, and a simulated device is the easier one to run.
-
-You choose in the **simulator file**, never in the configuration, so the
-configuration you test is the one that flies, byte for byte. Each device
-of a type with a choice says ``reach``, and may keep the settings of both
-ways, so switching is changing one word:
-
-.. code-block:: yaml
-
-   # Not built yet: the design, for review.
-   simulated_devices:
-     - type i2c:
-         - manufacturer ti:             # under its maker and part, as in
-             - part ina226:             # the configuration
-                 - device: eps_monitor
-                   simulate: true
-                   reach: dummy         # or: simulated
-                   simulated:
-                     sim_address: "127.0.0.4:5300"
-                   dummy:
-                     path: /dev/i2c-7
-
-``reach`` takes:
-
-``simulated``
-    tcs-sim answers over UDP at ``sim_address``.
-``pty``
-    tcs-sim makes a pseudo-terminal and a link to it at ``path``: also a
-    simulated device, for the types that carry bytes, such as ``spi``.
-``dummy``
-    tcspecial opens the kernel's dummy device at ``path``.
-
-The types with a choice, and their ways:
-
-* ``i2c`` that reads registers, and ``i2c_tmass``: ``simulated``,
-  ``dummy``.
-* ``gpio_in``, ``gpio_out``, ``gpio_inout``: ``simulated``, ``dummy``.
-* ``input``, such as a joystick: ``simulated``, ``dummy``. Its dummy
-  device is one tcs-sim makes as it starts, once ``bin/mkuinput`` has
-  given you ``/dev/uinput``.
-* ``iio``: ``simulated``, ``pty``, ``dummy``.
-* ``spi``, ``spi_tmass``, ``rpmsg``: ``simulated``, ``pty``.
-* ``audio``, ``camera``, ``rtc``, ``wifi`` and ``bluetooth``: ``simulated``,
-  ``dummy``. Their dummy devices are the kernel's loopback sound card, its
-  video test driver, its test clock, its simulated Wi-Fi radios and a
-  virtual Bluetooth controller.
-* ``hdlc``: ``simulated`` only, since there is no HDLC dummy device.
-
-Every other type has one way, at the configuration's own endpoint, and
-says no ``reach``. A ``network`` device, over UDP or TCP, needs no choice
-at all: to tcspecial, the real device, a simulated one and a dummy one are
-all a socket at an address, and only the software answering at the far
-end differs. So a network device is the same test whatever answers it.
-
-To move a device from a simulated device to a dummy device:
-
-1. Make the dummy device, once per boot. For an I2C device at address
-   ``0x40``:
-
-   .. code-block:: console
-
-      $ bin/mki2c 0x40
-
-   It asks for your password, since loading the kernel's module needs
-   root, and ends by printing the bus it made, such as ``path:
-   /dev/i2c-7``. Give it every address the configuration's I2C devices
-   use, in one run: the stub takes its addresses only as it is loaded.
-
-2. Put that bus under the device's ``dummy:`` in the simulator file, as
-   ``path``, and set ``reach: dummy``.
-
-3. Check the pair:
-
-   .. code-block:: console
-
-      $ cargo run -q --bin tcs-verify -- mine.ytcs mine-sim.yaml
-
-   It prints nothing when they agree. A ``reach`` with no settings for its
-   way, or a way the type does not have, is named with what to write.
-
-4. Run as before. tcspecial's start-up summary says what it reached, for
-   example::
-
-      eps_monitor: a dummy device: /dev/i2c-7 is the i2c-stub's adapter
-
-   and with ``reach: simulated``::
-
-      eps_monitor: a simulated device: 127.0.0.4:5300 is a loopback address
-
-What goes wrong:
-
-* **"no chip at 0x40"**: the stub was made without that address. Run
-  ``bin/mki2c`` again with every address the configuration uses.
-* **"/dev/i2c-7 is a real adapter"**: the number moved, which bus numbers
-  do after a reboot or a new device. Run ``bin/mki2c`` again and use the
-  bus it prints.
-* **"reach is not stated"**: a device of a type with a choice gives none.
-  There is no default: say which way.
-* **"sim_address is no longer said in a configuration"**: an older
-  configuration. Move the address to the device's ``simulated:`` in the
-  simulator file, with ``reach: simulated``.
-
-Under ``simulate: none``, the flight setting, ``reach`` is not read at all,
-and every device is opened at the hardware its configuration names.
-
-Waiting for the simulator
-^^^^^^^^^^^^^^^^^^^^^^^^^
-A simulated device has to exist before tcspecial looks for it, so in a run
-with simulated devices tcs-sim is started first, and tcspecial only once
-tcs-sim has said it has made them all. tcs-sim makes every simulated device as
-it starts; a panel's button
-decides only whether that device sends.
-
-tcs-sim says whether it is ready at the UDP address its simulator file gives
-in a ``tcs-sim`` section, which every simulator file needs:
-
-.. code-block:: yaml
-
-   tcs-sim:
-     ready: "127.0.0.1:7903"
-
-Use an address no other run uses: a tcs-sim left running holds it, and a second
-one started on the same address is refused, naming it. tcs-sim does not start
-under ``simulate: none``, there being nothing for it to do.
-
-tcs-moc does the waiting itself. Under ``some`` or ``all`` it asks at that
-address first; a simulator already running on the same configuration,
-simulator file and mode is used and left running, one set up for anything
-else is refused, saying what differs, and otherwise tcs-moc starts tcs-sim and
-waits for it. The simulator file is compared as the configuration is, by a
-digest of what it says rather than of its bytes: of its settings and of its
-world, in one order, so that a comment or another order is the same file and
-a figure changed in the model is not. Under ``none`` it
-starts tcspecial alone. For a run started by hand, ``tcs-sim --wait`` is the
-waiting:
-
-.. code-block:: console
-
-   $ tcs-sim x.ytcs &
-   $ tcs-sim --wait x.ytcs && tcspecial x.ytcs
-
-``--wait`` waits thirty seconds, or as many as ``--wait=<seconds>`` says, and
-exits with a failure saying what it last heard: nothing, which is a tcs-sim not
-running or an address that is wrong, or a simulator still starting, or one that
-failed or is set up for another run. A simulator given several configurations
-is waited for with the same files, in the same order, and the same
-``--simulator``: what it is set up for is a digest of them in that order. A
-ground station of its own waits through ``tcsmoc::simulator::wait``, or
-``tcsmoc.simulator.wait`` in Python.
-
-Each device starts silent, until its panel's button is pressed, unless the
-simulator file says ``enable: true`` of it or of its group, and then it starts
-sending as though the button had been pressed. ``tcs-sim --sending`` starts
-every one sending, for a test with nobody at the window: the F´ bridge's is
-one (see `The F´ bridge`_).
-
-Every simulated device at once
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-``make simulated-devices-test`` runs tcspecial against tcs-sim with a device
-of each type tcs-sim simulates, and checks that each one's data reaches the
-ground:
-
-.. code-block:: console
-
-   $ make simulated-devices-test
-   ...
-     ok   text: 50 datagrams, 800 bytes, part of tcs-sim's text
-     ok   line: 50 datagrams, 800 bytes
-     ok   bus: 50 datagrams, 800 bytes
-     ...
-     left out can: no virtual CAN bus is up; make mkvcan makes one, as root
-
-It writes its configuration into ``tests/simulated-devices/run``, where the
-simulated devices' paths are: a device file, a serial line, a serial line that
-is an RS-485 bus, a SPI peripheral, an rpmsg channel and an IIO buffer, each a
-file or pseudo-terminal tcs-sim makes, and an HDLC line reached at its
-``sim_address``. A CAN device is added where a virtual CAN bus is up, and a
-GPIO device where a ``gpio-sim`` chip is there for the user running it; the
-test makes neither, since both need root, and says which it left out. It starts
-tcs-sim with ``--sending``, waits for it, starts tcspecial, connects as a ground
-station does, and listens for ten seconds. Then it stops tcs-sim with a signal,
-as a harness does, and checks that every simulated device is gone. tcs-sim's
-window opens for the length of the test, so a display is needed.
-
-Its ports are 47000 to 47999, and it holds ``tcs-ports.lock``, beside the
-main checkout (``TCS_PORTS_LOCK``, from ``beside.mk``), while it runs, so that it never runs at the same time as another
-test that starts tcspecial and tcs-sim and holds the same lock.
-
-Building tcspecial for a vehicle
---------------------------------
-
-A tcspecial contains the device types it was built with, and no others.
-Each type is a Cargo feature named as a configuration writes the type --
-``device-file``, ``serial``, ``i2c``, ``spi``, ``i2c_tmass``, ``spi_tmass``,
-``can``, ``iio``, ``rpmsg``, ``gpio_in``, ``gpio_out``, ``gpio_inout`` and
-``hdlc``, and ``raw`` for raw network sockets, a sensor's feature bringing its
-bus's with it -- and a build
-with the defaults has all of them, which is what ``cargo build --workspace``
-and the tests make. A build for a vehicle names the types it flies:
-
-.. code-block:: console
-
-   $ cargo build -p tcspecial --release --no-default-features \
-       --features serial,i2c
-
-Build it with ``-p tcspecial`` and nothing else beside it: Cargo turns on,
-for everything built in one command, every feature anything in that command
-asks for.
-
-The network type over UDP, TCP and Unix-domain sockets is in every build,
-because the link to the ground is UDP, and so is every node that reaches no
-interface: computations, logs, tees, null nodes, the ping node and the app
-nodes. ``i2c``, ``spi``, their sensors, ``can``, ``iio``, ``rpmsg``, the
-three kinds of discrete lines and ``hdlc`` are Linux interfaces, and asking for one when building for another operating
-system stops the build, saying which.
-
-A build says what it contains:
-
-.. code-block:: console
-
-   $ tcspecial --types
-   serial,i2c
-
-and says it again as it starts, as ``device types built:``. A configuration
-with a node of a type the build lacks is refused before anything is opened:
-
-.. code-block:: console
-
-   "heaters_1" is a gpio node, and the tcspecial it is for is built without
-   gpio: build tcspecial with --features gpio, or take the node out of the
-   configuration
-
-``tcs-verify --types=`` asks the same question on the ground, without the
-vehicle; see the `tcs-verify manual <tcs-verify.html>`__.
-
-Watching tcspecial work
------------------------
-
-A tcspecial built with the ``visual`` feature can show what it is doing. Never
-build a tcspecial that flies this way: the feature is for a vehicle on a desk,
-and the window toolkit it brings in, Slint, is licensed to TCS for desktop
-programs, not for embedded systems.
-
-.. code-block:: console
-
-   $ cargo build -p tcspecial --features visual
-   $ target/debug/tcspecial --visual examples/simple-app/simple-app.ytcs
-
-The window draws the configuration as tcs-cfge does -- the three working panes,
-every node where the editor puts it, every link along its route, and the
-simulator file's physical model in the Physical pane to their left, the
-simulator file being the one tcs-sim would read for the configuration,
-``DEVICE_SIM_YAML`` or the one beside it, read for the drawing and nothing else
--- and lights a link each time data is sent over it: a wide line, a shade
-lighter than the link's own colour, appears under it and goes a quarter of a
-second later. A link carrying a reading every second blinks once a second.
-
-A configuration that includes other files opens a window for each of them as
-well, at any depth, drawn as tcs-cfge draws that subdiagram's page, with its
-edge in the margins and its own physical model; on the page of the file that
-includes it, each is a box, and a node inside it, however deep, is drawn at
-the box. A link blinks on every page it is drawn on.
-
-Nothing in the windows can be pressed. Close any of them to stop tcspecial,
-which stops as it does on an interrupt; if tcspecial stops first, the windows
-close.
-
-The window is for a run with simulated or dummy devices, so ``--visual`` wants
-a simulator file stating ``simulate: some`` or ``simulate: all`` -- the
-example's states ``all``. Under ``simulate: none``, which is the flight
-setting and what a run without a simulator file gets, it is refused before
-anything is opened: a window there would be a window opened in flight.
-
-A tcspecial built without the feature refuses ``--visual``, saying how to
-build one that has it.
-
-A lossy link to the ground
---------------------------
-
-The ground can lose packets on its link to the vehicle, to test a ground
-station or a vehicle against a link that drops them. tcspecial does not: no
-build of it holds anything that loses a packet, so none can fly. The rate is
-in the run's simulator file, beside its other settings, in a section of its
-own:
-
-.. code-block:: yaml
-
-   gateway:
-     bit_error_rate: 1e-5
-     seed: 42
-
-tcs-moc and lander-station lose packets in their own links. A ground
-through Yamcs -- ``thermostat_yamcs.py``, ``ping_yamcs.py``,
-``lander_yamcs.py`` -- starts ``tcs-relay`` between Yamcs and the vehicle,
-which loses them there, and holds them for the lander's delay as well:
-
-.. code-block:: console
-
-   $ DEVICE_SIM_YAML=lossy-sim.yaml target/debug/tcs-moc \
-       examples/thermostat/thermostat.ytcs
-
-``bit_error_rate`` is flips per bit, from 0 to 1. Each packet up or down -- a
-command, an answer, a beacon, the gateway's data either way -- is lost whole
-with the chance that at least one of its bits flips, ``1 - (1 - p)^bits``: at
-``1e-5``, a 100-byte packet is lost about one time in 125. ``seed`` is where
-the random numbers start:
-
-* left out, or blank: the default, 1, so that every run loses the same
-  packets;
-* a whole number: that number, to have again the losses of a run that used
-  it;
-* ``random``: one drawn from the clock, for losses no run has had before.
-
-The ground says the seed and which of the three it was as it starts, so that
-a run with a random seed can be had again by stating the seed it drew.
-
-It is simulation, so the ground refuses it under ``simulate: none``, the
-flight setting, as it refuses the lander's delay: a ground that lost packets
-in a flight would be as wrong as a vehicle that did.
-
-Test code and the flight check
-------------------------------
-
-``--visual`` is *test code*: there for testing, and
-never to fly. tcspecial checks for test code before it sends its first beacon,
-and every beacon then says what it found, in the field after the restart
-flag:
-
-* ``flight``: the run is under ``simulate: none`` and the build has no
-  feature that never flies.
-* ``test``: anything else -- a run under ``simulate: some`` or ``all``, or a
-  build with the ``visual`` feature, whether or not it is asked for.
-
-It is in every beacon, not said once, because any packet can be lost.
-
-After starting tcspecial for a flight, wait long enough for it to start, then
-check the flight check of a beacon heard since: it must say ``flight``. tcs-moc
-run under ``simulate: none`` does this for you: a beacon saying ``test``
-puts ``TEST CODE`` first on its beacon line and asks whether to go on. A
-station that has heard no beacon has not heard the check.
-
-Testing
-=======
-Testing is done with two programs, and a third that checks the files they
-read, each with a manual of its own:
-
-* tcs-moc - Simulates an operations center/mission control application. It
-  communicates to TCSpecial via UDP datagrams: see the `tcs-moc manual
-  <tcs-moc.html>`__.
-
-* tcs-sim - Simulates devices using various types of communication protocols
-  and errors: see the `tcs-sim manual <tcs-sim.html>`__.
-
-* tcs-verify - Checks a configuration and prints what is wrong with it, without
-  running any of it: see the `tcs-verify manual <tcs-verify.html>`__.
 
 Crates Used
 ===========
@@ -6811,7 +7103,7 @@ that satisfies both.
 manifests and ``Cargo.lock``: it fails where a crate they name has no row, a
 row names one they do not, or a row's *asked* or *locked* is out of date.
 
-.. list-table::
+.. list-table:: The crates tcspecial is built from
    :header-rows: 1
    :widths: 18 10 14 22 26 10
 

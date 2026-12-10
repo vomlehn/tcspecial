@@ -131,6 +131,8 @@ Parts that are only read: what each says goes towards the ground.
 | BPW34 | Silicon PIN photodiode, for a coarse sun sensor | Vishay (`vishay`) | `bpw34` | no | no |
 | VEML7700 | Ambient light sensor | Vishay (`vishay`) | `veml7700` | no | no |
 
+Table: The sensors TCS knows
+
 ## Actuators
 
 Parts that are only driven: what the ground or a computation sends
@@ -147,6 +149,8 @@ reaches them.
 | TPS22918 | Load switch | Texas Instruments (`ti`) | `tps22918` | no | no |
 | TPS22965 | Load switch | Texas Instruments (`ti`) | `tps22965` | no | no |
 | TB6612FNG | Dual H-bridge motor driver | Toshiba (`toshiba`) | `tb6612fng` | no | no |
+
+Table: The actuators TCS knows
 
 ## Sensors/actuators
 
@@ -172,6 +176,8 @@ commands.
 | TPS2553-1 | Current limiter | Texas Instruments (`ti`) | `tps2553-1` | no | no |
 | TPS25940 | EFuse with fault and power-good outputs | Texas Instruments (`ti`) | `tps25940` | no | no |
 | Micro-Modem 2 | Acoustic modem | Woods Hole Oceanographic Institution (`whoi`) | `micromodem-2` | no | no |
+
+Table: The sensors/actuators TCS knows
 
 ## See also
 

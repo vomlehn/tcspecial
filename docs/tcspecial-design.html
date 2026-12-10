@@ -1281,6 +1281,7 @@ what the ground sends, on its way to a device. <tt class="docutils literal"><spa
 ``-in`` a data sink</strong>, which is the whole of the rule a reader has to remember.
 There are four:</p>
 <table border="1" class="docutils">
+<caption>The four terminals</caption>
 <colgroup>
 <col width="20%" />
 <col width="20%" />
@@ -1527,6 +1528,7 @@ temperature, and drives a switch with a number.</p>
 vote's <tt class="docutils literal">in0</tt>, and each attribute a command can set. Which type is the
 node type's to say, either outright or by an attribute of the node:</p>
 <table border="1" class="last docutils">
+<caption>What each node type takes and sends</caption>
 <colgroup>
 <col width="22%" />
 <col width="39%" />
@@ -2469,6 +2471,7 @@ rather than to the ground, and the computer answers to the ground in turn.
 Whatever tcspecial answers to is its commander, reached through a gateway
 node, and there are three kinds of gateway:</p>
 <table border="1" class="docutils">
+<caption>The three kinds of gateway</caption>
 <colgroup>
 <col width="18%" />
 <col width="27%" />
@@ -2538,6 +2541,7 @@ mission has asked for.</p>
 <p>So the kind decides how the other links in <tt class="docutils literal">tcspecial</tt> are written, as an
 endpoint's type decides what locates it:</p>
 <table border="1" class="docutils">
+<caption>How each kind of gateway writes the links</caption>
 <colgroup>
 <col width="22%" />
 <col width="39%" />
@@ -3814,6 +3818,7 @@ loaded, naming the nodes and the units.</dd>
 while leaving the range a vehicle needs, and the table of them is
 <tt class="docutils literal"><span class="pre">tcsprotocol::unit</span></tt>, the one place it is stated:</p>
 <table border="1" class="last docutils">
+<caption>The units and their steps</caption>
 <colgroup>
 <col width="24%" />
 <col width="14%" />
@@ -6347,13 +6352,14 @@ nanoseconds.</p>
 <h3><a class="toc-backref" href="#toc-entry-68">PING</a></h3>
 <p>Verify that TLSpecial is able to process commands.</p>
 <table border="1" class="docutils">
+<caption>PING_CM</caption>
 <colgroup>
-<col width="22%" />
+<col width="19%" />
 <col width="14%" />
 <col width="1%" />
-<col width="12%" />
+<col width="13%" />
 <col width="1%" />
-<col width="49%" />
+<col width="51%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -6381,11 +6387,12 @@ nanoseconds.</p>
 <p>Enable a restart of TCSpecial for as long as the <tt class="docutils literal">tcspecial</tt> section's
 <tt class="docutils literal">restart_arm_valid</tt> says, and for twenty minutes where it says nothing.</p>
 <table border="1" class="docutils">
+<caption>RESTART_ARM_CM</caption>
 <colgroup>
-<col width="21%" />
-<col width="16%" />
+<col width="22%" />
+<col width="17%" />
 <col width="15%" />
-<col width="48%" />
+<col width="46%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -6400,14 +6407,14 @@ nanoseconds.</p>
 </tr>
 <tr><td>arm_key</td>
 <td>ArmKey</td>
-<td>Value that must match the RESTART
-command key</td>
+<td>Value that must match the
+RESTART command key</td>
 </tr>
 <tr><td>target</td>
 <td>Checksum</td>
-<td>The configuration to restart onto:
-one the vehicle does not hold is
-refused <tt class="docutils literal">NotFound</tt></td>
+<td>The configuration to restart
+onto: one the vehicle does not
+hold is refused <tt class="docutils literal">NotFound</tt></td>
 </tr>
 <tr><td rowspan="3">RESTART_ARM_TM</td>
 <td colspan="3">Parameters</td>
@@ -6431,11 +6438,12 @@ not load, is answered <tt class="docutils literal">NotFound</tt>, and nothing re
 for what a restart does. The layouts of the three on the link are in <a class="reference internal" href="#the-fixed-commands">The
 fixed commands</a>.</p>
 <table border="1" class="docutils">
+<caption>RESTART_CM</caption>
 <colgroup>
-<col width="21%" />
-<col width="16%" />
+<col width="18%" />
+<col width="17%" />
 <col width="15%" />
-<col width="48%" />
+<col width="50%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -6556,6 +6564,7 @@ the hand-written packer that came before wrote, byte for byte. For example:</p>
 tcspecial:1.2.3:d41d8cd98f00b204e9800998ecf8427e:42:normal:flight:locked:status-ok:89ab...4567:0123...cdef
 </pre>
 <table border="1" class="docutils">
+<caption>The beacon's fields</caption>
 <colgroup>
 <col width="15%" />
 <col width="85%" />
@@ -6897,10 +6906,11 @@ taking an opcode another command has had. No other command uses them.</dd>
 nothing else, and are never given another field: a change to one is a
 new fixed command with an opcode of its own.</p>
 <table border="1" class="last docutils">
+<caption>The fixed commands' layouts</caption>
 <colgroup>
 <col width="17%" />
-<col width="8%" />
-<col width="75%" />
+<col width="9%" />
+<col width="74%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Packet</th>
@@ -6932,8 +6942,8 @@ new fixed command with an opcode of its own.</p>
 <tr><td>its answer</td>
 <td>0x04</td>
 <td>opcode 1, sequence 4, status 1, time 8,
-running checksum 16, build version 3 (major, minor,
-patch), newest sequence taken 4</td>
+running checksum 16, build version 3 (major,
+minor, patch), newest sequence taken 4</td>
 </tr>
 </tbody>
 </table>
@@ -8006,6 +8016,7 @@ goes on serving whichever station matched it.</p>
 <div class="section" id="what-is-dropped-and-where">
 <h3><a class="toc-backref" href="#toc-entry-99">What is dropped, and where</a></h3>
 <table border="1" class="docutils">
+<caption>What is dropped, and where</caption>
 <colgroup>
 <col width="45%" />
 <col width="55%" />
@@ -8125,9 +8136,10 @@ beneath, which the ground had heard, runs again.</dd>
 <dt>Requirement</dt>
 <dd><p class="first">How the child ends says what the supervisor does next:</p>
 <table border="1" class="docutils">
+<caption>What the supervisor does as the child ends</caption>
 <colgroup>
-<col width="47%" />
-<col width="53%" />
+<col width="49%" />
+<col width="51%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">The child exits</th>
@@ -8542,6 +8554,7 @@ whatever the beacon says, and tcs-moc takes its command link down. A number
 the same as the last is a beacon delivered twice, and counts for nothing; a
 number higher by more than one says how many were missed.</p>
 <table border="1" class="docutils">
+<caption>What a ground station hears of a restart</caption>
 <colgroup>
 <col width="24%" />
 <col width="38%" />
@@ -9174,8 +9187,8 @@ reliable as well. <tt class="docutils literal">SOCK_STREAM</tt> has stream seman
 is a family whose sockets must be told one -- an <tt class="docutils literal">IPPROTO_</tt>, <tt class="docutils literal">ETH_P_</tt>,
 <tt class="docutils literal">NETLINK_</tt>, <tt class="docutils literal">CAN_</tt> or <tt class="docutils literal">BTPROTO_</tt> number -- and 0 one where the default
 will do.</p>
-<p><strong>Linux Networking Families and Types</strong></p>
 <table border="1" class="docutils">
+<caption>Linux Networking Families and Types</caption>
 <colgroup>
 <col width="27%" />
 <col width="31%" />
@@ -9359,6 +9372,7 @@ connectionless L2CAP and its <tt class="docutils literal">SOCK_RAW</tt> HCI.</p>
 <p>Families that carry nothing a device could send, or are gone from Linux, and
 which a network node will not be given.</p>
 <table border="1" class="docutils">
+<caption>Families a network node is not given</caption>
 <colgroup>
 <col width="19%" />
 <col width="81%" />
@@ -9424,8 +9438,8 @@ the name says where to look, and the type says what else must be said about it
 and which implementation opens it. The two that are not device files at all
 are <tt class="docutils literal">network</tt>, which is a socket at an address, and <tt class="docutils literal">can</tt>, which is a
 socket on an interface.</p>
-<p><strong>Endpoints Opened Through Device Files</strong></p>
 <table border="1" class="docutils">
+<caption>Endpoints Opened Through Device Files</caption>
 <colgroup>
 <col width="22%" />
 <col width="42%" />
@@ -9601,6 +9615,7 @@ tcspecial supports it, what Linux offers for it, and which landers offer it.
 Landers are named by series: Apollo 11 to 17 are &quot;Apollo&quot;, Peregrine and
 Griffin are &quot;Astrobotic&quot;.</p>
 <table border="1" class="docutils">
+<caption>Lunar lander device interfaces</caption>
 <colgroup>
 <col width="24%" />
 <col width="22%" />
@@ -9715,6 +9730,7 @@ table above has them all, the interfaces tcspecial does not yet support
 included -- SpaceWire, MIL-STD-1553B and time at the tone among them -- and
 where each row comes from.</p>
 <table border="1" class="docutils">
+<caption>Each lander interface's device type</caption>
 <colgroup>
 <col width="30%" />
 <col width="30%" />
@@ -10873,12 +10889,12 @@ bus's bytes. Only the turnaround and its delays go unexercised. Under
 <tt class="docutils literal">simulate: none</tt> no simulated device starts, so a flight line always has
 the mode applied and read back.</dd>
 </dl>
-<p><strong>A line's terms</strong></p>
 <table border="1" class="docutils">
+<caption>An RS-485 line's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="21%" />
+<col width="14%" />
+<col width="66%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11002,12 +11018,12 @@ an I<sup>2</sup>C bus where the request is the master's own read.</dd>
 a CAN controller: <tt class="docutils literal">ip link set dev hdlc0 up</tt>, from whatever starts the
 vehicle. What this does is set the line's terms and move its frames.</dd>
 </dl>
-<p><strong>A line's terms</strong></p>
 <table border="1" class="docutils">
+<caption>An HDLC line's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="18%" />
+<col width="14%" />
+<col width="68%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11069,11 +11085,11 @@ I2C needs none of that, because the protocol fixes it: every byte is eight
 data bits, most significant bit first, followed by an acknowledge bit. What a
 device does carry is how the master addresses the chip and how far it will go
 to complete a transfer.</p>
-<p><strong>A bus's terms</strong></p>
 <table border="1" class="docutils">
+<caption>An I2C bus's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
+<col width="19%" />
+<col width="14%" />
 <col width="67%" />
 </colgroup>
 <thead valign="bottom">
@@ -11168,10 +11184,11 @@ that can read only a stream cannot run any of them.</p>
 <p>So an I2C device may state four more terms, and is best under its maker
 and part (see <a class="reference internal" href="#devices-by-maker-and-part">Devices by Maker and Part</a>):</p>
 <table border="1" class="docutils">
+<caption>An I2C device's further terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="21%" />
+<col width="14%" />
+<col width="66%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11182,9 +11199,10 @@ and part (see <a class="reference internal" href="#devices-by-maker-and-part">De
 <tbody valign="top">
 <tr><td>setup</td>
 <td>No</td>
-<td>The registers written once each time the device
-is opened, in order: each a <tt class="docutils literal">register</tt>, its
-<tt class="docutils literal">bytes</tt> and the <tt class="docutils literal">value</tt> written to it</td>
+<td>The registers written once each time the
+device is opened, in order: each a
+<tt class="docutils literal">register</tt>, its <tt class="docutils literal">bytes</tt> and the <tt class="docutils literal">value</tt>
+written to it</td>
 </tr>
 <tr><td>reads</td>
 <td>No</td>
@@ -11193,8 +11211,8 @@ each a <tt class="docutils literal">register</tt> and its <tt class="docutils li
 </tr>
 <tr><td>read_once</td>
 <td>No</td>
-<td>The registers read once each time the device is
-opened, after <tt class="docutils literal">setup</tt>, in order: each a
+<td>The registers read once each time the device
+is opened, after <tt class="docutils literal">setup</tt>, in order: each a
 <tt class="docutils literal">register</tt> and its <tt class="docutils literal">bytes</tt></td>
 </tr>
 <tr><td>read_once_file</td>
@@ -11448,12 +11466,12 @@ problems by file and line, as it does for the rest of a device.</p>
 <p>SPI is clocked and full duplex, so, as with I2C, there is no parity and there
 are no stop bits; a transfer is delimited by the chip select rather than by
 framing bits. What a device carries is the shape of the clock and of a word.</p>
-<p><strong>A peripheral's terms</strong></p>
 <table border="1" class="docutils">
+<caption>A SPI peripheral's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="21%" />
+<col width="14%" />
+<col width="66%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11517,12 +11535,12 @@ or a GPIO-wired panel, gives an event device, <tt class="docutils literal">/dev/
 same reads serve every one of them. An <tt class="docutils literal">input</tt> node reads such a
 device. Its axes are absolute axes: the stick's place within a range the
 driver states.</p>
-<p><strong>An input device's terms</strong></p>
 <table border="1" class="docutils">
+<caption>An input device's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="18%" />
+<col width="14%" />
+<col width="68%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11614,10 +11632,11 @@ reading allocates in tcspecial's main loop.</dd>
 <tt class="docutils literal">/dev/snd/pcmC0D0p</tt> to play: a hydrophone, or the analogue side of an
 acoustic modem.</p>
 <table border="1" class="docutils">
+<caption>An audio device's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="18%" />
+<col width="14%" />
+<col width="68%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11660,9 +11679,10 @@ elsewhere.</dd>
 <p><strong>A camera: a</strong> <tt class="docutils literal">camera</tt> <strong>device</strong></p>
 <p>A V4L2 capture device, <tt class="docutils literal">/dev/videoN</tt>.</p>
 <table border="1" class="docutils">
+<caption>A camera device's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
+<col width="19%" />
+<col width="14%" />
 <col width="67%" />
 </colgroup>
 <thead valign="bottom">
@@ -11705,10 +11725,11 @@ before anything reaches the ground.</dd>
 <p>A real-time clock, <tt class="docutils literal">/dev/rtcN</tt>: the vehicle's own clock, which keeps
 time with the computer off and drifts.</p>
 <table border="1" class="docutils">
+<caption>A clock device's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="21%" />
+<col width="14%" />
+<col width="66%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11739,10 +11760,11 @@ drifted. Alarms are not supported.</dd>
 vehicle on the surface, or a rover near its base, needs to know before
 it sends a large amount of data.</p>
 <table border="1" class="docutils">
+<caption>A Wi-Fi device's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="21%" />
+<col width="14%" />
+<col width="66%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11773,10 +11795,11 @@ which are not changed.</dd>
 <p>A Bluetooth Low Energy sensor, read through the kernel's Bluetooth
 sockets: the attribute protocol over L2CAP, without a daemon.</p>
 <table border="1" class="docutils">
+<caption>A Bluetooth device's terms</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="21%" />
+<col width="14%" />
+<col width="66%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11818,12 +11841,12 @@ connection is retried as any device's endpoint is reopened.</dd>
 needs to be told where one read ends. Four attributes say so, written flat
 beside the node's other terms. A stream is a line or a stream socket: a
 network node whose protocol is <tt class="docutils literal">tcp</tt> or <tt class="docutils literal">unix_stream</tt>.</p>
-<p><strong>Stream attributes</strong></p>
 <table border="1" class="docutils">
+<caption>Stream attributes</caption>
 <colgroup>
-<col width="20%" />
-<col width="13%" />
-<col width="67%" />
+<col width="21%" />
+<col width="14%" />
+<col width="66%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Name</th>
@@ -11845,8 +11868,9 @@ what has arrived, or <tt class="docutils literal">none</tt></td>
 <tr><td>terminators</td>
 <td>See
 below</td>
-<td>A list of byte sequences, each in the notation a
-trigger is written in, any of which ends a read</td>
+<td>A list of byte sequences, each in the notation
+a trigger is written in, any of which ends a
+read</td>
 </tr>
 <tr><td>length_prefix</td>
 <td>See
@@ -11970,11 +11994,11 @@ neither attribute is reported as an error rather than being taken for it.</p>
 <p>XML carries every attribute value as text, while YAML distinguishes
 numbers from strings. Both are accepted everywhere a value is expected, so the
 same value may be written <tt class="docutils literal">8</tt> or <tt class="docutils literal">&quot;8&quot;</tt> without changing its meaning.</p>
-<p><strong>Value syntax</strong></p>
 <table border="1" class="docutils">
+<caption>Value syntax</caption>
 <colgroup>
-<col width="19%" />
-<col width="81%" />
+<col width="20%" />
+<col width="80%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Type</th>
@@ -11986,12 +12010,12 @@ same value may be written <tt class="docutils literal">8</tt> or <tt class="docu
 <td>Decimal, or hexadecimal with an <tt class="docutils literal">0x</tt> prefix</td>
 </tr>
 <tr><td>Bytes</td>
-<td>Parts one after another, each a C string in quotes or bytes
-in hexadecimal in square brackets: <tt class="docutils literal">&quot;AT&quot; [0D 0A]</tt></td>
+<td>Parts one after another, each a C string in quotes or
+bytes in hexadecimal in square brackets: <tt class="docutils literal">&quot;AT&quot; [0D 0A]</tt></td>
 </tr>
 <tr><td>Timeout</td>
-<td>A whole number with a unit of <tt class="docutils literal">us</tt>, <tt class="docutils literal">ms</tt>, or <tt class="docutils literal">s</tt>, or
-the word <tt class="docutils literal">none</tt></td>
+<td>A whole number with a unit of <tt class="docutils literal">us</tt>, <tt class="docutils literal">ms</tt>, or <tt class="docutils literal">s</tt>,
+or the word <tt class="docutils literal">none</tt></td>
 </tr>
 <tr><td>List</td>
 <td>A YAML sequence, or one XML element for each entry</td>
@@ -12073,6 +12097,7 @@ Linux itself.</p>
 <p>Each of these uses an interface only Linux has: a kernel ABI through a
 character device and <tt class="docutils literal">ioctl</tt>, a socket family, or a Linux file system.</p>
 <table border="1" class="docutils">
+<caption>The Linux-only interfaces</caption>
 <colgroup>
 <col width="20%" />
 <col width="40%" />
@@ -12664,10 +12689,11 @@ pseudo-terminal.</dd>
 </dl>
 <p>Which ways a type has:</p>
 <table border="1" class="docutils">
+<caption>The ways each type may be reached</caption>
 <colgroup>
-<col width="41%" />
+<col width="40%" />
 <col width="23%" />
-<col width="36%" />
+<col width="37%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Types</th>

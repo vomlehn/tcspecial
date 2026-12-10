@@ -11,7 +11,10 @@ Introduction
 
 ``tcs-verify`` reads a configuration and says what is wrong with it, without
 opening a socket or a device node. It takes one file, two or three, the
-tcspecial configuration first, and ``-h`` or ``--help`` prints how:
+tcspecial configuration first, and ``-h`` or ``--help`` prints how. It
+comes in the ``tcs-tools`` package, as ``tcs-verify``; the examples below
+run it from a checkout, where ``cargo run --bin tcs-verify --`` takes its
+place:
 
 .. code-block:: console
 

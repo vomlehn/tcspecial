@@ -13,24 +13,28 @@ use tcsprotocol::graph::role::Role;
 use tcsprotocol::node::chip::{Maker, Part, MAKERS};
 
 /// The roles, in the order the document gives their sections, each with
-/// its section's heading and what the section says first.
-const SECTIONS: [(Role, &str, &str); 3] = [
+/// its section's heading, what the section says first, and its table's
+/// title.
+const SECTIONS: [(Role, &str, &str, &str); 3] = [
     (
         Role::Sensor,
         "Sensors",
         "Parts that are only read: what each says goes towards the ground.",
+        "The sensors TCS knows",
     ),
     (
         Role::Actuator,
         "Actuators",
         "Parts that are only driven: what the ground or a computation sends\n\
          reaches them.",
+        "The actuators TCS knows",
     ),
     (
         Role::SensorActuator,
         "Sensors/actuators",
         "Parts that are both read and driven: each reports, and takes\n\
          commands.",
+        "The sensors/actuators TCS knows",
     ),
 ];
 
@@ -104,12 +108,13 @@ fn said(yes: bool) -> &'static str {
 ///
 /// # Arguments
 ///
-/// * `role` - The parts' role.
+/// * `role`  - The parts' role.
+/// * `title` - The table's title, written after it as pandoc's caption.
 ///
 /// # Returns
 ///
 /// The table, in markdown, the parts in the order `MAKERS` gives them.
-fn table(role: Role) -> String {
+fn table(role: Role, title: &str) -> String {
     let parts: Vec<(&Maker, &Part)> = MAKERS
         .iter()
         .flat_map(|maker| maker.parts.iter().map(move |part| (maker, part)))
@@ -145,6 +150,7 @@ fn table(role: Role) -> String {
             said(dummy(part))
         );
     }
+    let _ = writeln!(out, "\nTable: {title}");
     out
 }
 
@@ -198,8 +204,9 @@ fn document() -> String {
          sensor where its readings go towards the ground, and an actuator\n\
          where commands reach it.\n",
     );
-    for (role, heading, says) in SECTIONS {
-        let _ = write!(out, "\n## {heading}\n\n{says}\n\n{}", table(role));
+    for (role, heading, says, title) in SECTIONS {
+        let _ =
+            write!(out, "\n## {heading}\n\n{says}\n\n{}", table(role, title));
     }
     out.push_str(
         "\n## See also\n\

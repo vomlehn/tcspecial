@@ -37,6 +37,8 @@ there is one, and from beside itself where the package is installed.
 | `tcsprotocol/sim_handler/` | `tcsprotocol::sim_handler` through libtcsmoc-c | The same, for a simulator file. |
 | `tcsmoc/bus.py` | `tcsmoc/src/bus.rs` (`Ground`); `sbn::Liveness`, through `tcsprotocol._rust` | A station's one SBN peer of the cFS end as tcs-sim simulates it, on a thread of its own, turning the bus back into loopback UDP links, so that `beacon.open` and `listening.command_link_of` work for a configuration that answers to cFS as for one that answers to the radio. Only the fixed commands go over it. |
 
+Table: The Python modules, and the Rust each is written after
+
 And beside the ping example, because it is the example's own part of the ground
 station: `examples/ping-common/ping_ground.py`, written after
 `tcsmoc/src/ping.rs` -- the ground's half of a ping, which tcs-moc pings

@@ -420,6 +420,7 @@ ending at the gateway node.</p>
 TCSpecial, and so that every device has a simulated device tcs-sim already
 provides:</p>
 <table border="1" class="docutils">
+<caption>The science deck's devices</caption>
 <colgroup>
 <col width="46%" />
 <col width="45%" />
@@ -553,6 +554,7 @@ It is asked once a second, by its own <tt class="docutils literal">trigger_inter
 <p>Adding a node can move every other node's port. Node ids are places in the
 sorted names, and <tt class="docutils literal">regolith_thermometer</tt> sorts before <tt class="docutils literal">seismometer</tt>:</p>
 <table border="1" class="docutils">
+<caption>Node ids and ports in stages 1 and 2</caption>
 <colgroup>
 <col width="39%" />
 <col width="15%" />
@@ -1029,17 +1031,18 @@ its name, <tt class="docutils literal">gateway</tt>, which every line to it is w
 subsystem file changes. What does change is how each reading is addressed
 on its way:</p>
 <table border="1" class="docutils">
+<caption>How a reading is addressed, by gateway</caption>
 <colgroup>
-<col width="24%" />
-<col width="13%" />
-<col width="24%" />
-<col width="39%" />
+<col width="25%" />
+<col width="14%" />
+<col width="25%" />
+<col width="35%" />
 </colgroup>
 <thead valign="bottom">
 <tr><th class="head">Stage</th>
 <th class="head">gateway</th>
 <th class="head">gateway node</th>
-<th class="head">a reading from node id <em>k</em></th>
+<th class="head">reading from node id <em>k</em></th>
 </tr>
 </thead>
 <tbody valign="top">
@@ -1052,24 +1055,25 @@ on its way:</p>
 <tr><td><tt class="docutils literal"><span class="pre">stage-10</span></tt></td>
 <td><tt class="docutils literal">fprime</tt></td>
 <td><tt class="docutils literal">gateway_fprime</tt></td>
-<td>the same, to <tt class="docutils literal">bridge_base</tt> +
-<em>k</em>, which F´'s TcsBridge
+<td>the same, to
+<tt class="docutils literal">bridge_base</tt> + <em>k</em>,
+which F´'s TcsBridge
 gives the ID
 <tt class="docutils literal">fprime_id_base</tt> + <em>k</em></td>
 </tr>
 <tr><td><tt class="docutils literal"><span class="pre">stage-10-cfs</span></tt></td>
 <td><tt class="docutils literal">cfs</tt></td>
 <td><tt class="docutils literal">gateway_cfs</tt></td>
-<td>a cFS packet on the software
-bus, message ID
-<tt class="docutils literal">tlm_base</tt> + <em>k</em></td>
+<td>a cFS packet on the
+software bus, message
+ID <tt class="docutils literal">tlm_base</tt> + <em>k</em></td>
 </tr>
 <tr><td><tt class="docutils literal"><span class="pre">stage-10-yamcs</span></tt></td>
 <td><tt class="docutils literal">yamcs</tt></td>
 <td><tt class="docutils literal">gateway_yamcs</tt></td>
 <td>a CCSDS packet to
-<tt class="docutils literal">ground_base</tt> + <em>k</em>, APID
-<tt class="docutils literal">apid_base</tt> + <em>k</em></td>
+<tt class="docutils literal">ground_base</tt> + <em>k</em>,
+APID <tt class="docutils literal">apid_base</tt> + <em>k</em></td>
 </tr>
 </tbody>
 </table>

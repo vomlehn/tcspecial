@@ -39,6 +39,329 @@ stands in for.
    decided. The window (3) is how a person changes what tcs-sim does while it
    runs: see `Step by step`_.
 
+The tcs-sim window
+==================
+One panel per simulated device, in a grid, and a ``Quit All`` button at the
+foot of the window. Nothing in the window names a device or fixes how many
+there are: the two configuration files decide that, so a device added to or
+removed from them adds or removes a panel.
+
+Simulating several configurations together, as the lander's two do, tcs-sim
+shows each one's panels in a box of its own, one above the next, in the
+order the command line names them: "TCSpecial A" for the first, "TCSpecial
+B" for the second, each label inside its box at the top left. Within a box
+the panels are three across in their names' order, and each panel's number
+is its device's place in its own configuration.
+
+SIGHUP, SIGINT and SIGTERM do what ``Quit All`` does: every device stops and
+its simulated device is cleared, and then tcs-sim exits with the status a shell
+gives a program the signal ended, 128 more than the signal's number -- 130 for
+SIGINT. A second signal, for a stop that is taking too long, ends tcs-sim at
+once with status 1 and clears nothing.
+
+Each panel shows, from the top:
+
+the name, the number and the status
+  The number is the device's place in the configuration, as tcs-moc's
+  panels show it, so the two windows name the same device the same way. The
+  status says ``Running`` while the device is sending and ``Stopped``
+  while it is not, in black for the one and in bold red for the other.
+
+how the device is reached
+  The same description tcs-moc's panels carry for the handler at the other end
+  of the link.
+
+A device's packet and segment sizes and the intervals between its packets
+and between their segments are not shown: they are the simulator
+configuration's, set there and read once (see `The Simulator
+Configuration`_ below). A segment is a piece of a packet, so a simulator
+configuration stating a segment larger than the packet it is given is
+refused as it is read, by tcs-sim and by tcs-verify alike, naming the
+device.
+
+Below them are the two buttons -- one to start and stop the device, described
+under `Starting and stopping a device <tcspecial.html#starting-and-stopping-a-device>`__, and ``Configuration``, described
+under `Seeing what was read <tcspecial.html#seeing-what-was-read>`__ -- and then three lines:
+
+``Sent``
+  When the last packet went, a colon, and what it was: a reading as its value in
+  its unit, a signal as its state -- a lander's ``landed`` or ``not landed`` --
+  a lander's ratings as each reads, ``87.5%, Autoland, 10:03:12``, and anything
+  else as its first few bytes, as in ``Sent: 10:00:03: 292.0875 K``. Nothing
+  sent yet ends the line at its time. A part the vehicle drives sends nothing,
+  and this line says what it is doing instead, in words, naming the heater it
+  switches in the physical model: ``heating`` or ``off``, and ``disabled, so
+  off`` while its panel has it disabled -- see `Starting and stopping a device
+  <tcspecial.html#starting-and-stopping-a-device>`__. A switch joined to a
+  ``heater`` component's ``on`` is named by the component, as in ``heater_1:
+  heating``; one joined to a thermal mass's own ``heater_1`` or ``heater_2``, as
+  in the thermostat example, by the mass and the input, as in ``zone.heater_2:
+  off``, so that a zone's two heaters' panels never say the same thing. A driven
+  part that is not a heater says ``on`` where a heater says ``heating``, or
+  ``at`` the value it is held at.
+
+``Recv``
+  When the last packet arrived, a colon, and what it was -- for a device
+  that answers requests. A device that sends of its own accord is never
+  spoken to, so this line is left blank for it rather than showing
+  ``--:--:--`` for the whole run. The line stays so that every panel is the
+  same shape; it is the two items on it that go.
+
+  Tcs-moc's panels do the same thing in the other direction: a handler whose
+  device sends of its own accord is never asked anything, so its ``Last
+  sent`` line is blank.
+
+``Pkts``
+  How many packets have gone and arrived since the device started. The
+  arrived half is there for a device that answers requests, as the ``Recv``
+  line is and for the same reason: a device that sends of its own accord is
+  never spoken to, so a count of what arrived could only ever read nought.
+  A part the vehicle drives sends nothing, so its count stays at nought;
+  what the vehicle sends it is counted, but not shown.
+
+The times and bytes are the simulator's own account of what it did, where
+tcs-moc's panels show the same transfers as the spacecraft reported them. Two
+panels disagreeing about one transfer is worth knowing about, which is why
+both are shown the same way.
+
+The lander's pane
+-----------------
+Where the world has a ``lander``, tcs-sim's window has a pane for it at the
+left of the device panels, the window opening wide and tall enough for
+both. From the top:
+
+* The landscape, drawn to scale with positive X to the right and positive Y
+  up: a black sky with stars, the same for one landscape each
+  time, as many and as bright as the night sky's to the sixth magnitude --
+  a few bright ones as small disks and many faint ones as single points,
+  dimmer the fainter; the ground, filled grey with a little brown below its line; the
+  pad, a level white line with an upright mark at each end and a light
+  flashing on top of each mark; and the lander
+  where it is, in white with thin black lines, so that it shows against
+  the sky and the ground alike. What it is doing is said in its top
+  corner, *Flying* -- *Flying - autoland engaged* while Autoland flies
+  it -- *Landed* or, on a crash, *On the Moon, no one can hear you
+  CRASH!*, and while it stands on the pad, landed, a smiling face
+  is drawn over it, gone as it lifts off again. Each landing is rated in
+  the opposite corner as *Efficiency N%*: the least propellant any pilot
+  could have landed with from where the lander was taken -- from Autoland
+  as the joystick was first taken, or from the flight's start where nobody
+  took it -- over what was used, so that a landing from far away is
+  measured as fairly as one from near. Where Autoland flew it after the
+  flight's first two seconds, the rating says *w/ Autoland*: a flight that
+  starts by itself is Autoland's until the joystick is taken, and taking
+  it at once is flying it by hand. The rating stays until the lander starts
+  again or lifts off the pad, and then fades over three seconds. A crash
+  is not rated, and nor is anything flown after a lift-off from the pad:
+  rating begins again with the next flight the lander starts. In a web page on a small screen, while none of the
+  panels is on the screen and nobody is flying the lander, the top of the
+  picture says how to reach them: *Drag up for the MOC's view, 1.3 s late*,
+  *Drag left for the Moon's, live*.
+* The fuel left, as a percentage and as a bar.
+* The lander's X and Y position, velocity and acceleration, each with its
+  unit, and beside them:
+* The joystick, where the world has one: a square, its dead zone, with a
+  rectangle, as thick as the square is wide, extending from its left, right
+  and top -- the lander has no thrust down, so nothing below -- each hatched
+  along its outside a tenth of its travel apart. Press on the square, or
+  within a fingertip's reach of it, and drag: each axis reads on its own,
+  nought while the pointer is within the square's span along it, rising in a
+  straight line to one across a rectangle, positive to the right and up, and
+  held at one beyond it, so that a drag on a diagonal moves both; below the
+  square, Y stays nought. At rest a plus is drawn across the square; held, two
+  lines track the pointer instead, a vertical one across the left and right
+  rectangles, from end to end, and a horizontal one across the top rectangle,
+  from halfway up the square to its far end. When the button is let go the
+  plus comes back and both axes read nought. The joystick's X, from minus one
+  to one, and Y, from nought to one, are what its ``x`` and ``y`` give out,
+  for the vehicle to read through the simulated sensors joined to them. When
+  the window opens, and each time the lander starts again -- after a
+  crash, from the pad, or by Restart, and even while Autoland flies it --
+  unless a hand is on the joystick then, the joystick beckons: its square flashes orange
+  inside a flashing ring, and "Click or tap, and drag, to control" is written
+  above and to its right, with an arrow pointing down to the square. Taking
+  hold of the square, or pressing Pause or Autoland, ends it.
+
+At the foot of the pane are two buttons:
+
+``Pause`` and ``Resume``
+  Halt the simulated world, and set it going again from where it stood --
+  the joystick takes nothing meanwhile: the
+  lander hangs where it is, its fuel and speeds unchanged, its flashing
+  lights, the pad's and the joystick's beckoning too, held as they were,
+  and the sensors go on reporting it there. The time spent paused is left out of the
+  world's time.
+
+``Autoland`` and ``Stop Autoland``
+  Have tcs-sim try to land the lander, flying it through the joystick as a
+  pilot would -- so through the vehicles, as a pilot's commands go: up to a
+  height clear of the ground between it and the pad, across to above the
+  pad, and down onto it, slowing to a metre a second at touchdown. A
+  landing is not certain: the fuel can run out. The joystick's lines show
+  where it holds the stick; taking hold of the joystick hands it back to
+  you, and a landing stops it; once landed, the lander can be flown off
+  the pad again by hand, and landed again. A crash does not: it lets go
+  while the lander lies crashed, and flies the next flight once the lander
+  starts again, by Restart or by itself.
+
+  The autopilot flies every flight the lander starts again by itself: after a crash, once the lander's pause has run, and
+  after a landing, once it has stood on the pad for its pad wait, 10 s,
+  with nobody lifting it off meanwhile -- unless a hand flew any of the
+  flight just ended, taking hold of the joystick or switching Autoland
+  off. So a visitor who lets go at touchdown keeps the next flight, a
+  booth nobody is at flies itself again once a flight nobody flew has
+  ended, and anyone who takes the joystick takes over, Autoland going
+  off. Greyed out where the world has no joystick.
+
+Each of the lander's engines shows a plume while it fires -- the bottom
+engine's below its nozzle, a side thruster's out of the body's side, away
+from the way it pushes -- a warm off-white core in a pale orange glow,
+longer and brighter the harder it fires, as its throttle says: the
+joystick's value as the vehicle passes it on to the thruster, as the
+engine burns it, so that the bottom engine, lit, shows no less than a
+tenth. None shows once the fuel is gone or the lander has crashed;
+standing on the pad, a plume shows while its engine burns.
+
+A crash on the display explodes. A fireball, its size in proportion to the
+fuel left, swells from the lower part of the lander and fades over the
+pause, and the lander's debris flies from where it met the ground, spread
+over ninety degrees either side of the ground's perpendicular there, at a
+speed in proportion to the square of the speed it hit at; each fragment
+tumbles, and stops, half buried, where it lands. A crash off the display
+shows nothing.
+
+The pane watches the world without starting it: until a simulated device
+first asks the world anything, which is when its run begins, the pane shows
+the lander where it starts, and the joystick, moved, is held where it is
+put.
+
+Step by step
+------------
+What the window shows as the commonest things are done with it, on the
+thermostat example (``examples/thermostat``), whose five panels are the
+three temperature sensors and the two heater switches of the figure in the
+`Introduction`_. The times are the simulated run's: it starts at 10:00:00,
+and each sensor sends a reading a second, its ``packet_interval``. The
+pictures are made by ``make screenshots-tcs-sim`` from the program's own
+window, drawn without opening it.
+
+**Enabling a sensor**
+
+#. .. figure:: shots/tcs-sim-open.png
+      :alt: The tcs-sim window on the thermostat example: two rows of
+            panels -- gpio-out-tmass1,
+            gpio-out-tmass2 and temp_1, then temp_2 and temp_3 -- each
+            Stopped, with an Enable button, and Quit All at the foot.
+
+      The window as it opens. Every device is ``Stopped`` -- its simulated
+      device is made, so tcspecial finds it, but nothing goes over it -- and
+      each panel offers ``Enable``. The heater switches' first line says what
+      they are doing; the sensors' says ``Sent: --:--:--``, nothing having
+      gone yet.
+
+#. .. figure:: shots/tcs-sim-enable-2.png
+      :alt: The temp_1 panel, now Running in black, its button reading
+            Disable, its Sent line still --:--:-- and Pkts: 0 sent.
+
+      ``Enable`` pressed on ``temp_1``. The status is ``Running`` and the
+      button offers ``Disable``; no reading has gone yet.
+
+#. .. figure:: shots/tcs-sim-enable-3.png
+      :alt: The temp_1 panel three seconds later: Running, Sent: 10:00:03:
+            292.0875 K, and Pkts: 3 sent.
+
+      Three seconds on. ``Sent`` gives the time of the last reading and
+      what it was: the zone's temperature, read back from the sensor's
+      bytes as tcspecial's conversion reads them, in kelvin -- as tcs-moc
+      shows the value made of it -- and ``Pkts`` counts three. A signal
+      shows as its state, ``landed`` or ``not landed``, a lander's ratings
+      in words, and what the vehicle sent a part
+      it drives as the value or whole number it drives it to; anything
+      else, or anything that does not read as what it should be, as its
+      bytes in hexadecimal.
+
+**Switching a heater**
+
+#. .. figure:: shots/tcs-sim-heater-1.png
+      :alt: The gpio-out-tmass1 panel: Stopped in bold red, an Enable
+            button, and the line zone.heater_1: disabled, so off.
+
+      The heater switch ``gpio-out-tmass1`` as it opens. It drives the
+      zone's ``heater_1``, so its line names that heater --
+      ``gpio-out-tmass2``'s says ``zone.heater_2`` -- and disabled -- its
+      button is its power -- it is off whatever it is sent.
+
+#. tcspecial's thermostat switches it on. Nothing changes on the panel or in
+   the zone, so the panel is drawn as above: a disabled heater stays off.
+   What it was sent is kept.
+
+#. .. figure:: shots/tcs-sim-heater-2.png
+      :alt: The same panel after Enable: Running in black, a Disable
+            button, and the line zone.heater_1: heating.
+
+      ``Enable`` pressed. The ``on`` it was sent is applied at once --
+      ``zone.heater_1: heating`` -- rather than at the thermostat's next
+      decision, which comes only when the decision changes.
+
+#. .. figure:: shots/tcs-sim-heater-3.png
+      :alt: The same panel after the vehicle has switched it off: Running,
+            and the line zone.heater_1: off.
+
+      The thermostat switches it off, and the line says
+      ``zone.heater_1: off``. A heater sends nothing, so its ``Pkts`` stays
+      at nought throughout.
+
+**A fault taking effect**
+
+Faults are asked for in the simulator configuration, not in the window (see
+`Fault injection`_ below). Here the thermostat example's file has one line
+added to ``temp_3``'s entry:
+
+.. code-block:: yaml
+
+   simulated_devices:
+     - type spi_tmass:
+         - manufacturer unknown:
+             - part unk-5:
+                 - device: temp_3
+                   silent_after: 3
+                   accuracy: 0.25 K
+                   group: zone_temps
+                   lag: 6 s
+                   noise: 0.02 K
+                   offset: -0.3 K
+
+``temp_2``, which has no fault, and ``temp_3`` are enabled together:
+
+#. .. figure:: shots/tcs-sim-fault-1.png
+      :alt: The temp_2 and temp_3 panels side by side, both Running, both
+            Sent at 10:00:03 and both Pkts: 3 sent.
+
+      Three seconds on, ``temp_2`` and ``temp_3`` have each sent three
+      readings, and look alike.
+
+#. .. figure:: shots/tcs-sim-fault-2.png
+      :alt: The same two panels seven seconds later: temp_2 Sent at
+            10:00:10 with Pkts: 10 sent; temp_3 still Running but still
+            Sent at 10:00:03 with Pkts: 3 sent.
+
+      Seven seconds later ``temp_2`` has sent ten, the last at 10:00:10.
+      ``temp_3`` is still ``Running``, its link still open, but has sent
+      nothing since its third: its ``Sent`` time has stopped, which is the
+      sign a wedged instrument gives, and what tcspecial's handler for it
+      sees is readings that have stopped coming.
+
+#. .. figure:: shots/tcs-sim-fault-3.png
+      :alt: temp_3's parameters popup scrolled to its foot: From the
+            simulator configuration, packet_interval 1000 ms,
+            segment_interval 1000 ms, segment_size 3 bytes, and under
+            faults, silent_after 3 packets.
+
+      ``temp_3``'s ``Configuration`` pressed, and its list scrolled to the
+      foot with the mouse wheel: under ``faults``, at the end of what the
+      simulator configuration said, is ``silent_after 3 packets``. The list
+      is longer than the popup, and scrolls.
+
 The Simulator Configuration
 ===========================
 What simulating a device takes, which is not a property of the device: how
@@ -1253,329 +1576,6 @@ example shares with thermostat-yamcs, its world shortened here:
                    lag: 6 s
                    noise: 0.02 K
                    offset: -0.3 K
-
-The tcs-sim window
-==================
-One panel per simulated device, in a grid, and a ``Quit All`` button at the
-foot of the window. Nothing in the window names a device or fixes how many
-there are: the two configuration files decide that, so a device added to or
-removed from them adds or removes a panel.
-
-Simulating several configurations together, as the lander's two do, tcs-sim
-shows each one's panels in a box of its own, one above the next, in the
-order the command line names them: "TCSpecial A" for the first, "TCSpecial
-B" for the second, each label inside its box at the top left. Within a box
-the panels are three across in their names' order, and each panel's number
-is its device's place in its own configuration.
-
-SIGHUP, SIGINT and SIGTERM do what ``Quit All`` does: every device stops and
-its simulated device is cleared, and then tcs-sim exits with the status a shell
-gives a program the signal ended, 128 more than the signal's number -- 130 for
-SIGINT. A second signal, for a stop that is taking too long, ends tcs-sim at
-once with status 1 and clears nothing.
-
-Each panel shows, from the top:
-
-the name, the number and the status
-  The number is the device's place in the configuration, as tcs-moc's
-  panels show it, so the two windows name the same device the same way. The
-  status says ``Running`` while the device is sending and ``Stopped``
-  while it is not, in black for the one and in bold red for the other.
-
-how the device is reached
-  The same description tcs-moc's panels carry for the handler at the other end
-  of the link.
-
-A device's packet and segment sizes and the intervals between its packets
-and between their segments are not shown: they are the simulator
-configuration's, set there and read once (see `The Simulator
-Configuration`_ above). A segment is a piece of a packet, so a simulator
-configuration stating a segment larger than the packet it is given is
-refused as it is read, by tcs-sim and by tcs-verify alike, naming the
-device.
-
-Below them are the two buttons -- one to start and stop the device, described
-under `Starting and stopping a device <tcspecial.html#starting-and-stopping-a-device>`__, and ``Configuration``, described
-under `Seeing what was read <tcspecial.html#seeing-what-was-read>`__ -- and then three lines:
-
-``Sent``
-  When the last packet went, a colon, and what it was: a reading as its value in
-  its unit, a signal as its state -- a lander's ``landed`` or ``not landed`` --
-  a lander's ratings as each reads, ``87.5%, Autoland, 10:03:12``, and anything
-  else as its first few bytes, as in ``Sent: 10:00:03: 292.0875 K``. Nothing
-  sent yet ends the line at its time. A part the vehicle drives sends nothing,
-  and this line says what it is doing instead, in words, naming the heater it
-  switches in the physical model: ``heating`` or ``off``, and ``disabled, so
-  off`` while its panel has it disabled -- see `Starting and stopping a device
-  <tcspecial.html#starting-and-stopping-a-device>`__. A switch joined to a
-  ``heater`` component's ``on`` is named by the component, as in ``heater_1:
-  heating``; one joined to a thermal mass's own ``heater_1`` or ``heater_2``, as
-  in the thermostat example, by the mass and the input, as in ``zone.heater_2:
-  off``, so that a zone's two heaters' panels never say the same thing. A driven
-  part that is not a heater says ``on`` where a heater says ``heating``, or
-  ``at`` the value it is held at.
-
-``Recv``
-  When the last packet arrived, a colon, and what it was -- for a device
-  that answers requests. A device that sends of its own accord is never
-  spoken to, so this line is left blank for it rather than showing
-  ``--:--:--`` for the whole run. The line stays so that every panel is the
-  same shape; it is the two items on it that go.
-
-  Tcs-moc's panels do the same thing in the other direction: a handler whose
-  device sends of its own accord is never asked anything, so its ``Last
-  sent`` line is blank.
-
-``Pkts``
-  How many packets have gone and arrived since the device started. The
-  arrived half is there for a device that answers requests, as the ``Recv``
-  line is and for the same reason: a device that sends of its own accord is
-  never spoken to, so a count of what arrived could only ever read nought.
-  A part the vehicle drives sends nothing, so its count stays at nought;
-  what the vehicle sends it is counted, but not shown.
-
-The times and bytes are the simulator's own account of what it did, where
-tcs-moc's panels show the same transfers as the spacecraft reported them. Two
-panels disagreeing about one transfer is worth knowing about, which is why
-both are shown the same way.
-
-The lander's pane
------------------
-Where the world has a ``lander``, tcs-sim's window has a pane for it at the
-left of the device panels, the window opening wide and tall enough for
-both. From the top:
-
-* The landscape, drawn to scale with positive X to the right and positive Y
-  up: a black sky with stars, the same for one landscape each
-  time, as many and as bright as the night sky's to the sixth magnitude --
-  a few bright ones as small disks and many faint ones as single points,
-  dimmer the fainter; the ground, filled grey with a little brown below its line; the
-  pad, a level white line with an upright mark at each end and a light
-  flashing on top of each mark; and the lander
-  where it is, in white with thin black lines, so that it shows against
-  the sky and the ground alike. What it is doing is said in its top
-  corner, *Flying* -- *Flying - autoland engaged* while Autoland flies
-  it -- *Landed* or, on a crash, *On the Moon, no one can hear you
-  CRASH!*, and while it stands on the pad, landed, a smiling face
-  is drawn over it, gone as it lifts off again. Each landing is rated in
-  the opposite corner as *Efficiency N%*: the least propellant any pilot
-  could have landed with from where the lander was taken -- from Autoland
-  as the joystick was first taken, or from the flight's start where nobody
-  took it -- over what was used, so that a landing from far away is
-  measured as fairly as one from near. Where Autoland flew it after the
-  flight's first two seconds, the rating says *w/ Autoland*: a flight that
-  starts by itself is Autoland's until the joystick is taken, and taking
-  it at once is flying it by hand. The rating stays until the lander starts
-  again or lifts off the pad, and then fades over three seconds. A crash
-  is not rated, and nor is anything flown after a lift-off from the pad:
-  rating begins again with the next flight the lander starts. In a web page on a small screen, while none of the
-  panels is on the screen and nobody is flying the lander, the top of the
-  picture says how to reach them: *Drag up for the MOC's view, 1.3 s late*,
-  *Drag left for the Moon's, live*.
-* The fuel left, as a percentage and as a bar.
-* The lander's X and Y position, velocity and acceleration, each with its
-  unit, and beside them:
-* The joystick, where the world has one: a square, its dead zone, with a
-  rectangle, as thick as the square is wide, extending from its left, right
-  and top -- the lander has no thrust down, so nothing below -- each hatched
-  along its outside a tenth of its travel apart. Press on the square, or
-  within a fingertip's reach of it, and drag: each axis reads on its own,
-  nought while the pointer is within the square's span along it, rising in a
-  straight line to one across a rectangle, positive to the right and up, and
-  held at one beyond it, so that a drag on a diagonal moves both; below the
-  square, Y stays nought. At rest a plus is drawn across the square; held, two
-  lines track the pointer instead, a vertical one across the left and right
-  rectangles, from end to end, and a horizontal one across the top rectangle,
-  from halfway up the square to its far end. When the button is let go the
-  plus comes back and both axes read nought. The joystick's X, from minus one
-  to one, and Y, from nought to one, are what its ``x`` and ``y`` give out,
-  for the vehicle to read through the simulated sensors joined to them. When
-  the window opens, and each time the lander starts again -- after a
-  crash, from the pad, or by Restart, and even while Autoland flies it --
-  unless a hand is on the joystick then, the joystick beckons: its square flashes orange
-  inside a flashing ring, and "Click or tap, and drag, to control" is written
-  above and to its right, with an arrow pointing down to the square. Taking
-  hold of the square, or pressing Pause or Autoland, ends it.
-
-At the foot of the pane are two buttons:
-
-``Pause`` and ``Resume``
-  Halt the simulated world, and set it going again from where it stood --
-  the joystick takes nothing meanwhile: the
-  lander hangs where it is, its fuel and speeds unchanged, its flashing
-  lights, the pad's and the joystick's beckoning too, held as they were,
-  and the sensors go on reporting it there. The time spent paused is left out of the
-  world's time.
-
-``Autoland`` and ``Stop Autoland``
-  Have tcs-sim try to land the lander, flying it through the joystick as a
-  pilot would -- so through the vehicles, as a pilot's commands go: up to a
-  height clear of the ground between it and the pad, across to above the
-  pad, and down onto it, slowing to a metre a second at touchdown. A
-  landing is not certain: the fuel can run out. The joystick's lines show
-  where it holds the stick; taking hold of the joystick hands it back to
-  you, and a landing stops it; once landed, the lander can be flown off
-  the pad again by hand, and landed again. A crash does not: it lets go
-  while the lander lies crashed, and flies the next flight once the lander
-  starts again, by Restart or by itself.
-
-  The autopilot flies every flight the lander starts again by itself: after a crash, once the lander's pause has run, and
-  after a landing, once it has stood on the pad for its pad wait, 10 s,
-  with nobody lifting it off meanwhile -- unless a hand flew any of the
-  flight just ended, taking hold of the joystick or switching Autoland
-  off. So a visitor who lets go at touchdown keeps the next flight, a
-  booth nobody is at flies itself again once a flight nobody flew has
-  ended, and anyone who takes the joystick takes over, Autoland going
-  off. Greyed out where the world has no joystick.
-
-Each of the lander's engines shows a plume while it fires -- the bottom
-engine's below its nozzle, a side thruster's out of the body's side, away
-from the way it pushes -- a warm off-white core in a pale orange glow,
-longer and brighter the harder it fires, as its throttle says: the
-joystick's value as the vehicle passes it on to the thruster, as the
-engine burns it, so that the bottom engine, lit, shows no less than a
-tenth. None shows once the fuel is gone or the lander has crashed;
-standing on the pad, a plume shows while its engine burns.
-
-A crash on the display explodes. A fireball, its size in proportion to the
-fuel left, swells from the lower part of the lander and fades over the
-pause, and the lander's debris flies from where it met the ground, spread
-over ninety degrees either side of the ground's perpendicular there, at a
-speed in proportion to the square of the speed it hit at; each fragment
-tumbles, and stops, half buried, where it lands. A crash off the display
-shows nothing.
-
-The pane watches the world without starting it: until a simulated device
-first asks the world anything, which is when its run begins, the pane shows
-the lander where it starts, and the joystick, moved, is held where it is
-put.
-
-Step by step
-------------
-What the window shows as the commonest things are done with it, on the
-thermostat example (``examples/thermostat``), whose five panels are the
-three temperature sensors and the two heater switches of the figure in the
-`Introduction`_. The times are the simulated run's: it starts at 10:00:00,
-and each sensor sends a reading a second, its ``packet_interval``. The
-pictures are made by ``make screenshots-tcs-sim`` from the program's own
-window, drawn without opening it.
-
-**Enabling a sensor**
-
-#. .. figure:: shots/tcs-sim-open.png
-      :alt: The tcs-sim window on the thermostat example: two rows of
-            panels -- gpio-out-tmass1,
-            gpio-out-tmass2 and temp_1, then temp_2 and temp_3 -- each
-            Stopped, with an Enable button, and Quit All at the foot.
-
-      The window as it opens. Every device is ``Stopped`` -- its simulated
-      device is made, so tcspecial finds it, but nothing goes over it -- and
-      each panel offers ``Enable``. The heater switches' first line says what
-      they are doing; the sensors' says ``Sent: --:--:--``, nothing having
-      gone yet.
-
-#. .. figure:: shots/tcs-sim-enable-2.png
-      :alt: The temp_1 panel, now Running in black, its button reading
-            Disable, its Sent line still --:--:-- and Pkts: 0 sent.
-
-      ``Enable`` pressed on ``temp_1``. The status is ``Running`` and the
-      button offers ``Disable``; no reading has gone yet.
-
-#. .. figure:: shots/tcs-sim-enable-3.png
-      :alt: The temp_1 panel three seconds later: Running, Sent: 10:00:03:
-            292.0875 K, and Pkts: 3 sent.
-
-      Three seconds on. ``Sent`` gives the time of the last reading and
-      what it was: the zone's temperature, read back from the sensor's
-      bytes as tcspecial's conversion reads them, in kelvin -- as tcs-moc
-      shows the value made of it -- and ``Pkts`` counts three. A signal
-      shows as its state, ``landed`` or ``not landed``, a lander's ratings
-      in words, and what the vehicle sent a part
-      it drives as the value or whole number it drives it to; anything
-      else, or anything that does not read as what it should be, as its
-      bytes in hexadecimal.
-
-**Switching a heater**
-
-#. .. figure:: shots/tcs-sim-heater-1.png
-      :alt: The gpio-out-tmass1 panel: Stopped in bold red, an Enable
-            button, and the line zone.heater_1: disabled, so off.
-
-      The heater switch ``gpio-out-tmass1`` as it opens. It drives the
-      zone's ``heater_1``, so its line names that heater --
-      ``gpio-out-tmass2``'s says ``zone.heater_2`` -- and disabled -- its
-      button is its power -- it is off whatever it is sent.
-
-#. tcspecial's thermostat switches it on. Nothing changes on the panel or in
-   the zone, so the panel is drawn as above: a disabled heater stays off.
-   What it was sent is kept.
-
-#. .. figure:: shots/tcs-sim-heater-2.png
-      :alt: The same panel after Enable: Running in black, a Disable
-            button, and the line zone.heater_1: heating.
-
-      ``Enable`` pressed. The ``on`` it was sent is applied at once --
-      ``zone.heater_1: heating`` -- rather than at the thermostat's next
-      decision, which comes only when the decision changes.
-
-#. .. figure:: shots/tcs-sim-heater-3.png
-      :alt: The same panel after the vehicle has switched it off: Running,
-            and the line zone.heater_1: off.
-
-      The thermostat switches it off, and the line says
-      ``zone.heater_1: off``. A heater sends nothing, so its ``Pkts`` stays
-      at nought throughout.
-
-**A fault taking effect**
-
-Faults are asked for in the simulator configuration, not in the window (see
-`Fault injection`_ above). Here the thermostat example's file has one line
-added to ``temp_3``'s entry:
-
-.. code-block:: yaml
-
-   simulated_devices:
-     - type spi_tmass:
-         - manufacturer unknown:
-             - part unk-5:
-                 - device: temp_3
-                   silent_after: 3
-                   accuracy: 0.25 K
-                   group: zone_temps
-                   lag: 6 s
-                   noise: 0.02 K
-                   offset: -0.3 K
-
-``temp_2``, which has no fault, and ``temp_3`` are enabled together:
-
-#. .. figure:: shots/tcs-sim-fault-1.png
-      :alt: The temp_2 and temp_3 panels side by side, both Running, both
-            Sent at 10:00:03 and both Pkts: 3 sent.
-
-      Three seconds on, ``temp_2`` and ``temp_3`` have each sent three
-      readings, and look alike.
-
-#. .. figure:: shots/tcs-sim-fault-2.png
-      :alt: The same two panels seven seconds later: temp_2 Sent at
-            10:00:10 with Pkts: 10 sent; temp_3 still Running but still
-            Sent at 10:00:03 with Pkts: 3 sent.
-
-      Seven seconds later ``temp_2`` has sent ten, the last at 10:00:10.
-      ``temp_3`` is still ``Running``, its link still open, but has sent
-      nothing since its third: its ``Sent`` time has stopped, which is the
-      sign a wedged instrument gives, and what tcspecial's handler for it
-      sees is readings that have stopped coming.
-
-#. .. figure:: shots/tcs-sim-fault-3.png
-      :alt: temp_3's parameters popup scrolled to its foot: From the
-            simulator configuration, packet_interval 1000 ms,
-            segment_interval 1000 ms, segment_size 3 bytes, and under
-            faults, silent_after 3 packets.
-
-      ``temp_3``'s ``Configuration`` pressed, and its list scrolled to the
-      foot with the mouse wheel: under ``faults``, at the end of what the
-      simulator configuration said, is ``silent_after 3 packets``. The list
-      is longer than the popup, and scrolls.
 
 See Also
 ========

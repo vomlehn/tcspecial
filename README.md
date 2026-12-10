@@ -15,12 +15,20 @@ can also run on a processor of its own, isolating faults further still. And
 a vehicle may run several TCSpecials, each with its own group of devices,
 so that one that fails leaves the rest running.
 
+# Status
+
 > **Warning:** TCSpecial is an alpha release. It is not fully tested, it
 > is not feature complete, and it is subject to rapid change. Until 1.0,
 > any change to its API changes the minor version number (0.1 to 0.2), so
 > a release that changes only the patch number never breaks code built
 > against it. Feedback is welcome, even at this stage: open an issue at
 > https://github.com/vomlehn/tcspecial/issues.
+
+0.4.0 is released: its packages, for Ubuntu, Debian and Fedora, are on
+[GitHub](https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0), and
+its operational crates on [crates.io](https://crates.io/crates/tcspecial).
+The Python packages, `tcspecial-moc` and `tcs-ui`, are to go on PyPI;
+PyPI publication is pending, and until then they come with the packages.
 
 Work is under way on integrating TCSpecial, with its telemetry log, the TCS
 Onboard Log [tcslog](https://github.com/vomlehn/tcslog), and its packet compiler
@@ -37,185 +45,95 @@ with, and docs/manual.rst links to their documents.
 > software bus through SBN (`make cfs-test` flies the cfs example against a
 > real cFS).
 
-# Quick start
+# Features
 
-[Getting started](docs/getting-started.html) takes you from nothing to a
-vehicle, a simulator of its hardware and a ground station running on your
-desk, in about fifteen minutes, from the released packages: no build. On
-Ubuntu 22.04 or later, or Debian 12 or later:
+* **Devices on the interfaces a vehicle has**: I²C, SPI, serial lines,
+  HDLC, CAN, GPIO lines, IIO sensors, sockets and device files, each a
+  node in a graph the configuration states.
+* **Computing aboard**: compute nodes vote between redundant sensors,
+  convert units and run thermostats, and tcspecial keeps a record aboard
+  of what it sent, in tcslog's segmented log.
+* **Extensible in any language**: a node can be a program of its own --
+  in Python, C, a shell script, Rust or anything else the vehicle can run
+  -- that tcspecial starts and connects into the graph, over file
+  descriptors carrying length-prefixed packets, so it links against
+  nothing of tcspecial's and needs no rebuild of it.
+* **Checked before it flies**: a configuration is checked as it is
+  loaded, and refused with every problem's file and line; tcs-verify
+  gives the same answers on the ground.
+* **No allocation in flight**: tcspecial allocates its memory as it
+  starts, and nothing after it enters its main loop.
+* **A ground that can be told everything**: every beacon says what the
+  vehicle is running and how it is, in readable text; commands and
+  telemetry go over UDP to a ground station built on tcsmoc, in Rust, C,
+  C++ or Python, or through Yamcs.
+
+# Installing
+
+On Ubuntu 22.04 or later, Debian 12 or later, or a current Fedora,
+install the packages from the
+[0.4.0 release](https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0),
+giving each file's path, `./` included. On Ubuntu or Debian:
 
      release=https://github.com/vomlehn/tcspecial/releases/download/v0.4.0
      for p in tcspecial tcsmoc tcs-tools tcspecial-test tcspecial-examples
      do curl -fLO "$release/${p}_0.4.0-1_amd64.deb"; done
      sudo apt update && sudo apt install ./*.deb
+
+On Fedora, the same files end `-0.4.0-1.x86_64.rpm`, and `sudo dnf
+install ./*.rpm` installs them. Everything goes under `/opt/tcs`.
+[Installing](https://vomlehn.github.io/tcspecial/docs/tcspecial.html#installing),
+in the manual, says what each package holds, how to check and remove
+them, and how to use the crates, the Python and the C library.
+
+# Getting started
+
+[Getting started](docs/getting-started.html) takes you from nothing to a
+vehicle, a simulator of its hardware and a ground station running on your
+desk, in about fifteen minutes, from the released packages: no build. On
+the packages installed:
+
      export PATH=/opt/tcs/bin:$PATH
      tcsx --no-memlock thermostat
 
-Then press `Connect` in tcs-moc's window. The guide also covers Fedora,
-the lander through Yamcs, and a container for older systems.
+Then press `Connect` in tcs-moc's window. The guide also covers the
+lander through Yamcs, and a container for older systems. If something
+goes wrong, see
+[Troubleshooting](https://vomlehn.github.io/tcspecial/docs/tcspecial.html#troubleshooting).
 
-# Building from a checkout
+# Documentation
 
-This is an alpha release: it is not fully tested and not feature complete.
-There is a design document for each program, listed in docs/design.rst, a
-manual for each, listed in docs/manual.rst, and a plan for integration with
-cFS and F´ in docs/third-party.rst. The manual's "Installing" section, in
-docs/tcspecial.rst, says all of what follows at greater length.
+* [Getting started](docs/getting-started.html): from the packages to a
+  vehicle, a simulator and a ground station on your desk.
+* [Building a vehicle](docs/building-a-vehicle.html): a lunar lander's
+  science deck, built in ten stages, each a configuration that runs.
+* [The tcspecial manual](docs/tcspecial.html): installing, running the
+  programs, every device type and attribute of a configuration, the
+  examples, troubleshooting, and building from the source.
+* [TCS Design and Documentation](docs/manual.html): every TCS manual --
+  tcs-moc, tcs-sim, tcs-cfge, tcs-verify and the rest -- and every design
+  document, by the category of code it is about.
+* [The examples](examples/index.html): working configurations, each with
+  a diagram.
 
-First the tools, then the two checkouts every build needs beside this one:
-[tcs-helpers](https://github.com/vomlehn/tcs-helpers), the make rules and
-packaging scripts the TCS projects share, and
-[tcs-xtce](https://github.com/vomlehn/tcs-xtce), whose generator,
-`tcs-xtce`, wrote the link's codecs, and whose checker holds the
-documentation's headers to the TCS rule. `make install-tools` installs, with apt-get or
-dnf under sudo, everything building, testing, checking, documenting and
-packaging need (`DRY_RUN=1` shows the commands, `PACKAGING=0` leaves out
-the packaging tools), and says what it cannot: a Rust older than 1.92, a
-Python older than 3.11, and the checkouts. tcslog, the telemetry log, comes
-from crates.io, so it needs no checkout.
+# Building
+
+From a checkout, with the two checkouts every build needs beside it:
 
      git clone https://github.com/vomlehn/tcspecial.git
      git clone https://github.com/vomlehn/tcs-helpers.git
      git clone https://github.com/vomlehn/tcs-xtce.git
      cd tcspecial
      make install-tools
-
-Then build, and run:
-
      make                 # build tcspecial, then run every test
-     cargo build --workspace   # every program and library: tcs-moc,
-                          # tcs-sim, tcs-cfge, tcs-verify, tcsmoc-c, ...
-     make buildmoc        # tcs-moc alone; buildsim, buildgui (tcs-cfge) too
-     make test            # every test; tcs-sim's opens a window
      make check           # cargo check, clippy, rustfmt, and the rest
-     make test-all        # make check, then the whole TCS set as its
-                          # checkouts stand, and each published crate
-                          # built from its package
-     make docs            # every page under docs/, with rst2html
-     make runmocy         # run tcs-moc on example.ytcs, which starts
-                          # tcspecial and tcs-sim; runmocx on example.xtcs
-     make run             # run tcspecial alone
-     make clean           # and make distclean
 
-`make help` lists the rest. A tcspecial for a vehicle is built with only
-the device types it flies: see "Building tcspecial for a vehicle" in
-docs/tcspecial.rst. The examples build and run from examples/, as
-[its README](examples/index.html) says, and the Python, the C library and
-the packages as *Installing*, below, says.
-
-The cFS and F´ sides are built from their own projects' trees, which this
-one does not hold:
-
-     make fprime-build FPRIME_FRAMEWORK=$HOME/fprime FPRIME_VENV=$HOME/fprime-venv
-     make fprime-test  FPRIME_FRAMEWORK=$HOME/fprime FPRIME_VENV=$HOME/fprime-venv
-     make cfs-build CFS_PRISTINE=$HOME/cFS SBN_SRC=$HOME/sbn
-     make cfs-test  CFS_PRISTINE=$HOME/cFS SBN_SRC=$HOME/sbn
-
-The F´ side needs an F´ checkout, v4.4.1 or later, and a Python environment
-holding F´'s tools; the cFS side a cFS checkout and a git checkout of SBN
-v7.0.1. Left out, each is looked for beside this checkout: see "The fprime
-example" and "The cfs example" in docs/tcspecial.rst.
-[container/](container/index.html) builds and tries a checkout, and the
-packages, in a Podman container of its own.
-
-## The other TCS projects
-
-Each is built from its own checkout, beside this one, as its README says:
-
-* [tcs-xtce](https://github.com/vomlehn/tcs-xtce#building), the XTCE
-  library, packet compiler and editor: its README's "Building", with `make
-  install-tools` of its own.
-* [tcslog](https://github.com/vomlehn/tcslog#building), the telemetry log
-  and its C and Python bindings: its README's "Building", with `make
-  install-tools` of its own.
-* [tcslog-tools](https://github.com/vomlehn/tcslog-tools#building-from-a-checkout),
-  the log readers `tcslog-dump` and `tcslog-dumphdr`: its README's
-  "Building from a checkout", built beside a tcslog checkout.
-* [tcs-helpers](https://github.com/vomlehn/tcs-helpers), the shared make
-  rules and packaging scripts: nothing to build, used where it is checked
-  out.
-* [tcswebasm](https://github.com/vomlehn/tcswebasm), the examples in a web
-  page: built from this checkout, beside it, for WebAssembly, with nightly
-  Rust, the `wasm32-unknown-unknown` target and `wasm-bindgen-cli`, as its
-  manual, docs/manual.rst, says.
-
-# Installing
-
-Everything installs under `/opt/tcs`, as six packages, each built as a
-.deb and as an RPM. A package with operational code holds nothing else:
-
-* `tcspecial`, operational code, what flies: `bin/tcspecial`, with its
-  README, licences and notices, and a systemd unit, `tcspecial.service`,
-  installed but not enabled.
-* `tcsmoc`, operational code, what a ground station is built on:
-  `libtcsmoc-c` for C and C++ (`lib/libtcsmoc-c.so.7`, `lib/libtcsmoc-c.a`,
-  `include/tcsmoc-c.h`, `lib/pkgconfig/tcsmoc-c.pc`), the Python packages
-  `tcsprotocol` and `tcsmoc`, and the configuration schemas. It was
-  `tcspecial-moc`, which it replaces.
-* `tcs-tools`, software tools: `bin/tcs-cfge` with its data,
-  `bin/tcs-verify`, and the Python `tcs_ui`.
-* `tcspecial-test`, verification tools: the test ground station and
-  simulator, `bin/tcs-moc` and `bin/tcs-sim`; `bin/segsend`, the test one,
-  which deletes each telemetry log segment; and the five test app programs
-  in `libexec/`. A vehicle that keeps a log puts its own segsend in
-  `/opt/tcs/bin` instead.
-* `tcspecial-doc`, the manuals and designs.
-* `tcspecial-examples`, the examples: every one's configurations and the
-  programs it runs, its own ground stations among them, in
-  `share/examples/tcspecial`, and `bin/tcsx`, which runs one: `tcsx`
-  lists them, and `tcsx thermostat` runs one. The manuals' figures are
-  the examples' diagrams, so `tcspecial-doc` depends on it.
-
-Building them needs checkouts of
-[tcs-helpers](https://github.com/vomlehn/tcs-helpers) and
-[tcs-xtce](https://github.com/vomlehn/tcs-xtce) beside this one;
-`make tcs-helpers` and `make tcs-xtce` say what is missing. To build them, install them, or
-install without them:
-
-     make deb                                # build/packages/*.deb
-     make rpm                                # build/packages/*.rpm
-     make install                            # with apt-get, dnf or zypper
-     make install DRY_RUN=1                  # what that would do
-     make uninstall                          # remove the packages
-     make install-build && sudo make install-files HOOKS=1
-     make install-files PREFIX=$HOME/tcs     # no hooks outside the prefix
-     pip install ./python                    # the Python alone
-     pip install ./tcs-ui/python             # and tcs_ui, which needs it
-     cargo install --path tcs-verify --root /opt/tcs
-     cc station.c $(pkg-config --cflags --libs tcsmoc-c)
-
-`HOOKS=1`, which the packages have, also installs what puts `/opt/tcs` on
-the search paths: `/etc/profile.d/<package>.sh`,
-`/etc/ld.so.conf.d/tcsmoc.conf` and a `.pth` file for python3.
-Each .deb also carries what Debian expects of every package:
-`/usr/share/doc/<package>/copyright` and `changelog.Debian.gz`, made as it
-is built, and lintian's overrides in `/usr/share/lintian/overrides`.
-`make lint-packages` checks the packages with lintian and rpmlint, and
-their shell scripts with shellcheck, and fails on any finding that is not
-overridden with its reason.
-
-The profile.d scripts put `/opt/tcs/bin` on `PATH` for login shells only:
-sudo, cron and other minimal environments do not see it. To make a
-package's programs available everywhere, link them into `/usr/local/bin`,
-and to undo it, take the links away:
-
-     sudo /opt/tcs/sbin/tcspecial-links          # likewise tcs-tools-links,
-                                                 # tcspecial-test-links and
-                                                 # tcspecial-examples-links
-     sudo /opt/tcs/sbin/tcspecial-links --remove
-     sudo make links                         # after make install-files
-     sudo make unlinks
-
-Each script links only its own package's programs, leaves alone a name
-something else already has, and takes `--dir DIR` for a directory other
-than `/usr/local/bin`. Removing a package takes its links away.
-
-Everything installed is stripped (`--strip-unneeded` for programs and
-`libtcsmoc-c.so.7`, `--strip-debug` for `libtcsmoc-c.a`), which takes a
-fifth to a quarter off what each package installs. `STRIP=0` keeps everything as
-cargo built it: `make packages STRIP=0`.
-
-See "Installing" in docs/tcspecial.rst for where everything goes and why.
+[Building from the Source](https://vomlehn.github.io/tcspecial/docs/tcspecial.html#building-from-the-source),
+in the manual, says what each step needs and does, lists the other
+targets, and covers the packages, the cFS and F´ sides, and the other
+TCS projects. A tcspecial for a vehicle is built with only the device
+types it flies: see
+[Building tcspecial for a vehicle](https://vomlehn.github.io/tcspecial/docs/tcspecial.html#building-tcspecial-for-a-vehicle).
 
 # Where things are
 
@@ -299,85 +217,8 @@ Examples:
 * [`docs/building-a-vehicle/`](docs/building-a-vehicle.html): the guide's
   lander, built a stage at a time.
 
-# Stuff
+# License
 
-TCSpecial supports standard network protocols and devices for communication, as
-well as allowing custom protocols. So, it would be possible to implement your
-own SLIP over COBS[#] implementation.
-
-.. [#] COBS is the appreviation for "Constant Overhead Byte Stuffing", a protocol
-       that does byte stuffing with a predictable and constant overhead.
-
-Key TCSpecial features are:
-
-* On-Board
-
-  * Centralized control facility (the Command Interface or CI) that takes commands from
-    the operations center (OC) and sends back telemetry. Telemetry includes an
-    automatic beaconing message
-
-  * Data handlers (DHs) that pass device command and telemetry data to OC using a wide
-    variety of interfaces and protocols.
-
-    * Supports standard Linux networking protocols
-
-    * Works standard Linux devices, such as RS-422, SPI,
-
-    * Custom stackable DHs allow implementation of custom protocols
-
-  * Extensible in any language. A node can be a program of its own -- in
-    Python, C, a shell script, Rust, or anything else the vehicle can execute --
-    that tcspecial starts from the configuration and connects into the graph:
-    on the vehicle's side (`app_device_veh`, `app_gateway_veh`, `app_all_veh`)
-    or as a device that is a program (`app_dev`, `app_all_dev`). The program
-    talks to tcspecial over file descriptors carrying length-prefixed packets,
-    so it links against nothing of tcspecial's; the `tcsapp` crate speaks that
-    for Rust, and `examples/simple-app` has a device written in Python 3 with
-    nothing outside its standard library. A `process` computation likewise
-    hands what arrives to any program, a line at a time, and takes back what
-    it writes. A capability added this way needs no change to the flight
-    software and no rebuild of it.
-
-  * Per device and overall TCSpecial statistics include:
-
-    * Byte counts in both directions
-    * I/O counts in both directions
-
-  * "Memory allocation before main loop" philosophy. All TCSpecial memory allocatons
-    are done on CI and DH startup.  As long as CI and DHs are started before the main
-    loop,
-    and any custom DHs allocate memory before the main loop, runtime memory exhaustion
-    will not occur.
-
-  * If necessary, DHs can be created and terminated at will with configurations
-    either built in or specified as in a CI command. DHs may require memory allocation,
-    so they will normally be started before the main loop. If not, they will still
-    allocate all required memory on DH start up.
-
-* Operations Center
-
-  * The TCSpecial MOC Correspondent (tcsmoc) is used to send commands and
-    receive telemetry from the spacecraft. This can be integrated with mission
-    control software such Yamcs.
-
-* Test Software
-
-  * The TCSpecial test interface (tcstest) provides simulated devices and
-    uses tcsmoc to verify the behavior of TCSpecial.
-
-
-To Do
-=====
-* Implement SPI interface
-
-* Implement I2C interface.
-
-* Create HTML and/or YAML interfaces so TCSpecialTest can read them and dynamically
-  create network, device, and, eventually, stackable DHs. The later part has to
-  consider how to dynamically load code.
-
-License
-=======
 Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)
 or <http://www.apache.org/licenses/LICENSE-2.0>) or the MIT license
 ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your option.
@@ -400,15 +241,15 @@ attribution:
 That licence does not cover embedded systems, which is one more reason the
 visual window is never in a tcspecial that flies.
 
-Mandatory Note About the Name
-=============================
+# Mandatory Note About the Name
+
 The TCSpecial name indicates that it is a central process
 for handling telemetry and commands. Yet, it is strangely similar to the TC
 Special on the menu of Jose Arrendo's Uptown Enchilada Bar, an item which
 brings back very fond memories even after 30 years.
 
-Deliverables
-============
+# Deliverables
+
 - **crates.io:**
   - `tcspecial`, the flight software, the `tcspecial` program, and with the
     `visual` feature its window, which never flies
@@ -647,8 +488,8 @@ Deliverables
     - `tcspecial-moc`: PyPI; pip installs it.
     - Tk for Python: the system; not supplied.
 
-See also
-========
+# See also
+
 * [TCS Design and Documentation](https://vomlehn.github.io/tcspecial/docs/manual.html):
   every TCS manual and design document, by the category of the code it
   is about, of which TCSpecial is the hub.

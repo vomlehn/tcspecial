@@ -373,7 +373,8 @@ ul.auto-toc {
 <li><a class="reference internal" href="#a-vehicle-a-simulator-and-a-ground-station" id="toc-entry-4">A vehicle, a simulator and a ground station</a></li>
 <li><a class="reference internal" href="#fly-the-lander" id="toc-entry-5">Fly the lander</a></li>
 <li><a class="reference internal" href="#on-another-system" id="toc-entry-6">On another system</a></li>
-<li><a class="reference internal" href="#where-next" id="toc-entry-7">Where next</a></li>
+<li><a class="reference internal" href="#if-something-goes-wrong" id="toc-entry-7">If something goes wrong</a></li>
+<li><a class="reference internal" href="#where-next" id="toc-entry-8">Where next</a></li>
 </ul>
 </div>
 <p>From nothing to a vehicle flying on your desk, in about fifteen minutes:
@@ -442,12 +443,11 @@ can install the same way; they are also on the web, beside this page.</p>
 a program, which sends a line of text a word at a time, and a ground
 station that prints the words as they reach it.</p>
 <p><tt class="docutils literal"><span class="pre">--no-memlock</span></tt> is there because of your desk, not the vehicle. Aboard,
-tcspecial locks its memory into RAM, so that it is never paged out, and
-refuses to run where it cannot: a vehicle whose memory is not held is not
-the vehicle that was tested. A desktop usually lets a program lock only
-8 MiB, a little less than tcspecial needs, so without the flag it stops
-and says so. Raising the limit, with <tt class="docutils literal">ulimit <span class="pre">-l</span> unlimited</tt> in a shell
-whose limit allows it, does as well.</p>
+tcspecial locks its memory into RAM, so that it is never paged out. A
+desktop limits how much a program may lock, often to 8 MiB, and where
+that is too little, tcspecial says so, in a line starting <tt class="docutils literal">running
+unlocked: its memory cannot be locked into RAM</tt>, and runs on without the
+lock. The flag leaves the lock out, and the message with it.</p>
 </div>
 <div class="section" id="a-vehicle-a-simulator-and-a-ground-station">
 <h1><a class="toc-backref" href="#toc-entry-4">A vehicle, a simulator and a ground station</a></h1>
@@ -497,6 +497,12 @@ Fedora -- and run it:</p>
 checksum, and keeps it in <tt class="docutils literal"><span class="pre">~/.cache/tcspecial</span></tt> for every run after. To
 use a Yamcs of your own instead, set <tt class="docutils literal">YAMCS_HOME</tt> to where it is
 unpacked, the directory holding <tt class="docutils literal">bin/yamcsd</tt>.</p>
+<p>With the 0.4.0 packages, <tt class="docutils literal">tcsx</tt> stops with <tt class="docutils literal">YAMCS_HOME: parameter not
+set</tt> unless <tt class="docutils literal">YAMCS_HOME</tt> is set. Set it empty, and it fetches Yamcs as
+described:</p>
+<pre class="code console literal-block">
+<span class="generic prompt">$ </span><span class="name variable">YAMCS_HOME</span><span class="operator">=</span><span class="whitespace"> </span>tcsx<span class="whitespace"> </span>--no-memlock<span class="whitespace"> </span>lander
+</pre>
 <p><tt class="docutils literal">tcsx</tt> lists the other examples through Yamcs too: <tt class="docutils literal"><span class="pre">ping-yamcs</span></tt>,
 <tt class="docutils literal"><span class="pre">thermostat-yamcs</span></tt> and <tt class="docutils literal">memusage</tt>.</p>
 </div>
@@ -522,8 +528,15 @@ already there. Closing the terminal stops the container, which keeps
 what was done in it for the next start. <tt class="docutils literal">container/README.md</tt> says
 more, including how to use the Fedora image and the RPMs instead.</p>
 </div>
+<div class="section" id="if-something-goes-wrong">
+<h1><a class="toc-backref" href="#toc-entry-7">If something goes wrong</a></h1>
+<p><a class="reference external" href="tcspecial.html#troubleshooting">Troubleshooting</a>, in the tcspecial
+manual, gives the messages you may see -- a program not found, a window
+that won't open, a port already in use, Yamcs that won't start -- and
+what to do about each.</p>
+</div>
 <div class="section" id="where-next">
-<h1><a class="toc-backref" href="#toc-entry-7">Where next</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-8">Where next</a></h1>
 <ul class="simple">
 <li><a class="reference external" href="building-a-vehicle.html">Building a vehicle</a> builds a small lunar
 lander's science deck in ten stages, from one device to a whole
@@ -534,7 +547,7 @@ example, the thermostat and the lander among them.</li>
 <li><a class="reference external" href="manual.html">The TCS documentation</a> lists the manuals of tcs-moc,
 tcs-sim, tcs-cfge -- the configuration editor -- and the rest, and the
 design documents.</li>
-<li>To build from source, see &quot;Building from a checkout&quot; in the README.</li>
+<li>To build from source, see <a class="reference external" href="tcspecial.html#building-from-the-source">Building from the Source</a> in the manual.</li>
 </ul>
 <p>TCSpecial is an alpha release: it is not fully tested and not feature
 complete. Feedback is welcome: open an issue at

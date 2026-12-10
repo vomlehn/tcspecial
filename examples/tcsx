@@ -213,19 +213,19 @@ ping)
 	;;
 ping-yamcs)
 	# shellcheck disable=SC2086
-	python3 examples/ping-yamcs/ping_yamcs.py --yamcs "$YAMCS_HOME" \
+	python3 examples/ping-yamcs/ping_yamcs.py --yamcs "${YAMCS_HOME:-}" \
 		$memlock "$@"
 	;;
 thermostat-yamcs)
 	# shellcheck disable=SC2086
 	python3 examples/thermostat-yamcs/thermostat_yamcs.py \
-		--yamcs "$YAMCS_HOME" $memlock "$@"
+		--yamcs "${YAMCS_HOME:-}" $memlock "$@"
 	;;
 lander)
 	# Two tcspecials, each flying one axis, and one tcs-sim, whose
 	# window the lander is flown from.
 	# shellcheck disable=SC2086
-	python3 examples/lander/lander_yamcs.py --yamcs "$YAMCS_HOME" \
+	python3 examples/lander/lander_yamcs.py --yamcs "${YAMCS_HOME:-}" \
 		$memlock "$@"
 	;;
 memusage)
@@ -238,7 +238,7 @@ memusage)
 		esac
 	done
 	# shellcheck disable=SC2086
-	python3 examples/memusage/memusage.py --yamcs "$YAMCS_HOME" \
+	python3 examples/memusage/memusage.py --yamcs "${YAMCS_HOME:-}" \
 		$memlock "$@" $mine
 	;;
 *)

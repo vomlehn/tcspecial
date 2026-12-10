@@ -141,6 +141,18 @@ pub fn main() {
         eprintln!("tcspecial: {e}");
         process::exit(1);
     }
+    // Any other option is one it does not take, refused here by name: taken
+    // for the name of a configuration, it would reach tcsload, which would
+    // refuse it as an option tcsload does not take.
+    if let Some(unknown) = args.iter().skip(1).find(|arg| arg.starts_with('-'))
+    {
+        eprintln!(
+            "tcspecial: {unknown} is not an option tcspecial takes\n{}\n\
+             tcspecial --help says what each does",
+            USAGE.lines().next().unwrap_or_default()
+        );
+        process::exit(1);
+    }
     let quiet = !quiet.is_empty();
     if quiet {
         runtime::start::be_quiet();

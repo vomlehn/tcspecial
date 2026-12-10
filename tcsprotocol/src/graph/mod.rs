@@ -1473,8 +1473,13 @@ impl Graph {
 /// spelling.
 pub fn read_one(path: &Path) -> TcsResult<GraphFile> {
     let format = ConfigFormat::of_file(path)?;
-    let text = tcsos::fs::read_to_string(path)
-        .map_err(|e| TcsError::Config(format!("{}: {e}", path.display())))?;
+    let text = tcsos::fs::read_to_string(path).map_err(|e| {
+        TcsError::Config(format!(
+            "{}: cannot be opened: {e}: check the path that names it, and \
+             that the file may be read",
+            path.display()
+        ))
+    })?;
 
     if let Some(why) = superseded(&text, format) {
         return Err(TcsError::Config(format!("{}: {why}", path.display())));

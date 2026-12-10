@@ -1441,6 +1441,12 @@ the file, which is beside none of them, so it is named, with
    $ tcs-sim --simulator=lander-sim.yaml \
        lander-a.ytcs lander-b.ytcs
 
+The command line
+----------------
+
+``tcs-sim --help`` lists its options and what each does. An option it does
+not take is refused by name, with the line saying how it is run.
+
 Started by a harness
 --------------------
 

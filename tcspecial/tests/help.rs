@@ -22,3 +22,22 @@ fn help_says_how_it_is_run() {
         }
     }
 }
+
+/// An option tcspecial does not take is refused by tcspecial, naming it,
+/// rather than taken for the name of a configuration and handed to tcsload,
+/// which would then say it is not an option tcsload takes.
+#[test]
+fn an_unknown_option_is_refused_by_name() {
+    let ran = Command::new(env!("CARGO_BIN_EXE_tcspecial"))
+        .arg("--version")
+        .output()
+        .expect("tcspecial runs");
+    assert!(!ran.status.success());
+    let said = String::from_utf8_lossy(&ran.stderr);
+    assert!(
+        said.contains("tcspecial: --version is not an option tcspecial takes"),
+        "{said}"
+    );
+    assert!(said.contains("usage: tcspecial"), "{said}");
+    assert!(!said.contains("tcsload"), "{said}");
+}

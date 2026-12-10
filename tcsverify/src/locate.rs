@@ -35,6 +35,11 @@ pub struct Where {
 /// The first, which is where a reader opens the file.
 pub const THE_FILE_ITSELF: usize = 1;
 
+/// The line of a problem with a file that could not be opened at all, which
+/// has no line to look at: it is reported as the file's alone, `FILE:
+/// error: ...`, rather than as a line of it.
+pub const NO_LINE: usize = 0;
+
 impl Where {
     /// Scans `text` for the entries of a file written in `format`.
     ///

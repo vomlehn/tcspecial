@@ -1421,6 +1421,32 @@ fn take_simulator(
     Ok((simulator, rest))
 }
 
+/// How tcs-sim is run, which `--help` prints and whose first line an
+/// option it does not take is answered with.
+const USAGE: &str = "\
+usage: tcs-sim [OPTION...] [CONFIGURATION...]
+
+Simulates the devices of the tcspecial configurations given, in one window,
+as the run's simulator file says: simulate: some or all in its tcspecial
+section. Under none, the flight setting, it will not start.
+
+  CONFIGURATION           a .ytcs or .xtcs file whose devices to simulate;
+                          several are simulated together, in one world
+                          (default: the SIM_DEVICE_CONFIG_PATH environment
+                          variable, or the build's default)
+  --simulator=FILE        the simulator file, where it is not NAME-sim.yaml
+                          beside the configuration
+  --sending               have every device send from the start, as though
+                          each panel's button had been pressed
+  --wait[=SECONDS]        open no window: wait up to SECONDS (30) for a
+                          tcs-sim started on the same files to be ready,
+                          and exit 0 once it is
+  --no-startup-window     have what tcs-sim finds as it starts said on
+                          stderr alone
+  --provisional-physical  allow the physical model's provisional parts
+  -h, --help              print this, and exit
+";
+
 /// Takes the configuration files from what is left of the command line.
 ///
 /// One, or none, as every program takes it: see
@@ -1442,11 +1468,9 @@ fn take_simulator(
 fn device_paths_from(args: Vec<String>) -> Result<Vec<String>, String> {
     if let Some(unknown) = args.iter().skip(1).find(|a| a.starts_with("--")) {
         return Err(format!(
-            "tcs-sim: {unknown} is not an option tcs-sim takes\nusage: \
-             tcs-sim [--sending] [--wait[=SECONDS]] \
-             [{SIMULATOR_FLAG}=FILE] [{}] [{NO_STARTUP_WINDOW}] \
-             [CONFIGURATION...]",
-            tcsprotocol::node::physical::provisional::FLAG
+            "tcs-sim: {unknown} is not an option tcs-sim takes\n{}\n\
+             tcs-sim --help says what each does",
+            USAGE.lines().next().unwrap_or_default()
         ));
     }
     if args.len() <= 2 {
@@ -1526,9 +1550,20 @@ fn present(startup: &Startup) {
 pub fn main() {
     //    env_logger::init();
 
+    // How it is run, on stdout and nothing else done, before anything is
+    // read, as every TCS program answers it.
+    let args: Vec<String> = env::args().collect();
+    if args
+        .iter()
+        .skip(1)
+        .any(|arg| arg == "-h" || arg == "--help")
+    {
+        print!("{USAGE}");
+        return;
+    }
+
     // The old flag first, before anything is read: a run started the old
     // way would otherwise go ahead in whatever mode its file states.
-    let args: Vec<String> = env::args().collect();
     if let Err(e) = tcsprotocol::simulate::refuse_flag(&args) {
         eprintln!("tcs-sim: {e}");
         process::exit(1);
@@ -2074,6 +2109,25 @@ fn ask_for_the_edge(ui: &MainWindow, edge: Edge) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `--help` names every option tcs-sim takes, the ones whose names are
+    /// constants by those names, so that the help is changed with them.
+    #[test]
+    fn the_help_names_every_option() {
+        for option in [
+            SIMULATOR_FLAG,
+            SENDING_FLAG,
+            NO_STARTUP_WINDOW,
+            tcsprotocol::node::physical::provisional::FLAG,
+            "--wait",
+            "--help",
+        ] {
+            assert!(USAGE.contains(option), "{option} missing from USAGE");
+        }
+        assert!(USAGE.starts_with("usage: tcs-sim "));
+        // Under the 80 columns a terminal shows.
+        assert!(USAGE.lines().all(|line| line.len() <= 79));
+    }
 
     /// A list put in an order has each item once, where the order puts it;
     /// and panels go in their configurations' order, by name within each,

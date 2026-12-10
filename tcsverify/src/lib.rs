@@ -52,6 +52,7 @@ pub mod flags;
 pub mod load;
 pub mod locate;
 
+pub use locate::NO_LINE;
 use locate::{Where, THE_FILE_ITSELF};
 
 /// What is done with warnings: tcs-verify's `--warnings`.
@@ -106,7 +107,8 @@ impl Default for Limits {
 pub struct Finding {
     /// The file it is in, named as the command line named it.
     pub file: PathBuf,
-    /// The line of that file to look at.
+    /// The line of that file to look at, from 1, or [`NO_LINE`] where the
+    /// file could not be opened.
     pub line: usize,
     /// What is wrong, in the words the library uses for it.
     pub message: String,
@@ -124,6 +126,27 @@ pub struct Finding {
     pub problem: Option<tcsprotocol::graph::check::Problem>,
 }
 
+impl Finding {
+    /// Says where it is: the file and the line, `FILE:LINE`, or the file
+    /// alone where it could not be opened and so has no line.
+    ///
+    /// # Arguments
+    ///
+    /// * `file` - The file, as it is to be shown: its whole path, or its
+    ///            name alone.
+    ///
+    /// # Returns
+    ///
+    /// The place, as a report prints it before the finding's label.
+    pub fn located(&self, file: impl fmt::Display) -> String {
+        if self.line == NO_LINE {
+            file.to_string()
+        } else {
+            format!("{file}:{}", self.line)
+        }
+    }
+}
+
 impl fmt::Display for Finding {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         // Labelled, both kinds. A report whose warnings said so and whose
@@ -131,9 +154,8 @@ impl fmt::Display for Finding {
         // unlabelled line was.
         write!(
             f,
-            "{}:{}: {}: {}",
-            self.file.display(),
-            self.line,
+            "{}: {}: {}",
+            self.located(self.file.display()),
             self.severity.label(),
             self.message
         )
@@ -946,6 +968,20 @@ fn check_graph(
     built: &[&str],
     report: &mut Report,
 ) -> Option<tcsprotocol::graph::Graph> {
+    // A file that cannot be opened has no line for its problem to be on,
+    // and nothing in it to be wrong: what is wrong is the path, or who may
+    // read it, and the report says so in those words.
+    if let Err(why) = tcsos::fs::File::open(path) {
+        report.add(
+            path,
+            NO_LINE,
+            format!(
+                "cannot be opened: {why}: check the path, and that the \
+                 file may be read"
+            ),
+        );
+        return None;
+    }
     let graph = match tcsprotocol::graph::Graph::load(path) {
         Ok(graph) => graph,
         Err(e) => {
@@ -1460,6 +1496,26 @@ mod tests {
             line_in(&sim, "- device: gpio-out-tmass2")
         );
         assert!(report.findings[0].message.contains("nothing converts"));
+    }
+
+    /// A configuration that cannot be opened is reported as the file's
+    /// alone, saying what to do, and not as a line of a file nobody could
+    /// open.
+    #[test]
+    fn a_file_that_cannot_be_opened_has_no_line() {
+        let missing = PathBuf::from("/nonexistent/vehicle.ytcs");
+        let report = verify(&missing, None, Limits::EVERYTHING);
+        let said = report.said();
+        assert_eq!(report.findings.len(), 1, "{said:?}");
+        assert_eq!(report.findings[0].line, NO_LINE);
+        assert!(
+            said[0].starts_with(
+                "/nonexistent/vehicle.ytcs: error: cannot be \
+                 opened: "
+            ),
+            "{said:?}"
+        );
+        assert!(said[0].contains("check the path"), "{said:?}");
     }
 
     /// An actuator driven with a value of another type than it takes is

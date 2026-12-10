@@ -4783,7 +4783,7 @@ fn said_where(finding: &tcsverify::Finding, on_node: bool) -> String {
         || finding.file.display().to_string(),
         |name| name.to_string_lossy().into_owned(),
     );
-    format!("{file}:{}: {}", finding.line, finding.message)
+    format!("{}: {}", finding.located(file), finding.message)
 }
 
 /// Tells whether one of the editor's own faults already says what this

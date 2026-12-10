@@ -374,11 +374,12 @@ ul.auto-toc {
 </ul>
 </li>
 <li><a class="reference internal" href="#the-simulator-configuration" id="toc-entry-5">The Simulator Configuration</a><ul>
-<li><a class="reference internal" href="#started-by-a-harness" id="toc-entry-6">Started by a harness</a></li>
-<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-7">Experimental and provisional</a></li>
+<li><a class="reference internal" href="#the-command-line" id="toc-entry-6">The command line</a></li>
+<li><a class="reference internal" href="#started-by-a-harness" id="toc-entry-7">Started by a harness</a></li>
+<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-8">Experimental and provisional</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-8">See Also</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-9">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="introduction">
@@ -1702,8 +1703,13 @@ the file, which is beside none of them, so it is named, with
 <span class="generic prompt">$ </span>tcs-sim<span class="whitespace"> </span>--simulator<span class="operator">=</span>lander-sim.yaml<span class="whitespace"> </span><span class="literal string escape">\
 </span><span class="whitespace">    </span>lander-a.ytcs<span class="whitespace"> </span>lander-b.ytcs
 </pre>
+<div class="section" id="the-command-line">
+<h2><a class="toc-backref" href="#toc-entry-6">The command line</a></h2>
+<p><tt class="docutils literal"><span class="pre">tcs-sim</span> <span class="pre">--help</span></tt> lists its options and what each does. An option it does
+not take is refused by name, with the line saying how it is run.</p>
+</div>
 <div class="section" id="started-by-a-harness">
-<h2><a class="toc-backref" href="#toc-entry-6">Started by a harness</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-7">Started by a harness</a></h2>
 <p>What tcs-sim finds as it starts -- problems in the files, and the warning
 about experimental and provisional parts -- it shows in a window, and waits
 for the window to be closed. A harness that shows them itself, as tcs-moc
@@ -1716,7 +1722,7 @@ alone, goes on past a warning, and stops at once at an error.</p>
 printed if it stops before it is ready.</p>
 </div>
 <div class="section" id="experimental-and-provisional">
-<h2><a class="toc-backref" href="#toc-entry-7">Experimental and provisional</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-8">Experimental and provisional</a></h2>
 <p>Some of the physical model is experimental and provisional: what &quot;The
 vehicle in its surroundings&quot; in the <a class="reference external" href="tcs-sim-design.html">tcs-sim design</a> describes, which may change or become
 unsupported. A simulator file that uses any of it is refused, each use named,
@@ -1826,7 +1832,7 @@ example shares with thermostat-yamcs, its world shortened here:</p>
 </div>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-8">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-9">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="manual.html">TCS Design and Documentation</a></dt>
 <dd>Every TCS manual and design document, divided by the category of

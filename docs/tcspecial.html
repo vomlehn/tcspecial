@@ -7413,7 +7413,9 @@ nothing to build.</p>
 documenting and packaging tcspecial need, with the system's own package
 manager under sudo: apt-get on Debian and Ubuntu, dnf on Fedora and Red
 Hat's. It is <tt class="docutils literal"><span class="pre">bin/install-tools</span></tt>, which a container, with nothing else
-installed, can run as root. Rust comes from rustup where rustup is there,
+installed, can run as root. It says only what tcspecial needs: how that is
+installed is the same for every TCS project, and comes from the
+tcs-helpers checkout beside this one, so clone tcs-helpers first. Rust comes from rustup where rustup is there,
 and otherwise from the system's packages. <tt class="docutils literal">DRY_RUN=1</tt> shows the commands
 and runs none, and <tt class="docutils literal">PACKAGING=0</tt> leaves out lintian, rpmlint and the rest
 of what only <tt class="docutils literal">make packages</tt> and <tt class="docutils literal">make <span class="pre">lint-packages</span></tt> need. What it

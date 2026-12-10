@@ -1132,7 +1132,8 @@ ntss:
 # packages and make lint-packages need.
 .PHONY: install-tools
 install-tools:
-	bin/install-tools $(if $(filter 1,$(DRY_RUN)),--dry-run) \
+	TCS_HELPERS=$(TCS_HELPERS) bin/install-tools \
+		$(if $(filter 1,$(DRY_RUN)),--dry-run) \
 		$(if $(filter 0,$(PACKAGING)),--no-packaging)
 
 # Copy every package's files into place from a build already made,

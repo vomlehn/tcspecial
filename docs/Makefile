@@ -56,6 +56,9 @@ $(MANUALS) $(DESIGNS): %.html: %.rst
 # The figures of the overview of the TCS software, drawn by hand.
 manual.html: tcs-flight.svg tcs-desktop.svg
 
+# The figures of the tcspecial manual, drawn by hand.
+tcspecial.html: tcs-ports.svg vehicle-terminals.svg
+
 # The figures of the tcs-sim manual: where tcs-sim sits, drawn by hand, and the
 # screenshots of its window, which make screenshots-tcs-sim in the top
 # directory makes again.

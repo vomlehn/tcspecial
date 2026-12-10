@@ -378,6 +378,17 @@ terminal
     data source and every ``-in`` a data sink. There are four of them, two per
     stream:
 
+    .. figure:: vehicle-terminals.svg
+       :width: 80%
+       :alt: A node with world-in at the upper left and world-out at the
+             upper right, readings flowing left to right towards the
+             ground, and moc-in at the lower right and moc-out at the lower
+             left, commands flowing right to left towards a device.
+
+       A node's four terminals: the device's data along the top, towards
+       the ground, and what the ground sends along the bottom, towards the
+       devices.
+
     ``world-out`` is where a device's readings leave and ``world-in`` is
     where they arrive; ``moc-out`` is where what the ground sends leaves and
     ``moc-in`` is where it arrives. A device has ``moc-in`` and
@@ -2157,6 +2168,68 @@ one. In the tree, ``make xtce`` writes every shipped configuration's, and
 Where the links are
 -------------------
 
+Every address and port tcspecial and the ground use is yours to choose:
+none is built in. Each is set in the configuration -- the ``tcspecial``
+section and the gateway node -- except tcs-sim's ``ready``, which is in the
+simulator file. The ports this manual quotes are the
+thermostat example's (``examples/thermostat/thermostat.ytcs`` and
+``thermostat-sim.yaml``), and a mission picks its own, usually to suit a
+firewall.
+
+.. figure:: tcs-ports.svg
+   :width: 100%
+   :alt: tcs-sim at the left, tcspecial in the middle as a supervisor and
+         the child it starts, tcs-moc at the right. Five UDP links join
+         tcspecial and tcs-moc: commands and responses on tcs_cmd, device
+         commands on device_command, beacons on beacon, device telemetry
+         on device_telemetry, and the gateway's data from the gateway
+         node's address to its ground_base. tcs-moc asks tcs-sim at the
+         simulator file's ready address whether its devices are made.
+
+   The programs and the links between them, with the attributes that set
+   each end and the thermostat example's ports. "+id" is a node's id added
+   to the base, giving each node a port of its own.
+
+.. list-table:: Every link, and where its two ends are set
+   :header-rows: 1
+   :widths: 18 27 27 9 19
+
+   * - Link
+     - The vehicle's end
+     - The ground's end
+     - Example ports
+     - What it carries
+   * - Commands
+     - ``tcspecial: tcs_cmd: recv``
+     - ``tcspecial: tcs_cmd: send``
+     - 4000, 4100
+     - Commands up, and their responses down
+   * - Device commands
+     - ``tcspecial: device_command: dest_base``, plus the node id
+     - ``tcspecial: device_command: source_base``, plus the node id
+     - 4200, 4300
+     - Commands to an app node, up
+   * - Beacons
+     - ``tcspecial: beacon: send``
+     - ``tcspecial: beacon: recv``
+     - 5550, 5650
+     - The vehicle's beacons, down
+   * - Device telemetry
+     - ``tcspecial: device_telemetry: source_base``, plus the node id
+     - ``tcspecial: device_telemetry: dest_base``, plus the node id
+     - 6000, 6100
+     - Each device's own data, down
+   * - The gateway's data
+     - The gateway node's ``address``
+     - The gateway node's ``ground_base``, plus the node id
+     - 5000, 5100
+     - What the nodes drawn into the gateway produce, down
+   * - tcs-sim ready
+     - The simulator file's ``tcs-sim: ready``
+     - --
+     - 7907
+     - tcs-moc asking whether tcs-sim has made its devices
+
 Five of the section's attributes are a host and a port written together, as
 ``address:port``, and most of them sit in a subsection with the rest of what
 they are about:
@@ -2592,19 +2665,47 @@ ways, so switching is changing one word:
 
 The types with a choice, and their ways:
 
-* ``i2c`` that reads registers, and ``i2c_tmass``: ``simulated``,
-  ``dummy``.
-* ``gpio_in``, ``gpio_out``, ``gpio_inout``: ``simulated``, ``dummy``.
-* ``input``, such as a joystick: ``simulated``, ``dummy``. Its dummy
-  device is one tcs-sim makes as it starts, once ``bin/mkuinput`` has
-  given you ``/dev/uinput``.
-* ``iio``: ``simulated``, ``pty``, ``dummy``.
-* ``spi``, ``spi_tmass``, ``rpmsg``: ``simulated``, ``pty``.
-* ``audio``, ``camera``, ``rtc``, ``wifi`` and ``bluetooth``: ``simulated``,
-  ``dummy``. Their dummy devices are the kernel's loopback sound card, its
-  video test driver, its test clock, its simulated Wi-Fi radios and a
-  virtual Bluetooth controller.
-* ``hdlc``: ``simulated`` only, since there is no HDLC dummy device.
+.. list-table:: The ways each type of device may be reached
+   :header-rows: 1
+   :widths: 46 12 9 11
+
+   * - Type
+     - ``simulated``
+     - ``pty``
+     - ``dummy``
+   * - ``i2c`` that reads registers, and ``i2c_tmass``
+     - yes
+     - --
+     - yes
+   * - ``gpio_in``, ``gpio_out``, ``gpio_inout``
+     - yes
+     - --
+     - yes
+   * - ``input``, such as a joystick (its dummy device is one tcs-sim
+       makes as it starts, once ``bin/mkuinput`` has given you
+       ``/dev/uinput``)
+     - yes
+     - --
+     - yes
+   * - ``iio``
+     - yes
+     - yes
+     - yes
+   * - ``spi``, ``spi_tmass``, ``rpmsg``
+     - yes
+     - yes
+     - --
+   * - ``audio``, ``camera``, ``rtc``, ``wifi``, ``bluetooth`` (their
+       dummy devices are the kernel's loopback sound card, its video test
+       driver, its test clock, its simulated Wi-Fi radios and a virtual
+       Bluetooth controller)
+     - yes
+     - --
+     - yes
+   * - ``hdlc`` (there is no HDLC dummy device)
+     - yes
+     - --
+     - --
 
 Every other type has one way, at the configuration's own endpoint, and
 says no ``reach``. A ``network`` device, over UDP or TCP, needs no choice
@@ -3230,19 +3331,24 @@ feature to rely on. They may change in ways the supported types will not.
 
 Attributes Every Device Has
 ----------------------------
-.. code-block:: text
+.. list-table:: The attributes every device has
+   :header-rows: 1
+   :widths: 25 75
 
-   device        the handler's name, which commands address it by and the
-                  panels show: device: temp_1 in YAML, <device
-                  name="temp_1"> in XML
-   group          the group it is read with, if any. Optional: a device in
-                  no group states its own rate, or is read on every pass --
-                  see `How a Device's Data Is Read`_
-   type           not an attribute but the type it is written under, as
-                  - type network: or <type name="network">, one of
-                  network | device-file | serial | i2c | spi | can |
-                  gpio_in | gpio_out | gpio_inout, or one of the
-                  experimental iio | rpmsg | hdlc
+   * - Attribute
+     - What it says
+   * - ``device``
+     - the handler's name, which commands address it by and the panels show:
+       device: temp_1 in YAML, <device name="temp_1"> in XML
+   * - ``group``
+     - the group it is read with, if any. Optional: a device in no group states
+       its own rate, or is read on every pass -- see `How a Device's Data Is
+       Read`_
+   * - ``type``
+     - not an attribute but the type it is written under, as - type network: or
+       <type name="network">, one of network | device-file | serial | i2c | spi
+       | can | gpio_in | gpio_out | gpio_inout, or one of the experimental iio
+       | rpmsg | hdlc
 
 How a device is driven
 ^^^^^^^^^^^^^^^^^^^^^^^
@@ -3251,12 +3357,16 @@ How a device is driven
 one that states none is read; nothing else decides it, and nothing decides it
 for a file that leaves it out.
 
-.. code-block:: text
+.. list-table:: What asks a device to answer
+   :header-rows: 1
+   :widths: 25 75
 
-   trigger        what to send to make it answer, as one or more parts: text
-                  as a quoted C string, bytes in hexadecimal in square
-                  brackets. The device is asked, as often as its group is
-                  read or as its trigger_interval says
+   * - Attribute
+     - What it says
+   * - ``trigger``
+     - what to send to make it answer, as one or more parts: text as a quoted C
+       string, bytes in hexadecimal in square brackets. The device is asked, as
+       often as its group is read or as its trigger_interval says
 
 A device with a ``trigger`` is asked, so the trigger is the question and the
 group, or the device's own ``trigger_interval``, is the clock.
@@ -3358,10 +3468,15 @@ trigger that a YAML one states with the format's own escapes.
 What a device starts in
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. code-block:: text
+.. list-table:: What a device starts in
+   :header-rows: 1
+   :widths: 25 75
 
-   init           what to write to the device as the vehicle opens it, in
-                  the notation a trigger is written in. Optional
+   * - Attribute
+     - What it says
+   * - ``init``
+     - what to write to the device as the vehicle opens it, in the notation a
+       trigger is written in. Optional
 
 An actuator is in whatever state its hardware came up in
 until the vehicle first decides something about it, which may be a while: a
@@ -3769,19 +3884,25 @@ A Network Device
 -----------------
 Keyword ``type network``. A socket, which the transport decides the shape of.
 
-.. code-block:: text
+.. list-table:: The attributes of a network device
+   :header-rows: 1
+   :widths: 25 75
 
-   protocol       tcp | udp | unix_stream | unix_dgram | raw
-   address        where this device is reached: the host and the port
-                  together, as 127.0.0.1:5000 ([::1]:5000 for an IPv6
-                  address), as every address in a configuration is written;
-                  over unix_stream or unix_dgram, the path of the socket,
-                  which has no port; over raw, the host alone
-   ip_protocol    with raw, and only then: the IP protocol number the
-                  device's datagrams carry, 1 to 254
-   sends_from     with udp or unix_dgram, on a device that speaks first:
-                  where it sends from, and so the one address it is read
-                  from. Optional
+   * - Attribute
+     - What it says
+   * - ``protocol``
+     - tcp | udp | unix_stream | unix_dgram | raw
+   * - ``address``
+     - where this device is reached: the host and the port together, as
+       127.0.0.1:5000 ([::1]:5000 for an IPv6 address), as every address in a
+       configuration is written; over unix_stream or unix_dgram, the path of
+       the socket, which has no port; over raw, the host alone
+   * - ``ip_protocol``
+     - with raw, and only then: the IP protocol number the device's datagrams
+       carry, 1 to 254
+   * - ``sends_from``
+     - with udp or unix_dgram, on a device that speaks first: where it sends
+       from, and so the one address it is read from. Optional
 
 Which end waits and which reaches out follows from the transport, and for a
 datagram from which end speaks first. A stream is connected, so the handler
@@ -3838,9 +3959,14 @@ A Device File
 Keyword ``type device-file``. A file in the filesystem, opened and read as
 the data comes.
 
-.. code-block:: text
+.. list-table:: The attribute of a device file
+   :header-rows: 1
+   :widths: 25 75
 
-   path           the device the handler opens
+   * - Attribute
+     - What it says
+   * - ``path``
+     - the device the handler opens
 
 Nothing else: a plain device has no terms to be set and no address to be
 reached at. A device cannot be triggered -- tcspecial opens it and reads it,
@@ -3871,16 +3997,23 @@ bus: see `Supported and experimental interfaces`_. A device on a CAN bus,
 which is not a device file at all: a CAN controller is a network interface,
 and a device on it is addressed by the identifier its frames carry.
 
-.. code-block:: text
+.. list-table:: The attributes of a CAN device
+   :header-rows: 1
+   :widths: 25 75
 
-   interface      the controller: can0, or vcan0 for the kernel's virtual bus
-   can_id         the identifier this device's frames carry, decimal or 0x
-   can_fd         true | false, default false -- CAN FD frames rather than
-                  classic CAN, which is also what lets a packet be longer
-                  than eight bytes
-   loopback       true | false, default true -- whether the controller gives
-                  frames to other sockets on this host, which is what lets
-                  tcs-sim simulate the device
+   * - Attribute
+     - What it says
+   * - ``interface``
+     - the controller: can0, or vcan0 for the kernel's virtual bus
+   * - ``can_id``
+     - the identifier this device's frames carry, decimal or 0x
+   * - ``can_fd``
+     - true | false, default false -- CAN FD frames rather than classic CAN,
+       which is also what lets a packet be longer than eight bytes
+   * - ``loopback``
+     - true | false, default true -- whether the controller gives frames to
+       other sockets on this host, which is what lets tcs-sim simulate the
+       device
 
 Both halves of where it is are required. Several devices commonly share one
 bus and differ only in the identifier, which is the arrangement an
@@ -3953,47 +4086,57 @@ the ground is told on a beat.
 
 The type says which, and so which terminals the node has:
 
-.. code-block:: text
+.. list-table:: The three GPIO types
+   :header-rows: 1
+   :widths: 25 75
 
-   gpio_in      lines watched. What they say is world data, out of
-                world-out to the ground; a datum arriving at world-in asks
-                for what the lines are now
-   gpio_out     lines driven. What arrives at moc-in -- a thermostat's
-                decision, a command from the ground -- is what they are
-                driven to, and a value that changes them goes on out of
-                moc-out, to whatever they drive
-   gpio_inout   lines driven as a gpio_out's are, and reported: every
-                state_interval the last value they were told goes out of
-                world-out, towards the ground. A heater a thermostat
-                switches, whose state the ground follows. Its links out
-                say which terminal they leave by
+   * - Type
+     - What its lines do
+   * - ``gpio_in``
+     - lines watched. What they say is world data, out of world-out to the
+       ground; a datum arriving at world-in asks for what the lines are now
+   * - ``gpio_out``
+     - lines driven. What arrives at moc-in -- a thermostat's decision, a
+       command from the ground -- is what they are driven to, and a value that
+       changes them goes on out of moc-out, to whatever they drive
+   * - ``gpio_inout``
+     - lines driven as a gpio_out's are, and reported: every state_interval the
+       last value they were told goes out of world-out, towards the ground. A
+       heater a thermostat switches, whose state the ground follows. Its links
+       out say which terminal they leave by
 
 A file that still says ``type gpio``, or ``direction``, is refused and told
 the three types: one ``gpio`` with a direction was what there was, and it
 drew driven lines with a device's terminals, a sink for moc data and a
 source for world data, when what goes through them is moc data both ways.
 
-.. code-block:: text
+.. list-table:: The attributes of a GPIO device
+   :header-rows: 1
+   :widths: 25 75
 
-   path           the chip: /dev/gpiochip0
-   lines          the offsets, separated by commas or spaces, decimal or 0x.
-                  Required
-   edge           rising | falling | both | none, default both. Watched
-                  lines only
-   bias           none | pull_up | pull_down, default none. Watched lines
-                  only
-   debounce       how long a line must be steady before a change counts,
-                  as a length of time: 50 us. Default none, applied by the
-                  kernel, watched lines only
-   state_interval how often to report what the watched lines are, or what
-                  a gpio_inout's lines were last told. Required of a
-                  gpio_in and a gpio_inout
-   init           what driven lines start at, as a trigger is written:
-                  '"0"'. gpio_out and gpio_inout only
-   sim_address    where tcs-sim answers for the lines over UDP when they
-                  are simulated, a loopback address and port:
-                  127.0.0.1:5204. Optional; used under simulate: some or
-                  all instead of the chip, and not under none
+   * - Attribute
+     - What it says
+   * - ``path``
+     - the chip: /dev/gpiochip0
+   * - ``lines``
+     - the offsets, separated by commas or spaces, decimal or 0x. Required
+   * - ``edge``
+     - rising | falling | both | none, default both. Watched lines only
+   * - ``bias``
+     - none | pull_up | pull_down, default none. Watched lines only
+   * - ``debounce``
+     - how long a line must be steady before a change counts, as a length of
+       time: 50 us. Default none, applied by the kernel, watched lines only
+   * - ``state_interval``
+     - how often to report what the watched lines are, or what a gpio_inout's
+       lines were last told. Required of a gpio_in and a gpio_inout
+   * - ``init``
+     - what driven lines start at, as a trigger is written: '"0"'. gpio_out and
+       gpio_inout only
+   * - ``sim_address``
+     - where tcs-sim answers for the lines over UDP when they are simulated, a
+       loopback address and port: 127.0.0.1:5204. Optional; used under
+       simulate: some or all instead of the chip, and not under none
 
 **How lines are watched.** A ``gpio_in`` reports what its lines are every
 ``state_interval``, which it has to state: one unsigned whole number, the
@@ -4075,20 +4218,29 @@ Keyword ``type hdlc``. **Experimental, not yet supported.** A synchronous
 serial line -- bits carried on a clock, framed as HDLC -- which Linux drives as
 a network interface rather than as a device file.
 
-.. code-block:: text
+.. list-table:: The attributes of an HDLC device
+   :header-rows: 1
+   :widths: 25 75
 
-   interface      the interface the card presents: hdlc0
-   standard       v35 | v24 | x21 | x21d -- how the port is wired. Required
-   clock_type     external | internal | tx_internal | tx_from_rx -- whose
-                  clock the bits are on. Required
-   clock_rate     bits per second. Required where this end generates the
-                  clock, and refused where the far end does
-   encoding       nrz | nrzi | fm_mark | fm_space | manchester, default nrz
-   frame_check    none | crc16_pr0 | crc16_pr1 | crc16_pr0_ccitt |
-                  crc16_pr1_ccitt | crc32_pr0_ccitt | crc32_pr1_ccitt,
-                  default none
-   loopback       true | false, default false -- for proving a card with no
-                  line attached
+   * - Attribute
+     - What it says
+   * - ``interface``
+     - the interface the card presents: hdlc0
+   * - ``standard``
+     - v35 | v24 | x21 | x21d -- how the port is wired. Required
+   * - ``clock_type``
+     - external | internal | tx_internal | tx_from_rx -- whose clock the bits
+       are on. Required
+   * - ``clock_rate``
+     - bits per second. Required where this end generates the clock, and
+       refused where the far end does
+   * - ``encoding``
+     - nrz | nrzi | fm_mark | fm_space | manchester, default nrz
+   * - ``frame_check``
+     - none | crc16_pr0 | crc16_pr1 | crc16_pr0_ccitt | crc16_pr1_ccitt |
+       crc32_pr0_ccitt | crc32_pr1_ccitt, default none
+   * - ``loopback``
+     - true | false, default false -- for proving a card with no line attached
 
 An ``interface`` and not a ``path``, which is the first thing to know about
 this type. Linux calls the mechanism **generic HDLC**: a card presents a
@@ -4138,13 +4290,19 @@ another core of the same package -- a real-time core beside the Linux one --
 reached over an rpmsg channel, which Linux presents as a character device
 carrying whole messages both ways.
 
-.. code-block:: text
+.. list-table:: The attributes of an rpmsg device
+   :header-rows: 1
+   :widths: 25 75
 
-   path              the channel: /dev/rpmsg0
-   service           the name the remote announced the channel with. Required
-   max_message_bytes the greatest a message may be, where the transport is
-                     not the usual one. Default 496, which is what 512-byte
-                     buffers leave after the rpmsg header
+   * - Attribute
+     - What it says
+   * - ``path``
+     - the channel: /dev/rpmsg0
+   * - ``service``
+     - the name the remote announced the channel with. Required
+   * - ``max_message_bytes``
+     - the greatest a message may be, where the transport is not the usual one.
+       Default 496, which is what 512-byte buffers leave after the rpmsg header
 
 The service name is required because a node's number is not an identity: it
 is assigned as channels announce themselves, so ``/dev/rpmsg0`` is whichever
@@ -4172,9 +4330,14 @@ run against a kernel whose dummy sensor has a buffer: see `Supported and
 experimental interfaces`_. A sensor's buffered samples, read from a character
 device: what a thermistor, an accelerometer or an ADC looks like on Linux.
 
-.. code-block:: text
+.. list-table:: The attribute of an IIO device
+   :header-rows: 1
+   :widths: 25 75
 
-   path           the buffer: /dev/iio:device0
+   * - Attribute
+     - What it says
+   * - ``path``
+     - the buffer: /dev/iio:device0
 
 That is the whole of it: an IIO device has no terms of its own. Which
 channels are enabled and how fast the device samples are set through ``sysfs``
@@ -4220,14 +4383,24 @@ Keyword ``type serial``. A line, with terms that say how it is driven. A
 device states them beside everything else it states, or takes them from its
 ``device_groups`` group the way it takes the rest.
 
-.. code-block:: text
+.. list-table:: The attributes of a serial device
+   :header-rows: 1
+   :widths: 25 75
 
-   path           the serial port
-   datarate       bits per second
-   byte_length    5 | 6 | 7 | 8
-   stop_bits      1 | 1.5 | 2
-   parity         none | even | odd | mark | space, default none
-   stream         where a read ends; see below
+   * - Attribute
+     - What it says
+   * - ``path``
+     - the serial port
+   * - ``datarate``
+     - bits per second
+   * - ``byte_length``
+     - 5 | 6 | 7 | 8
+   * - ``stop_bits``
+     - 1 | 1.5 | 2
+   * - ``parity``
+     - none | even | odd | mark | space, default none
+   * - ``stream``
+     - where a read ends; see below
 
 Start-stop framing, each byte delimited by its own start and stop bits, which
 is what ``termios`` drives and what every one of these terms is. A line whose
@@ -4255,17 +4428,22 @@ transmitter has to stop driving the pair the instant it has finished; the
 turnaround is a few bit times, too quick for a program, so Linux does it in
 the UART driver and is told through an ioctl.
 
-.. code-block:: text
+.. list-table:: The RS-485 attributes of a serial line
+   :header-rows: 1
+   :widths: 25 75
 
-   rs485             true | false, default false -- asynchronous lines only
-   rs485_rts_on_send true | false -- the level of RTS while sending.
-                     Required of a line that states rs485: true
-   rs485_delay_before_send
-                     how long to hold the bus before the first bit, as a
-                     length of time in whole milliseconds: 2 ms. Default
-                     none
-   rs485_delay_after_send
-                     and after the last
+   * - Attribute
+     - What it says
+   * - ``rs485``
+     - true | false, default false -- asynchronous lines only
+   * - ``rs485_rts_on_send``
+     - true | false -- the level of RTS while sending. Required of a line that
+       states rs485: true
+   * - ``rs485_delay_before_send``
+     - how long to hold the bus before the first bit, as a length of time in
+       whole milliseconds: 2 ms. Default none
+   * - ``rs485_delay_after_send``
+     - and after the last
 
 Which level of RTS drives the transceiver is a property of the board rather
 than of the protocol -- the signal commonly reaches the transceiver's enable
@@ -4306,18 +4484,25 @@ says where one read of it ends. The vehicle holds what has arrived until the
 read is done, and the read is then one datum: a whole sentence, a whole
 record, never half of one.
 
-.. code-block:: text
+.. list-table:: Where a read of a stream ends
+   :header-rows: 1
+   :widths: 25 75
 
-   max_length     the most one read may hold, in bytes; always required,
-                  and at most 4096, which is the most a datum carries
-   read_timeout   how long after its first byte a read ends with what has
-                  arrived, or the word none for a read that does not time out
-   terminators    byte sequences that each end a read: a list, each written
-                  as a trigger is -- '"\r\n"', '[03]'
-
-   length_prefix  what a read's first bytes say its length is: u8 for one
-                  byte, u16be or u16le for two and u32be or u32le for four,
-                  with the more or the less significant first
+   * - Attribute
+     - What it says
+   * - ``max_length``
+     - the most one read may hold, in bytes; always required, and at most 4096,
+       which is the most a datum carries
+   * - ``read_timeout``
+     - how long after its first byte a read ends with what has arrived, or the
+       word none for a read that does not time out
+   * - ``terminators``
+     - byte sequences that each end a read: a list, each written as a trigger
+       is -- '"\\r\\n"', '[03]'
+   * - ``length_prefix``
+     - what a read's first bytes say its length is: u8 for one byte, u16be or
+       u16le for two and u32be or u32le for four, with the more or the less
+       significant first
 
 A read ends on whichever comes first: a terminator, which is the read's last
 bytes; ``max_length`` bytes; or ``read_timeout``. Whatever arrived after a
@@ -4439,27 +4624,34 @@ To put one in front of a device:
 2. Add the node to the ``vehicle`` section. A ``cobs`` node needs nothing
    but its name. A ``length-framed`` node says how its frames are made:
 
-   .. code-block:: text
+   .. list-table:: How a length-framed node's frames are made
+      :header-rows: 1
+      :widths: 25 75
 
-      length_bytes     1, 2 or 4: how many bytes the length is. Required.
-      byte_order       big or little: which byte of the length and of the
-                       checksum comes first. Required where either is more
-                       than one byte.
-      length_counts    what the length counts: data (the default), the
-                       data alone; data_and_checksum, every byte after the
-                       length; or whole_frame, every byte, the length's own
-                       included.
-      length_adjust    a whole number added to what the length counts to
-                       make the length the device writes: 0 by default, -1
-                       for a device whose length is one less.
-      checksum         the checksum after the data, by name: any CRC in
-                       tcscrc's catalogue, by its name or an alias, in any
-                       case -- CRC-16/KERMIT, crc-16/ccitt, CRC-32 -- or
-                       SUM-8, SUM-16 or SUM-32 (the sum of the bytes) or
-                       XOR-8 (their exclusive or). None by default.
-      checksum_covers  what the checksum covers: data (the default), or
-                       length_and_data.
-      carries          the type of what the frames hold: bytes by default.
+      * - Attribute
+        - What it says
+      * - ``length_bytes``
+        - 1, 2 or 4: how many bytes the length is. Required.
+      * - ``byte_order``
+        - big or little: which byte of the length and of the checksum comes
+          first. Required where either is more than one byte.
+      * - ``length_counts``
+        - what the length counts: data (the default), the data alone;
+          data_and_checksum, every byte after the length; or whole_frame, every
+          byte, the length's own included.
+      * - ``length_adjust``
+        - a whole number added to what the length counts to make the length the
+          device writes: 0 by default, -1 for a device whose length is one
+          less.
+      * - ``checksum``
+        - the checksum after the data, by name: any CRC in tcscrc's catalogue,
+          by its name or an alias, in any case -- CRC-16/KERMIT, crc-16/ccitt,
+          CRC-32 -- or SUM-8, SUM-16 or SUM-32 (the sum of the bytes) or XOR-8
+          (their exclusive or). None by default.
+      * - ``checksum_covers``
+        - what the checksum covers: data (the default), or length_and_data.
+      * - ``carries``
+        - the type of what the frames hold: bytes by default.
 
    A device's interface document gives each of these; tcscrc's user guide
    lists the CRCs by name and says how to tell which CRC a device uses from
@@ -4522,16 +4714,25 @@ Keyword ``type i2c``. A device on a bus, which is why it gives two things to
 be found by: the bus and the address on it. Two devices commonly sit on the
 same bus and differ only in which device the master addresses.
 
-.. code-block:: text
+.. list-table:: The attributes of an I2C device
+   :header-rows: 1
+   :widths: 25 75
 
-   path           the bus
-   address        the address of the device on it
-
-   ten_bit        true | false, ten address bits rather than seven
-   pec            true | false, an SMBus packet error check on each transfer
-   retries        how many times the master tries a transfer
-   timeout        a whole number with a unit: 50 ms, 2 s. Rounded up to a
-                  multiple of 10 ms by the kernel
+   * - Attribute
+     - What it says
+   * - ``path``
+     - the bus
+   * - ``address``
+     - the address of the device on it
+   * - ``ten_bit``
+     - true | false, ten address bits rather than seven
+   * - ``pec``
+     - true | false, an SMBus packet error check on each transfer
+   * - ``retries``
+     - how many times the master tries a transfer
+   * - ``timeout``
+     - a whole number with a unit: 50 ms, 2 s. Rounded up to a multiple of 10
+       ms by the kernel
 
 With seven-bit addressing the usable addresses are 0x08 through 0x77: the
 specification reserves 0x00 through 0x07 and 0x78 through 0x7F, so no device
@@ -4545,12 +4746,17 @@ eight data bits, most significant first, followed by an acknowledge bit.
 registers: the vehicle writes a few of them to set the chip up, then reads
 others for each reading. Such a device lists them:
 
-.. code-block:: text
+.. list-table:: The registers an I2C device is set up and read with
+   :header-rows: 1
+   :widths: 25 75
 
-   setup          the registers written, in order, each time the device is
-                  opened: each { register, bytes, value }
-   reads          the registers read, in order, for each reading: each
-                  { register, bytes }
+   * - Attribute
+     - What it says
+   * - ``setup``
+     - the registers written, in order, each time the device is opened: each {
+       register, bytes, value }
+   * - ``reads``
+     - the registers read, in order, for each reading: each { register, bytes }
 
 A register is ``0x00`` to ``0xFF`` and is 1 to 32 bytes. A ``value`` is a
 number, decimal or ``0x`` hexadecimal, and must fit in its bytes. A
@@ -4634,18 +4840,26 @@ A SPI Device
 -------------
 Keyword ``type spi``. A peripheral on a clocked, full-duplex link.
 
-.. code-block:: text
+.. list-table:: The attributes of a SPI device
+   :header-rows: 1
+   :widths: 25 75
 
-   path           the device node, which names the bus and the chip select
-                  together
-
-   max_speed      the greatest clock rate the peripheral accepts, in Hz
-   spi_mode       0 | 1 | 2 | 3, the clock polarity and phase. Named for
-                  the bus, because ``mode`` on its own says nothing about
-                  which of a device's modes is meant
-   bits_per_word  commonly 8, though a controller may support other widths
-   bit_order      msb | lsb
-   cs_active      low | high
+   * - Attribute
+     - What it says
+   * - ``path``
+     - the device node, which names the bus and the chip select together
+   * - ``max_speed``
+     - the greatest clock rate the peripheral accepts, in Hz
+   * - ``spi_mode``
+     - 0 | 1 | 2 | 3, the clock polarity and phase. Named for the bus, because
+       ``mode`` on its own says nothing about which of a device's modes is
+       meant
+   * - ``bits_per_word``
+     - commonly 8, though a controller may support other widths
+   * - ``bit_order``
+     - msb | lsb
+   * - ``cs_active``
+     - low | high
 
 The mode must match the peripheral; a mismatch fails the way a wrong data rate
 fails on a serial line.
@@ -4660,14 +4874,18 @@ fixed to a thermal mass: on an I2C bus, or a SPI peripheral. In flight each
 is the device on its bus, and says what an ``i2c`` or a ``spi`` node says,
 read the same way; what the type adds is what it is, and one attribute:
 
-.. code-block:: text
+.. list-table:: The attribute a sensor on a thermal mass adds
+   :header-rows: 1
+   :widths: 25 75
 
-   sim_address    a loopback address and port: 127.0.0.1:5201. Under
-                  simulate: some or all tcspecial reaches the sensor there
-                  over UDP instead of opening its bus, and tcs-sim answers
-                  with the temperature of the thermal mass the simulator
-                  file joins it to; under none, the flight setting, the bus
-                  is opened
+   * - Attribute
+     - What it says
+   * - ``sim_address``
+     - a loopback address and port: 127.0.0.1:5201. Under simulate: some or all
+       tcspecial reaches the sensor there over UDP instead of opening its bus,
+       and tcs-sim answers with the temperature of the thermal mass the
+       simulator file joins it to; under none, the flight setting, the bus is
+       opened
 
 In the simulator file each is listed under its own type and joined to the
 thermal mass's ``temperature`` by ``connects``:
@@ -4904,11 +5122,16 @@ Not Yet Read
 These have been described for this project and are not yet accepted by any
 parser. A file giving one is refused rather than quietly running without it.
 
-.. code-block:: text
+.. list-table:: Attributes not yet read
+   :header-rows: 1
+   :widths: 25 75
 
-   max_interbyte_interval  a read ended by a gap between bytes
-   bidirectional           whether a handler carries data both ways; every
-                           handler does at present
+   * - Attribute
+     - What it says
+   * - ``max_interbyte_interval``
+     - a read ended by a gap between bytes
+   * - ``bidirectional``
+     - whether a handler carries data both ways; every handler does at present
 
 Starting and stopping a device
 ===============================

@@ -1201,7 +1201,9 @@ It was <tt class="docutils literal"><span class="pre">tcspecial-moc</span></tt>,
 <dt><tt class="docutils literal"><span class="pre">tcspecial-test</span></tt></dt>
 <dd>Verification tools, which never fly. <tt class="docutils literal"><span class="pre">bin/tcs-moc</span></tt> and <tt class="docutils literal"><span class="pre">bin/tcs-sim</span></tt>;
 <tt class="docutils literal">bin/segsend</tt>, the test one, which deletes each segment it is given;
-and the five test app programs, in <tt class="docutils literal">libexec</tt> because tcspecial runs
+<tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt> and <tt class="docutils literal"><span class="pre">bin/rm-kernel-dummies</span></tt>, with the
+scripts they run, which make and remove the kernel's dummy devices (from
+the release after 0.4.0); and the five test app programs, in <tt class="docutils literal">libexec</tt> because tcspecial runs
 them rather than a person -- a configuration names one as
 <tt class="docutils literal">executable: /opt/tcs/libexec/app_dev</tt>. It depends on <tt class="docutils literal">tcspecial</tt>,
 because an installed tcs-moc starts the tcspecial and the tcs-sim
@@ -5336,6 +5338,8 @@ that runs the tests:</p>
 <span class="generic prompt">$ </span>sudo<span class="whitespace"> </span>bin/mk-kernel-dummies<span class="whitespace">
 </span><span class="generic prompt">$ </span>make<span class="whitespace"> </span>kernel-dummies-test
 </pre>
+<p>Installed, it is <tt class="docutils literal"><span class="pre">/opt/tcs/bin/mk-kernel-dummies</span></tt>, from the
+tcspecial-test package, with <tt class="docutils literal"><span class="pre">rm-kernel-dummies</span></tt> beside it.</p>
 <p>With no arguments the first makes the CAN bus, the GPIO chip and the
 I<sup>2</sup>C stub bus, and gives you <tt class="docutils literal">/dev/uinput</tt>, which tcs-sim
 makes an input device's dummy device through; named types -- <tt class="docutils literal">can</tt>, <tt class="docutils literal">gpio</tt>,
@@ -7290,9 +7294,9 @@ need a desktop: run them from a terminal on one.</dd>
 <dd>The <tt class="docutils literal">can</tt>, <tt class="docutils literal">gpio</tt> and <tt class="docutils literal">iio</tt> examples run against devices the
 kernel makes, and refuse to start without them, saying, for <tt class="docutils literal">can</tt>,
 <tt class="docutils literal">there is no network interface called vcan0</tt>. Make them, as root,
-with <tt class="docutils literal"><span class="pre">bin/mk-kernel-dummies</span></tt> from a checkout of tcspecial: <tt class="docutils literal">sudo
-<span class="pre">bin/mk-kernel-dummies</span> can</tt>, or <tt class="docutils literal">all</tt>. The packages don't install
-it.</dd>
+with <tt class="docutils literal"><span class="pre">mk-kernel-dummies</span></tt>, which the tcspecial-test package installs:
+<tt class="docutils literal">sudo <span class="pre">/opt/tcs/bin/mk-kernel-dummies</span> can</tt>, or <tt class="docutils literal">all</tt>. In a checkout
+it is <tt class="docutils literal">sudo <span class="pre">bin/mk-kernel-dummies</span></tt>.</dd>
 <dt><tt class="docutils literal">tcsx: <span class="pre">...:</span> YAMCS_HOME: parameter not set</tt></dt>
 <dd>from <tt class="docutils literal">tcsx lander</tt>, <tt class="docutils literal"><span class="pre">ping-yamcs</span></tt>, <tt class="docutils literal"><span class="pre">thermostat-yamcs</span></tt> or
 <tt class="docutils literal">memusage</tt>, with the 0.4.0 packages. <tt class="docutils literal">tcsx</tt> 0.4.0 stops when
@@ -7310,11 +7314,14 @@ Java runtime: install <tt class="docutils literal"><span class="pre">default-jre
 <div class="section" id="when-running-tcspecial">
 <h2><a class="toc-backref" href="#toc-entry-119">When running tcspecial</a></h2>
 <dl class="docutils">
-<dt><tt class="docutils literal">FILE:1: error: Configuration error: FILE: No such file or directory</tt></dt>
+<dt><tt class="docutils literal">FILE: error: cannot be opened: No such file or directory</tt></dt>
 <dd>then <tt class="docutils literal">FILE: not started</tt>. tcspecial was given a configuration that
-isn't there, or one that includes a file that isn't: the path after
-<tt class="docutils literal">Configuration error:</tt> is the missing one. An included file is
-found from the directory of the file that includes it.</dd>
+isn't there, or one it may not read. Check the path.</dd>
+<dt><tt class="docutils literal">FILE:1: error: Configuration error: INCLUDED: cannot be opened</tt></dt>
+<dd>The configuration includes a file that isn't there: <tt class="docutils literal">INCLUDED</tt> is the
+missing one. An included file is found from the directory of the file
+that includes it, so check the <tt class="docutils literal">path</tt> of the <tt class="docutils literal">include</tt> entry that
+names it.</dd>
 <dt><tt class="docutils literal">the telemetry log directory, DIR, does not exist</tt></dt>
 <dd>The configuration keeps a log, and its directory isn't there.
 tcspecial doesn't make it. Make it, or change <tt class="docutils literal">log.directory</tt> in the

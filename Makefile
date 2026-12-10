@@ -986,6 +986,12 @@ FLIGHT_BIN := tcspecial tcsload
 TOOLS_BIN := tcs-cfge tcs-verify tcs-conflict
 TEST_BIN := tcs-moc tcs-relay tcs-sim segsend
 TEST_LIBEXEC := app_dev app_all_dev app_gateway_veh app_device_veh app_all_veh
+# The scripts that make and remove the kernel's dummy devices the tests and
+# examples fly tcspecial against, installed together because each finds the
+# others beside it; and uinput-rule, which two of them source.
+DUMMY_SCRIPTS := mk-kernel-dummies rm-kernel-dummies mkgpio mki2c mkiio \
+	mkuinput mkvcan rmgpio rmi2c rmiio rmuinput rmvcan
+DUMMY_SOURCED := uinput-rule
 EXAMPLES_BIN := beacon lorem_gateway
 PACKAGES := tcspecial tcsmoc tcs-tools tcspecial-test tcspecial-doc \
 	    tcspecial-examples
@@ -1443,7 +1449,10 @@ install-tcspecial-test: tcs-helpers
 		$(DESTDIR)$(LIBEXECDIR)
 	$(call strip_installed,$(addprefix $(DESTDIR)$(BINDIR)/,$(TEST_BIN)) \
 		$(addprefix $(DESTDIR)$(LIBEXECDIR)/,$(TEST_LIBEXEC)),)
-	$(call install_links,tcspecial-test,$(TEST_BIN))
+	install -m 755 $(addprefix bin/,$(DUMMY_SCRIPTS)) $(DESTDIR)$(BINDIR)
+	install -m 644 $(addprefix bin/,$(DUMMY_SOURCED)) $(DESTDIR)$(BINDIR)
+	$(call install_links,tcspecial-test,$(TEST_BIN) mk-kernel-dummies \
+		rm-kernel-dummies)
 	install -m 644 README.md LICENSE-APACHE LICENSE-MIT \
 		$(DESTDIR)$(DOCDIR)/tcspecial-test
 	$(THIRD_PARTY_NOTICES) . \

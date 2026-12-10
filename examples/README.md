@@ -398,6 +398,9 @@ the account that runs the examples and the tests:
 sudo bin/mk-kernel-dummies
 ```
 
+Installed, it is `/opt/tcs/bin/mk-kernel-dummies`, from the
+tcspecial-test package.
+
 With no arguments it makes the CAN bus, the GPIO chip and the I2C stub bus;
 `sudo bin/mk-kernel-dummies iio` makes the IIO sensor alone, and `all` makes
 every one this kernel can, saying which it cannot. Where types are named, it

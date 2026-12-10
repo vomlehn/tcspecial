@@ -743,7 +743,9 @@ software <manual.html#the-categories-of-tcs-software>`__):
 ``tcspecial-test``
    Verification tools, which never fly. ``bin/tcs-moc`` and ``bin/tcs-sim``;
    ``bin/segsend``, the test one, which deletes each segment it is given;
-   and the five test app programs, in ``libexec`` because tcspecial runs
+   ``bin/mk-kernel-dummies`` and ``bin/rm-kernel-dummies``, with the
+   scripts they run, which make and remove the kernel's dummy devices (from
+   the release after 0.4.0); and the five test app programs, in ``libexec`` because tcspecial runs
    them rather than a person -- a configuration names one as
    ``executable: /opt/tcs/libexec/app_dev``. It depends on ``tcspecial``,
    because an installed tcs-moc starts the tcspecial and the tcs-sim
@@ -4921,6 +4923,9 @@ that runs the tests:
    $ sudo bin/mk-kernel-dummies
    $ make kernel-dummies-test
 
+Installed, it is ``/opt/tcs/bin/mk-kernel-dummies``, from the
+tcspecial-test package, with ``rm-kernel-dummies`` beside it.
+
 With no arguments the first makes the CAN bus, the GPIO chip and the
 I\ :superscript:`2`\ C stub bus, and gives you ``/dev/uinput``, which tcs-sim
 makes an input device's dummy device through; named types -- ``can``, ``gpio``,
@@ -7032,9 +7037,9 @@ tcs-moc's window stays at ``Disconnected``
     The ``can``, ``gpio`` and ``iio`` examples run against devices the
     kernel makes, and refuse to start without them, saying, for ``can``,
     ``there is no network interface called vcan0``. Make them, as root,
-    with ``bin/mk-kernel-dummies`` from a checkout of tcspecial: ``sudo
-    bin/mk-kernel-dummies can``, or ``all``. The packages don't install
-    it.
+    with ``mk-kernel-dummies``, which the tcspecial-test package installs:
+    ``sudo /opt/tcs/bin/mk-kernel-dummies can``, or ``all``. In a checkout
+    it is ``sudo bin/mk-kernel-dummies``.
 
 ``tcsx: ...: YAMCS_HOME: parameter not set``
     from ``tcsx lander``, ``ping-yamcs``, ``thermostat-yamcs`` or
@@ -7053,11 +7058,15 @@ tcs-moc's window stays at ``Disconnected``
 When running tcspecial
 ----------------------
 
-``FILE:1: error: Configuration error: FILE: No such file or directory``
+``FILE: error: cannot be opened: No such file or directory``
     then ``FILE: not started``. tcspecial was given a configuration that
-    isn't there, or one that includes a file that isn't: the path after
-    ``Configuration error:`` is the missing one. An included file is
-    found from the directory of the file that includes it.
+    isn't there, or one it may not read. Check the path.
+
+``FILE:1: error: Configuration error: INCLUDED: cannot be opened``
+    The configuration includes a file that isn't there: ``INCLUDED`` is the
+    missing one. An included file is found from the directory of the file
+    that includes it, so check the ``path`` of the ``include`` entry that
+    names it.
 
 ``the telemetry log directory, DIR, does not exist``
     The configuration keeps a log, and its directory isn't there.

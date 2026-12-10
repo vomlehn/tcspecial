@@ -809,6 +809,8 @@ kernel whose <code>iio_dummy</code> has no buffer, such as Ubuntu’s: see
 so nothing here makes them. Run this once, from the account that runs
 the examples and the tests:</p>
 <pre><code>sudo bin/mk-kernel-dummies</code></pre>
+<p>Installed, it is <code>/opt/tcs/bin/mk-kernel-dummies</code>, from
+the tcspecial-test package.</p>
 <p>With no arguments it makes the CAN bus, the GPIO chip and the I2C
 stub bus; <code>sudo bin/mk-kernel-dummies iio</code> makes the IIO
 sensor alone, and <code>all</code> makes every one this kernel can,

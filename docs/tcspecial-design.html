@@ -8934,8 +8934,9 @@ handle never handed on, because the reading stopped first, is given to the
 table's <tt class="docutils literal">drop</tt>; <tt class="docutils literal">tcs_handler_refuse</tt> gives a callback's reason for
 refusing, and <tt class="docutils literal">tcs_is_record_list</tt> says which of a node's listed
 attributes are lists of records, so that a program writing a
-configuration out again keeps no list of them of its own. <tt class="docutils literal">tcsprotocol.handler</tt> and <tt class="docutils literal">tcsprotocol.sim_handler</tt> are the
-Python spelling: a <tt class="docutils literal">Handler</tt> class for each set, whose methods are called
+configuration out again keeps no list of them of its own.
+<tt class="docutils literal">tcsprotocol.handler</tt> and <tt class="docutils literal">tcsprotocol.sim_handler</tt> are the Python
+spelling: a <tt class="docutils literal">Handler</tt> class for each set, whose methods are called
 through those tables, a <tt class="docutils literal">Tree</tt> that makes a tree of what the file says,
 and an <tt class="docutils literal">Observing</tt>. There is one reader, the Rust's, and every language
 is given what it reads. A file written as files once were -- a section
@@ -8947,6 +8948,27 @@ left to call it a word nobody has heard of. The Python ground stations'
 <tt class="docutils literal">tcsprotocol.configuration</tt> reads every configuration through
 <tt class="docutils literal">tcsprotocol.handler</tt>, and so refuses what tcs-verify refuses, at the
 same line and in the same words.</dd>
+<dt>Requirement</dt>
+<dd>C and C++ can read a configuration into a tree as well:
+<tt class="docutils literal">tcs_config_parse</tt> reads its text, in either language, into a
+<tt class="docutils literal">tcs_config</tt>, made by a handler over the same reader, of what the file
+says -- each section, and in it each thing as written, a node's lists
+apart from its attributes, nothing made from them added -- the same tree
+as Python's <tt class="docutils literal">tree.File</tt>. It is one allocation of the library's, freed
+whole by <tt class="docutils literal">tcs_config_free</tt>, and never changed once made, so that
+several threads may read it at once.</dd>
+<dt>Requirement</dt>
+<dd>C++, from C++17 on, has an interface of its own at the end of the one
+header, <tt class="docutils literal"><span class="pre">tcsmoc-c.h</span></tt>, written over the C: <tt class="docutils literal"><span class="pre">tcs::config::read</span></tt> gives
+the tree as C++ values that free themselves, and
+<tt class="docutils literal"><span class="pre">tcs::config::parse</span></tt> reads through one handler class for both
+languages, whose methods are given each part as a C++ value, with XML's
+position, and return values of their own types, which are handed to the
+method of the part that holds them as those types, so that a C++ handler
+neither casts a <tt class="docutils literal">void *</tt> nor writes a <tt class="docutils literal">drop</tt>. A method refuses the
+file by throwing, and <tt class="docutils literal">parse</tt> throws what it threw; a file the reader
+refuses is thrown as <tt class="docutils literal"><span class="pre">tcs::config::Refused</span></tt>. Older C++ includes the
+header as C, as it always has.</dd>
 </dl>
 <p><strong>How the two correspond</strong></p>
 <p>A section is a key in YAML and an element in XML; a value is a key in YAML and

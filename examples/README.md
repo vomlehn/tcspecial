@@ -1072,8 +1072,8 @@ every version; `cargo test -p echo-callbacks -p echo-tree` does too.
 
 | Directory | Description |
 |---|---|
-| [`echo-callbacks`](echo-callbacks/index.html) | Reads a file through callbacks the reader calls for each part as it reads it, each node's before its type's and every part's before the file's, and echoes each part as it comes. No tree is made. In Rust, in C built as C and as C++, and in Python. |
-| [`echo-tree`](echo-tree/index.html) | Reads a file whole into the tree the reader makes of it, then echoes it by walking the tree. In Rust and in Python: C has the callbacks but no tree. |
+| [`echo-callbacks`](echo-callbacks/index.html) | Reads a file through callbacks the reader calls for each part as it reads it, each node's before its type's and every part's before the file's, and echoes each part as it comes. No tree is made. In Rust, in C built as C and as C++, in C++ on its own interface (one handler class, methods returning their own types), and in Python. |
+| [`echo-tree`](echo-tree/index.html) | Reads a file whole into the tree the reader makes of it, then echoes it by walking the tree. In Rust, in C built as C and as C++, in C++, and in Python. |
 
 Table: The examples that read a configuration in a program
 

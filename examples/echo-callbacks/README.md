@@ -4,8 +4,11 @@ A program that reads a tcspecial configuration, `.ytcs` or `.xtcs`, through
 the callbacks tcsprotocol's reader calls for each part of the file as it
 reads it, writes the file out again from what the callbacks are given, and
 checks that what it wrote, the *echo*, is the file it read. The same program
-is here in Rust, in C (built as C and as C++) and in Python, and every
-version writes the same echo, byte for byte.
+is here in Rust, in C (built as C and as C++), in C++ and in Python, and
+every version writes the same echo, byte for byte. C and C++ have a version
+each because their callbacks differ: C's are a table of functions handed
+`void *` handles, C++'s are a class's methods, each returning a value of
+its own type.
 
 It shows the lower of the two ways a program reads a configuration: no tree
 is made, and each part is handled the moment it has been read. Use it as a
@@ -29,7 +32,8 @@ into the whole tree first, and then walks it.
    ```
 
    This builds the Rust program and libtcsmoc-c with cargo, the C program
-   with gcc and with g++, and runs each, and the Python one, on
+   with gcc and with g++, and the C++ program with g++, and runs each, and
+   the Python one, on
    `../echo-common/samples/echo-sample.ytcs` and `echo-sample.xtcs`. Each
    program fails if its echo differs from the sample, and `make` then
    checks that every version's echo of a sample is the same. The last line
@@ -40,18 +44,22 @@ into the whole tree first, and then walks it.
    ```
 
    The echoes are left in `target/debug/echo-examples/echo-callbacks/`, at
-   the top of the checkout, one file for each version and sample.
+   the top of the checkout, one file for each version and sample, with the
+   C and C++ programs: `echo-callbacks-c` is the C program built as C,
+   `echo-callbacks-c-as-c++` the same source built as C++, and
+   `echo-callbacks-c++` the C++ program.
 
 3. To run one version on one file yourself, from the top of the checkout:
 
    ```
    cargo run -q -p echo-callbacks -- examples/echo-common/samples/echo-sample.ytcs
    target/debug/echo-examples/echo-callbacks/echo-callbacks-c examples/echo-common/samples/echo-sample.xtcs
+   target/debug/echo-examples/echo-callbacks/echo-callbacks-c++ examples/echo-common/samples/echo-sample.ytcs
    PYTHONPATH=python:examples/echo-common/python python3 examples/echo-callbacks/python/main.py examples/echo-common/samples/echo-sample.ytcs
    ```
 
-   (The C program is there once `make` has built it; `echo-callbacks-c++`
-   beside it is the C++ build.) Each prints the echo on its standard output
+   (The C and C++ programs are there once `make` has built them.) Each
+   prints the echo on its standard output
    and exits with status 0 when it matches; `echo $?` shows the status.
 
 4. To see the check catch a difference, copy a sample, swap two lines of a
@@ -83,18 +91,18 @@ part at the left margin and returns the echo; the reader hands that to the
 callback of the part that holds it, which indents it and puts it in its own.
 When the file's callback has run, its echo is the whole file's.
 
-| Part of the file | Rust: `yaml::Handler`, `xml::Handler` | C: `tcs_yaml_handler`, `tcs_xml_handler` | Python: `yaml.Handler`, `xml.Handler` |
-|---|---|---|---|
-| An include | `include` | `include` | `include` |
-| `exports` | `exports` | `exports` | `exports` |
-| An entry of `tcspecial` | `setting` | `setting` | `setting` |
-| A device group | `group` | `group` | `group` |
-| A node | `node` | `node` | `node` |
-| A type and its nodes | `typed` | `typed` | `typed` |
-| A command binding | `command` | `command` | `command` |
-| The editor's entries | `placed`, `aside` | `placed`, `aside` | `placed`, `aside` |
-| The editor's section | `editor` | `editor` | `editor` |
-| The whole file | `file` | `file` | `file` |
+| Part of the file | Rust: `yaml::Handler`, `xml::Handler` | C: `tcs_yaml_handler`, `tcs_xml_handler` | C++: a handler class for `tcs::config::parse` | Python: `yaml.Handler`, `xml.Handler` |
+|---|---|---|---|---|
+| An include | `include` | `include` | `include` | `include` |
+| `exports` | `exports` | `exports` | `exports` | `exports` |
+| An entry of `tcspecial` | `setting` | `setting` | `setting` | `setting` |
+| A device group | `group` | `group` | `group` | `group` |
+| A node | `node` | `node` | `node` | `node` |
+| A type and its nodes | `typed` | `typed` | `typed` | `typed` |
+| A command binding | `command` | `command` | `command` | `command` |
+| The editor's entries | `placed`, `aside` | `placed`, `aside` | `placed`, `aside` | `placed`, `aside` |
+| The editor's section | `editor` | `editor` | `editor` | `editor` |
+| The whole file | `file` | `file` | `file` | `file` |
 
 Table: The callback each part of a file is given to
 
@@ -109,7 +117,19 @@ attributes those are, as the Rust asks `tcsprotocol::graph::recorded`.
 In C, what a callback makes is a handle, here a piece (`echo_piece`) holding
 the echo; a callback frees the pieces it is handed once it has used them,
 and the handler's `drop` frees any the reader never handed on because it
-stopped first.
+stopped first. There is a table for each language, since the parts each is
+given differ: XML's carry where each element starts.
+
+In C++, `tcs::config::parse(text, format, handler)` takes one handler class
+for both languages. Each method is given the part as a C++ value
+(`tcs::config::Node` and the rest) and, for XML, where it starts; what it
+returns can be any type, and is handed to the method of the part that
+holds it as that type -- here an `echo::Piece`, which frees itself, so
+nothing is freed by hand. The compiler works out each method's type, and
+refuses a handler that lacks a method or takes the wrong parts. A method
+refuses the file by throwing, and `parse` then throws what it threw; a file
+the reader refuses is thrown as `tcs::config::Refused`. This needs C++17 or
+later.
 
 ## What the echo can and cannot reproduce
 
@@ -129,10 +149,11 @@ and the check says where its layout first differs.
 |---|---|
 | `src/main.rs` | The Rust program: a YAML handler and an XML handler. |
 | `c/main.c` | The C program, built as C and as C++: the two handlers' tables. |
+| `c++/main.cpp` | The C++ program: one handler class for both languages. |
 | `python/main.py` | The Python program: the two handler classes. |
 | `tests/echo.rs` | The tests `cargo test` runs. |
 | `Makefile` | `make`, `make build`, `make html`, `make clean`; see `../echo-common/echo.mk`. |
-| `../echo-common/echo.rs`, `c/echo.c`, `c/echo.h`, `python/echo.py` | The echo of each part, in each language, which echo-tree shares. |
+| `../echo-common/echo.rs`, `c/echo.c`, `c/echo.h`, `python/echo.py` | The echo of each part, in each language, which echo-tree shares; `c/echo.h`'s C++ section lets the C echo code take C++ values. |
 | `../echo-common/samples/` | The two samples: one configuration with every part a file may have, in YAML and in XML. |
 
 Table: echo-callbacks' files
@@ -145,6 +166,8 @@ Table: echo-callbacks' files
 - **`gcc: not found`** or **`g++: not found`**: install the compiler, or run
   only the Rust and Python versions: `make rust` and step 3's commands.
   `cargo test` skips a compiler that is not there, saying so.
+- **`'config' is not a member of 'tcs'`** from g++: the C++ program is
+  being built as older C++; give `-std=c++17` or later.
 - **`first differs from it at line N of the file`** on a file of your
   own: the file is read, and is not in the echo's layout. Its echo, on
   standard output, is the same configuration in that layout.

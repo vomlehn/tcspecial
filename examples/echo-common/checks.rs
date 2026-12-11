@@ -222,3 +222,111 @@ fn python(main: &Path, path: &str) -> Vec<String> {
         main.display().to_string(),
     ]
 }
+
+/// Builds one of an example's C and C++ programs, against `tcsmoc-c.h` and
+/// the library, with every warning an error.
+///
+/// # Arguments
+///
+/// * `compiler` - `gcc`, or `g++`, which builds every source as C++.
+/// * `standard` - The language standard: `-std=c11` or `-std=c++17`.
+/// * `main`     - The program's own source.
+/// * `library`  - The `libtcsmoc_c.a` to link with.
+/// * `out`      - Where the program is written.
+///
+/// # Returns
+///
+/// The program; none where there is no such compiler, which is said.
+///
+/// # Panics
+///
+/// If the compiler cannot be run, or refuses the program.
+fn compiled(
+    compiler: &str,
+    standard: &str,
+    main: &Path,
+    library: &Path,
+    out: &Path,
+) -> Option<PathBuf> {
+    let c = common().join("c");
+    let mut command = Command::new(compiler);
+    command.args([standard, "-Wall", "-Wextra", "-Werror", "-pedantic"]);
+    if compiler == "g++" {
+        command.args(["-x", "c++"]);
+    }
+    let ran = command
+        .arg(main)
+        .arg(c.join("echo.c"))
+        .args(["-x", "none"])
+        .arg("-I")
+        .arg(&c)
+        .arg("-I")
+        .arg(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../tcsmoc-c/include"),
+        )
+        .arg(library)
+        .args(["-lpthread", "-ldl", "-lm", "-o"])
+        .arg(out)
+        .output();
+    let ran = match ran {
+        Ok(ran) => ran,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "there is no {compiler}, so {} is not built",
+                main.display()
+            );
+            return None;
+        }
+        Err(e) => panic!("{compiler} could not be run: {e}"),
+    };
+    assert!(
+        ran.status.success(),
+        "{compiler} {}:\n{}",
+        main.display(),
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    Some(out.to_path_buf())
+}
+
+/// An example's C program, built as C and as C++, and its C++ program each
+/// echo both samples as the Rust one does, and each one's check catches a
+/// difference.
+///
+/// # Arguments
+///
+/// * `example` - The example's name: `echo-tree`.
+/// * `echoes`  - The Rust program's echo of each sample.
+///
+/// # Panics
+///
+/// If a program cannot be built, or its echo differs, or its check passes
+/// a sample out of the echo's layout.
+pub fn c_and_cpp_echo_the_same(example: &str, echoes: &[String]) {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let library = tcs_testing::tcsmoc_c_library();
+    let dir = tempfile::tempdir().expect("a directory");
+    let builds = [
+        ("gcc", "-std=c11", "c/main.c", "c"),
+        ("g++", "-std=c++17", "c/main.c", "c-as-c++"),
+        ("g++", "-std=c++17", "c++/main.cpp", "c++"),
+    ];
+    for (compiler, standard, main, name) in builds {
+        let out = dir.path().join(format!("{example}-{name}"));
+        let Some(program) =
+            compiled(compiler, standard, &here.join(main), &library, &out)
+        else {
+            continue;
+        };
+        let program = program.to_str().expect("a UTF-8 path");
+        for (sample, echo) in samples().iter().zip(echoes) {
+            let ran = Command::new(program)
+                .arg(sample)
+                .output()
+                .expect("the program runs");
+            let what = format!("{example}-{name}: {}", sample.display());
+            assert_eq!(&succeeded(&what, &ran), echo, "{what}");
+        }
+        a_difference_is_reported(&[program]);
+    }
+}

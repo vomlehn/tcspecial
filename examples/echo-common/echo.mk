@@ -33,11 +33,12 @@ DEBUG_DIR = $(strip $(if $(filter /%,$(TARGET_DIR)),$(TARGET_DIR), \
 OUT = $(DEBUG_DIR)/echo-examples/$(EXAMPLE)
 RUST_PROGRAM = $(DEBUG_DIR)/$(EXAMPLE)
 
-# The C and C++ programs, where the example has one: echo-callbacks does,
-# built on libtcsmoc-c's callbacks; C has no tree of a configuration to
-# walk, so echo-tree does not.
-C_MAIN := $(wildcard c/main.c)
-C_PROGRAMS = $(if $(C_MAIN),$(OUT)/$(EXAMPLE)-c $(OUT)/$(EXAMPLE)-c++)
+# The C program, built as C and as C++, and the C++ program, which uses
+# what only C++ can: $(EXAMPLE)-c, $(EXAMPLE)-c-as-c++ and $(EXAMPLE)-c++.
+C_MAIN := c/main.c
+CXX_MAIN := c++/main.cpp
+C_PROGRAMS = $(OUT)/$(EXAMPLE)-c $(OUT)/$(EXAMPLE)-c-as-c++ \
+	$(OUT)/$(EXAMPLE)-c++
 LIBRARY = $(DEBUG_DIR)/libtcsmoc_c.a
 C_FLAGS = -Wall -Wextra -Werror -pedantic -I$(COMMON)/c \
 	-I$(ROOT)/tcsmoc-c/include
@@ -62,10 +63,17 @@ $(OUT)/$(EXAMPLE)-c: $(C_MAIN) $(COMMON)/c/echo.c $(COMMON)/c/echo.h \
 	@mkdir -p $(@D)
 	$(CC) -std=c11 $(C_FLAGS) $(C_MAIN) $(COMMON)/c/echo.c $(C_LIBS) -o $@
 
-$(OUT)/$(EXAMPLE)-c++: $(C_MAIN) $(COMMON)/c/echo.c $(COMMON)/c/echo.h \
-		$(LIBRARY)
+$(OUT)/$(EXAMPLE)-c-as-c++: $(C_MAIN) $(COMMON)/c/echo.c \
+		$(COMMON)/c/echo.h $(LIBRARY)
 	@mkdir -p $(@D)
 	$(CXX) -std=c++17 $(C_FLAGS) -x c++ $(C_MAIN) $(COMMON)/c/echo.c \
+		-x none $(C_LIBS) -o $@
+
+# The C++ program, with the echo code it shares, built as C++.
+$(OUT)/$(EXAMPLE)-c++: $(CXX_MAIN) $(COMMON)/c/echo.c $(COMMON)/c/echo.h \
+		$(LIBRARY)
+	@mkdir -p $(@D)
+	$(CXX) -std=c++17 $(C_FLAGS) $(CXX_MAIN) -x c++ $(COMMON)/c/echo.c \
 		-x none $(C_LIBS) -o $@
 
 # Made by the rust target, which comes first.

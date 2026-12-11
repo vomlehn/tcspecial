@@ -47,38 +47,7 @@ static void drop(void *context, void *made)
 	echo_piece_free((echo_piece *)made);
 }
 
-/** Frees every piece a callback was handed, which are now its own.
- *
- * @param handles  The pieces. */
-static void free_pieces(const tcs_handles *handles)
-{
-	size_t i;
-	for (i = 0; i < handles->count; i++)
-		echo_piece_free((echo_piece *)handles->items[i]);
-}
-
 /* ---- YAML ---- */
-
-/** Copies a string a callback is given, which is the reader's only
- * during the call.
- *
- * @param s  The string, or NULL.
- * @return   The copy, from malloc, or NULL for NULL; the program ends
- *           where memory has run out. */
-static char *kept(const char *s)
-{
-	char *copy;
-	if (s == NULL)
-		return NULL;
-	copy = (char *)malloc(strlen(s) + 1);
-	if (copy == NULL) {
-		fputs("echo-callbacks: out of memory\n", stderr);
-		exit(1);
-	}
-	strcpy(copy, s);
-	return copy;
-}
-
 
 /** Echoes an entry of include.
  *
@@ -125,7 +94,7 @@ static int yaml_setting(void *context, const tcs_yaml_setting *parts,
 		ECHO_YAML, parts->key,
 		parts->kind == TCS_YAML_SCALAR ? parts->value : NULL,
 		&parts->mapping));
-	piece->key = kept(parts->key);
+	piece->key = echo_copied(parts->key);
 	*made = piece;
 	return 0;
 }
@@ -144,8 +113,7 @@ static int yaml_group(void *context, const tcs_yaml_group *parts,
 	                                parts->interval));
 }
 
-/** Makes a node's piece: its echo, with its maker and part kept for its
- * type's callback.
+/** Echoes a node as its piece.
  *
  * @param said    What the node says.
  * @param format  The language to echo in.
@@ -154,11 +122,7 @@ static int yaml_group(void *context, const tcs_yaml_group *parts,
 static int node_made(const echo_node_said *said, echo_format format,
                      void **made)
 {
-	echo_piece *piece = echo_piece_of(echo_node(format, said));
-	piece->manufacturer = kept(said->manufacturer);
-	piece->part = kept(said->part);
-	piece->datasheet = kept(said->datasheet);
-	*made = piece;
+	*made = echo_node_piece(format, said);
 	return 0;
 }
 
@@ -199,7 +163,7 @@ static int yaml_typed(void *context, const tcs_yaml_typed *parts,
 	char *s;
 	(void)context;
 	s = echo_typed(ECHO_YAML, parts->node_type, &parts->nodes);
-	free_pieces(&parts->nodes);
+	echo_pieces_free(&parts->nodes);
 	return made_of(made, s);
 }
 
@@ -256,8 +220,8 @@ static int yaml_editor(void *context, const tcs_yaml_editor *parts,
 	char *s;
 	(void)context;
 	s = echo_editor(ECHO_YAML, &parts->nodes, &parts->set_aside);
-	free_pieces(&parts->nodes);
-	free_pieces(&parts->set_aside);
+	echo_pieces_free(&parts->nodes);
+	echo_pieces_free(&parts->set_aside);
 	return made_of(made, s);
 }
 
@@ -286,14 +250,14 @@ static int yaml_file(void *context, const tcs_yaml_file *parts, void **made)
 	said.commands = &parts->commands;
 	said.editor = (const echo_piece *)parts->editor;
 	s = echo_file(ECHO_YAML, &said);
-	free_pieces(&parts->include);
+	echo_pieces_free(&parts->include);
 	echo_piece_free((echo_piece *)parts->exports);
-	free_pieces(&parts->tcspecial);
-	free_pieces(&parts->device_groups);
-	free_pieces(&parts->gateways);
-	free_pieces(&parts->vehicle);
-	free_pieces(&parts->devices);
-	free_pieces(&parts->commands);
+	echo_pieces_free(&parts->tcspecial);
+	echo_pieces_free(&parts->device_groups);
+	echo_pieces_free(&parts->gateways);
+	echo_pieces_free(&parts->vehicle);
+	echo_pieces_free(&parts->devices);
+	echo_pieces_free(&parts->commands);
 	echo_piece_free((echo_piece *)parts->editor);
 	return made_of(made, s);
 }
@@ -344,7 +308,7 @@ static int xml_setting(void *context, const tcs_xml_setting *parts,
 		ECHO_XML, parts->element,
 		parts->kind == TCS_XML_TEXT ? parts->value : NULL,
 		&parts->elements));
-	piece->key = kept(parts->element);
+	piece->key = echo_copied(parts->element);
 	*made = piece;
 	return 0;
 }
@@ -398,7 +362,7 @@ static int xml_typed(void *context, const tcs_xml_typed *parts, void **made)
 	char *s;
 	(void)context;
 	s = echo_typed(ECHO_XML, parts->name, &parts->nodes);
-	free_pieces(&parts->nodes);
+	echo_pieces_free(&parts->nodes);
 	return made_of(made, s);
 }
 
@@ -454,8 +418,8 @@ static int xml_editor(void *context, const tcs_xml_editor *parts,
 	char *s;
 	(void)context;
 	s = echo_editor(ECHO_XML, &parts->nodes, &parts->set_aside);
-	free_pieces(&parts->nodes);
-	free_pieces(&parts->set_aside);
+	echo_pieces_free(&parts->nodes);
+	echo_pieces_free(&parts->set_aside);
 	return made_of(made, s);
 }
 
@@ -484,14 +448,14 @@ static int xml_file(void *context, const tcs_xml_file *parts, void **made)
 	said.commands = &parts->commands;
 	said.editor = (const echo_piece *)parts->editor;
 	s = echo_file(ECHO_XML, &said);
-	free_pieces(&parts->include);
+	echo_pieces_free(&parts->include);
 	echo_piece_free((echo_piece *)parts->exports);
-	free_pieces(&parts->tcspecial);
-	free_pieces(&parts->device_groups);
-	free_pieces(&parts->gateways);
-	free_pieces(&parts->vehicle);
-	free_pieces(&parts->devices);
-	free_pieces(&parts->commands);
+	echo_pieces_free(&parts->tcspecial);
+	echo_pieces_free(&parts->device_groups);
+	echo_pieces_free(&parts->gateways);
+	echo_pieces_free(&parts->vehicle);
+	echo_pieces_free(&parts->devices);
+	echo_pieces_free(&parts->commands);
 	echo_piece_free((echo_piece *)parts->editor);
 	return made_of(made, s);
 }
@@ -499,19 +463,21 @@ static int xml_file(void *context, const tcs_xml_file *parts, void **made)
 /** Reads a file through the handler for its language, which echoes each
  * part as it is read.
  *
- * @param format  The file's language.
- * @param text    The file's text.
- * @param why     Where why the file is refused is written.
- * @return        The echo, from malloc, or NULL where the file is
- *                refused. */
+ * @param format   The file's language.
+ * @param text     The file's text.
+ * @param context  Unused.
+ * @param why      Where why the file is refused is written.
+ * @return         The echo, from malloc, or NULL where the file is
+ *                 refused. */
 static char *echo_text(echo_format format, const char *text,
-                       const char **why)
+                       void *context, const char **why)
 {
 	tcs_yaml_handler yaml;
 	tcs_xml_handler xml;
 	void *file = NULL;
 	int read;
 	char *s;
+	(void)context;
 	if (format == ECHO_YAML) {
 		yaml.include = yaml_include;
 		yaml.exports = yaml_exports;
@@ -558,5 +524,5 @@ static char *echo_text(echo_format format, const char *text,
  * @return      0 where the echo matches the file, and 1 otherwise. */
 int main(int argc, char **argv)
 {
-	return echo_main("echo-callbacks", argc, argv, echo_text);
+	return echo_main("echo-callbacks", argc, argv, echo_text, NULL);
 }

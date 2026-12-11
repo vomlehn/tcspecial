@@ -9,6 +9,8 @@
  *
  * C and C++ alike. The header is C, includable from C++ as it stands; every
  * declaration has C linkage, and nothing in it is C that C++ will not compile.
+ * From C++17 on it adds, at its end, what only C++ can use: tcs::config, a
+ * configuration read into C++ values or through a handler's methods.
  *
  * Link with libtcsmoc-c.a (or libtcsmoc-c.so), and on Linux with
  * -lpthread -ldl -lm.
@@ -584,6 +586,166 @@ typedef struct tcs_xml_handler {
  *                 column. */
 int tcs_xml_parse(const char *text, const tcs_xml_handler *handler,
                   void *context, void **file);
+
+/* -- A configuration as a tree -- */
+
+/*
+ * A configuration file read whole into a tree, by the same reader: what the
+ * file says, the same from either language, each section and in it each
+ * thing as it is written -- a node's lists apart from its attributes, and
+ * its attributes in the order written. Python's tcsprotocol.handler.tree is
+ * the same tree. Where only some of a file is wanted, or it is to be made
+ * into something of a program's own as it is read, the callbacks above
+ * suit better; the tree suits a program that looks across the whole file.
+ *
+ * The tree, and every string and array in it, is the library's, and good
+ * until tcs_config_free. Nothing in it changes once it is made, so it may
+ * be read from several threads at once, and is freed once, when none still
+ * reads it. Arrays are a pointer and a count; a count of 0 is an empty
+ * array, whose pointer is not to be read. A string a file leaves out is
+ * NULL.
+ *
+ * Reading a file allocates, as reading one always has: it is for a station
+ * starting, never for its loop.
+ */
+
+/* Which language a configuration's text is in. */
+#define TCS_CONFIG_YAML 0 /* YAML, a .ytcs file */
+#define TCS_CONFIG_XML 1  /* XML, a .xtcs file */
+
+/* What an entry of the tcspecial section holds. */
+#define TCS_CONFIG_VALUE 0   /* a value: `gateway: radio` */
+#define TCS_CONFIG_MAPPING 1 /* values under names: `beacon:` with `send:`
+                                and the rest under it */
+
+/* An include: a subdiagram and the file it is read from. */
+typedef struct tcs_config_include {
+	const char *subdiagram; /* the subdiagram's name */
+	const char *path;       /* the file, from this file's directory,
+	                           without its extension */
+} tcs_config_include;
+
+/* The exports: the names under each terminal. */
+typedef struct tcs_config_exports {
+	tcs_texts world_in;  /* the names under world-in */
+	tcs_texts world_out; /* under world-out */
+	tcs_texts moc_in;    /* under moc-in */
+	tcs_texts moc_out;   /* under moc-out */
+} tcs_config_exports;
+
+/* An entry of the tcspecial section. */
+typedef struct tcs_config_setting {
+	const char *key;   /* its name */
+	int kind;          /* TCS_CONFIG_VALUE or TCS_CONFIG_MAPPING */
+	const char *value; /* the value, for TCS_CONFIG_VALUE; else NULL */
+	tcs_pairs mapping; /* the names and values, each name once, for
+	                      TCS_CONFIG_MAPPING; else none */
+} tcs_config_setting;
+
+/* A device group. */
+typedef struct tcs_config_group {
+	const char *name;     /* its name */
+	const char *interval; /* its interval, as written */
+} tcs_config_group;
+
+/* A node. */
+typedef struct tcs_config_node {
+	int section;              /* TCS_SECTION_GATEWAYS, _VEHICLE or
+	                             _DEVICES */
+	const char *node_type;    /* its type */
+	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL for
+	                             a type that is not hardware */
+	const char *part;         /* its part number, "ina226" or "unk-1";
+	                             NULL for a type that is not hardware */
+	const char *datasheet;    /* the datasheet its part gives, or NULL */
+	const char *name;         /* its name */
+	const char *group;        /* its group, or NULL */
+	tcs_pairs attributes;     /* its attributes, in the order written */
+	tcs_listeds listed;       /* each attribute written as a list, a
+	                             record list's records as their fields:
+	                             see tcs_is_record_list */
+	tcs_texts world_out;      /* its world-out links: node.name each */
+	tcs_texts moc_out;        /* its moc-out links */
+	tcs_texts world_in;       /* its world-in names */
+	tcs_texts moc_in;         /* its moc-in names */
+} tcs_config_node;
+
+/* A type of a node section, and its nodes. */
+typedef struct tcs_config_typed {
+	int section;                  /* TCS_SECTION_GATEWAYS, _VEHICLE or
+	                                 _DEVICES */
+	const char *node_type;        /* the type */
+	const tcs_config_node *nodes; /* its nodes, in the order written */
+	size_t node_count;            /* how many */
+} tcs_config_typed;
+
+/* A command binding. */
+typedef struct tcs_config_command {
+	const char *from; /* the gateway node the command arrives on */
+	const char *sets; /* what it sets: node.attribute */
+} tcs_config_command;
+
+/* Where the editor drew a node. */
+typedef struct tcs_config_placed {
+	const char *node; /* the node */
+	int32_t x;        /* across */
+	int32_t y;        /* down */
+} tcs_config_placed;
+
+/* A concern the editor set aside for a node. */
+typedef struct tcs_config_aside {
+	const char *node;    /* the node */
+	const char *concern; /* the concern */
+} tcs_config_aside;
+
+/* The editor's tcs-cfge section. */
+typedef struct tcs_config_editor {
+	const tcs_config_placed *nodes;    /* where each node was drawn */
+	size_t node_count;                 /* how many */
+	const tcs_config_aside *set_aside; /* the concerns set aside */
+	size_t set_aside_count;            /* how many */
+} tcs_config_editor;
+
+/* A whole configuration file. */
+typedef struct tcs_config {
+	const char *xml_schema_namespace; /* XML's xmlns:xsi, or NULL */
+	const char *xml_schema_location;  /* XML's schema, or NULL */
+	const char *description;          /* the description, or NULL */
+	const tcs_config_include *include; /* the includes */
+	size_t include_count;              /* how many */
+	const tcs_config_exports *exports; /* the exports, or NULL */
+	int has_tcspecial;                 /* whether it has tcspecial */
+	const tcs_config_setting *tcspecial; /* its entries, in the order
+	                                        written */
+	size_t tcspecial_count;              /* how many */
+	const tcs_config_group *device_groups; /* the device groups */
+	size_t device_group_count;             /* how many */
+	const tcs_config_typed *gateways;  /* the types of gateways */
+	size_t gateway_count;              /* how many */
+	const tcs_config_typed *vehicle;   /* the types of vehicle */
+	size_t vehicle_count;              /* how many */
+	const tcs_config_typed *devices;   /* the types of devices */
+	size_t device_count;               /* how many */
+	const tcs_config_command *commands; /* the command bindings */
+	size_t command_count;               /* how many */
+	const tcs_config_editor *editor;    /* the editor's section, or
+	                                       NULL */
+} tcs_config;
+
+/** Reads a configuration's text into a tree.
+ *
+ * @param text    The file's text, NUL-terminated.
+ * @param format  TCS_CONFIG_YAML or TCS_CONFIG_XML, as its extension says.
+ * @param file    Where the tree is written.
+ * @return        0, or -1 where the text is not in the language, is not in
+ *                a configuration's shape, or format is neither;
+ *                tcs_last_error() then says why, and where in the file. */
+int tcs_config_parse(const char *text, int format, const tcs_config **file);
+
+/** Frees a tree tcs_config_parse made, and everything in it.
+ *
+ * @param file  The tree, or NULL to do nothing. */
+void tcs_config_free(const tcs_config *file);
 
 /* -- A simulator file, in YAML -- */
 
@@ -1701,5 +1863,852 @@ void tcs_pinger_close(tcs_pinger *pinger);
 #ifdef __cplusplus
 }
 #endif
+
+/* ---- C++ ---------------------------------------------------------------- */
+
+#if defined(__cplusplus) && __cplusplus >= 201703L
+
+/*
+ * What only C++ can use, from C++17 on; older C++ has the C above. A
+ * configuration read into a tree of C++ values, tcs::config::read, and
+ * read through a handler whose methods make values of their own types,
+ * tcs::config::parse. Both are written over the C above, and need nothing
+ * linked but this library.
+ *
+ * Unlike the C callbacks, the handler is the same for either language --
+ * its parts give XML's positions where there are some -- and what each of
+ * its methods makes is a value of the type it returns, handed to the method
+ * of the thing that holds it as that type: no void * to cast and no drop to
+ * write. A method refuses the file by throwing; the parse then throws what
+ * it threw. A file the reader refuses is thrown as tcs::config::Refused,
+ * saying why and where.
+ *
+ * Reading allocates, as the C does: it is for a station starting, never for
+ * its loop. Each call keeps nothing between calls, so several threads may
+ * read files at once, each with its own handler.
+ */
+
+#include <cstdint>
+#include <exception>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tcs {
+namespace config {
+
+/* Which language a configuration's text is in. */
+enum class Format {
+	Yaml = TCS_CONFIG_YAML, /* YAML, a .ytcs file */
+	Xml = TCS_CONFIG_XML    /* XML, a .xtcs file */
+};
+
+/* Which section a node or a type is in. */
+enum class Section {
+	Gateways = TCS_SECTION_GATEWAYS, /* gateways */
+	Vehicle = TCS_SECTION_VEHICLE,   /* vehicle */
+	Devices = TCS_SECTION_DEVICES    /* devices */
+};
+
+/* A file the reader refused: what() says why, and where in the file. */
+class Refused : public std::runtime_error {
+public:
+	using std::runtime_error::runtime_error;
+};
+
+/* A name and the value written beside it. */
+using Pair = std::pair<std::string, std::string>;
+
+/* An attribute written as a list, and its values in order. */
+using Listed = std::pair<std::string, std::vector<std::string>>;
+
+/* Where an element starts in an XML file. */
+struct Position {
+	std::size_t line;   /* the line, counted from one */
+	std::size_t column; /* the column of its <, counted from one */
+};
+
+/* An include. */
+struct Include {
+	std::string subdiagram; /* the subdiagram's name */
+	std::string path;       /* the file, without its extension */
+};
+
+/* The exports: the names under each terminal. */
+struct Exports {
+	std::vector<std::string> world_in;  /* under world-in */
+	std::vector<std::string> world_out; /* under world-out */
+	std::vector<std::string> moc_in;    /* under moc-in */
+	std::vector<std::string> moc_out;   /* under moc-out */
+};
+
+/* An entry of the tcspecial section: a value, or values under names. */
+struct Setting {
+	std::string key;                  /* its name */
+	std::optional<std::string> value; /* its value, for a value */
+	std::vector<Pair> mapping;        /* its names and values, for a
+	                                     mapping */
+};
+
+/* A device group. */
+struct Group {
+	std::string name;     /* its name */
+	std::string interval; /* its interval, as written */
+};
+
+/* A node. */
+struct Node {
+	Section section;                         /* its section */
+	std::string node_type;                   /* its type */
+	std::optional<std::string> manufacturer; /* its maker, for a device
+	                                            that is hardware */
+	std::optional<std::string> part;         /* its part number, likewise */
+	std::optional<std::string> datasheet;    /* its part's datasheet */
+	std::string name;                        /* its name */
+	std::optional<std::string> group;        /* its group */
+	std::vector<Pair> attributes;            /* its attributes, in the
+	                                            order written */
+	std::vector<Listed> listed;              /* each attribute written as
+	                                            a list */
+	std::vector<std::string> world_out;      /* its world-out links */
+	std::vector<std::string> moc_out;        /* its moc-out links */
+	std::vector<std::string> world_in;       /* its world-in names */
+	std::vector<std::string> moc_in;         /* its moc-in names */
+};
+
+/* A type of a node section, and its nodes. */
+struct Typed {
+	Section section;       /* its section */
+	std::string node_type; /* the type */
+	std::vector<Node> nodes; /* its nodes, in the order written */
+};
+
+/* A command binding. */
+struct Command {
+	std::string from; /* the gateway node the command arrives on */
+	std::string sets; /* what it sets: node.attribute */
+};
+
+/* Where the editor drew a node. */
+struct Placed {
+	std::string node; /* the node */
+	std::int32_t x;   /* across */
+	std::int32_t y;   /* down */
+};
+
+/* A concern the editor set aside for a node. */
+struct Aside {
+	std::string node;    /* the node */
+	std::string concern; /* the concern */
+};
+
+/* The editor's tcs-cfge section. */
+struct Editor {
+	std::vector<Placed> nodes;    /* where each node was drawn */
+	std::vector<Aside> set_aside; /* the concerns set aside */
+};
+
+/* A whole configuration file: what it says, the same from either
+ * language. */
+struct File {
+	std::optional<std::string> xml_schema_namespace; /* XML's xmlns:xsi */
+	std::optional<std::string> xml_schema_location;  /* XML's schema */
+	std::optional<std::string> description;          /* the description */
+	std::vector<Include> include;                    /* the includes */
+	std::optional<Exports> exports;                  /* the exports */
+	std::optional<std::vector<Setting>> tcspecial;   /* its entries,
+	                                                    where it has
+	                                                    the section */
+	std::vector<Group> device_groups;                /* the device groups */
+	std::vector<Typed> gateways;                     /* gateways' types */
+	std::vector<Typed> vehicle;                      /* vehicle's types */
+	std::vector<Typed> devices;                      /* devices' types */
+	std::vector<Command> commands;                   /* the bindings */
+	std::optional<Editor> editor;                    /* the editor's */
+};
+
+/* What a handler is given for a type: the type, and what its node method
+ * made of each node. */
+template <class N> struct TypedParts {
+	Section section;               /* its section */
+	std::string node_type;         /* the type */
+	std::vector<N> nodes;          /* what was made of each node */
+	std::optional<Position> at;    /* where it starts, in XML */
+};
+
+/* What a handler is given for the editor's section. */
+template <class P, class A> struct EditorParts {
+	std::vector<P> nodes;          /* what was made of each placing */
+	std::vector<A> set_aside;      /* what was made of each concern */
+	std::optional<Position> at;    /* where it starts, in XML */
+};
+
+/* What a handler is given for the whole file: what each of its methods made
+ * of each part. */
+template <class I, class E, class S, class G, class T, class C, class Ed>
+struct FileParts {
+	std::optional<std::string> xml_schema_namespace; /* XML's xmlns:xsi */
+	std::optional<std::string> xml_schema_location;  /* XML's schema */
+	std::optional<std::string> description;          /* the description */
+	std::vector<I> include;                /* made of each include */
+	std::optional<E> exports;              /* made of the exports */
+	std::optional<std::vector<S>> tcspecial; /* made of each entry */
+	std::vector<G> device_groups;          /* made of each group */
+	std::vector<T> gateways;               /* made of gateways' types */
+	std::vector<T> vehicle;                /* made of vehicle's types */
+	std::vector<T> devices;                /* made of devices' types */
+	std::vector<C> commands;               /* made of each binding */
+	std::optional<Ed> editor;              /* made of the editor's */
+	std::optional<Position> at;            /* where it starts, in XML */
+};
+
+namespace detail {
+
+/** Copies a string the library gave, which may be NULL.
+ *
+ * @param s  The string, or NULL.
+ * @return   It, or nothing for NULL. */
+inline std::optional<std::string> maybe(const char *s)
+{
+	if (s == nullptr)
+		return std::nullopt;
+	return std::string(s);
+}
+
+/** Copies an array of strings the library gave.
+ *
+ * @param texts  The strings.
+ * @return       Them. */
+inline std::vector<std::string> texts(const tcs_texts &texts)
+{
+	return std::vector<std::string>(texts.items,
+	                                texts.items + texts.count);
+}
+
+/** Copies names and values the library gave.
+ *
+ * @param pairs  The names and values.
+ * @return       Them. */
+inline std::vector<Pair> pairs(const tcs_pairs &pairs)
+{
+	std::vector<Pair> out;
+	for (std::size_t i = 0; i < pairs.count; i++)
+		out.emplace_back(pairs.items[i].key, pairs.items[i].value);
+	return out;
+}
+
+/** Copies listed attributes the library gave.
+ *
+ * @param listed  The attributes.
+ * @return        Them. */
+inline std::vector<Listed> listeds(const tcs_listeds &listed)
+{
+	std::vector<Listed> out;
+	for (std::size_t i = 0; i < listed.count; i++)
+		out.emplace_back(listed.items[i].key,
+		                 texts(listed.items[i].values));
+	return out;
+}
+
+/** Copies a node, from the tree or from a callback's parts: the two have
+ * the same members.
+ *
+ * @param n  The node.
+ * @return   It. */
+template <class CNode> Node node(const CNode &n)
+{
+	return Node{static_cast<Section>(n.section), n.node_type,
+	            maybe(n.manufacturer), maybe(n.part), maybe(n.datasheet),
+	            n.name, maybe(n.group), pairs(n.attributes),
+	            listeds(n.listed), texts(n.world_out), texts(n.moc_out),
+	            texts(n.world_in), texts(n.moc_in)};
+}
+
+/** Copies the exports, from the tree or from a callback's parts.
+ *
+ * @param e  The exports.
+ * @return   Them. */
+template <class CExports> Exports exports(const CExports &e)
+{
+	return Exports{texts(e.world_in), texts(e.world_out), texts(e.moc_in),
+	               texts(e.moc_out)};
+}
+
+/** Copies a node section's types from the tree.
+ *
+ * @param typed  The types.
+ * @param count  How many.
+ * @return       Them. */
+inline std::vector<Typed> types(const tcs_config_typed *typed,
+                                std::size_t count)
+{
+	std::vector<Typed> out;
+	for (std::size_t i = 0; i < count; i++) {
+		Typed t{static_cast<Section>(typed[i].section),
+		        typed[i].node_type, {}};
+		for (std::size_t j = 0; j < typed[i].node_count; j++)
+			t.nodes.push_back(node(typed[i].nodes[j]));
+		out.push_back(std::move(t));
+	}
+	return out;
+}
+
+/** Turns a C tree into C++ values.
+ *
+ * @param c  The tree.
+ * @return   Its values. */
+inline File file(const tcs_config &c)
+{
+	File f;
+	f.xml_schema_namespace = maybe(c.xml_schema_namespace);
+	f.xml_schema_location = maybe(c.xml_schema_location);
+	f.description = maybe(c.description);
+	for (std::size_t i = 0; i < c.include_count; i++)
+		f.include.push_back(
+			Include{c.include[i].subdiagram, c.include[i].path});
+	if (c.exports != nullptr)
+		f.exports = exports(*c.exports);
+	if (c.has_tcspecial) {
+		f.tcspecial.emplace();
+		for (std::size_t i = 0; i < c.tcspecial_count; i++) {
+			const tcs_config_setting &e = c.tcspecial[i];
+			f.tcspecial->push_back(Setting{
+				e.key, maybe(e.value), pairs(e.mapping)});
+		}
+	}
+	for (std::size_t i = 0; i < c.device_group_count; i++)
+		f.device_groups.push_back(Group{c.device_groups[i].name,
+		                                c.device_groups[i].interval});
+	f.gateways = types(c.gateways, c.gateway_count);
+	f.vehicle = types(c.vehicle, c.vehicle_count);
+	f.devices = types(c.devices, c.device_count);
+	for (std::size_t i = 0; i < c.command_count; i++)
+		f.commands.push_back(
+			Command{c.commands[i].from, c.commands[i].sets});
+	if (c.editor != nullptr) {
+		f.editor.emplace();
+		for (std::size_t i = 0; i < c.editor->node_count; i++) {
+			const tcs_config_placed &p = c.editor->nodes[i];
+			f.editor->nodes.push_back(Placed{p.node, p.x, p.y});
+		}
+		for (std::size_t i = 0; i < c.editor->set_aside_count; i++) {
+			const tcs_config_aside &a = c.editor->set_aside[i];
+			f.editor->set_aside.push_back(Aside{a.node, a.concern});
+		}
+	}
+	return f;
+}
+
+/* A value a handler made, held for the reader as a handle until the
+ * method of the thing that holds it takes it. */
+struct Held {
+	/** Frees the value, of whatever type it is. */
+	virtual ~Held() = default;
+};
+
+/* A value of type T, held. */
+template <class T> struct HeldOf : Held {
+	T value; /* the value */
+
+	/** Holds a value.
+	 *
+	 * @param v  The value. */
+	explicit HeldOf(T &&v) : value(std::move(v)) {}
+};
+
+/* What every callback of a C++ handler is given: the handler, and the
+ * first exception a method threw, which the parse throws again. */
+template <class H> struct Context {
+	H &handler;               /* the handler */
+	std::exception_ptr error; /* what a method threw, if one did */
+};
+
+/** Takes what the methods made of a list of parts, which are now the
+ * caller's.
+ *
+ * @param handles  The reader's handles.
+ * @return         The values. */
+template <class T> std::vector<T> taken(const tcs_handles &handles)
+{
+	std::vector<T> out;
+	for (std::size_t i = 0; i < handles.count; i++) {
+		HeldOf<T> *held = static_cast<HeldOf<T> *>(handles.items[i]);
+		out.push_back(std::move(held->value));
+		delete held;
+	}
+	return out;
+}
+
+/** Takes what a method made of a part that may be absent.
+ *
+ * @param handle  The reader's handle, or NULL.
+ * @return        The value, or nothing. */
+template <class T> std::optional<T> taken_one(void *handle)
+{
+	if (handle == nullptr)
+		return std::nullopt;
+	HeldOf<T> *held = static_cast<HeldOf<T> *>(handle);
+	std::optional<T> out(std::move(held->value));
+	delete held;
+	return out;
+}
+
+/** Calls a method for a callback, holding what it makes, and turning what
+ * it throws into a refusal.
+ *
+ * @param context  The callback's context.
+ * @param made     Where the handle goes.
+ * @param call     Calls the method, given the handler.
+ * @return         0, or 1 where the method threw. */
+template <class H, class F>
+int calling(void *context, void **made, F call)
+{
+	Context<H> *c = static_cast<Context<H> *>(context);
+	try {
+		auto value = call(c->handler);
+		*made = new HeldOf<decltype(value)>(std::move(value));
+		return 0;
+	} catch (const std::exception &e) {
+		if (!c->error)
+			c->error = std::current_exception();
+		tcs_handler_refuse(e.what());
+	} catch (...) {
+		if (!c->error)
+			c->error = std::current_exception();
+		tcs_handler_refuse("refused");
+	}
+	return 1;
+}
+
+/** Frees a value the reader never handed on.
+ *
+ * @param context  Unused.
+ * @param made     The handle. */
+inline void dropped(void *context, void *made)
+{
+	(void)context;
+	delete static_cast<Held *>(made);
+}
+
+/** Gives an XML part's position.
+ *
+ * @param at  The position.
+ * @return    It. */
+inline std::optional<Position> position(const tcs_position &at)
+{
+	return Position{at.line, at.column};
+}
+
+/* The types a handler's methods make, worked out from their returns. */
+template <class H> struct Made {
+	/* Where a part starts, as a method is given it. */
+	using At = std::optional<Position>;
+	/* What it makes of an include. */
+	using Include = decltype(std::declval<H &>().include(
+		std::declval<const config::Include &>(), std::declval<At>()));
+	/* Of the exports. */
+	using Exports = decltype(std::declval<H &>().exports(
+		std::declval<const config::Exports &>(), std::declval<At>()));
+	/* Of an entry of tcspecial. */
+	using Setting = decltype(std::declval<H &>().setting(
+		std::declval<const config::Setting &>(), std::declval<At>()));
+	/* Of a device group. */
+	using Group = decltype(std::declval<H &>().group(
+		std::declval<const config::Group &>(), std::declval<At>()));
+	/* Of a node. */
+	using Node = decltype(std::declval<H &>().node(
+		std::declval<const config::Node &>(), std::declval<At>()));
+	/* Of a type and its nodes. */
+	using Typed = decltype(std::declval<H &>().typed(
+		std::declval<TypedParts<Node> &&>()));
+	/* Of a command binding. */
+	using Command = decltype(std::declval<H &>().command(
+		std::declval<const config::Command &>(), std::declval<At>()));
+	/* Of where the editor drew a node. */
+	using Placed = decltype(std::declval<H &>().placed(
+		std::declval<const config::Placed &>(), std::declval<At>()));
+	/* Of a concern set aside. */
+	using Aside = decltype(std::declval<H &>().aside(
+		std::declval<const config::Aside &>(), std::declval<At>()));
+	/* Of the editor's section. */
+	using Editor = decltype(std::declval<H &>().editor(
+		std::declval<EditorParts<Placed, Aside> &&>()));
+	/* The parts of the file it is given. */
+	using FileParts = config::FileParts<Include, Exports, Setting, Group,
+	                                    Typed, Command, Editor>;
+	/* Of the whole file. */
+	using File = decltype(std::declval<H &>().file(
+		std::declval<FileParts &&>()));
+};
+
+/** Gives a C callback's parts that are not XML's a position of none.
+ *
+ * @param p  The parts.
+ * @return   Nothing. */
+template <class P> std::optional<Position> at_of(const P &p, long)
+{
+	(void)p;
+	return std::nullopt;
+}
+
+/** Gives an XML callback's parts their position.
+ *
+ * @param p  The parts.
+ * @return   Where the element starts. */
+template <class P>
+auto at_of(const P &p, int) -> decltype(position(p.at))
+{
+	return position(p.at);
+}
+
+/** Fills a C handler table, of either language, with callbacks that call
+ * a C++ handler's methods.
+ *
+ * Table, the C table's type; IncludeP and the rest, the C parts' types;
+ * key, the member a setting's name is in, and the rest the members whose
+ * names differ between the languages.
+ *
+ * @param table  The table. */
+template <class H, class M, class Table, class IncludeP, class ExportsP,
+          class SettingP, class GroupP, class NodeP, class TypedP,
+          class CommandP, class PlacedP, class AsideP, class EditorP,
+          class FileP, class Names>
+void fill(Table &table)
+{
+	table.include = [](void *c, const IncludeP *p, void **made) {
+		return calling<H>(c, made, [p](H &h) {
+			return h.include(config::Include{Names::subdiagram(*p),
+			                                 p->path},
+			                 at_of(*p, 0));
+		});
+	};
+	table.exports = [](void *c, const ExportsP *p, void **made) {
+		return calling<H>(c, made, [p](H &h) {
+			return h.exports(detail::exports(*p), at_of(*p, 0));
+		});
+	};
+	table.setting = [](void *c, const SettingP *p, void **made) {
+		return calling<H>(c, made, [p](H &h) {
+			return h.setting(config::Setting{Names::key(*p),
+			                                 maybe(p->value),
+			                                 Names::mapping(*p)},
+			                 at_of(*p, 0));
+		});
+	};
+	table.group = [](void *c, const GroupP *p, void **made) {
+		return calling<H>(c, made, [p](H &h) {
+			return h.group(config::Group{p->name, p->interval},
+			               at_of(*p, 0));
+		});
+	};
+	table.node = [](void *c, const NodeP *p, void **made) {
+		return calling<H>(c, made, [p](H &h) {
+			return h.node(detail::node(*p), at_of(*p, 0));
+		});
+	};
+	table.typed = [](void *c, const TypedP *p, void **made) {
+		std::vector<typename M::Node> nodes =
+			taken<typename M::Node>(p->nodes);
+		return calling<H>(c, made, [p, &nodes](H &h) {
+			return h.typed(TypedParts<typename M::Node>{
+				static_cast<Section>(p->section),
+				Names::node_type(*p), std::move(nodes),
+				at_of(*p, 0)});
+		});
+	};
+	table.command = [](void *c, const CommandP *p, void **made) {
+		return calling<H>(c, made, [p](H &h) {
+			return h.command(config::Command{p->from, p->sets},
+			                 at_of(*p, 0));
+		});
+	};
+	table.placed = [](void *c, const PlacedP *p, void **made) {
+		return calling<H>(c, made, [p](H &h) {
+			return h.placed(config::Placed{Names::node(*p), p->x,
+			                               p->y},
+			                at_of(*p, 0));
+		});
+	};
+	table.aside = [](void *c, const AsideP *p, void **made) {
+		return calling<H>(c, made, [p](H &h) {
+			return h.aside(config::Aside{Names::node(*p),
+			                             p->concern},
+			               at_of(*p, 0));
+		});
+	};
+	table.editor = [](void *c, const EditorP *p, void **made) {
+		using Parts =
+			EditorParts<typename M::Placed, typename M::Aside>;
+		Parts parts{taken<typename M::Placed>(p->nodes),
+		            taken<typename M::Aside>(p->set_aside),
+		            at_of(*p, 0)};
+		return calling<H>(c, made, [&parts](H &h) {
+			return h.editor(std::move(parts));
+		});
+	};
+	table.file = [](void *c, const FileP *p, void **made) {
+		typename M::FileParts parts{
+			Names::schema_namespace(*p), Names::schema_location(*p),
+			maybe(p->description),
+			taken<typename M::Include>(p->include),
+			taken_one<typename M::Exports>(p->exports),
+			std::nullopt,
+			taken<typename M::Group>(p->device_groups),
+			taken<typename M::Typed>(p->gateways),
+			taken<typename M::Typed>(p->vehicle),
+			taken<typename M::Typed>(p->devices),
+			taken<typename M::Command>(p->commands),
+			taken_one<typename M::Editor>(p->editor),
+			at_of(*p, 0)};
+		std::vector<typename M::Setting> settings =
+			taken<typename M::Setting>(p->tcspecial);
+		if (p->has_tcspecial)
+			parts.tcspecial = std::move(settings);
+		return calling<H>(c, made, [&parts](H &h) {
+			return h.file(std::move(parts));
+		});
+	};
+	table.drop = dropped;
+}
+
+/* The members whose names differ in YAML's parts. */
+struct YamlNames {
+	/** Gives an include's subdiagram.
+	 *
+	 * @param p  An include's parts.
+	 * @return   Its subdiagram's name. */
+	static const char *subdiagram(const tcs_yaml_include &p)
+	{
+		return p.subdiagram;
+	}
+
+	/** Gives an entry of tcspecial's name.
+	 *
+	 * @param p  An entry's parts.
+	 * @return   Its name. */
+	static const char *key(const tcs_yaml_setting &p)
+	{
+		return p.key;
+	}
+
+	/** Gives an entry of tcspecial's names and values.
+	 *
+	 * @param p  An entry's parts.
+	 * @return   Its names and values, for a mapping. */
+	static std::vector<Pair> mapping(const tcs_yaml_setting &p)
+	{
+		return pairs(p.mapping);
+	}
+
+	/** Gives a type's name.
+	 *
+	 * @param p  A type's parts.
+	 * @return   The type. */
+	static const char *node_type(const tcs_yaml_typed &p)
+	{
+		return p.node_type;
+	}
+
+	/** Gives the node a placing is about.
+	 *
+	 * @param p  A placing's parts.
+	 * @return   Its node. */
+	static const char *node(const tcs_yaml_placed &p)
+	{
+		return p.node;
+	}
+
+	/** Gives the node a concern is about.
+	 *
+	 * @param p  A concern's parts.
+	 * @return   Its node. */
+	static const char *node(const tcs_yaml_aside &p)
+	{
+		return p.node;
+	}
+
+	/** Gives the file's xmlns:xsi.
+	 *
+	 * @param p  The file's parts.
+	 * @return   Nothing: YAML has none. */
+	static std::optional<std::string>
+	schema_namespace(const tcs_yaml_file &p)
+	{
+		(void)p;
+		return std::nullopt;
+	}
+
+	/** Gives the file's schema.
+	 *
+	 * @param p  The file's parts.
+	 * @return   Nothing: YAML has none. */
+	static std::optional<std::string>
+	schema_location(const tcs_yaml_file &p)
+	{
+		(void)p;
+		return std::nullopt;
+	}
+};
+
+/* The members whose names differ in XML's parts. */
+struct XmlNames {
+	/** Gives an include's subdiagram.
+	 *
+	 * @param p  An include's parts.
+	 * @return   Its subdiagram's name. */
+	static const char *subdiagram(const tcs_xml_include &p)
+	{
+		return p.name;
+	}
+
+	/** Gives an entry of tcspecial's name.
+	 *
+	 * @param p  An entry's parts.
+	 * @return   Its name. */
+	static const char *key(const tcs_xml_setting &p)
+	{
+		return p.element;
+	}
+
+	/** Gives an entry of tcspecial's names and values.
+	 *
+	 * @param p  An entry's parts.
+	 * @return   Its names and values, for a mapping. */
+	static std::vector<Pair> mapping(const tcs_xml_setting &p)
+	{
+		return pairs(p.elements);
+	}
+
+	/** Gives a type's name.
+	 *
+	 * @param p  A type's parts.
+	 * @return   The type. */
+	static const char *node_type(const tcs_xml_typed &p)
+	{
+		return p.name;
+	}
+
+	/** Gives the node a placing is about.
+	 *
+	 * @param p  A placing's parts.
+	 * @return   Its node. */
+	static const char *node(const tcs_xml_placed &p)
+	{
+		return p.name;
+	}
+
+	/** Gives the node a concern is about.
+	 *
+	 * @param p  A concern's parts.
+	 * @return   Its node. */
+	static const char *node(const tcs_xml_aside &p)
+	{
+		return p.name;
+	}
+
+	/** Gives the file's xmlns:xsi.
+	 *
+	 * @param p  The file's parts.
+	 * @return   It, or nothing. */
+	static std::optional<std::string>
+	schema_namespace(const tcs_xml_file &p)
+	{
+		return maybe(p.xml_schema_namespace);
+	}
+
+	/** Gives the file's schema.
+	 *
+	 * @param p  The file's parts.
+	 * @return   It, or nothing. */
+	static std::optional<std::string>
+	schema_location(const tcs_xml_file &p)
+	{
+		return maybe(p.xml_schema_location);
+	}
+};
+
+} /* namespace detail */
+
+/** Reads a configuration's text into a tree of C++ values.
+ *
+ * @param text    The file's text.
+ * @param format  Its language, as its extension says.
+ * @return        What it says.
+ * @throws Refused  Where the reader refuses it, saying why and where. */
+inline File read(const std::string &text, Format format)
+{
+	const tcs_config *c = nullptr;
+	if (tcs_config_parse(text.c_str(), static_cast<int>(format), &c) != 0)
+		throw Refused(tcs_last_error());
+	try {
+		File f = detail::file(*c);
+		tcs_config_free(c);
+		return f;
+	} catch (...) {
+		tcs_config_free(c);
+		throw;
+	}
+}
+
+/** Reads a configuration's text through a handler, whose methods are
+ * called for each part, inner parts first: a node's before its type's,
+ * every part's before the file's. Each method is given the part's values
+ * and, in XML, where it starts; what it returns is handed to the method of
+ * the part that holds it.
+ *
+ * The handler has these methods, each returning a type of its own:
+ * include, exports, setting, group, node, command, placed and aside, each
+ * given (const Part &, std::optional<Position>), Part being the type of
+ * this namespace of that name; typed, given TypedParts of what node makes;
+ * editor, given EditorParts of what placed and aside make; and file, given
+ * FileParts of what the others make. What file returns, parse returns.
+ *
+ * @param text     The file's text.
+ * @param format   Its language, as its extension says.
+ * @param handler  The handler.
+ * @return         What its file method made.
+ * @throws Refused  Where the reader refuses the file, saying why and where.
+ * @throws ...      What a method threw, which stops the reading. */
+template <class H>
+typename detail::Made<H>::File parse(const std::string &text, Format format,
+                                     H &handler)
+{
+	using M = detail::Made<H>;
+	detail::Context<H> context{handler, nullptr};
+	void *made = nullptr;
+	int read;
+	if (format == Format::Yaml) {
+		tcs_yaml_handler table;
+		detail::fill<H, M, tcs_yaml_handler, tcs_yaml_include,
+		             tcs_yaml_exports, tcs_yaml_setting, tcs_yaml_group,
+		             tcs_yaml_node, tcs_yaml_typed, tcs_yaml_command,
+		             tcs_yaml_placed, tcs_yaml_aside, tcs_yaml_editor,
+		             tcs_yaml_file, detail::YamlNames>(table);
+		read = tcs_yaml_parse(text.c_str(), &table, &context, &made);
+	} else {
+		tcs_xml_handler table;
+		detail::fill<H, M, tcs_xml_handler, tcs_xml_include,
+		             tcs_xml_exports, tcs_xml_setting, tcs_xml_group,
+		             tcs_xml_node, tcs_xml_typed, tcs_xml_command,
+		             tcs_xml_placed, tcs_xml_aside, tcs_xml_editor,
+		             tcs_xml_file, detail::XmlNames>(table);
+		read = tcs_xml_parse(text.c_str(), &table, &context, &made);
+	}
+	if (read != 0) {
+		if (context.error)
+			std::rethrow_exception(context.error);
+		throw Refused(tcs_last_error());
+	}
+	std::optional<typename M::File> file =
+		detail::taken_one<typename M::File>(made);
+	return std::move(*file);
+}
+
+} /* namespace config */
+} /* namespace tcs */
+
+#endif /* C++17 */
 
 #endif /* TCSMOC_C_H */

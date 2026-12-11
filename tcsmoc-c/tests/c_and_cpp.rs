@@ -599,7 +599,8 @@ fn a_consolidation_is_taken_apart_from_c_and_cpp() {
 }
 
 /// The header alone, included first, compiles as old C and old C++: nothing
-/// in it needs more than C99 or C++11.
+/// in it needs more than C99 or C++11. It compiles as C++17 too, where its
+/// C++ section, `tcs::config`, comes in.
 #[test]
 fn the_header_stands_alone_in_c_and_in_cpp() {
     let dir = tempfile::tempdir().expect("a directory");
@@ -609,9 +610,11 @@ fn the_header_stands_alone_in_c_and_in_cpp() {
         "#include \"tcsmoc-c.h\"\nint main(void) { return 0; }\n",
     )
     .expect("written");
-    for (compiler, language, standard) in
-        [("gcc", "c", "-std=c99"), ("g++", "c++", "-std=c++11")]
-    {
+    for (compiler, language, standard) in [
+        ("gcc", "c", "-std=c99"),
+        ("g++", "c++", "-std=c++11"),
+        ("g++", "c++", "-std=c++17"),
+    ] {
         let ran = Command::new(compiler)
             .args([
                 "-x",

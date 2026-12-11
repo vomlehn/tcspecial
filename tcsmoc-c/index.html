@@ -249,6 +249,30 @@ simulator file is read the same way, with its own callbacks, by
 <code>tcs_sim_yaml_parse</code> and <code>tcs_sim_xml_parse</code>:
 <code>examples/simulator-devices.c</code> reads its simulated devices
 and physical components.</li>
+<li><strong>Reading a configuration into a tree.</strong>
+<code>tcs_config_parse</code> reads a configuration’s text, YAML or XML,
+with the same reader, into a <code>tcs_config</code>: what the file
+says, the same from either language, each section and in it each thing
+as written, a node’s lists apart from its attributes. Every string and
+array in it is the library’s until <code>tcs_config_free</code>; nothing
+in it changes, so several threads may read it at once. It suits a
+program that looks across the whole file; the callbacks suit one that
+wants only some of it, or makes something of its own as it reads. The
+tree’s <code>examples/echo-tree</code> echoes a whole configuration this
+way, in C and in C++.</li>
+<li><strong>C++, from C++17 on.</strong> At its end the header adds what
+only C++ can use, in <code>tcs::config</code>:
+<code>read(text, format)</code> gives the tree as C++ values –
+<code>std::string</code>, <code>std::vector</code>,
+<code>std::optional</code> – that free themselves, and
+<code>parse(text, format, handler)</code> reads through one handler
+class for both languages, whose methods are given each part as a C++
+value and return values of their own types, handed to the method of the
+part that holds them as those types: no <code>void *</code>, no
+<code>drop</code>. A method refuses the file by throwing; a file the
+reader refuses is thrown as <code>tcs::config::Refused</code>, saying
+why and where. <code>examples/echo-callbacks</code> has a C++ version on
+it. Older C++ includes the header as C, as before.</li>
 <li><strong>Beacons.</strong> <code>tcs_beacons_listen</code> listens
 where the configuration says beacons arrive, and each
 <code>tcs_beacons_pass</code> says how long since the last one: the

@@ -81,6 +81,10 @@ pub const MAX_REMARKS: usize = 8;
 /// and `tcs_xml_parse`.
 pub mod reading;
 
+/// Reading a configuration into a tree: the header's `tcs_config_parse`
+/// and `tcs_config_free`.
+pub mod tree;
+
 // ---- Fixed buffers ----------------------------------------------------------
 
 /// Text held for C in `N` bytes, NUL-terminated, allocating nothing.

@@ -8737,8 +8737,9 @@ Requirement
     table's ``drop``; ``tcs_handler_refuse`` gives a callback's reason for
     refusing, and ``tcs_is_record_list`` says which of a node's listed
     attributes are lists of records, so that a program writing a
-    configuration out again keeps no list of them of its own. ``tcsprotocol.handler`` and ``tcsprotocol.sim_handler`` are the
-    Python spelling: a ``Handler`` class for each set, whose methods are called
+    configuration out again keeps no list of them of its own.
+    ``tcsprotocol.handler`` and ``tcsprotocol.sim_handler`` are the Python
+    spelling: a ``Handler`` class for each set, whose methods are called
     through those tables, a ``Tree`` that makes a tree of what the file says,
     and an ``Observing``. There is one reader, the Rust's, and every language
     is given what it reads. A file written as files once were -- a section
@@ -8750,6 +8751,29 @@ Requirement
     ``tcsprotocol.configuration`` reads every configuration through
     ``tcsprotocol.handler``, and so refuses what tcs-verify refuses, at the
     same line and in the same words.
+
+Requirement
+    C and C++ can read a configuration into a tree as well:
+    ``tcs_config_parse`` reads its text, in either language, into a
+    ``tcs_config``, made by a handler over the same reader, of what the file
+    says -- each section, and in it each thing as written, a node's lists
+    apart from its attributes, nothing made from them added -- the same tree
+    as Python's ``tree.File``. It is one allocation of the library's, freed
+    whole by ``tcs_config_free``, and never changed once made, so that
+    several threads may read it at once.
+
+Requirement
+    C++, from C++17 on, has an interface of its own at the end of the one
+    header, ``tcsmoc-c.h``, written over the C: ``tcs::config::read`` gives
+    the tree as C++ values that free themselves, and
+    ``tcs::config::parse`` reads through one handler class for both
+    languages, whose methods are given each part as a C++ value, with XML's
+    position, and return values of their own types, which are handed to the
+    method of the part that holds them as those types, so that a C++ handler
+    neither casts a ``void *`` nor writes a ``drop``. A method refuses the
+    file by throwing, and ``parse`` throws what it threw; a file the reader
+    refuses is thrown as ``tcs::config::Refused``. Older C++ includes the
+    header as C, as it always has.
 
 **How the two correspond**
 

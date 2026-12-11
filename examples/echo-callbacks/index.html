@@ -195,8 +195,11 @@ callbacks</h1>
 each part of the file as it reads it, writes the file out again from
 what the callbacks are given, and checks that what it wrote, the
 <em>echo</em>, is the file it read. The same program is here in Rust, in
-C (built as C and as C++) and in Python, and every version writes the
-same echo, byte for byte.</p>
+C (built as C and as C++), in C++ and in Python, and every version
+writes the same echo, byte for byte. C and C++ have a version each
+because their callbacks differ: C’s are a table of functions handed
+<code>void *</code> handles, C++’s are a class’s methods, each returning
+a value of its own type.</p>
 <p>It shows the lower of the two ways a program reads a configuration:
 no tree is made, and each part is handled the moment it has been read.
 Use it as a starting point for a program that wants only some of what a
@@ -211,7 +214,8 @@ it.</p>
 <li><p>Build every version and run each on both samples:</p>
 <pre><code>make</code></pre>
 <p>This builds the Rust program and libtcsmoc-c with cargo, the C
-program with gcc and with g++, and runs each, and the Python one, on
+program with gcc and with g++, and the C++ program with g++, and runs
+each, and the Python one, on
 <code>../echo-common/samples/echo-sample.ytcs</code> and
 <code>echo-sample.xtcs</code>. Each program fails if its echo differs
 from the sample, and <code>make</code> then checks that every version’s
@@ -219,16 +223,19 @@ echo of a sample is the same. The last line it prints is</p>
 <pre><code>echo-callbacks: every program&#39;s echo matches both samples</code></pre>
 <p>The echoes are left in
 <code>target/debug/echo-examples/echo-callbacks/</code>, at the top of
-the checkout, one file for each version and sample.</p></li>
+the checkout, one file for each version and sample, with the C and C++
+programs: <code>echo-callbacks-c</code> is the C program built as C,
+<code>echo-callbacks-c-as-c++</code> the same source built as C++, and
+<code>echo-callbacks-c++</code> the C++ program.</p></li>
 <li><p>To run one version on one file yourself, from the top of the
 checkout:</p>
 <pre><code>cargo run -q -p echo-callbacks -- examples/echo-common/samples/echo-sample.ytcs
 target/debug/echo-examples/echo-callbacks/echo-callbacks-c examples/echo-common/samples/echo-sample.xtcs
+target/debug/echo-examples/echo-callbacks/echo-callbacks-c++ examples/echo-common/samples/echo-sample.ytcs
 PYTHONPATH=python:examples/echo-common/python python3 examples/echo-callbacks/python/main.py examples/echo-common/samples/echo-sample.ytcs</code></pre>
-<p>(The C program is there once <code>make</code> has built it;
-<code>echo-callbacks-c++</code> beside it is the C++ build.) Each prints
-the echo on its standard output and exits with status 0 when it matches;
-<code>echo $?</code> shows the status.</p></li>
+<p>(The C and C++ programs are there once <code>make</code> has built
+them.) Each prints the echo on its standard output and exits with status
+0 when it matches; <code>echo $?</code> shows the status.</p></li>
 <li><p>To see the check catch a difference, copy a sample, swap two
 lines of a node’s attributes in the copy – <code>address</code> and
 <code>protocol</code> of the <code>sensor</code> device, say – and run a
@@ -256,16 +263,18 @@ the whole file’s.</p>
 <table>
 <caption>The callback each part of a file is given to</caption>
 <colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
 </colgroup>
 <thead>
 <tr>
 <th>Part of the file</th>
 <th>Rust: <code>yaml::Handler</code>, <code>xml::Handler</code></th>
 <th>C: <code>tcs_yaml_handler</code>, <code>tcs_xml_handler</code></th>
+<th>C++: a handler class for <code>tcs::config::parse</code></th>
 <th>Python: <code>yaml.Handler</code>, <code>xml.Handler</code></th>
 </tr>
 </thead>
@@ -275,8 +284,10 @@ the whole file’s.</p>
 <td><code>include</code></td>
 <td><code>include</code></td>
 <td><code>include</code></td>
+<td><code>include</code></td>
 </tr>
 <tr>
+<td><code>exports</code></td>
 <td><code>exports</code></td>
 <td><code>exports</code></td>
 <td><code>exports</code></td>
@@ -287,9 +298,11 @@ the whole file’s.</p>
 <td><code>setting</code></td>
 <td><code>setting</code></td>
 <td><code>setting</code></td>
+<td><code>setting</code></td>
 </tr>
 <tr>
 <td>A device group</td>
+<td><code>group</code></td>
 <td><code>group</code></td>
 <td><code>group</code></td>
 <td><code>group</code></td>
@@ -299,9 +312,11 @@ the whole file’s.</p>
 <td><code>node</code></td>
 <td><code>node</code></td>
 <td><code>node</code></td>
+<td><code>node</code></td>
 </tr>
 <tr>
 <td>A type and its nodes</td>
+<td><code>typed</code></td>
 <td><code>typed</code></td>
 <td><code>typed</code></td>
 <td><code>typed</code></td>
@@ -311,9 +326,11 @@ the whole file’s.</p>
 <td><code>command</code></td>
 <td><code>command</code></td>
 <td><code>command</code></td>
+<td><code>command</code></td>
 </tr>
 <tr>
 <td>The editor’s entries</td>
+<td><code>placed</code>, <code>aside</code></td>
 <td><code>placed</code>, <code>aside</code></td>
 <td><code>placed</code>, <code>aside</code></td>
 <td><code>placed</code>, <code>aside</code></td>
@@ -323,9 +340,11 @@ the whole file’s.</p>
 <td><code>editor</code></td>
 <td><code>editor</code></td>
 <td><code>editor</code></td>
+<td><code>editor</code></td>
 </tr>
 <tr>
 <td>The whole file</td>
+<td><code>file</code></td>
 <td><code>file</code></td>
 <td><code>file</code></td>
 <td><code>file</code></td>
@@ -344,7 +363,20 @@ tcsprotocol which attributes those are, as the Rust asks
 <p>In C, what a callback makes is a handle, here a piece
 (<code>echo_piece</code>) holding the echo; a callback frees the pieces
 it is handed once it has used them, and the handler’s <code>drop</code>
-frees any the reader never handed on because it stopped first.</p>
+frees any the reader never handed on because it stopped first. There is
+a table for each language, since the parts each is given differ: XML’s
+carry where each element starts.</p>
+<p>In C++, <code>tcs::config::parse(text, format, handler)</code> takes
+one handler class for both languages. Each method is given the part as a
+C++ value (<code>tcs::config::Node</code> and the rest) and, for XML,
+where it starts; what it returns can be any type, and is handed to the
+method of the part that holds it as that type – here an
+<code>echo::Piece</code>, which frees itself, so nothing is freed by
+hand. The compiler works out each method’s type, and refuses a handler
+that lacks a method or takes the wrong parts. A method refuses the file
+by throwing, and <code>parse</code> then throws what it threw; a file
+the reader refuses is thrown as <code>tcs::config::Refused</code>. This
+needs C++17 or later.</p>
 <h1 id="what-the-echo-can-and-cannot-reproduce">What the echo can and
 cannot reproduce</h1>
 <p>The reader keeps what a file says, not how it is laid out, so the
@@ -380,6 +412,10 @@ configuration, and the check says where its layout first differs.</p>
 <td>The C program, built as C and as C++: the two handlers’ tables.</td>
 </tr>
 <tr>
+<td><code>c++/main.cpp</code></td>
+<td>The C++ program: one handler class for both languages.</td>
+</tr>
+<tr>
 <td><code>python/main.py</code></td>
 <td>The Python program: the two handler classes.</td>
 </tr>
@@ -395,8 +431,9 @@ configuration, and the check says where its layout first differs.</p>
 <tr>
 <td><code>../echo-common/echo.rs</code>, <code>c/echo.c</code>,
 <code>c/echo.h</code>, <code>python/echo.py</code></td>
-<td>The echo of each part, in each language, which echo-tree
-shares.</td>
+<td>The echo of each part, in each language, which echo-tree shares;
+<code>c/echo.h</code>’s C++ section lets the C echo code take C++
+values.</td>
 </tr>
 <tr>
 <td><code>../echo-common/samples/</code></td>
@@ -416,6 +453,9 @@ builds it.</li>
 run only the Rust and Python versions: <code>make rust</code> and step
 3’s commands. <code>cargo test</code> skips a compiler that is not
 there, saying so.</li>
+<li><strong><code>'config' is not a member of 'tcs'</code></strong> from
+g++: the C++ program is being built as older C++; give
+<code>-std=c++17</code> or later.</li>
 <li><strong><code>first differs from it at line N of the file</code></strong>
 on a file of your own: the file is read, and is not in the echo’s
 layout. Its echo, on standard output, is the same configuration in that

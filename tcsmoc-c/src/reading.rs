@@ -88,45 +88,45 @@ pub unsafe extern "C" fn tcs_is_record_list(attribute: *const c_char) -> c_int {
 #[repr(C)]
 pub struct tcs_texts {
     /// Each string.
-    items: *const *const c_char,
+    pub(crate) items: *const *const c_char,
     /// How many.
-    count: usize,
+    pub(crate) count: usize,
 }
 
 /// A name and its value, as the header's `tcs_pair`.
 #[repr(C)]
 pub struct tcs_pair {
     /// The name.
-    key: *const c_char,
+    pub(crate) key: *const c_char,
     /// The value, as written.
-    value: *const c_char,
+    pub(crate) value: *const c_char,
 }
 
 /// Names and values, as the header's `tcs_pairs`.
 #[repr(C)]
 pub struct tcs_pairs {
     /// Each pair.
-    items: *const tcs_pair,
+    pub(crate) items: *const tcs_pair,
     /// How many.
-    count: usize,
+    pub(crate) count: usize,
 }
 
 /// An attribute written as a list, as the header's `tcs_listed`.
 #[repr(C)]
 pub struct tcs_listed {
     /// The attribute.
-    key: *const c_char,
+    pub(crate) key: *const c_char,
     /// Each value, in the order written.
-    values: tcs_texts,
+    pub(crate) values: tcs_texts,
 }
 
 /// Listed attributes, as the header's `tcs_listeds`.
 #[repr(C)]
 pub struct tcs_listeds {
     /// Each listed attribute.
-    items: *const tcs_listed,
+    pub(crate) items: *const tcs_listed,
     /// How many.
-    count: usize,
+    pub(crate) count: usize,
 }
 
 /// Handles handed on, as the header's `tcs_handles`.
@@ -165,7 +165,7 @@ impl From<xml::Position> for tcs_position {
 /// # Returns
 ///
 /// Its number.
-fn section_number(section: Section) -> c_int {
+pub(crate) fn section_number(section: Section) -> c_int {
     match section {
         Section::Gateway => 0,
         Section::Vehicle => 1,
@@ -218,7 +218,7 @@ impl std::ops::Drop for Held {
 /// where they are as more are added, so a pointer to one stays good for as
 /// long as this is.
 #[derive(Default)]
-struct Said {
+pub(crate) struct Said {
     /// The strings.
     strings: Vec<CString>,
     /// The arrays of strings.
@@ -245,7 +245,7 @@ impl Said {
     /// # Errors
     ///
     /// A message where it holds a NUL, which C would read as its end.
-    fn text(&mut self, text: &str) -> yaml::Made<*const c_char> {
+    pub(crate) fn text(&mut self, text: &str) -> yaml::Made<*const c_char> {
         let held = CString::new(text).map_err(|_| {
             format!(
                 "\"{}\" holds a NUL character, which a C handler cannot be \
@@ -271,7 +271,10 @@ impl Said {
     /// # Errors
     ///
     /// As [`Said::text`].
-    fn maybe(&mut self, text: Option<&str>) -> yaml::Made<*const c_char> {
+    pub(crate) fn maybe(
+        &mut self,
+        text: Option<&str>,
+    ) -> yaml::Made<*const c_char> {
         text.map_or(Ok(ptr::null()), |text| self.text(text))
     }
 
@@ -289,7 +292,10 @@ impl Said {
     /// # Errors
     ///
     /// As [`Said::text`].
-    fn maker(&mut self, part: Option<&PartOf>) -> yaml::Made<*const c_char> {
+    pub(crate) fn maker(
+        &mut self,
+        part: Option<&PartOf>,
+    ) -> yaml::Made<*const c_char> {
         self.maybe(part.map(|part| part.manufacturer.as_str()))
     }
 
@@ -307,7 +313,10 @@ impl Said {
     /// # Errors
     ///
     /// As [`Said::text`].
-    fn part(&mut self, part: Option<&PartOf>) -> yaml::Made<*const c_char> {
+    pub(crate) fn part(
+        &mut self,
+        part: Option<&PartOf>,
+    ) -> yaml::Made<*const c_char> {
         self.maybe(part.map(|part| part.part.as_str()))
     }
 
@@ -324,7 +333,7 @@ impl Said {
     /// # Errors
     ///
     /// As [`Said::text`].
-    fn texts(&mut self, texts: &[String]) -> yaml::Made<tcs_texts> {
+    pub(crate) fn texts(&mut self, texts: &[String]) -> yaml::Made<tcs_texts> {
         let held = texts
             .iter()
             .map(|text| self.text(text))
@@ -350,7 +359,10 @@ impl Said {
     /// # Errors
     ///
     /// As [`Said::text`].
-    fn pairs(&mut self, pairs: &[(String, Scalar)]) -> yaml::Made<tcs_pairs> {
+    pub(crate) fn pairs(
+        &mut self,
+        pairs: &[(String, Scalar)],
+    ) -> yaml::Made<tcs_pairs> {
         let held = pairs
             .iter()
             .map(|(key, value)| {
@@ -381,7 +393,7 @@ impl Said {
     /// # Errors
     ///
     /// As [`Said::text`].
-    fn listeds(
+    pub(crate) fn listeds(
         &mut self,
         listed: &[(String, Vec<String>)],
     ) -> yaml::Made<tcs_listeds> {
@@ -412,7 +424,7 @@ impl Said {
     /// # Returns
     ///
     /// The array of them, now the callback's.
-    fn handles(&mut self, handles: Vec<Held>) -> tcs_handles {
+    pub(crate) fn handles(&mut self, handles: Vec<Held>) -> tcs_handles {
         let held: Vec<*mut c_void> =
             handles.into_iter().map(Held::handed).collect();
         let shown = tcs_handles {

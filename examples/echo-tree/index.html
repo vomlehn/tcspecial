@@ -194,10 +194,8 @@ tree</h1>
 <code>.xtcs</code>, whole, into the tree tcsprotocol makes of it, then
 writes the file out again by walking the tree, and checks that what it
 wrote, the <em>echo</em>, is the file it read. The same program is here
-in Rust and in Python, and both write the same echo, byte for byte.
-There is no C version: libtcsmoc-c gives C and C++ the callbacks, not a
-tree, and <a href="../echo-callbacks/index.html">echo-callbacks</a> is
-the C one.</p>
+in Rust, in C (built as C and as C++), in C++ and in Python, and every
+one writes the same echo, byte for byte.</p>
 <p>It shows the upper of the two ways a program reads a configuration:
 the reader makes the whole tree first, and the program looks at it
 afterwards, in any order it likes. Use it as a starting point for a
@@ -208,40 +206,85 @@ way, a part at a time, with no tree.</p>
 <ol type="1">
 <li><p>From the top of the checkout, go to this directory:</p>
 <pre><code>cd examples/echo-tree</code></pre></li>
-<li><p>Build both versions and run each on both samples:</p>
+<li><p>Build every version and run each on both samples:</p>
 <pre><code>make</code></pre>
-<p>This builds the Rust program and libtcsmoc-c, which the Python reads
-through, with cargo, and runs both versions on
+<p>This builds the Rust program and libtcsmoc-c, which the C, C++ and
+Python programs read through, with cargo; builds the C program with gcc
+and g++ and the C++ program with g++; and runs every version on
 <code>../echo-common/samples/echo-sample.ytcs</code> and
 <code>echo-sample.xtcs</code>. Each program fails if its echo differs
-from the sample, and <code>make</code> then checks that the two
-versions’ echoes of a sample are the same. The last line it prints
+from the sample, and <code>make</code> then checks that every version’s
+echo of a sample is the same as the Rust one’s. The last line it prints
 is</p>
 <pre><code>echo-tree: every program&#39;s echo matches both samples</code></pre>
-<p>The echoes are left in
+<p>The echoes, and the C and C++ programs, are left in
 <code>target/debug/echo-examples/echo-tree/</code>, at the top of the
-checkout.</p></li>
+checkout: <code>echo-tree-c</code> is the C program built as C,
+<code>echo-tree-c-as-c++</code> the same source built as C++, and
+<code>echo-tree-c++</code> the C++ program.</p></li>
 <li><p>To run one version on one file yourself, from the top of the
 checkout:</p>
 <pre><code>cargo run -q -p echo-tree -- examples/echo-common/samples/echo-sample.xtcs
-PYTHONPATH=python:examples/echo-common/python python3 examples/echo-tree/python/main.py examples/echo-common/samples/echo-sample.ytcs</code></pre>
+PYTHONPATH=python:examples/echo-common/python python3 examples/echo-tree/python/main.py examples/echo-common/samples/echo-sample.ytcs
+target/debug/echo-examples/echo-tree/echo-tree-c++ examples/echo-common/samples/echo-sample.xtcs</code></pre>
+<p>(The C and C++ programs are there once <code>make</code> has built
+them.)</p>
 <p>Each prints the echo on its standard output and exits with status 0
 when it matches; <code>echo $?</code> shows the status. A file put out
 of the echo’s layout is reported as echo-callbacks’ README
 shows.</p></li>
 </ol>
-<p><code>cargo test -p echo-tree</code> does all of this too, and checks
-that each version reports a sample put out of order.</p>
+<p><code>cargo test -p echo-tree</code> does all of this too, building
+the C and C++ programs where gcc and g++ are installed, and checks that
+each version reports a sample put out of order.</p>
 <h1 id="how-it-works">How it works</h1>
-<p><code>tcsprotocol::graph::handler::parse</code> in Rust, and
-<code>tcsprotocol.handler.parse</code> in Python, read the file in
-either language and give its tree: a <code>GraphFile</code> in Rust, a
-<code>tree.File</code> in Python. The walk then echoes each section from
-the top down, each type’s nodes, and each node’s attributes, lists and
-links, with the same code echo-callbacks uses for each part, in
-<code>../echo-common/</code>.</p>
-<p>The two trees differ in two ways the walk has to undo, both in the
-Rust’s:</p>
+<p>Each language reads the file, in either spelling, into a tree with
+one call:</p>
+<table>
+<caption>How each language reads a file into a tree</caption>
+<thead>
+<tr>
+<th>Language</th>
+<th>The call</th>
+<th>The tree it gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust</td>
+<td><code>tcsprotocol::graph::handler::parse</code></td>
+<td><code>GraphFile</code></td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>tcs_config_parse</code>, freed by
+<code>tcs_config_free</code></td>
+<td><code>tcs_config</code></td>
+</tr>
+<tr>
+<td>C++</td>
+<td><code>tcs::config::read</code></td>
+<td><code>tcs::config::File</code></td>
+</tr>
+<tr>
+<td>Python</td>
+<td><code>tcsprotocol.handler.parse</code></td>
+<td><code>tree.File</code></td>
+</tr>
+</tbody>
+</table>
+<p>The walk then echoes each section from the top down, each type’s
+nodes, and each node’s attributes, lists and links, with the same code
+echo-callbacks uses for each part, in <code>../echo-common/</code>.</p>
+<p>The C tree is the library’s, and every string and array in it is good
+until <code>tcs_config_free</code>; each array is a pointer and a count.
+The C++ tree is the same tree copied into <code>std::string</code>,
+<code>std::vector</code> and <code>std::optional</code>, which free
+themselves; a file that cannot be read is thrown as
+<code>tcs::config::Refused</code>, saying why and where. The C++ section
+of <code>tcsmoc-c.h</code> is there from C++17 on.</p>
+<p>The Rust tree differs from the others in two ways the walk has to
+undo:</p>
 <table>
 <caption>What the Rust tree adds, and what the walk does about
 it</caption>
@@ -272,8 +315,9 @@ tree’s is always made, and the file gave the names as
 </tr>
 </tbody>
 </table>
-<p>The Python tree keeps a node’s lists apart, and adds no
-<code>inputs</code>.</p>
+<p>The C, C++ and Python trees keep a node’s lists apart, and add no
+<code>inputs</code>: they hold what the file says, and nothing made from
+it.</p>
 <h1 id="what-the-echo-can-and-cannot-reproduce">What the echo can and
 cannot reproduce</h1>
 <p>As for echo-callbacks: the tree keeps what a file says, not how it is
@@ -300,6 +344,16 @@ with its echo.</p>
 <td>The Rust program: the walk over a <code>GraphFile</code>.</td>
 </tr>
 <tr>
+<td><code>c/main.c</code></td>
+<td>The C program, built as C and as C++: the walk over a
+<code>tcs_config</code>.</td>
+</tr>
+<tr>
+<td><code>c++/main.cpp</code></td>
+<td>The C++ program: the walk over a
+<code>tcs::config::File</code>.</td>
+</tr>
+<tr>
 <td><code>python/main.py</code></td>
 <td>The Python program: the walk over a <code>tree.File</code>.</td>
 </tr>
@@ -322,8 +376,14 @@ with echo-callbacks.</td>
 <h1 id="when-something-goes-wrong">When something goes wrong</h1>
 <ul>
 <li><strong><code>libtcsmoc-c ... is not built or installed</code></strong>
-from the Python program: <code>make</code>, or
+from the Python program, or
+<strong><code>libtcsmoc_c.a: No such file or directory</code></strong>
+from gcc or g++: <code>make</code>, or
 <code>cargo build -p tcsmoc-c</code>, builds it.</li>
+<li><strong><code>'optional' in namespace 'std' does not name a template type</code></strong>,
+or <strong><code>'config' is not a member of 'tcs'</code></strong>, from
+g++: the C++ program is being built as older C++; give
+<code>-std=c++17</code> or later.</li>
 <li><strong><code>first differs from it at line N of the file</code></strong>
 on a file of your own: the file is read, and is not in the echo’s
 layout. Its echo, on standard output, is the same configuration in that

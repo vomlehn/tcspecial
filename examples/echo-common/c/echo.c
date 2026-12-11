@@ -55,11 +55,7 @@ static void *allocated(size_t size)
 	return memory;
 }
 
-/** Copies a string into memory of its own.
- *
- * @param s  The string, or NULL.
- * @return   The copy, or NULL for NULL. */
-static char *copied(const char *s)
+char *echo_copied(const char *s)
 {
 	char *copy;
 	if (s == NULL)
@@ -144,7 +140,7 @@ static void add_f(text *t, const char *format, ...)
  * @return   Its string, from malloc: "" where it is empty. */
 static char *done(text *t)
 {
-	char *s = t->chars ? t->chars : copied("");
+	char *s = t->chars ? t->chars : echo_copied("");
 	t->chars = NULL;
 	t->length = t->size = 0;
 	return s;
@@ -350,6 +346,13 @@ void echo_piece_free(echo_piece *piece)
 	free(piece->part);
 	free(piece->datasheet);
 	free(piece);
+}
+
+void echo_pieces_free(const tcs_handles *handles)
+{
+	size_t i;
+	for (i = 0; i < handles->count; i++)
+		echo_piece_free((echo_piece *)handles->items[i]);
 }
 
 /** Gives a handle's piece.
@@ -644,6 +647,15 @@ char *echo_node(echo_format format, const echo_node_said *said)
 	return done(&t);
 }
 
+echo_piece *echo_node_piece(echo_format format, const echo_node_said *said)
+{
+	echo_piece *piece = echo_piece_of(echo_node(format, said));
+	piece->manufacturer = echo_copied(said->manufacturer);
+	piece->part = echo_copied(said->part);
+	piece->datasheet = echo_copied(said->datasheet);
+	return piece;
+}
+
 /** Says whether two strings, either of which may be NULL, are the same.
  *
  * @param a  One.
@@ -899,7 +911,7 @@ char *echo_file(echo_format format, const echo_file_said *said)
 		for (i = 0; i < count; i++) {
 			const echo_piece *piece = piece_at(said->tcspecial, i);
 			each[i].name = piece->key;
-			each[i].echo = copied(piece->text);
+			each[i].echo = echo_copied(piece->text);
 		}
 		add_in_order(&inner, each, count);
 		free(each);
@@ -1115,7 +1127,8 @@ static int ends_with(const char *path, const char *suffix)
 
 int echo_main(const char *program, int argc, char **argv,
               char *(*echo)(echo_format format, const char *text,
-                            const char **why))
+                            void *context, const char **why),
+              void *context)
 {
 	const char *why = NULL;
 	const char *path;
@@ -1156,7 +1169,7 @@ int echo_main(const char *program, int argc, char **argv,
 		        program, path);
 		return 1;
 	}
-	echoed = echo(format, input, &why);
+	echoed = echo(format, input, context, &why);
 	if (echoed == NULL) {
 		fprintf(stderr, "%s: %s: %s\n", program, path, why);
 		free(input);

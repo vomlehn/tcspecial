@@ -53,6 +53,26 @@ peer (see "A vehicle on a cFS software bus" in
   read the same way, with its own callbacks, by `tcs_sim_yaml_parse` and
   `tcs_sim_xml_parse`: `examples/simulator-devices.c` reads its simulated
   devices and physical components.
+- **Reading a configuration into a tree.** `tcs_config_parse` reads a
+  configuration's text, YAML or XML, with the same reader, into a
+  `tcs_config`: what the file says, the same from either language, each
+  section and in it each thing as written, a node's lists apart from its
+  attributes. Every string and array in it is the library's until
+  `tcs_config_free`; nothing in it changes, so several threads may read it
+  at once. It suits a program that looks across the whole file; the
+  callbacks suit one that wants only some of it, or makes something of its
+  own as it reads. The tree's `examples/echo-tree` echoes a whole
+  configuration this way, in C and in C++.
+- **C++, from C++17 on.** At its end the header adds what only C++ can use,
+  in `tcs::config`: `read(text, format)` gives the tree as C++ values --
+  `std::string`, `std::vector`, `std::optional` -- that free themselves,
+  and `parse(text, format, handler)` reads through one handler class for
+  both languages, whose methods are given each part as a C++ value and
+  return values of their own types, handed to the method of the part that
+  holds them as those types: no `void *`, no `drop`. A method refuses the
+  file by throwing; a file the reader refuses is thrown as
+  `tcs::config::Refused`, saying why and where. `examples/echo-callbacks`
+  has a C++ version on it. Older C++ includes the header as C, as before.
 - **Beacons.** `tcs_beacons_listen` listens where the configuration says
   beacons arrive, and each `tcs_beacons_pass` says how long since the last
   one: the stage (Unheard, Heard, Aging or Waiting), whether an indicator

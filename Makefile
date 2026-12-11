@@ -353,9 +353,9 @@ doc-headers: tcs-xtce-checkout
 	python3 -I $(TCS_XTCE)/tests/doc_headers.py
 
 # Stop, saying what to do, unless the tcs-xtce checkout beside this one is
-# there, at the version tcsprotocol pins tcsxtce, its runtime, to, and ready
-# to run: the codecs are generated with it, and doc-headers runs its
-# checker.
+# there with the tag of the release tcsprotocol pins tcsxtce, its runtime,
+# to; and build that release's generator under target/, which the codecs
+# are generated with: see the target of that name in tcsprotocol/Makefile.
 .PHONY: tcs-xtce
 tcs-xtce:
 	@$(MAKE) --no-print-directory -C tcsprotocol tcs-xtce

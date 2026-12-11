@@ -990,7 +990,11 @@ mod tests {
     ///
     /// # Returns
     ///
-    /// The tree, or why it was refused.
+    /// The tree.
+    ///
+    /// # Errors
+    ///
+    /// Why the library refused the text, as it says it.
     fn parsed(text: &str, format: c_int) -> Result<*const tcs_config, String> {
         let text = CString::new(text).expect("no NUL");
         let mut file = ptr::null();

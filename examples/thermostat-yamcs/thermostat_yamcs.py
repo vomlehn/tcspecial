@@ -73,6 +73,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(ROOT / "tcs-ui" / "python"))
 
+from tcsmoc import band  # noqa: E402
 from tcsmoc.beacon import Schedule, links_of  # noqa: E402
 from tcsmoc.processes import Child, Vehicle, built  # noqa: E402
 from tcsmoc.relay import Relays, loss_asked, relay_instances  # noqa: E402
@@ -261,6 +262,10 @@ class Setup:
                              "program shows a thermostat's temperatures")
         self.digest, self.why_no_digest = configuration.digest(
             self.path)
+        #: The thermostat whose band the window's plot draws: the one the
+        #: setpoint is sent to.
+        self.thermostat = next((found for found in band.thermostats(self.path)
+                                if found.name == THERMOSTAT), None)
         # The simulated world's ambient temperature, which the vehicle does
         # not send, read from the simulator file and set in Yamcs as a local
         # parameter, so that Yamcs shows the surroundings beside the zone.
@@ -538,6 +543,10 @@ class Setter:
         self.timeout = timeout
         self.lock = threading.Lock()
         self.sequence = FIRST_SEQUENCE
+        #: Each setpoint sent, as ``(attribute, at, value)``, ``at`` in
+        #: nanoseconds since the epoch: what the window's plot draws the
+        #: band about from then on, whatever the vehicle answered.
+        self.sent = queue.Queue()
 
     def set(self, said):
         """Sends SET_NODE for the setpoint, and says how it came out.
@@ -552,26 +561,35 @@ class Setter:
         with self.lock:
             sequence = self.sequence
             self.sequence += 1
+            at = time.time_ns()
             try:
                 answer = set_node(self.yamcs, self.config, sequence,
                                   THERMOSTAT, SETPOINT, said.strip(),
                                   timeout=self.timeout)
             except (ValueError, RuntimeError) as why:
                 return f"{SETPOINT} not set: {why}"
+            # Sent, whether or not an answer came: the band is drawn about
+            # what the MOC sent, and the readings say whether it took.
+            # The configuration took the text as a kelvin, so it reads as
+            # a number.
+            self.sent.put((SETPOINT, at, float(said)))
         if answer is None:
             return (f"{SETPOINT} = {said.strip()} K sent; no answer came: "
                     "send it again, which is safe")
         return f"{SETPOINT} = {said.strip()} K: {answer}"
 
 
-def run_the_window(readings, beacons, setter):
-    """The window -- the beacon panel above the thermostat's, and the
-    setpoint's field under it -- and the loop that reads Yamcs for it.
+def run_the_window(readings, beacons, setter, thermostat):
+    """The window -- the beacon panel above the thermostat's, the
+    setpoint's field under it, and the plot under that -- and the loop that
+    reads Yamcs for it.
 
     Args:
-        readings: The :class:`Readings`.
-        beacons:  The beacon link.
-        setter:   The :class:`Setter` the field sends through.
+        readings:   The :class:`Readings`.
+        beacons:    The beacon link.
+        setter:     The :class:`Setter` the field sends through.
+        thermostat: The :class:`tcsmoc.band.Thermostat` whose band the plot
+                    draws, or ``None`` for no plot.
 
     Returns:
         The exit status, nought, once the window is closed.
@@ -581,8 +599,11 @@ def run_the_window(readings, beacons, setter):
 
     from tcs_ui import fonts, powered, theme
     from tcs_ui.beacon_panel import BeaconPanel, Shown
+    from tcs_ui.plot import ThermostatPlot
 
     reports = queue.Queue()
+    # Each pass's readings, timed as they were read, for the plot.
+    heard = queue.Queue()
 
     def reading_loop():
         """Report each beacon pass, and the readings after it, for ever."""
@@ -594,6 +615,7 @@ def run_the_window(readings, beacons, setter):
                 print(warning, file=sys.stderr, flush=True)
             say_changes(readings.read(), readings)
             reports.put(Shown.of(beacon_pass))
+            heard.put((time.time_ns(), dict(readings.values)))
 
     window = tk.Tk()
     fonts.use_in(window)
@@ -644,6 +666,25 @@ def run_the_window(readings, beacons, setter):
         row=number, column=2, sticky="w", padx=(between, 0), pady=2)
     entry.bind("<Return>", lambda _: send())
 
+    # The plot beside the panels: the zone's temperature and the readings
+    # voted on, the thermostat's band behind them, and the thermostat's
+    # decision as a strip.
+    plot = None
+    if thermostat is not None:
+        values = [source for source in readings.ordered()
+                  if source.form.kind == "Value"
+                  and source.form.unit.symbol == thermostat.unit]
+        decisions = [source for source in readings.ordered()
+                     if source.form.kind in SWITCHES]
+        plotted = ttk.LabelFrame(window, text="Plot, the last minute",
+                                 padding=theme.INSIDE)
+        plot = ThermostatPlot(plotted, thermostat,
+                              [source.node for source in values],
+                              [source.node for source in decisions])
+        plot.pack(fill="both", expand=True)
+        plotted.pack(fill="both", expand=True, padx=between,
+                     pady=(0, between))
+
     labels = [label for label in beacon.grid_slaves(column=0)
               + panel.grid_slaves(column=0)
               if int(label.grid_info()["columnspan"]) == 1]
@@ -668,7 +709,33 @@ def run_the_window(readings, beacons, setter):
                 break
             print(line, flush=True)
             answered.configure(text=line)
+        if plot is not None:
+            take_into(plot)
         window.after(REFRESH_MS, take_in)
+
+    def take_into(plot):
+        """Give the plot what has been read and sent since, and draw it.
+
+        Args:
+            plot: The :class:`ThermostatPlot`.
+        """
+        while True:
+            try:
+                at, values = heard.get_nowait()
+            except queue.Empty:
+                break
+            for source in readings.sources:
+                value = values.get(source.parameter)
+                if source.form.kind in SWITCHES:
+                    plot.decision(source.node, at, value)
+                else:
+                    plot.reading(source.node, at, value)
+        while True:
+            try:
+                plot.setting(*setter.sent.get_nowait())
+            except queue.Empty:
+                break
+        plot.draw(time.time_ns())
 
     threading.Thread(target=reading_loop, daemon=True).start()
     window.after(REFRESH_MS, take_in)
@@ -792,7 +859,8 @@ def main(argv):
         if options.setpoint is not None:
             print(setter.set(options.setpoint), flush=True)
         if options.seconds is None:
-            return run_the_window(readings, beacons, setter)
+            return run_the_window(readings, beacons, setter,
+                                  setup.thermostat)
         return watch_and_print(readings, beacons, options.seconds,
                                options.every)
     except (RuntimeError, ValueError, OSError) as why:

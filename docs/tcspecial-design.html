@@ -7906,7 +7906,26 @@ whose band is the comfort band, a later stage being set lower to come on
 only when the first cannot hold it. Every thermostat's setpoint is drawn
 as a rule. A switch is drawn only on its own strip, labelled with what it
 drives, never on a panel, so that a switch on is not taken for the band's
-red. See <tt class="docutils literal"><span class="pre">tcs-moc/src/plot.rs</span></tt>.</dd>
+orange. See <tt class="docutils literal"><span class="pre">tcs-moc/src/plot.rs</span></tt>.</dd>
+<dt>Requirement</dt>
+<dd>A setpoint or <tt class="docutils literal">half_band</tt> the ground sends a thermostat is drawn from
+the moment it was sent: the band and the setpoint's rule in a stretch for
+each setting, each about its own setpoint, the stretches before the
+change left as they were. What is drawn is what the MOC sent, not what
+the vehicle took, so the window never waits on the answer to draw it:
+the readings show whether the vehicle holds them to the new band, and an
+explicit acknowledgement is not needed to see that it did. No stretch is
+drawn past now, so while a span fills from the left the band ends where
+the readings do. A thermostat keeps a fixed number of settings, so that
+keeping them allocates nothing once the window is open.</dd>
+<dt>Requirement</dt>
+<dd>Every ground station that plots a thermostat -- tcs-moc's plot window, and
+the window of each Yamcs example with a thermostat
+(<tt class="docutils literal">thermostat_yamcs.py</tt>) -- draws it by the rules in <tt class="docutils literal"><span class="pre">tcsmoc::band</span></tt>:
+the band's edges and regions, the settings over time, which thermostat's
+band is drawn, and the scale. Python stations call them through
+<tt class="docutils literal">tcsmoc.band</tt> and draw with <tt class="docutils literal">tcs_ui.plot.ThermostatPlot</tt>, so that
+the plots cannot come to differ.</dd>
 <dt>Requirement</dt>
 <dd>In a run that simulates, tcs-moc's plot draws the simulated world's
 <tt class="docutils literal">ambient_temp</tt>, read from the simulator file, as a dashed rule on the

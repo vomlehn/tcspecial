@@ -669,7 +669,14 @@ file; has Yamcs send CONNECT until
 the vehicle answers with the configuration's checksum; and reads the
 parameters back over Yamcs's REST API. Its window shows the beacon panel
 above the thermostat's: the zone's temperature, each reading, and each line
-sensing a heater, on or off. With `--seconds` there is no window: it prints
+sensing a heater, on or off. Under them is a plot of the last minute, drawn
+as tcs-moc's plot window draws it: the temperatures in kelvin as traces, the
+thermostat's band behind them -- white within `half_band` of the setpoint,
+pale yellow within two, pale orange beyond, each region said in words -- its
+setpoint as a rule, and the thermostat's decision as a strip, green with
+`on` written in it while it is on. The band and the setpoint are drawn only
+as far as now, so while the minute fills from the left they end where the
+readings do. With `--seconds` there is no window: it prints
 every value each `--every` seconds, and a line each time a heater's line
 changes, and stops. tcs-sim draws a window of its own, so either wants a
 display. Every device sending from the start includes the heaters'
@@ -685,8 +692,14 @@ once, as soon as the vehicle has answered CONNECT, in either mode. Yamcs
 sends SET_NODE, a command of the mission database's template stated again
 from `tcsprotocol/xtce/link.xtce`, to the thermostat node, its value encoded
 as the binding says by `tcsprotocol::graph::settings::encoded`, and the
-vehicle's answer is shown: `setpoint = 300.15 K: Success`. The heaters then
-hold the zone about the new setpoint. SET_NODE and QUERY_STATUS are the
+vehicle's answer is shown: `setpoint = 300.15 K: Success`. The plot draws the
+band about the new setpoint from the moment it was sent, the stretch before
+staying about the old one. It does so whatever the vehicle answered: the band
+shows what the ground sent, and the readings show whether the vehicle took
+it, as the heaters hold the zone about the new setpoint or do not. The band's
+rules are `tcsmoc::band`'s, which tcs-moc's plot draws by too, called through
+`tcsmoc.band`; the plot is `tcs_ui.plot.ThermostatPlot`, for any Yamcs
+thermostat window. SET_NODE and QUERY_STATUS are the
 node commands `thermostat_yamcs.py` names as its own, its `NODE_COMMANDS`,
 and so the ones its mission database has; QUERY_STATUS is for an operator
 to send from Yamcs's web interface when a beacon says `ask-status`.

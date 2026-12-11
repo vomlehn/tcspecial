@@ -7661,7 +7661,28 @@ Requirement
     only when the first cannot hold it. Every thermostat's setpoint is drawn
     as a rule. A switch is drawn only on its own strip, labelled with what it
     drives, never on a panel, so that a switch on is not taken for the band's
-    red. See ``tcs-moc/src/plot.rs``.
+    orange. See ``tcs-moc/src/plot.rs``.
+
+Requirement
+    A setpoint or ``half_band`` the ground sends a thermostat is drawn from
+    the moment it was sent: the band and the setpoint's rule in a stretch for
+    each setting, each about its own setpoint, the stretches before the
+    change left as they were. What is drawn is what the MOC sent, not what
+    the vehicle took, so the window never waits on the answer to draw it:
+    the readings show whether the vehicle holds them to the new band, and an
+    explicit acknowledgement is not needed to see that it did. No stretch is
+    drawn past now, so while a span fills from the left the band ends where
+    the readings do. A thermostat keeps a fixed number of settings, so that
+    keeping them allocates nothing once the window is open.
+
+Requirement
+    Every ground station that plots a thermostat -- tcs-moc's plot window, and
+    the window of each Yamcs example with a thermostat
+    (``thermostat_yamcs.py``) -- draws it by the rules in ``tcsmoc::band``:
+    the band's edges and regions, the settings over time, which thermostat's
+    band is drawn, and the scale. Python stations call them through
+    ``tcsmoc.band`` and draw with ``tcs_ui.plot.ThermostatPlot``, so that
+    the plots cannot come to differ.
 
 Requirement
     In a run that simulates, tcs-moc's plot draws the simulated world's

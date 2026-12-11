@@ -17,6 +17,7 @@
 
 use pyo3::prelude::*;
 
+mod band;
 mod beacon;
 mod cfs;
 mod configuration;
@@ -48,6 +49,7 @@ mod watch;
 #[pyo3(name = "_rust")]
 fn tcsprotocol_rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
+    module.add_submodule(&band::module(py)?)?;
     module.add_submodule(&beacon::module(py)?)?;
     module.add_submodule(&cfs::module(py)?)?;
     module.add_submodule(&configuration::module(py)?)?;

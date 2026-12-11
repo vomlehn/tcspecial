@@ -585,9 +585,12 @@ binding names.</li>
 <li>Leave the attribute as <tt class="docutils literal">setpoint</tt>, type the new setpoint in kelvin,
 <tt class="docutils literal">300.15</tt> for 27 degrees Celsius, and press <tt class="docutils literal">Set</tt>.</li>
 <li><tt class="docutils literal">Last Response</tt> says <tt class="docutils literal">SET_NODE 7 <span class="pre">(thermostat).setpoint</span> = 300.15:
-Success</tt>. Within a minute or two the plot shows the zone rising to the
-new band, the heaters switching off at 302.15 K, the setpoint and the
-half band added.</li>
+Success</tt>. The plot draws the band about 300.15 K from the moment
+<tt class="docutils literal">Set</tt> was pressed, the earlier stretch staying about 293.15 K. Within a
+minute or two the zone rises into the new band, the heaters switching
+off at 302.15 K, the setpoint and the half band added. A zone that stays
+where it was says the vehicle did not take it: <tt class="docutils literal">Last Response</tt> says
+why.</li>
 </ol>
 <p>A value that is not one of the attribute's type, or an attribute no
 binding names, is refused in <tt class="docutils literal">Last Response</tt> and nothing is sent.</p>
@@ -871,7 +874,7 @@ node that sends values, which is anything with a unit: a <tt class="docutils lit
 its own, <tt class="docutils literal"><span class="pre">tcs-moc:</span> plot</tt>, and its <tt class="docutils literal">Plot</tt> button opens it again once
 closed.</p>
 <div class="figure">
-<img alt="The plot window over the last ten minutes of the thermostat example, the 10 min button chosen. One panel, in kelvin, scaled 285 to 300: its legend, on two lines, names consensus_temp, to_k1, to_k2 and to_k3 with their latest readings, about 294.8 K, beside their colours, and the band, 291.15-295.15 K (thermostat); the four temperatures run close together as two slow rises and falls between about 291 and 295 K. Behind them the band: white from 291.15 to 295.15 K around a dark rule labelled setpoint, pale yellow regions labelled high and low, pale red ones labelled too high and too low, and a dashed rule labelled ambient 288.15 K (simulated world). Under the panel, two strips, gpio-out-tmass1 and gpio-out-tmass2, each green and labelled on while the temperature rises and grey while it falls, and on said beside each as its state." src="shots/tcs-moc-plot.png" />
+<img alt="The plot window over the last ten minutes of the thermostat example, the 10 min button chosen. One panel, in kelvin, scaled 285 to 300: its legend, on two lines, names consensus_temp, to_k1, to_k2 and to_k3 with their latest readings, about 294.8 K, beside their colours, and the band, 291.15-295.15 K (thermostat); the four temperatures run close together as two slow rises and falls between about 291 and 295 K. Behind them the band: white from 291.15 to 295.15 K around a dark rule labelled setpoint, pale yellow regions labelled high and low, pale orange ones labelled too high and too low, and a dashed rule labelled ambient 288.15 K (simulated world). Under the panel, two strips, gpio-out-tmass1 and gpio-out-tmass2, each green and labelled on while the temperature rises and grey while it falls, and on said beside each as its state." src="shots/tcs-moc-plot.png" />
 <p class="caption">The thermostat example's plot window, as it opens, showing the last ten
 minutes. At this width the legend takes two lines.</p>
 </div>
@@ -894,12 +897,21 @@ decision reaches the ground: the band is what the values are held to, said by
 the configuration. With setpoint S and
 <tt class="docutils literal">half_band</tt> H, the panel is left white from S - H to S + H, where the
 thermostat holds the reading; it is pale yellow, and said <tt class="docutils literal">high</tt> and
-<tt class="docutils literal">low</tt>, for a further H either side; and pale red, said <tt class="docutils literal">too high</tt> and
+<tt class="docutils literal">low</tt>, for a further H either side; and pale orange, said <tt class="docutils literal">too high</tt> and
 <tt class="docutils literal">too low</tt>, beyond that to the panel's edges. Each edge is a thin line, and
 the legend names the band and its thermostat, as <tt class="docutils literal">band 291.15–295.15 K
 (thermostat)</tt> in the thermostat example. The panel's scale always takes in
-S - 2H to S + 2H, so the yellow is always there to be seen, and the red is
-too wherever the readings, or the rounding out to a tick, reach past it.
+S - 2H to S + 2H, so the yellow is always there to be seen, and the orange
+is too wherever the readings, or the rounding out to a tick, reach past it.</p>
+<p>The band and the setpoint's rule are drawn only as far as now: while the
+span is still filling from the left, they end where the readings do. A new
+setpoint or <tt class="docutils literal">half_band</tt> sent from the ground (see below) is drawn from the
+moment it was sent: the band and the rule change there, the stretch before
+it staying about the old setpoint, the word <tt class="docutils literal">setpoint</tt> written on the
+newest stretch, and the legend saying the new band. What is drawn is what
+was sent, not what the vehicle did with it, so nothing waits for an answer:
+whether the vehicle took it is for the readings to show, as they move into
+the new band or do not.
 Where more than one thermostat reads the unit -- staged heating, with a first
 stage and a second set lower that comes on only when the first cannot hold
 the zone -- the band drawn is that of the thermostat with the highest
@@ -947,8 +959,8 @@ example sends its heaters' lines down rather than its thermostat's decision.</p>
 blindness tell apart: blue, bluish green, reddish purple, sky blue and black
 for the values, and bluish green for a switch on, which is never taken for a
 value because a switch is a strip of its own under the panels. The
-band's yellow and red are their yellow and vermillion paled toward white,
-light enough that every line keeps its contrast against them. None is alone:
+band's yellow and orange are theirs paled toward white, a concern's and an
+error's colours (red is kept for what is safety-critical), light enough that every line keeps its contrast against them. None is alone:
 the legend names each value beside its colour with its latest reading, the
 setpoint's and the ambient's rules are labelled, each region of the band is
 said in words and the legend names the band, and each switch's state is in

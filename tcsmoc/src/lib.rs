@@ -14,6 +14,7 @@
 //! [`matched`]'s. A station that only listens sends its own CONNECT
 //! through [`listening`], since the vehicle sends nothing down until one.
 
+pub mod band;
 pub mod beacon;
 pub mod bus;
 pub mod client;

@@ -228,9 +228,12 @@ attribute, already filled in with the first, ``=``, the value, and
 3. Leave the attribute as ``setpoint``, type the new setpoint in kelvin,
    ``300.15`` for 27 degrees Celsius, and press ``Set``.
 4. ``Last Response`` says ``SET_NODE 7 (thermostat).setpoint = 300.15:
-   Success``. Within a minute or two the plot shows the zone rising to the
-   new band, the heaters switching off at 302.15 K, the setpoint and the
-   half band added.
+   Success``. The plot draws the band about 300.15 K from the moment
+   ``Set`` was pressed, the earlier stretch staying about 293.15 K. Within a
+   minute or two the zone rises into the new band, the heaters switching
+   off at 302.15 K, the setpoint and the half band added. A zone that stays
+   where it was says the vehicle did not take it: ``Last Response`` says
+   why.
 
 A value that is not one of the attribute's type, or an attribute no
 binding names, is refused in ``Last Response`` and nothing is sent.
@@ -601,7 +604,7 @@ closed.
          together as two slow rises and falls between about 291 and 295 K.
          Behind them the band: white from 291.15 to 295.15 K around a dark
          rule labelled setpoint, pale yellow regions labelled high and low,
-         pale red ones labelled too high and too low, and a dashed rule
+         pale orange ones labelled too high and too low, and a dashed rule
          labelled ambient 288.15 K (simulated world). Under the panel, two
          strips, gpio-out-tmass1 and gpio-out-tmass2, each green and
          labelled on while the temperature rises and grey while it falls,
@@ -630,12 +633,22 @@ decision reaches the ground: the band is what the values are held to, said by
 the configuration. With setpoint S and
 ``half_band`` H, the panel is left white from S - H to S + H, where the
 thermostat holds the reading; it is pale yellow, and said ``high`` and
-``low``, for a further H either side; and pale red, said ``too high`` and
+``low``, for a further H either side; and pale orange, said ``too high`` and
 ``too low``, beyond that to the panel's edges. Each edge is a thin line, and
 the legend names the band and its thermostat, as ``band 291.15–295.15 K
 (thermostat)`` in the thermostat example. The panel's scale always takes in
-S - 2H to S + 2H, so the yellow is always there to be seen, and the red is
-too wherever the readings, or the rounding out to a tick, reach past it.
+S - 2H to S + 2H, so the yellow is always there to be seen, and the orange
+is too wherever the readings, or the rounding out to a tick, reach past it.
+
+The band and the setpoint's rule are drawn only as far as now: while the
+span is still filling from the left, they end where the readings do. A new
+setpoint or ``half_band`` sent from the ground (see below) is drawn from the
+moment it was sent: the band and the rule change there, the stretch before
+it staying about the old setpoint, the word ``setpoint`` written on the
+newest stretch, and the legend saying the new band. What is drawn is what
+was sent, not what the vehicle did with it, so nothing waits for an answer:
+whether the vehicle took it is for the readings to show, as they move into
+the new band or do not.
 Where more than one thermostat reads the unit -- staged heating, with a first
 stage and a second set lower that comes on only when the first cannot hold
 the zone -- the band drawn is that of the thermostat with the highest
@@ -687,8 +700,8 @@ The colours are Okabe and Ito's, which readers with each common kind of colour
 blindness tell apart: blue, bluish green, reddish purple, sky blue and black
 for the values, and bluish green for a switch on, which is never taken for a
 value because a switch is a strip of its own under the panels. The
-band's yellow and red are their yellow and vermillion paled toward white,
-light enough that every line keeps its contrast against them. None is alone:
+band's yellow and orange are theirs paled toward white, a concern's and an
+error's colours (red is kept for what is safety-critical), light enough that every line keeps its contrast against them. None is alone:
 the legend names each value beside its colour with its latest reading, the
 setpoint's and the ambient's rules are labelled, each region of the band is
 said in words and the legend names the band, and each switch's state is in

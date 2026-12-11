@@ -2021,6 +2021,9 @@ fn counted(counts: &tcsprotocol::NodeCounts) -> String {
 /// * `model`     - The panels.
 /// * `graph`     - The configuration, which says what type the attribute
 ///                 is set as.
+/// * `plot`      - The plot, told of what was sent once it has been, so
+///                 that a thermostat's band is drawn about it from then on,
+///                 whatever the vehicle answers; `None` for none.
 /// * `row`       - The panel whose node is set; a row with none sends
 ///                 nothing.
 /// * `attribute` - The attribute's name, as typed.
@@ -2038,6 +2041,7 @@ fn set_a_nodes_attribute(
     agreed: &Agreed,
     model: &Rc<VecModel<DHInfo>>,
     graph: &Graph,
+    plot: Option<&Arc<Mutex<Plot>>>,
     row: usize,
     attribute: &str,
     value: &str,
@@ -2090,6 +2094,18 @@ fn set_a_nodes_attribute(
             }
         }
     };
+
+    // Sent: drawn from now as the MOC set it, whatever the vehicle made of
+    // it, as the band shows what the ground asked for and the readings show
+    // whether the vehicle holds them to it.
+    if let Some(Ok(mut plot)) = plot.map(|plot| plot.lock()) {
+        plot.setting(
+            &name,
+            attribute.trim(),
+            tcsos::time::Instant::now(),
+            &encoded,
+        );
+    }
 
     let said = match answer {
         Ok((status, answered, _)) if answered != node => format!(
@@ -2314,6 +2330,8 @@ pub(crate) fn contacts_for(
 /// * `declined` - The operator's last word about each panel's node.
 /// * `asking`   - The question owed about the nodes.
 /// * `graph`    - The configuration, which says what type each setting is.
+/// * `plot`     - The plot, which draws each setting a thermostat is sent
+///                from when it was sent; `None` where there is none.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn command_buttons(
     ui: &MainWindow,
@@ -2324,6 +2342,7 @@ pub(crate) fn command_buttons(
     declined: &crate::Declined,
     asking: &Asking,
     graph: &Arc<Graph>,
+    plot: Option<Arc<Mutex<Plot>>>,
 ) {
     // Connect and Disconnect, the one button whose meaning follows the
     // status. Connecting sends a CONNECT at once, because that is what makes
@@ -2720,6 +2739,7 @@ pub(crate) fn command_buttons(
                     &agreed,
                     &model,
                     &graph,
+                    plot.as_ref(),
                     row as usize,
                     attribute.as_str(),
                     value.as_str(),
@@ -3845,6 +3865,7 @@ fn show_vehicle(vehicle: Vehicle, closed: tcs_ui::windows::Closed) {
         &declined,
         &asking,
         &Arc::new(graph.clone()),
+        plot.clone(),
     );
 
     handle_quit(&ui);
@@ -4133,6 +4154,7 @@ pub(crate) mod tests {
             &declined,
             &asking,
             &Arc::new(example("simple-app")),
+            None,
         );
         assert!(
             ui.get_restart_target_shown().contains("this window's"),
@@ -4283,6 +4305,7 @@ pub(crate) mod tests {
             &declined,
             &asking,
             &Arc::new(example("simple-app")),
+            None,
         );
         link.lock()
             .unwrap()
@@ -5600,6 +5623,10 @@ vehicle:
         // The asking done as contact is made, as the beacon thread does it
         // but on this thread, so that what it sends is in order with the
         // presses: owed, settled, and shown.
+        // The thermostat's plot, told of each setting sent.
+        let plot = Arc::new(Mutex::new(
+            Plot::of(&example("thermostat"), |_| true).expect("a plot"),
+        ));
         let owe_and_settle = |reconnect: bool| {
             asking.owed.store(true, Ordering::SeqCst);
             if let Some(found) = asking.settle(reconnect) {
@@ -5615,6 +5642,7 @@ vehicle:
             &declined,
             &asking,
             &Arc::new(example("thermostat")),
+            Some(plot.clone()),
         );
 
         // A panel starts at Unknown: nothing has been asked.
@@ -5762,6 +5790,13 @@ vehicle:
                 .to_vec()
             )),
             "what was typed went out as the kelvin a setpoint is"
+        );
+        // And the plot draws the band about it from now: what the MOC
+        // sent, whatever the vehicle made of it.
+        assert_eq!(
+            plot.lock().expect("the plot").setpoint_of("thermostat"),
+            Some(300.0),
+            "the band follows the setpoint sent"
         );
 
         // And Query All, which is the one control whose answer the panels

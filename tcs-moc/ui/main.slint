@@ -1198,28 +1198,46 @@ export struct TickShown {
     said: string,
 }
 
+// A stretch of a setpoint's rule, in pixels: from x, so wide, y down, and
+// whether it carries the word "setpoint", which the newest stretch does.
+export struct RuleShown {
+    x: float,
+    width: float,
+    y: float,
+    said: bool,
+}
+
+// A stretch of a thermostat's band, in pixels: from x, so wide, and how far
+// down its edges are, from the top down.
+export struct BandShown {
+    x: float,
+    width: float,
+    too-high: float,
+    high: float,
+    low: float,
+    too-low: float,
+}
+
 // The values in one unit: the unit's name, their traces, the axis's ticks,
-// and how far down each thermostat setpoint in this unit is, in pixels. Where
-// a thermostat's band is drawn behind it (see plot.rs's `Band`), `banded`,
-// what the legend says of the band, and how far down its edges are, in
-// pixels: setpoint plus twice the half band, plus once, minus once and minus
-// twice.
+// each thermostat setpoint's rule in this unit, and where a thermostat's band
+// is drawn behind it (see plot.rs's `Band`), the band and what the legend
+// says of it. A band's edges are the setpoint plus twice the half band, plus
+// once, minus once and minus twice.
 export struct PanelShown {
     unit: string,
     traces: [TraceShown],
     ticks: [TickShown],
-    setpoints: [float],
-    banded: bool,
+    // Each setpoint's rule, and the band, a stretch for each setting it
+    // held: one sent from the ground is drawn from when it was sent, and
+    // none past now.
+    setpoints: [RuleShown],
+    band: [BandShown],
     band-said: string,
     // The simulated world's ambient temperature, where it is drawn: how far
     // down, in pixels, and what is written on its rule.
     ambiented: bool,
     ambient: float,
     ambient-said: string,
-    too-high: float,
-    high: float,
-    low: float,
-    too-low: float,
 }
 
 // A stretch of time a switch was in one state, in pixels across the plot.
@@ -1291,11 +1309,12 @@ component PlotLegend inherits FlexboxLayout {
 // where a switch is a strip under them with "on" written in it.
 //
 // A thermostat's band is drawn behind its panel's traces in their yellow and
-// vermillion paled toward white -- 25% of #F0E442 and 15% of #D55E00 -- so
-// pale that every trace keeps most of the contrast it has on white. A pale
-// yellow and a pale red can look alike to a reader with red-green colour
-// blindness, so each region is said in words at the panel's left, each edge
-// is a line, and the legend names the band. A switch is drawn on its own
+// orange paled toward white -- 25% of #F0E442 and 25% of #E69F00 -- so pale
+// that every trace keeps most of the contrast it has on white: a concern's
+// yellow where the reading is off but near, an error's orange where it is too
+// high or too low. Not red, which is kept for what is safety-critical. A pale
+// yellow and a pale orange can look alike, so each region is said in words at
+// the panel's left, each edge is a line, and the legend names the band. A switch is drawn on its own
 // strip under the panels, in full bluish green with "on" written in it, and
 // nothing of a switch is drawn on a panel.
 export component PlotWindow inherits Window {
@@ -1329,9 +1348,9 @@ export component PlotWindow inherits Window {
 
     property <color> switch-on: #009E73;
     property <color> switch-off: #D4D8DD;
-    // Okabe and Ito's yellow and vermillion, paled toward white.
+    // Okabe and Ito's yellow and orange, paled toward white.
     property <color> band-near: #FBF8D0;
-    property <color> band-far: #F9E7D9;
+    property <color> band-far: #F9E7BF;
     // A band's edges: darker than the ticks' rules, lighter and thinner
     // than a setpoint's.
     property <color> band-edge: #A8A29E;
@@ -1433,47 +1452,51 @@ export component PlotWindow inherits Window {
 
                             // The band, behind everything else: white where the
                             // reading is held, pale yellow a half band either
-                            // side, pale red beyond, each region said in words
-                            // at the left and each edge a line. A region too
-                            // thin for its words goes without them; the legend
-                            // still names the band.
-                            if panel.banded: Rectangle {
-                                x: 0;
+                            // side, pale orange beyond, each region said in
+                            // words at the left and each edge a line. A stretch
+                            // for each setting the thermostat held, so that one
+                            // the ground sent is drawn about from when it was
+                            // sent, and none past now. A region too thin for
+                            // its words goes without them; the legend still
+                            // names the band.
+                            for piece in panel.band: Rectangle {
+                                x: piece.x * 1px;
                                 y: 0;
-                                width: parent.width;
+                                width: piece.width * 1px;
                                 height: parent.height;
+                                clip: true;
                                 Rectangle {
                                     x: 0;
                                     y: 0;
                                     width: parent.width;
-                                    height: max(0px, panel.too-high * 1px);
+                                    height: max(0px, piece.too-high * 1px);
                                     background: root.band-far;
                                 }
                                 Rectangle {
                                     x: 0;
-                                    y: panel.too-high * 1px;
+                                    y: piece.too-high * 1px;
                                     width: parent.width;
-                                    height: (panel.high - panel.too-high) * 1px;
+                                    height: (piece.high - piece.too-high) * 1px;
                                     background: root.band-near;
                                 }
                                 Rectangle {
                                     x: 0;
-                                    y: panel.low * 1px;
+                                    y: piece.low * 1px;
                                     width: parent.width;
-                                    height: (panel.too-low - panel.low) * 1px;
+                                    height: (piece.too-low - piece.low) * 1px;
                                     background: root.band-near;
                                 }
                                 Rectangle {
                                     x: 0;
-                                    y: panel.too-low * 1px;
+                                    y: piece.too-low * 1px;
                                     width: parent.width;
                                     height: max(
                                         0px,
-                                        parent.height - panel.too-low * 1px);
+                                        parent.height - piece.too-low * 1px);
                                     background: root.band-far;
                                 }
-                                for edge in [panel.too-high, panel.high,
-                                             panel.low, panel.too-low]
+                                for edge in [piece.too-high, piece.high,
+                                             piece.low, piece.too-low]
                                         : Rectangle {
                                     x: 0;
                                     y: edge * 1px;
@@ -1481,38 +1504,44 @@ export component PlotWindow inherits Window {
                                     height: 1px;
                                     background: root.band-edge;
                                 }
+                                // Said in each stretch wide enough for the
+                                // words, at its left.
                                 Text {
                                     x: 4px;
-                                    y: panel.too-high * 1px - self.height;
+                                    y: piece.too-high * 1px - self.height;
                                     visible:
-                                        panel.too-high * 1px >= self.height;
+                                        piece.too-high * 1px >= self.height
+                                        && parent.width >= self.width + 8px;
                                     text: "too high";
                                     color: root.band-words;
                                     font-italic: true;
                                 }
                                 Text {
                                     x: 4px;
-                                    y: panel.high * 1px - self.height;
-                                    visible: (panel.high - panel.too-high) * 1px
-                                             >= self.height;
+                                    y: piece.high * 1px - self.height;
+                                    visible: (piece.high - piece.too-high) * 1px
+                                             >= self.height
+                                        && parent.width >= self.width + 8px;
                                     text: "high";
                                     color: root.band-words;
                                     font-italic: true;
                                 }
                                 Text {
                                     x: 4px;
-                                    y: panel.low * 1px + 1px;
-                                    visible: (panel.too-low - panel.low) * 1px
-                                             >= self.height;
+                                    y: piece.low * 1px + 1px;
+                                    visible: (piece.too-low - piece.low) * 1px
+                                             >= self.height
+                                        && parent.width >= self.width + 8px;
                                     text: "low";
                                     color: root.band-words;
                                     font-italic: true;
                                 }
                                 Text {
                                     x: 4px;
-                                    y: panel.too-low * 1px + 1px;
-                                    visible: parent.height - panel.too-low * 1px
-                                             >= self.height;
+                                    y: piece.too-low * 1px + 1px;
+                                    visible: parent.height - piece.too-low * 1px
+                                             >= self.height
+                                        && parent.width >= self.width + 8px;
                                     text: "too low";
                                     color: root.band-words;
                                     font-italic: true;
@@ -1531,14 +1560,16 @@ export component PlotWindow inherits Window {
                             // ticks', and said in words at its right end, so
                             // that it is told from them by more than its shade.
                             for setpoint in panel.setpoints: Rectangle {
-                                x: 0;
-                                y: setpoint * 1px - 1px;
-                                width: parent.width;
+                                x: setpoint.x * 1px;
+                                y: setpoint.y * 1px - 1px;
+                                width: setpoint.width * 1px;
                                 height: 2px;
                                 background: #6B7280;
                                 Text {
                                     x: parent.width - self.width - 4px;
                                     y: -self.height;
+                                    visible: setpoint.said
+                                        && parent.width >= self.width + 8px;
                                     text: "setpoint";
                                     color: #4B5563;
                                     font-italic: true;

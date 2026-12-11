@@ -40,6 +40,11 @@ part for each:
   simulated devices and is set up for the same configuration, simulator file and
   simulation mode, so that a harness starts tcspecial only once there is
   something for it to find. It says what it last heard when it gives up.
+- **Plotting a thermostat.** `band` holds the rules a station's plot draws a
+  thermostat by: its band's edges, its settings over time -- each setpoint the
+  ground sends drawn from when it was sent, none past now -- which of several
+  thermostats' bands is drawn, and the scale and its ticks. tcs-moc's plot
+  window draws by them, and so do the Python stations, through `tcsmoc.band`.
 
 - **A vehicle on a cFS software bus.** `bus` is the ground's end of a vehicle
   that answers to cFS. `bus::Ground` is a station's one SBN peer of the bus,

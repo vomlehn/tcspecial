@@ -22,14 +22,23 @@
 //! Behind a panel read by a thermostat is that thermostat's [`Band`]: its
 //! setpoint S and half band H mark out where the reading is held, S - H to
 //! S + H, left white; a pale yellow H wide either side of that, where the
-//! reading is off but near; and a pale red beyond, to the panel's edges.
+//! reading is off but near; and a pale orange beyond, to the panel's edges.
 //! Where several thermostats read one unit -- staged heating, a first stage
 //! and a second with a lower setpoint -- the band drawn is that of the one
 //! with the highest setpoint, the first stage, which is the one that states
 //! the comfort band; the others' setpoints are drawn as rules, as every
 //! setpoint is. The panel's scale takes in S - 2H to S + 2H, so that the
-//! yellow is always seen, and the red wherever the readings or the scale's
+//! yellow is always seen, and the orange wherever the readings or the scale's
 //! rounding reach past it.
+//!
+//! A setpoint or half band the ground sends a thermostat, through a command
+//! binding, is drawn from when it was sent: the band and the setpoint's rule
+//! in a stretch for each setting, each about its own setpoint, so that what
+//! the band was before the change stays as it was. What is drawn is what the
+//! MOC sent, not what the vehicle took, so nothing waits for an answer: the
+//! readings say whether the vehicle holds them to it. No stretch is drawn past
+//! now, so while a span is still filling from the left the band ends where the
+//! readings do.
 //!
 //! The span is chosen in the window: the last ten seconds, minute or ten
 //! minutes, which fill from the left and then scroll, the newest at the right
@@ -50,14 +59,15 @@
 //! each common kind of colour blindness, and never alone: every trace is
 //! named, with its latest reading, in its panel's legend beside its colour,
 //! and every switch is named on its strip, with its state in words. A band's
-//! tints are their yellow and vermillion paled toward white, which pale
-//! yellow and pale red readers with red-green colour blindness can confuse,
-//! so each region is said in words on the panel -- "high", "too high",
-//! "low", "too low" -- each edge is a line, and the legend names the band's
-//! edges and its thermostat. A switch on is green, the colour people read
-//! as on, and never by its shade alone: a switch is drawn only on its own
-//! strip under the panels, in full bluish green with "on" written in it, and
-//! nothing of a switch is drawn on a panel.
+//! tints are their yellow and orange paled toward white, a concern's and an
+//! error's, never red, which is kept for what is safety-critical; pale yellow
+//! and pale orange can be confused, so each region is said in words on the
+//! panel -- "high", "too high", "low", "too low" -- each edge is a line, and
+//! the legend names the band's edges and its thermostat. A switch on is
+//! green, the colour people read as on, and never by its shade alone: a
+//! switch is drawn only on its own strip under the panels, in full bluish
+//! green with "on" written in it, and nothing of a switch is drawn on a
+//! panel.
 
 use std::collections::VecDeque;
 use std::fmt::Write as _;
@@ -69,14 +79,15 @@ use slint::{
     Color, ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode,
     VecModel,
 };
-use tcsprotocol::graph::units::{input_unit, unit_of};
+use tcsmoc::band::{self, Scale, Setting, Settings};
+use tcsprotocol::graph::units::unit_of;
 use tcsprotocol::graph::Graph;
 use tcsprotocol::node::vehicle::compute::{from_value, params_of, Computation};
 use tcsprotocol::unit::Unit;
 
 use crate::{
-    MainWindow, PanelShown, PlotWindow, SpanShown, SwitchShown, TickShown,
-    TraceShown,
+    BandShown, MainWindow, PanelShown, PlotWindow, RuleShown, SpanShown,
+    SwitchShown, TickShown, TraceShown,
 };
 
 /// How much time the plot spans, left edge to right.
@@ -265,11 +276,12 @@ struct Panel {
     unit: Unit,
     /// Its traces, by their place in [`Plot::traces`].
     traces: Vec<usize>,
-    /// The setpoints of the thermostats that read values in this unit, each
-    /// drawn as a rule.
-    setpoints: Vec<f64>,
-    /// The band drawn behind it: see [`Band::of`].
-    band: Option<Band>,
+    /// The thermostats that read values in this unit, by their place in
+    /// [`Plot::thermostats`]: each one's setpoint is drawn as a rule.
+    setpoints: Vec<usize>,
+    /// The thermostat whose band is drawn behind it, by its place in
+    /// [`Plot::thermostats`]: see [`Band::of`].
+    band: Option<usize>,
     /// The world's ambient temperature, on the panel in kelvin: see
     /// [`Plot::with_ambient`].
     ambient: Option<f64>,
@@ -301,30 +313,26 @@ impl Band {
     ///
     /// # Returns
     ///
-    /// The band, or `None` where no thermostat reads values in the unit.
-    fn of(unit: Unit, thermostats: &[(Unit, Band)]) -> Option<Band> {
-        let mut chosen: Option<&Band> = None;
-        for (read, band) in thermostats {
-            if *read == unit
-                && chosen.is_none_or(|was| band.setpoint > was.setpoint)
-            {
-                chosen = Some(band);
-            }
-        }
-        chosen.cloned()
+    /// The band's place among the thermostats, or `None` where none reads
+    /// values in the unit.
+    fn of(unit: Unit, thermostats: &[(Unit, Band)]) -> Option<usize> {
+        band::chosen(
+            thermostats
+                .iter()
+                .enumerate()
+                .filter(|(_, (read, _))| *read == unit)
+                .map(|(i, (_, band))| (i, band.setpoint)),
+        )
     }
+}
 
-    /// Its edges, from the top down: S + 2H, where too high begins; S + H,
-    /// where high begins; S - H, where low begins; and S - 2H, where too
-    /// low begins.
-    ///
-    /// # Returns
-    ///
-    /// The four edges, in the panel's unit.
-    pub fn edges(&self) -> [f64; 4] {
-        let (s, h) = (self.setpoint, self.half);
-        [s + 2.0 * h, s + h, s - h, s - 2.0 * h]
-    }
+/// A thermostat whose setpoint is drawn: its name, the unit it reads, and
+/// its settings over time.
+#[derive(Debug)]
+struct Thermostat {
+    name: String,
+    unit: Unit,
+    settings: Settings<Instant>,
 }
 
 /// One switch's changes of state, oldest first, timed as they arrived.
@@ -368,6 +376,8 @@ pub struct Plot {
     panels: Vec<Panel>,
     switches: Vec<Switch>,
     line_sets: Vec<LineSet>,
+    /// Every thermostat that reads values in a unit, in order of name.
+    thermostats: Vec<Thermostat>,
     /// When the first reading arrived: the left edge, until the span has
     /// filled, and always for the whole run.
     started: Option<Instant>,
@@ -394,7 +404,6 @@ impl Plot {
         let mut panels: Vec<Panel> = Vec::new();
         let mut switches = Vec::new();
         let mut line_sets = Vec::new();
-        let mut thermostats: Vec<(Unit, Band)> = Vec::new();
         // By name, the one order a configuration has: the panels, traces
         // and switches are drawn in it.
         let mut nodes: Vec<&tcsprotocol::graph::Node> =
@@ -475,19 +484,9 @@ impl Plot {
             }
             // A computation the checking refuses is refused before the
             // window opens; one that is not settled here is not plotted.
-            if let Ok(Computation::Thermostat(params)) =
+            if let Ok(Computation::Thermostat(_)) =
                 params_of(&node.name, &node.attributes)
             {
-                if let Some(unit) = input_unit(graph, &node.name) {
-                    thermostats.push((
-                        unit,
-                        Band {
-                            name: node.name.clone(),
-                            setpoint: params.setpoint,
-                            half: params.half_band,
-                        },
-                    ));
-                }
                 if !reaching {
                     continue;
                 }
@@ -501,21 +500,43 @@ impl Plot {
         if traces.is_empty() && switches.is_empty() {
             return None;
         }
+        // Every thermostat, whether or not its decision reaches the ground:
+        // its band and setpoint are what the values it reads are held to.
+        let thermostats: Vec<(Unit, Band)> = band::thermostats(graph)
+            .into_iter()
+            .map(|t| {
+                let band = Band {
+                    name: t.name,
+                    setpoint: t.setpoint,
+                    half: t.half,
+                };
+                (t.unit, band)
+            })
+            .collect();
         // A setpoint is drawn where values in its unit are; where none
         // reaches the ground there is nothing for it to be read against.
-        for (unit, band) in &thermostats {
+        for (i, (unit, _)) in thermostats.iter().enumerate() {
             if let Some(panel) = panels.iter_mut().find(|p| p.unit == *unit) {
-                panel.setpoints.push(band.setpoint);
+                panel.setpoints.push(i);
             }
         }
         for panel in &mut panels {
             panel.band = Band::of(panel.unit, &thermostats);
         }
+        let thermostats = thermostats
+            .into_iter()
+            .map(|(unit, band)| Thermostat {
+                settings: Settings::of(band.setpoint, band.half),
+                name: band.name,
+                unit,
+            })
+            .collect();
         Some(Plot {
             traces,
             panels,
             switches,
             line_sets,
+            thermostats,
             started: None,
             span: Span::TenSeconds,
         })
@@ -627,6 +648,55 @@ impl Plot {
         // and nothing measured -- would otherwise wait for a reading that
         // never comes, and say it had heard nothing.
         self.started.get_or_insert(at);
+    }
+
+    /// Takes a setting the ground sent a thermostat: from then on its band
+    /// and its setpoint's rule are drawn about the new value. What is
+    /// drawn is what the MOC sent, not what the vehicle took: a trace that
+    /// does not follow says whether it took.
+    ///
+    /// # Arguments
+    ///
+    /// * `node`      - The thermostat's name.
+    /// * `attribute` - What was set: `setpoint` or `half_band`; anything
+    ///                 else draws nothing and is ignored.
+    /// * `at`        - When it was sent.
+    /// * `data`      - The value, as `SET_NODE` carried it: the
+    ///                 thermostat's `type-in`, which is the unit it reads.
+    pub fn setting(
+        &mut self,
+        node: &str,
+        attribute: &str,
+        at: Instant,
+        data: &[u8],
+    ) {
+        let Some(thermostat) =
+            self.thermostats.iter_mut().find(|t| t.name == node)
+        else {
+            return;
+        };
+        let Ok(value) = from_value(data, thermostat.unit, node) else {
+            return;
+        };
+        thermostat.settings.record(at, attribute, value);
+    }
+
+    /// The setpoint a thermostat is drawn about now, for the tests: the last
+    /// the ground sent, or its own.
+    ///
+    /// # Arguments
+    ///
+    /// * `node` - The thermostat's name.
+    ///
+    /// # Returns
+    ///
+    /// The setpoint, or `None` for no thermostat of that name.
+    #[cfg(test)]
+    pub(crate) fn setpoint_of(&self, node: &str) -> Option<f64> {
+        self.thermostats
+            .iter()
+            .find(|t| t.name == node)
+            .map(|t| t.settings.latest().setpoint)
     }
 
     /// How the window is laid out: the traces in each panel, and how many
@@ -741,8 +811,14 @@ impl Plot {
                 }
                 // Said before anything is heard, though it cannot be drawn
                 // on a panel with no scale yet.
-                if let Some(band) = &panel.band {
-                    band_said(&mut shown.band_said, band, panel.unit);
+                if let Some(band) = panel.band {
+                    let thermostat = &self.thermostats[band];
+                    band_said(
+                        &mut shown.band_said,
+                        &thermostat.name,
+                        &thermostat.settings.latest(),
+                        panel.unit,
+                    );
                 }
             }
             for switch in &self.switches {
@@ -780,14 +856,33 @@ impl Plot {
                     }
                 });
             }
-            for &setpoint in panel.setpoints.iter().chain(&panel.ambient) {
-                low = low.min(setpoint);
-                high = high.max(setpoint);
+            // Every setting drawn, each over the stretch it held for: a
+            // setpoint sent from the ground is taken in from when it was
+            // sent, and one let go of before the left edge is not.
+            for &t in &panel.setpoints {
+                self.thermostats[t].settings.pieces(
+                    left,
+                    now,
+                    |_, _, setting| {
+                        low = low.min(setting.setpoint);
+                        high = high.max(setting.setpoint);
+                    },
+                );
             }
-            if let Some(band) = &panel.band {
-                let edges = band.edges();
-                low = low.min(edges[3]);
-                high = high.max(edges[0]);
+            if let Some(kelvin) = panel.ambient {
+                low = low.min(kelvin);
+                high = high.max(kelvin);
+            }
+            if let Some(band) = panel.band {
+                self.thermostats[band].settings.pieces(
+                    left,
+                    now,
+                    |_, _, setting| {
+                        let edges = setting.edges();
+                        low = low.min(edges[3]);
+                        high = high.max(edges[0]);
+                    },
+                );
             }
             // As many steps as fit with room for a tick's value in each, so
             // that a short panel's values are never written over each
@@ -807,16 +902,58 @@ impl Plot {
             if let Some(scale) = scale {
                 scale.ticks(height, &mut shown.ticks);
             }
-            for &setpoint in &panel.setpoints {
-                shown.setpoints.push(y_of(setpoint));
+            // Each from where it began, or the left edge, to where the next
+            // began, or now: so a span that has not filled yet draws them no
+            // further than the readings, and a setpoint sent from the ground
+            // is drawn from when it was sent.
+            let across = |start: Instant, end: Instant| {
+                let x = x_of(start).max(0.0);
+                (x, x_of(end).min(width) - x)
+            };
+            for &t in &panel.setpoints {
+                let first = shown.setpoints.len();
+                self.thermostats[t].settings.pieces(
+                    left,
+                    now,
+                    |start, end, setting| {
+                        let (x, wide) = across(start, end);
+                        shown.setpoints.push(RuleDrawn {
+                            x,
+                            width: wide,
+                            y: y_of(setting.setpoint),
+                            said: false,
+                        });
+                    },
+                );
+                // Said once, at the right end of the newest.
+                if shown.setpoints.len() > first {
+                    if let Some(newest) = shown.setpoints.last_mut() {
+                        newest.said = true;
+                    }
+                }
             }
             if let Some(kelvin) = panel.ambient {
                 shown.ambient = Some(y_of(kelvin));
                 ambient_said(&mut shown.ambient_said, kelvin);
             }
-            if let Some(band) = &panel.band {
-                shown.band = Some(band.edges().map(y_of));
-                band_said(&mut shown.band_said, band, panel.unit);
+            if let Some(band) = panel.band {
+                let thermostat = &self.thermostats[band];
+                thermostat
+                    .settings
+                    .pieces(left, now, |start, end, setting| {
+                        let (x, wide) = across(start, end);
+                        shown.band.push(BandDrawn {
+                            x,
+                            width: wide,
+                            edges: setting.edges().map(y_of),
+                        });
+                    });
+                band_said(
+                    &mut shown.band_said,
+                    &thermostat.name,
+                    &thermostat.settings.latest(),
+                    panel.unit,
+                );
             }
             for (((&i, path), latest), dots) in panel
                 .traces
@@ -957,96 +1094,25 @@ fn dot(out: &mut String, x: f32, y: f32) {
     );
 }
 
-/// A panel's scale: its top and bottom, and the step between its ticks.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Scale {
-    pub top: f64,
-    pub bottom: f64,
-    pub step: f64,
-}
-
-impl Scale {
-    /// The scale that shows everything from `low` to `high` with a little
-    /// room either side, its ends on ticks one, two or five of a power of
-    /// ten apart, as many as there is room for up to `steps`: fewer and the
-    /// rounding out to the next tick can leave half the panel empty.
-    ///
-    /// # Arguments
-    ///
-    /// * `low`   - The lowest value it must show.
-    /// * `high`  - The highest.
-    /// * `steps` - The most steps between ticks there is room for, one at
-    ///             least.
-    ///
-    /// # Returns
-    ///
-    /// The scale.
-    pub fn of(low: f64, high: f64, steps: usize) -> Scale {
-        // One value alone is shown with a tenth of itself either side, or a
-        // whole one either side of nought.
-        let (low, high) = if high - low > f64::EPSILON * high.abs().max(1.0) {
-            (low, high)
-        } else {
-            let pad = if low == 0.0 { 1.0 } else { low.abs() * 0.1 };
-            (low - pad, high + pad)
-        };
-        let room = (high - low) * 0.05;
-        // Two at least: values either side of nought are a tick below it
-        // and a tick above, however big the step.
-        let steps = steps.max(2) as f64;
-        let mut step = nice((high - low + 2.0 * room) / steps);
-        let mut scale = Scale::around(low, high, room, step);
-        // Rounding out to a tick at each end can add a step at each; where
-        // that is more than there is room for, the next step up. Each try
-        // at least doubles the step, so a few dozen reach any range a
-        // double holds, and the tries are bounded all the same.
-        for _ in 0..64 {
-            if ((scale.top - scale.bottom) / step).round() <= steps {
-                break;
-            }
-            step = nice(step * 1.01);
-            scale = Scale::around(low, high, room, step);
-        }
-        scale
-    }
-
-    /// The scale with ticks `step` apart whose ends are the ticks beyond
-    /// `low` and `high` with `room` either side.
-    ///
-    /// # Arguments
-    ///
-    /// * `low`  - The lowest value it must show.
-    /// * `high` - The highest.
-    /// * `room` - How much more it shows either side.
-    /// * `step` - Between ticks.
-    ///
-    /// # Returns
-    ///
-    /// The scale.
-    fn around(low: f64, high: f64, room: f64, step: f64) -> Scale {
-        Scale {
-            top: ((high + room) / step).ceil() * step,
-            bottom: ((low - room) / step).floor() * step,
-            step,
-        }
-    }
-
+/// A panel's scale's ticks, written for the window: the scale itself is
+/// tcsmoc's, which the Python ground stations draw by too.
+trait Ticks {
     /// Its ticks, from the top down, in a panel `height` pixels tall.
     ///
     /// # Arguments
     ///
     /// * `height` - The panel's height, in pixels.
     /// * `ticks`  - Where they are written, its strings reused.
+    fn ticks(&self, height: f32, ticks: &mut Vec<Tick>);
+}
+
+impl Ticks for Scale {
     fn ticks(&self, height: f32, ticks: &mut Vec<Tick>) {
-        let count = ((self.top - self.bottom) / self.step).round() as usize;
-        let places = (-self.step.log10().floor()).max(0.0) as usize;
+        let count = self.steps();
+        let places = self.places();
         ticks.resize_with(count + 1, Tick::default);
         for (k, tick) in ticks.iter_mut().enumerate() {
-            let mut value = self.top - k as f64 * self.step;
-            // So that nought is never said as minus nought.
-            if value.abs() < self.step * 1e-6 {
-                value = 0.0;
-            }
+            let value = self.tick(k);
             tick.y = k as f32 / count as f32 * height;
             tick.said.clear();
             let _ = write!(tick.said, "{value:.places$}");
@@ -1057,24 +1123,6 @@ impl Scale {
 /// The least room between ticks, in pixels: a line of the axis's type and
 /// some space.
 const TICK_ROOM: f32 = 36.0;
-
-/// The step of one, two or five of a power of ten at least as big as `x`.
-///
-/// # Arguments
-///
-/// * `x` - The least the step may be, more than nought.
-///
-/// # Returns
-///
-/// The step.
-fn nice(x: f64) -> f64 {
-    let power = 10f64.powf(x.log10().floor());
-    [1.0, 2.0, 5.0]
-        .into_iter()
-        .map(|m| m * power)
-        .find(|&step| step >= x)
-        .unwrap_or(10.0 * power)
-}
 
 /// Writes a value with its unit, to five figures and no more than three
 /// places: a ratio is a number alone.
@@ -1112,17 +1160,23 @@ fn number_said(out: &mut String, value: f64) {
 ///
 /// # Arguments
 ///
-/// * `out`  - Where it is written, emptied first.
-/// * `band` - The band.
-/// * `unit` - The panel's unit.
-fn band_said(out: &mut String, band: &Band, unit: Unit) {
-    let edges = band.edges();
+/// * `out`     - Where it is written, emptied first.
+/// * `name`    - The thermostat's name.
+/// * `setting` - Its setting now: the last the ground sent, or its own.
+/// * `unit`    - The panel's unit.
+fn band_said(
+    out: &mut String,
+    name: &str,
+    setting: &Setting<Instant>,
+    unit: Unit,
+) {
+    let edges = setting.edges();
     out.clear();
     out.push_str("band ");
     number_said(out, edges[2]);
     out.push('\u{2013}');
     value_said(out, edges[1], unit);
-    let _ = write!(out, " ({})", band.name);
+    let _ = write!(out, " ({name})");
 }
 
 /// Writes what is written on the world's ambient temperature's rule: that it
@@ -1238,6 +1292,27 @@ pub struct Tick {
     pub said: String,
 }
 
+/// A stretch of a setpoint's rule, in pixels: from `x`, `width` across,
+/// `y` down.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RuleDrawn {
+    pub x: f32,
+    pub width: f32,
+    pub y: f32,
+    /// Whether it carries the word "setpoint": the newest stretch of each
+    /// rule does, once.
+    pub said: bool,
+}
+
+/// A stretch of a band, in pixels: from `x`, `width` across, and how far
+/// down its edges are, from the top down as [`band::edges`] gives them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BandDrawn {
+    pub x: f32,
+    pub width: f32,
+    pub edges: [f32; 4],
+}
+
 /// One panel, drawn: a path for each trace, as SVG path commands in pixels,
 /// what each last read, the ticks, the setpoints' rules and the band.
 #[derive(Debug, Default)]
@@ -1247,10 +1322,11 @@ pub struct PanelDrawn {
     pub dots: Vec<String>,
     pub latest: Vec<String>,
     pub ticks: Vec<Tick>,
-    pub setpoints: Vec<f32>,
-    /// How far down the band's edges are, in pixels, from the top down as
-    /// [`Band::edges`] gives them, or `None` for a panel with no band.
-    pub band: Option<[f32; 4]>,
+    /// Each setpoint's rule, a stretch for each setting it held.
+    pub setpoints: Vec<RuleDrawn>,
+    /// The band, a stretch for each setting it held; empty for a panel
+    /// with no band.
+    pub band: Vec<BandDrawn>,
     /// What the legend says of the band; empty where there is none.
     pub band_said: String,
     /// How far down the world's ambient temperature is, in pixels, or
@@ -1293,7 +1369,7 @@ impl Drawn {
             }
             drawn.ticks.clear();
             drawn.setpoints.clear();
-            drawn.band = None;
+            drawn.band.clear();
             drawn.band_said.clear();
             drawn.ambient = None;
             drawn.ambient_said.clear();
@@ -1406,7 +1482,8 @@ pub fn show(
     struct Models {
         traces: Rc<VecModel<TraceShown>>,
         ticks: Rc<VecModel<TickShown>>,
-        setpoints: Rc<VecModel<f32>>,
+        setpoints: Rc<VecModel<RuleShown>>,
+        band: Rc<VecModel<BandShown>>,
     }
     let models: Vec<Models> = layout
         .iter()
@@ -1424,6 +1501,7 @@ pub fn show(
             )),
             ticks: Rc::new(VecModel::default()),
             setpoints: Rc::new(VecModel::default()),
+            band: Rc::new(VecModel::default()),
         })
         .collect();
     let panels: Rc<VecModel<PanelShown>> = Rc::new(VecModel::from(
@@ -1435,15 +1513,11 @@ pub fn show(
                 traces: ModelRc::from(models.traces.clone()),
                 ticks: ModelRc::from(models.ticks.clone()),
                 setpoints: ModelRc::from(models.setpoints.clone()),
-                banded: false,
+                band: ModelRc::from(models.band.clone()),
                 band_said: SharedString::new(),
                 ambiented: false,
                 ambient: 0.0,
                 ambient_said: SharedString::new(),
-                too_high: 0.0,
-                high: 0.0,
-                low: 0.0,
-                too_low: 0.0,
             })
             .collect::<Vec<_>>(),
     ));
@@ -1488,9 +1562,6 @@ pub fn show(
         for (p, (panel, models)) in drawn.panels.iter().zip(&models).enumerate()
         {
             if let Some(mut row) = panels.row_data(p) {
-                row.banded = panel.band.is_some();
-                [row.too_high, row.high, row.low, row.too_low] =
-                    panel.band.unwrap_or_default();
                 if row.band_said.as_str() != panel.band_said {
                     row.band_said =
                         SharedString::from(panel.band_said.as_str());
@@ -1527,7 +1598,32 @@ pub fn show(
                     })
                     .collect::<Vec<_>>(),
             );
-            models.setpoints.set_vec(panel.setpoints.clone());
+            models.setpoints.set_vec(
+                panel
+                    .setpoints
+                    .iter()
+                    .map(|rule| RuleShown {
+                        x: rule.x,
+                        width: rule.width,
+                        y: rule.y,
+                        said: rule.said,
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            models.band.set_vec(
+                panel
+                    .band
+                    .iter()
+                    .map(|piece| BandShown {
+                        x: piece.x,
+                        width: piece.width,
+                        too_high: piece.edges[0],
+                        high: piece.edges[1],
+                        low: piece.edges[2],
+                        too_low: piece.edges[3],
+                    })
+                    .collect::<Vec<_>>(),
+            );
         }
         for (i, switch) in drawn.switches.iter().enumerate() {
             let Some(mut row) = shown.row_data(i) else {
@@ -1614,7 +1710,7 @@ pub(crate) mod tests {
         assert_eq!(panels[0].0, Unit::Kelvin);
         assert_eq!(panels[0].1.len(), 4);
         assert_eq!(switches, 2);
-        assert_eq!(plot.panels[0].setpoints, vec![293.15]);
+        assert_eq!(setpoints(&plot, 0), vec![293.15]);
         assert_eq!(
             plot.plotted("consensus_temp"),
             Some(Plotted::Trace(0, Unit::Kelvin))
@@ -1683,9 +1779,9 @@ pub(crate) mod tests {
         let ratio = plot
             .panels
             .iter()
-            .find(|panel| panel.unit == Unit::Ratio)
+            .position(|panel| panel.unit == Unit::Ratio)
             .expect("a panel of ratios");
-        assert_eq!(ratio.setpoints, vec![0.4]);
+        assert_eq!(setpoints(&plot, ratio), vec![0.4]);
         assert_eq!(plot.layout().1, 1);
     }
 
@@ -1927,7 +2023,44 @@ pub(crate) mod tests {
     /// bands, from the top down.
     #[test]
     fn a_band_has_four_edges() {
-        assert_eq!(band("t", 293.0, 2.0).edges(), [297.0, 295.0, 291.0, 289.0]);
+        assert_eq!(band::edges(293.0, 2.0), [297.0, 295.0, 291.0, 289.0]);
+    }
+
+    /// Each panel's thermostats' setpoints now, in the panel's order.
+    ///
+    /// # Arguments
+    ///
+    /// * `plot`  - The plot.
+    /// * `panel` - The panel's place.
+    ///
+    /// # Returns
+    ///
+    /// The setpoints.
+    fn setpoints(plot: &Plot, panel: usize) -> Vec<f64> {
+        plot.panels[panel]
+            .setpoints
+            .iter()
+            .map(|&t| plot.thermostats[t].settings.latest().setpoint)
+            .collect()
+    }
+
+    /// The band a panel draws: its thermostat's name, setpoint and half
+    /// band now.
+    ///
+    /// # Arguments
+    ///
+    /// * `plot`  - The plot.
+    /// * `panel` - The panel's place.
+    ///
+    /// # Returns
+    ///
+    /// The band, or `None` for none.
+    fn band_of(plot: &Plot, panel: usize) -> Option<Band> {
+        plot.panels[panel].band.map(|t| {
+            let thermostat = &plot.thermostats[t];
+            let now = thermostat.settings.latest();
+            band(&thermostat.name, now.setpoint, now.half)
+        })
     }
 
     /// Of the thermostats reading a unit, the band drawn is that with the
@@ -1941,14 +2074,8 @@ pub(crate) mod tests {
             (Unit::Kelvin, band("stage_1", 293.15, 2.0)),
             (Unit::Kelvin, band("stage_1b", 293.15, 3.0)),
         ];
-        assert_eq!(
-            Band::of(Unit::Kelvin, &thermostats),
-            Some(band("stage_1", 293.15, 2.0))
-        );
-        assert_eq!(
-            Band::of(Unit::Ratio, &thermostats),
-            Some(band("shed", 400.0, 0.1))
-        );
+        assert_eq!(Band::of(Unit::Kelvin, &thermostats), Some(2));
+        assert_eq!(Band::of(Unit::Ratio, &thermostats), Some(1));
         assert_eq!(Band::of(Unit::Metre, &thermostats), None);
         assert_eq!(Band::of(Unit::Kelvin, &[]), None);
     }
@@ -1982,8 +2109,8 @@ pub(crate) mod tests {
             comment: None,
         });
         let plot = Plot::of(&graph, |_| true).expect("a plot");
-        assert_eq!(plot.panels[0].setpoints, vec![293.15, 290.15]);
-        assert_eq!(plot.panels[0].band, Some(band("thermostat", 293.15, 2.0)));
+        assert_eq!(setpoints(&plot, 0), vec![293.15, 290.15]);
+        assert_eq!(band_of(&plot, 0), Some(band("thermostat", 293.15, 2.0)));
         let mut drawn = Drawn::default();
         plot.draw(Instant::now(), 100.0, 60.0, &mut drawn);
         let labels: Vec<&str> =
@@ -2046,19 +2173,22 @@ pub(crate) mod tests {
     fn a_band_is_drawn_and_the_scale_takes_it_in() {
         let mut plot =
             Plot::of(&example("thermostat"), |_| true).expect("a plot");
-        assert_eq!(plot.panels[0].band, Some(band("thermostat", 293.15, 2.0)));
+        assert_eq!(band_of(&plot, 0), Some(band("thermostat", 293.15, 2.0)));
         let mut drawn = Drawn::default();
         plot.draw(Instant::now(), 100.0, 600.0, &mut drawn);
-        assert_eq!(drawn.panels[0].band, None, "no scale yet");
+        assert!(drawn.panels[0].band.is_empty(), "no scale yet");
         assert_eq!(
             drawn.panels[0].band_said,
             "band 291.15\u{2013}295.15 K (thermostat)"
         );
 
+        // A second on, so that there is time to draw it across: none is
+        // drawn past now.
         let t0 = Instant::now();
         plot.reading(0, t0, 293.0);
-        plot.draw(t0, 100.0, 600.0, &mut drawn);
-        let edges = drawn.panels[0].band.expect("a band");
+        plot.draw(t0 + Duration::from_secs(1), 100.0, 600.0, &mut drawn);
+        assert_eq!(drawn.panels[0].band.len(), 1, "one setting, one stretch");
+        let edges = drawn.panels[0].band[0].edges;
         for pair in edges.windows(2) {
             assert!(pair[0] < pair[1], "{edges:?}");
         }
@@ -2084,9 +2214,131 @@ pub(crate) mod tests {
         let mut drawn = Drawn::default();
         plot.draw(t0, 100.0, 600.0, &mut drawn);
         for panel in &drawn.panels {
-            assert_eq!(panel.band, None);
+            assert!(panel.band.is_empty());
             assert!(panel.band_said.is_empty());
         }
+    }
+
+    /// While a span is filling, the band and the setpoint's rule are drawn
+    /// from the left edge to now and no further: half way across, five
+    /// seconds into ten.
+    #[test]
+    fn the_band_stops_at_now() {
+        let mut plot =
+            Plot::of(&example("thermostat"), |_| true).expect("a plot");
+        let t0 = Instant::now();
+        plot.reading(0, t0, 293.0);
+        let mut drawn = Drawn::default();
+        plot.draw(t0 + Duration::from_secs(5), 100.0, 600.0, &mut drawn);
+        let band = &drawn.panels[0].band;
+        assert_eq!(band.len(), 1, "{band:?}");
+        assert_eq!((band[0].x, band[0].width), (0.0, 50.0));
+        let rules = &drawn.panels[0].setpoints;
+        assert_eq!(rules.len(), 1, "{rules:?}");
+        assert_eq!((rules[0].x, rules[0].width), (0.0, 50.0));
+        assert!(rules[0].said);
+
+        // Full, it reaches the right edge.
+        plot.draw(t0 + Duration::from_secs(20), 100.0, 600.0, &mut drawn);
+        let band = &drawn.panels[0].band;
+        assert_eq!((band[0].x, band[0].width), (0.0, 100.0));
+    }
+
+    /// A setpoint sent from the ground is drawn from when it was sent: the
+    /// band and the rule in two stretches, the first about the old
+    /// setpoint and the second about the new, the word on the newest
+    /// alone, the legend saying the new band and the scale taking in both.
+    #[test]
+    fn a_setpoint_sent_is_drawn_from_when_it_was_sent() {
+        let graph = example("thermostat");
+        let mut plot = Plot::of(&graph, |_| true).expect("a plot");
+        let t0 = Instant::now();
+        plot.reading(0, t0, 293.0);
+        let sent = tcsprotocol::graph::settings::encoded(
+            &graph,
+            "thermostat",
+            "setpoint",
+            "300.15",
+        )
+        .expect("a setpoint");
+        plot.setting(
+            "thermostat",
+            "setpoint",
+            t0 + Duration::from_secs(2),
+            &sent,
+        );
+        let mut drawn = Drawn::default();
+        plot.draw(t0 + Duration::from_secs(4), 100.0, 600.0, &mut drawn);
+        let panel = &drawn.panels[0];
+        let across: Vec<(f32, f32)> =
+            panel.band.iter().map(|b| (b.x, b.width)).collect();
+        assert_eq!(across, vec![(0.0, 20.0), (20.0, 20.0)]);
+        // Further up the panel about the higher setpoint.
+        assert!(panel.band[1].edges[1] < panel.band[0].edges[1]);
+        let said: Vec<bool> = panel.setpoints.iter().map(|r| r.said).collect();
+        assert_eq!(said, vec![false, true]);
+        assert_eq!(panel.band_said, "band 298.15\u{2013}302.15 K (thermostat)");
+        let ticks = &panel.ticks;
+        let top: f64 = ticks[0].said.parse().expect("a number");
+        let bottom: f64 =
+            ticks[ticks.len() - 1].said.parse().expect("a number");
+        assert!(top >= 304.15 && bottom <= 289.15, "{top} {bottom}");
+    }
+
+    /// A half band sent widens the band from then on; one of nought, a
+    /// setting of anything else, and a node that is no thermostat are not
+    /// drawn.
+    #[test]
+    fn only_a_thermostats_setting_is_drawn() {
+        let graph = example("thermostat");
+        let mut plot = Plot::of(&graph, |_| true).expect("a plot");
+        let t0 = Instant::now();
+        let of = |said: &str| {
+            tcsprotocol::graph::settings::encoded(
+                &graph,
+                "thermostat",
+                "half_band",
+                said,
+            )
+            .expect("a half band")
+        };
+        plot.setting("thermostat", "half_band", t0, &of("3"));
+        plot.setting("thermostat", "half_band", t0, &of("0"));
+        plot.setting("thermostat", "colour", t0, &of("5"));
+        plot.setting("consensus_temp", "setpoint", t0, &of("5"));
+        assert_eq!(band_of(&plot, 0), Some(band("thermostat", 293.15, 3.0)));
+        assert_eq!(plot.thermostats[0].settings.iter().count(), 2);
+    }
+
+    /// A thermostat keeps at most its last settings, the oldest kept then
+    /// drawn from the left edge.
+    #[test]
+    fn a_thermostat_keeps_its_last_settings() {
+        let graph = example("thermostat");
+        let mut plot = Plot::of(&graph, |_| true).expect("a plot");
+        let t0 = Instant::now();
+        for i in 0..band::SETTINGS + 5 {
+            let sent = tcsprotocol::graph::settings::encoded(
+                &graph,
+                "thermostat",
+                "setpoint",
+                &format!("{}", 290 + i),
+            )
+            .expect("a setpoint");
+            plot.setting(
+                "thermostat",
+                "setpoint",
+                t0 + Duration::from_secs(i as u64),
+                &sent,
+            );
+        }
+        let settings = &plot.thermostats[0].settings;
+        assert_eq!(settings.iter().count(), band::SETTINGS);
+        assert_eq!(settings.iter().next().map(|s| s.from), Some(None));
+        assert_eq!(
+            settings.latest().setpoint,
+            290.0 + (band::SETTINGS + 4) as f64
+        );
     }
 
     /// The thermostat example's plot window, opened as tcs-moc opens it and

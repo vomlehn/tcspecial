@@ -999,6 +999,7 @@ impl Station {
             &declined,
             &asking,
             &Arc::new(graph.clone()),
+            plot.clone(),
         );
         settle();
 

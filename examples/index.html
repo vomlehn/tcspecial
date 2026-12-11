@@ -1200,15 +1200,23 @@ run’s simulator file; has Yamcs send CONNECT until the vehicle answers
 with the configuration’s checksum; and reads the parameters back over
 Yamcs’s REST API. Its window shows the beacon panel above the
 thermostat’s: the zone’s temperature, each reading, and each line
-sensing a heater, on or off. With <code>--seconds</code> there is no
-window: it prints every value each <code>--every</code> seconds, and a
-line each time a heater’s line changes, and stops. tcs-sim draws a
-window of its own, so either wants a display. Every device sending from
-the start includes the heaters’ switches, so both start enabled; press
-Disable on one in tcs-sim’s window to take its heater away, and its line
-goes low and stays low while the zone falls behind in the cold part of
-the orbit. Its GPIO lines are the thermostat example’s, so the two are
-not run at once.</p>
+sensing a heater, on or off. Under them is a plot of the last minute,
+drawn as tcs-moc’s plot window draws it: the temperatures in kelvin as
+traces, the thermostat’s band behind them – white within
+<code>half_band</code> of the setpoint, pale yellow within two, pale
+orange beyond, each region said in words – its setpoint as a rule, and
+the thermostat’s decision as a strip, green with <code>on</code> written
+in it while it is on. The band and the setpoint are drawn only as far as
+now, so while the minute fills from the left they end where the readings
+do. With <code>--seconds</code> there is no window: it prints every
+value each <code>--every</code> seconds, and a line each time a heater’s
+line changes, and stops. tcs-sim draws a window of its own, so either
+wants a display. Every device sending from the start includes the
+heaters’ switches, so both start enabled; press Disable on one in
+tcs-sim’s window to take its heater away, and its line goes low and
+stays low while the zone falls behind in the cold part of the orbit. Its
+GPIO lines are the thermostat example’s, so the two are not run at
+once.</p>
 <p>The setpoint is set from the ground, as the configuration’s command
 binding allows. In the window, type it in kelvin in the
 <code>setpoint (K)</code> field under the thermostat’s readings and
@@ -1218,9 +1226,17 @@ Yamcs sends SET_NODE, a command of the mission database’s template
 stated again from <code>tcsprotocol/xtce/link.xtce</code>, to the
 thermostat node, its value encoded as the binding says by
 <code>tcsprotocol::graph::settings::encoded</code>, and the vehicle’s
-answer is shown: <code>setpoint = 300.15 K: Success</code>. The heaters
-then hold the zone about the new setpoint. SET_NODE and QUERY_STATUS are
-the node commands <code>thermostat_yamcs.py</code> names as its own, its
+answer is shown: <code>setpoint = 300.15 K: Success</code>. The plot
+draws the band about the new setpoint from the moment it was sent, the
+stretch before staying about the old one. It does so whatever the
+vehicle answered: the band shows what the ground sent, and the readings
+show whether the vehicle took it, as the heaters hold the zone about the
+new setpoint or do not. The band’s rules are
+<code>tcsmoc::band</code>’s, which tcs-moc’s plot draws by too, called
+through <code>tcsmoc.band</code>; the plot is
+<code>tcs_ui.plot.ThermostatPlot</code>, for any Yamcs thermostat
+window. SET_NODE and QUERY_STATUS are the node commands
+<code>thermostat_yamcs.py</code> names as its own, its
 <code>NODE_COMMANDS</code>, and so the ones its mission database has;
 QUERY_STATUS is for an operator to send from Yamcs’s web interface when
 a beacon says <code>ask-status</code>.</p>

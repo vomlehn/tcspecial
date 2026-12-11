@@ -2111,7 +2111,7 @@ mod tests {
             (
                 vec![
                     ("function", "to_kelvin"),
-                    ("type-in", "f32"),
+                    ("type-in", "f16"),
                     ("scale", "1"),
                     ("offset", "0"),
                 ],

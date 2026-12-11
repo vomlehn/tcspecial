@@ -23,7 +23,7 @@ fn with_errors(dir: &Path, count: usize) -> PathBuf {
 description: many
 tcspecial:
   gateway: radio
-  interface: \"497219d6e4802ddcb202f31cab5942bc\"
+  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
   state_file: /tmp/tcspecial-test.state
   max_consolidator_inputs: 32
   beacon:
@@ -493,7 +493,7 @@ fn with_vehicle_node(dir: &Path, node_type: &str, node: &str) -> PathBuf {
 description: one vehicle node
 tcspecial:
   gateway: radio
-  interface: \"497219d6e4802ddcb202f31cab5942bc\"
+  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
   state_file: /tmp/tcspecial-test.state
   max_consolidator_inputs: 32
   beacon:

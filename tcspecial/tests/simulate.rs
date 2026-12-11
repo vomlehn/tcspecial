@@ -108,7 +108,7 @@ fn configuration(dir: &std::path::Path, devices: &str) -> std::path::PathBuf {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"497219d6e4802ddcb202f31cab5942bc\"
+  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", recv: \
             \"127.0.0.1:1\", send: \"127.0.0.1:2\" }}
   log: {{ directory: \"{}\", segment_size: \"65536\" }}
@@ -295,7 +295,7 @@ fn a_sim_address_is_where_a_simulated_channel_is_reached() {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"497219d6e4802ddcb202f31cab5942bc\"
+  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", recv: \
             \"127.0.0.1:1\", send: \"127.0.0.1:2\" }}
   device_command: {{ dest_base: \"127.0.0.1:3\", source_base: \

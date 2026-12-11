@@ -8,8 +8,9 @@ and the enum variant, its short
 description the variant's comment, its unit set the symbol a file writes,
 its calibrator's coefficient the size of a step, and its tcspecial.name and
 tcspecial.step ancillary data what the unit and its step are called in a
-sentence. A value type is a FloatParameterType; nothing else in the
-document is a unit.
+sentence. A value type is a FloatParameterType encoded as a whole number,
+a count of its unit's steps; one encoded as a float (f32, f64) is a float
+and not a unit, and nothing else in the document is a unit.
 
 Arguments: the document, and the Rust file to write.
 """
@@ -65,6 +66,8 @@ def units(document):
     for kind in ET.parse(document).getroot().iterfind(
             ".//x:ParameterTypeSet/x:FloatParameterType", X):
         name = kind.get("name")
+        if kind.find("x:FloatDataEncoding", X) is not None:
+            continue
         said = {datum.get("name"): datum.text
                 for datum in kind.iterfind(".//x:AncillaryData", X)}
         term = kind.find(".//x:PolynomialCalibrator/x:Term", X)

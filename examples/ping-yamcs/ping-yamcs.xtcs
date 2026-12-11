@@ -22,7 +22,7 @@
             <send>127.0.0.2:16500</send>
         </beacon>
         <gateway>yamcs</gateway>
-        <interface>497219d6e4802ddcb202f31cab5942bc</interface>
+        <interface>ccdf6a6c907f613fa6e106a8e4b1399d</interface>
         <log>
             <directory>/tmp/telemetry/ping-yamcs</directory>
             <segment_size>65536</segment_size>

@@ -407,12 +407,18 @@ Requirement
     connections.
 
 Requirement
-    Each type's terminals are fixed. A terminal is an input or an output,
-    and carries a value in one unit or a decision: a heater's ``heat`` is in
-    watts and its ``on`` a decision, a zone's ``temperature`` in kelvin. A
-    connection goes from an output to an input of the same kind, written
-    ``from: heater_1.heat`` and ``to: zone.heat``, and one joining two
-    outputs, two inputs or two kinds is refused, naming both.
+    Each type's terminals are fixed, but for the controls and displays
+    (`Controls and displays`_), whose terminals' type and, for a selector
+    switch, number are stated by the file. A terminal is an input or an
+    output, and carries a value in one unit, a decision, or one of the
+    types a link in a configuration carries (`Typed links
+    <tcspecial-design.html#typed-links>`__): a heater's ``heat`` is in
+    watts and its ``on`` a decision, a zone's ``temperature`` in kelvin, a
+    toggle switch's ``out`` the ``u16`` its file says. A connection goes
+    from an output to an input of the same kind, written ``from:
+    heater_1.heat`` and ``to: zone.heat``, and one joining two outputs, two
+    inputs or two kinds is refused, naming both. A ``boolean`` is a type
+    and not a decision: one is not joined to the other.
 
 Requirement
     An input takes one output, or the sum of every output joined to it where
@@ -750,6 +756,162 @@ the page itself or the frame a window wider than the screen is scrolled
 across in -- caught at the document, a scroll not rising from its frame --
 as the page is resized, and as the window's canvas is, and says it through
 tcs-ui's ``windows::watch_view``.
+
+Controls and displays
+~~~~~~~~~~~~~~~~~~~~~
+
+**Not yet built.** The requirements below are the design, for review before
+any of it is written.
+
+A control is a part a person works by hand, in tcs-sim's window -- a toggle
+switch, a selector switch, a slider -- and a display one that shows a
+person what reaches it: an indicator light, a bar graph. They are physical
+components, as the joystick is, written in the simulator file's ``world``
+section and joined to simulated devices, so that the vehicle reads a
+control as it reads any sensor and drives a display as it drives any
+actuator. A desk with a panel of switches and lamps beside the vehicle is
+the case they are for: the vehicle's software tested against a person's
+hand without the panel built.
+
+Each carries one of the types a link in a configuration carries:
+``boolean``, ``u8``, ``u16``, ``u32``, ``u64``, ``i8``, ``i16``, ``i32``,
+``i64``, ``f32`` or ``f64``, as ``types.xtce`` states them, ``f32`` and
+``f64`` being added there for this (see `Typed links
+<tcspecial-design.html#typed-links>`__).
+
+.. table:: The controls and displays
+
+   =================== ======= ===================================================
+   type                what    terminals
+   =================== ======= ===================================================
+   ``toggle_switch``   control ``in``, ``out``
+   ``selector_switch`` control ``in``, one output named by each position
+   ``slider``          control ``out``
+   ``indicator_light`` display ``in``, a ``boolean``
+   ``bar_graph``       display ``in``, a number
+   =================== ======= ===================================================
+
+Requirement
+    A control or display states its ``type``, one of the eleven above, and
+    every value it states -- an off value, a minimum, a maximum, a starting
+    value -- is written as a value of that type and refused where it is
+    not one: ``300`` for a ``u8``, ``-1`` for a ``u16``, ``1.5`` for an
+    ``i32`` or ``yes`` for a ``boolean`` (which is ``true`` or ``false``)
+    is refused, naming the component, the setting, the type and the range
+    the type allows. Its terminals carry that type, and a connection or a
+    simulated device joining one to a terminal or a conversion of another
+    type is refused, naming both.
+
+Requirement
+    A simulated sensor joined to a control's output sends the value in its
+    type's encoding in ``types.xtce`` -- most significant byte first, a
+    ``boolean`` one byte, ``1`` or ``0``, a float IEEE 754 -- again every
+    packet interval and at once when it changes. A simulated actuator
+    driving a display's input takes the same encoding, and a datum of
+    another length is refused as it arrives and the display keeps what it
+    showed, as an actuator's input does now.
+
+Requirement
+    A control's position, and so its output, is set only by a person in
+    tcs-sim's window, by clicking or dragging it, as the joystick is set by
+    moving it; nothing in the model or the vehicle moves it. A change
+    reaches the world at once, as an event, so a simulated sensor joined to
+    it sends it then and not at its next turn.
+
+Requirement
+    tcs-sim shows every control and display in a pane of its own,
+    *Panel*, in the order the file lists them, each under its name. The
+    pane is shown only where the world has one.
+
+**Toggle switch**
+
+Requirement
+    A ``toggle_switch`` takes ``in`` and gives ``out``, both of its type,
+    and is ``on`` or ``off``. On, ``out`` is ``in``; off, it is its
+    ``off_value``, which is stated, there being no value right for every
+    switch. ``in`` must be joined. It starts ``off``, or as ``start``
+    says, ``on`` or ``off``.
+
+Requirement
+    It is drawn as a lever, up for on and down for off, with the words
+    *ON* or *OFF* beside it, so that its position is read from the lever
+    and the word and never from a colour. A click turns it over.
+
+**Selector switch**
+
+Requirement
+    A ``selector_switch`` takes ``in``, of its type, and has from two to
+    twelve ``positions``, each with a ``name`` and an ``off_value``. Each
+    position is an output of that name, of its type: the chosen one is
+    ``in``, and every other its own ``off_value``. With ``off_position:
+    true`` it also has an *Off* position, where every output is its off
+    value. ``in`` must be joined. It starts at its first position, or at
+    *Off* where it has one, or at the position ``start`` names. Twelve
+    is the most a rotary selector switch commonly has, and gives the world
+    a size it knows before it runs.
+
+Requirement
+    It is drawn as a knob with a pointer and the positions round it, each
+    labelled with its name, the chosen one marked by the pointer and set
+    in bold. A click on a position chooses it.
+
+**Slider**
+
+Requirement
+    A ``slider`` gives ``out``, of a number type, between its ``minimum``
+    and ``maximum``, both stated and both inclusive, the minimum less than
+    the maximum. A whole-number slider moves by ``step``, one where it is
+    not stated; a float slider moves by ``step`` where stated and smoothly
+    otherwise. It starts at ``start``, or at its minimum. It lies
+    ``horizontal``, the minimum at the left, or ``vertical``, the minimum
+    at the bottom, as ``orientation`` says, ``horizontal`` where it does
+    not. A ``boolean`` slider is refused: a toggle switch is that.
+
+Requirement
+    It is drawn as a track and a handle, its value written beside it in
+    its type's own form.
+
+**Indicator light**
+
+Requirement
+    An ``indicator_light`` takes ``in``, a ``boolean``, and shows it lit
+    or unlit: lit in ``on_colour`` with the words ``on_label``, unlit in
+    ``off_colour`` with ``off_label`` -- ``on`` and ``off`` where they are
+    not stated -- so that what it says is read from the words and never
+    from a colour alone. Lit is also drawn filled with a ring round it, and
+    unlit as an outline, a second cue for a reader who sees neither colour
+    well. It is unlit until a value reaches it.
+
+Requirement
+    Its colours default to Okabe-Ito bluish green, #009E73, lit, and grey
+    unlit. Red is for safety-critical situations alone, as IEC 60073 keeps
+    it; a file may state it, for a light that shows one.
+
+**Bar graph**
+
+Requirement
+    A ``bar_graph`` takes ``in``, of a number type, and states its
+    ``minimum`` and ``maximum``, both inclusive, the minimum less than the
+    maximum. It fills ``100 * (in - minimum) / (maximum - minimum)`` percent
+    of its length, worked out in ``f64``. It lies ``horizontal``, filling
+    from the left, or ``vertical``, filling from the bottom, as
+    ``orientation`` says, ``horizontal`` where it does not. A ``boolean``
+    bar graph is refused.
+
+Requirement
+    It may write a readout, centred beside the side ``readout_side``
+    names, ``top``, ``bottom``, ``left`` or ``right``: the value as its
+    type writes it, with ``readout: value``, or the percentage, to one
+    decimal place, with ``readout: percent``. With no ``readout`` it
+    writes none, and a ``readout_side`` without one is refused.
+
+Requirement
+    A value outside ``[minimum, maximum]`` fills the bar with diagonal
+    yellow and black stripes, as a hazard is marked, and draws an arrow at
+    the end it passed -- pointing on past the maximum, or back past the
+    minimum -- so which way it went is read from the arrow. A readout
+    still writes the value, or its percentage, below nought or over a
+    hundred. It is empty until a value reaches it.
 
 **The vehicle in its surroundings**
 

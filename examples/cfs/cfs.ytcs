@@ -23,7 +23,7 @@ tcspecial:
     leap_seconds: "37"
     scale: "tai"
   gateway: "cfs"
-  interface: "497219d6e4802ddcb202f31cab5942bc"
+  interface: "ccdf6a6c907f613fa6e106a8e4b1399d"
   log:
     directory: "/tmp/telemetry/cfs"
     segment_size: "65536"

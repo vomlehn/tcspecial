@@ -156,6 +156,13 @@ fn write_basic(
         Basic::Boolean => {
             let _ = write!(out, "{}", data.first().copied().unwrap_or(0));
         }
+        // Rust's own form, the shortest that reads back as the same float.
+        Basic::F32 => {
+            let _ = write!(out, "{}", f32::from_be_bytes(sized(basic, data)?));
+        }
+        Basic::F64 => {
+            let _ = write!(out, "{}", f64::from_be_bytes(sized(basic, data)?));
+        }
         Basic::String(_) | Basic::Bytes(_) => {
             return Err(format!("a {} has no text form", basic.name()))
         }
@@ -213,6 +220,20 @@ fn read_basic(
             };
             Ok(1)
         }
+        Basic::F32 => {
+            let number: f32 = said.trim().parse().map_err(|_| {
+                format!("{what}: \"{said}\" is not a number, as 1.5 or -2e3")
+            })?;
+            out[..4].copy_from_slice(&number.to_be_bytes());
+            Ok(4)
+        }
+        Basic::F64 => {
+            let number: f64 = said.trim().parse().map_err(|_| {
+                format!("{what}: \"{said}\" is not a number, as 1.5 or -2e3")
+            })?;
+            out[..8].copy_from_slice(&number.to_be_bytes());
+            Ok(8)
+        }
         Basic::String(_) | Basic::Bytes(_) => {
             Err(format!("{what}: a {} has no text form", basic.name()))
         }
@@ -242,6 +263,30 @@ fn read_basic(
             Ok(width)
         }
     }
+}
+
+/// Takes a float's bytes, as its type lays them out.
+///
+/// # Arguments
+///
+/// * `basic` - The type, `f32` or `f64`, whose width `N` is.
+/// * `data`  - The datum.
+///
+/// # Returns
+///
+/// The bytes.
+///
+/// # Errors
+///
+/// A message for a datum not of the type's width.
+fn sized<const N: usize>(basic: Basic, data: &[u8]) -> Result<[u8; N], String> {
+    data.try_into().map_err(|_| {
+        format!(
+            "a {} is {N} bytes and {} arrived",
+            basic.name(),
+            data.len()
+        )
+    })
 }
 
 /// Reads a whole number of its type's own layout.
@@ -321,6 +366,12 @@ mod tests {
             .expect("a temperature")
             .to_vec();
         assert_eq!(round("kelvin", &kelvin), ("293.15".to_string(), kelvin));
+        let f32_bytes = 1.5f32.to_be_bytes().to_vec();
+        assert_eq!(round("f32", &f32_bytes), ("1.5".to_string(), f32_bytes));
+        let f64_bytes = (-0.1f64).to_be_bytes().to_vec();
+        assert_eq!(round("f64", &f64_bytes), ("-0.1".to_string(), f64_bytes));
+        let (text, back) = round("x: f32, on: boolean", &[63, 192, 0, 0, 1]);
+        assert_eq!((text.as_str(), back), ("x=1.5 on=1", vec![63, 192, 0, 0, 1]));
         let (text, back) = round("x: i16, on: boolean", &[0, 3, 1]);
         assert_eq!((text.as_str(), back), ("x=3 on=1", vec![0, 3, 1]));
     }
@@ -335,6 +386,8 @@ mod tests {
             ("i8", "200"),
             ("boolean", "2"),
             ("u16", "many"),
+            ("f32", "one and a half"),
+            ("f64", ""),
             ("x: i16, y: i16", "x=1"),
             ("x: i16, y: i16", "x=1 x=2 y=3"),
             ("x: i16, y: i16", "x=1 y=2 z=3"),

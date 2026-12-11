@@ -20,15 +20,28 @@ pub const MOST_FIELDS: usize = 16;
 /// One of the types `types.xtce` states.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Basic {
+    /// An unsigned whole number of 8 bits.
     U8,
+    /// An unsigned whole number of 16 bits.
     U16,
+    /// An unsigned whole number of 32 bits.
     U32,
+    /// An unsigned whole number of 64 bits.
     U64,
+    /// A signed whole number of 8 bits.
     I8,
+    /// A signed whole number of 16 bits.
     I16,
+    /// A signed whole number of 32 bits.
     I32,
+    /// A signed whole number of 64 bits.
     I64,
+    /// True or false, one byte, 1 or 0.
     Boolean,
+    /// An IEEE 754 float of 32 bits.
+    F32,
+    /// An IEEE 754 float of 64 bits.
+    F64,
     /// A value in a unit: a 32-bit count of the unit's step.
     Value(Unit),
     /// UTF-8 text, at most the bytes its most says: `string(64)`. `None` is
@@ -78,6 +91,8 @@ impl Basic {
         }
         match said {
             "boolean" => Some(Basic::Boolean),
+            "f32" => Some(Basic::F32),
+            "f64" => Some(Basic::F64),
             "string" => Some(Basic::String(None)),
             "bytes" => Some(Basic::Bytes(None)),
             _ => WHOLE
@@ -97,6 +112,8 @@ impl Basic {
     pub fn name(self) -> &'static str {
         match self {
             Basic::Boolean => "boolean",
+            Basic::F32 => "f32",
+            Basic::F64 => "f64",
             Basic::String(_) => "string",
             Basic::Bytes(_) => "bytes",
             Basic::Value(unit) => unit.type_name(),
@@ -108,6 +125,11 @@ impl Basic {
                     .1
             }
         }
+    }
+
+    /// Says whether this is a float, `f32` or `f64`.
+    pub fn is_float(self) -> bool {
+        matches!(self, Basic::F32 | Basic::F64)
     }
 
     /// Says whether this is a whole number.
@@ -184,6 +206,8 @@ impl Basic {
     pub fn width(self) -> Option<usize> {
         match self {
             Basic::Boolean => Some(1),
+            Basic::F32 => Some(4),
+            Basic::F64 => Some(8),
             Basic::Value(_) => Some(4),
             Basic::String(_) | Basic::Bytes(_) => None,
             whole => whole.bits().map(|bits| bits as usize / 8),
@@ -199,6 +223,8 @@ impl Basic {
         let mut names: Vec<&str> =
             WHOLE.iter().map(|(_, name)| *name).collect();
         names.push("boolean");
+        names.push("f32");
+        names.push("f64");
         names.extend(Unit::ALL.iter().map(|unit| unit.type_name()));
         names.push("string(<most>)");
         names.push("bytes(<most>)");

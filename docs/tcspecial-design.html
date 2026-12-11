@@ -1518,6 +1518,14 @@ found before it is built from.</dd>
 lines, what a thermostat drives a heater's switch with.</dd>
 <dt><tt class="docutils literal">boolean</tt></dt>
 <dd>True or false, where something wants to be told one and nothing else.</dd>
+<dt><tt class="docutils literal">f32</tt>, <tt class="docutils literal">f64</tt></dt>
+<dd>IEEE 754 floats, 32 and 64 bits, most significant byte first, written
+as text as Rust writes them, the shortest that reads back the same.
+Added for tcs-sim's controls and displays (see <a class="reference external" href="tcs-sim-design.html#controls-and-displays">Controls and displays</a>), whose values a person
+sets and reads, and which a value in a unit's steps does not suit. A
+conversion reads neither, and the F´ bridge writes either to a
+<tt class="docutils literal">Datum</tt> channel, as its bytes, there being no channel of its own for
+one yet.</dd>
 <dt>One value type for each unit</dt>
 <dd><tt class="docutils literal">kelvin</tt>, <tt class="docutils literal">volt</tt>, <tt class="docutils literal">ampere</tt>, <tt class="docutils literal">watt</tt>, <tt class="docutils literal">metre</tt>,
 <tt class="docutils literal">metre_per_second</tt>, <tt class="docutils literal">metre_per_second_squared</tt>, <tt class="docutils literal">newton</tt>,
@@ -2324,7 +2332,7 @@ section every configuration holds, and it is required of every one of them.</p>
 <pre class="code yaml literal-block">
 <span class="name tag">tcspecial</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="name tag">gateway</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">radio</span><span class="whitespace">
-  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;497219d6e4802ddcb202f31cab5942bc&quot;</span><span class="whitespace">
+  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;ccdf6a6c907f613fa6e106a8e4b1399d&quot;</span><span class="whitespace">
   </span><span class="name tag">tcs_cmd</span><span class="punctuation">:</span><span class="whitespace">
     </span><span class="name tag">recv</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.0.0.0:4000</span><span class="whitespace">
     </span><span class="name tag">send</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">127.0.0.1:4100</span><span class="whitespace">

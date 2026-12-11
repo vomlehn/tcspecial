@@ -1061,6 +1061,220 @@ impl fmt::Display for BooleanPacket {
     }
 }
 
+/// Sequence container `/TcsTypes/f32_packet`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct F32Packet {
+    /// `/TcsTypes/f32_datum` (/TcsTypes/f32)
+    pub f32_datum: f64,
+}
+
+impl F32Packet {
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
+    pub const ALARMS: usize = 0;
+
+    /// Evaluates the alarms of this `/TcsTypes/f32_packet` packet's values.
+    /// Alarms that depend on earlier samples count only this one (see
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
+    ///
+    /// # Arguments
+    ///
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
+    }
+
+    /// Evaluates the alarms of this `/TcsTypes/f32_packet` packet's values like
+    /// `alarms()`, counting the earlier samples for change ranges,
+    /// minViolations and minConformance.
+    ///
+    /// # Arguments
+    ///
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
+    }
+
+    /// The number of MathAlgorithms this packet triggers.
+    pub const ALGORITHMS: usize = 0;
+
+    /// Evaluates the MathAlgorithms that a `/TcsTypes/f32_packet` packet
+    /// triggers, from this one's values.
+    ///
+    /// # Returns
+    ///
+    /// The output of each, `None` when an input is absent or a custom
+    /// algorithm's function isn't set or fails.
+    pub fn algorithms(&self) -> pk::Outputs<0> {
+        let mut o = pk::Outputs::new();
+        o
+    }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/f32_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
+}
+
+impl Packet for F32Packet {
+    const NAME: &'static str = "/TcsTypes/f32_packet";
+    const MAX_BYTES: usize = 4;
+
+    fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
+        let mut r = BitReader::new(data);
+        let v10 = pk::float_from_raw(r.be(32, "f32_datum")?, 32);
+        Ok((F32Packet { f32_datum: v10 }, r.used()))
+    }
+
+    fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
+        w.be(32, pk::float_to_raw(self.f32_datum, 32))?;
+        Ok(())
+    }
+}
+
+impl fmt::Display for F32Packet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("F32Packet{")?;
+        f.write_str("f32_datum=")?;
+        pk::describe_f64(self.f32_datum, f)?;
+        f.write_char('}')
+    }
+}
+
+/// Sequence container `/TcsTypes/f64_packet`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct F64Packet {
+    /// `/TcsTypes/f64_datum` (/TcsTypes/f64)
+    pub f64_datum: f64,
+}
+
+impl F64Packet {
+    /// The most alarms the packet gives: one for each value with an
+    /// alarm in no array, and the largest count of each array's
+    /// elements with one.
+    pub const ALARMS: usize = 0;
+
+    /// Evaluates the alarms of this `/TcsTypes/f64_packet` packet's values.
+    /// Alarms that depend on earlier samples count only this one (see
+    /// `monitor`). Each value with an alarm, a field or a member or element of
+    /// one, gives one: a value in no array always one, with no level when it is
+    /// absent; an array's elements one each for those decoded, none when the
+    /// array is absent. A value whose parameter's ValidityCondition doesn't
+    /// hold has no level, and the monitor neither counts nor records it.
+    ///
+    /// # Arguments
+    ///
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn alarms<const N: usize>(&self, out: &mut pk::Alarms<N>) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
+    }
+
+    /// Evaluates the alarms of this `/TcsTypes/f64_packet` packet's values like
+    /// `alarms()`, counting the earlier samples for change ranges,
+    /// minViolations and minConformance.
+    ///
+    /// # Arguments
+    ///
+    /// * `m`   - The state of the alarms that depend on earlier samples, which
+    ///           the method reads and updates.
+    /// * `t`   - This sample's time, in seconds.
+    /// * `out` - Emptied, then given the alarms: room for at least `ALARMS`,
+    ///           which compiling checks.
+    pub fn monitor<const N: usize>(
+        &self,
+        m: &mut AlarmMonitor,
+        t: f64,
+        out: &mut pk::Alarms<N>,
+    ) {
+        let () = pk::Room::<N, 0>::CHECK;
+        out.clear();
+    }
+
+    /// The number of MathAlgorithms this packet triggers.
+    pub const ALGORITHMS: usize = 0;
+
+    /// Evaluates the MathAlgorithms that a `/TcsTypes/f64_packet` packet
+    /// triggers, from this one's values.
+    ///
+    /// # Returns
+    ///
+    /// The output of each, `None` when an input is absent or a custom
+    /// algorithm's function isn't set or fails.
+    pub fn algorithms(&self) -> pk::Outputs<0> {
+        let mut o = pk::Outputs::new();
+        o
+    }
+
+    /// The number of fields with a ValidityCondition.
+    pub const VALIDITY: usize = 0;
+
+    /// Evaluates the ValidityCondition of each of this `/TcsTypes/f64_packet`
+    /// packet's fields that has one.
+    ///
+    /// # Returns
+    ///
+    /// Whether each holds, `None` when the field or a value the condition reads
+    /// is absent.
+    pub fn validity(&self) -> pk::Validities<0> {
+        let mut v = pk::Validities::new();
+        v
+    }
+}
+
+impl Packet for F64Packet {
+    const NAME: &'static str = "/TcsTypes/f64_packet";
+    const MAX_BYTES: usize = 8;
+
+    fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
+        let mut r = BitReader::new(data);
+        let v11 = pk::float_from_raw(r.be(64, "f64_datum")?, 64);
+        Ok((F64Packet { f64_datum: v11 }, r.used()))
+    }
+
+    fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
+        w.be(64, pk::float_to_raw(self.f64_datum, 64))?;
+        Ok(())
+    }
+}
+
+impl fmt::Display for F64Packet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("F64Packet{")?;
+        f.write_str("f64_datum=")?;
+        pk::describe_f64(self.f64_datum, f)?;
+        f.write_char('}')
+    }
+}
+
 /// Sequence container `/TcsTypes/kelvin_packet`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct KelvinPacket {
@@ -1149,7 +1363,7 @@ impl Packet for KelvinPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v10 = pk::polynomial(
+        let v12 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "kelvin_datum")?,
                 32,
@@ -1157,7 +1371,7 @@ impl Packet for KelvinPacket {
             ),
             &[(1e-06, 1)],
         );
-        Ok((KelvinPacket { kelvin_datum: v10 }, r.used()))
+        Ok((KelvinPacket { kelvin_datum: v12 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -1272,7 +1486,7 @@ impl Packet for VoltPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v11 = pk::polynomial(
+        let v13 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "volt_datum")?,
                 32,
@@ -1280,7 +1494,7 @@ impl Packet for VoltPacket {
             ),
             &[(1e-06, 1)],
         );
-        Ok((VoltPacket { volt_datum: v11 }, r.used()))
+        Ok((VoltPacket { volt_datum: v13 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -1395,7 +1609,7 @@ impl Packet for AmperePacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v12 = pk::polynomial(
+        let v14 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "ampere_datum")?,
                 32,
@@ -1403,7 +1617,7 @@ impl Packet for AmperePacket {
             ),
             &[(1e-06, 1)],
         );
-        Ok((AmperePacket { ampere_datum: v12 }, r.used()))
+        Ok((AmperePacket { ampere_datum: v14 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -1518,7 +1732,7 @@ impl Packet for WattPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v13 = pk::polynomial(
+        let v15 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "watt_datum")?,
                 32,
@@ -1526,7 +1740,7 @@ impl Packet for WattPacket {
             ),
             &[(0.001, 1)],
         );
-        Ok((WattPacket { watt_datum: v13 }, r.used()))
+        Ok((WattPacket { watt_datum: v15 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -1641,7 +1855,7 @@ impl Packet for MetrePacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v14 = pk::polynomial(
+        let v16 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "metre_datum")?,
                 32,
@@ -1649,7 +1863,7 @@ impl Packet for MetrePacket {
             ),
             &[(0.001, 1)],
         );
-        Ok((MetrePacket { metre_datum: v14 }, r.used()))
+        Ok((MetrePacket { metre_datum: v16 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -1765,7 +1979,7 @@ impl Packet for MetrePerSecondPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v15 = pk::polynomial(
+        let v17 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "metre_per_second_datum")?,
                 32,
@@ -1775,7 +1989,7 @@ impl Packet for MetrePerSecondPacket {
         );
         Ok((
             MetrePerSecondPacket {
-                metre_per_second_datum: v15,
+                metre_per_second_datum: v17,
             },
             r.used(),
         ))
@@ -1893,7 +2107,7 @@ impl Packet for NewtonPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v16 = pk::polynomial(
+        let v18 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "newton_datum")?,
                 32,
@@ -1901,7 +2115,7 @@ impl Packet for NewtonPacket {
             ),
             &[(0.001, 1)],
         );
-        Ok((NewtonPacket { newton_datum: v16 }, r.used()))
+        Ok((NewtonPacket { newton_datum: v18 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -2018,7 +2232,7 @@ impl Packet for KilogramPerSecondPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v17 = pk::polynomial(
+        let v19 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "kilogram_per_second_datum")?,
                 32,
@@ -2028,7 +2242,7 @@ impl Packet for KilogramPerSecondPacket {
         );
         Ok((
             KilogramPerSecondPacket {
-                kilogram_per_second_datum: v17,
+                kilogram_per_second_datum: v19,
             },
             r.used(),
         ))
@@ -2150,7 +2364,7 @@ impl Packet for RatioPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v18 = pk::polynomial(
+        let v20 = pk::polynomial(
             pk::int_to_f64(
                 r.be(32, "ratio_datum")?,
                 32,
@@ -2158,7 +2372,7 @@ impl Packet for RatioPacket {
             ),
             &[(1e-06, 1)],
         );
-        Ok((RatioPacket { ratio_datum: v18 }, r.used()))
+        Ok((RatioPacket { ratio_datum: v20 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -2273,7 +2487,7 @@ impl Packet for StringPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v19 = pk::read_fixed_string::<4096, 4100>(
+        let v21 = pk::read_fixed_string::<4096, 4100>(
             &mut r,
             &StringSpec {
                 fixed_bits: None,
@@ -2284,7 +2498,7 @@ impl Packet for StringPacket {
             },
             "string_datum",
         )?;
-        Ok((StringPacket { string_datum: v19 }, r.used()))
+        Ok((StringPacket { string_datum: v21 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -2404,7 +2618,7 @@ impl Packet for BytesPacket {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v20 = {
+        let v22 = {
             let v = r.be(32, "bytes_length")? as u32;
             if !(v as i128 <= 4096i128) {
                 return Err(PacketError::OutOfRange {
@@ -2413,15 +2627,15 @@ impl Packet for BytesPacket {
             }
             v
         };
-        let v21 = r.fixed_bytes::<4096>(
-            pk::dynamic_size(v20 as f64, 8.0, 0.0, 8, 4096, "bytes_datum")?,
+        let v23 = r.fixed_bytes::<4096>(
+            pk::dynamic_size(v22 as f64, 8.0, 0.0, 8, 4096, "bytes_datum")?,
             "bytes_datum",
         )?;
-        Ok((BytesPacket { bytes_datum: v21 }, r.used()))
+        Ok((BytesPacket { bytes_datum: v23 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d20 = u32::try_from(pk::size_source(
+        let d22 = u32::try_from(pk::size_source(
             self.bytes_datum.len(),
             8.0,
             0.0,
@@ -2432,10 +2646,10 @@ impl Packet for BytesPacket {
         .map_err(|_| PacketError::OutOfRange {
             field: "bytes_length",
         })?;
-        w.be(32, pk::from_unsigned(d20 as u64, 32, "bytes_length")?)?;
+        w.be(32, pk::from_unsigned(d22 as u64, 32, "bytes_length")?)?;
         {
             let n =
-                pk::dynamic_size(d20 as f64, 8.0, 0.0, 8, 4096, "bytes_datum")?;
+                pk::dynamic_size(d22 as f64, 8.0, 0.0, 8, 4096, "bytes_datum")?;
             if self.bytes_datum.len() != n {
                 return Err(PacketError::BadSize {
                     field: "bytes_datum",
@@ -2468,6 +2682,8 @@ const _: () = {
     tcsxtce::assert_send_sync::<I32Packet>();
     tcsxtce::assert_send_sync::<I64Packet>();
     tcsxtce::assert_send_sync::<BooleanPacket>();
+    tcsxtce::assert_send_sync::<F32Packet>();
+    tcsxtce::assert_send_sync::<F64Packet>();
     tcsxtce::assert_send_sync::<KelvinPacket>();
     tcsxtce::assert_send_sync::<VoltPacket>();
     tcsxtce::assert_send_sync::<AmperePacket>();

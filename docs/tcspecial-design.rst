@@ -999,6 +999,16 @@ The types are few, because what a vehicle's nodes hand each other is:
 ``boolean``
     True or false, where something wants to be told one and nothing else.
 
+``f32``, ``f64``
+    IEEE 754 floats, 32 and 64 bits, most significant byte first, written
+    as text as Rust writes them, the shortest that reads back the same.
+    Added for tcs-sim's controls and displays (see `Controls and displays
+    <tcs-sim-design.html#controls-and-displays>`__), whose values a person
+    sets and reads, and which a value in a unit's steps does not suit. A
+    conversion reads neither, and the F´ bridge writes either to a
+    ``Datum`` channel, as its bytes, there being no channel of its own for
+    one yet.
+
 One value type for each unit
     ``kelvin``, ``volt``, ``ampere``, ``watt``, ``metre``,
     ``metre_per_second``, ``metre_per_second_squared``, ``newton``,
@@ -1830,7 +1840,7 @@ section every configuration holds, and it is required of every one of them.
 
    tcspecial:
      gateway: radio
-     interface: "497219d6e4802ddcb202f31cab5942bc"
+     interface: "ccdf6a6c907f613fa6e106a8e4b1399d"
      tcs_cmd:
        recv: 0.0.0.0:4000
        send: 127.0.0.1:4100

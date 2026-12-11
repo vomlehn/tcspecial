@@ -18,8 +18,9 @@
  * Conventions, the same for every function:
  *
  *   - Each thing a station holds -- a configuration, a beacon watch, a gateway
- *     node, an uplink, a client -- is a handle, made by an _open (or _listen) function
- *     and freed by the matching _close. A _close of NULL does nothing.
+ *     node, an uplink, a client -- is a handle, made by an _open (or
+ *     _listen) function and freed by the matching _close. A _close of NULL
+ *     does nothing.
  *   - A function that makes a handle returns NULL where it cannot; one that
  *     returns int returns 0 for done and -1 for not done. Either way
  *     tcs_last_error() then says what went wrong, in words for a person.
@@ -1661,9 +1662,9 @@ const char *tcs_thread_role_name(int role);
 
 /** Sends QUERY_THREADS, to ask how much memory tcspecial has, and what its
  * threads are for and how deep each has been into its stack, from the thread
- * at position first, in the order they started. One answer tells of up to TCS_THREADS_PER_ANSWER;
- * ask again from first plus told until first reaches total for the rest.
- * Asking changes nothing aboard.
+ * at position first, in the order they started. One answer tells of up to
+ * TCS_THREADS_PER_ANSWER; ask again from first plus told until first
+ * reaches total for the rest. Asking changes nothing aboard.
  *
  * @param client   The client.
  * @param first    The position of the first thread to tell of.
@@ -1750,8 +1751,9 @@ typedef struct tcs_input_counts {
  * trigger, and how often each of its inputs, from the one at position first
  * in its world-in, went into a datum held or as its default. One answer
  * tells of up to TCS_INPUTS_PER_ANSWER; ask again from first plus told
- * until first reaches total for the rest. A node that is not a consolidator is answered
- * TCS_STATUS_INVALID_PARAMETER. Asking changes nothing aboard.
+ * until first reaches total for the rest. A node that is not a
+ * consolidator is answered TCS_STATUS_INVALID_PARAMETER. Asking changes
+ * nothing aboard.
  *
  * @param client  The client.
  * @param node    The consolidator's node id.

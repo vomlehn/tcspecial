@@ -1,0 +1,66 @@
+# A function generator's pulse output: a whole number moving between two
+# states on a schedule of its own.
+node: rectangular_wave
+type: compute
+about: >
+  A function generator: sends a whole number that moves between a high and
+  a low state, on a period, a duty factor and edges of its own. Takes
+  nothing.
+sets:
+  function: rectangular_wave
+world-out: true
+attributes:
+  - name: type-out
+    required: true
+    about: >
+      What it sends: boolean, u8, u16, u32 or u64. A boolean is the one-bit
+      wave, its states 1 and 0.
+  - name: high_state
+    required: true
+    about: >
+      The high state: a whole number its type holds, no less than the low
+      state.
+  - name: low_state
+    required: true
+    about: >
+      The low state: a whole number its type holds, no more than the high
+      state.
+  - name: period
+    required: true
+    kind: interval
+    about: One full cycle, a length of time, such as 2 s.
+  - name: pulse_duration
+    required: false
+    kind: interval
+    about: >
+      The time high, measured from halfway up the rising edge to halfway
+      down the falling one, such as 500 ms. State this or the duty factor,
+      not both.
+  - name: duty_factor
+    required: false
+    about: >
+      The ratio of the pulse duration to the period, as a percentage with
+      its sign, such as 25 %: above 0 % and at most 100 %. State this or the
+      pulse duration, not both.
+  - name: rise_time
+    required: false
+    about: >
+      How long the rising edge takes, from the low state to the high, such
+      as 100 ms; 0 s, a square edge, where it says none. Nought on a boolean.
+  - name: fall_time
+    required: false
+    about: >
+      How long the falling edge takes, from the high state to the low, such
+      as 100 ms; 0 s, a square edge, where it says none. Nought on a boolean.
+  - name: phase
+    required: false
+    about: >
+      Where in the cycle it starts, in degrees from the start of the rising
+      edge, such as 90 deg: at least 0 and less than 360. 0 deg where it
+      says none.
+  - name: poll_interval
+    required: false
+    kind: interval
+    about: >
+      How often it is read, each read sending the value for that moment, such
+      as 50 ms. Read on every pass where it says none.

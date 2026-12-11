@@ -885,6 +885,7 @@ mod tests {
                 "cobs",
                 "consolidator",
                 "process",
+                "rectangular_wave",
                 "thermostat",
                 "to_kelvin",
                 "to_value",
@@ -1244,7 +1245,7 @@ mod tests {
             .iter()
             .filter(|one| one.node_type == "compute")
             .collect();
-        assert_eq!(computations.len(), 6, "every computation is described");
+        assert_eq!(computations.len(), 7, "every computation is described");
 
         for one in computations {
             let function = one.sets.get("function").unwrap_or_else(|| {

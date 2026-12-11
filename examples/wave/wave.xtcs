@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../tcsprotocol/schema/tcspecial.xsd">
+    <description>Two rectangular waves, test patterns sent to the ground</description>
+    <tcspecial>
+        <!-- tcspecial sends beacons from the interface the send attribute
+             names, and the MOC receives them on the address the recv
+             attribute names. -->
+        <beacon>
+            <default_interval>5 s</default_interval>
+            <recv>127.0.0.43:5650</recv>
+            <reset_interval>1 s</reset_interval>
+            <send>127.0.0.44:5550</send>
+        </beacon>
+        <gateway>radio</gateway>
+        <interface>497219d6e4802ddcb202f31cab5942bc</interface>
+        <log>
+            <directory>/tmp/telemetry/wave</directory>
+            <segment_size>65536</segment_size>
+        </log>
+        <max_consolidator_inputs>32</max_consolidator_inputs>
+        <!-- Commands to a node are sent from source_base to tcspecial at
+             dest_base, each naming its node by its node id. A wave takes
+             no commands: what it sends is fixed by this file. -->
+        <device_command>
+            <dest_base>127.0.0.44:4200</dest_base>
+            <source_base>127.0.0.43:4300</source_base>
+        </device_command>
+        <!-- tcspecial sends telemetry from source_base plus the node id of
+             the node that sent it, and the MOC receives it at dest_base
+             plus the same. -->
+        <device_telemetry>
+            <dest_base>127.0.0.43:6100</dest_base>
+            <source_base>127.0.0.44:6000</source_base>
+        </device_telemetry>
+        <!-- tcspecial keeps in this file which configuration the next start is
+             to run, the last one the ground confirmed, and how many starts of
+             it have ended before a matching CONNECT, so on a vehicle it must be
+             on storage that survives a power cycle. -->
+        <state_file>/tmp/tcspecial-wave.state</state_file>
+        <!-- Commands to tcspecial are sent from the MOC's address,
+             tcs_cmd.send, to tcspecial at tcs_cmd.recv, and tcspecial sends
+             its responses back to tcs_cmd.send. -->
+        <tcs_cmd>
+            <recv>127.0.0.44:4000</recv>
+            <send>127.0.0.43:4100</send>
+        </tcs_cmd>
+    </tcspecial>
+    <gateways>
+        <type name="gateway_radio">
+            <!-- The ground's end of the link. What comes down arrives at
+                 ground_base plus the node id of the node that sent it. What
+                 the ground sends goes up to address, which this node binds
+                 aboard. -->
+            <gateway name="ground">
+                <address>127.0.0.44:5000</address>
+                <ground_base>127.0.0.43:5100</ground_base>
+                <world-in>pattern</world-in>
+                <world-in>heartbeat</world-in>
+            </gateway>
+        </type>
+    </gateways>
+    <vehicle>
+        <type name="compute">
+            <!-- A test pattern for the ground's displays and the link: a u16
+                 that climbs from 100 to 4000 over 100 ms, holds there, falls
+                 back over 100 ms and rests, once every 2 s, high a quarter
+                 of the time, and starting a quarter of the way through its
+                 cycle. Read every 50 ms, so the ground sees the edges as
+                 ramps of two readings each. -->
+            <compute name="pattern">
+                <function>rectangular_wave</function>
+                <type-out>u16</type-out>
+                <high_state>4000</high_state>
+                <low_state>100</low_state>
+                <period>2 s</period>
+                <duty_factor>25 %</duty_factor>
+                <rise_time>100 ms</rise_time>
+                <fall_time>100 ms</fall_time>
+                <phase>90 deg</phase>
+                <poll_interval>50 ms</poll_interval>
+                <world-out>ground.pattern</world-out>
+            </compute>
+            <!-- A heartbeat: a boolean, true for half a second in every
+                 second, read every 250 ms. Square edges, which are all a
+                 boolean has. -->
+            <compute name="heartbeat">
+                <function>rectangular_wave</function>
+                <type-out>boolean</type-out>
+                <high_state>1</high_state>
+                <low_state>0</low_state>
+                <period>1 s</period>
+                <pulse_duration>500 ms</pulse_duration>
+                <poll_interval>250 ms</poll_interval>
+                <world-out>ground.heartbeat</world-out>
+            </compute>
+        </type>
+    </vehicle>
+    <tcs-cfge>
+        <nodes>
+            <node name="ground" x="469" y="34"/>
+            <node name="heartbeat" x="34" y="134"/>
+            <node name="pattern" x="34" y="34"/>
+        </nodes>
+    </tcs-cfge>
+</configuration>

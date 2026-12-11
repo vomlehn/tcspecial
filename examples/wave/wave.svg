@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="460" viewBox="0 0 900 460" role="img" aria-labelledby="title desc">
+  <title id="title">The wave example</title>
+  <desc id="desc">Two rectangular waves aboard, each a compute node that takes nothing and sends a value made from the time. pattern, node id 2, is a u16 moving between a low state of 100 and a high state of 4000 every 2 s, high a quarter of the time, with 100 ms rising and falling edges, starting 90 degrees into its cycle and read every 50 ms. heartbeat, node id 1, is a boolean, 1 for 500 ms of every second, read every 250 ms. Each sends by its world-out link to ground, a gateway_radio node, node id 0, which binds 127.0.0.44:5000 aboard, and what each sends arrives at the MOC at ground_base 127.0.0.43:5100 plus its node id: heartbeat at 127.0.0.43:5101 and pattern at 127.0.0.43:5102.</desc>
+  <defs>
+    <style>
+      text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
+      .name { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 15px; font-weight: bold; }
+      .kind { font-size: 12.5px; fill: #374151; }
+      .detail { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 11.5px; fill: #4b5563; }
+      .heading { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
+      .label { font-size: 12px; fill: #1f2937; }
+      .note { font-size: 12px; fill: #4b5563; }
+      .vehicle { fill: #f5f0fc; stroke: #7e57c2; stroke-width: 1.6; }
+      .socket { fill: #ffffff; stroke: #2f6db5; stroke-width: 1.4; stroke-dasharray: 5 3; }
+      .ground { fill: #f3f4f6; stroke: #4b5563; stroke-width: 1.6; }
+      .boundary { fill: #fbfbfd; stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 7 5; }
+      .groundward { fill: none; stroke: #2563eb; stroke-width: 2; }
+      .trace { fill: none; stroke: #111827; stroke-width: 1.4; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="460" fill="#ffffff"/>
+
+  <!-- Column headings -->
+  <text class="heading" x="660" y="44">MOC</text>
+
+  <!-- tcspecial, the vehicle -->
+  <rect class="boundary" x="30" y="58" width="590" height="290" rx="14"/>
+  <text class="heading" x="48" y="84">TCSPECIAL (VEHICLE)</text>
+
+  <!-- pattern: a trapezoid, a quarter high, starting 90 degrees in -->
+  <rect class="vehicle" x="50" y="100" width="250" height="110" rx="10"/>
+  <text class="name" x="66" y="125">pattern</text>
+  <text class="kind" x="66" y="144">compute, rectangular_wave, id 2</text>
+  <text class="detail" x="66" y="162">u16 100..4000, 2 s, 25 %</text>
+  <path class="trace" d="M66,198 L76,198 L80,176 L96,176 L100,198 L146,198 L150,176 L166,176 L170,198 L216,198 L220,176 L236,176 L240,198 L284,198"/>
+
+  <!-- heartbeat: a square, half high -->
+  <rect class="vehicle" x="50" y="230" width="250" height="100" rx="10"/>
+  <text class="name" x="66" y="255">heartbeat</text>
+  <text class="kind" x="66" y="274">compute, rectangular_wave, id 1</text>
+  <text class="detail" x="66" y="292">boolean, 1 s, 500 ms high</text>
+  <path class="trace" d="M66,318 L66,302 L96,302 L96,318 L126,318 L126,302 L156,302 L156,318 L186,318 L186,302 L216,302 L216,318 L246,318 L246,302 L276,302 L276,318 L284,318"/>
+
+  <!-- ground, the gateway, aboard -->
+  <rect class="socket" x="380" y="160" width="220" height="110" rx="10"/>
+  <text class="name" x="396" y="187">ground</text>
+  <text class="kind" x="396" y="208">gateway_radio, id 0</text>
+  <text class="detail" x="396" y="228">binds 127.0.0.44:5000</text>
+  <text class="detail" x="396" y="248">ground_base</text>
+  <text class="detail" x="396" y="262">  127.0.0.43:5100</text>
+
+  <!-- the ground station -->
+  <rect class="ground" x="660" y="160" width="225" height="110" rx="10"/>
+  <text class="name" x="676" y="187">MOC</text>
+  <text class="kind" x="676" y="208">MOC</text>
+  <text class="detail" x="676" y="228">heartbeat at</text>
+  <text class="detail" x="676" y="242">  127.0.0.43:5101</text>
+  <text class="detail" x="676" y="256">pattern at 127.0.0.43:5102</text>
+
+  <!-- Links -->
+  <path class="groundward" d="M300,155 L340,155 L340,195 L376,195" marker-end="url(#arrow-blue)"/>
+  <path class="groundward" d="M300,280 L340,280 L340,235 L376,235" marker-end="url(#arrow-blue)"/>
+  <path class="groundward" d="M600,215 L656,215" marker-end="url(#arrow-blue)"/>
+  <text class="label" x="606" y="205">both</text>
+
+  <text class="note" x="48" y="372">world-out: ground.pattern, ground.heartbeat; nothing arrives at a wave</text>
+
+  <!-- Legend -->
+  <line x1="45" y1="395" x2="860" y2="395" stroke="#e5e7eb" stroke-width="1"/>
+  <path class="groundward" d="M45,420 L95,420" marker-end="url(#arrow-blue)"/>
+  <text class="label" x="105" y="424">data link, toward the MOC</text>
+  <rect class="vehicle" x="300" y="412" width="22" height="16" rx="4"/>
+  <text class="label" x="330" y="425">computation aboard</text>
+  <rect class="socket" x="480" y="412" width="22" height="16" rx="4"/>
+  <text class="label" x="510" y="425">opened by tcspecial</text>
+  <rect class="ground" x="660" y="412" width="22" height="16" rx="4"/>
+  <text class="label" x="690" y="425">MOC program</text>
+  <text class="label" x="45" y="450">waveforms sketched in each node, not to scale</text>
+</svg>

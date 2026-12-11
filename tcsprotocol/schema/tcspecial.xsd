@@ -292,6 +292,16 @@
       <xs:element name="offset" type="xs:string"/>
       <xs:element name="setpoint" type="xs:string"/>
       <xs:element name="half_band" type="xs:string"/>
+      <!-- A rectangular wave's: its states and its times, a function
+           generator's settings. -->
+      <xs:element name="high_state" type="xs:string"/>
+      <xs:element name="low_state" type="xs:string"/>
+      <xs:element name="period" type="xs:string"/>
+      <xs:element name="pulse_duration" type="xs:string"/>
+      <xs:element name="duty_factor" type="xs:string"/>
+      <xs:element name="rise_time" type="xs:string"/>
+      <xs:element name="fall_time" type="xs:string"/>
+      <xs:element name="phase" type="xs:string"/>
       <xs:element name="algorithm" type="xs:string"/>
       <!-- A vote's: how old a reading may be and still be voted on. -->
       <xs:element name="age" type="xs:string"/>

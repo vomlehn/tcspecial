@@ -152,10 +152,11 @@ pub fn node_look(
 ) -> NodeLook {
     let found = NodeType::ALL.iter().find(|t| t.spelling() == node_type);
     let appearance = found.map(|t| t.appearance());
-    let terminals = found.map(|t| t.terminals()).unwrap_or(style::Terminals {
-        sinks: &[],
-        sources: &[],
-    });
+    let terminals =
+        style::terminals_for(node_type, function).unwrap_or(style::Terminals {
+            sinks: &[],
+            sources: &[],
+        });
 
     // A type this build does not know is drawn as a small open square, which
     // is a shape no real type uses, and marked faulty. Showing it beats
@@ -317,6 +318,9 @@ fn terminal_look(
 pub struct OnSheet<'a> {
     pub name: String,
     pub node_type: &'a str,
+    /// Its `function`, for a computation, which may fix its terminals: see
+    /// [`style::terminals_for`].
+    pub function: Option<&'a str>,
     pub at: (i32, i32),
     pub here: bool,
     /// Where its lines are drawn to: see [`Drawn`].
@@ -441,7 +445,8 @@ pub fn ends(nodes: &[OnSheet], line: &LineOnSheet) -> route::Ends {
     let to = node(nodes, line.to);
 
     let joined = |node: &OnSheet, named: Option<&str>, sink: bool| {
-        let terminal = style::terminal_for(node.node_type, named, sink)?;
+        let terminal =
+            style::terminal_for(node.node_type, node.function, named, sink)?;
         style::attachment(node.node_type, node.at, terminal)
     };
     // Which data sink the line arrives at, where the link does not say. The one
@@ -452,7 +457,8 @@ pub fn ends(nodes: &[OnSheet], line: &LineOnSheet) -> route::Ends {
     // the ground was drawn arriving at the corner the readings leave by.
     let pairing = |from: Option<&OnSheet>, origin: Option<&str>| {
         let from = from?;
-        let leaves = style::terminal_for(from.node_type, origin, false)?;
+        let leaves =
+            style::terminal_for(from.node_type, from.function, origin, false)?;
         tcsprotocol::graph::terminals::answers(leaves)
     };
 
@@ -471,7 +477,12 @@ pub fn ends(nodes: &[OnSheet], line: &LineOnSheet) -> route::Ends {
         Some(node) if matches!(node.drawn, Drawn::AtTheEdge(..)) => {
             at_the_edge(
                 node,
-                style::terminal_for(node.node_type, line.origin, false),
+                style::terminal_for(
+                    node.node_type,
+                    node.function,
+                    line.origin,
+                    false,
+                ),
             )
             .unwrap_or(((0.0, 24.0), true))
         }
@@ -510,10 +521,8 @@ pub fn ends(nodes: &[OnSheet], line: &LineOnSheet) -> route::Ends {
             let wanted = line
                 .input
                 .filter(|input| {
-                    NodeType::ALL
-                        .iter()
-                        .find(|t| t.spelling() == node.node_type)
-                        .is_some_and(|t| t.terminals().has(input))
+                    style::terminals_for(node.node_type, node.function)
+                        .is_some_and(|t| t.has(input))
                 })
                 .or_else(|| pairing(from, line.origin));
             joined(node, wanted, true).unwrap_or_else(|| {
@@ -643,7 +652,12 @@ pub fn link_looks(nodes: &[OnSheet], lines: &[LineOnSheet]) -> Vec<LinkLook> {
             LinkLook {
                 // Which stream it carries, as a colour: see `line_ink`.
                 ink: line_ink(node(nodes, line.from).and_then(|from| {
-                    style::terminal_for(from.node_type, line.origin, false)
+                    style::terminal_for(
+                        from.node_type,
+                        from.function,
+                        line.origin,
+                        false,
+                    )
                 })),
                 route: drawn,
                 head: route::arrow(ends),
@@ -779,6 +793,7 @@ mod tests {
         let at = |name: &'static str, node_type, x| OnSheet {
             name: name.into(),
             node_type,
+            function: None,
             at: (x, 40),
             here: true,
             drawn: Drawn::Itself,
@@ -844,6 +859,7 @@ mod tests {
         let at = |name: &'static str, node_type, x, y| OnSheet {
             name: name.into(),
             node_type,
+            function: None,
             at: (x, y),
             here: true,
             drawn: Drawn::Itself,
@@ -939,6 +955,7 @@ mod tests {
             OnSheet {
                 name: "temp_1".into(),
                 node_type: "i2c",
+                function: None,
                 at: (40, 80),
                 here: true,
                 drawn: Drawn::Itself,
@@ -946,6 +963,7 @@ mod tests {
             OnSheet {
                 name: "zone/temp1".into(),
                 node_type: "subdiagram",
+                function: None,
                 at: (400, 80),
                 here: true,
                 drawn: Drawn::AtItsBox,
@@ -961,6 +979,7 @@ mod tests {
             OnSheet {
                 name: "temp_1".into(),
                 node_type: "i2c",
+                function: None,
                 at: (40, 80),
                 here: false,
                 drawn: Drawn::AtTheEdge(-200, 960),
@@ -968,6 +987,7 @@ mod tests {
             OnSheet {
                 name: "zone/temp1".into(),
                 node_type: "compute",
+                function: None,
                 at: (400, 80),
                 here: true,
                 drawn: Drawn::Itself,
@@ -988,6 +1008,7 @@ mod tests {
             OnSheet {
                 name: "temp".into(),
                 node_type: "i2c",
+                function: None,
                 at: (40, 80),
                 here: true,
                 drawn: Default::default(),
@@ -995,6 +1016,7 @@ mod tests {
             OnSheet {
                 name: "mean".into(),
                 node_type: "compute",
+                function: None,
                 at: (400, 80),
                 here: true,
                 drawn: Default::default(),

@@ -975,6 +975,8 @@ pub fn type_band(
 /// # Arguments
 ///
 /// * `node_type` - The node type's spelling.
+/// * `function`  - Its `function`, for a computation: see
+///                 [`terminals_for`].
 /// * `named`     - The terminal the link names, if it names one.
 /// * `sink`      - Whether this end is where data arrives.
 ///
@@ -984,13 +986,11 @@ pub fn type_band(
 /// one with no terminal that fits.
 pub fn terminal_for(
     node_type: &str,
+    function: Option<&str>,
     named: Option<&str>,
     sink: bool,
 ) -> Option<&'static str> {
-    let terminals = NodeType::ALL
-        .iter()
-        .find(|t| t.spelling() == node_type)?
-        .terminals();
+    let terminals = terminals_for(node_type, function)?;
     let ours = if sink {
         terminals.sinks
     } else {
@@ -1011,6 +1011,42 @@ pub fn terminal_for(
                 .copied()
         }
     }
+}
+
+/// Gives the terminals a node is drawn with: its type's, or for a
+/// computation whose function fixes them, the function's.
+///
+/// The one place a drawing or an editor asks, so that a rectangular wave --
+/// a computation that takes nothing and sends by `world-out` alone -- is
+/// drawn with that one terminal and offered no other, as
+/// [`tcsprotocol::graph::terminals::terminals_for`] says.
+///
+/// # Arguments
+///
+/// * `node_type` - The node type's spelling.
+/// * `function`  - Its `function`, for a computation, and `None` otherwise.
+///
+/// # Returns
+///
+/// Its terminals, or `None` for a type this build does not know.
+pub fn terminals_for(
+    node_type: &str,
+    function: Option<&str>,
+) -> Option<Terminals> {
+    if node_type == "compute" {
+        if let Some(fixed) =
+            tcsprotocol::graph::terminals::terminals_for(node_type, function)
+        {
+            return Some(Terminals {
+                sinks: fixed.sinks,
+                sources: fixed.sources,
+            });
+        }
+    }
+    NodeType::ALL
+        .iter()
+        .find(|t| t.spelling() == node_type)
+        .map(|t| t.terminals())
 }
 
 /// Where a line joins a node at this terminal, and which way it points there.
@@ -1678,6 +1714,16 @@ impl NodeType {
                 ("executable", false),
                 ("timeout", false),
                 ("restart", false),
+                // rectangular_wave
+                ("high_state", false),
+                ("low_state", false),
+                ("period", false),
+                ("pulse_duration", false),
+                ("duty_factor", false),
+                ("rise_time", false),
+                ("fall_time", false),
+                ("phase", false),
+                ("poll_interval", false),
             ],
             // Nothing at all. A null node drops what arrives: a name and a
             // type are the whole of what there is to say, and the
@@ -2974,27 +3020,36 @@ mod tests {
     fn a_line_is_drawn_to_the_terminal_the_link_means() {
         // Named, and the type has it.
         assert_eq!(
-            terminal_for("app_all_veh", Some("moc-in"), true),
+            terminal_for("app_all_veh", None, Some("moc-in"), true),
             Some("moc-in")
         );
         // Named, and the type has not: a computation's own input, which is
         // not a terminal. The groundward sink is where readings arrive.
         assert_eq!(
-            terminal_for("compute", Some("in0"), true),
+            terminal_for("compute", None, Some("in0"), true),
             Some("world-in")
         );
         // Nothing named, and one of that kind: the one.
-        assert_eq!(terminal_for("i2c", None, false), Some("world-out"));
-        assert_eq!(terminal_for("gateway_radio", None, true), Some("world-in"));
+        assert_eq!(terminal_for("i2c", None, None, false), Some("world-out"));
+        assert_eq!(
+            terminal_for("gateway_radio", None, None, true),
+            Some("world-in")
+        );
         // Nothing named and two of that kind: the groundward one, which is
         // what a node does unless the file says otherwise. The checking
         // refuses such a file; the canvas still has to draw it.
-        assert_eq!(terminal_for("app_all_veh", None, false), Some("world-out"));
-        assert_eq!(terminal_for("app_all_veh", None, true), Some("world-in"));
+        assert_eq!(
+            terminal_for("app_all_veh", None, None, false),
+            Some("world-out")
+        );
+        assert_eq!(
+            terminal_for("app_all_veh", None, None, true),
+            Some("world-in")
+        );
         // Nothing to read from a log, and nothing known about a type this
         // build does not have.
-        assert_eq!(terminal_for("log", None, false), None);
-        assert_eq!(terminal_for("contraption", None, true), None);
+        assert_eq!(terminal_for("log", None, None, false), None);
+        assert_eq!(terminal_for("contraption", None, None, true), None);
     }
 
     /// A line joins a node at the outer edge of the terminal's own box.

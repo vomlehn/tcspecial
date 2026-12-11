@@ -569,6 +569,7 @@ fn draw(
             Seen::InBox(boxed) => OnSheet {
                 name: node.name.clone(),
                 node_type: "subdiagram",
+                function: None,
                 at: pages.at(boxed),
                 here: true,
                 drawn: Drawn::AtItsBox,
@@ -576,6 +577,7 @@ fn draw(
             seen => OnSheet {
                 name: node.name.clone(),
                 node_type: &node.node_type,
+                function: tcsprotocol::graph::terminals::function_of(node),
                 at: pages.at(&node.name),
                 here: seen == Seen::Here,
                 // And a node outside this page at the page's own edge.
@@ -627,6 +629,7 @@ fn draw(
         sheet.push(OnSheet {
             name: name.to_string(),
             node_type: "subdiagram",
+            function: None,
             at: pages.at(name),
             here: true,
             drawn: Drawn::Itself,

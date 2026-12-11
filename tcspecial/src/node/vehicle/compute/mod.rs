@@ -44,6 +44,7 @@ pub mod consolidator;
 // Linux alone: it runs a program with pipes, which a page cannot.
 #[cfg(target_os = "linux")]
 pub mod process;
+pub mod rectangular_wave;
 pub mod thermostat;
 pub mod to_kelvin;
 pub mod to_value;
@@ -351,6 +352,13 @@ pub fn make(
         Computation::Consolidator(_) => Err(format!(
             "\"{}\" (consolidator) is a port of its own, made with its \
              datum's layout: see node::vehicle::compute::consolidator",
+            node.name
+        )),
+        // Not a function either: a port of its own, read by the clock, which
+        // `runtime::system::open` makes. Refused here for the same reason.
+        Computation::RectangularWave(_) => Err(format!(
+            "\"{}\" (rectangular_wave) is a port of its own, read by the \
+             clock: see runtime::port::RectangularWavePort",
             node.name
         )),
         Computation::Thermostat(params) => {

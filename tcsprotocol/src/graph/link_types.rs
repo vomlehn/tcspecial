@@ -11,7 +11,7 @@
 //! `docs/tcspecial-design.rst`, and [`crate::link_type`] for the types
 //! themselves.
 
-use super::terminals::{answers, terminal_at, terminals_of};
+use super::terminals::{answers, function_of, terminal_at, terminals_for};
 use super::{Destination, Graph, Node};
 use crate::link_type::{Basic, LinkType};
 use crate::node::vehicle::compute::{stated_type, Format};
@@ -224,6 +224,13 @@ pub fn carries(node: &Node, terminal: &str) -> Result<Carries, String> {
             ("to_kelvin", false) => {
                 only(LinkType::Basic(Basic::Value(Unit::Kelvin)))
             }
+            // A function generator: nothing arrives at it, so a link into it
+            // is drawn the wrong way round or to the wrong node.
+            ("rectangular_wave", true) => Err(format!(
+                "\"{}\" is a rectangular wave, which takes nothing: no link \
+                 may arrive at it",
+                node.name
+            )),
             (_, true) => only(required(node, "type-in")?),
             (_, false) => only(required(node, "type-out")?),
         };
@@ -398,9 +405,10 @@ pub fn problems(graph: &Graph) -> Vec<(String, String)> {
         let Some(from) = graph.node(&origin.node) else {
             continue;
         };
-        let leaves = match terminals_of(&from.node_type) {
+        let leaves = match terminals_for(&from.node_type, function_of(from)) {
             Some(_) => match terminal_at(
                 &from.node_type,
+                function_of(from),
                 origin.input.as_deref(),
                 false,
             ) {

@@ -5022,6 +5022,7 @@ otherwise produces a device that looks configured and is not:
   ``to_kelvin`` sends ``kelvin``; ``to_value`` and ``process`` send their
   ``type-out``; a ``vote`` takes and sends what it ``carries``; a
   ``thermostat`` takes its ``type-in`` and sends its ``type-out``; a
+  ``rectangular_wave`` takes nothing and sends its ``type-out``; a
   conversion takes the whole number its ``type-in`` names; a device sends
   its ``world-out-type`` and is driven with its ``moc-in-type``, ``bytes``
   where it states neither; and a set of GPIO lines carries the narrowest
@@ -5357,8 +5358,12 @@ every device they name, and two of them are never flown on one board.
      - ``127.0.0.41``
      - ``127.0.0.42``
      - ``orbit``
+   * - 22
+     - ``127.0.0.43``
+     - ``127.0.0.44``
+     - ``wave``
 
-A new example takes the next pair: 22 on, since 20 -- ``127.0.0.39`` and
+A new example takes the next pair: 23 on, since 20 -- ``127.0.0.39`` and
 ``127.0.0.40`` -- is taken by a demonstration kept elsewhere.
 
 Yamcs is why the MOC has the odd hosts. Its UDP command link sends from a
@@ -6548,6 +6553,75 @@ that has grown. A second test there is the ground in C instead:
 ``tcsmoc-c/examples/consolidator-station.c``, built as C and as C++, hears
 the beacon, connects, and prints each datum as ``input=value`` text, which
 must carry the three readings and the age.
+
+The wave example
+----------------
+.. figure:: ../examples/wave/wave.svg
+   :alt: The wave example: two compute nodes, pattern and heartbeat, each a
+         rectangular_wave that takes nothing, each send by its world-out to
+         ground, a gateway_radio node, which sends both down to the MOC:
+         heartbeat to 127.0.0.43:5101 and pattern to 127.0.0.43:5102.
+         pattern is drawn as a trapezoid wave and heartbeat as a square one.
+   :width: 100%
+
+   ``examples/wave``: two function generators, sending test patterns to
+   the ground.
+
+Its configuration, printed by tcs-cfge:
+`wave.pdf <../examples/wave/wave.pdf>`__.
+
+A ``rectangular_wave`` computation is a function generator aboard: it takes
+nothing, and sends a whole number that moves between two states on a
+schedule of its own. It is what a ground display, a link or a node
+downstream is tested with when no device is there to make a known signal,
+and it runs under every ``simulate`` setting, a computation being neither
+simulated nor real. Its settings are a function generator's, as IEEE Std
+181 names them:
+
+``high_state`` and ``low_state``
+   The two values it moves between, whole numbers its ``type-out`` holds,
+   the high no less than the low. ``type-out`` is ``boolean``, ``u8``,
+   ``u16``, ``u32`` or ``u64``; a ``boolean`` is the one-bit wave, its
+   states ``1`` and ``0``.
+``period``
+   One full cycle, such as ``2 s``.
+``pulse_duration`` or ``duty_factor``
+   How long it is high in each cycle, one or the other and never both: the
+   pulse duration as a length of time, measured from halfway up the rising
+   edge to halfway down the falling one; the duty factor as the share of
+   the period that is, a percentage with its sign, such as ``25 %``.
+``rise_time`` and ``fall_time``
+   How long each edge takes, ``0 s``, a square edge, where it says none. A
+   ``boolean`` has square edges only. Each edge has to fit: half of each
+   lies inside the pulse and half outside it, so the two halves together
+   may not be longer than the time high or the time low.
+``phase``
+   Where in the cycle it starts, in degrees from the start of the rising
+   edge, such as ``90 deg``: at least 0 and less than 360, and ``0 deg``
+   where it says none.
+``poll_interval``
+   How often it is read, each read sending the value for that moment. Read
+   on every pass where it says none.
+
+On an edge, the value is the nearest whole number to the straight line
+between the two states. Its time is counted on the vehicle's monotonic clock
+from when tcspecial opened it, so a wave starts at its ``phase`` each time
+tcspecial starts, and nothing the ground sends moves it. It has one
+terminal, ``world-out``; a link to it, or from any other terminal of it, is
+refused where it is written.
+
+The example has two. ``pattern``, node id 2, is a ``u16`` that climbs from
+100 to 4000 over 100 ms, holds, falls back over 100 ms and rests, once every
+2 s and high a quarter of the time, starting 90 degrees into its cycle; read
+every 50 ms, it shows the ground each edge as a ramp of two readings.
+``heartbeat``, node id 1, is a ``boolean`` that is true for 500 ms of every
+second, read every 250 ms. Both go down through ``ground``, arriving at
+``ground_base`` plus their node ids: ``127.0.0.43:5101`` and
+``127.0.0.43:5102``. The example has no devices, and its simulator file
+says only that tcs-sim has none to make.
+
+``make -C examples run-wave`` runs tcs-moc on the example, which starts
+tcspecial and tcs-sim.
 
 The fprime example
 ------------------

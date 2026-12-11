@@ -68,6 +68,22 @@ pub struct Node {
     pub part: Option<tcsprotocol::graph::PartOf>,
 }
 
+impl Node {
+    /// Gives its `function`, where it is a computation that names one: what
+    /// may fix its terminals, as a rectangular wave's are. See
+    /// [`tcs_diagram::style::terminals_for`].
+    ///
+    /// # Returns
+    ///
+    /// The function, or `None` for any other node.
+    pub fn function(&self) -> Option<&str> {
+        if self.node_type != "compute" {
+            return None;
+        }
+        self.attributes.get("function").map(String::as_str)
+    }
+}
+
 /// A statement that the ground may set an attribute of a node.
 ///
 /// The fourth thing a configuration is made of, and the one with nothing on
@@ -1606,20 +1622,19 @@ impl Document {
 
         for node in &self.nodes {
             let name = Qualified::of(&node.name, &node.home).absolute();
-            let Some(found) = NodeType::ALL
-                .iter()
-                .find(|t| t.spelling() == node.node_type)
+            let Some(terminals) =
+                crate::style::terminals_for(&node.node_type, node.function())
             else {
                 // A type this build does not know: that is a fault, and
                 // `faults` is where it is said.
                 continue;
             };
-            let terminals = found.terminals();
             let leaves = |terminal: &str| {
                 self.links.iter().any(|link| {
                     link.from == name
                         && crate::style::terminal_for(
                             &node.node_type,
+                            node.function(),
                             link.origin.as_deref(),
                             false,
                         ) == Some(terminal)
@@ -4393,6 +4408,7 @@ impl Document {
             for link in self.links.iter().filter(|l| l.from == ours) {
                 let by = crate::style::terminal_for(
                     &node.node_type,
+                    node.function(),
                     link.origin.as_deref(),
                     false,
                 );
@@ -4508,6 +4524,7 @@ impl Document {
         })?;
         let left_by = crate::style::terminal_for(
             &from.node_type,
+            from.function(),
             link.origin.as_deref(),
             false,
         );

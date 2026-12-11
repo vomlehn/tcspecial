@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 
 use crate::error::{TcsError, TcsResult};
 
-use super::terminals::{answers, terminal_at, terminals_of};
+use super::terminals::{answers, function_of, terminal_at, terminals_for};
 use super::{Destination, Destinations, Graph, Named, Node, NodeFile, Sinks};
 
 /// What the files said about where their nodes may be joined.
@@ -107,9 +107,12 @@ impl Mirror {
                 // device has no data sink called world-in" is the useful
                 // complaint, not one about the lines to it.
                 if let Some(said) = graph.node(node) {
-                    if let Err(why) =
-                        terminal_at(&said.node_type, Some(sink), true)
-                    {
+                    if let Err(why) = terminal_at(
+                        &said.node_type,
+                        function_of(said),
+                        Some(sink),
+                        true,
+                    ) {
                         return Err(TcsError::Config(format!(
                             "{at}: \"{node}\" lists names under {sink}: \
                              {why}"
@@ -138,6 +141,22 @@ impl Mirror {
                 .get(&origin.node)
                 .map(|home| home.display().to_string())
                 .unwrap_or_default();
+            // A source the node has not got, said as that rather than as
+            // whatever the line's other end makes of it: a rectangular wave
+            // sends by its world-out alone.
+            if let Some(from) = graph.node(&origin.node) {
+                if let Err(why) = terminal_at(
+                    &from.node_type,
+                    function_of(from),
+                    Some(leaves),
+                    false,
+                ) {
+                    return Err(TcsError::Config(format!(
+                        "{at}: \"{}\" sends by its {leaves}: {why}",
+                        origin.node
+                    )));
+                }
+            }
             let mut meant: Vec<String> = Vec::new();
             for destination in link.to.each() {
                 let Destination { node, input } =
@@ -165,6 +184,20 @@ impl Mirror {
                     ),
                 };
                 let sender = &origin.node;
+                // A sink the node has not got, a rectangular wave having
+                // none: said as that rather than as a name to arrive by.
+                if let Err(why) = terminal_at(
+                    &reached.node_type,
+                    function_of(reached),
+                    Some(sink),
+                    true,
+                ) {
+                    return Err(TcsError::Config(format!(
+                        "{at}: \"{sender}\" sends a line to \"{node}\": \
+                         {why}; remove \"{node}\" from \"{sender}\"'s \
+                         {leaves}"
+                    )));
+                }
                 let Some(name) = input else {
                     return Err(TcsError::Config(format!(
                         "{at}: \"{sender}\" sends a line to \"{node}\" by \
@@ -242,7 +275,7 @@ impl Mirror {
 ///
 /// The destination, `node`, `node.<sink>` or `node.<input>`.
 fn meaning(node: &Node, sink: &str, name: &str) -> String {
-    match terminals_of(&node.node_type) {
+    match terminals_for(&node.node_type, function_of(node)) {
         Some(terminals) if terminals.sinks.len() > 1 => {
             format!("{}.{sink}", node.name)
         }

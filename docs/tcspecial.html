@@ -502,33 +502,34 @@ ul.auto-toc {
 <li><a class="reference internal" href="#the-thermostat-yamcs-example" id="toc-entry-107">The thermostat-yamcs example</a></li>
 <li><a class="reference internal" href="#the-tees-example" id="toc-entry-108">The tees example</a></li>
 <li><a class="reference internal" href="#the-consolidator-example" id="toc-entry-109">The consolidator example</a></li>
-<li><a class="reference internal" href="#the-fprime-example" id="toc-entry-110">The fprime example</a><ul>
-<li><a class="reference internal" href="#the-f-bridge" id="toc-entry-111">The F´ bridge</a></li>
+<li><a class="reference internal" href="#the-wave-example" id="toc-entry-110">The wave example</a></li>
+<li><a class="reference internal" href="#the-fprime-example" id="toc-entry-111">The fprime example</a><ul>
+<li><a class="reference internal" href="#the-f-bridge" id="toc-entry-112">The F´ bridge</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-cfs-example" id="toc-entry-112">The cfs example</a></li>
-<li><a class="reference internal" href="#the-can-example" id="toc-entry-113">The can example</a></li>
-<li><a class="reference internal" href="#the-gpio-example" id="toc-entry-114">The gpio example</a></li>
-<li><a class="reference internal" href="#the-iio-example" id="toc-entry-115">The iio example</a></li>
+<li><a class="reference internal" href="#the-cfs-example" id="toc-entry-113">The cfs example</a></li>
+<li><a class="reference internal" href="#the-can-example" id="toc-entry-114">The can example</a></li>
+<li><a class="reference internal" href="#the-gpio-example" id="toc-entry-115">The gpio example</a></li>
+<li><a class="reference internal" href="#the-iio-example" id="toc-entry-116">The iio example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#troubleshooting" id="toc-entry-116">Troubleshooting</a><ul>
-<li><a class="reference internal" href="#when-installing" id="toc-entry-117">When installing</a></li>
-<li><a class="reference internal" href="#when-running-the-examples" id="toc-entry-118">When running the examples</a></li>
-<li><a class="reference internal" href="#when-running-tcspecial" id="toc-entry-119">When running tcspecial</a></li>
+<li><a class="reference internal" href="#troubleshooting" id="toc-entry-117">Troubleshooting</a><ul>
+<li><a class="reference internal" href="#when-installing" id="toc-entry-118">When installing</a></li>
+<li><a class="reference internal" href="#when-running-the-examples" id="toc-entry-119">When running the examples</a></li>
+<li><a class="reference internal" href="#when-running-tcspecial" id="toc-entry-120">When running tcspecial</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#building-from-the-source" id="toc-entry-120">Building from the Source</a><ul>
-<li><a class="reference internal" href="#building-and-testing" id="toc-entry-121">Building and testing</a></li>
-<li><a class="reference internal" href="#the-tools" id="toc-entry-122">The tools</a></li>
-<li><a class="reference internal" href="#make-install" id="toc-entry-123"><tt class="docutils literal">make install</tt></a></li>
-<li><a class="reference internal" href="#packages" id="toc-entry-124">Packages</a></li>
-<li><a class="reference internal" href="#the-rust-programs-alone" id="toc-entry-125">The Rust programs alone</a></li>
+<li><a class="reference internal" href="#building-from-the-source" id="toc-entry-121">Building from the Source</a><ul>
+<li><a class="reference internal" href="#building-and-testing" id="toc-entry-122">Building and testing</a></li>
+<li><a class="reference internal" href="#the-tools" id="toc-entry-123">The tools</a></li>
+<li><a class="reference internal" href="#make-install" id="toc-entry-124"><tt class="docutils literal">make install</tt></a></li>
+<li><a class="reference internal" href="#packages" id="toc-entry-125">Packages</a></li>
+<li><a class="reference internal" href="#the-rust-programs-alone" id="toc-entry-126">The Rust programs alone</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#crates-used" id="toc-entry-126">Crates Used</a></li>
-<li><a class="reference internal" href="#license" id="toc-entry-127">License</a></li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-128">See Also</a></li>
+<li><a class="reference internal" href="#crates-used" id="toc-entry-127">Crates Used</a></li>
+<li><a class="reference internal" href="#license" id="toc-entry-128">License</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-129">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="tcs-in-plain-words">
@@ -5434,6 +5435,7 @@ and a link is refused unless the types at its two ends are the same.
 <tt class="docutils literal">to_kelvin</tt> sends <tt class="docutils literal">kelvin</tt>; <tt class="docutils literal">to_value</tt> and <tt class="docutils literal">process</tt> send their
 <tt class="docutils literal"><span class="pre">type-out</span></tt>; a <tt class="docutils literal">vote</tt> takes and sends what it <tt class="docutils literal">carries</tt>; a
 <tt class="docutils literal">thermostat</tt> takes its <tt class="docutils literal"><span class="pre">type-in</span></tt> and sends its <tt class="docutils literal"><span class="pre">type-out</span></tt>; a
+<tt class="docutils literal">rectangular_wave</tt> takes nothing and sends its <tt class="docutils literal"><span class="pre">type-out</span></tt>; a
 conversion takes the whole number its <tt class="docutils literal"><span class="pre">type-in</span></tt> names; a device sends
 its <tt class="docutils literal"><span class="pre">world-out-type</span></tt> and is driven with its <tt class="docutils literal"><span class="pre">moc-in-type</span></tt>, <tt class="docutils literal">bytes</tt>
 where it states neither; and a set of GPIO lines carries the narrowest
@@ -5795,9 +5797,14 @@ the one vehicle host; the MOC at <tt class="docutils literal">127.0.0.1</tt></td
 <td><tt class="docutils literal">127.0.0.42</tt></td>
 <td><tt class="docutils literal">orbit</tt></td>
 </tr>
+<tr><td>22</td>
+<td><tt class="docutils literal">127.0.0.43</tt></td>
+<td><tt class="docutils literal">127.0.0.44</tt></td>
+<td><tt class="docutils literal">wave</tt></td>
+</tr>
 </tbody>
 </table>
-<p>A new example takes the next pair: 22 on, since 20 -- <tt class="docutils literal">127.0.0.39</tt> and
+<p>A new example takes the next pair: 23 on, since 20 -- <tt class="docutils literal">127.0.0.39</tt> and
 <tt class="docutils literal">127.0.0.40</tt> -- is taken by a demonstration kept elsewhere.</p>
 <p>Yamcs is why the MOC has the odd hosts. Its UDP command link sends from a
 socket it never binds, which Linux gives the source address <tt class="docutils literal">127.0.0.1</tt> on
@@ -6851,8 +6858,72 @@ that has grown. A second test there is the ground in C instead:
 the beacon, connects, and prints each datum as <tt class="docutils literal">input=value</tt> text, which
 must carry the three readings and the age.</p>
 </div>
+<div class="section" id="the-wave-example">
+<h2><a class="toc-backref" href="#toc-entry-110">The wave example</a></h2>
+<div class="figure">
+<object data="../examples/wave/wave.svg" style="width: 100%;" type="image/svg+xml">The wave example: two compute nodes, pattern and heartbeat, each a
+rectangular_wave that takes nothing, each send by its world-out to
+ground, a gateway_radio node, which sends both down to the MOC:
+heartbeat to 127.0.0.43:5101 and pattern to 127.0.0.43:5102.
+pattern is drawn as a trapezoid wave and heartbeat as a square one.</object>
+<p class="caption"><tt class="docutils literal">examples/wave</tt>: two function generators, sending test patterns to
+the ground.</p>
+</div>
+<p>Its configuration, printed by tcs-cfge:
+<a class="reference external" href="../examples/wave/wave.pdf">wave.pdf</a>.</p>
+<p>A <tt class="docutils literal">rectangular_wave</tt> computation is a function generator aboard: it takes
+nothing, and sends a whole number that moves between two states on a
+schedule of its own. It is what a ground display, a link or a node
+downstream is tested with when no device is there to make a known signal,
+and it runs under every <tt class="docutils literal">simulate</tt> setting, a computation being neither
+simulated nor real. Its settings are a function generator's, as IEEE Std
+181 names them:</p>
+<dl class="docutils">
+<dt><tt class="docutils literal">high_state</tt> and <tt class="docutils literal">low_state</tt></dt>
+<dd>The two values it moves between, whole numbers its <tt class="docutils literal"><span class="pre">type-out</span></tt> holds,
+the high no less than the low. <tt class="docutils literal"><span class="pre">type-out</span></tt> is <tt class="docutils literal">boolean</tt>, <tt class="docutils literal">u8</tt>,
+<tt class="docutils literal">u16</tt>, <tt class="docutils literal">u32</tt> or <tt class="docutils literal">u64</tt>; a <tt class="docutils literal">boolean</tt> is the one-bit wave, its
+states <tt class="docutils literal">1</tt> and <tt class="docutils literal">0</tt>.</dd>
+<dt><tt class="docutils literal">period</tt></dt>
+<dd>One full cycle, such as <tt class="docutils literal">2 s</tt>.</dd>
+<dt><tt class="docutils literal">pulse_duration</tt> or <tt class="docutils literal">duty_factor</tt></dt>
+<dd>How long it is high in each cycle, one or the other and never both: the
+pulse duration as a length of time, measured from halfway up the rising
+edge to halfway down the falling one; the duty factor as the share of
+the period that is, a percentage with its sign, such as <tt class="docutils literal">25 %</tt>.</dd>
+<dt><tt class="docutils literal">rise_time</tt> and <tt class="docutils literal">fall_time</tt></dt>
+<dd>How long each edge takes, <tt class="docutils literal">0 s</tt>, a square edge, where it says none. A
+<tt class="docutils literal">boolean</tt> has square edges only. Each edge has to fit: half of each
+lies inside the pulse and half outside it, so the two halves together
+may not be longer than the time high or the time low.</dd>
+<dt><tt class="docutils literal">phase</tt></dt>
+<dd>Where in the cycle it starts, in degrees from the start of the rising
+edge, such as <tt class="docutils literal">90 deg</tt>: at least 0 and less than 360, and <tt class="docutils literal">0 deg</tt>
+where it says none.</dd>
+<dt><tt class="docutils literal">poll_interval</tt></dt>
+<dd>How often it is read, each read sending the value for that moment. Read
+on every pass where it says none.</dd>
+</dl>
+<p>On an edge, the value is the nearest whole number to the straight line
+between the two states. Its time is counted on the vehicle's monotonic clock
+from when tcspecial opened it, so a wave starts at its <tt class="docutils literal">phase</tt> each time
+tcspecial starts, and nothing the ground sends moves it. It has one
+terminal, <tt class="docutils literal"><span class="pre">world-out</span></tt>; a link to it, or from any other terminal of it, is
+refused where it is written.</p>
+<p>The example has two. <tt class="docutils literal">pattern</tt>, node id 2, is a <tt class="docutils literal">u16</tt> that climbs from
+100 to 4000 over 100 ms, holds, falls back over 100 ms and rests, once every
+2 s and high a quarter of the time, starting 90 degrees into its cycle; read
+every 50 ms, it shows the ground each edge as a ramp of two readings.
+<tt class="docutils literal">heartbeat</tt>, node id 1, is a <tt class="docutils literal">boolean</tt> that is true for 500 ms of every
+second, read every 250 ms. Both go down through <tt class="docutils literal">ground</tt>, arriving at
+<tt class="docutils literal">ground_base</tt> plus their node ids: <tt class="docutils literal">127.0.0.43:5101</tt> and
+<tt class="docutils literal">127.0.0.43:5102</tt>. The example has no devices, and its simulator file
+says only that tcs-sim has none to make.</p>
+<p><tt class="docutils literal">make <span class="pre">-C</span> examples <span class="pre">run-wave</span></tt> runs tcs-moc on the example, which starts
+tcspecial and tcs-sim.</p>
+</div>
 <div class="section" id="the-fprime-example">
-<h2><a class="toc-backref" href="#toc-entry-110">The fprime example</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-111">The fprime example</a></h2>
 <div class="figure">
 <object data="../examples/fprime/fprime.svg" style="width: 100%;" type="image/svg+xml">The fprime example: the thermometer's readings go to fsw, a
 gateway_fprime node, and to zone_temp, a to_kelvin compute node
@@ -6899,7 +6970,7 @@ ports nothing holds: a reading reaches the bridge as it is and as a
 temperature, and a command from the bridge reaches the heater. Every port the example uses is in the nine
 thousands, which no other example uses.</p>
 <div class="section" id="the-f-bridge">
-<h3><a class="toc-backref" href="#toc-entry-111">The F´ bridge</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-112">The F´ bridge</a></h3>
 <p>The bridge itself is in <tt class="docutils literal">fprime/</tt>: <tt class="docutils literal">TcsBridge</tt>, an F´ component built on
 tcsmoc-c, and <tt class="docutils literal">BridgeTest</tt>, an F´ deployment it is tested in. F´'s own
 tools build them, not cargo, from an F´ checkout (v4.4.1 or later) and a Python
@@ -7004,7 +7075,7 @@ listens on TCP port 50000.</p>
 </div>
 </div>
 <div class="section" id="the-cfs-example">
-<h2><a class="toc-backref" href="#toc-entry-112">The cfs example</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-113">The cfs example</a></h2>
 <div class="figure">
 <object data="../examples/cfs/cfs.svg" style="width: 100%;" type="image/svg+xml">The cfs example: the thermometer's readings go to fsw, a gateway_cfs
 node, and are published on the cFS software bus as fsw's tlm_base
@@ -7159,7 +7230,7 @@ the version 2 mapping with cFE's own topics mapped onto it, and a highest
 message ID above the block allotted tcspecial.</p>
 </div>
 <div class="section" id="the-can-example">
-<h2><a class="toc-backref" href="#toc-entry-113">The can example</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-114">The can example</a></h2>
 <div class="figure">
 <object data="../examples/can/can.svg" style="width: 100%;" type="image/svg+xml">The can example: an ODrive S1's Heartbeat frames, carrying 0x121 on
 the kernel's virtual CAN bus vcan0, are read by motor_status and go
@@ -7194,7 +7265,7 @@ thirty-two to thirty-seven hundreds, ending in 00 or 10, which no other
 example uses.</p>
 </div>
 <div class="section" id="the-gpio-example">
-<h2><a class="toc-backref" href="#toc-entry-114">The gpio example</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-115">The gpio example</a></h2>
 <div class="figure">
 <object data="../examples/gpio/gpio.svg" style="width: 100%;" type="image/svg+xml">The gpio example: each edge on line 0 of a gpio-sim chip is read by
 switch as a record and goes to ground, a gateway_radio node, and down
@@ -7224,7 +7295,7 @@ reading the lines itself. Every port is in the thirty-two to thirty-seven
 hundreds, ending in 20 or 30.</p>
 </div>
 <div class="section" id="the-iio-example">
-<h2><a class="toc-backref" href="#toc-entry-115">The iio example</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-116">The iio example</a></h2>
 <div class="figure">
 <object data="../examples/iio/iio.svg" style="width: 100%;" type="image/svg+xml">The iio example: the buffer of an iio_dummy sensor, filled by a
 software trigger, is read by sensor, and its sample sets go to
@@ -7252,13 +7323,13 @@ is in the thirty-two to thirty-seven hundreds, ending in 40 or 50.</p>
 </div>
 </div>
 <div class="section" id="troubleshooting">
-<h1><a class="toc-backref" href="#toc-entry-116">Troubleshooting</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-117">Troubleshooting</a></h1>
 <p>Each entry starts with what you see, and says what it means and what to
 do. Errors in a configuration are tcs-verify's to explain: run
 <tt class="docutils literal"><span class="pre">tcs-verify</span></tt> on the configuration, which gives every problem with its
 file and line (see the <a class="reference external" href="tcs-verify.html">tcs-verify manual</a>).</p>
 <div class="section" id="when-installing">
-<h2><a class="toc-backref" href="#toc-entry-117">When installing</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-118">When installing</a></h2>
 <dl class="docutils">
 <dt><tt class="docutils literal">tcsx: command not found</tt>, and the same for the other programs</dt>
 <dd>The shell was started before the packages were installed, so
@@ -7272,7 +7343,7 @@ packages in a container</a> says.</dd>
 </dl>
 </div>
 <div class="section" id="when-running-the-examples">
-<h2><a class="toc-backref" href="#toc-entry-118">When running the examples</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-119">When running the examples</a></h2>
 <dl class="docutils">
 <dt><tt class="docutils literal">tcsx: no example NAME: tcsx lists them</tt></dt>
 <dd>There is no example of that name. Run <tt class="docutils literal">tcsx</tt> alone for the list.</dd>
@@ -7312,7 +7383,7 @@ Java runtime: install <tt class="docutils literal"><span class="pre">default-jre
 </dl>
 </div>
 <div class="section" id="when-running-tcspecial">
-<h2><a class="toc-backref" href="#toc-entry-119">When running tcspecial</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-120">When running tcspecial</a></h2>
 <dl class="docutils">
 <dt><tt class="docutils literal">FILE: error: cannot be opened: No such file or directory</tt></dt>
 <dd>then <tt class="docutils literal">FILE: not started</tt>. tcspecial was given a configuration that
@@ -7351,12 +7422,12 @@ simulator file's <tt class="docutils literal">tcspecial</tt> section, as every e
 </div>
 </div>
 <div class="section" id="building-from-the-source">
-<h1><a class="toc-backref" href="#toc-entry-120">Building from the Source</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-121">Building from the Source</a></h1>
 <p>Build TCSpecial yourself to work on it, to build a tcspecial with only
 the device types a vehicle flies (see <a class="reference internal" href="#building-tcspecial-for-a-vehicle">Building tcspecial for a
 vehicle</a>), or where the packages don't serve.</p>
 <div class="section" id="building-and-testing">
-<h2><a class="toc-backref" href="#toc-entry-121">Building and testing</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-122">Building and testing</a></h2>
 <ol class="arabic">
 <li><p class="first">Clone this repository and the two checkouts every build needs beside
 it: <a class="reference external" href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a>, the make
@@ -7415,7 +7486,7 @@ this one, as its README says: <a class="reference external" href="https://github
 nothing to build.</p>
 </div>
 <div class="section" id="the-tools">
-<h2><a class="toc-backref" href="#toc-entry-122">The tools</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-123">The tools</a></h2>
 <p><tt class="docutils literal">make <span class="pre">install-tools</span></tt> installs the tools that building, testing, checking,
 documenting and packaging tcspecial need, with the system's own package
 manager under sudo: apt-get on Debian and Ubuntu, dnf on Fedora and Red
@@ -7437,7 +7508,7 @@ below.</p>
 each needs, since each is used without tcspecial as well.</p>
 </div>
 <div class="section" id="make-install">
-<h2><a class="toc-backref" href="#toc-entry-123"><tt class="docutils literal">make install</tt></a></h2>
+<h2><a class="toc-backref" href="#toc-entry-124"><tt class="docutils literal">make install</tt></a></h2>
 <p>Building, installing and packaging from a checkout need two more checkouts
 beside this one: <a class="reference external" href="https://github.com/vomlehn/tcs-helpers">tcs-helpers</a>,
 the packaging scripts and make rules the TCS projects share, and
@@ -7490,7 +7561,7 @@ debugged:</p>
 </pre>
 </div>
 <div class="section" id="packages">
-<h2><a class="toc-backref" href="#toc-entry-124">Packages</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-125">Packages</a></h2>
 <p><tt class="docutils literal">make deb</tt> builds them as <tt class="docutils literal">.deb</tt> files and <tt class="docutils literal">make rpm</tt> as RPMs, both
 into <tt class="docutils literal">build/packages</tt>; <tt class="docutils literal">make packages</tt> builds both. Each is cut from
 <tt class="docutils literal">make stage</tt>, which installs each package into a directory of its own
@@ -7521,7 +7592,7 @@ carries, and for rpmlint in <tt class="docutils literal">packaging/rpm/rpmlint.t
 shipped.</p>
 </div>
 <div class="section" id="the-rust-programs-alone">
-<h2><a class="toc-backref" href="#toc-entry-125">The Rust programs alone</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-126">The Rust programs alone</a></h2>
 <p>Each program's crate installs with cargo, into the prefix's <tt class="docutils literal">bin</tt>:</p>
 <pre class="code console literal-block">
 <span class="generic prompt">$ </span>cargo<span class="whitespace"> </span>install<span class="whitespace"> </span>--path<span class="whitespace"> </span>tcspecial<span class="whitespace"> </span>--root<span class="whitespace"> </span>/opt/tcs<span class="whitespace">
@@ -7537,7 +7608,7 @@ dependencies, and are not installed.</p>
 </div>
 </div>
 <div class="section" id="crates-used">
-<h1><a class="toc-backref" href="#toc-entry-126">Crates Used</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-127">Crates Used</a></h1>
 <p>These are the crates the workspace's <tt class="docutils literal">Cargo.toml</tt> files name directly --
 every manifest in it, the root and each crate under it. The
 crates they depend on in turn are not listed: <tt class="docutils literal">cargo tree</tt> shows the whole
@@ -7831,7 +7902,7 @@ $ cargo metadata --format-version 1
 </pre>
 </div>
 <div class="section" id="license">
-<h1><a class="toc-backref" href="#toc-entry-127">License</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-128">License</a></h1>
 <p>TCSpecial -- the flight software, the libraries, the ground programs and the
 examples -- is licensed under either of the Apache License, Version 2.0
 (<tt class="docutils literal"><span class="pre">LICENSE-APACHE</span></tt>, or <a class="reference external" href="http://www.apache.org/licenses/LICENSE-2.0">http://www.apache.org/licenses/LICENSE-2.0</a>) or the MIT
@@ -7844,7 +7915,7 @@ dual licensed as above, without any additional terms or conditions.</p>
 <a class="reference internal" href="#crates-used">Crates Used</a>.</p>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-128">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-129">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="manual.html">TCS Design and Documentation</a></dt>
 <dd>Every TCS manual and design document, divided by the category of

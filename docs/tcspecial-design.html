@@ -1375,6 +1375,29 @@ sink, one that is only driven -- a heater, a valve, a latch -- has a sink
 and no source, and both are configurations somebody means. Neither is a
 device the configuration describes and nothing reads or drives.</dd>
 <dt>Requirement</dt>
+<dd><p class="first">(Not yet built.) Every terminal is linked, or is marked optional, and an
+unlinked terminal
+not marked optional is a warning, from tcs-verify and from tcs-cfge,
+naming the node and the terminal and saying both ways to settle it. Any
+terminal of a node may be marked, in or out, by an attribute named for
+it: <tt class="docutils literal"><span class="pre">moc-in-optional:</span> true</tt>, <tt class="docutils literal"><span class="pre">world-out-optional:</span> true</tt>, and so on.
+A sensor that is only read marks its <tt class="docutils literal"><span class="pre">moc-in</span></tt>, and a heater that is only
+driven marks its <tt class="docutils literal"><span class="pre">world-out</span></tt>. The mark is in the configuration, so it is
+in the schemas and in what is compared between two spellings, and what a
+node is meant to leave unused is said once, where it can be read, rather
+than guessed at by every tool. A warning, not a refusal: a configuration
+being built is full of terminals not linked yet. A rectangular wave's
+<tt class="docutils literal"><span class="pre">world-out</span></tt> is always optional, and it takes no mark.</p>
+<p class="last">tcs-cfge lists every unlinked terminal among its concerns, under the
+button that counts them, those not marked optional first and the
+optional ones after, each page's and each subdiagram's under a level of
+its own; its other concerns, and setting one aside, are as they were.
+Choosing one brings its
+node fully into view, a third of the way down the panes where it can be,
+for editing. The warning is raised when a node's editing window is
+closed and when a file is opened, as other concerns are.</p>
+</dd>
+<dt>Requirement</dt>
 <dd><p class="first">Each terminal may be linked to one other terminal, and the pairing is four
 sentences: a <tt class="docutils literal"><span class="pre">world-out</span></tt> only to a <tt class="docutils literal"><span class="pre">world-in</span></tt>, a <tt class="docutils literal"><span class="pre">world-in</span></tt> only
 to a <tt class="docutils literal"><span class="pre">world-out</span></tt>, a <tt class="docutils literal"><span class="pre">moc-out</span></tt> only to a <tt class="docutils literal"><span class="pre">moc-in</span></tt>, a
@@ -1565,6 +1588,10 @@ part lays the number out where that is not the type's own way</td>
 <tr><td><tt class="docutils literal">process</tt></td>
 <td>its <tt class="docutils literal"><span class="pre">type-in</span></tt></td>
 <td>its <tt class="docutils literal"><span class="pre">type-out</span></tt></td>
+</tr>
+<tr><td><tt class="docutils literal">rectangular_wave</tt></td>
+<td>nothing</td>
+<td>its <tt class="docutils literal"><span class="pre">type-out</span></tt>: <tt class="docutils literal">boolean</tt>, <tt class="docutils literal">u8</tt>, <tt class="docutils literal">u16</tt>, <tt class="docutils literal">u32</tt> or <tt class="docutils literal">u64</tt></td>
 </tr>
 <tr><td><tt class="docutils literal">gpio_out</tt>, <tt class="docutils literal">gpio_inout</tt></td>
 <td>the integer its lines need</td>
@@ -4090,6 +4117,124 @@ failure, saying how many are current, so that a decision downstream is
 not left acting on a quantity nobody is measuring without the ground
 hearing of it. Without <tt class="docutils literal">age</tt>, a reading stands until its input sends
 another.</dd>
+</dl>
+<p>A <strong>rectangular wave</strong> is a function generator: it takes nothing, and sends
+a whole number that moves between two states on a schedule of its own, as a
+bench function generator's pulse output does -- a test signal for a
+computation, a stimulus for a device, a line cycled on a duty factor. Its
+settings are a function generator's, in the words IEEE Std 181 gives them, so
+that an engineer reads a node the way they read the instrument:</p>
+<table border="1" class="docutils">
+<caption>A rectangular wave's settings</caption>
+<colgroup>
+<col width="22%" />
+<col width="78%" />
+</colgroup>
+<thead valign="bottom">
+<tr><th class="head">attribute</th>
+<th class="head">what it says</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td><tt class="docutils literal"><span class="pre">type-out</span></tt></td>
+<td>what it sends: <tt class="docutils literal">boolean</tt>, <tt class="docutils literal">u8</tt>, <tt class="docutils literal">u16</tt>, <tt class="docutils literal">u32</tt> or <tt class="docutils literal">u64</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">high_state</tt>, <tt class="docutils literal">low_state</tt></td>
+<td>the two states, whole numbers of that type</td>
+</tr>
+<tr><td><tt class="docutils literal">period</tt></td>
+<td>one full cycle, a length of time: <tt class="docutils literal">2 s</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">pulse_duration</tt></td>
+<td>the time spent high, measured between the crossings of the level
+halfway between the states: <tt class="docutils literal">500 ms</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">duty_factor</tt></td>
+<td>the pulse duration as a share of the period: <tt class="docutils literal">25 %</tt></td>
+</tr>
+<tr><td><tt class="docutils literal">rise_time</tt>, <tt class="docutils literal">fall_time</tt></td>
+<td>how long the edges take, from one state to the other: <tt class="docutils literal">0 s</tt> where
+a node states none</td>
+</tr>
+<tr><td><tt class="docutils literal">phase</tt></td>
+<td>where in the cycle it starts, in degrees from the start of the rising
+edge: <tt class="docutils literal">90 deg</tt>, and <tt class="docutils literal">0 deg</tt> where a node states none</td>
+</tr>
+<tr><td><tt class="docutils literal">poll_interval</tt></td>
+<td>how often it is read, as for any node that is read: on every pass
+where it states none</td>
+</tr>
+</tbody>
+</table>
+<pre class="code yaml literal-block">
+<span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="name tag">type compute</span><span class="punctuation">:</span><span class="whitespace">
+    </span><span class="punctuation indicator">-</span><span class="whitespace"> </span><span class="punctuation indicator">{</span><span class="name tag"> compute</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">square</span><span class="punctuation indicator">,</span><span class="name tag"> function</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">rectangular_wave</span><span class="punctuation indicator">,</span><span class="name tag"> type-out</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">u16</span><span class="punctuation indicator">,</span><span class="whitespace">
+</span><span class="name tag">        high_state</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">4000</span><span class="punctuation indicator">,</span><span class="name tag"> low_state</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">100</span><span class="punctuation indicator">,</span><span class="name tag"> period</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">2 s</span><span class="punctuation indicator">,</span><span class="whitespace">
+</span><span class="name tag">        duty_factor</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">25 %</span><span class="punctuation indicator">,</span><span class="name tag"> rise_time</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">100 ms</span><span class="punctuation indicator">,</span><span class="name tag"> fall_time</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">100 ms</span><span class="punctuation indicator">,</span><span class="whitespace">
+</span><span class="name tag">        phase</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">90 deg</span><span class="punctuation indicator">,</span><span class="name tag"> poll_interval</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="name variable">50 ms</span><span class="whitespace"> </span><span class="punctuation indicator">}</span>
+</pre>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>A rectangular wave sends a <tt class="docutils literal">boolean</tt>, a <tt class="docutils literal">u8</tt>, a <tt class="docutils literal">u16</tt>, a <tt class="docutils literal">u32</tt> or
+a <tt class="docutils literal">u64</tt>, its <tt class="docutils literal"><span class="pre">type-out</span></tt>, and any other type is refused, naming the
+attribute and the types it may be. A <tt class="docutils literal">boolean</tt> is the one-bit wave:
+its states are <tt class="docutils literal">1</tt> and <tt class="docutils literal">0</tt>.</dd>
+<dt>Requirement</dt>
+<dd>Its <tt class="docutils literal">high_state</tt> and <tt class="docutils literal">low_state</tt> are whole numbers its <tt class="docutils literal"><span class="pre">type-out</span></tt>
+holds, and a <tt class="docutils literal">high_state</tt> below the <tt class="docutils literal">low_state</tt> is refused, giving
+both. The names say which is the higher, and a file that says otherwise
+has the two the wrong way round. Equal states are a wave that never
+moves, and it sends that one number on every read, with no edge, however
+its times are set.</dd>
+<dt>Requirement</dt>
+<dd>It states its <tt class="docutils literal">pulse_duration</tt> or its <tt class="docutils literal">duty_factor</tt>, and not both: for
+a given period each fixes the other, and two statements of one thing are
+two places for them to disagree. A node stating both, or neither, is
+refused, naming both attributes. The duty factor is a percentage, written
+with its sign, above 0 and at most 100; a pulse duration is above
+nought and at most the period. A duty factor of 100 % is a wave that is
+always high. tcs-cfge shows the one a node does not state, worked out
+from the other.</dd>
+<dt>Requirement</dt>
+<dd>Its edges fit: the pulse duration is measured from the halfway level on
+the rising edge to the halfway level on the falling edge, as IEEE Std 181
+and a function generator measure it, so half of each edge lies inside it
+and half outside. A node whose rising and falling halves do not fit
+within the time high, or within the time low, is refused, giving the
+times. A wave whose edges overrun its states is not the wave the numbers
+describe.</dd>
+<dt>Requirement</dt>
+<dd>A <tt class="docutils literal">boolean</tt> wave's rise and fall times are nought, and any other is
+refused: a one-bit value has no level between its two, and a slope it
+cannot draw would be a setting that does nothing.</dd>
+<dt>Requirement</dt>
+<dd>A rectangular wave is read like a device that is not asked: on its
+<tt class="docutils literal">poll_interval</tt>, or on every pass where it states none, or when its
+group is due. Each read sends the value at that instant. Nothing arrives
+at it, so it never produces because something did, and the scheduler is
+the only thing that reads it.</dd>
+<dt>Requirement</dt>
+<dd>The value at an instant is worked out from the time since the node was
+opened, on the vehicle's monotonic clock, shifted by the phase. A cycle
+starts at the start of the rising edge: the value rises along a straight
+line from the low state to the high state over the rise time, stays at
+the high state, falls along a straight line over the fall time, and stays
+at the low state until the period ends. On an edge the value sent is the
+whole number nearest the line, worked out in whole numbers so that a
+<tt class="docutils literal">u64</tt> loses nothing. The wall clock is not used: a clock set from the
+ground would move the wave.</dd>
+<dt>Requirement</dt>
+<dd>It allocates nothing as it runs: a read is arithmetic on its settings and
+the time.</dd>
+<dt>Requirement</dt>
+<dd>It is a computation, and is allowed under every <tt class="docutils literal">simulate</tt> setting.
+Nothing it does reaches past the vehicle's own memory and clock.</dd>
+<dt>Requirement</dt>
+<dd>Its one terminal is <tt class="docutils literal"><span class="pre">world-out</span></tt>, and that is always optional -- not
+yet built, with the rest of optional terminals (see
+<a class="reference internal" href="#terminals-where-a-link-is-attached">Terminals: where a link is attached</a>): a wave set up and not yet linked
+to anything is a configuration somebody is part-way through, not a
+mistake to warn about.</dd>
 </dl>
 <p>A <strong>consolidator</strong> turns several readings of different things into one
 datum, so that what belongs together reaches the ground together: a device

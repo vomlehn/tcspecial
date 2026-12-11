@@ -71,6 +71,8 @@ help:
 		"and null nodes"
 	@echo "  make run-consolidator - Run tcs-moc on the consolidator" \
 		"example: three sensors sent down as one datum"
+	@echo "  make run-wave        - Run tcs-moc on the wave example: two" \
+		"rectangular waves sent to the ground"
 	@echo "  make run-fprime      - Run tcs-moc on the fprime example," \
 		"playing the F´ bridge"
 	@echo "  make run-cfs         - Run tcs-moc on the cfs example," \
@@ -177,6 +179,12 @@ run-tees:
 .PHONY: run-consolidator
 run-consolidator:
 	$(call runexample_on,consolidator)
+
+# Run tcs-moc on the wave example: two rectangular waves, function
+# generators aboard, sending test patterns to the ground.
+.PHONY: run-wave
+run-wave:
+	$(call runexample_on,wave)
 
 # Run tcs-moc on the fprime example: a vehicle that answers to an F´ flight
 # computer, tcs-moc playing the bridge component's part.

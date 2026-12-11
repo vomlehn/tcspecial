@@ -764,6 +764,7 @@ mod tests {
         let node = |name: &str, y| OnSheet {
             name: name.to_string(),
             node_type: "network",
+            function: None,
             at: (34, y),
             here: true,
             drawn: Default::default(),
@@ -970,6 +971,7 @@ mod tests {
         let nodes = [OnSheet {
             name: "temp_1".to_string(),
             node_type: "network",
+            function: None,
             at: (34, 34),
             here: true,
             drawn: Default::default(),

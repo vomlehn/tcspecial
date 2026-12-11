@@ -152,8 +152,11 @@ fn stream_of(graph: &Graph, link: &Link) -> Option<Stream> {
     };
     // The only terminal of one end of one node, where it has one.
     let only = |node: &str, sink: bool| {
-        let node_type = &graph.node(node)?.node_type;
-        let terminals = terminals::terminals_of(node_type)?;
+        let node = graph.node(node)?;
+        let terminals = terminals::terminals_for(
+            &node.node_type,
+            terminals::function_of(node),
+        )?;
         match if sink {
             terminals.sinks
         } else {

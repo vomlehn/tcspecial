@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
+
+# How tcs-sim simulates the devices of wave.ytcs, which has none: its two
+# waves are computations aboard, run under every setting.
+description: Simulator settings for wave.ytcs, which has no devices
+
+# The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
+# here: all, as on a desk with no hardware. See "Simulation Modes" in
+# docs/tcspecial-design.rst.
+tcspecial:
+  simulate: all
+
+# Where tcs-sim answers whether it has made its simulated devices, which
+# whatever starts the run asks before it starts tcspecial. A port no other
+# example uses, so that two can be run at once.
+tcs-sim:
+  ready: "127.0.0.43:7941"
+
+simulated_devices: []

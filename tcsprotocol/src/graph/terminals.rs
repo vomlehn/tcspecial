@@ -32,6 +32,8 @@
 //! business -- see [`crate::graph::check`] -- and [`terminals_of`] says so by
 //! answering `None`.
 
+use crate::node::vehicle::compute::rectangular_wave;
+
 /// Which way the data on a terminal is travelling.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stream {
@@ -332,6 +334,56 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
     }
 }
 
+/// Gives the sinks and sources of a node, where they are fixed: its type's,
+/// or for a computation whose function fixes them, the function's.
+///
+/// A computation's terminals are its own business as a rule, the inputs it
+/// declares; a rectangular wave is the exception, a function generator that
+/// takes nothing and sends by `world-out` alone, so that a line drawn to it or
+/// from any other terminal of it is refused where it is written.
+///
+/// # Arguments
+///
+/// * `node_type` - The node's `type`.
+/// * `function`  - Its `function`, for a computation, and `None` otherwise.
+///
+/// # Returns
+///
+/// The node's terminals, or `None` where they are not fixed.
+pub fn terminals_for(
+    node_type: &str,
+    function: Option<&str>,
+) -> Option<Terminals> {
+    const RECTANGULAR_WAVE: Terminals = Terminals {
+        sinks: &[],
+        sources: &["world-out"],
+        merges: false,
+    };
+    match (node_type, function) {
+        ("compute", Some(wave)) if wave == rectangular_wave::FUNCTION => {
+            Some(RECTANGULAR_WAVE)
+        }
+        _ => terminals_of(node_type),
+    }
+}
+
+/// Gives a node's function, where it is a computation that names one: what
+/// [`terminals_for`] is told besides the type.
+///
+/// # Arguments
+///
+/// * `node` - The node as the configuration describes it.
+///
+/// # Returns
+///
+/// Its `function`, or `None`.
+pub fn function_of(node: &super::Node) -> Option<&str> {
+    if node.node_type != "compute" {
+        return None;
+    }
+    node.attributes.get("function").map(|f| f.as_str())
+}
+
 /// Whether a sink of this type takes more than one source.
 ///
 /// The ground does and nothing else does: see [`Terminals::merges`]. A type
@@ -355,6 +407,8 @@ pub fn merges(node_type: &str) -> bool {
 /// # Arguments
 ///
 /// * `node_type` - The `type` of the node at this end.
+/// * `function`  - Its `function`, for a computation: see
+///                 [`terminals_for`].
 /// * `named`     - What the file wrote after the dot, where it wrote one.
 /// * `sink`      - Which end of the link this is: `true` for where the data
 ///                 arrives, `false` for where it leaves.
@@ -371,11 +425,18 @@ pub fn merges(node_type: &str) -> bool {
 /// several.
 pub fn terminal_at(
     node_type: &str,
+    function: Option<&str>,
     named: Option<&str>,
     sink: bool,
 ) -> Result<Option<String>, String> {
-    let Some(terminals) = terminals_of(node_type) else {
+    let Some(terminals) = terminals_for(node_type, function) else {
         return Ok(named.map(str::to_string));
+    };
+    // What the complaints call it: a rectangular wave by its function, its
+    // terminals being the function's rather than the type's.
+    let node_type = match (terminals_of(node_type), function) {
+        (None, Some(function)) => function,
+        _ => node_type,
     };
     let (ours, theirs, which) = if sink {
         (terminals.sinks, terminals.sources, "data sink")
@@ -394,6 +455,15 @@ pub fn terminal_at(
             if sink { "leaves" } else { "arrives" },
             if sink { "arrives" } else { "leaves" }
         )),
+        // None at all, which is not a link that failed to say which: it is
+        // a link that cannot be made. An `app_dev` is a device nothing asks,
+        // and a rectangular wave a function generator, so nothing may arrive
+        // at either, and a complaint asking which of no terminals was meant
+        // would send a reader looking for a name to write.
+        _ if ours.is_empty() => Err(format!(
+            "a {node_type} node has no {which} at all, so nothing may be \
+             linked to it there"
+        )),
         Some(named) => Err(format!(
             "a {node_type} node has no {which} called \"{named}\". Its \
              {which}s are {}",
@@ -403,15 +473,6 @@ pub fn terminal_at(
         // were names for these: one terminal needs no naming.
         None => match Terminals::only(ours) {
             Some(only) => Ok(Some(only.to_string())),
-            // None at all, which is not a link that failed to say which: it is
-            // a link that cannot be made. An `app_dev` is a device nothing
-            // asks, so nothing may arrive at it, and a complaint asking which
-            // of no terminals was meant would send a reader looking for a name
-            // to write.
-            None if ours.is_empty() => Err(format!(
-                "a {node_type} node has no {which} at all, so nothing may be \
-                 linked to it there"
-            )),
             None => Err(format!(
                 "a {node_type} node has {} {which}s, so a link has to say \
                  which of them: {}",
@@ -604,20 +665,20 @@ mod tests {
     /// they have to know is that there is nowhere for the line to go.
     #[test]
     fn a_link_to_a_node_with_no_sink_is_told_there_is_none() {
-        let said =
-            terminal_at("app_dev", None, true).expect_err("nothing may arrive");
+        let said = terminal_at("app_dev", None, None, true)
+            .expect_err("nothing may arrive");
         assert!(said.contains("no data sink at all"), "{said}");
         assert!(!said.contains("which of them"), "{said}");
 
-        // Named, and the name is one of the four: still refused, and by the
-        // rule that was there already.
-        let said = terminal_at("app_dev", Some("moc-in"), true)
+        // Named, and the name is one of the four: still refused, and said
+        // the same way, the name being no help.
+        let said = terminal_at("app_dev", None, Some("moc-in"), true)
             .expect_err("nothing may arrive");
-        assert!(said.contains("none at all"), "{said}");
+        assert!(said.contains("no data sink at all"), "{said}");
 
         // What it does have needs no naming.
         assert_eq!(
-            terminal_at("app_dev", None, false),
+            terminal_at("app_dev", None, None, false),
             Ok(Some("world-out".to_string()))
         );
     }
@@ -648,31 +709,55 @@ mod tests {
         // And a name written on one is answered as written, for its own rules
         // to judge.
         assert_eq!(
-            terminal_at("compute", Some("in0"), true),
+            terminal_at("compute", None, Some("in0"), true),
             Ok(Some("in0".to_string()))
         );
-        assert_eq!(terminal_at("compute", None, true), Ok(None));
+        assert_eq!(terminal_at("compute", None, None, true), Ok(None));
     }
 
     /// A link end that names nothing takes the one terminal, where there is
     /// one.
+    /// A rectangular wave has world-out and nothing else, where every other
+    /// computation's terminals are its own business: a line from its
+    /// moc-out or to it at all is refused, by the function's name.
+    #[test]
+    fn a_rectangular_wave_sends_by_world_out_alone() {
+        let wave = Some(rectangular_wave::FUNCTION);
+        let terminals = terminals_for("compute", wave).expect("fixed");
+        assert_eq!(terminals.sources, ["world-out"]);
+        assert!(terminals.sinks.is_empty());
+        assert_eq!(terminals_for("compute", Some("vote")), None);
+        assert_eq!(terminals_for("i2c", wave), terminals_of("i2c"));
+
+        assert_eq!(
+            terminal_at("compute", wave, None, false),
+            Ok(Some("world-out".to_string()))
+        );
+        let said = terminal_at("compute", wave, Some("moc-out"), false)
+            .expect_err("no moc-out");
+        assert!(said.contains("rectangular_wave"), "{said}");
+        let said = terminal_at("compute", wave, None, true)
+            .expect_err("nothing arrives");
+        assert!(said.contains("no data sink at all"), "{said}");
+    }
+
     #[test]
     fn an_unnamed_end_is_the_only_terminal() {
         assert_eq!(
-            terminal_at("i2c", None, false),
+            terminal_at("i2c", None, None, false),
             Ok(Some("world-out".to_string())),
             "a device sends on its only source"
         );
         assert_eq!(
-            terminal_at("gateway_radio", None, true),
+            terminal_at("gateway_radio", None, None, true),
             Ok(Some("world-in".to_string())),
             "the ground receives on its only sink"
         );
 
         // And a node with two of them has to be told which: a tee sends on
         // both streams, so an unnamed link from it could be either.
-        let said =
-            terminal_at("tee-gateway", None, false).expect_err("ambiguous");
+        let said = terminal_at("tee-gateway", None, None, false)
+            .expect_err("ambiguous");
         assert!(
             said.contains("world-out") && said.contains("moc-out"),
             "{said}"
@@ -686,20 +771,20 @@ mod tests {
     /// a link drawn backwards, which is worth saying in those words.
     #[test]
     fn a_terminal_is_refused_by_name_and_by_end() {
-        let said =
-            terminal_at("i2c", Some("to_ground"), false).expect_err("no such");
+        let said = terminal_at("i2c", None, Some("to_ground"), false)
+            .expect_err("no such");
         assert!(
             said.contains("to_ground") && said.contains("world-out"),
             "{said}"
         );
 
-        let said = terminal_at("gateway_radio", Some("moc-out"), true)
+        let said = terminal_at("gateway_radio", None, Some("moc-out"), true)
             .expect_err("wrong end");
         assert!(
             said.contains("moc-out") && said.contains("leaves"),
             "{said}"
         );
-        let said = terminal_at("tee-gateway", Some("moc-in"), false)
+        let said = terminal_at("tee-gateway", None, Some("moc-in"), false)
             .expect_err("wrong end");
         assert!(
             said.contains("moc-in") && said.contains("arrives"),

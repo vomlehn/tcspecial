@@ -1126,19 +1126,20 @@ impl Graph {
                                     .to_string(),
                             )
                         }
-                        Some(found) => {
-                            terminals::terminals_of(&found.node_type)
-                                .filter(|t| {
-                                    !t.sinks.contains(&terminal)
-                                        && !t.sources.contains(&terminal)
-                                })
-                                .map(|_| {
-                                    format!(
-                                        "is a {} and has no {terminal}",
-                                        found.node_type
-                                    )
-                                })
-                        }
+                        Some(found) => terminals::terminals_for(
+                            &found.node_type,
+                            terminals::function_of(found),
+                        )
+                        .filter(|t| {
+                            !t.sinks.contains(&terminal)
+                                && !t.sources.contains(&terminal)
+                        })
+                        .map(|_| {
+                            format!(
+                                "is a {} and has no {terminal}",
+                                found.node_type
+                            )
+                        }),
                     };
                     if let Some(why) = why {
                         problems.push(Problem::BadExport {
@@ -1163,6 +1164,7 @@ impl Graph {
             // the other end's stream pairs with, as an unnamed one is.
             let leaves = terminals::terminal_at(
                 &leaving.node_type,
+                terminals::function_of(leaving),
                 origin.input.as_deref(),
                 false,
             )
@@ -1177,6 +1179,7 @@ impl Graph {
                 };
                 let arrives = terminals::terminal_at(
                     &arriving.node_type,
+                    terminals::function_of(arriving),
                     input.as_deref(),
                     true,
                 )
@@ -1547,6 +1550,7 @@ impl Graph {
                     // stream that carries.
                     match terminals::terminal_at(
                         &node.node_type,
+                        terminals::function_of(node),
                         origin.input.as_deref(),
                         false,
                     ) {
@@ -1590,6 +1594,7 @@ impl Graph {
                         linked.entry(at.name.as_str()).or_default().0 = true;
                         match terminals::terminal_at(
                             &at.node_type,
+                            terminals::function_of(at),
                             input.as_deref(),
                             true,
                         ) {

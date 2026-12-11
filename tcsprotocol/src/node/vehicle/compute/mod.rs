@@ -29,6 +29,9 @@ use crate::link_type::{Basic, LinkType};
 use crate::unit::Unit;
 use crate::Scalar;
 
+pub mod rectangular_wave;
+pub use rectangular_wave::RectangularWaveParams;
+
 /// How wide a value is on a link: a 32-bit integer.
 pub const VALUE_BYTES: usize = 4;
 
@@ -918,6 +921,7 @@ pub enum Computation {
     Consolidator(ConsolidatorParams),
     Thermostat(ThermostatParams),
     Process(ProcessParams),
+    RectangularWave(RectangularWaveParams),
 }
 
 impl Computation {
@@ -934,6 +938,7 @@ impl Computation {
             Computation::Consolidator(_) => "consolidator",
             Computation::Thermostat(_) => "thermostat",
             Computation::Process(_) => "process",
+            Computation::RectangularWave(_) => rectangular_wave::FUNCTION,
         }
     }
 }
@@ -955,7 +960,8 @@ pub fn names_its_inputs(function: &str) -> bool {
 
 /// Every function there is, for an error to list.
 pub fn functions() -> &'static str {
-    "to_kelvin, to_value, vote, consolidator, thermostat, or process"
+    "to_kelvin, to_value, vote, consolidator, thermostat, process, or \
+     rectangular_wave"
 }
 
 /// Lists what a computation is told, by name.
@@ -998,6 +1004,7 @@ pub fn attributes_of(function: &str) -> Option<&'static [&'static str]> {
             "type-in",
             "type-out",
         ]),
+        rectangular_wave::FUNCTION => Some(rectangular_wave::ATTRIBUTES),
         _ => None,
     }
 }
@@ -1054,8 +1061,9 @@ pub fn params_of(
     let Some(own) = attributes_of(function.as_str()) else {
         return Err(format!(
             "\"{what}\": there is no computation called \"{function}\". The \
-             built-in ones are to_kelvin, vote and thermostat; \"process\" \
-             runs a program of your own"
+             built-in ones are to_kelvin, to_value, vote, consolidator, \
+             thermostat and rectangular_wave; \"process\" runs a program of \
+             your own"
         ));
     };
     for attribute in attributes.keys() {
@@ -1374,6 +1382,9 @@ pub fn params_of(
                 sends,
             }))
         }
+        rectangular_wave::FUNCTION => Ok(Computation::RectangularWave(
+            rectangular_wave::params_of(attributes).map_err(named)?,
+        )),
         // Covered by the match above, which refuses a function this does not
         // know before any of its attributes are read.
         other => Err(format!(

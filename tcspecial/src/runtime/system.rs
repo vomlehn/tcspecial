@@ -42,6 +42,7 @@ use std::sync::Arc;
 
 use crate::endpoint::{bind_oc_pair, CcsdsWriter, EndpointWritable};
 use crate::node::vehicle::compute::consolidator::ConsolidatorPort;
+use crate::node::vehicle::compute::rectangular_wave::RectangularWavePort;
 use crate::node::vehicle::framing::Codec;
 use crate::node::vehicle::log::LogNode;
 use crate::runtime::bus::{Bus, BusDownlink, BusGatewayPort};
@@ -1012,12 +1013,16 @@ fn is_polled(
     node.group.is_none()
         && port.produces()
         && routes.fan_out(&node.name) > 0
+        // A rectangular wave is the one computation that produces by the
+        // clock: nothing arrives at it, so it is read like a device nothing
+        // asks.
+        && (is_rectangular_wave(node)
         // A computation, a tee, a framing node and a `ping` node produce
         // because something
         // arrived, which `Port::ready` has already said and the pass has
         // already taken: polling one would be asking a question whose answer
         // is gone. (A null node produces nothing, and says so.)
-        && !matches!(
+        || !matches!(
             node.node_type.as_str(),
             "compute"
                 | "log"
@@ -1026,7 +1031,25 @@ fn is_polled(
                 | "ping"
                 | "cobs"
                 | "length-framed"
-        )
+        ))
+}
+
+/// Says whether a node is a rectangular wave: a compute node whose function
+/// is the function generator, which is read by the clock rather than fed.
+///
+/// # Arguments
+///
+/// * `node` - The node as the configuration describes it.
+///
+/// # Returns
+///
+/// True for a rectangular wave.
+fn is_rectangular_wave(node: &tcsprotocol::graph::Node) -> bool {
+    node.node_type == "compute"
+        && node.attributes.get("function").is_some_and(|function| {
+            function.as_str()
+                == tcsprotocol::node::vehicle::compute::rectangular_wave::FUNCTION
+        })
 }
 
 /// One source's link to the ground: bound at tcspecial's end and sending to
@@ -1352,6 +1375,11 @@ pub fn open(
                 consolidating.layout.clone(),
                 Instant::now(),
             )?))
+        }
+        // A function generator, read on its own schedule rather than
+        // fed: see `RectangularWavePort`.
+        "compute" if is_rectangular_wave(node) => {
+            Ok(Box::new(RectangularWavePort::of(node, Instant::now())?))
         }
         "compute" => {
             let inputs = routes.inputs_of(&node.name);
@@ -3407,6 +3435,65 @@ vehicle:
         assert_eq!(moved.refused.len(), 1, "{:?}", moved.refused);
         assert_eq!(moved.refused[0].0, "pinger");
         assert_eq!(sent.lock().expect("the record").len(), 1);
+    }
+
+    /// A rectangular wave is read by the clock, as a device nothing asks
+    /// is, and what each read sends is the value for that moment, at its
+    /// type's width: here the high state, the wave having just started.
+    #[test]
+    fn a_rectangular_wave_is_read_by_the_clock() {
+        let where_ = tempfile::tempdir().expect("a directory");
+        let path = where_.path().join("wave.ytcs");
+        tcsos::fs::write(
+            &path,
+            "gateways:
+  - type gateway_radio:
+      - gateway: ground
+        address: \"127.0.0.1:5000\"
+        ground_base: \"127.0.0.1:5100\"
+        world-in: [square]
+vehicle:
+  - type compute:
+      - compute: square
+        function: rectangular_wave
+        type-out: u16
+        high_state: \"4000\"
+        low_state: \"100\"
+        period: \"1000 s\"
+        duty_factor: \"50 %\"
+        world-out: [ground.square]
+",
+        )
+        .expect("written");
+        let graph = Graph::load(&path).expect("it reads");
+
+        let sent = kept();
+        let mut system = System::of_opening(
+            &graph,
+            Instant::now(),
+            move |node: &Node, routes: &Routes, abandon: &Abandon| {
+                if node.node_type == "gateway_radio" {
+                    Ok(Box::new(Ground::default()) as Box<dyn Port>)
+                } else {
+                    open(node, routes, abandon, &SegSend::none(), None)
+                }
+            },
+            |link: &Telemetered| {
+                assert_eq!(link.source, "square");
+                Ok(Box::new(Ground {
+                    got: Arc::clone(&sent),
+                }) as Box<dyn Port>)
+            },
+        )
+        .expect("it opens");
+        assert_eq!(system.polled(), ["square"], "the wave is read");
+
+        for _ in 0..2 {
+            let moved = system.pass(Instant::now());
+            assert!(moved.all_delivered(), "{:?}", moved.refused);
+        }
+        let got = sent.lock().expect("the record").clone();
+        assert_eq!(got, vec![vec![0x0f, 0xa0]; 2], "4000, twice");
     }
 
     /// Under Yamcs a ping from the ground arrives at the gateway as a CCSDS

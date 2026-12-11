@@ -7379,6 +7379,7 @@ fn lines_of(
         sheet.push(tcs_diagram::view::OnSheet {
             name: NOT_JOINED_OUTSIDE.to_string(),
             node_type: "subdiagram",
+            function: None,
             at: (0, 0),
             here: false,
             drawn: {
@@ -8637,6 +8638,7 @@ fn on_sheet<'a>(
                 return OnSheet {
                     name,
                     node_type: &box_.node_type,
+                    function: None,
                     at: box_.at,
                     here: true,
                     drawn: Drawn::AtItsBox,
@@ -8652,6 +8654,7 @@ fn on_sheet<'a>(
             OnSheet {
                 name,
                 node_type: &node.node_type,
+                function: node.function(),
                 at: node.at,
                 here,
                 drawn,
@@ -8973,10 +8976,7 @@ fn offered(document: &Document, from: &Drawing, node: &str) -> Vec<Offer> {
         return Vec::new();
     };
     let Some(terminals) = document.node(node).and_then(|found| {
-        NodeType::ALL
-            .iter()
-            .find(|t| t.spelling() == found.node_type)
-            .map(|t| t.terminals())
+        style::terminals_for(&found.node_type, found.function())
     }) else {
         return Vec::new();
     };
@@ -9206,6 +9206,7 @@ fn fed(
             None => {
                 style::terminal_for(
                     &found.node_type,
+                    found.function(),
                     theirs.input.as_deref(),
                     true,
                 ) == Some(terminal)
@@ -9271,26 +9272,26 @@ fn attached(document: &Document, at: &Drawing, sink: bool) -> Vec<Link> {
         .links
         .iter()
         .filter(|link| {
+            // The terminal this end of the link is at, asked of the node at
+            // that end: none where the node is not there.
+            let at_end = |name: &str, named: Option<&str>| {
+                document.node(name).and_then(|node| {
+                    style::terminal_for(
+                        &node.node_type,
+                        node.function(),
+                        named,
+                        sink,
+                    )
+                })
+            };
             if sink {
                 link.to == at.node
-                    && style::terminal_for(
-                        &document
-                            .node(&link.to)
-                            .map(|node| node.node_type.clone())
-                            .unwrap_or_default(),
-                        link.input.as_deref(),
-                        true,
-                    ) == Some(at.terminal.as_str())
+                    && at_end(&link.to, link.input.as_deref())
+                        == Some(at.terminal.as_str())
             } else {
                 link.from == at.node
-                    && style::terminal_for(
-                        &document
-                            .node(&link.from)
-                            .map(|node| node.node_type.clone())
-                            .unwrap_or_default(),
-                        link.origin.as_deref(),
-                        false,
-                    ) == Some(at.terminal.as_str())
+                    && at_end(&link.from, link.origin.as_deref())
+                        == Some(at.terminal.as_str())
             }
         })
         .cloned()
@@ -9418,10 +9419,8 @@ fn edge_offers(
     let Some(found) = document.node(node) else {
         return Vec::new();
     };
-    let has = NodeType::ALL
-        .iter()
-        .find(|t| t.spelling() == found.node_type)
-        .is_some_and(|t| t.terminals().has(terminal));
+    let has = style::terminals_for(&found.node_type, found.function())
+        .is_some_and(|t| t.has(terminal));
     let Some((sink, _)) = tcsprotocol::graph::terminals::stream_of(terminal)
     else {
         return Vec::new();
@@ -9662,10 +9661,8 @@ fn box_offers(document: &Document, from: &Drawing, node: &str) -> Vec<Offer> {
     let has = |name: &str, terminal: &str| {
         is_box(document, name)
             || document.node(name).is_some_and(|found| {
-                NodeType::ALL
-                    .iter()
-                    .find(|t| t.spelling() == found.node_type)
-                    .is_some_and(|t| t.terminals().has(terminal))
+                style::terminals_for(&found.node_type, found.function())
+                    .is_some_and(|t| t.has(terminal))
             })
     };
     if !has(node, wanted) {

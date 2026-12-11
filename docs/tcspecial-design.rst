@@ -847,6 +847,30 @@ Requirement
     device the configuration describes and nothing reads or drives.
 
 Requirement
+    (Not yet built.) Every terminal is linked, or is marked optional, and an
+    unlinked terminal
+    not marked optional is a warning, from tcs-verify and from tcs-cfge,
+    naming the node and the terminal and saying both ways to settle it. Any
+    terminal of a node may be marked, in or out, by an attribute named for
+    it: ``moc-in-optional: true``, ``world-out-optional: true``, and so on.
+    A sensor that is only read marks its ``moc-in``, and a heater that is only
+    driven marks its ``world-out``. The mark is in the configuration, so it is
+    in the schemas and in what is compared between two spellings, and what a
+    node is meant to leave unused is said once, where it can be read, rather
+    than guessed at by every tool. A warning, not a refusal: a configuration
+    being built is full of terminals not linked yet. A rectangular wave's
+    ``world-out`` is always optional, and it takes no mark.
+
+    tcs-cfge lists every unlinked terminal among its concerns, under the
+    button that counts them, those not marked optional first and the
+    optional ones after, each page's and each subdiagram's under a level of
+    its own; its other concerns, and setting one aside, are as they were.
+    Choosing one brings its
+    node fully into view, a third of the way down the panes where it can be,
+    for editing. The warning is raised when a node's editing window is
+    closed and when a file is opened, as other concerns are.
+
+Requirement
     Each terminal may be linked to one other terminal, and the pairing is four
     sentences: a ``world-out`` only to a ``world-in``, a ``world-in`` only
     to a ``world-out``, a ``moc-out`` only to a ``moc-in``, a
@@ -1038,6 +1062,9 @@ Requirement
        * - ``process``
          - its ``type-in``
          - its ``type-out``
+       * - ``rectangular_wave``
+         - nothing
+         - its ``type-out``: ``boolean``, ``u8``, ``u16``, ``u32`` or ``u64``
        * - ``gpio_out``, ``gpio_inout``
          - the integer its lines need
          - the same integer, reported
@@ -3658,6 +3685,119 @@ Requirement
     not left acting on a quantity nobody is measuring without the ground
     hearing of it. Without ``age``, a reading stands until its input sends
     another.
+
+A **rectangular wave** is a function generator: it takes nothing, and sends
+a whole number that moves between two states on a schedule of its own, as a
+bench function generator's pulse output does -- a test signal for a
+computation, a stimulus for a device, a line cycled on a duty factor. Its
+settings are a function generator's, in the words IEEE Std 181 gives them, so
+that an engineer reads a node the way they read the instrument:
+
+.. list-table:: A rectangular wave's settings
+   :header-rows: 1
+   :widths: 22 78
+
+   * - attribute
+     - what it says
+   * - ``type-out``
+     - what it sends: ``boolean``, ``u8``, ``u16``, ``u32`` or ``u64``
+   * - ``high_state``, ``low_state``
+     - the two states, whole numbers of that type
+   * - ``period``
+     - one full cycle, a length of time: ``2 s``
+   * - ``pulse_duration``
+     - the time spent high, measured between the crossings of the level
+       halfway between the states: ``500 ms``
+   * - ``duty_factor``
+     - the pulse duration as a share of the period: ``25 %``
+   * - ``rise_time``, ``fall_time``
+     - how long the edges take, from one state to the other: ``0 s`` where
+       a node states none
+   * - ``phase``
+     - where in the cycle it starts, in degrees from the start of the rising
+       edge: ``90 deg``, and ``0 deg`` where a node states none
+   * - ``poll_interval``
+     - how often it is read, as for any node that is read: on every pass
+       where it states none
+
+.. code-block:: yaml
+
+   - type compute:
+       - { compute: square, function: rectangular_wave, type-out: u16,
+           high_state: 4000, low_state: 100, period: 2 s,
+           duty_factor: 25 %, rise_time: 100 ms, fall_time: 100 ms,
+           phase: 90 deg, poll_interval: 50 ms }
+
+Requirement
+    A rectangular wave sends a ``boolean``, a ``u8``, a ``u16``, a ``u32`` or
+    a ``u64``, its ``type-out``, and any other type is refused, naming the
+    attribute and the types it may be. A ``boolean`` is the one-bit wave:
+    its states are ``1`` and ``0``.
+
+Requirement
+    Its ``high_state`` and ``low_state`` are whole numbers its ``type-out``
+    holds, and a ``high_state`` below the ``low_state`` is refused, giving
+    both. The names say which is the higher, and a file that says otherwise
+    has the two the wrong way round. Equal states are a wave that never
+    moves, and it sends that one number on every read, with no edge, however
+    its times are set.
+
+Requirement
+    It states its ``pulse_duration`` or its ``duty_factor``, and not both: for
+    a given period each fixes the other, and two statements of one thing are
+    two places for them to disagree. A node stating both, or neither, is
+    refused, naming both attributes. The duty factor is a percentage, written
+    with its sign, above 0 and at most 100; a pulse duration is above
+    nought and at most the period. A duty factor of 100 % is a wave that is
+    always high. tcs-cfge shows the one a node does not state, worked out
+    from the other.
+
+Requirement
+    Its edges fit: the pulse duration is measured from the halfway level on
+    the rising edge to the halfway level on the falling edge, as IEEE Std 181
+    and a function generator measure it, so half of each edge lies inside it
+    and half outside. A node whose rising and falling halves do not fit
+    within the time high, or within the time low, is refused, giving the
+    times. A wave whose edges overrun its states is not the wave the numbers
+    describe.
+
+Requirement
+    A ``boolean`` wave's rise and fall times are nought, and any other is
+    refused: a one-bit value has no level between its two, and a slope it
+    cannot draw would be a setting that does nothing.
+
+Requirement
+    A rectangular wave is read like a device that is not asked: on its
+    ``poll_interval``, or on every pass where it states none, or when its
+    group is due. Each read sends the value at that instant. Nothing arrives
+    at it, so it never produces because something did, and the scheduler is
+    the only thing that reads it.
+
+Requirement
+    The value at an instant is worked out from the time since the node was
+    opened, on the vehicle's monotonic clock, shifted by the phase. A cycle
+    starts at the start of the rising edge: the value rises along a straight
+    line from the low state to the high state over the rise time, stays at
+    the high state, falls along a straight line over the fall time, and stays
+    at the low state until the period ends. On an edge the value sent is the
+    whole number nearest the line, worked out in whole numbers so that a
+    ``u64`` loses nothing. The wall clock is not used: a clock set from the
+    ground would move the wave.
+
+Requirement
+    It allocates nothing as it runs: a read is arithmetic on its settings and
+    the time.
+
+Requirement
+    It is a computation, and is allowed under every ``simulate`` setting.
+    Nothing it does reaches past the vehicle's own memory and clock.
+
+Requirement
+    Its one terminal is ``world-out``, and that is always optional -- not
+    yet built, with the rest of optional terminals (see
+    `Terminals: where a link is attached`_): a wave set up and not yet linked
+    to anything is a configuration somebody is part-way through, not a
+    mistake to warn about.
 
 A **consolidator** turns several readings of different things into one
 datum, so that what belongs together reaches the ground together: a device

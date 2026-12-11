@@ -95,10 +95,12 @@
             <device name="heater">
                 <address>127.0.0.12:8601</address>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>fsw</moc-in>
             </device>
             <!-- A thermometer whose readings go to the flight computer. -->
             <device name="thermometer">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>16</read_size>
                 <address>127.0.0.12:8602</address>
                 <protocol>udp</protocol>

@@ -472,6 +472,12 @@ which of the four it has, in <tt class="docutils literal">terminals_of</tt> in
 <tt class="docutils literal">tcsprotocol/src/graph/terminals.rs</tt>, by returning one of the
 <tt class="docutils literal">Terminals</tt> constants there or a new one. A type whose terminals are its own
 business, as a computation's named inputs are, returns <tt class="docutils literal">None</tt>.</p>
+<p>A node of a type whose terminals are fixed has each of them linked or marked
+optional, <tt class="docutils literal"><span class="pre">moc-in-optional:</span> &quot;true&quot;</tt> and the like, or <tt class="docutils literal"><span class="pre">tcs-verify</span></tt> warns of
+it; the marks are accepted by every type with fixed terminals without the
+type doing anything. A terminal that is always meant to be left unused, as a
+rectangular wave's <tt class="docutils literal"><span class="pre">world-out</span></tt> may be, is named in <tt class="docutils literal">always_optional</tt> in
+the same file, and a mark on it is refused as saying nothing.</p>
 <p>Each terminal carries one type, and both ends of every link state it: a link
 whose ends disagree is refused as the configuration is loaded, saying which
 attribute to change. Nothing is inferred and nothing is converted between nodes.

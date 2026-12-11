@@ -95,11 +95,13 @@ devices:
   - type network:
       - device: accel_y
         address: "127.0.0.24:20803"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_accel_y.accel_y
       - device: crashed
+        moc-in-optional: "true"
         read_size: "16"
         world-out-type: "string(1)"
         address: "127.0.0.24:20807"
@@ -108,11 +110,13 @@ devices:
           - gateway.crashed
       - device: joystick_3_4_y
         address: "127.0.0.24:20804"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_joystick_3_4_y.joystick_3_4_y
       - device: landed
+        moc-in-optional: "true"
         read_size: "16"
         world-out-type: "string(1)"
         address: "127.0.0.24:20806"
@@ -120,6 +124,7 @@ devices:
         world-out:
           - gateway.landed
       - device: ratings
+        moc-in-optional: "true"
         read_size: "64"
         address: "127.0.0.24:20809"
         protocol: "udp"
@@ -128,20 +133,24 @@ devices:
       - device: restart
         address: "127.0.0.24:20808"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [gateway]
       - device: thruster_y
         address: "127.0.0.24:20805"
         moc-in-type: "ratio"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [to_joystick_3_4_y]
       - device: velocity_y
         address: "127.0.0.24:20802"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_velocity_y.velocity_y
       - device: y
         address: "127.0.0.24:20801"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:

@@ -69,6 +69,7 @@ devices:
               # that no dummy chip is needed; flown, the chip is opened.
               - device: probe_heater
                 lines: "4"
+                moc-out-optional: "true"
                 path: "/dev/gpiochip1"
                 sim_address: "127.0.0.36:5402"
                 state_interval: "1 s"
@@ -83,6 +84,7 @@ devices:
       # everything for the ground does once there is one, so that the ground
       # has one place to receive the vehicle's data from.
       - device: seismometer
+        moc-in-optional: "true"
         read_size: "16"
         address: "127.0.0.36:5401"
         group: "science_readings"
@@ -105,6 +107,7 @@ devices:
                 datarate: "9600"
                 group: "science_readings"
                 max_length: "2"
+                moc-in-optional: "true"
                 path: "/tmp/tcs-deck-regolith"
                 read_timeout: "none"
                 stop_bits: "1"

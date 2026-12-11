@@ -94,11 +94,13 @@ devices:
         address: "127.0.0.42:5304"
         moc-in-type: "u8"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [heating]
       # A sensor on the inside, which sends its reading every second of its
       # own accord.
       - device: inside_temp
         address: "127.0.0.42:5301"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
@@ -106,6 +108,7 @@ devices:
       # The power monitor, which sends the bus voltage every second.
       - device: monitor
         address: "127.0.0.42:5303"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "u16"
         world-out:
@@ -113,6 +116,7 @@ devices:
       # A sensor on the panel the solar cells are on, which faces the Sun.
       - device: panel_temp
         address: "127.0.0.42:5302"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:

@@ -447,6 +447,21 @@ impl Session {
             .clone_strong()
     }
 
+    /// Opens the list of concerns, as its button on the bar does.
+    ///
+    /// # Returns
+    ///
+    /// The list's window.
+    fn concerns_window(&self) -> ConcernsWindow {
+        self.ui.invoke_show_concerns();
+        self.views
+            .borrow()
+            .concerns
+            .as_ref()
+            .expect("the list is open")
+            .clone_strong()
+    }
+
     /// Closes every window of the session.
     fn close(&self) {
         for window in self.views.borrow().attributes.values() {
@@ -454,6 +469,9 @@ impl Session {
         }
         if let Some(alert) = self.views.borrow().alert.as_ref() {
             alert.hide().expect("the alert closes");
+        }
+        if let Some(concerns) = self.views.borrow().concerns.as_ref() {
+            concerns.hide().expect("the list closes");
         }
         self.ui.hide().expect("the window closes");
     }
@@ -997,6 +1015,24 @@ fn a_devices_window(out: &Path, work: &Path) {
         .take(out);
         session.close();
     }
+
+    // And the pointer resting on a field's name, which shows what the
+    // description says of it beside the name.
+    let session = Session::open(&top, None, true);
+    let window = session.node_window(node);
+    drawn(window.window(), (520, 960));
+    window.window().dispatch_event(PointerMoved {
+        position: LogicalPosition::new(60.0, 422.0),
+    });
+    Shot {
+        name: "field-tip",
+        window: window.window(),
+        size: (520, 960),
+        part: Some((0, 300, 520, 260)),
+        markers: Vec::new(),
+    }
+    .take(out);
+    session.close();
 }
 
 /// A device's window with its part finder open, having searched for the
@@ -1023,6 +1059,51 @@ fn finding_a_part(out: &Path, work: &Path) {
         name: "part-finder",
         window: window.window(),
         size: (620, 1000),
+        part: None,
+        markers: Vec::new(),
+    }
+    .take(out);
+    session.close();
+}
+
+/// The list of concerns, with terminals nothing is linked to in a
+/// subdiagram, and those marked optional below them: the thermostat example
+/// with two of its marks taken off.
+///
+/// # Arguments
+///
+/// * `out`  - Where the picture goes.
+/// * `work` - The scratch directory.
+fn the_concerns(out: &Path, work: &Path) {
+    let dir = copy_example(work, "thermostat");
+    let common = copy_example(work, "thermostat-common");
+    let top = dir.join("thermostat.ytcs");
+    // Two marks off, so there are terminals to settle as well as those
+    // settled.
+    for (file, node) in [
+        (common.join("thermostat.ytcs"), "temp_2"),
+        (common.join("thermostat.ytcs"), "gpio-out-tmass1"),
+    ] {
+        let text = std::fs::read_to_string(&file).expect("the copy");
+        let mut lines: Vec<&str> = text.lines().collect();
+        let at = lines
+            .iter()
+            .position(|line| line.trim_end().ends_with(&format!(": {node}")))
+            .expect("the node");
+        let mark = lines[at..]
+            .iter()
+            .position(|line| line.contains("-optional: \"true\""))
+            .expect("a mark")
+            + at;
+        lines.remove(mark);
+        std::fs::write(&file, lines.join("\n") + "\n").expect("written");
+    }
+    let session = Session::open(&top, None, true);
+    let window = session.concerns_window();
+    Shot {
+        name: "concerns",
+        window: window.window(),
+        size: (640, 560),
         part: None,
         markers: Vec::new(),
     }
@@ -1058,6 +1139,7 @@ fn screenshots() {
     a_devices_window(&out, &work.join("device"));
     finding_a_part(&out, &work.join("finding"));
     recovering(&out, &work.join("recovering"));
+    the_concerns(&out, &work.join("concerns"));
 
     std::fs::remove_dir_all(&work).expect("the scratch directory goes");
 }

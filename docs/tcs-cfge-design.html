@@ -2041,9 +2041,9 @@ and arranging puts it where anybody could have dragged it.</p>
 <div class="section" id="concerns">
 <h2><a class="toc-backref" href="#toc-entry-36">Concerns</a></h2>
 <p>Things that might be wrong are counted on a button rather than refused.</p>
-<p>A <strong>concern</strong> is a shape that might be a mistake and might be meant: a sensor
-whose readings reach nothing, a vehicle node a stream arrives at and nothing
-leaves, one something leaves and nothing arrives at. None of those stops a
+<p>A <strong>concern</strong> is a shape that might be a mistake and might be meant: a
+terminal with nothing linked to it, a vehicle node a stream arrives at and
+nothing leaves, one something leaves and nothing arrives at. None of those stops a
 configuration being read, and every one of them is the ordinary state of a
 diagram halfway through being drawn -- so an editor that called them errors
 would be an editor crying wolf at its own user, and one that said nothing would
@@ -2056,14 +2056,29 @@ they are two questions: &quot;is there anything I have not looked at&quot;, and 
 I decide to leave&quot; -- a decision nobody can find again is a decision nobody can
 change.</p>
 <p>Which rules apply to a node depends on which pane it is in, because that is
-what the data flow is: a device is where its own data begins and a
-gateway link is where it ends, and the other stream runs the other way. A
-device's <tt class="docutils literal"><span class="pre">world-out</span></tt> with nothing on it is a concern -- those readings
-reach nobody -- where a computation's is not, a computation being free to send
-its result the other way or to be read by nothing yet. What is asked of a
-vehicle node is that a stream passing through it comes out somewhere, which is
-the shape of the whole graph. A log is the exception by having no data source at
-all: it is where a stream stops on purpose.</p>
+what the data flow is. What is asked of a vehicle node is that a stream
+passing through it comes out somewhere, which is the shape of the whole graph.
+A log is the exception by having no data source at all: it is where a stream
+stops on purpose.</p>
+<p>Each terminal of a node whose terminals are fixed -- a device, a gateway
+link, a pass-through, an app, a rectangular wave -- is asked whether it is
+linked or marked optional, which is <tt class="docutils literal"><span class="pre">tcs-verify</span></tt>'s rule
+(<tt class="docutils literal"><span class="pre">Graph::unlinked_terminals</span></tt> in tcsprotocol, the one statement of it) and
+is taken from it, so that the editor says what <tt class="docutils literal"><span class="pre">tcs-verify</span></tt> says and
+nothing else (kind <tt class="docutils literal"><span class="pre">&lt;terminal&gt;-unlinked</span></tt>). This replaced the editor's own
+rule that a device's or a gateway link's data sources reach something, which
+said the same of fewer terminals and could not be told a terminal was meant
+to be left unused. These come after the other concerns, those not marked
+first and those marked after, each page's under a heading of its own, the
+top page's first; the marked ones are listed for somebody checking what was
+decided, and not counted. One is settled by marking the terminal, not by
+setting it aside: the mark is in the configuration, where <tt class="docutils literal"><span class="pre">tcs-verify</span></tt>
+reads it, and a set-aside is a note only this editor reads. So each row's
+second button is <strong>Mark optional</strong>, or <strong>Unmark</strong> for one marked, an edit of
+the node's attribute that Undo takes back. <strong>Go to it</strong> opens the node's page
+and puts the node a third of the way down the window, in full view and with
+room below it for the lines it is about, and opens the node's window, where a
+tick box for each terminal sets the same mark.</p>
 <p>Setting one aside is an edit, so undo takes it back, and it is written in the
 file's own <tt class="docutils literal"><span class="pre">tcs-cfge</span></tt> section beside where the nodes were drawn: two people
 editing one configuration should not each have to decide again that a device
@@ -2081,7 +2096,8 @@ node whose required fields are not all filled in (kind <tt class="docutils liter
 are warnings to <tt class="docutils literal"><span class="pre">tcs-verify</span></tt> for the reason they are concerns here: the
 configuration has not finished saying something rather than said something
 wrong. The vehicle still refuses a file that has them, which is why they are
-counted and not left out.</p>
+counted and not left out. It runs one with terminals left unlinked, which
+are said in its log.</p>
 </div>
 <div class="section" id="errors">
 <h2><a class="toc-backref" href="#toc-entry-37">Errors</a></h2>
@@ -2318,7 +2334,12 @@ attribute's field has the focus; the node's own <tt class="docutils literal">abo
 no field with something said about it has. At the foot rather than beside each
 field, so that the rows stay a row each however long a sentence is, and as
 words rather than a box, because what a description says is the tree's to say
-and not the node's, and Tab passes it by.</p>
+and not the node's, and Tab passes it by. The same is shown as a tip
+while the pointer rests on a field's name, which tells somebody what a field
+is before they choose it: on the name rather than over the box, which takes
+the pointer's presses itself and so cannot also be what a tip waits on. A
+simulator setting and a section parameter have no <tt class="docutils literal">about</tt> in the tree, and
+show none.</p>
 <p>Every field of a node's window is in view at once, none scrolled out of sight:
 a field out of sight is one its reader does not know is there, and one Tab
 never reaches, the toolkit's order leaving out what is clipped. So each field

@@ -819,6 +819,34 @@
             "null"
           ]
         },
+        "world-in-optional": {
+          "description": "true where this node's world-in is meant to be left unlinked, as for a node whose world-in is meant to take nothing: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "world-out-optional": {
+          "description": "true where this node's world-out is meant to be left unlinked, as for a heater that is only driven: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "moc-in-optional": {
+          "description": "true where this node's moc-in is meant to be left unlinked, as for a sensor that is only read: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "moc-out-optional": {
+          "description": "true where this node's moc-out is meant to be left unlinked, as for a gateway whose moc-out sends nothing: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
         "executable": {
           "description": "The program this node runs: an app node's application, or the program a `process` computation runs on what arrives. Executed with a leading `~` and `$HOME` expanded as a shell would expand them -- to the home directory and to the value of the environment variable HOME, of whatever runs it. An app node's is run with the node's name as its first argument.",
           "type": [
@@ -1618,6 +1646,34 @@
             "null"
           ]
         },
+        "world-in-optional": {
+          "description": "true where this node's world-in is meant to be left unlinked, as for a node whose world-in is meant to take nothing: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "world-out-optional": {
+          "description": "true where this node's world-out is meant to be left unlinked, as for a heater that is only driven: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "moc-in-optional": {
+          "description": "true where this node's moc-in is meant to be left unlinked, as for a sensor that is only read: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "moc-out-optional": {
+          "description": "true where this node's moc-out is meant to be left unlinked, as for a gateway whose moc-out sends nothing: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
         "executable": {
           "description": "The program this node runs: an app node's application, or the program a `process` computation runs on what arrives. Executed with a leading `~` and `$HOME` expanded as a shell would expand them -- to the home directory and to the value of the environment variable HOME, of whatever runs it. An app node's is run with the node's name as its first argument.",
           "type": [
@@ -2406,6 +2462,34 @@
             "number",
             "boolean",
             "null"
+          ]
+        },
+        "world-in-optional": {
+          "description": "true where this node's world-in is meant to be left unlinked, as for a node whose world-in is meant to take nothing: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "world-out-optional": {
+          "description": "true where this node's world-out is meant to be left unlinked, as for a heater that is only driven: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "moc-in-optional": {
+          "description": "true where this node's moc-in is meant to be left unlinked, as for a sensor that is only read: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "moc-out-optional": {
+          "description": "true where this node's moc-out is meant to be left unlinked, as for a gateway whose moc-out sends nothing: an unlinked terminal not marked is a warning. Refused on a terminal the node does not have.",
+          "type": [
+            "string",
+            "boolean"
           ]
         },
         "executable": {

@@ -46,6 +46,7 @@
                 <address>127.0.0.1:26600</address>
                 <apid_base>0x200</apid_base>
                 <ground_base>127.0.0.1:26700</ground_base>
+                <moc-out-optional>true</moc-out-optional>
                 <world-in>pack</world-in>
                 <world-in>label</world-in>
             </gateway>
@@ -55,18 +56,21 @@
         <type name="network">
             <device name="temp">
                 <address>127.0.0.1:27001</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>u16</world-out-type>
                 <world-out>pack.temp</world-out>
             </device>
             <device name="valve">
                 <address>127.0.0.1:27002</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>boolean</world-out-type>
                 <world-out>pack.valve</world-out>
             </device>
             <device name="label">
                 <address>127.0.0.1:27003</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>string(8)</world-out-type>
                 <world-out>pack.name</world-out>

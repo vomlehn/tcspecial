@@ -73,6 +73,7 @@
             <device name="heater">
                 <address>127.0.0.18:9001</address>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>fsw</moc-in>
             </device>
             <!-- A thermometer, two bytes, signed, big endian, in sixteenths
@@ -80,6 +81,7 @@
                  they are, and to zone_temp to be made a temperature. -->
             <device name="thermometer">
                 <address>127.0.0.18:9002</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>fsw.thermometer</world-out>

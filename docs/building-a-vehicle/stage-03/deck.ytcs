@@ -65,6 +65,7 @@ gateways:
       # links to it are written with.
       - gateway: gateway
         ground_base: "127.0.0.35:5100"
+        moc-out-optional: "true"
         world-in: [regolith_kelvin, seismometer]
 
 vehicle:
@@ -91,6 +92,7 @@ devices:
       # ground does once there is one, so that the ground has one place to
       # receive the vehicle's data from.
       - device: seismometer
+        moc-in-optional: "true"
         read_size: "16"
         address: "127.0.0.36:5401"
         protocol: "udp"
@@ -110,6 +112,7 @@ devices:
                 byte_length: "8"
                 datarate: "9600"
                 max_length: "2"
+                moc-in-optional: "true"
                 path: "/tmp/tcs-deck-regolith"
                 read_timeout: "none"
                 stop_bits: "1"

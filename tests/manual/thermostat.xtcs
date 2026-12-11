@@ -138,6 +138,7 @@
                          ground while the other goes on warming the mass. -->
                     <device name="heaters_1">
                         <lines>3,4,5</lines>
+                        <moc-out-optional>true</moc-out-optional>
                         <path>/dev/gpiochip0</path>
                         <moc-in>thermostat</moc-in>
                     </device>
@@ -145,6 +146,7 @@
                 <part name="unk-2">
                     <device name="heaters_2">
                         <lines>6,7,8</lines>
+                        <moc-out-optional>true</moc-out-optional>
                         <path>/dev/gpiochip0</path>
                         <moc-in>thermostat</moc-in>
                     </device>
@@ -160,6 +162,7 @@
                     <device name="temp_1">
                         <address>0x48</address>
                         <group>zone_temps</group>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/i2c-1</path>
                         <read_size>2</read_size>
                         <world-out-type>i16</world-out-type>
@@ -172,6 +175,7 @@
                     <device name="temp_2">
                         <address>0x49</address>
                         <group>zone_temps</group>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/i2c-1</path>
                         <read_size>2</read_size>
                         <world-out-type>i16</world-out-type>
@@ -191,6 +195,7 @@
                         <format>u24_be</format>
                         <group>zone_temps</group>
                         <max_speed>1000000</max_speed>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/spidev0.0</path>
                         <read_size>3</read_size>
                         <spi_mode>0</spi_mode>

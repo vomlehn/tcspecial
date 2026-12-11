@@ -48,6 +48,7 @@
             <!-- port of its own, because nothing comes back up. -->
             <gateway name="gateway-1">
                 <ground_base>127.0.0.31:5100</ground_base>
+                <moc-out-optional>true</moc-out-optional>
                 <world-in>lorem</world-in>
             </gateway>
         </type>

@@ -78,6 +78,7 @@
                     <device name="motor_command">
                         <can_id>0x127</can_id>
                         <interface>vcan0</interface>
+                        <world-out-optional>true</world-out-optional>
                         <moc-in>gateway</moc-in>
                     </device>
                     <!-- Each Heartbeat goes to the ground as it arrives:
@@ -87,6 +88,7 @@
                     <device name="motor_status">
                         <can_id>0x121</can_id>
                         <interface>vcan0</interface>
+                        <moc-in-optional>true</moc-in-optional>
                         <world-out>gateway.motor_status</world-out>
                     </device>
                 </part>

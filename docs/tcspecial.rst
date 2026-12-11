@@ -463,6 +463,27 @@ terminal
     ``world-in`` in its upper left, and what it sends leaves by the
     ``moc-out`` in its lower left.
 
+    A terminal with nothing linked to it is a warning, from tcs-verify and
+    from tcs-cfge, unless the node marks it as meant to be left unused. The
+    mark is an attribute named for the terminal: ``moc-in-optional: true``,
+    or ``<moc-in-optional>true</moc-in-optional>`` in XML, and likewise
+    ``world-in-optional``, ``world-out-optional`` and ``moc-out-optional``.
+    A sensor that is only read marks its ``moc-in``, a heater that is only
+    driven marks its ``world-out``, and a gateway node that sends nothing
+    marks its ``moc-out``. A command binding counts as a link from the
+    gateway node it arrives on, at its ``moc-out``, and to the node it sets,
+    at its ``moc-in``; a device reporting over the ``tcspecial`` section's
+    ``device_telemetry`` counts as linked at its ``world-out``. A mark naming
+    a terminal the node does not have, or saying anything but ``true`` or
+    ``false``, is refused. A log, and a computation other than a rectangular
+    wave, take no marks: what must be linked to them is their own rules'
+    business, a vote's inputs for one. A rectangular wave's ``world-out`` is
+    always optional, and takes no mark either. A node with no link at all is
+    warned about once, as a whole, rather than once for each terminal.
+    tcspecial runs a configuration with unlinked terminals as it is: the
+    warning is for a line somebody meant to draw, and the mark says that
+    nobody did.
+
     A line's names are not written beside it in tcs-cfge. Resting the pointer
     on a line shows a tip: the node it leaves, the node it reaches and the
     input there where it names one, and under them whatever comment the

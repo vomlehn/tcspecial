@@ -847,19 +847,32 @@ Requirement
     device the configuration describes and nothing reads or drives.
 
 Requirement
-    (Not yet built.) Every terminal is linked, or is marked optional, and an
-    unlinked terminal
-    not marked optional is a warning, from tcs-verify and from tcs-cfge,
-    naming the node and the terminal and saying both ways to settle it. Any
-    terminal of a node may be marked, in or out, by an attribute named for
-    it: ``moc-in-optional: true``, ``world-out-optional: true``, and so on.
+    Every terminal is linked, or is marked optional, and an unlinked
+    terminal not marked optional is a warning, from tcs-verify and from
+    tcs-cfge, naming the node and the terminal and saying both ways to settle it. Any
+    terminal of a node whose terminals are fixed may be marked, in or out,
+    by an attribute named for it: ``moc-in-optional: true``,
+    ``world-out-optional: true``, and so on.
     A sensor that is only read marks its ``moc-in``, and a heater that is only
     driven marks its ``world-out``. The mark is in the configuration, so it is
     in the schemas and in what is compared between two spellings, and what a
     node is meant to leave unused is said once, where it can be read, rather
     than guessed at by every tool. A warning, not a refusal: a configuration
-    being built is full of terminals not linked yet. A rectangular wave's
-    ``world-out`` is always optional, and it takes no mark.
+    being built is full of terminals not linked yet, and tcspecial runs one
+    with unlinked terminals as it is. A rectangular wave's ``world-out`` is
+    always optional, and it takes no mark.
+
+    A command binding counts as a link at the ``moc-out`` of the gateway
+    node it arrives on and at the ``moc-in`` of the node it sets, and a
+    device reporting over the ``tcspecial`` section's ``device_telemetry``
+    as one at its ``world-out``: each is a link the configuration describes
+    rather than draws. A node with no link at all is warned about once, as a
+    whole, and not again for each terminal. A mark that says anything but
+    ``true`` or ``false``, names a terminal the node does not have, or names
+    one that is always optional, is refused, as a word nothing reads is. A
+    log and a computation other than a rectangular wave take no marks: their
+    terminals are their own rules' business, a vote's inputs for one, and
+    those rules say what must be linked.
 
     tcs-cfge lists every unlinked terminal among its concerns, under the
     button that counts them, those not marked optional first and the
@@ -3793,8 +3806,7 @@ Requirement
     Nothing it does reaches past the vehicle's own memory and clock.
 
 Requirement
-    Its one terminal is ``world-out``, and that is always optional -- not
-    yet built, with the rest of optional terminals (see
+    Its one terminal is ``world-out``, and that is always optional (see
     `Terminals: where a link is attached`_): a wave set up and not yet linked
     to anything is a configuration somebody is part-way through, not a
     mistake to warn about.

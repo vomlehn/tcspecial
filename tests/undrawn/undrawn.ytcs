@@ -50,6 +50,7 @@ devices:
       # Software on this host that sends its readings over UDP.
       - device: sensor
         address: "127.0.0.28:5001"
+        moc-in-optional: "true"
         protocol: "udp"
 
 tcs-cfge:

@@ -108,12 +108,14 @@
                 <address>127.0.0.42:5304</address>
                 <moc-in-type>u8</moc-in-type>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>heating</moc-in>
             </device>
             <!-- A sensor on the inside, which sends its reading every second
                  of its own accord. -->
             <device name="inside_temp">
                 <address>127.0.0.42:5301</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>inside.inside_temp</world-out>
@@ -122,6 +124,7 @@
                  second. -->
             <device name="monitor">
                 <address>127.0.0.42:5303</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>u16</world-out-type>
                 <world-out>bus_volts.monitor</world-out>
@@ -130,6 +133,7 @@
                  the Sun. -->
             <device name="panel_temp">
                 <address>127.0.0.42:5302</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>panel.panel_temp</world-out>

@@ -236,15 +236,18 @@ def with_more_nodes(directory):
                     <address>127.0.0.1:16800</address>
                     <protocol>udp</protocol>
                     <read_size>16</read_size>
+                    <moc-in-optional>true</moc-in-optional>
                     <world-out>gateway.pong</world-out>
                 </device>
                 <device name="sensor">
                     <address>127.0.0.1:16801</address>
                     <protocol>udp</protocol>
+                    <moc-in-optional>true</moc-in-optional>
                 </device>
                 <device name="tank">
                     <address>127.0.0.1:16802</address>
                     <protocol>udp</protocol>
+                    <moc-in-optional>true</moc-in-optional>
                 </device>
             </type>
         </devices>

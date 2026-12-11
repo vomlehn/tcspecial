@@ -237,6 +237,11 @@ pub fn reach_of(node: &Node) -> Result<Reach, String> {
 
     let mut said = Said::default();
     for (attribute, value) in &node.attributes {
+        // A mark that a terminal may be left unlinked is every type's, and
+        // judged where the terminals are: see `crate::graph::terminals`.
+        if crate::graph::terminals::is_optional_mark(attribute) {
+            continue;
+        }
         if !take(&mut said, node, kind, attribute, value)? {
             // A retired word is not one to point a reader at: see
             // `retired_term`.

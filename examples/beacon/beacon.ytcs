@@ -45,6 +45,7 @@ devices:
       # as any device's do when nothing aboard touches them.
       - device: sensor
         address: "127.0.0.8:5101"
+        moc-in-optional: "true"
         protocol: "udp"
 
 tcs-cfge:

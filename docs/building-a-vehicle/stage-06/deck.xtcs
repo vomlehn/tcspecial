@@ -207,6 +207,7 @@
                          dummy chip is needed; flown, the chip is opened. -->
                     <device name="probe_heater">
                         <lines>4</lines>
+                        <moc-out-optional>true</moc-out-optional>
                         <path>/dev/gpiochip1</path>
                         <sim_address>127.0.0.36:5402</sim_address>
                         <state_interval>1 s</state_interval>
@@ -232,6 +233,7 @@
                     <device name="hull_temp_1">
                         <address>0x48</address>
                         <group>hull_readings</group>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/i2c-1</path>
                         <read_size>2</read_size>
                         <sim_address>127.0.0.36:5403</sim_address>
@@ -245,6 +247,7 @@
                     <device name="hull_temp_2">
                         <address>0x49</address>
                         <group>hull_readings</group>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/i2c-1</path>
                         <read_size>2</read_size>
                         <sim_address>127.0.0.36:5404</sim_address>
@@ -257,6 +260,7 @@
                     <device name="hull_temp_3">
                         <address>0x4a</address>
                         <group>hull_readings</group>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/i2c-1</path>
                         <read_size>2</read_size>
                         <sim_address>127.0.0.36:5405</sim_address>
@@ -275,6 +279,7 @@
                  ground does once there is one, so that the ground has one
                  place to receive the vehicle's data from. -->
             <device name="seismometer">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>16</read_size>
                 <address>127.0.0.36:5401</address>
                 <group>science_readings</group>
@@ -300,6 +305,7 @@
                         <datarate>9600</datarate>
                         <group>science_readings</group>
                         <max_length>2</max_length>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/tmp/tcs-deck-regolith</path>
                         <read_timeout>none</read_timeout>
                         <stop_bits>1</stop_bits>

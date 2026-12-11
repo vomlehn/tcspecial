@@ -1067,7 +1067,11 @@ pub fn params_of(
         ));
     };
     for attribute in attributes.keys() {
-        if !own.contains(&attribute.as_str()) {
+        // A mark that a terminal may be left unlinked is judged where the
+        // terminals are: see `crate::graph::terminals`.
+        if !own.contains(&attribute.as_str())
+            && !crate::graph::terminals::is_optional_mark(attribute)
+        {
             return Err(named(
                 match crate::graph::spelled(attribute, |other| {
                     own.contains(&other)

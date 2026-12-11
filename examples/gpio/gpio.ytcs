@@ -64,6 +64,7 @@ devices:
                 lines: "0"
                 path: "/dev/gpiochip1"
                 state_interval: "500 ms"
+                world-in-optional: "true"
                 world-out:
                   - gateway.switch
   - type gpio_out:
@@ -74,6 +75,7 @@ devices:
               # u8 1 to light it, 0 to put it out, and anything else refused.
               - device: lamp
                 lines: "1"
+                moc-out-optional: "true"
                 path: "/dev/gpiochip1"
                 moc-in: [gateway]
 

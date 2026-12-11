@@ -328,6 +328,14 @@
       <xs:element name="world-out-type" type="xs:string"/>
       <xs:element name="moc-in-type" type="xs:string"/>
       <xs:element name="moc-out-type" type="xs:string"/>
+      <!-- That a terminal is meant to be left unlinked, `true` or `false`: a
+           sensor that is only read marks its moc-in, and a heater that is
+           only driven its world-out. A terminal left unlinked and not marked
+           is a warning. Refused on a terminal the node does not have. -->
+      <xs:element name="world-in-optional" type="xs:boolean"/>
+      <xs:element name="world-out-optional" type="xs:boolean"/>
+      <xs:element name="moc-in-optional" type="xs:boolean"/>
+      <xs:element name="moc-out-optional" type="xs:boolean"/>
       <!-- The program this node runs: an app node's application, or the
            program a `process` computation runs on what arrives. Executed with
            a leading `~` and `$HOME` expanded as a shell would expand them, to

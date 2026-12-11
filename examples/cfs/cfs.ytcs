@@ -80,9 +80,11 @@ devices:
       - device: heater
         address: "127.0.0.12:8601"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [fsw]
       # A thermometer whose readings go to the flight computer.
       - device: thermometer
+        moc-in-optional: "true"
         read_size: "16"
         address: "127.0.0.12:8602"
         protocol: "udp"

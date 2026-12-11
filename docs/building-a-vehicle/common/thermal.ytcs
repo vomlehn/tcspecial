@@ -83,6 +83,7 @@ devices:
               - device: hull_temp_1
                 address: "0x48"
                 group: "hull_readings"
+                moc-in-optional: "true"
                 path: "/dev/i2c-1"
                 read_size: "2"
                 sim_address: "127.0.0.36:5403"
@@ -95,6 +96,7 @@ devices:
               - device: hull_temp_2
                 address: "0x49"
                 group: "hull_readings"
+                moc-in-optional: "true"
                 path: "/dev/i2c-1"
                 read_size: "2"
                 sim_address: "127.0.0.36:5404"
@@ -106,6 +108,7 @@ devices:
               - device: hull_temp_3
                 address: "0x4a"
                 group: "hull_readings"
+                moc-in-optional: "true"
                 path: "/dev/i2c-1"
                 read_size: "2"
                 sim_address: "127.0.0.36:5405"

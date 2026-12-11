@@ -52,6 +52,7 @@
                  device's do when nothing aboard touches them. -->
             <device name="sensor">
                 <address>127.0.0.8:5101</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
             </device>
         </type>

@@ -63,6 +63,7 @@ devices:
       # seismometer, so adding it made the seismometer 1, and the ground now
       # hears it on 127.0.0.35:6101 where in stage 1 it heard it on 6100.
       - device: seismometer
+        moc-in-optional: "true"
         read_size: "16"
         address: "127.0.0.36:5401"
         protocol: "udp"
@@ -79,6 +80,7 @@ devices:
                 byte_length: "8"
                 datarate: "9600"
                 max_length: "2"
+                moc-in-optional: "true"
                 path: "/tmp/tcs-deck-regolith"
                 read_timeout: "none"
                 stop_bits: "1"

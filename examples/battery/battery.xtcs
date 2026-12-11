@@ -120,6 +120,7 @@
                          the monitor is on, such as /dev/i2c-1. -->
                     <device name="monitor">
                         <address>0x40</address>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/tmp/tcs-battery-i2c</path>
                         <poll_interval>500 ms</poll_interval>
                         <setup>
@@ -141,12 +142,14 @@
                 <address>127.0.0.6:5302</address>
                 <moc-in-type>u8</moc-in-type>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>shedding</moc-in>
             </device>
             <!-- The shunt in the battery's lead, which sends its current
                  twice a second of its own accord. -->
             <device name="shunt">
                 <address>127.0.0.6:5301</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>battery_amps.shunt</world-out>

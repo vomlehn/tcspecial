@@ -105,6 +105,13 @@ reads straight to the ground over the ``tcspecial`` section's
 sorted, counting from nought. The seismometer is the only node, so it is 0,
 and the ground hears it on 127.0.0.35:6100.
 
+``moc-in-optional: "true"`` says that the seismometer's ``moc-in``, where what
+the ground sends would arrive, is meant to have nothing linked to it: the
+seismometer sends of its own accord, and nothing asks it for a reading.
+Every terminal is linked or marked so, or ``tcs-verify`` warns about it,
+which is how a line somebody meant to draw is noticed. Each stage marks
+what it leaves unused.
+
 .. figure:: shots/vehicle-stage-01.png
    :width: 100%
    :alt: tcs-cfge showing one network device, seismometer, in the Sensors/actuators

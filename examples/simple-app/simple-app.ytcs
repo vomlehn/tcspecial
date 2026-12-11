@@ -41,6 +41,7 @@ gateways:
       # nothing comes back up.
       - gateway: gateway-1
         ground_base: "127.0.0.31:5100"
+        moc-out-optional: "true"
         world-in: [lorem]
 
 devices:

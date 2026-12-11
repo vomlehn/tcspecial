@@ -66,6 +66,7 @@ devices:
               - device: motor_command
                 can_id: "0x127"
                 interface: "vcan0"
+                world-out-optional: "true"
                 moc-in: [gateway]
               # Each Heartbeat goes to the ground as it arrives: four bytes of
               # errors, then the axis's state, its last procedure's result and
@@ -73,6 +74,7 @@ devices:
               - device: motor_status
                 can_id: "0x121"
                 interface: "vcan0"
+                moc-in-optional: "true"
                 world-out:
                   - gateway.motor_status
 

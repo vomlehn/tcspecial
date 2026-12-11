@@ -36,6 +36,7 @@ gateways:
       - gateway: gateway
         address: "127.0.0.16:5000"
         ground_base: "127.0.0.15:5100"
+        moc-out-optional: "true"
         world-in: [altitude, descent_rate, guidance, touchdown]
 
 vehicle:
@@ -87,6 +88,7 @@ devices:
       # The Doppler velocimeter, five a second.
       - device: doppler
         address: "127.0.0.16:5402"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
@@ -96,10 +98,12 @@ devices:
         address: "127.0.0.16:5404"
         moc-in-type: "ratio"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [guidance]
       # The radar altimeter, which sends ten readings a second.
       - device: radar
         address: "127.0.0.16:5401"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "u16"
         world-out:
@@ -107,6 +111,7 @@ devices:
       # The switch on a landing leg, whose 1 is the ground's word that the
       # lander is down: straight to the ground.
       - device: touchdown
+        moc-in-optional: "true"
         read_size: "16"
         address: "127.0.0.16:5403"
         protocol: "udp"

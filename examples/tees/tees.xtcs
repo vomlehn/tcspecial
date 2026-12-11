@@ -61,11 +61,13 @@
             <device name="heater">
                 <address>127.0.0.34:8001</address>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>echo</moc-in>
             </device>
             <!-- A sensor whose readings go to the ground and are copied -->
             <!-- aboard. -->
             <device name="sensor">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>16</read_size>
                 <address>127.0.0.34:8002</address>
                 <protocol>udp</protocol>
@@ -73,6 +75,7 @@
             </device>
             <!-- A device whose data nobody wants yet. -->
             <device name="spare">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>16</read_size>
                 <address>127.0.0.34:8003</address>
                 <protocol>udp</protocol>

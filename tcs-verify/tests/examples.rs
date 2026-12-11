@@ -415,7 +415,10 @@ fn every_example_is_in_the_manual() {
 ///
 /// Except a block that draws a link. It is a piece of a graph shown for the
 /// link, and the node at the other end is somewhere else in the text or
-/// nowhere, so a check of it alone would find a line to nothing.
+/// nowhere, so a check of it alone would find a line to nothing. And for the
+/// same reason, a terminal of a node shown alone is not linked to anything,
+/// so the warning for one is not counted: the shipped configurations, which
+/// are whole graphs, are held to it above.
 #[test]
 fn every_node_in_the_manual_verifies() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -472,10 +475,21 @@ fn every_node_in_the_manual_verifies() {
             let path = dir.path().join(format!("{name}-{line}.ytcs"));
             tcsos::fs::write(&path, &file).unwrap();
             let report = verify(&path, None, tcsverify::Limits::EVERYTHING);
+            let findings: Vec<_> = report
+                .findings
+                .iter()
+                .filter(|f| {
+                    !matches!(
+                        f.problem,
+                        Some(tcsprotocol::graph::check::Problem::UnlinkedTerminal {
+                            ..
+                        })
+                    )
+                })
+                .collect();
             assert!(
-                !report.found_anything(),
-                "the example at {name}:{line} does not verify: {:?}\n{file}",
-                report.findings
+                findings.is_empty(),
+                "the example at {name}:{line} does not verify: {findings:?}\n{file}",
             );
             checked += 1;
         }

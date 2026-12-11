@@ -113,6 +113,7 @@ devices:
               # vehicle it is the bus the monitor is on, such as /dev/i2c-1.
               - device: monitor
                 address: "0x40"
+                moc-in-optional: "true"
                 path: "/tmp/tcs-battery-i2c"
                 poll_interval: "500 ms"
                 setup:
@@ -130,11 +131,13 @@ devices:
         address: "127.0.0.6:5302"
         moc-in-type: "u8"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [shedding]
       # The shunt in the battery's lead, which sends its current twice a
       # second of its own accord.
       - device: shunt
         address: "127.0.0.6:5301"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:

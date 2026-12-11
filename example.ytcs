@@ -27,6 +27,7 @@ gateways:
       - gateway: gateway-1
         address: "127.0.0.38:5000"
         ground_base: "127.0.0.37:5100"
+        moc-out-optional: true
         world-in: [spi-1]
 
 devices:
@@ -39,6 +40,7 @@ devices:
                 path: "/dev/spidev0.0"
                 spi_mode: "0"
                 sim_address: "127.0.0.38:7951"
+                moc-in-optional: true
                 world-out:
                   - gateway-1.spi-1
 

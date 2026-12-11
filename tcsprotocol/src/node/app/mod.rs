@@ -494,6 +494,11 @@ pub fn params_of(
     };
 
     for attribute in attributes.keys() {
+        // A mark that a terminal may be left unlinked is every type's, and
+        // judged where the terminals are: see `crate::graph::terminals`.
+        if crate::graph::terminals::is_optional_mark(attribute) {
+            continue;
+        }
         if !known.iter().any(|(name, _)| name == attribute) {
             let hint = crate::graph::spelled(attribute, |other| {
                 known.iter().any(|(name, _)| *name == other)

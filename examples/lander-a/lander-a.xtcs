@@ -49,6 +49,7 @@
                 <address>127.0.0.24:19600</address>
                 <apid_base>0x400</apid_base>
                 <ground_base>127.0.0.1:19700</ground_base>
+                <moc-out-optional>true</moc-out-optional>
                 <world-in>sky</world-in>
                 <world-in>to_accel_x</world-in>
                 <world-in>to_fuel</world-in>
@@ -60,6 +61,7 @@
                 <address>127.0.0.24:19601</address>
                 <apid_base>0x480</apid_base>
                 <ground_base>127.0.0.1:19750</ground_base>
+                <world-in-optional>true</world-in-optional>
                 <moc-out>sky_quench.gateway_sky</moc-out>
             </gateway>
         </type>
@@ -118,23 +120,27 @@
         <type name="network">
             <device name="accel_x">
                 <address>127.0.0.24:19803</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_accel_x.accel_x</world-out>
             </device>
             <device name="fuel">
                 <address>127.0.0.24:19804</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_fuel.fuel</world-out>
             </device>
             <device name="joystick_3_4_x">
                 <address>127.0.0.24:19805</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_joystick_3_4_x.joystick_3_4_x</world-out>
             </device>
             <device name="sky">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>64</read_size>
                 <address>127.0.0.24:19808</address>
                 <protocol>udp</protocol>
@@ -143,22 +149,26 @@
             <device name="sky_quench">
                 <address>127.0.0.24:19809</address>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>gateway_sky</moc-in>
             </device>
             <device name="thruster_x">
                 <address>127.0.0.24:19806</address>
                 <moc-in-type>ratio</moc-in-type>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>to_joystick_3_4_x</moc-in>
             </device>
             <device name="velocity_x">
                 <address>127.0.0.24:19802</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_velocity_x.velocity_x</world-out>
             </device>
             <device name="x">
                 <address>127.0.0.24:19801</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_x.x</world-out>

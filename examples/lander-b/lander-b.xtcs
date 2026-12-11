@@ -105,11 +105,13 @@
         <type name="network">
             <device name="accel_y">
                 <address>127.0.0.24:20803</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_accel_y.accel_y</world-out>
             </device>
             <device name="crashed">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>16</read_size>
                 <address>127.0.0.24:20807</address>
                 <protocol>udp</protocol>
@@ -118,11 +120,13 @@
             </device>
             <device name="joystick_3_4_y">
                 <address>127.0.0.24:20804</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_joystick_3_4_y.joystick_3_4_y</world-out>
             </device>
             <device name="landed">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>16</read_size>
                 <address>127.0.0.24:20806</address>
                 <protocol>udp</protocol>
@@ -130,6 +134,7 @@
                 <world-out>gateway.landed</world-out>
             </device>
             <device name="ratings">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>64</read_size>
                 <address>127.0.0.24:20809</address>
                 <protocol>udp</protocol>
@@ -138,22 +143,26 @@
             <device name="restart">
                 <address>127.0.0.24:20808</address>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>gateway</moc-in>
             </device>
             <device name="thruster_y">
                 <address>127.0.0.24:20805</address>
                 <moc-in-type>ratio</moc-in-type>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>to_joystick_3_4_y</moc-in>
             </device>
             <device name="velocity_y">
                 <address>127.0.0.24:20802</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_velocity_y.velocity_y</world-out>
             </device>
             <device name="y">
                 <address>127.0.0.24:20801</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_y.y</world-out>

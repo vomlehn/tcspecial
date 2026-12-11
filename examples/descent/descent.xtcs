@@ -40,6 +40,7 @@
             <gateway name="gateway">
                 <address>127.0.0.16:5000</address>
                 <ground_base>127.0.0.15:5100</ground_base>
+                <moc-out-optional>true</moc-out-optional>
                 <world-in>altitude</world-in>
                 <world-in>descent_rate</world-in>
                 <world-in>guidance</world-in>
@@ -96,6 +97,7 @@
             <!-- The Doppler velocimeter, five a second. -->
             <device name="doppler">
                 <address>127.0.0.16:5402</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>descent_rate.doppler</world-out>
@@ -105,11 +107,13 @@
                 <address>127.0.0.16:5404</address>
                 <moc-in-type>ratio</moc-in-type>
                 <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
                 <moc-in>guidance</moc-in>
             </device>
             <!-- The radar altimeter, which sends ten readings a second. -->
             <device name="radar">
                 <address>127.0.0.16:5401</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>u16</world-out-type>
                 <world-out>altitude.radar</world-out>
@@ -117,6 +121,7 @@
             <!-- The switch on a landing leg, whose 1 is the ground's word
                  that the lander is down: straight to the ground. -->
             <device name="touchdown">
+                <moc-in-optional>true</moc-in-optional>
                 <read_size>16</read_size>
                 <address>127.0.0.16:5403</address>
                 <protocol>udp</protocol>

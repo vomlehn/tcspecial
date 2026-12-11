@@ -54,6 +54,7 @@ gateways:
       - gateway: ground
         address: "127.0.0.28:5000"
         ground_base: "127.0.0.27:5100"
+        moc-out-optional: "true"
         world-in: [sensor]
 
 devices:
@@ -64,6 +65,7 @@ devices:
       # down is sized for it rather than for the largest datum there is.
       - device: sensor
         address: "127.0.0.28:5001"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "bytes(16)"
         world-out:

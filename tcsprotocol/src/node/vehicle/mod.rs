@@ -74,8 +74,12 @@ pub fn only_these(
     own: &[&str],
     attributes: &BTreeMap<String, Scalar>,
 ) -> Result<(), String> {
-    let Some(stray) = attributes.keys().find(|a| !own.contains(&a.as_str()))
-    else {
+    // A mark that a terminal may be left unlinked is every type's, and
+    // judged where the terminals are: see `crate::graph::terminals`.
+    let Some(stray) = attributes.keys().find(|a| {
+        !own.contains(&a.as_str())
+            && !crate::graph::terminals::is_optional_mark(a)
+    }) else {
         return Ok(());
     };
     Err(

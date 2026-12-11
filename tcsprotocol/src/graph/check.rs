@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{terminals, Destination, Graph};
+use super::{terminals, Destination, Graph, Node};
 use crate::types::{EndpointConfig, NetworkProtocol};
 use crate::verify::About;
 
@@ -59,6 +59,18 @@ impl Severity {
             Severity::Warning => "warning",
         }
     }
+}
+
+/// A terminal with nothing linked to it: see [`Graph::unlinked_terminals`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnlinkedTerminal {
+    /// The node, by its name.
+    pub node: String,
+    /// The terminal: `world-in`, `world-out`, `moc-in` or `moc-out`.
+    pub terminal: &'static str,
+    /// Whether the node means it to be left unlinked, marked so or always
+    /// so: see [`terminals::is_optional`].
+    pub optional: bool,
 }
 
 /// Something wrong with a configuration.
@@ -333,6 +345,15 @@ pub enum Problem {
     /// does nothing, and a configuration is read by people who want to know
     /// what it does.
     Unconnected { node: String },
+    /// A terminal of a node with no link on it, which the node does not mark
+    /// optional: see [`terminals::OPTIONAL_MARKS`].
+    ///
+    /// A warning and never a refusal, aboard or here: a configuration being
+    /// built is full of terminals not linked yet, and a sensor whose `moc-in`
+    /// nothing drives runs as well as one marked. What the warning is for is
+    /// a line somebody meant to draw, which a reader settles by drawing it or
+    /// by marking the terminal, and either says what was meant.
+    UnlinkedTerminal { node: String, terminal: String },
     /// A line crossing into or out of an included file at a node that file
     /// does not export at that terminal: see [`crate::graph::exports`]. A
     /// line crossing several edges is one problem for each edge whose file
@@ -601,6 +622,7 @@ impl Problem {
             Problem::NotAGatewayLink { from } => About::Node(from.clone()),
             Problem::BindingTwice { .. } => About::Section("commands"),
             Problem::Unconnected { node } => About::Node(node.clone()),
+            Problem::UnlinkedTerminal { node, .. } => About::Node(node.clone()),
             // On the line, where the line is written: the fix may as well be
             // drawing it to another node as exporting this one.
             Problem::NotExported { from, .. } => About::Node(from.clone()),
@@ -664,6 +686,7 @@ impl Problem {
             // has not drawn yet.
             | Problem::NodeOnNoLink { .. }
             | Problem::Unconnected { .. }
+            | Problem::UnlinkedTerminal { .. }
             // And a string or bytes whose most is not yet written.
             | Problem::Unbounded { .. }
             | Problem::Unsized { .. } => Severity::Warning,
@@ -673,18 +696,25 @@ impl Problem {
 
     /// Whether tcspecial refuses to run a configuration with this problem.
     ///
-    /// Every problem but one stops it: a configuration that is wrong, or
+    /// Every problem but two stops it: a configuration that is wrong, or
     /// that has not finished saying what a node needs, is one the vehicle
-    /// cannot run as it stands. A string or bytes with no most is the
+    /// cannot run as it stands. A string or bytes with no most is one
     /// exception, which tcspecial says in its log and runs: it still says
-    /// what it carries, and is held to the most any datum may be.
+    /// what it carries, and is held to the most any datum may be. A terminal
+    /// left unlinked and not marked is the other: an unused terminal does
+    /// nothing aboard, and the mark is for a reader, not for the vehicle.
     ///
     /// # Returns
     ///
-    /// False for [`Problem::Unbounded`] and [`Problem::Unsized`], and true
-    /// for everything else.
+    /// False for [`Problem::Unbounded`], [`Problem::Unsized`] and
+    /// [`Problem::UnlinkedTerminal`], and true for everything else.
     pub fn refused_aboard(&self) -> bool {
-        !matches!(self, Problem::Unbounded { .. } | Problem::Unsized { .. })
+        !matches!(
+            self,
+            Problem::Unbounded { .. }
+                | Problem::Unsized { .. }
+                | Problem::UnlinkedTerminal { .. }
+        )
     }
 
     /// What to print, one problem per line.
@@ -870,6 +900,12 @@ impl Problem {
             Problem::Unconnected { node } => format!(
                 "\"{node}\" has no link to or from it, so nothing reaches it \
                  and nothing reads it"
+            ),
+            Problem::UnlinkedTerminal { node, terminal } => format!(
+                "\"{node}\" has nothing linked to its {terminal}: draw the \
+                 link it was meant to have, or, if the {terminal} is meant to \
+                 be left unused, mark it so on the node with \
+                 {terminal}-optional: true"
             ),
             Problem::NotExported {
                 link,
@@ -1082,6 +1118,109 @@ fn gateway_stray(
 }
 
 impl Graph {
+    /// Every terminal of every node with nothing linked to it, and whether
+    /// the node means it to be so.
+    ///
+    /// The one statement of what an unlinked terminal is: the check warns
+    /// of those not optional, and tcs-cfge lists them all, the optional ones
+    /// after. A command binding counts as a link at the `moc-out` of the
+    /// gateway node it arrives on and at the `moc-in` of the node it sets,
+    /// and a device reporting over the `tcspecial` section's device
+    /// telemetry as one at its `world-out`: each is a link the configuration
+    /// describes rather than draws.
+    ///
+    /// A node none of whose terminals is used at all is left out: it has a
+    /// warning of its own, as a whole -- [`Problem::NodeOnNoLink`] or
+    /// [`Problem::Unconnected`] -- and one for each terminal besides would
+    /// say one thing several times. So is a node whose terminals are its own
+    /// rules' business, a log and a computation other than a rectangular
+    /// wave: see [`terminals::terminals_for`].
+    ///
+    /// # Returns
+    ///
+    /// Each unlinked terminal, in the order of the nodes and then of each
+    /// node's sinks and sources.
+    pub fn unlinked_terminals(&self) -> Vec<UnlinkedTerminal> {
+        let mut used: BTreeSet<(&str, &str)> = BTreeSet::new();
+        for link in &self.links {
+            let origin = link.origin();
+            if let Some(node) = self.node(&origin.node) {
+                if let Ok(Some(terminal)) = terminals::terminal_at(
+                    &node.node_type,
+                    terminals::function_of(node),
+                    origin.input.as_deref(),
+                    false,
+                ) {
+                    used.insert((
+                        node.name.as_str(),
+                        terminals::named(&terminal),
+                    ));
+                }
+            }
+            for destination in link.to.each() {
+                let Destination { node, input } =
+                    Destination::parse(destination);
+                if let Some(at) = self.node(&node) {
+                    if let Ok(Some(terminal)) = terminals::terminal_at(
+                        &at.node_type,
+                        terminals::function_of(at),
+                        input.as_deref(),
+                        true,
+                    ) {
+                        used.insert((
+                            at.name.as_str(),
+                            terminals::named(&terminal),
+                        ));
+                    }
+                }
+            }
+        }
+        for binding in &self.commands {
+            if let Some(node) = self.node(&binding.from) {
+                used.insert((node.name.as_str(), "moc-out"));
+            }
+            if let Some(node) = self.node(&binding.target().node) {
+                used.insert((node.name.as_str(), "moc-in"));
+            }
+        }
+        if let Ok(links) = crate::graph::telemetry::of(self) {
+            for link in links.iter().filter(|l| {
+                l.via == crate::graph::telemetry::Via::DeviceTelemetry
+            }) {
+                if let Some(node) = self.node(&link.source) {
+                    used.insert((node.name.as_str(), "world-out"));
+                }
+            }
+        }
+
+        let mut unlinked = Vec::new();
+        for node in &self.nodes {
+            let Some(has) = terminals::terminals_for(
+                &node.node_type,
+                terminals::function_of(node),
+            ) else {
+                continue;
+            };
+            let name = node.name.as_str();
+            let all = || has.sinks.iter().chain(has.sources);
+            if name.trim().is_empty()
+                || !all().any(|terminal| used.contains(&(name, *terminal)))
+            {
+                continue;
+            }
+            for terminal in all() {
+                if !used.contains(&(name, *terminal)) {
+                    unlinked.push(UnlinkedTerminal {
+                        node: node.name.clone(),
+                        terminal,
+                        optional: terminals::is_optional(node, terminal),
+                    });
+                }
+            }
+        }
+        unlinked
+    }
+
     /// Finds what is wrong with the included files' `exports`, and with the
     /// lines that cross into and out of those files: see
     /// [`crate::graph::exports`].
@@ -1748,12 +1887,48 @@ impl Graph {
             }
         }
 
+        // Except a node whose every terminal is meant to be left unlinked,
+        // marked so or always so -- a rectangular wave set up and not yet
+        // wired to anything -- which says that nothing linked is what was
+        // meant.
+        let all_optional = |node: &Node| {
+            terminals::terminals_for(
+                &node.node_type,
+                terminals::function_of(node),
+            )
+            .is_some_and(|has| {
+                has.sinks
+                    .iter()
+                    .chain(has.sources)
+                    .all(|terminal| terminals::is_optional(node, terminal))
+            })
+        };
         for node in &self.nodes {
             if !node.name.trim().is_empty()
                 && !touched.contains(node.name.as_str())
+                && !all_optional(node)
             {
                 problems.push(Problem::Unconnected {
                     node: node.name.clone(),
+                });
+            }
+        }
+
+        // Every terminal linked, or marked as meant to be left unused; and
+        // every mark one that marks something.
+        for node in &self.nodes {
+            for why in terminals::mark_problems(node) {
+                problems.push(Problem::BadNode {
+                    node: node.name.clone(),
+                    why,
+                });
+            }
+        }
+        for unlinked in self.unlinked_terminals() {
+            if !unlinked.optional {
+                problems.push(Problem::UnlinkedTerminal {
+                    node: unlinked.node,
+                    terminal: unlinked.terminal.to_string(),
                 });
             }
         }
@@ -2040,6 +2215,11 @@ impl Graph {
                 // it has to be told: see `link_types`.
                 if attribute == "carries" && node.node_type.starts_with("tee-")
                 {
+                    continue;
+                }
+                // And any of them may mark a terminal optional, which is
+                // judged where the terminals are.
+                if terminals::is_optional_mark(attribute) {
                     continue;
                 }
                 problems.push(Problem::BadNode {
@@ -3105,7 +3285,7 @@ mod tests {
             vec![node("a", "i2c"), node("fsw", "gateway_fprime")],
             vec![link("a", &["fsw"])],
         );
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
     }
 
     /// An F´ gateway says where its bridge is and where its IDs begin, and
@@ -3190,7 +3370,7 @@ mod tests {
             vec![node("a", "i2c"), node("ground", "gateway_yamcs")],
             vec![link("a", &["ground"])],
         );
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
         let links = crate::graph::telemetry::of(&g).expect("sound");
         assert_eq!(links[0].apid, Some(0x200), "apid_base plus nought");
         let used = crate::graph::telemetry::apids(&g).expect("sound");
@@ -3350,7 +3530,7 @@ mod tests {
             vec![node("a", "i2c"), node("ground", "gateway_yamcs")],
             vec![link("a", &["ground"])],
         );
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
     }
 
     /// Changes one attribute of a graph's `tcspecial` section.
@@ -3391,7 +3571,7 @@ mod tests {
             )
         };
         let g = yamcs();
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
         let links = crate::graph::telemetry::of(&g).expect("sound");
         let b = links.iter().find(|l| l.source == "b").expect("b's link");
         assert_eq!(b.via, crate::graph::telemetry::Via::DeviceTelemetry);
@@ -3543,7 +3723,7 @@ mod tests {
             vec![node("a", "i2c"), node("fsw", "gateway_cfs"), heater],
             vec![link("a", &["fsw"]), link("fsw", &["heater"])],
         );
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
         let used = crate::graph::telemetry::msgids(&g).expect("sound");
         let id_of = |carries: &crate::graph::telemetry::Carries| {
             used.iter().find(|u| &u.carries == carries).map(|u| u.msgid)
@@ -3751,7 +3931,7 @@ mod tests {
             ],
             vec![link("a", &["b"]), link("b", &["c"])],
         );
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
     }
 
     /// Every node that is opened says what opening it takes.
@@ -3937,7 +4117,11 @@ mod tests {
             vec![node("a", "i2c"), node("c", "gateway_radio")],
             vec![link("a", &["c"])],
         );
-        assert_eq!(g.check(), Vec::new(), "this one is sound");
+        assert_eq!(
+            besides_terminals(g.check()),
+            Vec::new(),
+            "this one is sound"
+        );
 
         g.tcspecial = None;
         let problems = g.check();
@@ -4532,7 +4716,11 @@ mod tests {
             vec![node("k", "compute"), node("gateway", "gateway_radio"), m],
             vec![link("k", &["gateway", "m.in0"])],
         );
-        assert_eq!(g.check(), Vec::new(), "a fan-out was refused");
+        assert_eq!(
+            besides_terminals(g.check()),
+            Vec::new(),
+            "a fan-out was refused"
+        );
     }
 
     /// Two nodes of one name are refused.
@@ -4624,7 +4812,7 @@ mod tests {
                     crate::endpoint_config::Scalar::of(*value),
                 );
             }
-            g.check()
+            besides_terminals(g.check())
         };
 
         // Each of the three on its own, with what it belongs to.
@@ -4693,7 +4881,7 @@ mod tests {
             name: "temps".to_string(),
             interval: "3 s".to_string(),
         });
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
 
         // A member may not state an interval of its own: two sensors in one
         // group with intervals each is a configuration disagreeing with
@@ -4763,7 +4951,7 @@ mod tests {
             name: "temps".to_string(),
             interval: "3 s".to_string(),
         });
-        let problems = g.check();
+        let problems = besides_terminals(g.check());
         assert_eq!(
             problems,
             vec![Problem::EmptyGroup {
@@ -4773,7 +4961,28 @@ mod tests {
         assert_eq!(problems[0].severity(), Severity::Error);
 
         g.nodes[0].group = Some("temps".to_string());
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
+    }
+
+    /// Leaves out the warnings for terminals nothing is linked to.
+    ///
+    /// For the tests of other rules, whose small graphs link what the rule
+    /// is about and nothing else: a sensor's `moc-in` and a gateway's
+    /// `moc-out` left unlinked are warned about, and that warning has tests
+    /// of its own below.
+    ///
+    /// # Arguments
+    ///
+    /// * `problems` - What a check found.
+    ///
+    /// # Returns
+    ///
+    /// The same problems, less those warnings.
+    fn besides_terminals(problems: Vec<Problem>) -> Vec<Problem> {
+        problems
+            .into_iter()
+            .filter(|p| !matches!(p, Problem::UnlinkedTerminal { .. }))
+            .collect()
     }
 
     /// A node nothing links to or from is named.
@@ -4843,7 +5052,7 @@ mod tests {
             vec![node("a", "i2c"), sends.clone()],
             vec![link("a", &["gateway"])],
         );
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
 
         let mut g =
             graph(vec![sends, node("thermostat", "compute")], Vec::new());
@@ -5751,7 +5960,7 @@ mod tests {
                 link("c", &["gateway"]),
             ],
         );
-        assert_eq!(g.check(), Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
 
         // And a vehicle node's sink is not: two streams into one link, in
         // whatever order they were sent, with nothing to say which was which.
@@ -6052,5 +6261,185 @@ mod tests {
         let driven = said(&[], vec![link("decide", "sensor")]);
         assert_eq!(driven.len(), 1, "{driven:?}");
         assert!(driven[0].describe().contains("driven"), "{:?}", driven[0]);
+    }
+
+    /// The warnings for unlinked terminals in a graph's problems, as the
+    /// node and the terminal each is about.
+    ///
+    /// # Arguments
+    ///
+    /// * `g` - The graph checked.
+    ///
+    /// # Returns
+    ///
+    /// Each warning's node and terminal, in the order the check gives them.
+    fn unlinked(g: &Graph) -> Vec<(String, String)> {
+        g.check()
+            .into_iter()
+            .filter_map(|p| match p {
+                Problem::UnlinkedTerminal { node, terminal } => {
+                    Some((node, terminal))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The pair, for comparing with what [`unlinked`] gives.
+    ///
+    /// # Arguments
+    ///
+    /// * `node`     - The node's name.
+    /// * `terminal` - The terminal's name.
+    ///
+    /// # Returns
+    ///
+    /// The two, owned.
+    fn at(node: &str, terminal: &str) -> (String, String) {
+        (node.to_string(), terminal.to_string())
+    }
+
+    /// Every terminal nothing is linked to is warned about, naming the node
+    /// and the terminal and both ways to settle it; and the warning neither
+    /// refuses the configuration here nor aboard.
+    #[test]
+    fn a_terminal_nothing_is_linked_to_is_warned_about() {
+        let g = graph(
+            vec![node("a", "i2c"), node("c", "gateway_radio")],
+            vec![link("a", &["c"])],
+        );
+        assert_eq!(unlinked(&g), vec![at("a", "moc-in"), at("c", "moc-out")]);
+        let warning = g
+            .check()
+            .into_iter()
+            .find(|p| matches!(p, Problem::UnlinkedTerminal { .. }))
+            .expect("a warning");
+        assert_eq!(warning.severity(), Severity::Warning);
+        assert!(!warning.refused_aboard());
+        assert_eq!(warning.about(), About::Node("a".to_string()));
+        let said = warning.describe();
+        assert!(said.contains("\"a\""), "{said}");
+        assert!(said.contains("moc-in-optional: true"), "{said}");
+        assert!(said.contains("draw the link"), "{said}");
+    }
+
+    /// A terminal marked optional is not warned about, and a mark of `false`
+    /// is the same as none.
+    #[test]
+    fn a_terminal_marked_optional_is_not_warned_about() {
+        let mut sensor = node("a", "i2c");
+        sensor
+            .attributes
+            .insert("moc-in-optional".into(), Scalar::of("true"));
+        let mut ground = node("c", "gateway_radio");
+        ground
+            .attributes
+            .insert("moc-out-optional".into(), Scalar::of("false"));
+        let g = graph(vec![sensor, ground], vec![link("a", &["c"])]);
+        assert_eq!(unlinked(&g), vec![at("c", "moc-out")]);
+        assert_eq!(besides_terminals(g.check()), Vec::new());
+    }
+
+    /// A command binding uses the gateway's moc-out and the moc-in of the
+    /// node it sets, a link the `commands` section describes; and a device
+    /// reporting over the section's device telemetry uses its world-out.
+    #[test]
+    fn a_binding_and_device_telemetry_use_their_terminals() {
+        let mut g = graph(
+            vec![node("a", "i2c"), node("c", "gateway_radio")],
+            vec![link("a", &["c"])],
+        );
+        g.commands.push(CommandBinding {
+            from: "c".to_string(),
+            sets: "a.address".to_string(),
+        });
+        let found = unlinked(&g);
+        assert!(!found.contains(&at("c", "moc-out")), "{found:?}");
+        assert!(!found.contains(&at("a", "moc-in")), "{found:?}");
+
+        // A sensor drawn to nothing reports over device telemetry, and only
+        // its moc-in is left.
+        let g = graph(vec![node("s", "i2c")], Vec::new());
+        assert_eq!(unlinked(&g), vec![at("s", "moc-in")]);
+    }
+
+    /// A node with no link at all is warned about once, as a whole, and not
+    /// again for each terminal; and one whose every terminal is optional is
+    /// not warned about at all.
+    #[test]
+    fn a_node_with_nothing_linked_is_warned_about_once() {
+        let g = graph(vec![node("lonely", "null-device")], Vec::new());
+        assert_eq!(unlinked(&g), Vec::new());
+        assert!(g
+            .check()
+            .iter()
+            .any(|p| matches!(p, Problem::Unconnected { .. })));
+
+        let mut marked = node("lonely", "null-device");
+        marked
+            .attributes
+            .insert("world-in-optional".into(), Scalar::of("true"));
+        let g = graph(vec![marked], Vec::new());
+        assert_eq!(besides_terminals(g.check()), Vec::new());
+    }
+
+    /// A rectangular wave's world-out is always optional: one not linked to
+    /// anything is not warned about, and a mark on it is refused as saying
+    /// nothing.
+    #[test]
+    fn a_rectangular_wave_needs_nothing_linked() {
+        let wave = |marked: bool| {
+            let mut wave = node("w", "compute");
+            wave.attributes.clear();
+            for (name, value) in [
+                ("function", "rectangular_wave"),
+                ("type-out", "u8"),
+                ("high_state", "1"),
+                ("low_state", "0"),
+                ("period", "1 s"),
+                ("duty_factor", "50 %"),
+            ] {
+                wave.attributes.insert(name.into(), Scalar::of(value));
+            }
+            if marked {
+                wave.attributes
+                    .insert("world-out-optional".into(), Scalar::of("true"));
+            }
+            wave
+        };
+        let g = graph(vec![wave(false)], Vec::new());
+        assert_eq!(g.check(), Vec::new());
+
+        let problems = graph(vec![wave(true)], Vec::new()).check();
+        assert!(
+            problems.iter().any(|p| matches!(
+                p,
+                Problem::BadNode { why, .. } if why.contains("always optional")
+            )),
+            "{problems:?}"
+        );
+    }
+
+    /// A mark is true or false, names a terminal the node has, and is not
+    /// written on a node whose terminals are its own rules' business.
+    #[test]
+    fn a_mark_that_marks_nothing_is_refused() {
+        let refused = |node_type: &str, mark: &str, value: &str| {
+            let mut n = node("n", node_type);
+            n.attributes.insert(mark.into(), Scalar::of(value));
+            let problems = graph(vec![n], Vec::new()).check();
+            problems.into_iter().find_map(|p| match p {
+                Problem::BadNode { why, .. } if why.contains(mark) => Some(why),
+                _ => None,
+            })
+        };
+        let why = refused("i2c", "moc-in-optional", "yes").expect("refused");
+        assert!(why.contains("true or false"), "{why}");
+        let why = refused("i2c", "world-in-optional", "true").expect("refused");
+        assert!(why.contains("has no world-in"), "{why}");
+        let why =
+            refused("compute", "world-out-optional", "true").expect("refused");
+        assert!(why.contains("own rules"), "{why}");
+        assert_eq!(refused("i2c", "moc-in-optional", "true"), None);
     }
 }

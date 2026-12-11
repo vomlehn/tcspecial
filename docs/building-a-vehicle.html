@@ -496,6 +496,7 @@ science computer that sends each reading over UDP of its own accord.</p>
       # sorted, counting from nought, and the seismometer is the only node, so
       # it is 0 and the ground hears it on 127.0.0.35:6100.
       - device: seismometer
+        moc-in-optional: &quot;true&quot;
         read_size: &quot;16&quot;
         address: &quot;127.0.0.36:5401&quot;
         protocol: &quot;udp&quot;
@@ -508,6 +509,12 @@ reads straight to the ground over the <tt class="docutils literal">tcspecial</tt
 <em>node id</em>. A node id is a node's place among the names of all the nodes,
 sorted, counting from nought. The seismometer is the only node, so it is 0,
 and the ground hears it on 127.0.0.35:6100.</p>
+<p><tt class="docutils literal"><span class="pre">moc-in-optional:</span> &quot;true&quot;</tt> says that the seismometer's <tt class="docutils literal"><span class="pre">moc-in</span></tt>, where what
+the ground sends would arrive, is meant to have nothing linked to it: the
+seismometer sends of its own accord, and nothing asks it for a reading.
+Every terminal is linked or marked so, or <tt class="docutils literal"><span class="pre">tcs-verify</span></tt> warns about it,
+which is how a line somebody meant to draw is noticed. Each stage marks
+what it leaves unused.</p>
 <div class="figure">
 <img alt="tcs-cfge showing one network device, seismometer, in the Sensors/actuators column, with no lines." src="shots/vehicle-stage-01.png" style="width: 100%;" />
 <p class="caption">Stage 1 in tcs-cfge: one device, nothing drawn from it.</p>
@@ -540,6 +547,7 @@ It is asked once a second, by its own <tt class="docutils literal">trigger_inter
                 byte_length: &quot;8&quot;
                 datarate: &quot;9600&quot;
                 max_length: &quot;2&quot;
+                moc-in-optional: &quot;true&quot;
                 path: &quot;/tmp/tcs-deck-regolith&quot;
                 read_timeout: &quot;none&quot;
                 stop_bits: &quot;1&quot;
@@ -650,6 +658,7 @@ one place to receive everything from:</p>
       # links to it are written with.
       - gateway: gateway
         ground_base: &quot;127.0.0.35:5100&quot;
+        moc-out-optional: &quot;true&quot;
         world-in: [regolith_kelvin, seismometer]
 
 
@@ -678,6 +687,7 @@ thermostat's decision leaves at its <tt class="docutils literal"><span class="pr
               # that no dummy chip is needed; flown, the chip is opened.
               - device: probe_heater
                 lines: &quot;4&quot;
+                moc-out-optional: &quot;true&quot;
                 path: &quot;/dev/gpiochip1&quot;
                 sim_address: &quot;127.0.0.36:5402&quot;
                 state_interval: &quot;1 s&quot;

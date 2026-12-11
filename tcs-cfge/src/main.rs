@@ -3939,13 +3939,8 @@ fn show_concerns(
                     let Some(window) = shown.concerns.as_ref() else {
                         return;
                     };
-                    let (raised, set_aside) =
-                        concerns_of(&editor.borrow(), &shown);
-                    let list = if window.get_aside() {
-                        set_aside
-                    } else {
-                        raised
-                    };
+                    let list =
+                        listed(&editor.borrow(), &shown, window.get_aside());
                     match list.get(which as usize) {
                         Some(concern) => concern.node().to_string(),
                         None => return,
@@ -3964,13 +3959,33 @@ fn show_concerns(
                         return;
                     };
                     let was_aside = window.get_aside();
-                    let (raised, set_aside) =
-                        concerns_of(&editor.borrow(), &shown);
-                    let list = if was_aside { set_aside } else { raised };
-                    list.get(which as usize).map(|concern| Edit::SetAside {
-                        node: concern.node().to_string(),
-                        kind: concern.kind(),
-                        aside: !was_aside,
+                    let editor = editor.borrow();
+                    let list = listed(&editor, &shown, was_aside);
+                    list.get(which as usize).map(|concern| match concern {
+                        // A terminal is marked optional, or its mark taken
+                        // off, which is the decision tcs-verify reads.
+                        Concern::Terminal {
+                            node,
+                            terminal,
+                            optional,
+                        } => {
+                            let attribute = format!("{terminal}-optional");
+                            Edit::SetAttribute {
+                                node: node.clone(),
+                                was: editor
+                                    .document()
+                                    .node(node)
+                                    .and_then(|n| n.attributes.get(&attribute))
+                                    .cloned(),
+                                attribute,
+                                now: (!optional).then(|| "true".to_string()),
+                            }
+                        }
+                        _ => Edit::SetAside {
+                            node: concern.node().to_string(),
+                            kind: concern.kind(),
+                            aside: !was_aside,
+                        },
                     })
                 };
                 if let Some(edit) = decision {
@@ -4023,6 +4038,113 @@ fn concerns_of(editor: &Editor, views: &Views) -> (Vec<Concern>, Vec<Concern>) {
     editor.document().concerns_with(&views.unfinished.borrow())
 }
 
+/// The concerns one of the two lists shows, in the order its rows number
+/// them: what was set aside; or what has not been looked at, followed by the
+/// terminals nothing is linked to that their nodes mark optional.
+///
+/// # Arguments
+///
+/// * `editor` - The session whose concerns are listed.
+/// * `views`  - The windows, which keep what tcs-verify warned of.
+/// * `aside`  - Whether it is the list of what was set aside.
+///
+/// # Returns
+///
+/// The concerns.
+fn listed(editor: &Editor, views: &Views, aside: bool) -> Vec<Concern> {
+    let (mut raised, set_aside) = concerns_of(editor, views);
+    if aside {
+        return set_aside;
+    }
+    raised.extend(
+        editor
+            .document()
+            .marked_optional(&views.unfinished.borrow()),
+    );
+    raised
+}
+
+/// What a page is called in a heading of the concerns' list.
+///
+/// # Arguments
+///
+/// * `home` - The page: `None` for the top.
+///
+/// # Returns
+///
+/// Its heading.
+fn page_heading(home: &Home) -> String {
+    match home {
+        None => "The top page".to_string(),
+        Some(name) => format!("Subdiagram \"{name}\""),
+    }
+}
+
+/// Makes the rows of one of the two lists of concerns: one for each, and
+/// headings over the terminals nothing is linked to -- those not marked
+/// optional, then those marked -- and over each page's among them.
+///
+/// # Arguments
+///
+/// * `shown` - The concerns, as [`listed`] gives them.
+///
+/// # Returns
+///
+/// The rows, each numbered by its concern's place in `shown`.
+fn concern_rows(shown: &[Concern]) -> Vec<ConcernRow> {
+    let mut rows = Vec::new();
+    let heading = |said: String, depth: i32| ConcernRow {
+        said: said.into(),
+        node: Default::default(),
+        heading: true,
+        depth,
+        which: -1,
+        terminal: false,
+        optional: false,
+    };
+    // Which section and which page the last row was in, so that a heading
+    // is written where either changes.
+    let mut was: Option<(bool, Home)> = None;
+    for (which, concern) in shown.iter().enumerate() {
+        let (depth, terminal, optional) = match concern {
+            Concern::Terminal { optional, .. } => {
+                let page = Qualified::parse(concern.node()).in_;
+                let section = was.as_ref().map(|(marked, _)| *marked);
+                if section != Some(*optional) {
+                    rows.push(heading(
+                        if *optional {
+                            "Terminals marked optional, meant to be left \
+                             unlinked"
+                        } else {
+                            "Terminals with nothing linked to them"
+                        }
+                        .to_string(),
+                        0,
+                    ));
+                }
+                if section != Some(*optional)
+                    || was.as_ref().map(|(_, home)| home) != Some(&page)
+                {
+                    rows.push(heading(page_heading(&page), 1));
+                }
+                was = Some((*optional, page));
+                (2, true, *optional)
+            }
+            _ => (0, false, false),
+        };
+        rows.push(ConcernRow {
+            said: concern.describe().into(),
+            node: concern.node().into(),
+            heading: false,
+            depth,
+            which: which as i32,
+            terminal,
+            optional,
+        });
+    }
+    rows
+}
+
 /// Writes one of the two lists of concerns into their window, if it is
 /// open.
 ///
@@ -4033,19 +4155,14 @@ fn concerns_of(editor: &Editor, views: &Views) -> (Vec<Concern>, Vec<Concern>) {
 /// * `aside`  - Whether to list what was set aside rather than what has not
 ///              been looked at.
 fn list_concerns(editor: &Editor, views: &Views, aside: bool) {
-    let (raised, set_aside) = concerns_of(editor, views);
-    let shown = if aside { set_aside } else { raised };
-    let rows: Vec<ConcernRow> = shown
-        .iter()
-        .map(|concern| ConcernRow {
-            said: concern.describe().into(),
-            node: concern.node().into(),
-        })
-        .collect();
+    let rows = concern_rows(&listed(editor, views, aside));
 
-    // What the Copy button copies: every row, one to a line.
-    let everything: Vec<String> =
-        rows.iter().map(|row| row.said.to_string()).collect();
+    // What the Copy button copies: every row, one to a line, set in as far
+    // as it is shown.
+    let everything: Vec<String> = rows
+        .iter()
+        .map(|row| format!("{}{}", "  ".repeat(row.depth as usize), row.said))
+        .collect();
 
     if let Some(window) = views.concerns.as_ref() {
         window.set_aside(aside);
@@ -4059,7 +4176,10 @@ fn list_concerns(editor: &Editor, views: &Views, aside: bool) {
 /// What "go to it" means. The outline says which node the list was talking
 /// about, the scroll puts it where it can be seen -- a node named in a list
 /// and drawn eight hundred pixels below the fold is a list that points at
-/// nothing -- and the window is what somebody went there to look at.
+/// nothing -- and the window is what somebody went there to look at. On its
+/// own page, which is opened if it is a subdiagram's, and a third of the way
+/// down it where the sheet allows: in full view, with room below it for
+/// the lines a concern is usually about.
 ///
 /// # Arguments
 ///
@@ -4067,25 +4187,11 @@ fn list_concerns(editor: &Editor, views: &Views, aside: bool) {
 /// * `views`  - The windows, one of which shows the node.
 /// * `node`   - The node's qualified name, as a link would give it.
 fn go_to(editor: Rc<RefCell<Editor>>, views: Rc<RefCell<Views>>, node: &str) {
-    let at = editor
-        .borrow()
-        .document()
-        .node(node)
-        .map(|node| node.at)
-        .unwrap_or((0, 0));
-    let home = Qualified::parse(node).in_;
-
-    views
-        .borrow()
-        .chosen
-        .borrow_mut()
-        .insert(home.clone().unwrap_or_default(), node.to_string());
-    if home.is_none() {
-        if let Some(top) = views.borrow().top.upgrade() {
-            top.set_canvas_offset(-(at.1 as f32));
-        }
-    }
-    views.borrow().refresh(&editor.borrow());
+    let (drawing, chosen) = {
+        let views = views.borrow();
+        (views.drawing.clone(), views.chosen.clone())
+    };
+    bring_into_view_at(&editor, &views, &drawing, &chosen, node, A_THIRD);
     show_node(&editor, &views, node);
 }
 
@@ -4140,7 +4246,12 @@ fn go_to_error(
             let dividers = views.borrow().divider.get();
             let ends =
                 ends_of(editor.borrow().document(), &line, &page, dividers);
-            centre_on(&views.borrow(), &page, (ends.from.1 + ends.to.1) / 2.0);
+            place_at(
+                &views.borrow(),
+                &page,
+                (ends.from.1 + ends.to.1) / 2.0,
+                HALF,
+            );
         }
         Fix::Name => {
             let Some(at) = trouble.at else { return };
@@ -4205,6 +4316,37 @@ fn bring_into_view(
     chosen: &Rc<RefCell<BTreeMap<String, String>>>,
     node: &str,
 ) {
+    bring_into_view_at(editor, views, drawing, chosen, node, HALF);
+}
+
+/// Where in a window [`bring_into_view`] puts a node: its middle halfway
+/// down what the window shows.
+const HALF: f32 = 0.5;
+
+/// And where "go to it" from the concerns' list puts one: a third of the way
+/// down, with room below it.
+const A_THIRD: f32 = 1.0 / 3.0;
+
+/// Shows a node on its page, chosen, with its middle at a share of the way
+/// down the window, without opening its window.
+///
+/// # Arguments
+///
+/// * `editor`   - The session the node is in.
+/// * `views`    - The windows.
+/// * `drawing`  - The gesture in hand, which a page opened is wired to.
+/// * `chosen`   - Which node each window shows as chosen.
+/// * `node`     - The node's qualified name.
+/// * `fraction` - How far down the window, from nought at the top to one at
+///                the bottom.
+fn bring_into_view_at(
+    editor: &Rc<RefCell<Editor>>,
+    views: &Rc<RefCell<Views>>,
+    drawing: &Rc<RefCell<Option<Drawing>>>,
+    chosen: &Rc<RefCell<BTreeMap<String, String>>>,
+    node: &str,
+    fraction: f32,
+) {
     let home = Qualified::parse(node).in_;
     if let Some(name) = &home {
         open_page(editor, views, drawing, chosen, name);
@@ -4220,23 +4362,25 @@ fn bring_into_view(
         found.at.1 as f32 + tall as f32 / 2.0
     });
     if let Some(middle) = middle {
-        centre_on(&views.borrow(), &home, middle);
+        place_at(&views.borrow(), &home, middle, fraction);
     }
 }
 
-/// Scrolls a page's window so that a height on its sheet is in the middle of
-/// what it shows, or as near as the top of the sheet allows.
+/// Scrolls a page's window so that a height on its sheet is a share of the
+/// way down what it shows, or as near as the top of the sheet allows.
 ///
 /// # Arguments
 ///
-/// * `views`  - The windows.
-/// * `home`   - The page: `None` for the top.
-/// * `middle` - The height on the sheet, in the sheet's pixels.
-fn centre_on(views: &Views, home: &Home, middle: f32) {
+/// * `views`    - The windows.
+/// * `home`     - The page: `None` for the top.
+/// * `at`       - The height on the sheet, in the sheet's pixels.
+/// * `fraction` - How far down the window, from nought at the top to one at
+///                the bottom.
+fn place_at(views: &Views, home: &Home, at: f32, fraction: f32) {
     let scroll = |window: &MainWindow| {
-        let half = window.get_canvas_view_height() / 2.0;
+        let above = window.get_canvas_view_height() * fraction;
         // Negative as the view goes down the sheet: see `canvas-offset`.
-        window.set_canvas_offset(-(middle - half).max(0.0));
+        window.set_canvas_offset(-(at - above).max(0.0));
     };
     match home {
         None => {
@@ -4733,6 +4877,9 @@ fn verified(editor: &Editor) -> (Vec<Trouble>, Vec<Concern>) {
             let said = finding.message.clone();
             match &finding.problem {
                 _ if at.is_none() => {}
+                // Each terminal is listed from the graph below, those marked
+                // optional with them, which this warning does not say.
+                Some(Problem::UnlinkedTerminal { .. }) => {}
                 Some(Problem::NodeOnNoLink { .. })
                 | Some(Problem::Unconnected { .. }) => {
                     warnings.push(Concern::Unlinked { node, said })
@@ -4756,7 +4903,52 @@ fn verified(editor: &Editor) -> (Vec<Trouble>, Vec<Concern>) {
             fix,
         });
     }
+    warnings.extend(unlinked_terminals(document, config));
     (errors, warnings)
+}
+
+/// Finds every terminal of the configuration's nodes with nothing linked to
+/// it, marked optional or not, as concerns.
+///
+/// tcsprotocol's rule, asked of the files as they are on the disk -- every
+/// edit is saved as it is made -- so that the editor lists what tcs-verify
+/// warns of and nothing else; and the terminals marked optional besides,
+/// which tcs-verify has nothing to say about and the list shows after the
+/// rest. Nothing for files that do not read: their errors say why.
+///
+/// # Arguments
+///
+/// * `document` - The drawing, whose nodes the concerns are about.
+/// * `config`   - The configuration's top file.
+///
+/// # Returns
+///
+/// One [`Concern::Terminal`] for each, about a node the drawing holds, by
+/// that node's absolute name.
+fn unlinked_terminals(
+    document: &Document,
+    config: &std::path::Path,
+) -> Vec<Concern> {
+    let Ok(graph) = tcsprotocol::graph::Graph::load(config) else {
+        return Vec::new();
+    };
+    graph
+        .unlinked_terminals()
+        .into_iter()
+        .filter_map(|unlinked| {
+            // A graph names a node by its bare name across every file, and
+            // the drawing by its page as well: see `subdiagram`.
+            let node = document
+                .nodes
+                .iter()
+                .find(|node| node.name == unlinked.node)?;
+            Some(Concern::Terminal {
+                node: Qualified::of(&node.name, &node.home).absolute(),
+                terminal: unlinked.terminal.to_string(),
+                optional: unlinked.optional,
+            })
+        })
+        .collect()
 }
 
 /// Says an error tcs-verify found as the errors button's menu says it.
@@ -7116,12 +7308,63 @@ fn panel_of(
         })
         .collect();
 
+    // Each terminal the node has, and whether it is meant to be left with
+    // nothing linked to it: the mark tcs-verify reads, offered here beside
+    // what else the node says. Not one that is optional whatever is written,
+    // which takes no mark, nor any of a node whose terminals are its own
+    // rules' business -- a log's, most computations' -- which tcsprotocol
+    // refuses a mark on: its terminals, and not the four the drawing gives
+    // every computation. See `tcsprotocol::graph::terminals`.
+    let marks: Vec<String> = tcsprotocol::graph::terminals::terminals_for(
+        &node.node_type,
+        node.function(),
+    )
+    .map(|has| {
+        has.sinks
+            .iter()
+            .chain(has.sources)
+            .filter(|terminal| {
+                !tcsprotocol::graph::terminals::always_optional(
+                    &node.node_type,
+                    node.function(),
+                    terminal,
+                )
+            })
+            .map(|terminal| format!("{terminal}-optional"))
+            .collect()
+    })
+    .unwrap_or_default();
+    for mark in &marks {
+        let terminal = mark.trim_end_matches("-optional");
+        fields.push(FieldView {
+            about: format!(
+                "Whether the {terminal} is meant to be left with nothing \
+                 linked to it. Left unlinked and not marked, it is a \
+                 warning, and listed among the concerns."
+            )
+            .into(),
+            name: mark.clone().into(),
+            value: node
+                .attributes
+                .get(mark)
+                .cloned()
+                .unwrap_or_default()
+                .into(),
+            required: false,
+            is_heading: false,
+            simulated: false,
+            kind: nodes::BOOLEAN.into(),
+        });
+    }
+
     // Anything the node holds that its type does not declare. Shown rather
     // than dropped: a file from a later build is readable, and an attribute
     // nobody can see is one that gets written back out without anybody
     // knowing it is there.
     for (name, value) in &node.attributes {
-        if declared.iter().any(|declared| &declared.name == name) {
+        if declared.iter().any(|declared| &declared.name == name)
+            || marks.contains(name)
+        {
             continue;
         }
         fields.push(FieldView {
@@ -11912,10 +12155,18 @@ mod tests {
         // the node, said as tcs-verify says it, and not an error.
         let report =
             tcsverify::verify(&path, None, tcsverify::Limits::EVERYTHING);
+        // Not a terminal's: those are listed from the graph, with the ones
+        // marked optional, as the test below says.
         let warning = report
             .findings
             .iter()
-            .find(|f| f.severity == Severity::Warning)
+            .find(|f| {
+                f.severity == Severity::Warning
+                    && !matches!(
+                        f.problem,
+                        Some(Problem::UnlinkedTerminal { .. })
+                    )
+            })
             .expect("tcs-verify should warn about the unfinished node");
         assert!(
             unfinished.iter().any(|concern| matches!(concern,
@@ -11941,6 +12192,54 @@ mod tests {
                         .is_some_and(|p| said_already(p, &editor.faults()));
             assert!(listed, "{finding} is not listed: {said:#?}");
         }
+    }
+
+    /// The concerns' list puts its terminals under headings: those not
+    /// marked optional, then those marked, and each page's under its own;
+    /// each row numbered by its concern's place, and offering to mark or
+    /// unmark it.
+    #[test]
+    fn the_concerns_list_heads_the_terminals_by_page() {
+        let terminal = |node: &str, optional: bool| Concern::Terminal {
+            node: node.to_string(),
+            terminal: "moc-in".to_string(),
+            optional,
+        };
+        let zone = Qualified::of("probe", &Some("zone".to_string())).absolute();
+        let shown = vec![
+            Concern::NothingLeaves {
+                node: "k".to_string(),
+            },
+            terminal("sensor", false),
+            terminal(&zone, false),
+            terminal("ground", true),
+        ];
+        let rows = concern_rows(&shown);
+        let said: Vec<(String, bool, i32, i32)> = rows
+            .iter()
+            .map(|r| (r.said.to_string(), r.heading, r.depth, r.which))
+            .collect();
+        let heading = |said: &str, depth| (said.to_string(), true, depth, -1);
+        assert_eq!(
+            said,
+            vec![
+                (shown[0].describe(), false, 0, 0),
+                heading("Terminals with nothing linked to them", 0),
+                heading("The top page", 1),
+                (shown[1].describe(), false, 2, 1),
+                heading("Subdiagram \"zone\"", 1),
+                (shown[2].describe(), false, 2, 2),
+                heading(
+                    "Terminals marked optional, meant to be left unlinked",
+                    0
+                ),
+                heading("The top page", 1),
+                (shown[3].describe(), false, 2, 3),
+            ]
+        );
+        assert!(rows[3].terminal && !rows[3].optional);
+        assert!(rows[8].terminal && rows[8].optional);
+        assert!(!rows[0].terminal);
     }
 
     /// A node just placed is not an error: the errors button counts what is

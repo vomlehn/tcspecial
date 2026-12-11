@@ -51,9 +51,11 @@ devices:
       - device: heater
         address: "127.0.0.34:8001"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [echo]
       # A sensor whose readings go to the ground and are copied aboard.
       - device: sensor
+        moc-in-optional: "true"
         read_size: "16"
         address: "127.0.0.34:8002"
         protocol: "udp"
@@ -61,6 +63,7 @@ devices:
           - readings.sensor
       # A device whose data nobody wants yet.
       - device: spare
+        moc-in-optional: "true"
         read_size: "16"
         address: "127.0.0.34:8003"
         protocol: "udp"

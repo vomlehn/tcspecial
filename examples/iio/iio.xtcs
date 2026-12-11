@@ -48,6 +48,7 @@
             <gateway name="gateway">
                 <address>127.0.0.22:3640</address>
                 <ground_base>127.0.0.21:3740</ground_base>
+                <moc-out-optional>true</moc-out-optional>
                 <world-in>sensor</world-in>
             </gateway>
         </type>
@@ -67,6 +68,7 @@
                          its buffer and prints the number it was given,
                          which is the path to write here. -->
                     <device name="sensor">
+                        <moc-in-optional>true</moc-in-optional>
                         <read_size>16</read_size>
                         <path>/dev/iio:device1</path>
                         <world-out>gateway.sensor</world-out>

@@ -1776,9 +1776,9 @@ Concerns
 
 Things that might be wrong are counted on a button rather than refused.
 
-A **concern** is a shape that might be a mistake and might be meant: a sensor
-whose readings reach nothing, a vehicle node a stream arrives at and nothing
-leaves, one something leaves and nothing arrives at. None of those stops a
+A **concern** is a shape that might be a mistake and might be meant: a
+terminal with nothing linked to it, a vehicle node a stream arrives at and
+nothing leaves, one something leaves and nothing arrives at. None of those stops a
 configuration being read, and every one of them is the ordinary state of a
 diagram halfway through being drawn -- so an editor that called them errors
 would be an editor crying wolf at its own user, and one that said nothing would
@@ -1793,14 +1793,30 @@ I decide to leave" -- a decision nobody can find again is a decision nobody can
 change.
 
 Which rules apply to a node depends on which pane it is in, because that is
-what the data flow is: a device is where its own data begins and a
-gateway link is where it ends, and the other stream runs the other way. A
-device's ``world-out`` with nothing on it is a concern -- those readings
-reach nobody -- where a computation's is not, a computation being free to send
-its result the other way or to be read by nothing yet. What is asked of a
-vehicle node is that a stream passing through it comes out somewhere, which is
-the shape of the whole graph. A log is the exception by having no data source at
-all: it is where a stream stops on purpose.
+what the data flow is. What is asked of a vehicle node is that a stream
+passing through it comes out somewhere, which is the shape of the whole graph.
+A log is the exception by having no data source at all: it is where a stream
+stops on purpose.
+
+Each terminal of a node whose terminals are fixed -- a device, a gateway
+link, a pass-through, an app, a rectangular wave -- is asked whether it is
+linked or marked optional, which is ``tcs-verify``'s rule
+(``Graph::unlinked_terminals`` in tcsprotocol, the one statement of it) and
+is taken from it, so that the editor says what ``tcs-verify`` says and
+nothing else (kind ``<terminal>-unlinked``). This replaced the editor's own
+rule that a device's or a gateway link's data sources reach something, which
+said the same of fewer terminals and could not be told a terminal was meant
+to be left unused. These come after the other concerns, those not marked
+first and those marked after, each page's under a heading of its own, the
+top page's first; the marked ones are listed for somebody checking what was
+decided, and not counted. One is settled by marking the terminal, not by
+setting it aside: the mark is in the configuration, where ``tcs-verify``
+reads it, and a set-aside is a note only this editor reads. So each row's
+second button is **Mark optional**, or **Unmark** for one marked, an edit of
+the node's attribute that Undo takes back. **Go to it** opens the node's page
+and puts the node a third of the way down the window, in full view and with
+room below it for the lines it is about, and opens the node's window, where a
+tick box for each terminal sets the same mark.
 
 Setting one aside is an edit, so undo takes it back, and it is written in the
 file's own ``tcs-cfge`` section beside where the nodes were drawn: two people
@@ -1820,7 +1836,8 @@ node whose required fields are not all filled in (kind ``unfinished``). Both
 are warnings to ``tcs-verify`` for the reason they are concerns here: the
 configuration has not finished saying something rather than said something
 wrong. The vehicle still refuses a file that has them, which is why they are
-counted and not left out.
+counted and not left out. It runs one with terminals left unlinked, which
+are said in its log.
 
 Errors
 ------
@@ -2077,7 +2094,12 @@ attribute's field has the focus; the node's own ``about`` is shown there while
 no field with something said about it has. At the foot rather than beside each
 field, so that the rows stay a row each however long a sentence is, and as
 words rather than a box, because what a description says is the tree's to say
-and not the node's, and Tab passes it by.
+and not the node's, and Tab passes it by. The same is shown as a tip
+while the pointer rests on a field's name, which tells somebody what a field
+is before they choose it: on the name rather than over the box, which takes
+the pointer's presses itself and so cannot also be what a tip waits on. A
+simulator setting and a section parameter have no ``about`` in the tree, and
+show none.
 
 Every field of a node's window is in view at once, none scrolled out of sight:
 a field out of sight is one its reader does not know is there, and one Tab

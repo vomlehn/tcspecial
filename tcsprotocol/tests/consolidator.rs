@@ -49,11 +49,13 @@ devices:
         address: \"127.0.0.1:7801\"
         protocol: \"udp\"
         world-out-type: \"u32\"
+        moc-in-optional: true
         world-out: [pack.temp]
       - device: valve
         address: \"127.0.0.1:7803\"
         protocol: \"udp\"
         world-out-type: \"boolean\"
+        moc-in-optional: true
         world-out: [pack.valve]
 vehicle:
   - type compute:
@@ -69,6 +71,7 @@ gateways:
       - gateway: gateway
         address: \"127.0.0.1:7600\"
         ground_base: \"127.0.0.1:7700\"
+        moc-out-optional: true
         world-in: [pack]
 ",
         tcsprotocol::InterfaceDigest::of_this_build()

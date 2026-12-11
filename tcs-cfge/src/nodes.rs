@@ -190,8 +190,12 @@ pub const TEXT: &str = "text";
 ///   in hexadecimal in square brackets, or parts of both one after another.
 /// * `boolean` -- `true` or `false`, and nothing else.
 pub const KINDS: &[&str] = &[
-    TEXT, "path", "whole", "interval", "timeout", "bytes", "boolean",
+    TEXT, "path", "whole", "interval", "timeout", "bytes", BOOLEAN,
 ];
+
+/// The kind of an attribute that is `true` or `false`, which the window
+/// offers as a control with two states: see [`KINDS`].
+pub const BOOLEAN: &str = "boolean";
 
 /// A description as a file writes it.
 ///

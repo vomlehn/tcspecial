@@ -97,6 +97,7 @@
                     <device name="hull_temp_1">
                         <address>0x48</address>
                         <group>hull_readings</group>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/i2c-1</path>
                         <read_size>2</read_size>
                         <sim_address>127.0.0.36:5403</sim_address>
@@ -110,6 +111,7 @@
                     <device name="hull_temp_2">
                         <address>0x49</address>
                         <group>hull_readings</group>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/i2c-1</path>
                         <read_size>2</read_size>
                         <sim_address>127.0.0.36:5404</sim_address>
@@ -122,6 +124,7 @@
                     <device name="hull_temp_3">
                         <address>0x4a</address>
                         <group>hull_readings</group>
+                        <moc-in-optional>true</moc-in-optional>
                         <path>/dev/i2c-1</path>
                         <read_size>2</read_size>
                         <sim_address>127.0.0.36:5405</sim_address>

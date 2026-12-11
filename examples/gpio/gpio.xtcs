@@ -75,6 +75,7 @@
                         <lines>0</lines>
                         <path>/dev/gpiochip1</path>
                         <state_interval>500 ms</state_interval>
+                        <world-in-optional>true</world-in-optional>
                         <world-out>gateway.switch</world-out>
                     </device>
                 </part>
@@ -89,6 +90,7 @@
                          put it out, and anything else refused. -->
                     <device name="lamp">
                         <lines>1</lines>
+                        <moc-out-optional>true</moc-out-optional>
                         <path>/dev/gpiochip1</path>
                         <moc-in>gateway</moc-in>
                     </device>

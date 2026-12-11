@@ -88,6 +88,25 @@ pub fn stream_of(terminal: &str) -> Option<(bool, Stream)> {
         .map(|(_, sink, stream)| (*sink, *stream))
 }
 
+/// Gives the table's own name for a terminal, so that what holds a set of
+/// them can borrow it rather than keep a copy.
+///
+/// # Arguments
+///
+/// * `terminal` - The terminal's name.
+///
+/// # Returns
+///
+/// The same name, from the table; a name not one of the four, which a node
+/// whose terminals are fixed never answers, as the empty string, which
+/// matches none of them.
+pub fn named(terminal: &str) -> &'static str {
+    KNOWN
+        .iter()
+        .find(|(name, _, _)| *name == terminal)
+        .map_or("", |(name, _, _)| *name)
+}
+
 /// Finds the terminal at the other end of this one's stream.
 ///
 /// The pairing, as four sentences: a `world-out` may only be linked to a
@@ -481,6 +500,154 @@ pub fn terminal_at(
             )),
         },
     }
+}
+
+/// The attributes that mark a terminal optional, each with its terminal.
+///
+/// A terminal left unlinked is a warning unless the node says it is meant
+/// to be: a sensor that is only read leaves its `moc-in` free, and a heater
+/// that is only driven its `world-out`. Said on the node, in the
+/// configuration, so that it is in both spellings and compared between them,
+/// and what a node is meant to leave unused is said once, where a reader
+/// finds it, rather than guessed at by every tool.
+pub const OPTIONAL_MARKS: [(&str, &str); 4] = [
+    ("world-in-optional", "world-in"),
+    ("world-out-optional", "world-out"),
+    ("moc-in-optional", "moc-in"),
+    ("moc-out-optional", "moc-out"),
+];
+
+/// Whether an attribute is a mark saying a terminal may be left unlinked.
+///
+/// Asked by every node type's list of what it takes, so that each takes the
+/// marks without listing them: what a mark may say is judged here, by
+/// [`mark_problems`], once for every type.
+///
+/// # Arguments
+///
+/// * `attribute` - The attribute's name, as the file wrote it.
+///
+/// # Returns
+///
+/// True for `world-in-optional` and its three companions.
+pub fn is_optional_mark(attribute: &str) -> bool {
+    OPTIONAL_MARKS.iter().any(|(mark, _)| *mark == attribute)
+}
+
+/// Whether a terminal is optional whatever the node says.
+///
+/// A rectangular wave's one terminal, `world-out`: a function generator
+/// drawn and not yet wired to anything is a test signal nobody is using,
+/// which is not a mistake worth a warning.
+///
+/// # Arguments
+///
+/// * `node_type` - The node's `type`.
+/// * `function`  - Its `function`, for a computation.
+/// * `terminal`  - The terminal's name.
+///
+/// # Returns
+///
+/// True where the terminal needs no mark to be left unlinked.
+pub fn always_optional(
+    node_type: &str,
+    function: Option<&str>,
+    terminal: &str,
+) -> bool {
+    node_type == "compute"
+        && function == Some(rectangular_wave::FUNCTION)
+        && terminal == "world-out"
+}
+
+/// Whether a node means one of its terminals to be left unlinked.
+///
+/// # Arguments
+///
+/// * `node`     - The node as the configuration describes it.
+/// * `terminal` - The terminal's name.
+///
+/// # Returns
+///
+/// True where the terminal is always optional or the node marks it
+/// `true`.
+pub fn is_optional(node: &super::Node, terminal: &str) -> bool {
+    always_optional(&node.node_type, function_of(node), terminal)
+        || OPTIONAL_MARKS
+            .iter()
+            .filter(|(_, marked)| *marked == terminal)
+            .any(|(mark, _)| {
+                node.attributes
+                    .get(*mark)
+                    .is_some_and(|said| said.as_str().trim() == "true")
+            })
+}
+
+/// Finds what is wrong with the marks a node writes, if anything.
+///
+/// A mark is `true` or `false`, and names a terminal the node has: one
+/// naming a terminal that is not there marks nothing, most likely a node
+/// whose type was changed and whose marks were left behind, and is refused
+/// by name rather than ignored. So is one on a node whose terminals are its
+/// own rules' business -- a computation's inputs, a log's sources -- and one
+/// on a terminal that is optional already.
+///
+/// # Arguments
+///
+/// * `node` - The node as the configuration describes it.
+///
+/// # Returns
+///
+/// A sentence for each mark that is wrong, naming the node and the mark and
+/// saying what to write instead.
+pub fn mark_problems(node: &super::Node) -> Vec<String> {
+    let function = function_of(node);
+    let terminals = terminals_for(&node.node_type, function);
+    let mut problems = Vec::new();
+    for (mark, terminal) in OPTIONAL_MARKS {
+        let Some(value) = node.attributes.get(mark) else {
+            continue;
+        };
+        let name = &node.name;
+        let value = value.as_str().trim();
+        if value != "true" && value != "false" {
+            problems.push(format!(
+                "\"{name}\": {mark} is \"{value}\", and it is true or false: \
+                 write true to say the node's {terminal} is meant to be left \
+                 unlinked, or take the mark out"
+            ));
+            continue;
+        }
+        let Some(terminals) = terminals else {
+            problems.push(format!(
+                "\"{name}\": {mark} marks nothing, because a {} node's \
+                 terminals are its own rules' business and not left unlinked \
+                 by a mark: take it out",
+                function.unwrap_or(&node.node_type)
+            ));
+            continue;
+        };
+        if !terminals.sinks.contains(&terminal)
+            && !terminals.sources.contains(&terminal)
+        {
+            let mut has: Vec<&str> = terminals.sinks.to_vec();
+            has.extend(terminals.sources);
+            problems.push(format!(
+                "\"{name}\": {mark} marks nothing, because a {} node has no \
+                 {terminal} -- its terminals are {}: take the mark out",
+                function.unwrap_or(&node.node_type),
+                said(&has)
+            ));
+            continue;
+        }
+        if always_optional(&node.node_type, function, terminal) {
+            problems.push(format!(
+                "\"{name}\": {mark} says nothing, because a {} node's \
+                 {terminal} is always optional: take the mark out",
+                function.unwrap_or(&node.node_type)
+            ));
+        }
+    }
+    problems
 }
 
 /// Lists names, for a complaint.

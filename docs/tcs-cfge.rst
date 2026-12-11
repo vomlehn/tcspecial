@@ -153,7 +153,7 @@ side, the selection column on the left and the sheet on the right.
    :alt: The main window on the battery example, with eight numbered
          markers. Along the top the menus File, Edit and View (1). Under
          them the bar: the Undo and Redo arrows, greyed, the Save button,
-         Arrange, 2 concerns, 0 edits can be undone and saved (2). Down the
+         Arrange, 0 edits can be undone and saved (2). Down the
          left the selection column, its lists headed Physical node types,
          Sensor/actuator types, Vehicle node types and Gateway node types (3).
          The rest is the sheet, divided into the Physical pane, with the
@@ -410,7 +410,10 @@ in two columns below the node's own fields, their labels in italic, because
 they are written to the other file. A field
 the configuration requires is marked beside its name; while a field has the
 focus, what the description tree says about it is shown at the foot of the
-window. Several windows may be open at once, so two nodes can be compared side
+window, and the same is shown beside its name while the pointer rests on
+the name. Below the node's own fields is a tick box for each of its
+terminals, ``world-in-optional`` and so on, ticked where the terminal is
+meant to be left with nothing linked to it (see `Concerns`_). Several windows may be open at once, so two nodes can be compared side
 by side, and each stays open until its **Close** button is pressed.
 
 A device's window has a **Datasheet** button under its type. Press it, and
@@ -445,12 +448,23 @@ reported there.
          holding /dev/i2c-1, address, marked and holding 0x48, group holding
          zone_temps, read_size holding 2, sim_address holding
          127.0.0.4:5201, world-out-type holding i16, two tick boxes, ten_bit
-         and pec, unticked, and the rest empty; a comment box; under About,
+         and pec, unticked, and the rest empty; then two more tick boxes,
+         moc-in-optional, ticked, and world-out-optional, unticked; a comment
+         box; under About,
          A temperature sensor on an I2C bus, fixed to a thermal mass; and a
          Close button.
 
    A device's window with no simulator file: its own fields only. Here
    ``temp_1``, of the thermostat example, a TI TMP117.
+
+.. figure:: shots/tcs-cfge-field-tip.png
+   :target: shots/tcs-cfge-field-tip.png
+   :alt: Part of the same window: the fields trigger_interval to timeout,
+         and under the name read_size a pale yellow box saying How many
+         bytes a reading is, at most.
+
+   The pointer resting on a field's name: what the description tree says
+   of it, here ``read_size``'s.
 
 .. figure:: shots/tcs-cfge-device-sim.png
    :target: shots/tcs-cfge-device-sim.png
@@ -630,7 +644,7 @@ For example, to record the battery example's bus voltage in a log of its own:
       :alt: The vehicle list scrolled down to the heading Ends of the
             graph, its log entry marked 1. On the sheet a new node, log-1,
             in the upper right of the Vehicle pane. The bar's Undo button
-            reads add log "log-1", the concerns button 4 concerns, and
+            reads add log "log-1", the concerns button 2 concerns, and
             the bar says 1 edit can be undone.
 
       Click ``log`` in the vehicle list, under *Ends of the graph* (1). A
@@ -662,7 +676,7 @@ For example, to record the battery example's bus voltage in a log of its own:
       :width: 100%
       :alt: A line now runs from bus_volts's upper right terminal to
             log-1's upper left, log-1 marked 4. The bar's Undo button reads
-            link "bus_volts" to "log-1", the concerns button 3 concerns,
+            link "bus_volts" to "log-1", the concerns button 1 concern,
             and the bar says 2 edits can be undone.
 
       Choose it. The line is drawn (4) and written, and Undo names it. One
@@ -848,8 +862,8 @@ An error made while you work is also said once in a small window, headed
 is said again only if it goes away and comes back. Its **Copy** button puts
 what it says on the clipboard.
 
-Here, in the battery example, a port that cannot be one is typed into the
-``shunt``'s window:
+Here, in the battery example, an address whose port cannot be one is typed
+into the ``shunt``'s ``address`` field:
 
 #. .. figure:: shots/tcs-cfge-error-1.png
       :alt: A window headed Something is wrong with the configuration.,
@@ -863,7 +877,7 @@ Here, in the battery example, a port that cannot be one is typed into the
 
 #. .. figure:: shots/tcs-cfge-error-2.png
       :width: 100%
-      :alt: The bar, its Undo button reading set port of "shunt" and a new
+      :alt: The bar, its Undo button reading set address of "shunt" and a new
             button 2 errors; on the sheet the shunt, marked 2, is drawn red.
 
       The ``shunt`` is drawn red (2), and the bar has a ``2 errors``
@@ -894,7 +908,7 @@ Concerns
 --------
 
 A **concern** is a shape that might be a mistake and might be meant: a
-sensor whose readings reach nothing, a vehicle node a stream arrives at and
+terminal with nothing linked to it, a vehicle node a stream arrives at and
 nothing leaves, one something leaves and nothing arrives at. None of them
 stops a configuration being read, and all are normal while a diagram is being
 drawn, so they are counted rather than refused, and not at all while the
@@ -914,6 +928,36 @@ kind of concern: a concern that stops applying leaves both lists by itself.
 An open list is written again after every edit, Undo and Redo, as the
 errors' menu is, so it never shows a concern that has gone or leaves out
 one just raised.
+
+A terminal with nothing linked to it is the warning ``tcs-verify`` gives for
+it (see "terminal" in the tcspecial manual), and is settled by marking the
+terminal optional rather than by setting it aside: the mark is in the
+configuration, where ``tcs-verify`` reads it. These come after the other
+concerns, under the heading **Terminals with nothing linked to them**, each
+page's under a heading of its own, **The top page** first and then each
+subdiagram's. Each has **Mark optional** in place of **Set aside**, which
+writes ``moc-in-optional: "true"`` or the like on the node; Undo takes it
+back. Below them, under **Terminals marked optional, meant to be left
+unlinked**, are the terminals already marked, by page in the same way, each
+with **Unmark**; they are not counted on the button. **Go to it** on any of
+them opens the node's page, if it is a subdiagram's, with the node a third of
+the way down the window, and opens the node's window. A node's window also
+has a tick box for each of its terminals, ``world-in-optional`` and so on,
+which does the same as the two buttons.
+
+.. figure:: shots/tcs-cfge-concerns.png
+   :target: shots/tcs-cfge-concerns.png
+   :alt: A window headed Things that might be wrong. Under the heading
+         Terminals with nothing linked to them, and under it Subdiagram
+         "thermostat-common", two rows, for gpio-out-tmass1's moc-out and
+         temp_2's moc-in, each with Go to it and Mark optional buttons.
+         Under Terminals marked optional, meant to be left unlinked, and
+         the same subdiagram heading, three rows, for gpio-out-tmass2's
+         moc-out and temp_1's and temp_3's moc-in, each with Go to it and
+         Unmark. Copy and Close buttons at the foot.
+
+   The list of concerns on the thermostat example, with two of its marks
+   taken off.
 
 What tcs-cfge refuses
 ---------------------
@@ -940,7 +984,7 @@ writes at once whatever was waiting.
 .. figure:: shots/tcs-cfge-not-saved.png
    :width: 100%
    :alt: The bar with Autosave off: an Undo button reading comment on
-         "bus_volts", 2 concerns, 1 edit can be undone, and not saved.
+         "bus_volts", 1 edit can be undone, and not saved.
 
    With Autosave off, the bar says ``not saved`` until Save writes the edit.
 
@@ -1146,19 +1190,19 @@ Going on from the example under `Errors`_:
 
 #. .. figure:: shots/tcs-cfge-undo-1.png
       :width: 100%
-      :alt: The bar: an Undo button reading set port of "shunt", a greyed
-            Redo arrow, 2 errors, 2 concerns, and 1 edit can be undone; the
+      :alt: The bar: an Undo button reading set address of "shunt", a
+            greyed Redo arrow, 2 errors, and 1 edit can be undone; the
             shunt below, red and selected.
 
-      The last edit set the shunt's port, and the Undo button says so.
+      The last edit set the shunt's address, and the Undo button says so.
 
 #. .. figure:: shots/tcs-cfge-undo-2.png
       :width: 100%
-      :alt: The bar: a greyed Undo arrow, a Redo button reading set port
-            of "shunt", no errors button, 2 concerns, and 0 edits can be
+      :alt: The bar: a greyed Undo arrow, a Redo button reading set
+            address of "shunt", no errors button, and 0 edits can be
             undone; the shunt below no longer red.
 
-      Press it. The port is put back and written, the errors go, and
+      Press it. The address is put back and written, the errors go, and
       **Redo** offers to set it again.
 
 The history

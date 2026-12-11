@@ -97,6 +97,13 @@ which of the four it has, in ``terminals_of`` in
 ``Terminals`` constants there or a new one. A type whose terminals are its own
 business, as a computation's named inputs are, returns ``None``.
 
+A node of a type whose terminals are fixed has each of them linked or marked
+optional, ``moc-in-optional: "true"`` and the like, or ``tcs-verify`` warns of
+it; the marks are accepted by every type with fixed terminals without the
+type doing anything. A terminal that is always meant to be left unused, as a
+rectangular wave's ``world-out`` may be, is named in ``always_optional`` in
+the same file, and a mark on it is refused as saying nothing.
+
 Each terminal carries one type, and both ends of every link state it: a link
 whose ends disagree is refused as the configuration is loaded, saying which
 attribute to change. Nothing is inferred and nothing is converted between nodes.

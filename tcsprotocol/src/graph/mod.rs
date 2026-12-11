@@ -2415,8 +2415,15 @@ gateways:
         assert!(graph.homes["gateway"].ends_with("vehicle.ytcs"));
 
         // And a link across the boundary is sound, which is what including a
-        // file is for, at a node the file exports.
-        assert_eq!(graph.check(), Vec::new(), "{:?}", graph.check());
+        // file is for, at a node the file exports. Its terminals nothing is
+        // linked to are warned about, which is a rule of its own with tests
+        // of its own: see `check`.
+        let problems: Vec<_> = graph
+            .check()
+            .into_iter()
+            .filter(|p| !matches!(p, check::Problem::UnlinkedTerminal { .. }))
+            .collect();
+        assert_eq!(problems, Vec::new());
     }
 
     /// A configuration has no version field, so a file that writes one is

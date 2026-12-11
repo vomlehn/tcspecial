@@ -47,6 +47,7 @@ gateways:
       - gateway: ground
         address: "127.0.0.44:5000"
         ground_base: "127.0.0.43:5100"
+        moc-out-optional: "true"
         world-in: [pattern, heartbeat]
 
 vehicle:

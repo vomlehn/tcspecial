@@ -38,22 +38,26 @@ gateways:
         address: "127.0.0.1:26600"
         apid_base: "0x200"
         ground_base: "127.0.0.1:26700"
+        moc-out-optional: "true"
         world-in: [pack, label]
 
 devices:
   - type network:
       - device: temp
         address: "127.0.0.1:27001"
+        moc-in-optional: "true"
         protocol: udp
         world-out-type: "u16"
         world-out: [pack.temp]
       - device: valve
         address: "127.0.0.1:27002"
+        moc-in-optional: "true"
         protocol: udp
         world-out-type: "boolean"
         world-out: [pack.valve]
       - device: label
         address: "127.0.0.1:27003"
+        moc-in-optional: "true"
         protocol: udp
         world-out-type: "string(8)"
         world-out: [pack.name, gateway.label]

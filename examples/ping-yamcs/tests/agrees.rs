@@ -147,10 +147,12 @@ fn the_python_counts_device_telemetry_apids_as_the_rust_does() {
         \x20           <device name=\"sensor\">\n\
         \x20               <address>127.0.0.1:16801</address>\n\
         \x20               <protocol>udp</protocol>\n\
+        \x20               <moc-in-optional>true</moc-in-optional>\n\
         \x20           </device>\n\
         \x20           <device name=\"tank\">\n\
         \x20               <address>127.0.0.1:16802</address>\n\
         \x20               <protocol>udp</protocol>\n\
+        \x20               <moc-in-optional>true</moc-in-optional>\n\
         \x20           </device>\n\
         \x20       </type>\n\
         \x20   </devices>\n\

@@ -49,6 +49,7 @@ gateways:
       # in its datum.
       - gateway: gateway
         ground_base: "127.0.0.13:5100"
+        moc-out-optional: "true"
         world-in: [housekeeping]
 
 devices:
@@ -56,18 +57,21 @@ devices:
       # A sun sensor's angle, a whole number of two bytes.
       - device: sun
         address: "127.0.0.14:5001"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "u16"
         world-out: [housekeeping.sun]
       # The reaction wheel's speed, signed: it turns either way.
       - device: wheel
         address: "127.0.0.14:5002"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i32"
         world-out: [housekeeping.wheel]
       # The battery's charge, a byte.
       - device: battery
         address: "127.0.0.14:5003"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "u8"
         world-out: [housekeeping.battery, battery_age.battery]
@@ -100,6 +104,8 @@ vehicle:
         executable: "examples/consolidator/battery_age.py"
         app-device-arg: "1"
         app-gateway-arg: "none"
+        moc-in-optional: "true"
+        moc-out-optional: "true"
         world-in-type: "u8"
         world-out-type: "u16"
         world-out: [housekeeping.battery_age]

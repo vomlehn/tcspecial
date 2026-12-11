@@ -1843,12 +1843,14 @@ devices:
                 group: temps
                 path: \"/dev/i2c-1\"
                 read_size: \"2\"
+                moc-in-optional: true
                 world-out: [gateway.sensor]
 gateways:
   - type gateway_radio:
       - gateway: gateway
         address: \"10.0.0.1:5000\"
         ground_base: \"10.0.0.2:5100\"
+        moc-out-optional: true
         world-in: [sensor]
 ";
 
@@ -2180,10 +2182,12 @@ devices:
       - device: DH0
         path: /dev/zero
         read_size: \"4\"
+        moc-in-optional: true
   - type network:
       - device: DH1
         address: \"127.0.0.1:5000\"
         protocol: udp
+        moc-in-optional: true
 ";
 
     const GOOD_SIM: &str = "description: settings\n\
@@ -2232,14 +2236,17 @@ devices:
       - device: first
         path: /dev/urandom
         read_size: \"4\"
+        moc-in-optional: true
         world-out: [nowhere.first]
       - device: second
         path: /dev/full
         read_size: \"4\"
+        moc-in-optional: true
         world-out: [elsewhere.second]
       - device: third
         path: /dev/random
         read_size: \"4\"
+        moc-in-optional: true
         world-out: [anywhere.third]
       # and GOOD's own:
 ",
@@ -2254,7 +2261,7 @@ devices:
         // names, which is the one order a configuration has.
         let lines: Vec<usize> =
             report.findings.iter().map(|f| f.line).collect();
-        assert_eq!(lines, vec![26, 30, 34], "{:?}", report.findings);
+        assert_eq!(lines, vec![26, 31, 36], "{:?}", report.findings);
         for (finding, missing) in
             report
                 .findings
@@ -2550,6 +2557,7 @@ devices:
             devices.push_str(&format!(
                 "      - device: DH{id}\n        path: /dev/null{id}\n        \
                  read_size: \"4\"\n        \
+                 moc-in-optional: true\n        \
                  world-out: [nowhere{id}.DH{id}]\n"
             ));
         }

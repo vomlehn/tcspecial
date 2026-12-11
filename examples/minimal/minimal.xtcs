@@ -63,6 +63,7 @@
             <gateway name="ground">
                 <address>127.0.0.28:5000</address>
                 <ground_base>127.0.0.27:5100</ground_base>
+                <moc-out-optional>true</moc-out-optional>
                 <world-in>sensor</world-in>
             </gateway>
         </type>
@@ -76,6 +77,7 @@
                  it rather than for the largest datum there is. -->
             <device name="sensor">
                 <address>127.0.0.28:5001</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>bytes(16)</world-out-type>
                 <world-out>ground.sensor</world-out>

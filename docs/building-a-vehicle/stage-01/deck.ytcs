@@ -62,6 +62,7 @@ devices:
       # sorted, counting from nought, and the seismometer is the only node, so
       # it is 0 and the ground hears it on 127.0.0.35:6100.
       - device: seismometer
+        moc-in-optional: "true"
         read_size: "16"
         address: "127.0.0.36:5401"
         protocol: "udp"

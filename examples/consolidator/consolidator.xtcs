@@ -55,6 +55,7 @@
                  the ground only in its datum. -->
             <gateway name="gateway">
                 <ground_base>127.0.0.13:5100</ground_base>
+                <moc-out-optional>true</moc-out-optional>
                 <world-in>housekeeping</world-in>
             </gateway>
         </type>
@@ -64,6 +65,7 @@
             <!-- A sun sensor's angle, a whole number of two bytes. -->
             <device name="sun">
                 <address>127.0.0.14:5001</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>u16</world-out-type>
                 <world-out>housekeeping.sun</world-out>
@@ -71,6 +73,7 @@
             <!-- The reaction wheel's speed, signed: it turns either way. -->
             <device name="wheel">
                 <address>127.0.0.14:5002</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>i32</world-out-type>
                 <world-out>housekeeping.wheel</world-out>
@@ -78,6 +81,7 @@
             <!-- The battery's charge, a byte. -->
             <device name="battery">
                 <address>127.0.0.14:5003</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
                 <world-out-type>u8</world-out-type>
                 <world-out>housekeeping.battery</world-out>
@@ -125,6 +129,8 @@
                 <executable>examples/consolidator/battery_age.py</executable>
                 <app-device-arg>1</app-device-arg>
                 <app-gateway-arg>none</app-gateway-arg>
+                <moc-in-optional>true</moc-in-optional>
+                <moc-out-optional>true</moc-out-optional>
                 <world-in-type>u8</world-in-type>
                 <world-out-type>u16</world-out-type>
                 <world-out>housekeeping.battery_age</world-out>

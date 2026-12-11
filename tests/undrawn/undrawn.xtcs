@@ -58,6 +58,7 @@
             <!-- Software on this host that sends its readings over UDP. -->
             <device name="sensor">
                 <address>127.0.0.28:5001</address>
+                <moc-in-optional>true</moc-in-optional>
                 <protocol>udp</protocol>
             </device>
         </type>

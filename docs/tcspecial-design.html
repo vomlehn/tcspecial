@@ -1375,19 +1375,31 @@ sink, one that is only driven -- a heater, a valve, a latch -- has a sink
 and no source, and both are configurations somebody means. Neither is a
 device the configuration describes and nothing reads or drives.</dd>
 <dt>Requirement</dt>
-<dd><p class="first">(Not yet built.) Every terminal is linked, or is marked optional, and an
-unlinked terminal
-not marked optional is a warning, from tcs-verify and from tcs-cfge,
-naming the node and the terminal and saying both ways to settle it. Any
-terminal of a node may be marked, in or out, by an attribute named for
-it: <tt class="docutils literal"><span class="pre">moc-in-optional:</span> true</tt>, <tt class="docutils literal"><span class="pre">world-out-optional:</span> true</tt>, and so on.
+<dd><p class="first">Every terminal is linked, or is marked optional, and an unlinked
+terminal not marked optional is a warning, from tcs-verify and from
+tcs-cfge, naming the node and the terminal and saying both ways to settle it. Any
+terminal of a node whose terminals are fixed may be marked, in or out,
+by an attribute named for it: <tt class="docutils literal"><span class="pre">moc-in-optional:</span> true</tt>,
+<tt class="docutils literal"><span class="pre">world-out-optional:</span> true</tt>, and so on.
 A sensor that is only read marks its <tt class="docutils literal"><span class="pre">moc-in</span></tt>, and a heater that is only
 driven marks its <tt class="docutils literal"><span class="pre">world-out</span></tt>. The mark is in the configuration, so it is
 in the schemas and in what is compared between two spellings, and what a
 node is meant to leave unused is said once, where it can be read, rather
 than guessed at by every tool. A warning, not a refusal: a configuration
-being built is full of terminals not linked yet. A rectangular wave's
-<tt class="docutils literal"><span class="pre">world-out</span></tt> is always optional, and it takes no mark.</p>
+being built is full of terminals not linked yet, and tcspecial runs one
+with unlinked terminals as it is. A rectangular wave's <tt class="docutils literal"><span class="pre">world-out</span></tt> is
+always optional, and it takes no mark.</p>
+<p>A command binding counts as a link at the <tt class="docutils literal"><span class="pre">moc-out</span></tt> of the gateway
+node it arrives on and at the <tt class="docutils literal"><span class="pre">moc-in</span></tt> of the node it sets, and a
+device reporting over the <tt class="docutils literal">tcspecial</tt> section's <tt class="docutils literal">device_telemetry</tt>
+as one at its <tt class="docutils literal"><span class="pre">world-out</span></tt>: each is a link the configuration describes
+rather than draws. A node with no link at all is warned about once, as a
+whole, and not again for each terminal. A mark that says anything but
+<tt class="docutils literal">true</tt> or <tt class="docutils literal">false</tt>, names a terminal the node does not have, or names
+one that is always optional, is refused, as a word nothing reads is. A
+log and a computation other than a rectangular wave take no marks: their
+terminals are their own rules' business, a vote's inputs for one, and
+those rules say what must be linked.</p>
 <p class="last">tcs-cfge lists every unlinked terminal among its concerns, under the
 button that counts them, those not marked optional first and the
 optional ones after, each page's and each subdiagram's under a level of
@@ -4230,8 +4242,7 @@ the time.</dd>
 <dd>It is a computation, and is allowed under every <tt class="docutils literal">simulate</tt> setting.
 Nothing it does reaches past the vehicle's own memory and clock.</dd>
 <dt>Requirement</dt>
-<dd>Its one terminal is <tt class="docutils literal"><span class="pre">world-out</span></tt>, and that is always optional -- not
-yet built, with the rest of optional terminals (see
+<dd>Its one terminal is <tt class="docutils literal"><span class="pre">world-out</span></tt>, and that is always optional (see
 <a class="reference internal" href="#terminals-where-a-link-is-attached">Terminals: where a link is attached</a>): a wave set up and not yet linked
 to anything is a configuration somebody is part-way through, not a
 mistake to warn about.</dd>

@@ -42,6 +42,7 @@ gateways:
       - gateway: gateway
         address: "127.0.0.22:3640"
         ground_base: "127.0.0.21:3740"
+        moc-out-optional: "true"
         world-in: [sensor]
 
 devices:
@@ -57,6 +58,7 @@ devices:
               # enables its buffer and prints the number it was given, which is
               # the path to write here.
               - device: sensor
+                moc-in-optional: "true"
                 read_size: "16"
                 path: "/dev/iio:device1"
                 world-out:

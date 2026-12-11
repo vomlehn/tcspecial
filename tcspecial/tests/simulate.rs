@@ -163,6 +163,7 @@ fn on_a_terminal(slave: &str) -> String {
                 max_length: \"64\"
                 read_timeout: \"none\"
                 stop_bits: \"1\"
+                moc-in-optional: true
 "
     )
 }
@@ -172,6 +173,7 @@ const ON_THE_NETWORK: &str = "  - type network:
       - device: sensor
         address: \"127.0.0.1:9\"
         protocol: \"udp\"
+        moc-in-optional: true
 ";
 
 /// The fixture simulator file that states only a mode.

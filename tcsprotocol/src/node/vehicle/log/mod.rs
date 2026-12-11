@@ -203,7 +203,11 @@ pub fn params_of(
 
     const OWN: [&str; 3] = ["directory", "format", "segment_bytes"];
     for attribute in attributes.keys() {
-        if OWN.contains(&attribute.as_str()) {
+        // A mark that a terminal may be left unlinked is judged where the
+        // terminals are: see `crate::graph::terminals`.
+        if OWN.contains(&attribute.as_str())
+            || crate::graph::terminals::is_optional_mark(attribute)
+        {
             continue;
         }
         return Err(

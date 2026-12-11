@@ -45,12 +45,14 @@ gateways:
         address: "127.0.0.24:19600"
         apid_base: "0x400"
         ground_base: "127.0.0.1:19700"
+        moc-out-optional: "true"
         world-in: [sky, to_accel_x, to_fuel, to_joystick_3_4_x, to_velocity_x,
           to_x]
       - gateway: gateway_sky
         address: "127.0.0.24:19601"
         apid_base: "0x480"
         ground_base: "127.0.0.1:19750"
+        world-in-optional: "true"
         moc-out:
           - sky_quench.gateway_sky
 
@@ -108,23 +110,27 @@ devices:
   - type network:
       - device: accel_x
         address: "127.0.0.24:19803"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_accel_x.accel_x
       - device: fuel
         address: "127.0.0.24:19804"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_fuel.fuel
       - device: joystick_3_4_x
         address: "127.0.0.24:19805"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_joystick_3_4_x.joystick_3_4_x
       - device: sky
+        moc-in-optional: "true"
         read_size: "64"
         address: "127.0.0.24:19808"
         protocol: "udp"
@@ -133,20 +139,24 @@ devices:
       - device: sky_quench
         address: "127.0.0.24:19809"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [gateway_sky]
       - device: thruster_x
         address: "127.0.0.24:19806"
         moc-in-type: "ratio"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [to_joystick_3_4_x]
       - device: velocity_x
         address: "127.0.0.24:19802"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:
           - to_velocity_x.velocity_x
       - device: x
         address: "127.0.0.24:19801"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:

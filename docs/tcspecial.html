@@ -945,6 +945,26 @@ main one, with the same panes, lists, Physical pane and edits.
 A node with no terminal of that stream offers nothing, and a gateway link has none on its right at all: the device data it receives arrives at the
 <tt class="docutils literal"><span class="pre">world-in</span></tt> in its upper left, and what it sends leaves by the
 <tt class="docutils literal"><span class="pre">moc-out</span></tt> in its lower left.</p>
+<p>A terminal with nothing linked to it is a warning, from tcs-verify and
+from tcs-cfge, unless the node marks it as meant to be left unused. The
+mark is an attribute named for the terminal: <tt class="docutils literal"><span class="pre">moc-in-optional:</span> true</tt>,
+or <tt class="docutils literal"><span class="pre">&lt;moc-in-optional&gt;true&lt;/moc-in-optional&gt;</span></tt> in XML, and likewise
+<tt class="docutils literal"><span class="pre">world-in-optional</span></tt>, <tt class="docutils literal"><span class="pre">world-out-optional</span></tt> and <tt class="docutils literal"><span class="pre">moc-out-optional</span></tt>.
+A sensor that is only read marks its <tt class="docutils literal"><span class="pre">moc-in</span></tt>, a heater that is only
+driven marks its <tt class="docutils literal"><span class="pre">world-out</span></tt>, and a gateway node that sends nothing
+marks its <tt class="docutils literal"><span class="pre">moc-out</span></tt>. A command binding counts as a link from the
+gateway node it arrives on, at its <tt class="docutils literal"><span class="pre">moc-out</span></tt>, and to the node it sets,
+at its <tt class="docutils literal"><span class="pre">moc-in</span></tt>; a device reporting over the <tt class="docutils literal">tcspecial</tt> section's
+<tt class="docutils literal">device_telemetry</tt> counts as linked at its <tt class="docutils literal"><span class="pre">world-out</span></tt>. A mark naming
+a terminal the node does not have, or saying anything but <tt class="docutils literal">true</tt> or
+<tt class="docutils literal">false</tt>, is refused. A log, and a computation other than a rectangular
+wave, take no marks: what must be linked to them is their own rules'
+business, a vote's inputs for one. A rectangular wave's <tt class="docutils literal"><span class="pre">world-out</span></tt> is
+always optional, and takes no mark either. A node with no link at all is
+warned about once, as a whole, rather than once for each terminal.
+tcspecial runs a configuration with unlinked terminals as it is: the
+warning is for a line somebody meant to draw, and the mark says that
+nobody did.</p>
 <p class="last">A line's names are not written beside it in tcs-cfge. Resting the pointer
 on a line shows a tip: the node it leaves, the node it reaches and the
 input there where it names one, and under them whatever comment the

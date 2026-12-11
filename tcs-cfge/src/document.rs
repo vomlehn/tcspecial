@@ -271,9 +271,19 @@ pub struct Remark {
 /// [`Document::aside`] for how one is set aside.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Concern {
-    /// A node at the start of a stream whose data reaches nothing: a device
-    /// whose readings go nowhere, a gateway link nothing is listening to.
-    GoesNowhere { node: String, terminal: String },
+    /// A terminal of a node with nothing linked to it, as tcs-verify finds
+    /// it: see `tcsprotocol::graph::Graph::unlinked_terminals`. One the node
+    /// marks optional is listed after the rest and not counted: the mark is
+    /// the decision, and where it is written, so such a concern is settled
+    /// by marking the terminal rather than by setting it aside.
+    Terminal {
+        /// The node, by its absolute name.
+        node: String,
+        /// The terminal: `world-in`, `world-out`, `moc-in` or `moc-out`.
+        terminal: String,
+        /// Whether the node marks it as meant to be left unlinked.
+        optional: bool,
+    },
     /// A vehicle node something arrives at and nothing leaves. The stream
     /// stops there, and a log is the one type that is allowed to stop one.
     NothingLeaves { node: String },
@@ -308,7 +318,7 @@ impl Concern {
     /// The node's absolute name.
     pub fn node(&self) -> &str {
         match self {
-            Concern::GoesNowhere { node, .. }
+            Concern::Terminal { node, .. }
             | Concern::NothingLeaves { node }
             | Concern::NothingArrives { node }
             | Concern::Unfinished { node, .. }
@@ -323,12 +333,12 @@ impl Concern {
     ///
     /// # Returns
     ///
-    /// `<terminal>-goes-nowhere`, `nothing-leaves`, `nothing-arrives`,
+    /// `<terminal>-unlinked`, `nothing-leaves`, `nothing-arrives`,
     /// `unfinished` or `unlinked`.
     pub fn kind(&self) -> String {
         match self {
-            Concern::GoesNowhere { terminal, .. } => {
-                format!("{terminal}-goes-nowhere")
+            Concern::Terminal { terminal, .. } => {
+                format!("{terminal}-unlinked")
             }
             Concern::NothingLeaves { .. } => "nothing-leaves".to_string(),
             Concern::NothingArrives { .. } => "nothing-arrives".to_string(),
@@ -349,9 +359,19 @@ impl Concern {
     /// The line, naming the node.
     pub fn describe(&self) -> String {
         match self {
-            Concern::GoesNowhere { node, terminal } => {
-                format!("\"{node}\": nothing is linked to its {terminal}")
-            }
+            Concern::Terminal {
+                node,
+                terminal,
+                optional: false,
+            } => format!("\"{node}\": nothing is linked to its {terminal}"),
+            Concern::Terminal {
+                node,
+                terminal,
+                optional: true,
+            } => format!(
+                "\"{node}\": its {terminal} is marked optional, and nothing \
+                 is linked to it"
+            ),
             Concern::NothingLeaves { node } => {
                 format!("\"{node}\": something arrives and nothing leaves")
             }
@@ -1572,23 +1592,20 @@ impl Document {
 
     /// What might be wrong, which is not the same as what is wrong.
     ///
-    /// A device whose readings reach nothing, a vehicle node something
-    /// arrives at and nothing leaves, one something leaves and nothing arrives
-    /// at: none of these is a file that cannot be read, and every one of them
-    /// is a diagram somebody has not finished -- or has finished, and meant.
-    /// So they are raised rather than refused, counted on a button, and set
-    /// aside one at a time by whoever decides they are not problems: see
-    /// [`Document::aside`].
+    /// A vehicle node something arrives at and nothing leaves, one something
+    /// leaves and nothing arrives at: neither is a file that cannot be read,
+    /// and each is a diagram somebody has not finished -- or has finished,
+    /// and meant. So they are raised rather than refused, counted on a
+    /// button, and set aside one at a time by whoever decides they are not
+    /// problems: see [`Document::aside`].
     ///
     /// Which rules apply to a node depends on which pane it is in, because the
-    /// data flows one way through the panes: a device is where the device's
-    /// own data begins and a gateway link is where it ends, and the other
-    /// stream runs the other way. So a device's `world-out` with nothing on
-    /// it is a concern -- those readings reach nobody -- where a computation's
-    /// is not, a computation being free to send its result the other way or to
-    /// be read by nothing yet. What is asked of a vehicle node is that a stream
-    /// passing through it comes out somewhere, which is the shape of the whole
-    /// graph: device, vehicle nodes, gateway link.
+    /// data flows one way through the panes. What is asked of a vehicle node
+    /// is that a stream passing through it comes out somewhere, which is the
+    /// shape of the whole graph: device, vehicle nodes, gateway link. A
+    /// device's and a gateway link's terminals are asked whether each is
+    /// linked or marked optional, which is tcs-verify's rule and comes from
+    /// it, among the concerns [`Document::concerns_with`] is given.
     ///
     /// In the document's own order, so the list a person reads is the list in
     /// the file.
@@ -1629,35 +1646,16 @@ impl Document {
                 // `faults` is where it is said.
                 continue;
             };
-            let leaves = |terminal: &str| {
-                self.links.iter().any(|link| {
-                    link.from == name
-                        && crate::style::terminal_for(
-                            &node.node_type,
-                            node.function(),
-                            link.origin.as_deref(),
-                            false,
-                        ) == Some(terminal)
-                })
-            };
             let anything_leaves =
                 self.links.iter().any(|link| link.from == name);
             let anything_arrives =
                 self.links.iter().any(|link| link.to == name);
 
             match crate::pane::pane_of(&node.node_type) {
-                // Where a stream begins: what it sends has to reach
-                // something, or the node is a sensor nobody reads.
-                crate::pane::Pane::Devices | crate::pane::Pane::Gateway => {
-                    for terminal in terminals.sources {
-                        if !leaves(terminal) {
-                            concerns.push(Concern::GoesNowhere {
-                                node: name.clone(),
-                                terminal: (*terminal).to_string(),
-                            });
-                        }
-                    }
-                }
+                // Where a stream begins, each terminal is asked whether it
+                // is linked, or meant not to be, which is tcs-verify's rule
+                // and comes from it: see `Concern::Terminal`.
+                crate::pane::Pane::Devices | crate::pane::Pane::Gateway => {}
                 // And in between, a stream has to come out somewhere. A log
                 // is the exception by having no data source at all: it is
                 // where data stops on purpose.
@@ -1708,10 +1706,18 @@ impl Document {
     /// one node or none; and a node with no line at all that already has a
     /// concern about where its data goes is not said twice.
     ///
+    /// A terminal nothing is linked to comes after the rest, those of each
+    /// page together, the top page's first (see [`Document::by_page`]). One
+    /// marked optional is in neither list -- see
+    /// [`Document::marked_optional`] -- and one not marked is never set
+    /// aside: marking it is how it is settled, the mark being what tcs-verify
+    /// reads.
+    ///
     /// # Arguments
     ///
     /// * `found` - What tcs-verify warned of, as concerns: see
-    ///             [`Concern::Unfinished`] and [`Concern::Unlinked`].
+    ///             [`Concern::Unfinished`], [`Concern::Unlinked`] and
+    ///             [`Concern::Terminal`].
     ///
     /// # Returns
     ///
@@ -1722,23 +1728,85 @@ impl Document {
         found: &[Concern],
     ) -> (Vec<Concern>, Vec<Concern>) {
         let mut concerns = self.concerns();
+        let mut terminals = Vec::new();
         if self.nodes.len() >= 2 {
             let own = concerns.clone();
-            concerns.extend(
-                found
-                    .iter()
-                    .filter(|concern| {
-                        !matches!(concern, Concern::Unlinked { .. })
-                            || !own
-                                .iter()
-                                .any(|said| said.node() == concern.node())
-                    })
-                    .cloned(),
-            );
+            for concern in found {
+                match concern {
+                    Concern::Terminal { optional: true, .. } => {}
+                    Concern::Terminal { .. } => terminals.push(concern.clone()),
+                    Concern::Unlinked { .. }
+                        if own
+                            .iter()
+                            .any(|said| said.node() == concern.node()) => {}
+                    _ => concerns.push(concern.clone()),
+                }
+            }
         }
-        concerns
+        let (mut raised, aside): (Vec<Concern>, Vec<Concern>) = concerns
             .into_iter()
-            .partition(|concern| !self.aside.contains(&concern.key()))
+            .partition(|concern| !self.aside.contains(&concern.key()));
+        raised.extend(self.by_page(terminals));
+        (raised, aside)
+    }
+
+    /// The terminals nothing is linked to that their nodes mark optional,
+    /// each page's together: listed after the concerns, for somebody
+    /// checking what was decided, and not counted among them.
+    ///
+    /// # Arguments
+    ///
+    /// * `found` - What tcs-verify warned of, as concerns.
+    ///
+    /// # Returns
+    ///
+    /// Each [`Concern::Terminal`] marked optional, by page; none while there
+    /// is one node or none, as for the rest.
+    pub fn marked_optional(&self, found: &[Concern]) -> Vec<Concern> {
+        if self.nodes.len() < 2 {
+            return Vec::new();
+        }
+        self.by_page(
+            found
+                .iter()
+                .filter(|c| {
+                    matches!(c, Concern::Terminal { optional: true, .. })
+                })
+                .cloned()
+                .collect(),
+        )
+    }
+
+    /// Puts concerns in the order of the pages their nodes are on: the top
+    /// page's first, then each subdiagram's in the order the document holds
+    /// its first node, and within a page in the order given.
+    ///
+    /// # Arguments
+    ///
+    /// * `concerns` - The concerns.
+    ///
+    /// # Returns
+    ///
+    /// The same concerns, reordered.
+    pub fn by_page(&self, mut concerns: Vec<Concern>) -> Vec<Concern> {
+        let pages: Vec<&Home> = {
+            let mut pages: Vec<&Home> = vec![&None];
+            for node in &self.nodes {
+                if !pages.contains(&&node.home) {
+                    pages.push(&node.home);
+                }
+            }
+            pages
+        };
+        let page_of = |concern: &Concern| {
+            let home = Qualified::parse(concern.node()).in_;
+            pages
+                .iter()
+                .position(|page| **page == home)
+                .unwrap_or(pages.len())
+        };
+        concerns.sort_by_key(page_of);
+        concerns
     }
 
     /// Which nodes share a name with another node, in the order the file holds
@@ -4948,6 +5016,7 @@ pub fn thermostat_example() -> Document {
     set(&mut document, "temp_1", "group", "zone_temps");
     set(&mut document, "temp_1", "read_size", "2");
     set(&mut document, "temp_1", "world-out-type", "i16");
+    set(&mut document, "temp_1", "moc-in-optional", "true");
     note(
         &mut document,
         "temp_1",
@@ -4962,6 +5031,7 @@ pub fn thermostat_example() -> Document {
     set(&mut document, "temp_2", "group", "zone_temps");
     set(&mut document, "temp_2", "read_size", "2");
     set(&mut document, "temp_2", "world-out-type", "i16");
+    set(&mut document, "temp_2", "moc-in-optional", "true");
     note(
         &mut document,
         "temp_2",
@@ -4977,6 +5047,9 @@ pub fn thermostat_example() -> Document {
     // Three bytes, which the vehicle reads as the u32 the node sends.
     set(&mut document, "temp_3", "world-out-type", "u32");
     set(&mut document, "temp_3", "format", "u24_be");
+    // Read on its group's interval, and asked for nothing: nothing reaches
+    // its moc-in, which is meant.
+    set(&mut document, "temp_3", "moc-in-optional", "true");
     note(
         &mut document,
         "temp_3",
@@ -5040,6 +5113,8 @@ pub fn thermostat_example() -> Document {
         place(&mut document, name, "gpio_out", at);
         set(&mut document, name, "path", "/dev/gpiochip0");
         set(&mut document, name, "lines", lines);
+        // Driven, and what they were driven to goes nowhere: meant.
+        set(&mut document, name, "moc-out-optional", "true");
     }
     note(
         &mut document,
@@ -6380,7 +6455,7 @@ mod tests {
             // is undone like any other.
             Edit::SetAside {
                 node: "a".into(),
-                kind: "world-out-goes-nowhere".into(),
+                kind: "nothing-leaves".into(),
                 aside: true,
             },
             // A node shown at its subdiagram's edge, which its undo hides
@@ -7008,19 +7083,24 @@ mod tests {
             document.concerns()
         );
 
+        // Nor what tcs-verify says of it.
+        let found = |node: &str| Concern::Terminal {
+            node: node.to_string(),
+            terminal: "moc-out".to_string(),
+            optional: false,
+        };
+        assert!(document.concerns_with(&[found("gateway-1")]).0.is_empty());
+
         // And the rules come back as soon as there is a graph for them: a
         // device and a ground station with nothing between them is two
-        // nodes, and the device's readings reach nobody.
+        // nodes, each with terminals nothing is linked to.
         document.apply(&Edit::AddNode {
             name: "i2c-1".to_string(),
             node_type: "i2c".to_string(),
             home: None,
         });
-        let raised = document.concerns();
-        assert!(
-            raised.iter().any(|concern| concern.node() == "i2c-1"),
-            "two nodes and no line between them: {raised:?}"
-        );
+        let (raised, _) = document.concerns_with(&[found("gateway-1")]);
+        assert_eq!(raised, vec![found("gateway-1")]);
     }
 
     /// A duplicate name is put right by position, and the links stay with
@@ -7130,11 +7210,10 @@ mod tests {
         assert_eq!(document.spare_name(3), "temp_1-1");
     }
 
-    /// Three shapes, and which rules apply depends on the pane: a device is
-    /// where the device's own data begins and a gateway link where it ends, so
-    /// those two are asked whether what they send reaches anything, and a
-    /// vehicle node is asked whether a stream passing through it comes out
-    /// somewhere.
+    /// Which rules apply depends on the pane: a vehicle node is asked
+    /// whether a stream passing through it comes out somewhere, and a
+    /// device's and a gateway link's terminals are tcs-verify's to ask,
+    /// among what it warned of.
     #[test]
     fn what_might_be_wrong_is_raised_and_can_be_set_aside() {
         use crate::journal::Link;
@@ -7149,24 +7228,13 @@ mod tests {
             document.apply(&add(name, node_type));
         }
 
-        // Nothing drawn: the device's readings reach nothing and so does
-        // what the ground sends. The two vehicle nodes are not accused of
-        // anything -- a node nothing is linked to either way is a node
-        // somebody has just placed.
-        let said: Vec<String> =
-            document.concerns().iter().map(|c| c.kind()).collect();
-        assert_eq!(
-            said,
-            vec![
-                "world-out-goes-nowhere".to_string(),
-                "moc-out-goes-nowhere".to_string()
-            ],
-            "{:?}",
-            document.concerns()
-        );
+        // Nothing drawn: the drawing's own rules say nothing -- a node
+        // nothing is linked to either way is a node somebody has just
+        // placed.
+        assert_eq!(document.concerns(), Vec::new());
 
-        // The readings reach a computation: the device is answered, and the
-        // computation is now one a stream stops at.
+        // The readings reach a computation, which is now one a stream stops
+        // at.
         document.apply(&Edit::AddLink {
             link: Link::joining(
                 "sensor",
@@ -7177,25 +7245,34 @@ mod tests {
         });
         let said: Vec<String> =
             document.concerns().iter().map(|c| c.kind()).collect();
-        assert!(
-            !said.contains(&"world-out-goes-nowhere".to_string()),
-            "{said:?}"
-        );
-        assert!(said.contains(&"nothing-leaves".to_string()), "{said:?}");
+        assert_eq!(said, vec!["nothing-leaves".to_string()]);
 
-        // And on to the ground, which is the shape the whole graph is: a
+        // Set aside, it leaves the first list for the second.
+        let concern = document.concerns().first().cloned().expect("one");
+        document.apply(&Edit::SetAside {
+            node: concern.node().to_string(),
+            kind: concern.kind(),
+            aside: true,
+        });
+        let (raised, aside) = document.concerns_apart();
+        assert!(raised.is_empty(), "{raised:?}");
+        assert_eq!(aside.len(), 1);
+        assert_eq!(aside[0].node(), "zone_temp");
+
+        // Taken up again, it comes back.
+        document.apply(&Edit::SetAside {
+            node: concern.node().to_string(),
+            kind: concern.kind(),
+            aside: false,
+        });
+        assert_eq!(document.concerns_apart().0.len(), 1);
+
+        // On to the ground, which is the shape the whole graph is: a
         // device, vehicle nodes, a gateway link.
         document.apply(&Edit::AddLink {
             link: Link::joining("zone_temp", Some("world-out"), "ground", None),
         });
-        let said: Vec<String> =
-            document.concerns().iter().map(|c| c.kind()).collect();
-        assert_eq!(
-            said,
-            vec!["moc-out-goes-nowhere".to_string()],
-            "{:?}",
-            document.concerns()
-        );
+        assert_eq!(document.concerns(), Vec::new());
 
         // A log is where a stream stops on purpose: something arrives and
         // nothing leaves, and that is what a log is for.
@@ -7207,32 +7284,56 @@ mod tests {
                 None,
             ),
         });
-        assert!(
-            !document.concerns().iter().any(|c| c.node() == "hkeeping"),
-            "{:?}",
-            document.concerns()
+        assert_eq!(document.concerns(), Vec::new());
+    }
+
+    /// A terminal nothing is linked to, as tcs-verify finds it, is raised
+    /// after the drawing's own concerns, each page's together; one marked
+    /// optional is listed apart and not raised; and neither is ever set
+    /// aside, the mark being how one is settled.
+    #[test]
+    fn a_terminal_nothing_is_linked_to_is_raised_unless_marked() {
+        let mut document = Document::new();
+        document.apply(&add("sensor", "i2c"));
+        document.apply(&add("ground", "gateway_radio"));
+        document.apply(&Edit::AddNode {
+            name: "probe".to_string(),
+            node_type: "i2c".to_string(),
+            home: Some("zone".to_string()),
+        });
+        let terminal = |node: &str, optional: bool| Concern::Terminal {
+            node: node.to_string(),
+            terminal: "moc-in".to_string(),
+            optional,
+        };
+        let probe =
+            Qualified::of("probe", &Some("zone".to_string())).absolute();
+        let found = vec![
+            terminal(&probe, false),
+            terminal("sensor", true),
+            terminal("ground", false),
+        ];
+        let (raised, aside) = document.concerns_with(&found);
+        assert_eq!(
+            raised,
+            vec![terminal("ground", false), terminal(&probe, false)]
+        );
+        assert!(aside.is_empty());
+        assert_eq!(
+            document.marked_optional(&found),
+            vec![terminal("sensor", true)]
         );
 
-        // What is left is the ground's own: nothing is listening to what it
-        // sends. Set aside, it leaves the first list for the second.
-        let concern = document.concerns().first().cloned().expect("one left");
+        // A set-aside written for one by hand changes nothing.
         document.apply(&Edit::SetAside {
-            node: concern.node().to_string(),
-            kind: concern.kind(),
+            node: "ground".into(),
+            kind: terminal("ground", false).kind(),
             aside: true,
         });
-        let (raised, aside) = document.concerns_apart();
-        assert!(raised.is_empty(), "{raised:?}");
-        assert_eq!(aside.len(), 1);
-        assert_eq!(aside[0].node(), "ground");
-
-        // Taken up again, it comes back.
-        document.apply(&Edit::SetAside {
-            node: concern.node().to_string(),
-            kind: concern.kind(),
-            aside: false,
-        });
-        assert_eq!(document.concerns_apart().0.len(), 1);
+        assert_eq!(document.concerns_with(&found).0.len(), 2);
+        assert!(terminal("ground", true)
+            .describe()
+            .contains("marked optional"));
     }
 
     /// A concern that stops applying leaves both lists by itself.
@@ -7247,12 +7348,21 @@ mod tests {
 
         let mut document = Document::new();
         document.apply(&add("sensor", "i2c"));
+        document.apply(&add("zone_temp", "compute"));
         document.apply(&add("ground", "gateway_radio"));
+        document.apply(&Edit::AddLink {
+            link: Link::joining(
+                "sensor",
+                Some("world-out"),
+                "zone_temp",
+                Some("in0"),
+            ),
+        });
         let concern = document
             .concerns()
             .into_iter()
-            .find(|c| c.node() == "sensor")
-            .expect("the device's readings reach nothing");
+            .find(|c| c.node() == "zone_temp")
+            .expect("what reaches the computation goes no further");
         document.apply(&Edit::SetAside {
             node: concern.node().to_string(),
             kind: concern.kind(),
@@ -7260,18 +7370,16 @@ mod tests {
         });
         assert_eq!(document.concerns_apart().1.len(), 1);
 
-        // Drawn, and it is gone from both lists -- while the decision is
-        // still in the document, which is what makes it come back if the line
-        // is deleted.
+        // Drawn, and it is gone from both lists.
         document.apply(&Edit::AddLink {
-            link: Link::joining("sensor", Some("world-out"), "ground", None),
+            link: Link::joining("zone_temp", Some("world-out"), "ground", None),
         });
         let (raised, aside) = document.concerns_apart();
         assert!(
             !raised
                 .iter()
                 .chain(aside.iter())
-                .any(|c| c.node() == "sensor"),
+                .any(|c| c.node() == "zone_temp"),
             "{raised:?} {aside:?}"
         );
         // The decision is still in the document, which is what makes it come
@@ -7286,7 +7394,7 @@ mod tests {
         document.apply(&add("sensor", "i2c"));
         document.apply(&Edit::SetAside {
             node: "sensor".into(),
-            kind: "world-out-goes-nowhere".into(),
+            kind: "nothing-leaves".into(),
             aside: true,
         });
 
@@ -7294,7 +7402,7 @@ mod tests {
         assert!(
             yaml.contains(
                 "  set-aside:\n    - { node: sensor, concern: \
-                 world-out-goes-nowhere }"
+                 nothing-leaves }"
             ),
             "{yaml}"
         );
@@ -7303,7 +7411,7 @@ mod tests {
             xml.contains(concat!(
                 "<set-aside>\n",
                 "            <node name=\"sensor\" ",
-                "concern=\"world-out-goes-nowhere\"/>\n",
+                "concern=\"nothing-leaves\"/>\n",
                 "        </set-aside>"
             )),
             "{xml}"

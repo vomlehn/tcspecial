@@ -63,12 +63,14 @@ devices:
       - device: heater
         address: "127.0.0.18:9001"
         protocol: "udp"
+        world-out-optional: "true"
         moc-in: [fsw]
       # A thermometer, two bytes, signed, big endian, in sixteenths of a degree,
       # whose readings go to the flight computer as they are, and to zone_temp
       # to be made a temperature.
       - device: thermometer
         address: "127.0.0.18:9002"
+        moc-in-optional: "true"
         protocol: "udp"
         world-out-type: "i16"
         world-out:

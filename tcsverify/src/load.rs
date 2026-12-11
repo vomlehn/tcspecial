@@ -107,6 +107,11 @@ pub fn load(request: &Request, built: &[&str]) -> Loaded {
                     // is read: what tcspecial would do with it depends on it.
                     Err(why) => (None, Outcome::Refused(vec![shown(why)])),
                 };
+            // What stops a start, and only that: a finding whose problem
+            // tcspecial runs with -- a string or bytes with no most, a
+            // terminal left unlinked -- is said in the log among the
+            // warnings instead (see `warnings_of`), or a start would refuse
+            // what `Problem::refused_aboard` says it runs.
             let verified = if *verify {
                 crate::verify_built(
                     path,
@@ -114,9 +119,15 @@ pub fn load(request: &Request, built: &[&str]) -> Loaded {
                     crate::Limits::EVERYTHING,
                     built,
                 )
-                .lines()
-                .into_iter()
-                .map(|(_, line)| line)
+                .findings
+                .iter()
+                .filter(|finding| {
+                    finding
+                        .problem
+                        .as_ref()
+                        .is_none_or(|problem| problem.refused_aboard())
+                })
+                .map(|finding| finding.to_string())
                 .collect()
             } else {
                 Vec::new()
@@ -237,6 +248,44 @@ mod tests {
             tcsprotocol::config_digest::digest_of_file(&path).expect("digest")
         );
         assert!(read.problems.is_empty(), "{:?}", read.problems);
+    }
+
+    /// A warning tcspecial runs with does not stop a start: a terminal
+    /// left unlinked is said among the warnings, and not among what
+    /// tcs-verify says refuses the configuration.
+    #[test]
+    fn a_terminal_left_unlinked_does_not_stop_a_start() {
+        let dir = tempfile::tempdir().expect("a directory");
+        let example = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../examples/minimal");
+        let text = tcsos::fs::read_to_string(example.join("minimal.ytcs"))
+            .expect("the example");
+        let unmarked = text.replace("        moc-in-optional: \"true\"\n", "");
+        assert_ne!(unmarked, text, "the example marks its sensor's moc-in");
+        let path = dir.path().join("minimal.ytcs");
+        tcsos::fs::write(&path, unmarked).expect("written");
+        tcsos::fs::copy(
+            example.join("minimal-sim.yaml"),
+            dir.path().join("minimal-sim.yaml"),
+        )
+        .expect("copied");
+
+        let loaded = load(
+            &Request::CommandLine { path, verify: true },
+            &tcsprotocol::graph::built::OPTIONAL_TYPES,
+        );
+        assert!(loaded.verified.is_empty(), "{:?}", loaded.verified);
+        let Outcome::Read(read) = loaded.outcome else {
+            panic!("not read: {:?}", loaded.outcome);
+        };
+        assert!(read.problems.is_empty(), "{:?}", read.problems);
+        assert!(
+            read.warnings
+                .iter()
+                .any(|w| w.contains("nothing linked to its moc-in")),
+            "{:?}",
+            read.warnings
+        );
     }
 
     /// A file that is not there is refused, saying which.

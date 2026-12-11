@@ -103,6 +103,7 @@ devices:
               # warming the mass. The switch's fault output is not wired here.
               - device: gpio-out-tmass1
                 lines: "4"
+                moc-out-optional: "true"
                 path: "/dev/gpiochip1"
                 sim_address: "127.0.0.4:5204"
                 state_interval: "1 s"
@@ -111,6 +112,7 @@ devices:
                   - gateway.gpio-out-tmass1
               - device: gpio-out-tmass2
                 lines: "5"
+                moc-out-optional: "true"
                 path: "/dev/gpiochip1"
                 sim_address: "127.0.0.4:5205"
                 state_interval: "1 s"
@@ -133,6 +135,7 @@ devices:
               - device: temp_1
                 address: "0x48"
                 group: "zone_temps"
+                moc-in-optional: "true"
                 path: "/dev/i2c-1"
                 read_size: "2"
                 sim_address: "127.0.0.4:5201"
@@ -144,6 +147,7 @@ devices:
               - device: temp_2
                 address: "0x49"
                 group: "zone_temps"
+                moc-in-optional: "true"
                 path: "/dev/i2c-1"
                 read_size: "2"
                 sim_address: "127.0.0.4:5202"
@@ -162,6 +166,7 @@ devices:
                 format: "i16_be"
                 group: "zone_temps"
                 max_speed: "1000000"
+                moc-in-optional: "true"
                 path: "/dev/spidev0.0"
                 read_size: "2"
                 spi_mode: "0"

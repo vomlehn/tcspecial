@@ -54,9 +54,10 @@ pub struct Loaded {
     /// `None` for one read from the store, which the run's file does not
     /// describe.
     pub run: Option<Run>,
-    /// What tcs-verify says of the configuration, each line with its file
-    /// and line number, where tcsload was asked to verify it; empty where
-    /// it found nothing or was not asked.
+    /// What tcs-verify says of the configuration that stops a start, each
+    /// line with its file and line number, where tcsload was asked to verify
+    /// it; empty where it found nothing that does or was not asked. A
+    /// warning tcspecial runs with is among the outcome's warnings instead.
     pub verified: Vec<String>,
     /// What was read, or why nothing could be.
     pub outcome: Outcome,

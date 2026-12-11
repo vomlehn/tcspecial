@@ -54,6 +54,8 @@ fi
 %dir /opt/tcs
 %dir /opt/tcs/bin
 %dir /opt/tcs/sbin
+%dir /opt/tcs/libexec
+%dir /opt/tcs/libexec/check
 %dir /opt/tcs/share
 %dir /opt/tcs/share/doc
 %dir /opt/tcs/share/examples
@@ -64,5 +66,6 @@ fi
 %doc /opt/tcs/share/doc/tcspecial-examples
 %config(noreplace) /etc/profile.d/tcspecial-examples.sh
 /opt/tcs/sbin/tcspecial-examples-links
+/opt/tcs/libexec/check/tcspecial-examples
 
 %include %{_sourcedir}/changelog.inc

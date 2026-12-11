@@ -50,6 +50,7 @@ fi
 %dir /opt/tcs/bin
 %dir /opt/tcs/sbin
 %dir /opt/tcs/libexec
+%dir /opt/tcs/libexec/check
 %dir /opt/tcs/share
 %dir /opt/tcs/share/doc
 /opt/tcs/bin/tcs-moc
@@ -77,5 +78,6 @@ fi
 %doc /opt/tcs/share/doc/tcspecial-test
 %config(noreplace) /etc/profile.d/tcspecial-test.sh
 /opt/tcs/sbin/tcspecial-test-links
+/opt/tcs/libexec/check/tcspecial-test
 
 %include %{_sourcedir}/changelog.inc

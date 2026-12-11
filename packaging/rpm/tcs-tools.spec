@@ -75,6 +75,8 @@ fi
 %dir /opt/tcs
 %dir /opt/tcs/bin
 %dir /opt/tcs/sbin
+%dir /opt/tcs/libexec
+%dir /opt/tcs/libexec/check
 %dir /opt/tcs/lib
 %dir /opt/tcs/lib/python3
 %dir /opt/tcs/lib/python3/site-packages
@@ -89,5 +91,6 @@ fi
 %doc /opt/tcs/share/doc/tcs-tools
 %config(noreplace) /etc/profile.d/tcs-tools.sh
 /opt/tcs/sbin/tcs-tools-links
+/opt/tcs/libexec/check/tcs-tools
 
 %include %{_sourcedir}/changelog.inc

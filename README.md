@@ -68,7 +68,7 @@ with, and docs/manual.rst links to their documents.
   telemetry go over UDP to a ground station built on tcsmoc, in Rust, C,
   C++ or Python, or through Yamcs.
 
-# Installing
+# Installation
 
 On Ubuntu 22.04 or later, Debian 12 or later, or a current Fedora,
 install the packages from the
@@ -82,6 +82,13 @@ giving each file's path, `./` included. On Ubuntu or Debian:
 
 On Fedora, the same files end `-0.4.0-1.x86_64.rpm`, and `sudo dnf
 install ./*.rpm` installs them. Everything goes under `/opt/tcs`.
+Then check the installation, which takes a few seconds and needs no
+`sudo`: each check prints `ok:` or `FAIL:`, and each script exits 0 if
+all passed.
+
+     for p in tcspecial tcs-tools tcspecial-test tcspecial-examples
+     do /opt/tcs/libexec/check/$p; done
+
 [Installing](https://vomlehn.github.io/tcspecial/docs/tcspecial.html#installing),
 in the manual, says what each package holds, how to check and remove
 them, and how to use the crates, the Python and the C library.

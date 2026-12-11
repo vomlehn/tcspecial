@@ -244,7 +244,7 @@ says what the vehicle is running and how it is, in readable text;
 commands and telemetry go over UDP to a ground station built on tcsmoc,
 in Rust, C, C++ or Python, or through Yamcs.</li>
 </ul>
-<p>Installing</p>
+<p>Installation</p>
 <p>On Ubuntu 22.04 or later, Debian 12 or later, or a current Fedora,
 install the packages from the <a
 href="https://github.com/vomlehn/tcspecial/releases/tag/v0.4.0">0.4.0
@@ -256,7 +256,13 @@ Ubuntu or Debian:</p>
  sudo apt update &amp;&amp; sudo apt install ./*.deb</code></pre>
 <p>On Fedora, the same files end <code>-0.4.0-1.x86_64.rpm</code>, and
 <code>sudo dnf install ./*.rpm</code> installs them. Everything goes
-under <code>/opt/tcs</code>. <a
+under <code>/opt/tcs</code>. Then check the installation, which takes a
+few seconds and needs no <code>sudo</code>: each check prints
+<code>ok:</code> or <code>FAIL:</code>, and each script exits 0 if all
+passed.</p>
+<pre><code> for p in tcspecial tcs-tools tcspecial-test tcspecial-examples
+ do /opt/tcs/libexec/check/$p; done</code></pre>
+<p><a
 href="https://vomlehn.github.io/tcspecial/docs/tcspecial.html#installing">Installing</a>,
 in the manual, says what each package holds, how to check and remove
 them, and how to use the crates, the Python and the C library.</p>

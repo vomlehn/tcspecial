@@ -893,6 +893,40 @@ link is left pointing at nothing. After a ``make install-files``, ``make
 links`` and ``make unlinks`` run every package's script, with ``LINKDIR`` for
 another directory.
 
+Checking the installation
+-------------------------
+
+Each package with programs -- ``tcspecial``, ``tcs-tools``,
+``tcspecial-test`` and ``tcspecial-examples`` -- installs a check of
+them, which anyone can run once it is installed, with no ``sudo``,
+network or display:
+
+.. code-block:: console
+
+   $ /opt/tcs/libexec/check/tcspecial
+   $ /opt/tcs/libexec/check/tcs-tools
+   $ /opt/tcs/libexec/check/tcspecial-test
+   $ /opt/tcs/libexec/check/tcspecial-examples
+
+Each takes a few seconds, in a temporary directory it removes. The checks
+read the ``minimal`` example's configuration, which the check carries:
+``tcspecial`` lists its device types and ``tcsload`` verifies the
+configuration; ``tcs-cfge`` prints it to a PDF, ``tcs-verify`` verifies
+it and gives the interface digest it states, and ``tcs-conflict`` finds
+the sockets two runs of it would share; the test ``segsend`` deletes a
+segment it is given. The programs that start others, open windows or
+bind sockets -- ``tcs-moc``, ``tcs-sim``, ``tcs-relay`` and the
+examples' ground stations -- are only run far enough to read their
+command lines, and ``tcsx`` lists the examples installed. The kernel's
+dummy devices, which need root, are not made.
+
+Each check prints a line, ``ok: <program> <what>`` or ``FAIL: <program>
+<what>: <why>`` followed by the program's last lines of output; a
+summary ends it. It exits 0 if every check passed, 1 if any failed, and
+2 if a program is missing. A failure usually means a library a program
+needs is missing or the package was damaged: install the package again
+with ``apt`` or ``dnf``, which brings what it needs.
+
 The Python alone
 ----------------
 

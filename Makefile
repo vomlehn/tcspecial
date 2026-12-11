@@ -58,7 +58,7 @@ include $(CURDIR)/beside.mk
 # unless TCS_HELPERS names another, used where it is rather than installed.
 # Installing and packaging check it first: see the tcs-helpers target.
 TCS_HELPERS ?= $(BESIDE)/tcs-helpers
-TCS_HELPERS_REQUIRED := 0.17.0
+TCS_HELPERS_REQUIRED := 0.20.0
 # tcs-xtce, whose generator, tcs-xtce, writes the link's codecs and whose
 # checker checks the documentation's headers: a checkout of
 # https://github.com/vomlehn/tcs-xtce beside this one. See the tcs-xtce
@@ -67,6 +67,7 @@ TCS_XTCE := $(BESIDE)/tcs-xtce
 BINDIR = $(PREFIX)/bin
 SBINDIR = $(PREFIX)/sbin
 LIBEXECDIR = $(PREFIX)/libexec
+CHECKDIR = $(LIBEXECDIR)/check
 LIBDIR = $(PREFIX)/lib
 INCLUDEDIR = $(PREFIX)/include
 DATADIR = $(PREFIX)/share
@@ -1100,6 +1101,27 @@ define install_links
 	chmod 755 $(DESTDIR)$(SBINDIR)/$(1)-links
 endef
 
+# Installs $(1)'s installation check of its programs, $(2), in
+# libexec/check, made by tcs-helpers' make-check.sh from its template and
+# packaging/check/$(1).sh. The minimal example's configuration and
+# simulator file come first, as here-documents writing them into the
+# check's own directory, so that the checks read the example as it is when
+# the package is built, its interface digest included.
+define install_check
+	install -d -m 755 build/check
+	{ \
+		echo "cat > \"\$$files/minimal.ytcs\" <<'END_OF_FILE'"; \
+		cat examples/minimal/minimal.ytcs; \
+		echo END_OF_FILE; \
+		echo "cat > \"\$$files/minimal-sim.yaml\" <<'END_OF_FILE'"; \
+		cat examples/minimal/minimal-sim.yaml; \
+		echo END_OF_FILE; \
+		cat packaging/check/$(1).sh; \
+	} > build/check/$(1).sh
+	$(MAKE_CHECK) $(1) $(PREFIX) "$(2)" build/check/$(1).sh \
+		$(DESTDIR)$(CHECKDIR)/$(1)
+endef
+
 # A template from packaging/ with the paths it is installed for put in.
 SUBST = sed -e 's|@PREFIX@|$(PREFIX)|g' -e 's|@SYSCONFDIR@|$(SYSCONFDIR)|g' \
 	    -e 's|@LOCALSTATEDIR@|$(LOCALSTATEDIR)|g' \
@@ -1172,6 +1194,7 @@ install-tcspecial: tcs-helpers
 		$(DESTDIR)$(BINDIR)
 	$(call strip_installed,$(addprefix $(DESTDIR)$(BINDIR)/,$(FLIGHT_BIN)),)
 	$(call install_links,tcspecial,$(FLIGHT_BIN))
+	$(call install_check,tcspecial,$(FLIGHT_BIN))
 	install -d -m 755 $(DESTDIR)$(DOCDIR)/$(PROJECT_NAME)
 	install -m 644 README.md LICENSE-APACHE LICENSE-MIT \
 		$(DESTDIR)$(DOCDIR)/$(PROJECT_NAME)
@@ -1339,6 +1362,7 @@ install-tcs-tools: install-data tcs-helpers
 		$(DESTDIR)$(BINDIR)
 	$(call strip_installed,$(addprefix $(DESTDIR)$(BINDIR)/,$(TOOLS_BIN)),)
 	$(call install_links,tcs-tools,$(TOOLS_BIN))
+	$(call install_check,tcs-tools,$(TOOLS_BIN))
 	set -e; \
 	tmp=$$(mktemp -d -t tcs-ui-py.XXXXXXXXXX); \
 	trap 'rm -rf "$$tmp"' EXIT; \
@@ -1405,6 +1429,7 @@ install-tcspecial-examples: tcs-helpers
 	$(call strip_installed, \
 		$(addprefix $(DESTDIR)$(BINDIR)/,$(EXAMPLES_BIN)),)
 	$(call install_links,tcspecial-examples,tcsx)
+	$(call install_check,tcspecial-examples,$(EXAMPLES_BIN) tcsx)
 	install -m 644 README.md LICENSE-APACHE LICENSE-MIT \
 		$(DESTDIR)$(DOCDIR)/tcspecial-examples
 	$(THIRD_PARTY_NOTICES) . \
@@ -1453,6 +1478,7 @@ install-tcspecial-test: tcs-helpers
 	install -m 644 $(addprefix bin/,$(DUMMY_SOURCED)) $(DESTDIR)$(BINDIR)
 	$(call install_links,tcspecial-test,$(TEST_BIN) mk-kernel-dummies \
 		rm-kernel-dummies)
+	$(call install_check,tcspecial-test,$(TEST_BIN))
 	install -m 644 README.md LICENSE-APACHE LICENSE-MIT \
 		$(DESTDIR)$(DOCDIR)/tcspecial-test
 	$(THIRD_PARTY_NOTICES) . \
@@ -1524,6 +1550,7 @@ uninstall-files:
 		$(TEST_BIN))
 	rm -f $(addprefix $(DESTDIR)$(LIBEXECDIR)/,$(TEST_LIBEXEC))
 	rm -f $(addprefix $(DESTDIR)$(SBINDIR)/,$(addsuffix -links,$(PACKAGES)))
+	rm -f $(addprefix $(DESTDIR)$(CHECKDIR)/,$(PACKAGES))
 	rm -f $(DESTDIR)$(INCLUDEDIR)/tcsmoc-c.h
 	rm -f $(DESTDIR)$(LIBDIR)/libtcsmoc-c.so \
 		$(DESTDIR)$(LIBDIR)/libtcsmoc-c.a \
@@ -1545,6 +1572,7 @@ uninstall-files:
 	-for dir in $(DESTDIR)$(INCLUDEDIR) \
 		$(DESTDIR)$(LIBDIR)/pkgconfig $(DESTDIR)$(PYTHONDIR) \
 		$(DESTDIR)$(LIBDIR)/python3 $(DESTDIR)$(LIBDIR) \
+		$(DESTDIR)$(CHECKDIR) \
 		$(DESTDIR)$(LIBEXECDIR) $(DESTDIR)$(SBINDIR) \
 		$(DESTDIR)$(BINDIR) \
 		$(DESTDIR)$(DATADIR)/examples $(DESTDIR)$(DOCDIR) \
@@ -1600,6 +1628,10 @@ lint-packages: tcs-helpers
 links: tcs-helpers
 .PHONY: unlinks
 unlinks: tcs-helpers
+.PHONY: check-stage
+check-stage: tcs-helpers
+.PHONY: check-installed
+check-installed: tcs-helpers
 .PHONY: publish-release
 publish-release: tcs-helpers
 endif

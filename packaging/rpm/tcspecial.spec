@@ -36,6 +36,8 @@ fi
 %dir /opt/tcs
 %dir /opt/tcs/bin
 %dir /opt/tcs/sbin
+%dir /opt/tcs/libexec
+%dir /opt/tcs/libexec/check
 %dir /opt/tcs/share
 %dir /opt/tcs/share/doc
 %dir /etc/opt/tcs
@@ -48,5 +50,6 @@ fi
 %config(noreplace) /etc/profile.d/tcspecial.sh
 /usr/lib/systemd/system/tcspecial.service
 /opt/tcs/sbin/tcspecial-links
+/opt/tcs/libexec/check/tcspecial
 
 %include %{_sourcedir}/changelog.inc

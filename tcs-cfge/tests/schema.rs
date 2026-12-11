@@ -924,7 +924,9 @@ fn every_key_of_a_shipped_configuration_is_in_the_schema() {
 /// The entries a type's list holds, through its makers and parts where it
 /// is a device's: `- manufacturer ti:`, then `- part ina226:`, then the
 /// nodes. Asserts the layers are in the shape the schemas give them, each
-/// an entry of one key holding a list.
+/// an entry of one key holding a list, and a part's list starting, where
+/// the part gives one, with its datasheet, `- datasheet: <address>`, which
+/// is not a node and is passed over.
 ///
 /// # Arguments
 ///
@@ -953,12 +955,48 @@ fn under_parts(list: &serde_norway::Value) -> Vec<&serde_norway::Value> {
             for part in parts.as_sequence().expect("a list of parts") {
                 assert!(layer(part, "part "), "a part's entry: {part:?}");
                 for list in part.as_mapping().expect("a part").values() {
-                    nodes.extend(list.as_sequence().expect("its nodes"));
+                    let list = list.as_sequence().expect("its nodes");
+                    let datasheet = |entry: &serde_norway::Value| {
+                        entry
+                            .as_mapping()
+                            .is_some_and(|map| map.contains_key("datasheet"))
+                    };
+                    let skip = usize::from(list.first().is_some_and(datasheet));
+                    for node in &list[skip..] {
+                        assert!(
+                            !datasheet(node),
+                            "a datasheet is first in its part's list: \
+                             {node:?}"
+                        );
+                        nodes.push(node);
+                    }
                 }
             }
         }
     }
     nodes
+}
+
+/// A part's datasheet, first in its list, is passed over by the walk, and
+/// the part's nodes are found after it.
+#[test]
+fn a_parts_datasheet_is_not_taken_for_a_node() {
+    let list: serde_norway::Value = serde_norway::from_str(
+        "- manufacturer unknown:\n\
+         \x20   - part unk-1:\n\
+         \x20       - datasheet: \"https://example.com/unk-1.pdf\"\n\
+         \x20       - device: spare\n\
+         \x20         address: \"0x41\"\n",
+    )
+    .expect("YAML");
+    let nodes = under_parts(&list);
+    assert_eq!(nodes.len(), 1, "{nodes:?}");
+    assert!(
+        nodes[0]
+            .as_mapping()
+            .is_some_and(|m| m.contains_key("device")),
+        "{nodes:?}"
+    );
 }
 
 /// Every key of every shipped simulator file is one its schema allows, in

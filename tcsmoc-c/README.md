@@ -44,7 +44,12 @@ peer (see "A vehicle on a cFS software bus" in
   `tcs_handler_refuse`, and the reading stops there, reported at that
   place; a handle never handed on is given to the handler's `drop`.
   `examples/configuration-nodes.c` reads a configuration's nodes this way,
-  and refuses one, built as C and as C++ by the tests. A simulator file is
+  and refuses one, built as C and as C++ by the tests; the
+  `examples/echo-callbacks` example in the tree's `examples/` echoes a whole
+  configuration this way. A node's record lists, an I2C device's `setup`
+  and `reads`, reach its callback among its listed attributes, each record
+  as its fields, `register=0x00 bytes=2`, and `tcs_is_record_list` says
+  which attributes they are. A simulator file is
   read the same way, with its own callbacks, by `tcs_sim_yaml_parse` and
   `tcs_sim_xml_parse`: `examples/simulator-devices.c` reads its simulated
   devices and physical components.

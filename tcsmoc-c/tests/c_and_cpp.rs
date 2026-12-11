@@ -41,81 +41,6 @@ fn here() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
 }
 
-/// The path cargo says it built a file at, from what `cargo build
-/// --message-format=json` wrote: the quoted path among its artifacts that
-/// ends in the file's name.
-///
-/// Asked of cargo rather than worked out from where this test is, which is
-/// a guess about cargo's layout: cargo 1.100 moved the tests out of the
-/// directory the static library is in, and the guess named a directory the
-/// library was never in.
-///
-/// # Arguments
-///
-/// * `json` - What cargo wrote.
-/// * `file` - The file's name, such as `libtcsmoc_c.a`.
-///
-/// # Returns
-///
-/// Its path; none where cargo reported no such file.
-fn reported(json: &str, file: &str) -> Option<PathBuf> {
-    let end = format!("/{file}\"");
-    json.match_indices(&end).find_map(|(at, _)| {
-        let start = json[..at].rfind('"')? + 1;
-        Some(PathBuf::from(&json[start..at + end.len() - 1]))
-    })
-}
-
-/// Builds `libtcsmoc_c.a` from the source as it is now, and says where it
-/// is.
-///
-/// `cargo test` builds this crate for its tests as an rlib and leaves the
-/// static library as the last `cargo build` left it, so a test that linked
-/// whatever was there could pass against a library older than the change
-/// it was meant to test. Built here, with the cargo and the profile running
-/// this test, it is this source's; and found where cargo says it put it.
-///
-/// The profile is release where this test was built without debug
-/// assertions, which only the release profile leaves out.
-///
-/// # Returns
-///
-/// The library's path.
-///
-/// # Panics
-///
-/// If cargo cannot be run, the library does not build, or cargo reports
-/// no library, or one that is not there.
-fn fresh_library() -> PathBuf {
-    let mut build = Command::new(env!("CARGO"));
-    build.args([
-        "build",
-        "--quiet",
-        "-p",
-        "tcsmoc-c",
-        "--lib",
-        "--message-format=json",
-    ]);
-    if !cfg!(debug_assertions) {
-        build.arg("--release");
-    }
-    let built = build.output().expect("cargo runs");
-    assert!(
-        built.status.success(),
-        "the library does not build:\n{}",
-        String::from_utf8_lossy(&built.stderr)
-    );
-    let library =
-        reported(&String::from_utf8_lossy(&built.stdout), "libtcsmoc_c.a")
-            .expect("cargo says where it put libtcsmoc_c.a");
-    assert!(
-        tcsos::fs::is_file(&library),
-        "{} is not where cargo said it put it",
-        library.display()
-    );
-    library
-}
-
 /// A socket on a port nothing holds, and no test here has been given.
 fn bound() -> UdpSocket {
     tcs_testing::bound()
@@ -581,7 +506,7 @@ vehicle:
 
 #[test]
 fn the_ground_station_works_as_c_and_as_cpp_and_says_the_same() {
-    let library = fresh_library();
+    let library = tcs_testing::tcsmoc_c_library();
     let dir = tempfile::tempdir().expect("a directory");
     let c = compiled(
         "gcc",
@@ -615,7 +540,7 @@ fn the_ground_station_works_as_c_and_as_cpp_and_says_the_same() {
 /// same, and what they say is what the layout holds.
 #[test]
 fn a_consolidation_is_taken_apart_from_c_and_cpp() {
-    let library = fresh_library();
+    let library = tcs_testing::tcsmoc_c_library();
     let dir = tempfile::tempdir().expect("a directory");
     let fixture = here().join("../tests/consolidator/yamcs.ytcs");
     // The temperature 0x1234, the valve 1, and "hot", after a count of 3.
@@ -758,7 +683,7 @@ fn nodes_read(program: &Path, file: &Path, refused: Option<&str>) -> String {
 /// everything made freed, by the program or by its drop.
 #[test]
 fn a_configuration_is_read_through_callbacks_from_c_and_cpp() {
-    let library = fresh_library();
+    let library = tcs_testing::tcsmoc_c_library();
     let dir = tempfile::tempdir().expect("a directory");
     let base = here().join("../examples/thermostat-common/thermostat");
     let (ytcs, xtcs) =
@@ -860,7 +785,7 @@ fn a_configuration_is_read_through_callbacks_from_c_and_cpp() {
 /// refuses stops the reading there, with everything made freed.
 #[test]
 fn a_simulator_file_is_read_through_callbacks_from_c_and_cpp() {
-    let library = fresh_library();
+    let library = tcs_testing::tcsmoc_c_library();
     let dir = tempfile::tempdir().expect("a directory");
     let yaml = here().join("../examples/thermostat-common/thermostat-sim.yaml");
     let xml = dir.path().join("two-sim.xml");

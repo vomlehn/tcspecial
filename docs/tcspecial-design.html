@@ -8932,7 +8932,9 @@ Rust reader and call the table. What a callback makes is a handle of the
 caller's own, handed to the callback of the thing that holds it, and a
 handle never handed on, because the reading stopped first, is given to the
 table's <tt class="docutils literal">drop</tt>; <tt class="docutils literal">tcs_handler_refuse</tt> gives a callback's reason for
-refusing. <tt class="docutils literal">tcsprotocol.handler</tt> and <tt class="docutils literal">tcsprotocol.sim_handler</tt> are the
+refusing, and <tt class="docutils literal">tcs_is_record_list</tt> says which of a node's listed
+attributes are lists of records, so that a program writing a
+configuration out again keeps no list of them of its own. <tt class="docutils literal">tcsprotocol.handler</tt> and <tt class="docutils literal">tcsprotocol.sim_handler</tt> are the
 Python spelling: a <tt class="docutils literal">Handler</tt> class for each set, whose methods are called
 through those tables, a <tt class="docutils literal">Tree</tt> that makes a tree of what the file says,
 and an <tt class="docutils literal">Observing</tt>. There is one reader, the Rust's, and every language

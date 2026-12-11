@@ -339,6 +339,8 @@ def loaded():
         lib = library.library()
         lib.tcs_handler_refuse.restype = None
         lib.tcs_handler_refuse.argtypes = [ctypes.c_char_p]
+        lib.tcs_is_record_list.restype = ctypes.c_int
+        lib.tcs_is_record_list.argtypes = [ctypes.c_char_p]
         for name in ("tcs_yaml_parse", "tcs_xml_parse", "tcs_sim_yaml_parse",
                      "tcs_sim_xml_parse"):
             function = getattr(lib, name)

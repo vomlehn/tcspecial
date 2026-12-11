@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>echo-tree</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <!-- What index.html looks like, over pandoc's own styling.
+
+       Table cells sit at the top of their row. Markdown has no way to say this:
+       a pipe table's colons settle which way a column is aligned across the page
+       and say nothing about the vertical, so it is a property of the page rather
+       than of the text. It is wanted because of the shape of these tables -- one
+       cell is a directory name and the other a paragraph about it, and a name
+       floating level with the middle of somebody else's third line reads as
+       belonging to that line. At the top, it reads as the heading of the
+       paragraph beside it, which is what it is.
+
+       Included in the head by pandoc's -H, so index.html carries it and is one
+       file: a style sheet beside it would be a page that looks different
+       wherever it is copied to without its neighbour. -->
+  <style>
+    th, td { vertical-align: top; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">echo-tree: a configuration echoed by walking its
+tree</h1>
+</header>
+<p>A program that reads a tcspecial configuration, <code>.ytcs</code> or
+<code>.xtcs</code>, whole, into the tree tcsprotocol makes of it, then
+writes the file out again by walking the tree, and checks that what it
+wrote, the <em>echo</em>, is the file it read. The same program is here
+in Rust and in Python, and both write the same echo, byte for byte.
+There is no C version: libtcsmoc-c gives C and C++ the callbacks, not a
+tree, and <a href="../echo-callbacks/index.html">echo-callbacks</a> is
+the C one.</p>
+<p>It shows the upper of the two ways a program reads a configuration:
+the reader makes the whole tree first, and the program looks at it
+afterwards, in any order it likes. Use it as a starting point for a
+program that wants to look across a whole file – every node, every link
+– before it does anything. echo-callbacks reads the same files the other
+way, a part at a time, with no tree.</p>
+<h1 id="running-it">Running it</h1>
+<ol type="1">
+<li><p>From the top of the checkout, go to this directory:</p>
+<pre><code>cd examples/echo-tree</code></pre></li>
+<li><p>Build both versions and run each on both samples:</p>
+<pre><code>make</code></pre>
+<p>This builds the Rust program and libtcsmoc-c, which the Python reads
+through, with cargo, and runs both versions on
+<code>../echo-common/samples/echo-sample.ytcs</code> and
+<code>echo-sample.xtcs</code>. Each program fails if its echo differs
+from the sample, and <code>make</code> then checks that the two
+versions’ echoes of a sample are the same. The last line it prints
+is</p>
+<pre><code>echo-tree: every program&#39;s echo matches both samples</code></pre>
+<p>The echoes are left in
+<code>target/debug/echo-examples/echo-tree/</code>, at the top of the
+checkout.</p></li>
+<li><p>To run one version on one file yourself, from the top of the
+checkout:</p>
+<pre><code>cargo run -q -p echo-tree -- examples/echo-common/samples/echo-sample.xtcs
+PYTHONPATH=python:examples/echo-common/python python3 examples/echo-tree/python/main.py examples/echo-common/samples/echo-sample.ytcs</code></pre>
+<p>Each prints the echo on its standard output and exits with status 0
+when it matches; <code>echo $?</code> shows the status. A file put out
+of the echo’s layout is reported as echo-callbacks’ README
+shows.</p></li>
+</ol>
+<p><code>cargo test -p echo-tree</code> does all of this too, and checks
+that each version reports a sample put out of order.</p>
+<h1 id="how-it-works">How it works</h1>
+<p><code>tcsprotocol::graph::handler::parse</code> in Rust, and
+<code>tcsprotocol.handler.parse</code> in Python, read the file in
+either language and give its tree: a <code>GraphFile</code> in Rust, a
+<code>tree.File</code> in Python. The walk then echoes each section from
+the top down, each type’s nodes, and each node’s attributes, lists and
+links, with the same code echo-callbacks uses for each part, in
+<code>../echo-common/</code>.</p>
+<p>The two trees differ in two ways the walk has to undo, both in the
+Rust’s:</p>
+<table>
+<caption>What the Rust tree adds, and what the walk does about
+it</caption>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>What the Rust tree holds</th>
+<th>What the walk does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A node’s lists among its attributes, each list’s entries joined into
+one value: <code>send</code> as <code>all_new, interval</code>.</td>
+<td>Takes the attributes tcsprotocol lists, <code>LISTED</code> and the
+record lists, apart again.</td>
+</tr>
+<tr>
+<td>For a computation that names its inputs, such as this consolidator,
+an <code>inputs</code> attribute made of its <code>world-in</code>
+names.</td>
+<td>Leaves <code>inputs</code> out: a file may not write it, so the
+tree’s is always made, and the file gave the names as
+<code>world-in</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The Python tree keeps a node’s lists apart, and adds no
+<code>inputs</code>.</p>
+<h1 id="what-the-echo-can-and-cannot-reproduce">What the echo can and
+cannot reproduce</h1>
+<p>As for echo-callbacks: the tree keeps what a file says, not how it is
+laid out, so the echo writes one fixed layout, which the comment at the
+top of <code>../echo-common/echo.rs</code> gives, and the samples are
+written in it. Comments are taken out of a file before it is compared
+with its echo.</p>
+<h1 id="files">Files</h1>
+<table>
+<caption>echo-tree’s files</caption>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/main.rs</code></td>
+<td>The Rust program: the walk over a <code>GraphFile</code>.</td>
+</tr>
+<tr>
+<td><code>python/main.py</code></td>
+<td>The Python program: the walk over a <code>tree.File</code>.</td>
+</tr>
+<tr>
+<td><code>tests/echo.rs</code></td>
+<td>The tests <code>cargo test</code> runs.</td>
+</tr>
+<tr>
+<td><code>Makefile</code></td>
+<td><code>make</code>, <code>make build</code>, <code>make html</code>,
+<code>make clean</code>; see <code>../echo-common/echo.mk</code>.</td>
+</tr>
+<tr>
+<td><code>../echo-common/</code></td>
+<td>The echo of each part, in each language, and the samples, shared
+with echo-callbacks.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="when-something-goes-wrong">When something goes wrong</h1>
+<ul>
+<li><strong><code>libtcsmoc-c ... is not built or installed</code></strong>
+from the Python program: <code>make</code>, or
+<code>cargo build -p tcsmoc-c</code>, builds it.</li>
+<li><strong><code>first differs from it at line N of the file</code></strong>
+on a file of your own: the file is read, and is not in the echo’s
+layout. Its echo, on standard output, is the same configuration in that
+layout.</li>
+<li><strong><code>YAML error: ...</code></strong> or
+<strong><code>XML error: ...</code></strong>: the reader refused the
+file, saying where and why, as tcs-verify would.</li>
+</ul>
+</body>
+</html>

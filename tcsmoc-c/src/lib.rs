@@ -3168,6 +3168,29 @@ pub unsafe extern "C" fn tcs_pinger_close(pinger: *mut tcs_pinger) {
 
 #[cfg(test)]
 mod tests {
+    /// The record lists are tcsprotocol's: an I2C device's setup and reads
+    /// are, a listed attribute such as send is not, and NULL is refused,
+    /// saying so.
+    #[test]
+    fn the_record_lists_are_tcsprotocols() {
+        use super::*;
+        use crate::reading::tcs_is_record_list;
+
+        for (attribute, answer) in
+            [(c"setup", 1), (c"reads", 1), (c"send", 0), (c"address", 0)]
+        {
+            // SAFETY: a NUL-terminated string.
+            let said = unsafe { tcs_is_record_list(attribute.as_ptr()) };
+            assert_eq!(said, answer, "{attribute:?}");
+        }
+        // SAFETY: NULL, which the function refuses.
+        assert_eq!(unsafe { tcs_is_record_list(std::ptr::null()) }, -1);
+        // SAFETY: this thread's error buffer, which `Text` keeps terminated
+        // and which lives as long as the thread.
+        let why = unsafe { CStr::from_ptr(tcs_last_error()) };
+        assert!(why.to_string_lossy().contains("NULL"), "{why:?}");
+    }
+
     /// A value from C reads as the vehicle writes one, and a datum of
     /// another width is refused, saying what a value is.
     #[test]

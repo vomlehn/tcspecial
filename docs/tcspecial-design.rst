@@ -8735,7 +8735,9 @@ Requirement
     caller's own, handed to the callback of the thing that holds it, and a
     handle never handed on, because the reading stopped first, is given to the
     table's ``drop``; ``tcs_handler_refuse`` gives a callback's reason for
-    refusing. ``tcsprotocol.handler`` and ``tcsprotocol.sim_handler`` are the
+    refusing, and ``tcs_is_record_list`` says which of a node's listed
+    attributes are lists of records, so that a program writing a
+    configuration out again keeps no list of them of its own. ``tcsprotocol.handler`` and ``tcsprotocol.sim_handler`` are the
     Python spelling: a ``Handler`` class for each set, whose methods are called
     through those tables, a ``Tree`` that makes a tree of what the file says,
     and an ``Observing``. There is one reader, the Rust's, and every language

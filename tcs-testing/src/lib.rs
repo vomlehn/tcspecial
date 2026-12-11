@@ -1,5 +1,6 @@
 //! What the tests of TCSpecial's crates share: ports for the programs they
-//! start to bind.
+//! start to bind, and the C library a C or C++ program they build links
+//! with (see [`tcsmoc_c_library`]).
 //!
 //! A test that starts tcspecial, or a ground station, writes a
 //! configuration naming the ports it is to bind, and finds ports nothing
@@ -32,6 +33,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use tcsos::net::UdpSocket;
+
+mod c_library;
+
+pub use c_library::tcsmoc_c_library;
 
 /// Every port [`free`] has given in this process.
 static GIVEN: Mutex<BTreeSet<u16>> = Mutex::new(BTreeSet::new());

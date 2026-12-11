@@ -291,6 +291,12 @@ class HandlerTest(unittest.TestCase):
         self.assertIsNone(yaml.parse(TWO_YAML, yaml.Handler()))
         self.assertIsNone(xml.parse(TWO_XML, xml.Handler()))
 
+    def test_the_record_lists_are_tcsprotocols(self):
+        for attribute in ("setup", "reads"):
+            self.assertTrue(handler.is_record_list(attribute), attribute)
+        for attribute in ("send", "address"):
+            self.assertFalse(handler.is_record_list(attribute), attribute)
+
 
 class ObserverTest(unittest.TestCase):
     def test_an_observer_sees_the_tree_being_made(self):

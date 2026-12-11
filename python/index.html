@@ -348,8 +348,11 @@ read.</td>
 <td>Reading a configuration through handlers: a <code>Handler</code>
 class for YAML and one for XML, whose methods are called for each thing
 a file holds as the Rust reader reads it; a <code>Tree</code> that makes
-a tree of what the file says; and an <code>Observing</code> that shows
-each thing to an observer as it is made.</td>
+a tree of what the file says; an <code>Observing</code> that shows each
+thing to an observer as it is made; and <code>is_record_list</code>,
+which says which of a node’s listed attributes are lists of records.
+<code>examples/echo-callbacks</code> and <code>examples/echo-tree</code>
+echo a configuration through them.</td>
 </tr>
 <tr>
 <td><code>tcsprotocol/sim_handler/</code></td>

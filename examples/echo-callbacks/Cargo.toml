@@ -1,0 +1,25 @@
+[package]
+name = "echo-callbacks"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = """\
+Echoes a configuration from the callbacks tcsprotocol calls for each part \
+of it as it reads, and checks that the echo matches the file"""
+# A test or an example: never published on crates.io.
+publish = false
+
+[dependencies]
+# The reader, and the tree it makes.
+tcsprotocol = { path = "../../tcsprotocol" }
+# Reading the file.
+tcsos = { path = "../../tcsos" }
+
+[dev-dependencies]
+# A sample put out of the echo's layout, written for the test.
+tempfile = "3"
+# Builds the library the C and C++ programs link with.
+tcs-testing = { path = "../../tcs-testing" }
+
+[lints]
+workspace = true

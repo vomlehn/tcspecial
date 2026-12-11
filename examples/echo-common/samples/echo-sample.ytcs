@@ -1,0 +1,103 @@
+# The sample the echo examples read, echo-callbacks and echo-tree, in the
+# one layout every echo writes: see examples/echo-common/echo.rs. It holds
+# every part a configuration may have. It is read as a file only, never
+# loaded as a vehicle's configuration, so the file it includes is not
+# there. echo-sample.xtcs says the same in XML. Comments are not kept by
+# the reader, so they are taken out before the echo is compared with this.
+description: "Every part a configuration may hold, as the echo writes it"
+
+include:
+  - { subdiagram: "zone", path: "../zone/zone" }
+
+exports:
+  world-in: [sensor]
+  world-out: [housekeeping]
+  moc-in: [switch]
+  moc-out: [ground]
+
+tcspecial:
+  beacon:
+    default_interval: "5 s"
+    recv: "127.0.0.27:5650"
+    reset_interval: "1 s"
+    send: "127.0.0.28:5550"
+  device_command:
+    dest_base: "127.0.0.28:4200"
+    source_base: "127.0.0.27:4300"
+  device_telemetry:
+    dest_base: "127.0.0.27:6100"
+    source_base: "127.0.0.28:6000"
+  gateway: "radio"
+  interface: "497219d6e4802ddcb202f31cab5942bc"
+  log:
+    directory: "/tmp/telemetry/echo"
+    segment_size: "65536"
+  max_consolidator_inputs: "32"
+  state_file: "/tmp/tcspecial-echo.state"
+  tcs_cmd:
+    recv: "127.0.0.28:4000"
+    send: "127.0.0.27:4100"
+
+device_groups:
+  - name: "power"
+    interval: "500 ms"
+
+gateways:
+  - type gateway_radio:
+      - gateway: ground
+        address: "127.0.0.28:5000"
+        ground_base: "127.0.0.27:5100"
+        moc-out: [switch.command]
+        world-in: [housekeeping]
+
+vehicle:
+  - type compute:
+      - compute: housekeeping
+        defaults: ["sensor=65535", "monitor=0"]
+        function: "consolidator"
+        interval: "2 s"
+        send: ["all_new", "interval"]
+        world-out: [ground.housekeeping]
+        world-in: [sensor, monitor]
+
+devices:
+  - type i2c:
+      - manufacturer ti:
+          - part ina226:
+              - device: monitor
+                address: "0x40"
+                group: "power"
+                path: "/dev/i2c-1"
+                reads:
+                  - { register: "0x02", bytes: "2" }
+                setup:
+                  - { register: "0x00", bytes: "2", value: "0x4127" }
+                world-out-type: "u16"
+                world-out: [housekeeping.monitor]
+      - manufacturer unknown:
+          - part unk-1:
+              - datasheet: "https://example.com/unk-1.pdf"
+              - device: spare
+                address: "0x41"
+                path: "/dev/i2c-1"
+  - type network:
+      - device: sensor
+        address: "127.0.0.28:5001"
+        protocol: "udp"
+        world-out-type: "bytes(16)"
+        world-out: [housekeeping.sensor]
+      - device: switch
+        address: "127.0.0.28:5002"
+        moc-in-type: "u8"
+        protocol: "udp"
+        moc-in: [command]
+
+commands:
+  - { from: "ground", sets: "housekeeping.interval" }
+
+tcs-cfge:
+  nodes:
+    - { node: "ground", x: 469, y: 34 }
+    - { node: "housekeeping", x: 242, y: 34 }
+  set-aside:
+    - { node: "spare", concern: "unread" }

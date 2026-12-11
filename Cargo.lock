@@ -1122,6 +1122,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
 
 [[package]]
+name = "echo-callbacks"
+version = "0.1.0"
+dependencies = [
+ "tcs-testing",
+ "tcsos",
+ "tcsprotocol",
+ "tempfile",
+]
+
+[[package]]
+name = "echo-tree"
+version = "0.1.0"
+dependencies = [
+ "tcsos",
+ "tcsprotocol",
+ "tempfile",
+]
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

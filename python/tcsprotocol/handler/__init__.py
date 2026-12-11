@@ -12,9 +12,9 @@ reads a file's text, in either language, into the tree.
 """
 
 from . import tree, xml, yaml
-from ._c import Refused
+from ._c import Refused, loaded
 
-__all__ = ["Refused", "parse", "tree", "xml", "yaml"]
+__all__ = ["Refused", "is_record_list", "parse", "tree", "xml", "yaml"]
 
 
 def parse(text, spelling):
@@ -37,3 +37,23 @@ def parse(text, spelling):
     if spelling == "xml":
         return xml.parse(text, xml.Tree())
     raise ValueError(f"{spelling!r} is not yaml or xml")
+
+
+def is_record_list(attribute):
+    """Says whether a node's attribute is a record list: one a file writes
+    as a list of records, each with fields of its own -- an I2C device's
+    ``setup`` and ``reads`` -- and whose entries a node is given among its
+    listed attributes, each record as its fields, ``register=0x00
+    bytes=2``. tcsprotocol's list of them, through libtcsmoc-c, so that a
+    program that writes a configuration keeps no list of its own.
+
+    Args:
+        attribute: The attribute's name.
+
+    Returns:
+        True for a record list.
+
+    Raises:
+        OSError: libtcsmoc-c is not built or installed.
+    """
+    return loaded().tcs_is_record_list(attribute.encode()) == 1

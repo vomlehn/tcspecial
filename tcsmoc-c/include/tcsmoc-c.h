@@ -265,6 +265,19 @@ typedef struct tcs_handles {
  * @param why  The reason, in words for the person who wrote the file. */
 void tcs_handler_refuse(const char *why);
 
+/** Says whether a node's attribute is a record list: one a file writes as
+ * a list of records, each with fields of its own -- an I2C device's setup
+ * and reads -- and whose entries a node callback is given in its listed
+ * attributes, each record as its fields, "register=0x00 bytes=2".
+ * tcsprotocol's list of them, so that a program that writes a
+ * configuration need not keep a list of its own.
+ *
+ * @param attribute  The attribute's name.
+ * @return           1 for a record list, 0 for any other attribute, and
+ *                   -1 where attribute is NULL or not UTF-8, with
+ *                   tcs_last_error() saying which. */
+int tcs_is_record_list(const char *attribute);
+
 /* -- YAML -- */
 
 /* An entry of include: `- { subdiagram: zone, path: ../zone }`. */

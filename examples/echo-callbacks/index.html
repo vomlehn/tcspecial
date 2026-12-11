@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>echo-callbacks</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <!-- What index.html looks like, over pandoc's own styling.
+
+       Table cells sit at the top of their row. Markdown has no way to say this:
+       a pipe table's colons settle which way a column is aligned across the page
+       and say nothing about the vertical, so it is a property of the page rather
+       than of the text. It is wanted because of the shape of these tables -- one
+       cell is a directory name and the other a paragraph about it, and a name
+       floating level with the middle of somebody else's third line reads as
+       belonging to that line. At the top, it reads as the heading of the
+       paragraph beside it, which is what it is.
+
+       Included in the head by pandoc's -H, so index.html carries it and is one
+       file: a style sheet beside it would be a page that looks different
+       wherever it is copied to without its neighbour. -->
+  <style>
+    th, td { vertical-align: top; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">echo-callbacks: a configuration echoed from
+callbacks</h1>
+</header>
+<p>A program that reads a tcspecial configuration, <code>.ytcs</code> or
+<code>.xtcs</code>, through the callbacks tcsprotocol’s reader calls for
+each part of the file as it reads it, writes the file out again from
+what the callbacks are given, and checks that what it wrote, the
+<em>echo</em>, is the file it read. The same program is here in Rust, in
+C (built as C and as C++) and in Python, and every version writes the
+same echo, byte for byte.</p>
+<p>It shows the lower of the two ways a program reads a configuration:
+no tree is made, and each part is handled the moment it has been read.
+Use it as a starting point for a program that wants only some of what a
+file says, or wants to turn it into something of its own as it goes. Its
+companion, <a href="../echo-tree/index.html">echo-tree</a>, reads the
+same files the other way: into the whole tree first, and then walks
+it.</p>
+<h1 id="running-it">Running it</h1>
+<ol type="1">
+<li><p>From the top of the checkout, go to this directory:</p>
+<pre><code>cd examples/echo-callbacks</code></pre></li>
+<li><p>Build every version and run each on both samples:</p>
+<pre><code>make</code></pre>
+<p>This builds the Rust program and libtcsmoc-c with cargo, the C
+program with gcc and with g++, and runs each, and the Python one, on
+<code>../echo-common/samples/echo-sample.ytcs</code> and
+<code>echo-sample.xtcs</code>. Each program fails if its echo differs
+from the sample, and <code>make</code> then checks that every version’s
+echo of a sample is the same. The last line it prints is</p>
+<pre><code>echo-callbacks: every program&#39;s echo matches both samples</code></pre>
+<p>The echoes are left in
+<code>target/debug/echo-examples/echo-callbacks/</code>, at the top of
+the checkout, one file for each version and sample.</p></li>
+<li><p>To run one version on one file yourself, from the top of the
+checkout:</p>
+<pre><code>cargo run -q -p echo-callbacks -- examples/echo-common/samples/echo-sample.ytcs
+target/debug/echo-examples/echo-callbacks/echo-callbacks-c examples/echo-common/samples/echo-sample.xtcs
+PYTHONPATH=python:examples/echo-common/python python3 examples/echo-callbacks/python/main.py examples/echo-common/samples/echo-sample.ytcs</code></pre>
+<p>(The C program is there once <code>make</code> has built it;
+<code>echo-callbacks-c++</code> beside it is the C++ build.) Each prints
+the echo on its standard output and exits with status 0 when it matches;
+<code>echo $?</code> shows the status.</p></li>
+<li><p>To see the check catch a difference, copy a sample, swap two
+lines of a node’s attributes in the copy – <code>address</code> and
+<code>protocol</code> of the <code>sensor</code> device, say – and run a
+program on the copy. It exits with status 1 and says where:</p>
+<pre><code>echo-callbacks: the echo of copy.ytcs first differs from it at line 85 of the file, line 79 of the echo:
+  file:         protocol: &quot;udp&quot;
+  echo:         address: &quot;127.0.0.28:5001&quot;
+The echo writes a file in one fixed layout, which examples/echo-common/echo.rs describes, and leaves out its comments: write the file in that layout for the two to match.</code></pre>
+<p>The line of the file counts every line, comments too; the echo has
+none, so its lines are fewer. The file means the same either way; the
+echo writes a node’s attributes in the order of their names, and the
+copy no longer does.</p></li>
+</ol>
+<p><code>cargo test -p echo-callbacks</code> does all of this too: it
+runs every version on both samples, holds the C, C++ and Python echoes
+to the Rust one, and checks that each version reports a sample put out
+of order.</p>
+<h1 id="how-it-works">How it works</h1>
+<p>The reader calls the callbacks from the inside out: a node’s before
+its type’s, every entry of a section before the file’s. Each callback
+echoes its part at the left margin and returns the echo; the reader
+hands that to the callback of the part that holds it, which indents it
+and puts it in its own. When the file’s callback has run, its echo is
+the whole file’s.</p>
+<table>
+<caption>The callback each part of a file is given to</caption>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Part of the file</th>
+<th>Rust: <code>yaml::Handler</code>, <code>xml::Handler</code></th>
+<th>C: <code>tcs_yaml_handler</code>, <code>tcs_xml_handler</code></th>
+<th>Python: <code>yaml.Handler</code>, <code>xml.Handler</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An include</td>
+<td><code>include</code></td>
+<td><code>include</code></td>
+<td><code>include</code></td>
+</tr>
+<tr>
+<td><code>exports</code></td>
+<td><code>exports</code></td>
+<td><code>exports</code></td>
+<td><code>exports</code></td>
+</tr>
+<tr>
+<td>An entry of <code>tcspecial</code></td>
+<td><code>setting</code></td>
+<td><code>setting</code></td>
+<td><code>setting</code></td>
+</tr>
+<tr>
+<td>A device group</td>
+<td><code>group</code></td>
+<td><code>group</code></td>
+<td><code>group</code></td>
+</tr>
+<tr>
+<td>A node</td>
+<td><code>node</code></td>
+<td><code>node</code></td>
+<td><code>node</code></td>
+</tr>
+<tr>
+<td>A type and its nodes</td>
+<td><code>typed</code></td>
+<td><code>typed</code></td>
+<td><code>typed</code></td>
+</tr>
+<tr>
+<td>A command binding</td>
+<td><code>command</code></td>
+<td><code>command</code></td>
+<td><code>command</code></td>
+</tr>
+<tr>
+<td>The editor’s entries</td>
+<td><code>placed</code>, <code>aside</code></td>
+<td><code>placed</code>, <code>aside</code></td>
+<td><code>placed</code>, <code>aside</code></td>
+</tr>
+<tr>
+<td>The editor’s section</td>
+<td><code>editor</code></td>
+<td><code>editor</code></td>
+<td><code>editor</code></td>
+</tr>
+<tr>
+<td>The whole file</td>
+<td><code>file</code></td>
+<td><code>file</code></td>
+<td><code>file</code></td>
+</tr>
+</tbody>
+</table>
+<p>A node carries the maker and part it is written under, for a hardware
+device, and its type’s callback writes them once over each run of nodes
+under the same part. An I2C device’s <code>setup</code> and
+<code>reads</code> are lists of records, which reach a node’s callback
+among its listed attributes, each record as its fields,
+<code>register=0x00 bytes=2</code>; <code>tcs_is_record_list</code> in C
+and <code>tcsprotocol.handler.is_record_list</code> in Python ask
+tcsprotocol which attributes those are, as the Rust asks
+<code>tcsprotocol::graph::recorded</code>.</p>
+<p>In C, what a callback makes is a handle, here a piece
+(<code>echo_piece</code>) holding the echo; a callback frees the pieces
+it is handed once it has used them, and the handler’s <code>drop</code>
+frees any the reader never handed on because it stopped first.</p>
+<h1 id="what-the-echo-can-and-cannot-reproduce">What the echo can and
+cannot reproduce</h1>
+<p>The reader keeps what a file says, not how it is laid out, so the
+echo writes everything in one fixed layout, and the samples are written
+in it: sections in the order a configuration lists them, the entries of
+<code>tcspecial</code> and a node’s attributes in the order of their
+names, every value in double quotes in YAML, four spaces of indentation
+in XML, and so on. The comment at the top of
+<code>../echo-common/echo.rs</code> gives the whole layout. Comments are
+not kept, so they are taken out of a file before it is compared with its
+echo. A file written another way still reads; its echo is the same
+configuration, and the check says where its layout first differs.</p>
+<h1 id="files">Files</h1>
+<table>
+<caption>echo-callbacks’ files</caption>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/main.rs</code></td>
+<td>The Rust program: a YAML handler and an XML handler.</td>
+</tr>
+<tr>
+<td><code>c/main.c</code></td>
+<td>The C program, built as C and as C++: the two handlers’ tables.</td>
+</tr>
+<tr>
+<td><code>python/main.py</code></td>
+<td>The Python program: the two handler classes.</td>
+</tr>
+<tr>
+<td><code>tests/echo.rs</code></td>
+<td>The tests <code>cargo test</code> runs.</td>
+</tr>
+<tr>
+<td><code>Makefile</code></td>
+<td><code>make</code>, <code>make build</code>, <code>make html</code>,
+<code>make clean</code>; see <code>../echo-common/echo.mk</code>.</td>
+</tr>
+<tr>
+<td><code>../echo-common/echo.rs</code>, <code>c/echo.c</code>,
+<code>c/echo.h</code>, <code>python/echo.py</code></td>
+<td>The echo of each part, in each language, which echo-tree
+shares.</td>
+</tr>
+<tr>
+<td><code>../echo-common/samples/</code></td>
+<td>The two samples: one configuration with every part a file may have,
+in YAML and in XML.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="when-something-goes-wrong">When something goes wrong</h1>
+<ul>
+<li><strong><code>libtcsmoc-c ... is not built or installed</code></strong>
+from the Python program: the library the Python reads through is not
+built. <code>make</code>, or <code>cargo build -p tcsmoc-c</code>,
+builds it.</li>
+<li><strong><code>gcc: not found</code></strong> or
+<strong><code>g++: not found</code></strong>: install the compiler, or
+run only the Rust and Python versions: <code>make rust</code> and step
+3’s commands. <code>cargo test</code> skips a compiler that is not
+there, saying so.</li>
+<li><strong><code>first differs from it at line N of the file</code></strong>
+on a file of your own: the file is read, and is not in the echo’s
+layout. Its echo, on standard output, is the same configuration in that
+layout.</li>
+<li><strong><code>YAML error: ...</code></strong> or
+<strong><code>XML error: ...</code></strong>: the reader refused the
+file, saying where and why, as tcs-verify would.</li>
+</ul>
+</body>
+</html>

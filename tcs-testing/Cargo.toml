@@ -6,7 +6,8 @@ license.workspace = true
 publish = false
 description = """\
 What the tests of TCSpecial's crates share: ports for the programs they \
-start to bind, never the same port twice"""
+start to bind, never the same port twice, and the C library C and C++ \
+programs link with"""
 
 [dependencies]
 # The sockets: see tcsos.

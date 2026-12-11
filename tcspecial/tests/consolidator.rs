@@ -314,67 +314,6 @@ fn the_datum_carries_defaults_then_readings() {
     );
 }
 
-/// The path cargo says it built a file at, from what `cargo build
-/// --message-format=json` wrote: the quoted path among its artifacts that
-/// ends in the file's name.
-///
-/// Asked of cargo rather than worked out from where this test is, which is
-/// a guess about cargo's layout: cargo 1.100 moved the tests out of the
-/// directory the static library is in, and the guess named a directory the
-/// library was never in.
-///
-/// # Arguments
-///
-/// * `json` - What cargo wrote.
-/// * `file` - The file's name, such as `libtcsmoc_c.a`.
-///
-/// # Returns
-///
-/// Its path; none where cargo reported no such file.
-fn reported(json: &str, file: &str) -> Option<PathBuf> {
-    let end = format!("/{file}\"");
-    json.match_indices(&end).find_map(|(at, _)| {
-        let start = json[..at].rfind('"')? + 1;
-        Some(PathBuf::from(&json[start..at + end.len() - 1]))
-    })
-}
-
-/// Builds `libtcsmoc_c.a` from the source as it is now, as tcsmoc-c's own
-/// tests do (`tcsmoc-c/tests/c_and_cpp.rs`), and says where it is: where
-/// cargo says it put it. Release where this test was built without debug
-/// assertions, which only the release profile leaves out.
-///
-/// # Returns
-///
-/// The library's path.
-///
-/// # Panics
-///
-/// If cargo cannot be run, the library does not build, or cargo reports
-/// no library.
-fn tcsmoc_c_library() -> PathBuf {
-    let mut build = Command::new(env!("CARGO"));
-    build.args([
-        "build",
-        "--quiet",
-        "-p",
-        "tcsmoc-c",
-        "--lib",
-        "--message-format=json",
-    ]);
-    if !cfg!(debug_assertions) {
-        build.arg("--release");
-    }
-    let built = build.output().expect("cargo runs");
-    assert!(
-        built.status.success(),
-        "tcsmoc-c does not build:\n{}",
-        String::from_utf8_lossy(&built.stderr)
-    );
-    reported(&String::from_utf8_lossy(&built.stdout), "libtcsmoc_c.a")
-        .expect("cargo says where it put libtcsmoc_c.a")
-}
-
 /// Compiles the C ground station against `tcsmoc-c.h` and the library.
 ///
 /// # Arguments
@@ -468,7 +407,7 @@ fn ran_within(command: &mut Command, most: Duration) -> tcsos::process::Output {
 /// readings, in order, and the battery's age.
 #[test]
 fn a_c_ground_station_takes_the_datum_apart() {
-    let library = tcsmoc_c_library();
+    let library = tcs_testing::tcsmoc_c_library();
     let dir = tempfile::tempdir().expect("a directory");
     let Example {
         configuration,

@@ -239,9 +239,14 @@ the next is handed. A callback refuses the file with
 at that place; a handle never handed on is given to the handler’s
 <code>drop</code>. <code>examples/configuration-nodes.c</code> reads a
 configuration’s nodes this way, and refuses one, built as C and as C++
-by the tests. A simulator file is read the same way, with its own
-callbacks, by <code>tcs_sim_yaml_parse</code> and
-<code>tcs_sim_xml_parse</code>:
+by the tests; the <code>examples/echo-callbacks</code> example in the
+tree’s <code>examples/</code> echoes a whole configuration this way. A
+node’s record lists, an I2C device’s <code>setup</code> and
+<code>reads</code>, reach its callback among its listed attributes, each
+record as its fields, <code>register=0x00 bytes=2</code>, and
+<code>tcs_is_record_list</code> says which attributes they are. A
+simulator file is read the same way, with its own callbacks, by
+<code>tcs_sim_yaml_parse</code> and <code>tcs_sim_xml_parse</code>:
 <code>examples/simulator-devices.c</code> reads its simulated devices
 and physical components.</li>
 <li><strong>Beacons.</strong> <code>tcs_beacons_listen</code> listens

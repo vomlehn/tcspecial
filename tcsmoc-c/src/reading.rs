@@ -55,6 +55,35 @@ pub unsafe extern "C" fn tcs_handler_refuse(why: *const c_char) {
     REFUSAL.with(|refusal| *refusal.borrow_mut() = said);
 }
 
+/// Says whether a node's attribute is a record list: one a file writes as
+/// a list of records, each with fields of its own -- an I2C device's
+/// `setup` and `reads` -- and whose entries a node callback is given among
+/// its listed attributes, each record as its fields, `register=0x00
+/// bytes=2`. tcsprotocol's list of them, so that a program that writes a
+/// configuration need not keep a list of its own.
+///
+/// # Arguments
+///
+/// * `attribute` - The attribute's name, NUL-terminated.
+///
+/// # Returns
+///
+/// 1 for a record list, 0 for any other attribute, and -1 where
+/// `attribute` is NULL or not UTF-8, with `tcs_last_error()` saying which.
+///
+/// # Safety
+///
+/// `attribute` is NULL or points to a NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn tcs_is_record_list(attribute: *const c_char) -> c_int {
+    guard(-1, || {
+        let attribute = text_of(attribute, "the attribute")?;
+        Ok(c_int::from(
+            tcsprotocol::graph::recorded(attribute).is_some(),
+        ))
+    })
+}
+
 /// Strings, as the header's `tcs_texts`.
 #[repr(C)]
 pub struct tcs_texts {

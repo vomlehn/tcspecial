@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The sample the echo examples read, echo-callbacks and echo-tree, in
+     the one layout every echo writes: see examples/echo-common/echo.rs.
+     It holds every part a configuration may have. It is read as a file
+     only, never loaded as a vehicle's configuration, so the file it
+     includes is not there. echo-sample.ytcs says the same in YAML.
+     Comments are not kept by the reader, so they are taken out before the
+     echo is compared with this. -->
+<configuration
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../tcsprotocol/schema/tcspecial.xsd">
+    <description>Every part a configuration may hold, as the echo writes it</description>
+    <include name="zone" path="../zone/zone"/>
+    <exports>
+        <world-in>sensor</world-in>
+        <world-out>housekeeping</world-out>
+        <moc-in>switch</moc-in>
+        <moc-out>ground</moc-out>
+    </exports>
+    <tcspecial>
+        <beacon>
+            <default_interval>5 s</default_interval>
+            <recv>127.0.0.27:5650</recv>
+            <reset_interval>1 s</reset_interval>
+            <send>127.0.0.28:5550</send>
+        </beacon>
+        <device_command>
+            <dest_base>127.0.0.28:4200</dest_base>
+            <source_base>127.0.0.27:4300</source_base>
+        </device_command>
+        <device_telemetry>
+            <dest_base>127.0.0.27:6100</dest_base>
+            <source_base>127.0.0.28:6000</source_base>
+        </device_telemetry>
+        <gateway>radio</gateway>
+        <interface>497219d6e4802ddcb202f31cab5942bc</interface>
+        <log>
+            <directory>/tmp/telemetry/echo</directory>
+            <segment_size>65536</segment_size>
+        </log>
+        <max_consolidator_inputs>32</max_consolidator_inputs>
+        <state_file>/tmp/tcspecial-echo.state</state_file>
+        <tcs_cmd>
+            <recv>127.0.0.28:4000</recv>
+            <send>127.0.0.27:4100</send>
+        </tcs_cmd>
+    </tcspecial>
+    <device_groups>
+        <name>power</name>
+        <interval>500 ms</interval>
+    </device_groups>
+    <gateways>
+        <type name="gateway_radio">
+            <gateway name="ground">
+                <address>127.0.0.28:5000</address>
+                <ground_base>127.0.0.27:5100</ground_base>
+                <moc-out>switch.command</moc-out>
+                <world-in>housekeeping</world-in>
+            </gateway>
+        </type>
+    </gateways>
+    <vehicle>
+        <type name="compute">
+            <compute name="housekeeping">
+                <defaults>sensor=65535</defaults>
+                <defaults>monitor=0</defaults>
+                <function>consolidator</function>
+                <interval>2 s</interval>
+                <send>all_new</send>
+                <send>interval</send>
+                <world-out>ground.housekeeping</world-out>
+                <world-in>sensor</world-in>
+                <world-in>monitor</world-in>
+            </compute>
+        </type>
+    </vehicle>
+    <devices>
+        <type name="i2c">
+            <manufacturer name="ti">
+                <part name="ina226">
+                    <device name="monitor">
+                        <address>0x40</address>
+                        <group>power</group>
+                        <path>/dev/i2c-1</path>
+                        <reads>
+                            <register>0x02</register>
+                            <bytes>2</bytes>
+                        </reads>
+                        <setup>
+                            <register>0x00</register>
+                            <bytes>2</bytes>
+                            <value>0x4127</value>
+                        </setup>
+                        <world-out-type>u16</world-out-type>
+                        <world-out>housekeeping.monitor</world-out>
+                    </device>
+                </part>
+            </manufacturer>
+            <manufacturer name="unknown">
+                <part name="unk-1" datasheet="https://example.com/unk-1.pdf">
+                    <device name="spare">
+                        <address>0x41</address>
+                        <path>/dev/i2c-1</path>
+                    </device>
+                </part>
+            </manufacturer>
+        </type>
+        <type name="network">
+            <device name="sensor">
+                <address>127.0.0.28:5001</address>
+                <protocol>udp</protocol>
+                <world-out-type>bytes(16)</world-out-type>
+                <world-out>housekeeping.sensor</world-out>
+            </device>
+            <device name="switch">
+                <address>127.0.0.28:5002</address>
+                <moc-in-type>u8</moc-in-type>
+                <protocol>udp</protocol>
+                <moc-in>command</moc-in>
+            </device>
+        </type>
+    </devices>
+    <commands>
+        <from>ground</from>
+        <sets>housekeeping.interval</sets>
+    </commands>
+    <tcs-cfge>
+        <nodes>
+            <node name="ground" x="469" y="34"/>
+            <node name="housekeeping" x="242" y="34"/>
+        </nodes>
+        <set-aside>
+            <node name="spare" concern="unread"/>
+        </set-aside>
+    </tcs-cfge>
+</configuration>

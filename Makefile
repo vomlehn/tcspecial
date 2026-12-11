@@ -1945,7 +1945,8 @@ screenshots: screenshots-tcs-cfge screenshots-tcs-moc screenshots-tcs-sim \
 
 # Every directory whose HTML pages are made from its markdown or
 # reStructuredText and committed beside it, which make in each builds.
-HTML_DIRS = . $(DOCS_DIR) examples tcsmoc tcsmoc-c tcsprotocol container python \
+HTML_DIRS = . $(DOCS_DIR) examples examples/echo-callbacks examples/echo-tree \
+	tcsmoc tcsmoc-c tcsprotocol container python \
 	tcsos tcsapp tcsverify tcs-diagram tcs-ui tcs-ui/python tcs-verify \
 	tcs-conflict tcs-cfge tcs-moc tcs-sim
 

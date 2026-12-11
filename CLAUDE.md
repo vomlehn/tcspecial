@@ -187,6 +187,11 @@ started some other way are not, so look for strays on those ports afterwards.
 
 ## Working in this tree
 
+- **cFS and F´ code is never modified, in any way.** What is under
+  `cfs/` and `fprime/` is laid out as cFS and F´ lay theirs out, and stays
+  so: no reformatting (each has a `.clang-format` that turns it off), no
+  restyling to TCS's conventions, no edits made in passing by a change
+  elsewhere.
 - **The tree is edited by more than one person at once.** Run
   `git status --short` before staging and account for every line. Stage
   files by name, never `git add -A` or `git add .`. Commit with

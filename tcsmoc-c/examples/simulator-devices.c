@@ -30,11 +30,11 @@ enum kind {
 
 /* A device's or a component's record. */
 struct record {
-	enum kind kind;    /* RECORD */
-	const char *what;  /* "device" or "component"; static */
-	char name[64];     /* its name */
-	char type[128];    /* its type, and its maker and part if a device */
-	size_t line;       /* its element's line, in XML; 0 in YAML */
+	enum kind kind;   /* RECORD */
+	const char *what; /* "device" or "component"; static */
+	char name[64];    /* its name */
+	char type[128];   /* its type, and its maker and part if a device */
+	size_t line;      /* its element's line, in XML; 0 in YAML */
 };
 
 /* A type's records. */
@@ -71,8 +71,8 @@ static void copy(char *to, size_t size, const char *from)
  * @param type   The type.
  * @param maker  The maker, or NULL for a type that is not a device.
  * @param part   The part number, or NULL likewise. */
-static void typed(char *to, size_t size, const char *type,
-                  const char *maker, const char *part)
+static void typed(char *to, size_t size, const char *type, const char *maker,
+                  const char *part)
 {
 	if (maker != NULL && part != NULL)
 		snprintf(to, size, "%s %s/%s", type, maker, part);
@@ -158,8 +158,8 @@ static int gather(struct context *c, const tcs_handles *records, void **made)
 	size_t i;
 
 	if (list != NULL)
-		list->records = (struct record **)malloc(
-			(records->count + 1) * sizeof *list->records);
+		list->records = (struct record **)malloc((records->count + 1) *
+		                                         sizeof *list->records);
 	if (list == NULL || list->records == NULL) {
 		free(list);
 		for (i = 0; i < records->count; i++)
@@ -206,11 +206,10 @@ static void print(struct context *c, const tcs_handles *lists)
  * @param made     Where what it makes goes.
  * @return         0, or -1 where it is refused. */
 static int yaml_device(void *context, const tcs_sim_yaml_device *parts,
-                        void **made)
+                       void **made)
 {
-	return record((struct context *)context, "device",
-	              parts->device_type, parts->manufacturer, parts->part,
-	              parts->name, 0, made);
+	return record((struct context *)context, "device", parts->device_type,
+	              parts->manufacturer, parts->part, parts->name, 0, made);
 }
 
 /** The YAML handler's callback for a device type: gathers its records.
@@ -220,8 +219,7 @@ static int yaml_device(void *context, const tcs_sim_yaml_device *parts,
  * @param made     Where what it makes goes.
  * @return         0, or -1 where there is no memory. */
 static int yaml_device_type(void *context,
-                             const tcs_sim_yaml_device_type *parts,
-                             void **made)
+                            const tcs_sim_yaml_device_type *parts, void **made)
 {
 	return gather((struct context *)context, &parts->devices, made);
 }
@@ -275,8 +273,7 @@ static int yaml_world(void *context, const tcs_sim_yaml_world *parts,
  * @param parts    The parts.
  * @param made     Where what it makes goes.
  * @return         0. */
-static int yaml_file(void *context, const tcs_sim_yaml_file *parts,
-                     void **made)
+static int yaml_file(void *context, const tcs_sim_yaml_file *parts, void **made)
 {
 	print((struct context *)context, &parts->devices);
 	*made = NULL;
@@ -292,11 +289,11 @@ static int yaml_file(void *context, const tcs_sim_yaml_file *parts,
  * @param made     Where what it makes goes.
  * @return         0, or -1 where it is refused. */
 static int xml_device(void *context, const tcs_sim_xml_device *parts,
-                       void **made)
+                      void **made)
 {
-	return record((struct context *)context, "device",
-	              parts->device_type, parts->manufacturer, parts->part,
-	              parts->name, parts->at.line, made);
+	return record((struct context *)context, "device", parts->device_type,
+	              parts->manufacturer, parts->part, parts->name,
+	              parts->at.line, made);
 }
 
 /** The XML handler's callback for a <type>: gathers its records.
@@ -305,9 +302,8 @@ static int xml_device(void *context, const tcs_sim_xml_device *parts,
  * @param parts    The parts.
  * @param made     Where what it makes goes.
  * @return         0, or -1 where there is no memory. */
-static int xml_device_type(void *context,
-                            const tcs_sim_xml_device_type *parts,
-                            void **made)
+static int xml_device_type(void *context, const tcs_sim_xml_device_type *parts,
+                           void **made)
 {
 	return gather((struct context *)context, &parts->devices, made);
 }
@@ -319,8 +315,7 @@ static int xml_device_type(void *context,
  * @param parts    The parts.
  * @param made     Where what it makes goes.
  * @return         0. */
-static int xml_file(void *context, const tcs_sim_xml_file *parts,
-                    void **made)
+static int xml_file(void *context, const tcs_sim_xml_file *parts, void **made)
 {
 	print((struct context *)context, &parts->devices);
 	*made = NULL;

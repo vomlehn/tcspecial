@@ -1,14 +1,30 @@
-# The style of the C and C++ in this repository: the Linux kernel's indentation
-# -- hard tabs, 8 columns wide, and spaces only for alignment within a line --
-# and an 80-column limit, a tab counting 8, as .editorconfig says too. A
-# function's opening brace goes on a line of its own, as the kernel and the
-# code here put it.
+# The style of the C and C++ in this repository: the Linux kernel's
+# indentation -- hard tabs, 8 columns wide, and spaces only for alignment
+# within a line -- and an 80-column limit, a tab counting 8, as .editorconfig
+# says too. A function's opening brace goes on a line of its own, as the
+# kernel and the code here put it, while a namespace's, a class's and a
+# struct's stay on the line that opens it, as the kernel's structs' do. A
+# pointer's * goes with the name (char *p), as the kernel's does; no statement
+# or function body shares a line with what controls it; and case labels line
+# up with their switch.
 BasedOnStyle: Google
-BreakBeforeBraces: Linux
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
 ColumnLimit: 80
 IndentWidth: 8
 ContinuationIndentWidth: 8
 ConstructorInitializerIndentWidth: 8
 AccessModifierOffset: -8
 TabWidth: 8
-UseTab: ForContinuationAndIndentation
+UseTab: AlignWithSpaces
+DerivePointerAlignment: false
+PointerAlignment: Right
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Empty
+AllowShortLoopsOnASingleLine: false
+IndentCaseLabels: false
+SpacesBeforeTrailingComments: 1

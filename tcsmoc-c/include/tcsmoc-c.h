@@ -126,7 +126,7 @@ int tcs_digest_of_file(const char *path, char *out);
  * @param id             Where the id is written.
  * @return               0, or -1 where there is no such node. */
 int tcs_configuration_node_id(const tcs_configuration *configuration,
-			      const char *name, uint32_t *id);
+                              const char *name, uint32_t *id);
 
 /* A station using a configuration is matched with the vehicle for listening
  * while the last beacon its beacon watch has heard, since the configuration
@@ -151,12 +151,13 @@ int tcs_configuration_node_id(const tcs_configuration *configuration,
  * every packet counted once, in one of the last three, which add up to the
  * first. */
 typedef struct tcs_counts {
-	uint64_t received;   /* every packet */
-	uint64_t processed;  /* read and handed on */
-	uint64_t malformed;  /* not readable with the configuration's
-	                        definitions */
-	uint64_t mismatched; /* dropped because the two ends may not be using
-	                        the same configuration */
+	uint64_t received;  /* every packet */
+	uint64_t processed; /* read and handed on */
+	/* Not readable with the configuration's definitions. */
+	uint64_t malformed;
+	/* Dropped because the two ends may not be using the same
+	 * configuration. */
+	uint64_t mismatched;
 } tcs_counts;
 
 /** Says whether the station using this configuration is matched with the
@@ -169,7 +170,7 @@ typedef struct tcs_counts {
  *                       commanding, 0 when not.
  * @return               0, or -1 on an error. */
 int tcs_configuration_matched(const tcs_configuration *configuration,
-			      int *listening, int *commanding);
+                              int *listening, int *commanding);
 
 /** Says what the station using this configuration has received from the
  * vehicle.
@@ -178,7 +179,7 @@ int tcs_configuration_matched(const tcs_configuration *configuration,
  * @param counts         Where the counts are written.
  * @return               0, or -1 on an error. */
 int tcs_configuration_counts(const tcs_configuration *configuration,
-			     tcs_counts *counts);
+                             tcs_counts *counts);
 
 /* ---- Reading a configuration through callbacks -------------------------- */
 
@@ -223,7 +224,7 @@ int tcs_configuration_counts(const tcs_configuration *configuration,
 /* Which section a node or a type is in. */
 #define TCS_SECTION_GATEWAYS 0 /* gateways */
 #define TCS_SECTION_VEHICLE 1  /* vehicle */
-#define TCS_SECTION_DEVICES 2 /* devices */
+#define TCS_SECTION_DEVICES 2  /* devices */
 
 /* Strings, in the order the file writes them. */
 typedef struct tcs_texts {
@@ -286,8 +287,8 @@ int tcs_is_record_list(const char *attribute);
 /* An entry of include: `- { subdiagram: zone, path: ../zone }`. */
 typedef struct tcs_yaml_include {
 	const char *subdiagram; /* the subdiagram's name */
-	const char *path;       /* the file, from this file's directory,
-	                           without its extension */
+	/* The file, from this file's directory, without its extension. */
+	const char *path;
 } tcs_yaml_include;
 
 /* The exports section: each terminal's sequence of names. */
@@ -299,17 +300,17 @@ typedef struct tcs_yaml_exports {
 } tcs_yaml_exports;
 
 /* What an entry of the tcspecial section holds. */
-#define TCS_YAML_SCALAR 0  /* a scalar: `gateway: radio` */
-#define TCS_YAML_MAPPING 1 /* a mapping of scalars: `beacon:` with `send:`
-                              and the rest under it */
+#define TCS_YAML_SCALAR 0 /* a scalar: `gateway: radio` */
+/* A mapping of scalars: `beacon:` with `send:` and the rest under it. */
+#define TCS_YAML_MAPPING 1
 
 /* An entry of the tcspecial section. */
 typedef struct tcs_yaml_setting {
 	const char *key;   /* the key */
 	int kind;          /* TCS_YAML_SCALAR or TCS_YAML_MAPPING */
 	const char *value; /* the scalar, for TCS_YAML_SCALAR; else NULL */
-	tcs_pairs mapping; /* the mapping, each key once, for
-	                      TCS_YAML_MAPPING; else none */
+	/* The mapping, each key once, for TCS_YAML_MAPPING; else none. */
+	tcs_pairs mapping;
 } tcs_yaml_setting;
 
 /* An entry of device_groups: `- { name: zone_temps, interval: 1 s }`. */
@@ -323,20 +324,22 @@ typedef struct tcs_yaml_group {
 typedef struct tcs_yaml_node {
 	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES */
 	const char *node_type; /* its type, from its entry's key */
-	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
-	                           * for a type that is not hardware */
-	const char *part;         /* its part number, "ina226" or "unk-1";
-	                           * NULL for a type that is not hardware */
-	const char *datasheet;    /* the datasheet its part's entry gives,
-	                           * or NULL */
-	const char *name;      /* the scalar under its section's word */
-	const char *group;     /* the group scalar, or NULL */
-	tcs_pairs attributes;  /* every other scalar: its attributes */
-	tcs_listeds listed;    /* each attribute written as a list */
-	tcs_texts world_out;   /* the world-out sequence: node.name each */
-	tcs_texts moc_out;     /* the moc-out sequence */
-	tcs_texts world_in;    /* the world-in sequence: names arrived by */
-	tcs_texts moc_in;      /* the moc-in sequence */
+	/* Its maker, "ti" or "unknown"; NULL for a type that is not
+	 * hardware. */
+	const char *manufacturer;
+	/* Its part number, "ina226" or "unk-1"; NULL for a type that is
+	 * not hardware. */
+	const char *part;
+	/* The datasheet its part's entry gives, or NULL. */
+	const char *datasheet;
+	const char *name;     /* the scalar under its section's word */
+	const char *group;    /* the group scalar, or NULL */
+	tcs_pairs attributes; /* every other scalar: its attributes */
+	tcs_listeds listed;   /* each attribute written as a list */
+	tcs_texts world_out;  /* the world-out sequence: node.name each */
+	tcs_texts moc_out;    /* the moc-out sequence */
+	tcs_texts world_in;   /* the world-in sequence: names arrived by */
+	tcs_texts moc_in;     /* the moc-in sequence */
 } tcs_yaml_node;
 
 /* An entry of a node section: `type i2c` and the sequence of its nodes. */
@@ -374,17 +377,17 @@ typedef struct tcs_yaml_editor {
 
 /* The file: a mapping of sections. */
 typedef struct tcs_yaml_file {
-	const char *description;    /* the description scalar, or NULL */
-	tcs_handles include;        /* what was made of each include entry */
-	void *exports;              /* what was made of exports, or NULL */
-	int has_tcspecial;          /* whether it has a tcspecial section */
-	tcs_handles tcspecial;      /* what was made of each of its entries */
+	const char *description;   /* the description scalar, or NULL */
+	tcs_handles include;       /* what was made of each include entry */
+	void *exports;             /* what was made of exports, or NULL */
+	int has_tcspecial;         /* whether it has a tcspecial section */
+	tcs_handles tcspecial;     /* what was made of each of its entries */
 	tcs_handles device_groups; /* what was made of each group */
-	tcs_handles gateways;       /* what was made of each gateways entry */
-	tcs_handles vehicle;        /* what was made of each vehicle entry */
+	tcs_handles gateways;      /* what was made of each gateways entry */
+	tcs_handles vehicle;       /* what was made of each vehicle entry */
 	tcs_handles devices;       /* what was made of each devices entry */
-	tcs_handles commands;       /* what was made of each command */
-	void *editor;               /* what was made of tcs-cfge, or NULL */
+	tcs_handles commands;      /* what was made of each command */
+	void *editor;              /* what was made of tcs-cfge, or NULL */
 } tcs_yaml_file;
 
 /* A YAML handler: a callback for each thing a file holds, each given the
@@ -398,15 +401,12 @@ typedef struct tcs_yaml_handler {
 	               void **made);
 	int (*group)(void *context, const tcs_yaml_group *parts, void **made);
 	int (*node)(void *context, const tcs_yaml_node *parts, void **made);
-	int (*typed)(void *context, const tcs_yaml_typed *parts,
-	             void **made);
+	int (*typed)(void *context, const tcs_yaml_typed *parts, void **made);
 	int (*command)(void *context, const tcs_yaml_command *parts,
 	               void **made);
-	int (*placed)(void *context, const tcs_yaml_placed *parts,
-	              void **made);
+	int (*placed)(void *context, const tcs_yaml_placed *parts, void **made);
 	int (*aside)(void *context, const tcs_yaml_aside *parts, void **made);
-	int (*editor)(void *context, const tcs_yaml_editor *parts,
-	              void **made);
+	int (*editor)(void *context, const tcs_yaml_editor *parts, void **made);
 	int (*file)(void *context, const tcs_yaml_file *parts, void **made);
 	/* Frees a handle never handed on; NULL where there is nothing to
 	 * free. */
@@ -436,9 +436,9 @@ typedef struct tcs_position {
 
 /* An <include name="zone" path="../zone"/>. */
 typedef struct tcs_xml_include {
-	const char *name;    /* the name attribute: the subdiagram's name */
-	const char *path;    /* the path attribute */
-	tcs_position at;     /* where it starts */
+	const char *name; /* the name attribute: the subdiagram's name */
+	const char *path; /* the path attribute */
+	tcs_position at;  /* where it starts */
 } tcs_xml_include;
 
 /* <exports>: the text of each element it holds, by terminal. */
@@ -451,18 +451,19 @@ typedef struct tcs_xml_exports {
 } tcs_xml_exports;
 
 /* What an element of <tcspecial> holds. */
-#define TCS_XML_TEXT 0     /* text: <gateway>radio</gateway> */
-#define TCS_XML_ELEMENTS 1 /* elements, each with text: <beacon> holding
-                              <send> and the rest */
+#define TCS_XML_TEXT 0 /* text: <gateway>radio</gateway> */
+/* Elements, each with text: <beacon> holding <send> and the rest. */
+#define TCS_XML_ELEMENTS 1
 
 /* An element of <tcspecial>. */
 typedef struct tcs_xml_setting {
 	const char *element; /* the element's name */
 	int kind;            /* TCS_XML_TEXT or TCS_XML_ELEMENTS */
 	const char *value;   /* the text, for TCS_XML_TEXT; else NULL */
-	tcs_pairs elements;  /* each element and its text, each name once,
-	                        for TCS_XML_ELEMENTS; else none */
-	tcs_position at;     /* where it starts */
+	/* Each element and its text, each name once, for
+	 * TCS_XML_ELEMENTS; else none. */
+	tcs_pairs elements;
+	tcs_position at; /* where it starts */
 } tcs_xml_setting;
 
 /* A <device_groups>, which is one group. */
@@ -477,21 +478,23 @@ typedef struct tcs_xml_group {
 typedef struct tcs_xml_node {
 	int section;           /* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES */
 	const char *node_type; /* its type, from the <type> it is in */
-	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
-	                           * for a type that is not hardware */
-	const char *part;         /* its part number, "ina226" or "unk-1";
-	                           * NULL for a type that is not hardware */
-	const char *datasheet;    /* the datasheet its part's entry gives,
-	                           * or NULL */
-	const char *name;      /* the name attribute */
-	const char *group;     /* the <group>'s text, or NULL */
-	tcs_pairs attributes;  /* every other element with text */
-	tcs_listeds listed;    /* each attribute written as a list */
-	tcs_texts world_out;   /* each <world-out>'s text */
-	tcs_texts moc_out;     /* each <moc-out>'s text */
-	tcs_texts world_in;    /* each <world-in>'s text */
-	tcs_texts moc_in;      /* each <moc-in>'s text */
-	tcs_position at;       /* where it starts */
+	/* Its maker, "ti" or "unknown"; NULL for a type that is not
+	 * hardware. */
+	const char *manufacturer;
+	/* Its part number, "ina226" or "unk-1"; NULL for a type that is
+	 * not hardware. */
+	const char *part;
+	/* The datasheet its part's entry gives, or NULL. */
+	const char *datasheet;
+	const char *name;     /* the name attribute */
+	const char *group;    /* the <group>'s text, or NULL */
+	tcs_pairs attributes; /* every other element with text */
+	tcs_listeds listed;   /* each attribute written as a list */
+	tcs_texts world_out;  /* each <world-out>'s text */
+	tcs_texts moc_out;    /* each <moc-out>'s text */
+	tcs_texts world_in;   /* each <world-in>'s text */
+	tcs_texts moc_in;     /* each <moc-in>'s text */
+	tcs_position at;      /* where it starts */
 } tcs_xml_node;
 
 /* A <type name="i2c"> of a node section, and its nodes. */
@@ -534,20 +537,20 @@ typedef struct tcs_xml_editor {
 /* The <configuration> element: its attributes and its sections. */
 typedef struct tcs_xml_file {
 	const char *xml_schema_namespace; /* xmlns:xsi, or NULL */
-	const char *xml_schema_location;  /* xsi:noNamespaceSchemaLocation, or
-	                                     NULL */
-	const char *description;    /* the <description>'s text, or NULL */
-	tcs_handles include;        /* what was made of each <include> */
-	void *exports;              /* what was made of <exports>, or NULL */
-	int has_tcspecial;          /* whether the file has <tcspecial> */
-	tcs_handles tcspecial;      /* what was made of each of its elements */
+	/* Xsi:noNamespaceSchemaLocation, or NULL. */
+	const char *xml_schema_location;
+	const char *description;   /* the <description>'s text, or NULL */
+	tcs_handles include;       /* what was made of each <include> */
+	void *exports;             /* what was made of <exports>, or NULL */
+	int has_tcspecial;         /* whether the file has <tcspecial> */
+	tcs_handles tcspecial;     /* what was made of each of its elements */
 	tcs_handles device_groups; /* what was made of each group */
-	tcs_handles gateways;       /* what was made of each <type> of them */
-	tcs_handles vehicle;        /* what was made of each <type> of them */
+	tcs_handles gateways;      /* what was made of each <type> of them */
+	tcs_handles vehicle;       /* what was made of each <type> of them */
 	tcs_handles devices;       /* what was made of each <type> of them */
-	tcs_handles commands;       /* what was made of each <commands> */
-	void *editor;               /* what was made of <tcs-cfge>, or NULL */
-	tcs_position at;            /* where <configuration> starts */
+	tcs_handles commands;      /* what was made of each <commands> */
+	void *editor;              /* what was made of <tcs-cfge>, or NULL */
+	tcs_position at;           /* where <configuration> starts */
 } tcs_xml_file;
 
 /* An XML handler: as a YAML handler, with XML's parts. */
@@ -560,15 +563,12 @@ typedef struct tcs_xml_handler {
 	               void **made);
 	int (*group)(void *context, const tcs_xml_group *parts, void **made);
 	int (*node)(void *context, const tcs_xml_node *parts, void **made);
-	int (*typed)(void *context, const tcs_xml_typed *parts,
-	             void **made);
+	int (*typed)(void *context, const tcs_xml_typed *parts, void **made);
 	int (*command)(void *context, const tcs_xml_command *parts,
 	               void **made);
-	int (*placed)(void *context, const tcs_xml_placed *parts,
-	              void **made);
+	int (*placed)(void *context, const tcs_xml_placed *parts, void **made);
 	int (*aside)(void *context, const tcs_xml_aside *parts, void **made);
-	int (*editor)(void *context, const tcs_xml_editor *parts,
-	              void **made);
+	int (*editor)(void *context, const tcs_xml_editor *parts, void **made);
 	int (*file)(void *context, const tcs_xml_file *parts, void **made);
 	/* Frees a handle never handed on; NULL where there is nothing to
 	 * free. */
@@ -615,15 +615,15 @@ int tcs_xml_parse(const char *text, const tcs_xml_handler *handler,
 #define TCS_CONFIG_XML 1  /* XML, a .xtcs file */
 
 /* What an entry of the tcspecial section holds. */
-#define TCS_CONFIG_VALUE 0   /* a value: `gateway: radio` */
-#define TCS_CONFIG_MAPPING 1 /* values under names: `beacon:` with `send:`
-                                and the rest under it */
+#define TCS_CONFIG_VALUE 0 /* a value: `gateway: radio` */
+/* Values under names: `beacon:` with `send:` and the rest under it. */
+#define TCS_CONFIG_MAPPING 1
 
 /* An include: a subdiagram and the file it is read from. */
 typedef struct tcs_config_include {
 	const char *subdiagram; /* the subdiagram's name */
-	const char *path;       /* the file, from this file's directory,
-	                           without its extension */
+	/* The file, from this file's directory, without its extension. */
+	const char *path;
 } tcs_config_include;
 
 /* The exports: the names under each terminal. */
@@ -639,8 +639,9 @@ typedef struct tcs_config_setting {
 	const char *key;   /* its name */
 	int kind;          /* TCS_CONFIG_VALUE or TCS_CONFIG_MAPPING */
 	const char *value; /* the value, for TCS_CONFIG_VALUE; else NULL */
-	tcs_pairs mapping; /* the names and values, each name once, for
-	                      TCS_CONFIG_MAPPING; else none */
+	/* The names and values, each name once, for TCS_CONFIG_MAPPING;
+	 * else none. */
+	tcs_pairs mapping;
 } tcs_config_setting;
 
 /* A device group. */
@@ -651,30 +652,32 @@ typedef struct tcs_config_group {
 
 /* A node. */
 typedef struct tcs_config_node {
-	int section;              /* TCS_SECTION_GATEWAYS, _VEHICLE or
-	                             _DEVICES */
-	const char *node_type;    /* its type */
-	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL for
-	                             a type that is not hardware */
-	const char *part;         /* its part number, "ina226" or "unk-1";
-	                             NULL for a type that is not hardware */
-	const char *datasheet;    /* the datasheet its part gives, or NULL */
-	const char *name;         /* its name */
-	const char *group;        /* its group, or NULL */
-	tcs_pairs attributes;     /* its attributes, in the order written */
-	tcs_listeds listed;       /* each attribute written as a list, a
-	                             record list's records as their fields:
-	                             see tcs_is_record_list */
-	tcs_texts world_out;      /* its world-out links: node.name each */
-	tcs_texts moc_out;        /* its moc-out links */
-	tcs_texts world_in;       /* its world-in names */
-	tcs_texts moc_in;         /* its moc-in names */
+	/* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES. */
+	int section;
+	const char *node_type; /* its type */
+	/* Its maker, "ti" or "unknown"; NULL for a type that is not
+	 * hardware. */
+	const char *manufacturer;
+	/* Its part number, "ina226" or "unk-1"; NULL for a type that is
+	 * not hardware. */
+	const char *part;
+	const char *datasheet; /* the datasheet its part gives, or NULL */
+	const char *name;      /* its name */
+	const char *group;     /* its group, or NULL */
+	tcs_pairs attributes;  /* its attributes, in the order written */
+	/* Each attribute written as a list, a record list's records as
+	 * their fields: see tcs_is_record_list. */
+	tcs_listeds listed;
+	tcs_texts world_out; /* its world-out links: node.name each */
+	tcs_texts moc_out;   /* its moc-out links */
+	tcs_texts world_in;  /* its world-in names */
+	tcs_texts moc_in;    /* its moc-in names */
 } tcs_config_node;
 
 /* A type of a node section, and its nodes. */
 typedef struct tcs_config_typed {
-	int section;                  /* TCS_SECTION_GATEWAYS, _VEHICLE or
-	                                 _DEVICES */
+	/* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES. */
+	int section;
 	const char *node_type;        /* the type */
 	const tcs_config_node *nodes; /* its nodes, in the order written */
 	size_t node_count;            /* how many */
@@ -709,28 +712,28 @@ typedef struct tcs_config_editor {
 
 /* A whole configuration file. */
 typedef struct tcs_config {
-	const char *xml_schema_namespace; /* XML's xmlns:xsi, or NULL */
-	const char *xml_schema_location;  /* XML's schema, or NULL */
-	const char *description;          /* the description, or NULL */
+	const char *xml_schema_namespace;  /* XML's xmlns:xsi, or NULL */
+	const char *xml_schema_location;   /* XML's schema, or NULL */
+	const char *description;           /* the description, or NULL */
 	const tcs_config_include *include; /* the includes */
 	size_t include_count;              /* how many */
 	const tcs_config_exports *exports; /* the exports, or NULL */
 	int has_tcspecial;                 /* whether it has tcspecial */
-	const tcs_config_setting *tcspecial; /* its entries, in the order
-	                                        written */
-	size_t tcspecial_count;              /* how many */
+	/* Its entries, in the order written. */
+	const tcs_config_setting *tcspecial;
+	size_t tcspecial_count;                /* how many */
 	const tcs_config_group *device_groups; /* the device groups */
 	size_t device_group_count;             /* how many */
-	const tcs_config_typed *gateways;  /* the types of gateways */
-	size_t gateway_count;              /* how many */
-	const tcs_config_typed *vehicle;   /* the types of vehicle */
-	size_t vehicle_count;              /* how many */
-	const tcs_config_typed *devices;   /* the types of devices */
-	size_t device_count;               /* how many */
-	const tcs_config_command *commands; /* the command bindings */
-	size_t command_count;               /* how many */
-	const tcs_config_editor *editor;    /* the editor's section, or
-	                                       NULL */
+	const tcs_config_typed *gateways;      /* the types of gateways */
+	size_t gateway_count;                  /* how many */
+	const tcs_config_typed *vehicle;       /* the types of vehicle */
+	size_t vehicle_count;                  /* how many */
+	const tcs_config_typed *devices;       /* the types of devices */
+	size_t device_count;                   /* how many */
+	const tcs_config_command *commands;    /* the command bindings */
+	size_t command_count;                  /* how many */
+	/* The editor's section, or NULL. */
+	const tcs_config_editor *editor;
 } tcs_config;
 
 /** Reads a configuration's text into a tree.
@@ -779,17 +782,19 @@ typedef struct tcs_sim_yaml_group {
 /* A simulated device: `- device: temp_1` and the rest of its keys. */
 typedef struct tcs_sim_yaml_device {
 	const char *device_type; /* its type, from its entry's key */
-	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
-	                           * for a type that is not hardware */
-	const char *part;         /* its part number, "ina226" or "unk-1";
-	                           * NULL for a type that is not hardware */
-	const char *name;         /* the scalar under device */
-	tcs_pairs settings;       /* every other key and its scalar */
+	/* Its maker, "ti" or "unknown"; NULL for a type that is not
+	 * hardware. */
+	const char *manufacturer;
+	/* Its part number, "ina226" or "unk-1"; NULL for a type that is
+	 * not hardware. */
+	const char *part;
+	const char *name;   /* the scalar under device */
+	tcs_pairs settings; /* every other key and its scalar */
 } tcs_sim_yaml_device;
 
 /* An entry of simulated_devices: `type network` and its devices. */
 typedef struct tcs_sim_yaml_device_type {
-	const char *key;          /* the key, as written: "type network" */
+	const char *key;         /* the key, as written: "type network" */
 	const char *device_type; /* the type it names: "network" */
 	tcs_handles devices;     /* what was made of each device */
 } tcs_sim_yaml_device_type;
@@ -850,7 +855,7 @@ typedef struct tcs_sim_yaml_file {
 	void *gateway;           /* what was made of gateway */
 	void *world;             /* what was made of world */
 	tcs_handles groups;      /* what was made of each group */
-	tcs_handles devices;    /* what was made of each type's entry */
+	tcs_handles devices;     /* what was made of each type's entry */
 	void *editor;            /* what was made of tcs-cfge */
 } tcs_sim_yaml_file;
 
@@ -861,10 +866,9 @@ typedef struct tcs_sim_yaml_handler {
 	int (*group)(void *context, const tcs_sim_yaml_group *parts,
 	             void **made);
 	int (*device)(void *context, const tcs_sim_yaml_device *parts,
-	               void **made);
-	int (*device_type)(void *context,
-	                    const tcs_sim_yaml_device_type *parts,
-	                    void **made);
+	              void **made);
+	int (*device_type)(void *context, const tcs_sim_yaml_device_type *parts,
+	                   void **made);
 	int (*component)(void *context, const tcs_sim_yaml_component *parts,
 	                 void **made);
 	int (*component_type)(void *context,
@@ -917,34 +921,36 @@ typedef struct tcs_sim_xml_group {
 /* A <device name="temp_1"> and its settings, in a <type>. */
 typedef struct tcs_sim_xml_device {
 	const char *device_type; /* its type, from the <type> it is in */
-	const char *manufacturer; /* its maker, "ti" or "unknown"; NULL
-	                           * for a type that is not hardware */
-	const char *part;         /* its part number, "ina226" or "unk-1";
-	                           * NULL for a type that is not hardware */
-	const char *name;         /* the name attribute */
-	tcs_pairs settings;       /* each element's name and its value */
-	tcs_position at;          /* where it starts */
+	/* Its maker, "ti" or "unknown"; NULL for a type that is not
+	 * hardware. */
+	const char *manufacturer;
+	/* Its part number, "ina226" or "unk-1"; NULL for a type that is
+	 * not hardware. */
+	const char *part;
+	const char *name;   /* the name attribute */
+	tcs_pairs settings; /* each element's name and its value */
+	tcs_position at;    /* where it starts */
 } tcs_sim_xml_device;
 
 /* A <type name="network"> of <simulated_devices>. */
 typedef struct tcs_sim_xml_device_type {
-	const char *name;     /* the name attribute: the type */
+	const char *name;    /* the name attribute: the type */
 	tcs_handles devices; /* what was made of each device */
-	tcs_position at;      /* where it starts */
+	tcs_position at;     /* where it starts */
 } tcs_sim_xml_device_type;
 
 /* The <simulator> element. Each void * is NULL where the file has no such
  * section, or the handler made NULL of it. */
 typedef struct tcs_sim_xml_file {
 	const char *xml_schema_namespace; /* xmlns:xsi, or NULL */
-	const char *xml_schema_location;  /* xsi:noNamespaceSchemaLocation, or
-	                                     NULL */
+	/* Xsi:noNamespaceSchemaLocation, or NULL. */
+	const char *xml_schema_location;
 	const char *description; /* the <description>'s text, or NULL */
 	void *tcspecial;         /* what was made of <tcspecial> */
 	void *tcs_sim;           /* what was made of <tcs-sim> */
 	void *gateway;           /* what was made of <gateway> */
 	tcs_handles groups;      /* what was made of each <group> */
-	tcs_handles devices;    /* what was made of each <type> */
+	tcs_handles devices;     /* what was made of each <type> */
 	tcs_position at;         /* where <simulator> starts */
 } tcs_sim_xml_file;
 
@@ -955,10 +961,9 @@ typedef struct tcs_sim_xml_handler {
 	int (*group)(void *context, const tcs_sim_xml_group *parts,
 	             void **made);
 	int (*device)(void *context, const tcs_sim_xml_device *parts,
-	               void **made);
-	int (*device_type)(void *context,
-	                    const tcs_sim_xml_device_type *parts,
-	                    void **made);
+	              void **made);
+	int (*device_type)(void *context, const tcs_sim_xml_device_type *parts,
+	                   void **made);
 	int (*file)(void *context, const tcs_sim_xml_file *parts, void **made);
 	/* Frees a handle never handed on; NULL where there is nothing to
 	 * free. */
@@ -986,8 +991,8 @@ typedef enum tcs_stage {
 	TCS_STAGE_UNHEARD = 0, /* nothing has arrived, or nothing can be said */
 	TCS_STAGE_HEARD = 1,   /* fewer than four missed: being heard from */
 	TCS_STAGE_AGING = 2,   /* four to seven missed */
-	TCS_STAGE_WAITING = 3  /* eight or more: waiting to be heard from
-	                          again */
+	/* Eight or more: waiting to be heard from again. */
+	TCS_STAGE_WAITING = 3
 } tcs_stage;
 
 /** Names a stage as a person reads it.
@@ -1000,23 +1005,26 @@ const char *tcs_stage_label(tcs_stage stage);
 /* What one pass of the beacon watch found. */
 typedef struct tcs_pass {
 	tcs_stage stage;
-	int lit;          /* whether an indicator showing the stage is lit
-	                     now */
-	int in_contact;   /* whether the spacecraft is being heard from */
-	int heard;        /* whether any beacon has arrived */
+	/* Whether an indicator showing the stage is lit now. */
+	int lit;
+	int in_contact;     /* whether the spacecraft is being heard from */
+	int heard;          /* whether any beacon has arrived */
 	int64_t at_seconds; /* when the last one arrived: seconds since 1970, */
 	uint32_t at_nanos;  /* and nanoseconds; both 0 where none has */
-	int restarted;    /* whether the beacon this pass heard says tcspecial
-	                     has started again: its number went back */
-	int restart_flag; /* whether the last beacon's restart flag was set:
-	                     set at every start of the vehicle and from a
-	                     RESTART, until it takes a Connect carrying its
-	                     configuration's checksum */
-	int memory_locked; /* whether the last beacon's memory flag said the
-	                      vehicle's memory is locked into RAM; 0 where it
-	                      runs without the lock, and before any beacon */
-	int ask_status;   /* whether the last beacon's status flag said to
-	                     send QUERY_STATUS: see tcs_client_query_status() */
+	/* Whether the beacon this pass heard says tcspecial has started
+	 * again: its number went back. */
+	int restarted;
+	/* Whether the last beacon's restart flag was set: set at every
+	 * start of the vehicle and from a RESTART, until it takes a
+	 * Connect carrying its configuration's checksum. */
+	int restart_flag;
+	/* Whether the last beacon's memory flag said the vehicle's memory
+	 * is locked into RAM; 0 where it runs without the lock, and
+	 * before any beacon. */
+	int memory_locked;
+	/* Whether the last beacon's status flag said to send
+	 * QUERY_STATUS: see tcs_client_query_status(). */
+	int ask_status;
 } tcs_pass;
 
 /* The ground's end of the beacon link: a socket where the configuration says
@@ -1129,7 +1137,7 @@ typedef struct tcs_datum {
  * @param gateway        The gateway node's name.
  * @return               The gateway node, or NULL where it cannot be opened. */
 tcs_gateway *tcs_gateway_open(const tcs_configuration *configuration,
-			      const char *gateway);
+                              const char *gateway);
 
 /** Takes the next datum from any of the gateway node's sources.
  *
@@ -1141,7 +1149,7 @@ tcs_gateway *tcs_gateway_open(const tcs_configuration *configuration,
  * @return         1 for a datum, 0 for none in that time, -1 on an
  *                 error. */
 int tcs_gateway_receive(tcs_gateway *gateway, int64_t wait_ms,
-			tcs_datum *datum);
+                        tcs_datum *datum);
 
 /** Closes a gateway node.
  *
@@ -1186,7 +1194,7 @@ size_t tcs_consolidation_inputs(const tcs_consolidation *consolidation);
  * @return               The name, held by the consolidation, or NULL past
  *                       its last input. */
 const char *tcs_consolidation_input(const tcs_consolidation *consolidation,
-				    size_t at);
+                                    size_t at);
 
 /** The type of an input, as a configuration writes it.
  *
@@ -1195,7 +1203,7 @@ const char *tcs_consolidation_input(const tcs_consolidation *consolidation,
  * @return               The type, such as "u16" or "string(8)", held by the
  *                       consolidation, or NULL past its last input. */
 const char *tcs_consolidation_type(const tcs_consolidation *consolidation,
-				   size_t at);
+                                   size_t at);
 
 /** Takes a consolidator's datum apart into each input's value, allocating
  * nothing.
@@ -1212,8 +1220,8 @@ const char *tcs_consolidation_type(const tcs_consolidation *consolidation,
  *                       datum is not one the layout can have made or
  *                       members is too short. */
 int tcs_consolidation_unpack(tcs_consolidation *consolidation,
-			     const uint8_t *datum, size_t length,
-			     tcs_member *members, size_t count);
+                             const uint8_t *datum, size_t length,
+                             tcs_member *members, size_t count);
 
 /** Writes a consolidator's datum as text, as snprintf() does: each member
  * input=value, as a consolidator's defaults writes a default -- a number, 1
@@ -1232,8 +1240,8 @@ int tcs_consolidation_unpack(tcs_consolidation *consolidation,
  *                       it where it is less than size; or -1 where the
  *                       datum is not one the layout can have made. */
 int64_t tcs_consolidation_text(tcs_consolidation *consolidation,
-			       const uint8_t *datum, size_t length,
-			       const char *between, char *out, size_t size);
+                               const uint8_t *datum, size_t length,
+                               const char *between, char *out, size_t size);
 
 /** Closes a consolidation.
  *
@@ -1256,7 +1264,7 @@ void tcs_consolidation_close(tcs_consolidation *consolidation);
  *                       not.
  * @return               0, or -1 where there is no such node. */
 int tcs_configuration_sends_values(const tcs_configuration *configuration,
-				   const char *node, int *values);
+                                   const char *node, int *values);
 
 /** Reads a value as a temperature.
  *
@@ -1275,7 +1283,7 @@ int tcs_value_kelvin(const uint8_t *data, size_t length, double *kelvin);
  *                       NULL where the node does not send values.
  * @return               0, or -1 where there is no such node. */
 int tcs_configuration_value_unit(const tcs_configuration *configuration,
-				 const char *node, const char **symbol);
+                                 const char *node, const char **symbol);
 
 /** Reads a value as a number in its unit.
  *
@@ -1286,7 +1294,7 @@ int tcs_configuration_value_unit(const tcs_configuration *configuration,
  * @return        0, or -1 where the unit is not one or the datum is not a
  *                value's width. */
 int tcs_value_in(const char *symbol, const uint8_t *data, size_t length,
-		 double *value);
+                 double *value);
 
 /* A decision is what a thermostat -- a compute node whose function is
  * thermostat -- sends where its type-out is boolean: the one byte 1 to
@@ -1305,7 +1313,7 @@ int tcs_value_in(const char *symbol, const uint8_t *data, size_t length,
  *                       not.
  * @return               0, or -1 where there is no such node. */
 int tcs_configuration_sends_decisions(const tcs_configuration *configuration,
-				      const char *node, int *decisions);
+                                      const char *node, int *decisions);
 
 /** Reads a decision as on or off.
  *
@@ -1328,7 +1336,7 @@ int tcs_decision_on(const uint8_t *data, size_t length, int *on);
  * @param value   Where the number is written.
  * @return        0, or -1 where the datum is not width bytes. */
 int tcs_unsigned_in(const uint8_t *data, size_t length, size_t width,
-		    uint64_t *value);
+                    uint64_t *value);
 
 /** Reads a signed whole number.
  *
@@ -1338,7 +1346,7 @@ int tcs_unsigned_in(const uint8_t *data, size_t length, size_t width,
  * @param value   Where the number is written.
  * @return        0, or -1 where the datum is not width bytes. */
 int tcs_signed_in(const uint8_t *data, size_t length, size_t width,
-		  int64_t *value);
+                  int64_t *value);
 
 /* ---- Data up to the vehicle --------------------------------------------- */
 
@@ -1357,7 +1365,7 @@ typedef struct tcs_uplink tcs_uplink;
  *                       node, it binds no address and port aboard, or no
  *                       socket can be made to send from. */
 tcs_uplink *tcs_uplink_open(const tcs_configuration *configuration,
-			    const char *gateway);
+                            const char *gateway);
 
 /** Sends one datum up, in one datagram, exactly as given. Until the station
  * is matched for commanding nothing goes, and it fails saying the
@@ -1463,7 +1471,7 @@ int tcs_client_ping(tcs_client *client);
  * @param status  Where what the vehicle answered is written.
  * @return        0, or -1 on an error. */
 int tcs_client_start_node(tcs_client *client, uint32_t node,
-			  tcs_status *status);
+                          tcs_status *status);
 
 /** Sends STOP_NODE, to stop a node.
  *
@@ -1471,8 +1479,7 @@ int tcs_client_start_node(tcs_client *client, uint32_t node,
  * @param node    The node's id, from tcs_configuration_node_id().
  * @param status  Where what the vehicle answered is written.
  * @return        0, or -1 on an error. */
-int tcs_client_stop_node(tcs_client *client, uint32_t node,
-			 tcs_status *status);
+int tcs_client_stop_node(tcs_client *client, uint32_t node, tcs_status *status);
 
 /** Sends QUERY_NODE, to ask what a node is doing.
  *
@@ -1481,8 +1488,8 @@ int tcs_client_stop_node(tcs_client *client, uint32_t node,
  * @param status   Where what the vehicle answered is written.
  * @param enabled  Where 1 is written when the node is running, 0 when not.
  * @return         0, or -1 on an error. */
-int tcs_client_query_node(tcs_client *client, uint32_t node,
-			  tcs_status *status, int *enabled);
+int tcs_client_query_node(tcs_client *client, uint32_t node, tcs_status *status,
+                          int *enabled);
 
 /** Sends RESTART_ARM, to arm a restart onto a configuration the vehicle
  * holds. One it does not hold is answered TCS_STATUS_NOT_FOUND, and nothing
@@ -1495,8 +1502,8 @@ int tcs_client_query_node(tcs_client *client, uint32_t node,
  *                this configuration's, which is a plain restart.
  * @param status  Where what the vehicle answered is written.
  * @return        0, or -1 on an error. */
-int tcs_client_restart_arm(tcs_client *client, uint64_t key,
-			   const char *target, tcs_status *status);
+int tcs_client_restart_arm(tcs_client *client, uint64_t key, const char *target,
+                           tcs_status *status);
 
 /** Sends RESTART, to restart the vehicle onto the configuration the last
  * RESTART_ARM named, which must have armed it with the same key and the
@@ -1522,7 +1529,7 @@ int tcs_client_restart_arm(tcs_client *client, uint64_t key,
  * @param status  Where what the vehicle answered is written.
  * @return        0, or -1 on an error. */
 int tcs_client_restart(tcs_client *client, uint64_t key, const char *target,
-		       tcs_status *status);
+                       tcs_status *status);
 
 /* The longest attribute name, and the longest value, a SET_NODE carries, in
  * bytes. Longer is refused here, and not sent. */
@@ -1544,9 +1551,8 @@ int tcs_client_restart(tcs_client *client, uint64_t key, const char *target,
  * @return               0, or -1 where the node takes no such setting or
  *                       the text is not a value of its type. */
 int tcs_configuration_setting(const tcs_configuration *configuration,
-			      const char *node, const char *attribute,
-			      const char *text, uint8_t *value,
-			      size_t *length);
+                              const char *node, const char *attribute,
+                              const char *text, uint8_t *value, size_t *length);
 
 /** Sends SET_NODE, to set an attribute of a node, which the configuration
  * must let the ground set. Where the vehicle refuses, tcs_client_reason()
@@ -1562,8 +1568,8 @@ int tcs_configuration_setting(const tcs_configuration *configuration,
  * @param status     Where what the vehicle answered is written.
  * @return           0, or -1 on an error. */
 int tcs_client_set_node(tcs_client *client, uint32_t node,
-			const char *attribute, const uint8_t *value,
-			size_t length, tcs_status *status);
+                        const char *attribute, const uint8_t *value,
+                        size_t length, tcs_status *status);
 
 /** Says why the vehicle refused the last SET_NODE this client sent.
  *
@@ -1580,11 +1586,11 @@ const char *tcs_client_reason(const tcs_client *client);
 
 /* The last datum a node moved one way. */
 typedef struct tcs_sample {
-	int moved;          /* whether one has moved at all */
-	int64_t at_micros;  /* when, in microseconds since 1970; 0 where
-	                       none has */
-	uint32_t total;     /* bytes in the whole transfer, */
-	uint8_t length;     /* of which bytes holds the first length */
+	int moved; /* whether one has moved at all */
+	/* When, in microseconds since 1970; 0 where none has. */
+	int64_t at_micros;
+	uint32_t total; /* bytes in the whole transfer, */
+	uint8_t length; /* of which bytes holds the first length */
 	uint8_t bytes[TCS_SAMPLE_BYTES];
 } tcs_sample;
 
@@ -1598,8 +1604,8 @@ typedef struct tcs_sample {
  * @param given   Where the last datum the node gave is written.
  * @return        0, or -1 on an error. */
 int tcs_client_query_node_sample(tcs_client *client, uint32_t node,
-				 tcs_status *status, tcs_sample *taken,
-				 tcs_sample *given);
+                                 tcs_status *status, tcs_sample *taken,
+                                 tcs_sample *given);
 
 /* How many threads one answer to QUERY_THREADS tells of. */
 #define TCS_THREADS_PER_ANSWER 32
@@ -1610,25 +1616,27 @@ int tcs_client_query_node_sample(tcs_client *client, uint32_t node,
 /* What one of tcspecial's threads is for. A vehicle of a later build may
  * give a role this library does not know, by its number. */
 typedef enum tcs_thread_role {
-	TCS_THREAD_MAIN = 0,         /* starts the vehicle and waits */
-	TCS_THREAD_SIGNALS = 1,      /* takes SIGINT and SIGTERM */
-	TCS_THREAD_COMMANDS = 2,     /* takes and answers commands */
-	TCS_THREAD_BEACONS = 3,      /* sends the beacons */
-	TCS_THREAD_SEGSEND = 4,      /* hands logs' segments to segsend */
-	TCS_THREAD_NODE = 5,         /* a node's: node names it */
-	TCS_THREAD_GROUND_LINK = 6   /* a device's link to the ground:
-	                                node names the device */
+	TCS_THREAD_MAIN = 0,     /* starts the vehicle and waits */
+	TCS_THREAD_SIGNALS = 1,  /* takes SIGINT and SIGTERM */
+	TCS_THREAD_COMMANDS = 2, /* takes and answers commands */
+	TCS_THREAD_BEACONS = 3,  /* sends the beacons */
+	TCS_THREAD_SEGSEND = 4,  /* hands logs' segments to segsend */
+	TCS_THREAD_NODE = 5,     /* a node's: node names it */
+	/* A device's link to the ground: node names the device. */
+	TCS_THREAD_GROUND_LINK = 6
 } tcs_thread_role;
 
 /* One of tcspecial's threads, and how deep it has been into its stack. */
 typedef struct tcs_thread {
-	int role;          /* a tcs_thread_role, or a later build's number */
-	uint32_t node;     /* the node it belongs to, or TCS_NO_NODE */
-	uint32_t stack;    /* the bytes of stack it was given */
-	uint32_t deepest;  /* the most of them it has used since it started:
-	                      a little more than it used, never less */
-	uint32_t built;    /* the bytes of heap its node made as it was built
-	                      and still holds; 0 for a thread of no node */
+	int role;       /* a tcs_thread_role, or a later build's number */
+	uint32_t node;  /* the node it belongs to, or TCS_NO_NODE */
+	uint32_t stack; /* the bytes of stack it was given */
+	/* The most of them it has used since it started: a little more
+	 * than it used, never less. */
+	uint32_t deepest;
+	/* The bytes of heap its node made as it was built and still
+	 * holds; 0 for a thread of no node. */
+	uint32_t built;
 } tcs_thread;
 
 /* What lock_limit is where there is no limit. */
@@ -1636,20 +1644,23 @@ typedef struct tcs_thread {
 
 /* The memory the whole of tcspecial has, in bytes. */
 typedef struct tcs_memory {
-	uint64_t mapped;      /* everything mapped, touched or not: what a
-	                         lock of everything is held to the limit by */
-	uint64_t resident;    /* what is in RAM */
-	uint64_t locked;      /* what is locked into RAM */
-	uint64_t lock_limit;  /* the limit on what it may lock, or
-	                         TCS_UNLIMITED */
-	uint64_t code;        /* mapped of the program's own file */
-	uint64_t libraries;   /* mapped of every other file: the C library,
-	                         the loader and any other library */
-	uint64_t main_stack;  /* the first thread's stack; every other
-	                         thread's is its tcs_thread's stack */
-	uint64_t heap_in_use; /* what the allocator has handed out and not
-	                         had back */
-	uint64_t heap_free;   /* what the allocator holds free in its heap */
+	/* Everything mapped, touched or not: what a lock of everything is
+	 * held to the limit by. */
+	uint64_t mapped;
+	uint64_t resident; /* what is in RAM */
+	uint64_t locked;   /* what is locked into RAM */
+	/* The limit on what it may lock, or TCS_UNLIMITED. */
+	uint64_t lock_limit;
+	uint64_t code; /* mapped of the program's own file */
+	/* Mapped of every other file: the C library, the loader and any
+	 * other library. */
+	uint64_t libraries;
+	/* The first thread's stack; every other thread's is its
+	 * tcs_thread's stack. */
+	uint64_t main_stack;
+	/* What the allocator has handed out and not had back. */
+	uint64_t heap_in_use;
+	uint64_t heap_free;    /* what the allocator holds free in its heap */
 	uint64_t large_blocks; /* blocks the allocator mapped on their own */
 } tcs_memory;
 
@@ -1676,26 +1687,27 @@ const char *tcs_thread_role_name(int role);
  * @param told     Where how many of threads were written is written.
  * @return         0, or -1 on an error. */
 int tcs_client_query_threads(tcs_client *client, uint32_t first,
-			     tcs_status *status, tcs_memory *memory,
-			     uint32_t *total, tcs_thread *threads,
-			     size_t *told);
+                             tcs_status *status, tcs_memory *memory,
+                             uint32_t *total, tcs_thread *threads,
+                             size_t *told);
 
 /* An error number: what the vehicle found of one thing QUERY_STATUS
  * answers for, as tcsprotocol::status::ErrorNumber numbers it. A vehicle
  * of a later build may give a number this library does not know. */
 typedef enum tcs_error_number {
-	TCS_NO_ERROR = 0,        /* nothing is wrong with it */
-	TCS_NOT_FOUND = 1,       /* the program is not there */
-	TCS_NOT_EXECUTABLE = 2,  /* it is there, and may not be run */
-	TCS_NOT_STARTED = 3,     /* it is there and runnable, and could not be
-	                            started */
-	TCS_STOPPED = 4          /* what runs it has stopped */
+	TCS_NO_ERROR = 0,       /* nothing is wrong with it */
+	TCS_NOT_FOUND = 1,      /* the program is not there */
+	TCS_NOT_EXECUTABLE = 2, /* it is there, and may not be run */
+	/* It is there and runnable, and could not be started. */
+	TCS_NOT_STARTED = 3,
+	TCS_STOPPED = 4 /* what runs it has stopped */
 } tcs_error_number;
 
 /* The vehicle's status: of each thing it answers for, an error number. */
 typedef struct tcs_vehicle_status {
-	int segsend;  /* a tcs_error_number: segsend, the program each filled
-	                 telemetry log segment is handed to */
+	/* A tcs_error_number: segsend, the program each filled telemetry
+	 * log segment is handed to. */
+	int segsend;
 } tcs_vehicle_status;
 
 /** Names an error number, as link.xtce labels it.
@@ -1722,7 +1734,7 @@ const char *tcs_error_number_meaning(int number);
  * @param vehicle  Where the vehicle's status is written.
  * @return         0, or -1 on an error. */
 int tcs_client_query_status(tcs_client *client, tcs_status *status,
-			    tcs_vehicle_status *vehicle);
+                            tcs_vehicle_status *vehicle);
 
 /* How many inputs one answer to QUERY_CONSOLIDATOR tells of. */
 #define TCS_INPUTS_PER_ANSWER 32
@@ -1735,16 +1747,16 @@ typedef struct tcs_consolidator_counts {
 	uint64_t sent_all_new;  /* those sent with every input new */
 	uint64_t sent_interval; /* those sent as its interval came round */
 	uint64_t sent_moc;      /* those sent for what came to its moc-in */
-	uint64_t refused;       /* readings refused for not being of their
-	                           input's type */
+	/* Readings refused for not being of their input's type. */
+	uint64_t refused;
 } tcs_consolidator_counts;
 
 /* How often one input of a consolidator went into a datum held or as its
  * default; how often it went in new is sent less the two. */
 typedef struct tcs_input_counts {
 	uint64_t held; /* the datums it went into held: the reading before */
-	uint64_t none; /* those it went into as its default: nothing had
-	                  arrived */
+	/* Those it went into as its default: nothing had arrived. */
+	uint64_t none;
 } tcs_input_counts;
 
 /** Sends QUERY_CONSOLIDATOR, to ask what a consolidator has sent, by
@@ -1766,10 +1778,10 @@ typedef struct tcs_input_counts {
  * @param told    Where how many of inputs were written is written.
  * @return        0, or -1 on an error. */
 int tcs_client_query_consolidator(tcs_client *client, uint32_t node,
-				  uint32_t first, tcs_status *status,
-				  tcs_consolidator_counts *counts,
-				  uint32_t *total, tcs_input_counts *inputs,
-				  size_t *told);
+                                  uint32_t first, tcs_status *status,
+                                  tcs_consolidator_counts *counts,
+                                  uint32_t *total, tcs_input_counts *inputs,
+                                  size_t *told);
 
 /** Closes the command links and frees the client.
  *
@@ -1789,15 +1801,15 @@ typedef struct tcs_pinger tcs_pinger;
  * ones are each read across the ground's clock and the vehicle's, so either
  * may be negative -- their sum is the round trip. */
 typedef struct tcs_exchange {
-	int sent;              /* whether a ping has been sent */
-	int64_t sent_at;       /* when the last went, by the ground's clock */
-	int answered;          /* whether the last ping's own answer has
-	                          arrived */
-	int64_t received_at;   /* when it arrived, by the ground's clock */
-	int64_t answered_at;   /* when the vehicle had the ping, by its clock */
-	int64_t round_trip;    /* ground sent to ground received */
-	int64_t up;            /* ground sent to vehicle had */
-	int64_t down;          /* vehicle had to ground received */
+	int sent;        /* whether a ping has been sent */
+	int64_t sent_at; /* when the last went, by the ground's clock */
+	/* Whether the last ping's own answer has arrived. */
+	int answered;
+	int64_t received_at; /* when it arrived, by the ground's clock */
+	int64_t answered_at; /* when the vehicle had the ping, by its clock */
+	int64_t round_trip;  /* ground sent to ground received */
+	int64_t up;          /* ground sent to vehicle had */
+	int64_t down;        /* vehicle had to ground received */
 } tcs_exchange;
 
 /** Opens a way to ping the ping node the configuration lets the ground
@@ -1833,8 +1845,7 @@ int tcs_pinger_ping(tcs_pinger *pinger);
  * @param data    The datum's bytes; may be NULL where length is 0.
  * @param length  How many bytes data holds.
  * @return        0, or -1 on an error. */
-int tcs_pinger_answered(tcs_pinger *pinger, const uint8_t *data,
-			size_t length);
+int tcs_pinger_answered(tcs_pinger *pinger, const uint8_t *data, size_t length);
 
 /** Says what there is to know of the pings now.
  *
@@ -1950,8 +1961,8 @@ struct Exports {
 struct Setting {
 	std::string key;                  /* its name */
 	std::optional<std::string> value; /* its value, for a value */
-	std::vector<Pair> mapping;        /* its names and values, for a
-	                                     mapping */
+	/* Its names and values, for a mapping. */
+	std::vector<Pair> mapping;
 };
 
 /* A device group. */
@@ -1962,28 +1973,28 @@ struct Group {
 
 /* A node. */
 struct Node {
-	Section section;                         /* its section */
-	std::string node_type;                   /* its type */
-	std::optional<std::string> manufacturer; /* its maker, for a device
-	                                            that is hardware */
-	std::optional<std::string> part;         /* its part number, likewise */
-	std::optional<std::string> datasheet;    /* its part's datasheet */
-	std::string name;                        /* its name */
-	std::optional<std::string> group;        /* its group */
-	std::vector<Pair> attributes;            /* its attributes, in the
-	                                            order written */
-	std::vector<Listed> listed;              /* each attribute written as
-	                                            a list */
-	std::vector<std::string> world_out;      /* its world-out links */
-	std::vector<std::string> moc_out;        /* its moc-out links */
-	std::vector<std::string> world_in;       /* its world-in names */
-	std::vector<std::string> moc_in;         /* its moc-in names */
+	Section section;       /* its section */
+	std::string node_type; /* its type */
+	/* Its maker, for a device that is hardware. */
+	std::optional<std::string> manufacturer;
+	std::optional<std::string> part;      /* its part number, likewise */
+	std::optional<std::string> datasheet; /* its part's datasheet */
+	std::string name;                     /* its name */
+	std::optional<std::string> group;     /* its group */
+	/* Its attributes, in the order written. */
+	std::vector<Pair> attributes;
+	/* Each attribute written as a list. */
+	std::vector<Listed> listed;
+	std::vector<std::string> world_out; /* its world-out links */
+	std::vector<std::string> moc_out;   /* its moc-out links */
+	std::vector<std::string> world_in;  /* its world-in names */
+	std::vector<std::string> moc_in;    /* its moc-in names */
 };
 
 /* A type of a node section, and its nodes. */
 struct Typed {
-	Section section;       /* its section */
-	std::string node_type; /* the type */
+	Section section;         /* its section */
+	std::string node_type;   /* the type */
 	std::vector<Node> nodes; /* its nodes, in the order written */
 };
 
@@ -2020,31 +2031,32 @@ struct File {
 	std::optional<std::string> description;          /* the description */
 	std::vector<Include> include;                    /* the includes */
 	std::optional<Exports> exports;                  /* the exports */
-	std::optional<std::vector<Setting>> tcspecial;   /* its entries,
-	                                                    where it has
-	                                                    the section */
-	std::vector<Group> device_groups;                /* the device groups */
-	std::vector<Typed> gateways;                     /* gateways' types */
-	std::vector<Typed> vehicle;                      /* vehicle's types */
-	std::vector<Typed> devices;                      /* devices' types */
-	std::vector<Command> commands;                   /* the bindings */
-	std::optional<Editor> editor;                    /* the editor's */
+	/* Its entries, where it has the section. */
+	std::optional<std::vector<Setting>> tcspecial;
+	std::vector<Group> device_groups; /* the device groups */
+	std::vector<Typed> gateways;      /* gateways' types */
+	std::vector<Typed> vehicle;       /* vehicle's types */
+	std::vector<Typed> devices;       /* devices' types */
+	std::vector<Command> commands;    /* the bindings */
+	std::optional<Editor> editor;     /* the editor's */
 };
 
 /* What a handler is given for a type: the type, and what its node method
  * made of each node. */
-template <class N> struct TypedParts {
-	Section section;               /* its section */
-	std::string node_type;         /* the type */
-	std::vector<N> nodes;          /* what was made of each node */
-	std::optional<Position> at;    /* where it starts, in XML */
+template <class N>
+struct TypedParts {
+	Section section;            /* its section */
+	std::string node_type;      /* the type */
+	std::vector<N> nodes;       /* what was made of each node */
+	std::optional<Position> at; /* where it starts, in XML */
 };
 
 /* What a handler is given for the editor's section. */
-template <class P, class A> struct EditorParts {
-	std::vector<P> nodes;          /* what was made of each placing */
-	std::vector<A> set_aside;      /* what was made of each concern */
-	std::optional<Position> at;    /* where it starts, in XML */
+template <class P, class A>
+struct EditorParts {
+	std::vector<P> nodes;       /* what was made of each placing */
+	std::vector<A> set_aside;   /* what was made of each concern */
+	std::optional<Position> at; /* where it starts, in XML */
 };
 
 /* What a handler is given for the whole file: what each of its methods made
@@ -2054,16 +2066,16 @@ struct FileParts {
 	std::optional<std::string> xml_schema_namespace; /* XML's xmlns:xsi */
 	std::optional<std::string> xml_schema_location;  /* XML's schema */
 	std::optional<std::string> description;          /* the description */
-	std::vector<I> include;                /* made of each include */
-	std::optional<E> exports;              /* made of the exports */
+	std::vector<I> include;                  /* made of each include */
+	std::optional<E> exports;                /* made of the exports */
 	std::optional<std::vector<S>> tcspecial; /* made of each entry */
-	std::vector<G> device_groups;          /* made of each group */
-	std::vector<T> gateways;               /* made of gateways' types */
-	std::vector<T> vehicle;                /* made of vehicle's types */
-	std::vector<T> devices;                /* made of devices' types */
-	std::vector<C> commands;               /* made of each binding */
-	std::optional<Ed> editor;              /* made of the editor's */
-	std::optional<Position> at;            /* where it starts, in XML */
+	std::vector<G> device_groups;            /* made of each group */
+	std::vector<T> gateways;                 /* made of gateways' types */
+	std::vector<T> vehicle;                  /* made of vehicle's types */
+	std::vector<T> devices;                  /* made of devices' types */
+	std::vector<C> commands;                 /* made of each binding */
+	std::optional<Ed> editor;                /* made of the editor's */
+	std::optional<Position> at;              /* where it starts, in XML */
 };
 
 namespace detail {
@@ -2085,8 +2097,7 @@ inline std::optional<std::string> maybe(const char *s)
  * @return       Them. */
 inline std::vector<std::string> texts(const tcs_texts &texts)
 {
-	return std::vector<std::string>(texts.items,
-	                                texts.items + texts.count);
+	return std::vector<std::string>(texts.items, texts.items + texts.count);
 }
 
 /** Copies names and values the library gave.
@@ -2119,20 +2130,30 @@ inline std::vector<Listed> listeds(const tcs_listeds &listed)
  *
  * @param n  The node.
  * @return   It. */
-template <class CNode> Node node(const CNode &n)
+template <class CNode>
+Node node(const CNode &n)
 {
-	return Node{static_cast<Section>(n.section), n.node_type,
-	            maybe(n.manufacturer), maybe(n.part), maybe(n.datasheet),
-	            n.name, maybe(n.group), pairs(n.attributes),
-	            listeds(n.listed), texts(n.world_out), texts(n.moc_out),
-	            texts(n.world_in), texts(n.moc_in)};
+	return Node{static_cast<Section>(n.section),
+	            n.node_type,
+	            maybe(n.manufacturer),
+	            maybe(n.part),
+	            maybe(n.datasheet),
+	            n.name,
+	            maybe(n.group),
+	            pairs(n.attributes),
+	            listeds(n.listed),
+	            texts(n.world_out),
+	            texts(n.moc_out),
+	            texts(n.world_in),
+	            texts(n.moc_in)};
 }
 
 /** Copies the exports, from the tree or from a callback's parts.
  *
  * @param e  The exports.
  * @return   Them. */
-template <class CExports> Exports exports(const CExports &e)
+template <class CExports>
+Exports exports(const CExports &e)
 {
 	return Exports{texts(e.world_in), texts(e.world_out), texts(e.moc_in),
 	               texts(e.moc_out)};
@@ -2149,7 +2170,8 @@ inline std::vector<Typed> types(const tcs_config_typed *typed,
 	std::vector<Typed> out;
 	for (std::size_t i = 0; i < count; i++) {
 		Typed t{static_cast<Section>(typed[i].section),
-		        typed[i].node_type, {}};
+		        typed[i].node_type,
+		        {}};
 		for (std::size_t j = 0; j < typed[i].node_count; j++)
 			t.nodes.push_back(node(typed[i].nodes[j]));
 		out.push_back(std::move(t));
@@ -2176,8 +2198,8 @@ inline File file(const tcs_config &c)
 		f.tcspecial.emplace();
 		for (std::size_t i = 0; i < c.tcspecial_count; i++) {
 			const tcs_config_setting &e = c.tcspecial[i];
-			f.tcspecial->push_back(Setting{
-				e.key, maybe(e.value), pairs(e.mapping)});
+			f.tcspecial->push_back(Setting{e.key, maybe(e.value),
+			                               pairs(e.mapping)});
 		}
 	}
 	for (std::size_t i = 0; i < c.device_group_count; i++)
@@ -2211,18 +2233,22 @@ struct Held {
 };
 
 /* A value of type T, held. */
-template <class T> struct HeldOf : Held {
+template <class T>
+struct HeldOf : Held {
 	T value; /* the value */
 
 	/** Holds a value.
 	 *
 	 * @param v  The value. */
-	explicit HeldOf(T &&v) : value(std::move(v)) {}
+	explicit HeldOf(T &&v) : value(std::move(v))
+	{
+	}
 };
 
 /* What every callback of a C++ handler is given: the handler, and the
  * first exception a method threw, which the parse throws again. */
-template <class H> struct Context {
+template <class H>
+struct Context {
 	H &handler;               /* the handler */
 	std::exception_ptr error; /* what a method threw, if one did */
 };
@@ -2232,7 +2258,8 @@ template <class H> struct Context {
  *
  * @param handles  The reader's handles.
  * @return         The values. */
-template <class T> std::vector<T> taken(const tcs_handles &handles)
+template <class T>
+std::vector<T> taken(const tcs_handles &handles)
 {
 	std::vector<T> out;
 	for (std::size_t i = 0; i < handles.count; i++) {
@@ -2247,7 +2274,8 @@ template <class T> std::vector<T> taken(const tcs_handles &handles)
  *
  * @param handle  The reader's handle, or NULL.
  * @return        The value, or nothing. */
-template <class T> std::optional<T> taken_one(void *handle)
+template <class T>
+std::optional<T> taken_one(void *handle)
 {
 	if (handle == nullptr)
 		return std::nullopt;
@@ -2304,7 +2332,8 @@ inline std::optional<Position> position(const tcs_position &at)
 }
 
 /* The types a handler's methods make, worked out from their returns. */
-template <class H> struct Made {
+template <class H>
+struct Made {
 	/* Where a part starts, as a method is given it. */
 	using At = std::optional<Position>;
 	/* What it makes of an include. */
@@ -2349,7 +2378,8 @@ template <class H> struct Made {
  *
  * @param p  The parts.
  * @return   Nothing. */
-template <class P> std::optional<Position> at_of(const P &p, long)
+template <class P>
+std::optional<Position> at_of(const P &p, long)
 {
 	(void)p;
 	return std::nullopt;
@@ -2381,9 +2411,9 @@ void fill(Table &table)
 {
 	table.include = [](void *c, const IncludeP *p, void **made) {
 		return calling<H>(c, made, [p](H &h) {
-			return h.include(config::Include{Names::subdiagram(*p),
-			                                 p->path},
-			                 at_of(*p, 0));
+			return h.include(
+				config::Include{Names::subdiagram(*p), p->path},
+				at_of(*p, 0));
 		});
 	};
 	table.exports = [](void *c, const ExportsP *p, void **made) {
@@ -2393,10 +2423,10 @@ void fill(Table &table)
 	};
 	table.setting = [](void *c, const SettingP *p, void **made) {
 		return calling<H>(c, made, [p](H &h) {
-			return h.setting(config::Setting{Names::key(*p),
-			                                 maybe(p->value),
-			                                 Names::mapping(*p)},
-			                 at_of(*p, 0));
+			return h.setting(
+				config::Setting{Names::key(*p), maybe(p->value),
+			                        Names::mapping(*p)},
+				at_of(*p, 0));
 		});
 	};
 	table.group = [](void *c, const GroupP *p, void **made) {
@@ -2428,16 +2458,16 @@ void fill(Table &table)
 	};
 	table.placed = [](void *c, const PlacedP *p, void **made) {
 		return calling<H>(c, made, [p](H &h) {
-			return h.placed(config::Placed{Names::node(*p), p->x,
-			                               p->y},
-			                at_of(*p, 0));
+			return h.placed(
+				config::Placed{Names::node(*p), p->x, p->y},
+				at_of(*p, 0));
 		});
 	};
 	table.aside = [](void *c, const AsideP *p, void **made) {
 		return calling<H>(c, made, [p](H &h) {
-			return h.aside(config::Aside{Names::node(*p),
-			                             p->concern},
-			               at_of(*p, 0));
+			return h.aside(
+				config::Aside{Names::node(*p), p->concern},
+				at_of(*p, 0));
 		});
 	};
 	table.editor = [](void *c, const EditorP *p, void **made) {
@@ -2452,7 +2482,8 @@ void fill(Table &table)
 	};
 	table.file = [](void *c, const FileP *p, void **made) {
 		typename M::FileParts parts{
-			Names::schema_namespace(*p), Names::schema_location(*p),
+			Names::schema_namespace(*p),
+			Names::schema_location(*p),
 			maybe(p->description),
 			taken<typename M::Include>(p->include),
 			taken_one<typename M::Exports>(p->exports),
@@ -2535,8 +2566,8 @@ struct YamlNames {
 	 *
 	 * @param p  The file's parts.
 	 * @return   Nothing: YAML has none. */
-	static std::optional<std::string>
-	schema_namespace(const tcs_yaml_file &p)
+	static std::optional<std::string> schema_namespace(
+		const tcs_yaml_file &p)
 	{
 		(void)p;
 		return std::nullopt;
@@ -2546,8 +2577,8 @@ struct YamlNames {
 	 *
 	 * @param p  The file's parts.
 	 * @return   Nothing: YAML has none. */
-	static std::optional<std::string>
-	schema_location(const tcs_yaml_file &p)
+	static std::optional<std::string> schema_location(
+		const tcs_yaml_file &p)
 	{
 		(void)p;
 		return std::nullopt;
@@ -2614,8 +2645,8 @@ struct XmlNames {
 	 *
 	 * @param p  The file's parts.
 	 * @return   It, or nothing. */
-	static std::optional<std::string>
-	schema_namespace(const tcs_xml_file &p)
+	static std::optional<std::string> schema_namespace(
+		const tcs_xml_file &p)
 	{
 		return maybe(p.xml_schema_namespace);
 	}
@@ -2624,8 +2655,7 @@ struct XmlNames {
 	 *
 	 * @param p  The file's parts.
 	 * @return   It, or nothing. */
-	static std::optional<std::string>
-	schema_location(const tcs_xml_file &p)
+	static std::optional<std::string> schema_location(const tcs_xml_file &p)
 	{
 		return maybe(p.xml_schema_location);
 	}

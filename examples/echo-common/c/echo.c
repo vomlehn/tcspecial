@@ -18,8 +18,7 @@
 
 /* The XML declaration that starts an XML echo: the reader does not keep
  * the input's. */
-static const char DECLARATION[] =
-	"<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+static const char DECLARATION[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
 
 /* Text being written: a string that grows as it is added to. */
 typedef struct text {
@@ -175,11 +174,21 @@ static void add_quoted(text *t, const char *s)
 	add(t, "\"");
 	for (; *s != '\0'; s++) {
 		switch (*s) {
-		case '\\': add(t, "\\\\"); break;
-		case '"': add(t, "\\\""); break;
-		case '\n': add(t, "\\n"); break;
-		case '\t': add(t, "\\t"); break;
-		default: add_n(t, s, 1); break;
+		case '\\':
+			add(t, "\\\\");
+			break;
+		case '"':
+			add(t, "\\\"");
+			break;
+		case '\n':
+			add(t, "\\n");
+			break;
+		case '\t':
+			add(t, "\\t");
+			break;
+		default:
+			add_n(t, s, 1);
+			break;
 		}
 	}
 	add(t, "\"");
@@ -195,16 +204,24 @@ static void add_escaped(text *t, const char *s, int attribute)
 {
 	for (; *s != '\0'; s++) {
 		switch (*s) {
-		case '&': add(t, "&amp;"); break;
-		case '<': add(t, "&lt;"); break;
-		case '>': add(t, "&gt;"); break;
+		case '&':
+			add(t, "&amp;");
+			break;
+		case '<':
+			add(t, "&lt;");
+			break;
+		case '>':
+			add(t, "&gt;");
+			break;
 		case '"':
 			if (attribute)
 				add(t, "&quot;");
 			else
 				add(t, "\"");
 			break;
-		default: add_n(t, s, 1); break;
+		default:
+			add_n(t, s, 1);
+			break;
 		}
 	}
 }
@@ -376,8 +393,7 @@ static void add_pieces(text *t, const tcs_handles *handles)
 		add(t, piece_at(handles, i)->text);
 }
 
-char *echo_include(echo_format format, const char *subdiagram,
-                   const char *path)
+char *echo_include(echo_format format, const char *subdiagram, const char *path)
 {
 	text t = {NULL, 0, 0};
 	if (format == ECHO_YAML) {
@@ -559,9 +575,12 @@ static char *record_list(echo_format format, const char *key,
 static const char *node_word(int section)
 {
 	switch (section) {
-	case TCS_SECTION_GATEWAYS: return "gateway";
-	case TCS_SECTION_VEHICLE: return "compute";
-	default: return "device";
+	case TCS_SECTION_GATEWAYS:
+		return "gateway";
+	case TCS_SECTION_VEHICLE:
+		return "compute";
+	default:
+		return "device";
 	}
 }
 
@@ -675,8 +694,8 @@ static int same(const char *a, const char *b)
  * @return   Nonzero where they are. */
 static int same_part(const echo_piece *a, const echo_piece *b)
 {
-	return same(a->manufacturer, b->manufacturer)
-	       && same(a->part, b->part) && same(a->datasheet, b->datasheet);
+	return same(a->manufacturer, b->manufacturer) &&
+	       same(a->part, b->part) && same(a->datasheet, b->datasheet);
 }
 
 char *echo_typed(echo_format format, const char *node_type,
@@ -700,8 +719,8 @@ char *echo_typed(echo_format format, const char *node_type,
 			add_quoted(&run, first->datasheet);
 			add(&run, "\n");
 		}
-		while (at < nodes->count
-		       && same_part(piece_at(nodes, at), first)) {
+		while (at < nodes->count &&
+		       same_part(piece_at(nodes, at), first)) {
 			add(&run, piece_at(nodes, at)->text);
 			at++;
 		}
@@ -782,8 +801,7 @@ char *echo_command(echo_format format, const char *from, const char *sets)
 	return done(&t);
 }
 
-char *echo_placed(echo_format format, const char *node, int32_t x,
-                  int32_t y)
+char *echo_placed(echo_format format, const char *node, int32_t x, int32_t y)
 {
 	text t = {NULL, 0, 0};
 	if (format == ECHO_YAML) {
@@ -990,14 +1008,13 @@ typedef struct kept_lines {
  * @param number  The line's number in the file.
  * @param s       Its text.
  * @param length  How long it is, without its newline. */
-static void keep(kept_lines *kept, size_t number, const char *s,
-                 size_t length)
+static void keep(kept_lines *kept, size_t number, const char *s, size_t length)
 {
 	char *copy;
 	if (kept->count == kept->size) {
 		size_t size = kept->size ? kept->size * 2 : 64;
-		kept_line *grown = (kept_line *)realloc(
-			kept->items, size * sizeof *grown);
+		kept_line *grown =
+			(kept_line *)realloc(kept->items, size * sizeof *grown);
 		if (grown == NULL)
 			out_of_memory();
 		kept->items = grown;
@@ -1065,8 +1082,8 @@ static void uncommented(echo_format format, const char *s, kept_lines *kept)
 		}
 		if (*s == '\n') {
 			if (!(commented && blank(line.chars, line.length)))
-				keep(kept, number,
-				     line.chars ? line.chars : "", line.length);
+				keep(kept, number, line.chars ? line.chars : "",
+				     line.length);
 			line.length = 0;
 			commented = 0;
 			number++;
@@ -1126,8 +1143,8 @@ static int ends_with(const char *path, const char *suffix)
 }
 
 int echo_main(const char *program, int argc, char **argv,
-              char *(*echo)(echo_format format, const char *text,
-                            void *context, const char **why),
+              char *(*echo)(echo_format format, const char *text, void *context,
+                            const char **why),
               void *context)
 {
 	const char *why = NULL;
@@ -1188,8 +1205,9 @@ int echo_main(const char *program, int argc, char **argv,
 		if (*a == '\0' && line == NULL)
 			break;
 		echo_line++;
-		if (*a != '\0' && line != NULL && length == strlen(line->text)
-		    && memcmp(a, line->text, length) == 0) {
+		if (*a != '\0' && line != NULL &&
+		    length == strlen(line->text) &&
+		    memcmp(a, line->text, length) == 0) {
 			at++;
 			continue;
 		}

@@ -35,7 +35,9 @@ public:
 	/** Makes a handler.
 	 *
 	 * @param format  The language to echo in. */
-	explicit Echo(echo_format format) : format_(format) {}
+	explicit Echo(echo_format format) : format_(format)
+	{
+	}
 
 	/** Echoes an entry of include.
 	 *
@@ -113,8 +115,8 @@ public:
 	Piece command(const config::Command &c, std::optional<Position> at)
 	{
 		(void)at;
-		return echo::piece(echo_command(format_, c.from.c_str(),
-		                                c.sets.c_str()));
+		return echo::piece(
+			echo_command(format_, c.from.c_str(), c.sets.c_str()));
 	}
 
 	/** Echoes an entry of the editor's nodes.
@@ -137,8 +139,8 @@ public:
 	Piece aside(const config::Aside &a, std::optional<Position> at)
 	{
 		(void)at;
-		return echo::piece(echo_aside(format_, a.node.c_str(),
-		                              a.concern.c_str()));
+		return echo::piece(
+			echo_aside(format_, a.node.c_str(), a.concern.c_str()));
 	}
 
 	/** Echoes the editor's section from its entries' pieces.
@@ -194,11 +196,11 @@ static char *echo_text(echo_format format, const char *text, void *context,
 	std::string &refused = *static_cast<std::string *>(context);
 	try {
 		Echo handler(format);
-		std::string s = config::parse(
-			text,
-			format == ECHO_YAML ? config::Format::Yaml
-			                    : config::Format::Xml,
-			handler);
+		std::string s =
+			config::parse(text,
+		                      format == ECHO_YAML ? config::Format::Yaml
+		                                          : config::Format::Xml,
+		                      handler);
 		return echo_copied(s.c_str());
 	} catch (const std::exception &e) {
 		refused = e.what();

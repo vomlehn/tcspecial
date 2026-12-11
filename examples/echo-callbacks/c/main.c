@@ -59,8 +59,8 @@ static int yaml_include(void *context, const tcs_yaml_include *parts,
                         void **made)
 {
 	(void)context;
-	return made_of(made, echo_include(ECHO_YAML, parts->subdiagram,
-	                                  parts->path));
+	return made_of(made,
+	               echo_include(ECHO_YAML, parts->subdiagram, parts->path));
 }
 
 /** Echoes the exports section.
@@ -105,12 +105,11 @@ static int yaml_setting(void *context, const tcs_yaml_setting *parts,
  * @param parts    The entry.
  * @param made     Where its piece goes.
  * @return         0. */
-static int yaml_group(void *context, const tcs_yaml_group *parts,
-                      void **made)
+static int yaml_group(void *context, const tcs_yaml_group *parts, void **made)
 {
 	(void)context;
-	return made_of(made, echo_group(ECHO_YAML, parts->name,
-	                                parts->interval));
+	return made_of(made,
+	               echo_group(ECHO_YAML, parts->name, parts->interval));
 }
 
 /** Echoes a node as its piece.
@@ -157,8 +156,7 @@ static int yaml_node(void *context, const tcs_yaml_node *parts, void **made)
  * @param parts    The type.
  * @param made     Where its piece goes.
  * @return         0. */
-static int yaml_typed(void *context, const tcs_yaml_typed *parts,
-                      void **made)
+static int yaml_typed(void *context, const tcs_yaml_typed *parts, void **made)
 {
 	char *s;
 	(void)context;
@@ -186,12 +184,11 @@ static int yaml_command(void *context, const tcs_yaml_command *parts,
  * @param parts    The entry.
  * @param made     Where its piece goes.
  * @return         0. */
-static int yaml_placed(void *context, const tcs_yaml_placed *parts,
-                       void **made)
+static int yaml_placed(void *context, const tcs_yaml_placed *parts, void **made)
 {
 	(void)context;
-	return made_of(made, echo_placed(ECHO_YAML, parts->node, parts->x,
-	                                 parts->y));
+	return made_of(made,
+	               echo_placed(ECHO_YAML, parts->node, parts->x, parts->y));
 }
 
 /** Echoes an entry of the editor's set-aside.
@@ -200,12 +197,11 @@ static int yaml_placed(void *context, const tcs_yaml_placed *parts,
  * @param parts    The entry.
  * @param made     Where its piece goes.
  * @return         0. */
-static int yaml_aside(void *context, const tcs_yaml_aside *parts,
-                      void **made)
+static int yaml_aside(void *context, const tcs_yaml_aside *parts, void **made)
 {
 	(void)context;
-	return made_of(made, echo_aside(ECHO_YAML, parts->node,
-	                                parts->concern));
+	return made_of(made,
+	               echo_aside(ECHO_YAML, parts->node, parts->concern));
 }
 
 /** Echoes the editor's section from its entries' pieces.
@@ -214,8 +210,7 @@ static int yaml_aside(void *context, const tcs_yaml_aside *parts,
  * @param parts    The section.
  * @param made     Where its piece goes.
  * @return         0. */
-static int yaml_editor(void *context, const tcs_yaml_editor *parts,
-                       void **made)
+static int yaml_editor(void *context, const tcs_yaml_editor *parts, void **made)
 {
 	char *s;
 	(void)context;
@@ -270,8 +265,7 @@ static int yaml_file(void *context, const tcs_yaml_file *parts, void **made)
  * @param parts    The element.
  * @param made     Where its piece goes.
  * @return         0. */
-static int xml_include(void *context, const tcs_xml_include *parts,
-                       void **made)
+static int xml_include(void *context, const tcs_xml_include *parts, void **made)
 {
 	(void)context;
 	return made_of(made, echo_include(ECHO_XML, parts->name, parts->path));
@@ -283,8 +277,7 @@ static int xml_include(void *context, const tcs_xml_include *parts,
  * @param parts    The element.
  * @param made     Where its piece goes.
  * @return         0. */
-static int xml_exports(void *context, const tcs_xml_exports *parts,
-                       void **made)
+static int xml_exports(void *context, const tcs_xml_exports *parts, void **made)
 {
 	(void)context;
 	return made_of(made, echo_exports(ECHO_XML, &parts->world_in,
@@ -299,15 +292,14 @@ static int xml_exports(void *context, const tcs_xml_exports *parts,
  * @param parts    The element.
  * @param made     Where its piece goes.
  * @return         0. */
-static int xml_setting(void *context, const tcs_xml_setting *parts,
-                       void **made)
+static int xml_setting(void *context, const tcs_xml_setting *parts, void **made)
 {
 	echo_piece *piece;
 	(void)context;
-	piece = echo_piece_of(echo_setting(
-		ECHO_XML, parts->element,
-		parts->kind == TCS_XML_TEXT ? parts->value : NULL,
-		&parts->elements));
+	piece = echo_piece_of(
+		echo_setting(ECHO_XML, parts->element,
+	                     parts->kind == TCS_XML_TEXT ? parts->value : NULL,
+	                     &parts->elements));
 	piece->key = echo_copied(parts->element);
 	*made = piece;
 	return 0;
@@ -322,8 +314,8 @@ static int xml_setting(void *context, const tcs_xml_setting *parts,
 static int xml_group(void *context, const tcs_xml_group *parts, void **made)
 {
 	(void)context;
-	return made_of(made, echo_group(ECHO_XML, parts->name,
-	                                parts->interval));
+	return made_of(made,
+	               echo_group(ECHO_XML, parts->name, parts->interval));
 }
 
 /** Echoes a node.
@@ -372,8 +364,7 @@ static int xml_typed(void *context, const tcs_xml_typed *parts, void **made)
  * @param parts    The element.
  * @param made     Where its piece goes.
  * @return         0. */
-static int xml_command(void *context, const tcs_xml_command *parts,
-                       void **made)
+static int xml_command(void *context, const tcs_xml_command *parts, void **made)
 {
 	(void)context;
 	return made_of(made, echo_command(ECHO_XML, parts->from, parts->sets));
@@ -385,12 +376,11 @@ static int xml_command(void *context, const tcs_xml_command *parts,
  * @param parts    The element.
  * @param made     Where its piece goes.
  * @return         0. */
-static int xml_placed(void *context, const tcs_xml_placed *parts,
-                      void **made)
+static int xml_placed(void *context, const tcs_xml_placed *parts, void **made)
 {
 	(void)context;
-	return made_of(made, echo_placed(ECHO_XML, parts->name, parts->x,
-	                                 parts->y));
+	return made_of(made,
+	               echo_placed(ECHO_XML, parts->name, parts->x, parts->y));
 }
 
 /** Echoes a <node> of the editor's <set-aside>.
@@ -402,8 +392,7 @@ static int xml_placed(void *context, const tcs_xml_placed *parts,
 static int xml_aside(void *context, const tcs_xml_aside *parts, void **made)
 {
 	(void)context;
-	return made_of(made, echo_aside(ECHO_XML, parts->name,
-	                                parts->concern));
+	return made_of(made, echo_aside(ECHO_XML, parts->name, parts->concern));
 }
 
 /** Echoes <tcs-cfge> from its entries' pieces.
@@ -412,8 +401,7 @@ static int xml_aside(void *context, const tcs_xml_aside *parts, void **made)
  * @param parts    The element.
  * @param made     Where its piece goes.
  * @return         0. */
-static int xml_editor(void *context, const tcs_xml_editor *parts,
-                      void **made)
+static int xml_editor(void *context, const tcs_xml_editor *parts, void **made)
 {
 	char *s;
 	(void)context;
@@ -469,8 +457,8 @@ static int xml_file(void *context, const tcs_xml_file *parts, void **made)
  * @param why      Where why the file is refused is written.
  * @return         The echo, from malloc, or NULL where the file is
  *                 refused. */
-static char *echo_text(echo_format format, const char *text,
-                       void *context, const char **why)
+static char *echo_text(echo_format format, const char *text, void *context,
+                       const char **why)
 {
 	tcs_yaml_handler yaml;
 	tcs_xml_handler xml;

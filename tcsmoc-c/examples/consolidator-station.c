@@ -38,7 +38,7 @@
 static int fail(const char *doing)
 {
 	fprintf(stderr, "consolidator-station: %s: %s\n", doing,
-		tcs_last_error());
+	        tcs_last_error());
 	return 1;
 }
 
@@ -53,7 +53,7 @@ static int fail(const char *doing)
  *                       MOST_PASSES go by without a match.
  */
 static int until_matched(const tcs_configuration *configuration,
-			 tcs_beacons *beacons)
+                         tcs_beacons *beacons)
 {
 	for (int passes = 0; passes < MOST_PASSES; passes++) {
 		tcs_pass pass;
@@ -62,7 +62,7 @@ static int until_matched(const tcs_configuration *configuration,
 		if (tcs_beacons_pass(beacons, &pass) != 0)
 			return -1;
 		if (tcs_configuration_matched(configuration, &listening,
-					      &commanding) != 0)
+		                              &commanding) != 0)
 			return -1;
 		if (listening)
 			return 0;
@@ -92,14 +92,16 @@ int main(int argc, char **argv)
 	int quiet = 0, agrees = 0, status = 0;
 
 	if (argc != 5) {
-		fprintf(stderr, "usage: consolidator-station <configuration> "
-				"<gateway> <consolidator> <datums>\n");
+		fprintf(stderr,
+		        "usage: consolidator-station <configuration> "
+		        "<gateway> <consolidator> <datums>\n");
 		return 2;
 	}
 	datums = strtol(argv[4], NULL, 10);
 	if (datums <= 0) {
-		fprintf(stderr, "consolidator-station: the datums to print "
-				"must be a whole number above 0\n");
+		fprintf(stderr,
+		        "consolidator-station: the datums to print "
+		        "must be a whole number above 0\n");
 		return 2;
 	}
 
@@ -132,8 +134,10 @@ int main(int argc, char **argv)
 		goto out;
 	}
 	if (!agrees) {
-		fprintf(stderr, "consolidator-station: the vehicle flies "
-				"another configuration than %s\n", argv[1]);
+		fprintf(stderr,
+		        "consolidator-station: the vehicle flies "
+		        "another configuration than %s\n",
+		        argv[1]);
 		status = 1;
 		goto out;
 	}
@@ -154,9 +158,10 @@ int main(int argc, char **argv)
 		}
 		if (got == 0 || strcmp(datum.source, argv[3]) != 0) {
 			if (got == 0 && ++quiet == MOST_QUIET) {
-				fprintf(stderr, "consolidator-station: nothing "
-						"from %s for %d s\n", argv[3],
-					MOST_QUIET);
+				fprintf(stderr,
+				        "consolidator-station: nothing "
+				        "from %s for %d s\n",
+				        argv[3], MOST_QUIET);
 				status = 1;
 				goto out;
 			}
@@ -164,8 +169,8 @@ int main(int argc, char **argv)
 		}
 		quiet = 0;
 		if (tcs_consolidation_text(consolidation, datum.data,
-					   datum.length, " ", text,
-					   sizeof text) < 0) {
+		                           datum.length, " ", text,
+		                           sizeof text) < 0) {
 			printf("refused: %s\n", tcs_last_error());
 		} else {
 			printf("datum: %s\n", text);

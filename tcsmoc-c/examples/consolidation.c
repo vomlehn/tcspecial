@@ -64,8 +64,9 @@ static long datum_of(int argc, char **argv, int first, uint8_t *out)
 			if (!isxdigit((unsigned char)*at))
 				return -1;
 			digit = isdigit((unsigned char)*at)
-				? *at - '0'
-				: tolower((unsigned char)*at) - 'a' + 10;
+			                ? *at - '0'
+			                : tolower((unsigned char)*at) - 'a' +
+			                          10;
 			if (high < 0) {
 				high = digit;
 				continue;
@@ -99,14 +100,16 @@ int main(int argc, char **argv)
 	int got;
 
 	if (argc < 4) {
-		fprintf(stderr, "usage: consolidation <configuration> "
-				"<consolidator> <datum in hex>...\n");
+		fprintf(stderr,
+		        "usage: consolidation <configuration> "
+		        "<consolidator> <datum in hex>...\n");
 		return 2;
 	}
 	length = datum_of(argc, argv, 3, datum);
 	if (length < 0) {
-		fprintf(stderr, "consolidation: the datum is not whole bytes of "
-				"hexadecimal\n");
+		fprintf(stderr,
+		        "consolidation: the datum is not whole bytes of "
+		        "hexadecimal\n");
 		return 2;
 	}
 
@@ -122,11 +125,12 @@ int main(int argc, char **argv)
 	inputs = tcs_consolidation_inputs(consolidation);
 	printf("inputs %zu\n", inputs);
 	for (size_t at = 0; at < inputs; at++)
-		printf("input %s %s\n", tcs_consolidation_input(consolidation, at),
+		printf("input %s %s\n",
+		       tcs_consolidation_input(consolidation, at),
 		       tcs_consolidation_type(consolidation, at));
 
 	got = tcs_consolidation_unpack(consolidation, datum, (size_t)length,
-				       members, MOST_MEMBERS);
+	                               members, MOST_MEMBERS);
 	if (got < 0) {
 		printf("refused: %s\n", tcs_last_error());
 	} else {
@@ -137,7 +141,7 @@ int main(int argc, char **argv)
 			printf("\n");
 		}
 		if (tcs_consolidation_text(consolidation, datum, (size_t)length,
-					   "\n", text, sizeof text) < 0) {
+		                           "\n", text, sizeof text) < 0) {
 			tcs_consolidation_close(consolidation);
 			tcs_configuration_close(configuration);
 			return fail("the text");

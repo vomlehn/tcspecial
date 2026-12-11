@@ -57,8 +57,8 @@ static echo::Piece editor_piece(echo_format format,
 		nodes.push_back(echo::piece(
 			echo_placed(format, p.node.c_str(), p.x, p.y)));
 	for (const tcs::config::Aside &a : editor.set_aside)
-		set_aside.push_back(echo::piece(echo_aside(
-			format, a.node.c_str(), a.concern.c_str())));
+		set_aside.push_back(echo::piece(
+			echo_aside(format, a.node.c_str(), a.concern.c_str())));
 	echo::Pieces shown_nodes(nodes), shown_aside(set_aside);
 	return echo::piece(
 		echo_editor(format, shown_nodes.get(), shown_aside.get()));
@@ -93,8 +93,8 @@ static std::string echo_tree(echo_format format, const File &file)
 	pieces.vehicle = section_pieces(format, file.vehicle);
 	pieces.devices = section_pieces(format, file.devices);
 	for (const tcs::config::Command &c : file.commands)
-		pieces.commands.push_back(echo::piece(echo_command(
-			format, c.from.c_str(), c.sets.c_str())));
+		pieces.commands.push_back(echo::piece(
+			echo_command(format, c.from.c_str(), c.sets.c_str())));
 	if (file.editor)
 		pieces.editor = editor_piece(format, *file.editor);
 	return echo::file_echo(format, pieces);
@@ -115,7 +115,7 @@ static char *echo_text(echo_format format, const char *text, void *context,
 	try {
 		File file = tcs::config::read(
 			text, format == ECHO_YAML ? tcs::config::Format::Yaml
-			                          : tcs::config::Format::Xml);
+						  : tcs::config::Format::Xml);
 		return echo_copied(echo_tree(format, file).c_str());
 	} catch (const std::exception &e) {
 		refused = e.what();

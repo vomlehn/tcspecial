@@ -30,18 +30,18 @@ enum kind {
 
 /* A node's record. */
 struct node {
-	enum kind kind;   /* NODE */
-	char name[64];    /* its name */
-	char type[128];   /* its type, and its maker and part if a device */
-	int section;      /* its section, a TCS_SECTION_ number */
-	size_t line;      /* its element's line, in XML; 0 in YAML */
+	enum kind kind; /* NODE */
+	char name[64];  /* its name */
+	char type[128]; /* its type, and its maker and part if a device */
+	int section;    /* its section, a TCS_SECTION_ number */
+	size_t line;    /* its element's line, in XML; 0 in YAML */
 };
 
 /* A type's nodes' records. */
 struct list {
-	enum kind kind;       /* LIST */
-	size_t count;         /* how many */
-	struct node **nodes;  /* each record, now the list's */
+	enum kind kind;      /* LIST */
+	size_t count;        /* how many */
+	struct node **nodes; /* each record, now the list's */
 };
 
 /* What every callback is given: what to refuse, and the counts. */
@@ -71,8 +71,8 @@ static void copy(char *to, size_t size, const char *from)
  * @param type   The type.
  * @param maker  The maker, or NULL for a type that is not hardware.
  * @param part   The part number, or NULL likewise. */
-static void typed(char *to, size_t size, const char *type,
-                  const char *maker, const char *part)
+static void typed(char *to, size_t size, const char *type, const char *maker,
+                  const char *part)
 {
 	if (maker != NULL && part != NULL)
 		snprintf(to, size, "%s %s/%s", type, maker, part);
@@ -158,8 +158,8 @@ static int gather(struct context *c, const tcs_handles *nodes, void **made)
 	size_t i;
 
 	if (list != NULL)
-		list->nodes = (struct node **)malloc(
-			(nodes->count + 1) * sizeof *list->nodes);
+		list->nodes = (struct node **)malloc((nodes->count + 1) *
+		                                     sizeof *list->nodes);
 	if (list == NULL || list->nodes == NULL) {
 		free(list);
 		for (i = 0; i < nodes->count; i++)
@@ -210,9 +210,8 @@ static void print(struct context *c, const tcs_handles *types)
  * @return         0, or -1 where it is refused. */
 static int yaml_node(void *context, const tcs_yaml_node *parts, void **made)
 {
-	return node((struct context *)context, parts->section,
-	            parts->node_type, parts->manufacturer, parts->part,
-	            parts->name, 0, made);
+	return node((struct context *)context, parts->section, parts->node_type,
+	            parts->manufacturer, parts->part, parts->name, 0, made);
 }
 
 /** The YAML handler's callback for a type: gathers its nodes' records.
@@ -254,9 +253,9 @@ static int yaml_file(void *context, const tcs_yaml_file *parts, void **made)
  * @return         0, or -1 where it is refused. */
 static int xml_node(void *context, const tcs_xml_node *parts, void **made)
 {
-	return node((struct context *)context, parts->section,
-	            parts->node_type, parts->manufacturer, parts->part,
-	            parts->name, parts->at.line, made);
+	return node((struct context *)context, parts->section, parts->node_type,
+	            parts->manufacturer, parts->part, parts->name,
+	            parts->at.line, made);
 }
 
 /** The XML handler's callback for a type: gathers its nodes' records.

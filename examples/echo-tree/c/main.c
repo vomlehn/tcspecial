@@ -60,8 +60,7 @@ static void pieces_free(pieces *p)
  * @param format  The language to echo in.
  * @param node    The node.
  * @return        Its piece. */
-static echo_piece *node_piece(echo_format format,
-                              const tcs_config_node *node)
+static echo_piece *node_piece(echo_format format, const tcs_config_node *node)
 {
 	echo_node_said said;
 	said.section = node->section;
@@ -85,8 +84,8 @@ static echo_piece *node_piece(echo_format format,
  * @param typed   The types.
  * @param count   How many.
  * @return        A piece for each type. */
-static pieces section_pieces(echo_format format,
-                             const tcs_config_typed *typed, size_t count)
+static pieces section_pieces(echo_format format, const tcs_config_typed *typed,
+                             size_t count)
 {
 	pieces out = pieces_for(count);
 	size_t i, j;
@@ -215,16 +214,16 @@ static char *echo_tree(echo_format format, const tcs_config *file)
  * @param why      Where why the file is refused is written.
  * @return         The echo, from malloc, or NULL where the file is
  *                 refused. */
-static char *echo_text(echo_format format, const char *text,
-                       void *context, const char **why)
+static char *echo_text(echo_format format, const char *text, void *context,
+                       const char **why)
 {
 	const tcs_config *file = NULL;
 	char *s;
 	(void)context;
-	if (tcs_config_parse(text,
-	                     format == ECHO_YAML ? TCS_CONFIG_YAML
-	                                         : TCS_CONFIG_XML,
-	                     &file) != 0) {
+	if (tcs_config_parse(
+		    text,
+		    format == ECHO_YAML ? TCS_CONFIG_YAML : TCS_CONFIG_XML,
+		    &file) != 0) {
 		*why = tcs_last_error();
 		return NULL;
 	}

@@ -45,22 +45,26 @@ const std::uint64_t ARM_KEY = 0x1234;
 bool say_matched(const tcs_configuration *configuration)
 {
 	int listening = 0, commanding = 0;
-	if (tcs_configuration_matched(configuration, &listening,
-				      &commanding) != 0) {
+	if (tcs_configuration_matched(configuration, &listening, &commanding) !=
+	    0) {
 		return false;
 	}
 	std::printf("matched: listening %s, commanding %s\n",
-		    listening ? "yes" : "no", commanding ? "yes" : "no");
+	            listening ? "yes" : "no", commanding ? "yes" : "no");
 	return true;
 }
 
 // Each handle, closed by its own _close when it goes.
-template <typename T, void (*Close)(T *)> struct Closer {
-	void operator()(T *handle) const { Close(handle); }
+template <typename T, void (*Close)(T *)>
+struct Closer {
+	void operator()(T *handle) const
+	{
+		Close(handle);
+	}
 };
-using Configuration = std::unique_ptr<
-	tcs_configuration,
-	Closer<tcs_configuration, tcs_configuration_close>>;
+using Configuration =
+	std::unique_ptr<tcs_configuration,
+                        Closer<tcs_configuration, tcs_configuration_close>>;
 using BeaconWatch =
 	std::unique_ptr<tcs_beacons, Closer<tcs_beacons, tcs_beacons_close>>;
 using GatewayNode =
@@ -149,8 +153,10 @@ int main(int argc, char **argv)
 			named.push_back(arg);
 		}
 	}
-	const std::string path = named.size() > 0 ? named[0] :
-		STEM + "." + (spelling.empty() ? "ytcs" : spelling);
+	const std::string path =
+		named.size() > 0
+			? named[0]
+			: STEM + "." + (spelling.empty() ? "ytcs" : spelling);
 	const std::string gateway_name =
 		named.size() > 1 ? named[1] : "gateway";
 	const std::string node_name = named.size() > 2 ? named[2] : "ping";
@@ -160,7 +166,7 @@ int main(int argc, char **argv)
 		return fail("configuration");
 	}
 	std::printf("configuration: md5 %s\n",
-		    tcs_configuration_digest(configuration.get()));
+	            tcs_configuration_digest(configuration.get()));
 
 	// Bound before anything is asked, so that nothing the vehicle sends in
 	// answer arrives before there is anywhere for it to go.
@@ -178,7 +184,7 @@ int main(int argc, char **argv)
 	UplinkHandle uplink;
 	if (sending) {
 		uplink.reset(tcs_uplink_open(configuration.get(),
-					     gateway_name.c_str()));
+		                             gateway_name.c_str()));
 		if (!uplink) {
 			return fail("uplink");
 		}
@@ -192,19 +198,21 @@ int main(int argc, char **argv)
 
 	// Nothing but CONNECT, RESTART_ARM and RESTART goes before a match,
 	// and this station has heard no beacon yet.
-	const bool refused = tcs_client_ping(client.get()) != 0 &&
+	const bool refused =
+		tcs_client_ping(client.get()) != 0 &&
 		std::string(tcs_last_error()).find("not yet matched") !=
-		std::string::npos;
+			std::string::npos;
 	std::printf("ping before a match: %s\n",
-		    refused ? "refused, unsent" : "sent");
+	            refused ? "refused, unsent" : "sent");
 	// Nor does a datum go up, for it drives what it reaches as a command
 	// does.
 	if (uplink) {
-		const bool held = send_up() != 0 &&
+		const bool held =
+			send_up() != 0 &&
 			std::string(tcs_last_error()).find("not yet matched") !=
-			std::string::npos;
+				std::string::npos;
 		std::printf("send before a match: %s\n",
-			    held ? "refused, unsent" : "sent");
+		            held ? "refused, unsent" : "sent");
 	}
 
 	// The first beacon: what the vehicle is flying, before anything has
@@ -221,9 +229,10 @@ int main(int argc, char **argv)
 		}
 	} while (!pass.heard);
 	std::printf("beacon: %s%s, %s\n", tcs_stage_label(pass.stage),
-		    pass.stage == TCS_STAGE_HEARD && pass.in_contact ?
-		    "" : " (not in contact)",
-		    tcs_beacons_said(beacons.get()));
+	            pass.stage == TCS_STAGE_HEARD && pass.in_contact
+	                    ? ""
+	                    : " (not in contact)",
+	            tcs_beacons_said(beacons.get()));
 
 	if (!say_matched(configuration.get())) {
 		return fail("matched");
@@ -233,7 +242,7 @@ int main(int argc, char **argv)
 		return fail("connect");
 	}
 	std::printf("connect: %s\n",
-		    agrees ? "agrees" : "a different configuration");
+	            agrees ? "agrees" : "a different configuration");
 	if (!say_matched(configuration.get())) {
 		return fail("matched");
 	}
@@ -247,7 +256,7 @@ int main(int argc, char **argv)
 			return fail("send");
 		}
 		std::printf("sent up to %s: \"%s\"\n", gateway_name.c_str(),
-			    up.c_str());
+		            up.c_str());
 	}
 
 	// A node id means something only once the two ends agree.
@@ -256,20 +265,21 @@ int main(int argc, char **argv)
 		tcs_status status = TCS_STATUS_FAILURE;
 		int enabled = 0;
 		if (tcs_configuration_node_id(configuration.get(),
-					      node_name.c_str(), &node) != 0 ||
+		                              node_name.c_str(), &node) != 0 ||
 		    tcs_client_query_node(client.get(), node, &status,
-					  &enabled) != 0) {
+		                          &enabled) != 0) {
 			return fail("query");
 		}
 		std::printf("query %s (node %u): %s, %s\n", node_name.c_str(),
-			    static_cast<unsigned>(node),
-			    tcs_status_name(status),
-			    status != TCS_STATUS_SUCCESS ? "refused" :
-			    enabled ? "running" : "stopped");
+		            static_cast<unsigned>(node),
+		            tcs_status_name(status),
+		            status != TCS_STATUS_SUCCESS ? "refused"
+		            : enabled                    ? "running"
+		                                         : "stopped");
 
 		const std::uint8_t one[] = {'1'};
 		if (tcs_client_set_node(client.get(), node, "count", one,
-					sizeof one, &status) != 0) {
+		                        sizeof one, &status) != 0) {
 			return fail("set");
 		}
 		// Why, where it was refused: the status alone is the same for
@@ -277,40 +287,40 @@ int main(int argc, char **argv)
 		// change.
 		const char *reason = tcs_client_reason(client.get());
 		std::printf("set %s count: %s%s%s\n", node_name.c_str(),
-			    outcome(status).c_str(), *reason ? " -- " : "",
-			    reason);
+		            outcome(status).c_str(), *reason ? " -- " : "",
+		            reason);
 
 		// Whether its data is a value, a temperature, or a decision,
 		// on or off, which the configuration says and its width
 		// cannot.
 		int values = 0, decisions = 0;
 		if (tcs_configuration_sends_values(configuration.get(),
-						   node_name.c_str(),
-						   &values) != 0) {
+		                                   node_name.c_str(),
+		                                   &values) != 0) {
 			return fail("values");
 		}
 		if (tcs_configuration_sends_decisions(configuration.get(),
-						      node_name.c_str(),
-						      &decisions) != 0) {
+		                                      node_name.c_str(),
+		                                      &decisions) != 0) {
 			return fail("decisions");
 		}
 		std::printf("%s sends values: %s\n", node_name.c_str(),
-			    values ? "yes" : "no");
+		            values ? "yes" : "no");
 		std::printf("%s sends decisions: %s\n", node_name.c_str(),
-			    decisions ? "yes" : "no");
+		            decisions ? "yes" : "no");
 
 		tcs_sample taken{}, given{};
 		if (tcs_client_query_node_sample(client.get(), node, &status,
-						 &taken, &given) != 0) {
+		                                 &taken, &given) != 0) {
 			return fail("sample");
 		}
 		const std::string took(
 			reinterpret_cast<const char *>(taken.bytes),
 			taken.length);
 		std::printf("sample %s: took \"%s\" of %u bytes, %s\n",
-			    node_name.c_str(), took.c_str(),
-			    static_cast<unsigned>(taken.total),
-			    given.moved ? "gave something" : "gave nothing");
+		            node_name.c_str(), took.c_str(),
+		            static_cast<unsigned>(taken.total),
+		            given.moved ? "gave something" : "gave nothing");
 
 		// How deep each thread has been into its stack, which is what
 		// a configuration's thread_stack is set from.
@@ -319,35 +329,37 @@ int main(int argc, char **argv)
 		std::uint32_t total = 0;
 		std::size_t told = 0;
 		if (tcs_client_query_threads(client.get(), 0, &status, &memory,
-					     &total, threads, &told) != 0) {
+		                             &total, threads, &told) != 0) {
 			return fail("threads");
 		}
 		std::printf("memory: %llu mapped, %llu resident, %llu locked\n",
-			    static_cast<unsigned long long>(memory.mapped),
-			    static_cast<unsigned long long>(memory.resident),
-			    static_cast<unsigned long long>(memory.locked));
-		std::printf("where: %llu code, %llu heap in use, %llu heap "
-			    "free\n",
-			    static_cast<unsigned long long>(memory.code),
-			    static_cast<unsigned long long>(memory.heap_in_use),
-			    static_cast<unsigned long long>(memory.heap_free));
+		            static_cast<unsigned long long>(memory.mapped),
+		            static_cast<unsigned long long>(memory.resident),
+		            static_cast<unsigned long long>(memory.locked));
+		std::printf(
+			"where: %llu code, %llu heap in use, %llu heap "
+			"free\n",
+			static_cast<unsigned long long>(memory.code),
+			static_cast<unsigned long long>(memory.heap_in_use),
+			static_cast<unsigned long long>(memory.heap_free));
 		std::printf("threads: %s, %u of %u\n", tcs_status_name(status),
-			    static_cast<unsigned>(told),
-			    static_cast<unsigned>(total));
+		            static_cast<unsigned>(told),
+		            static_cast<unsigned>(total));
 		for (std::size_t at = 0; at < told; at++) {
 			const tcs_thread &thread = threads[at];
 			std::printf("thread %s",
-				    tcs_thread_role_name(thread.role));
+			            tcs_thread_role_name(thread.role));
 			if (thread.node != TCS_NO_NODE) {
 				std::printf(" (node %u)",
-					    static_cast<unsigned>(thread.node));
+				            static_cast<unsigned>(thread.node));
 			}
 			std::printf(": %u of %u bytes",
-				    static_cast<unsigned>(thread.deepest),
-				    static_cast<unsigned>(thread.stack));
+			            static_cast<unsigned>(thread.deepest),
+			            static_cast<unsigned>(thread.stack));
 			if (thread.node != TCS_NO_NODE) {
-				std::printf(", built %u",
-					    static_cast<unsigned>(thread.built));
+				std::printf(
+					", built %u",
+					static_cast<unsigned>(thread.built));
 			}
 			std::printf("\n");
 		}
@@ -357,13 +369,13 @@ int main(int argc, char **argv)
 		if (pass.ask_status) {
 			tcs_vehicle_status vehicle{};
 			if (tcs_client_query_status(client.get(), &status,
-						    &vehicle) != 0) {
+			                            &vehicle) != 0) {
 				return fail("status");
 			}
 			std::printf("status: %s, segsend %s: %s\n",
-				    tcs_status_name(status),
-				    tcs_error_number_name(vehicle.segsend),
-				    tcs_error_number_meaning(vehicle.segsend));
+			            tcs_status_name(status),
+			            tcs_error_number_name(vehicle.segsend),
+			            tcs_error_number_meaning(vehicle.segsend));
 		}
 
 		// What a consolidator has sent, and how often each input went
@@ -374,18 +386,19 @@ int main(int argc, char **argv)
 		tcs_input_counts inputs[TCS_INPUTS_PER_ANSWER];
 		std::uint32_t inputs_total = 0;
 		std::size_t inputs_told = 0;
-		if (tcs_client_query_consolidator(client.get(), node, 0, &status,
-						  &counts, &inputs_total,
-						  inputs, &inputs_told) != 0) {
+		if (tcs_client_query_consolidator(
+			    client.get(), node, 0, &status, &counts,
+			    &inputs_total, inputs, &inputs_told) != 0) {
 			return fail("consolidator");
 		}
 		std::printf("consolidator %s: %s", node_name.c_str(),
-			    tcs_status_name(status));
+		            tcs_status_name(status));
 		if (status == TCS_STATUS_SUCCESS) {
-			std::printf(", %llu sent, %u of %u inputs",
-				    static_cast<unsigned long long>(counts.sent),
-				    static_cast<unsigned>(inputs_told),
-				    static_cast<unsigned>(inputs_total));
+			std::printf(
+				", %llu sent, %u of %u inputs",
+				static_cast<unsigned long long>(counts.sent),
+				static_cast<unsigned>(inputs_told),
+				static_cast<unsigned>(inputs_total));
 		}
 		std::printf("\n");
 	}
@@ -397,13 +410,13 @@ int main(int argc, char **argv)
 		// restart. Another configuration the vehicle holds is named by
 		// its checksum, as tcs-verify prints it.
 		if (tcs_client_restart_arm(client.get(), ARM_KEY, nullptr,
-					   &armed) != 0 ||
+		                           &armed) != 0 ||
 		    tcs_client_restart(client.get(), ARM_KEY, nullptr,
-				       &restarted) != 0) {
+		                       &restarted) != 0) {
 			return fail("restart");
 		}
 		std::printf("restart: armed %s, restarted %s\n",
-			    outcome(armed).c_str(), outcome(restarted).c_str());
+		            outcome(armed).c_str(), outcome(restarted).c_str());
 	}
 
 	// The ping node, through its gateway node, and the vehicle's data from
@@ -413,9 +426,8 @@ int main(int argc, char **argv)
 	if (tcs_pinger_ping(pinger.get()) != 0) {
 		return fail("ping node");
 	}
-	std::printf("ping %s through %s: sent\n",
-		    tcs_pinger_node(pinger.get()),
-		    tcs_pinger_gateway(pinger.get()));
+	std::printf("ping %s through %s: sent\n", tcs_pinger_node(pinger.get()),
+	            tcs_pinger_gateway(pinger.get()));
 
 	tcs_exchange exchange{};
 	bool data_seen = false;
@@ -433,45 +445,47 @@ int main(int argc, char **argv)
 		const std::string said(
 			reinterpret_cast<const char *>(datum.data),
 			datum.length);
-		if (std::strcmp(datum.source,
-				tcs_pinger_node(pinger.get())) == 0 &&
+		if (std::strcmp(datum.source, tcs_pinger_node(pinger.get())) ==
+		            0 &&
 		    said.rfind("ping #", 0) == 0) {
 			if (tcs_pinger_answered(pinger.get(), datum.data,
-						datum.length) != 0 ||
-			    tcs_pinger_exchange(pinger.get(),
-						&exchange) != 0) {
+			                        datum.length) != 0 ||
+			    tcs_pinger_exchange(pinger.get(), &exchange) != 0) {
 				return fail("answer");
 			}
-			std::printf("ping %s: answered, round trip %s, up and "
-				    "down summing to it %s\n",
-				    tcs_pinger_node(pinger.get()),
-				    exchange.round_trip >= 0 ?
-				    "timed" : "negative",
-				    exchange.up + exchange.down ==
-				    exchange.round_trip ? "yes" : "no");
+			std::printf(
+				"ping %s: answered, round trip %s, up and "
+				"down summing to it %s\n",
+				tcs_pinger_node(pinger.get()),
+				exchange.round_trip >= 0 ? "timed" : "negative",
+				exchange.up + exchange.down ==
+						exchange.round_trip
+					? "yes"
+					: "no");
 		} else {
 			int decisions = 0, on = 0;
 			const char *unit = nullptr;
 			double value = 0.0;
 			data_seen = true;
 			if (tcs_configuration_value_unit(configuration.get(),
-							 datum.source,
-							 &unit) == 0 &&
-			    unit && tcs_value_in(unit, datum.data,
-						 datum.length, &value) == 0) {
+			                                 datum.source,
+			                                 &unit) == 0 &&
+			    unit &&
+			    tcs_value_in(unit, datum.data, datum.length,
+			                 &value) == 0) {
 				std::printf("data from %s: %.6f %s\n",
-					    datum.source, value, unit);
+				            datum.source, value, unit);
 			} else if (tcs_configuration_sends_decisions(
 					   configuration.get(), datum.source,
 					   &decisions) == 0 &&
-				   decisions &&
-				   tcs_decision_on(datum.data, datum.length,
-						   &on) == 0) {
-				std::printf("data from %s: %s\n",
-					    datum.source, on ? "on" : "off");
+			           decisions &&
+			           tcs_decision_on(datum.data, datum.length,
+			                           &on) == 0) {
+				std::printf("data from %s: %s\n", datum.source,
+				            on ? "on" : "off");
 			} else {
-				std::printf("data from %s: %s\n",
-					    datum.source, said.c_str());
+				std::printf("data from %s: %s\n", datum.source,
+				            said.c_str());
 			}
 		}
 	}
@@ -485,11 +499,12 @@ int main(int argc, char **argv)
 	if (tcs_configuration_counts(configuration.get(), &counts) != 0) {
 		return fail("counts");
 	}
-	std::printf("packets: %llu received = %llu processed + %llu "
-		    "malformed + %llu mismatched\n",
-		    static_cast<unsigned long long>(counts.received),
-		    static_cast<unsigned long long>(counts.processed),
-		    static_cast<unsigned long long>(counts.malformed),
-		    static_cast<unsigned long long>(counts.mismatched));
+	std::printf(
+		"packets: %llu received = %llu processed + %llu "
+		"malformed + %llu mismatched\n",
+		static_cast<unsigned long long>(counts.received),
+		static_cast<unsigned long long>(counts.processed),
+		static_cast<unsigned long long>(counts.malformed),
+		static_cast<unsigned long long>(counts.mismatched));
 	return 0;
 }

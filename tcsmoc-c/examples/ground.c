@@ -41,8 +41,8 @@ static const uint64_t ARM_KEY = 0x1234;
 static int say_matched(const tcs_configuration *configuration)
 {
 	int listening = 0, commanding = 0;
-	if (tcs_configuration_matched(configuration, &listening,
-				      &commanding) != 0) {
+	if (tcs_configuration_matched(configuration, &listening, &commanding) !=
+	    0) {
 		return -1;
 	}
 	printf("matched: listening %s, commanding %s\n",
@@ -79,7 +79,7 @@ static const char *outcome(tcs_status status, char *said)
 		snprintf(said, OUTCOME_BYTES, "refused (%s)", name);
 	} else {
 		snprintf(said, OUTCOME_BYTES, "refused (status %d)",
-			 (int)status);
+		         (int)status);
 	}
 	return said;
 }
@@ -107,9 +107,9 @@ int main(int argc, char **argv)
 				strcmp(argv[i], "--xml") == 0 ? "xtcs" : "ytcs";
 			if (spelling != NULL && strcmp(spelling, asked) != 0) {
 				fprintf(stderr,
-					"--yaml and --xml each say which "
-					"configuration to read: give one of "
-					"them, or neither\n");
+				        "--yaml and --xml each say which "
+				        "configuration to read: give one of "
+				        "them, or neither\n");
 				return 2;
 			}
 			spelling = asked;
@@ -119,15 +119,15 @@ int main(int argc, char **argv)
 			up = argv[i] + 7;
 		} else if (argv[i][0] == '-') {
 			fprintf(stderr,
-				"%s is not an option: the options are "
-				"--yaml, --xml, --restart and --send=<text>\n",
-				argv[i]);
+			        "%s is not an option: the options are "
+			        "--yaml, --xml, --restart and --send=<text>\n",
+			        argv[i]);
 			return 2;
 		} else if (count == 3) {
 			fprintf(stderr,
-				"%s: a configuration, a gateway node and a "
-				"node may be named, and nothing more\n",
-				argv[i]);
+			        "%s: a configuration, a gateway node and a "
+			        "node may be named, and nothing more\n",
+			        argv[i]);
 			return 2;
 		} else {
 			named[count++] = argv[i];
@@ -135,7 +135,7 @@ int main(int argc, char **argv)
 	}
 	if (named[0] == NULL) {
 		snprintf(stem_path, sizeof stem_path, "%s.%s", STEM,
-			 spelling ? spelling : "ytcs");
+		         spelling ? spelling : "ytcs");
 		named[0] = stem_path;
 	}
 	const char *path = named[0];
@@ -173,17 +173,20 @@ int main(int argc, char **argv)
 	/* Nothing but CONNECT, RESTART_ARM and RESTART goes before a match,
 	 * and this station has heard no beacon yet. */
 	printf("ping before a match: %s\n",
-	       tcs_client_ping(client) != 0 &&
-	       strstr(tcs_last_error(), "not yet matched") != NULL ?
-	       "refused, unsent" : "sent");
+	       tcs_client_ping(client) != 0 && strstr(tcs_last_error(),
+	                                              "not yet matched") != NULL
+	               ? "refused, unsent"
+	               : "sent");
 	/* Nor does a datum go up, for it drives what it reaches as a command
 	 * does. */
 	if (uplink != NULL) {
 		printf("send before a match: %s\n",
 		       tcs_uplink_send(uplink, (const uint8_t *)up,
-				       strlen(up)) != 0 &&
-		       strstr(tcs_last_error(), "not yet matched") != NULL ?
-		       "refused, unsent" : "sent");
+		                       strlen(up)) != 0 &&
+		                       strstr(tcs_last_error(),
+		                              "not yet matched") != NULL
+		               ? "refused, unsent"
+		               : "sent");
 	}
 
 	/* The first beacon: what the vehicle is flying, before anything has
@@ -196,12 +199,13 @@ int main(int argc, char **argv)
 		for (size_t w = 0; w < tcs_beacons_warning_count(beacons);
 		     w++) {
 			fprintf(stderr, "%s\n",
-				tcs_beacons_warning(beacons, w));
+			        tcs_beacons_warning(beacons, w));
 		}
 	} while (!pass.heard);
 	printf("beacon: %s%s, %s\n", tcs_stage_label(pass.stage),
-	       pass.stage == TCS_STAGE_HEARD && pass.in_contact ?
-	       "" : " (not in contact)",
+	       pass.stage == TCS_STAGE_HEARD && pass.in_contact
+	               ? ""
+	               : " (not in contact)",
 	       tcs_beacons_said(beacons));
 
 	if (say_matched(configuration) != 0) {
@@ -222,8 +226,8 @@ int main(int argc, char **argv)
 	printf("ping: answered\n");
 
 	if (uplink != NULL) {
-		if (tcs_uplink_send(uplink, (const uint8_t *)up,
-				    strlen(up)) != 0) {
+		if (tcs_uplink_send(uplink, (const uint8_t *)up, strlen(up)) !=
+		    0) {
 			return fail("send");
 		}
 		printf("sent up to %s: \"%s\"\n", gateway_name, up);
@@ -235,19 +239,20 @@ int main(int argc, char **argv)
 		tcs_status status = TCS_STATUS_FAILURE;
 		int enabled = 0;
 		if (tcs_configuration_node_id(configuration, node_name,
-					      &node) != 0
-		    || tcs_client_query_node(client, node, &status,
-					     &enabled) != 0) {
+		                              &node) != 0 ||
+		    tcs_client_query_node(client, node, &status, &enabled) !=
+		            0) {
 			return fail("query");
 		}
 		printf("query %s (node %u): %s, %s\n", node_name,
 		       (unsigned)node, tcs_status_name(status),
-		       status != TCS_STATUS_SUCCESS ? "refused" :
-		       enabled ? "running" : "stopped");
+		       status != TCS_STATUS_SUCCESS ? "refused"
+		       : enabled                    ? "running"
+		                                    : "stopped");
 
 		static const uint8_t one[] = {'1'};
-		if (tcs_client_set_node(client, node, "count", one,
-					sizeof one, &status) != 0) {
+		if (tcs_client_set_node(client, node, "count", one, sizeof one,
+		                        &status) != 0) {
 			return fail("set");
 		}
 		/* Why, where it was refused: the status alone is the same for
@@ -260,8 +265,8 @@ int main(int argc, char **argv)
 		       tcs_client_reason(client));
 
 		tcs_sample taken, given;
-		if (tcs_client_query_node_sample(client, node, &status,
-						 &taken, &given) != 0) {
+		if (tcs_client_query_node_sample(client, node, &status, &taken,
+		                                 &given) != 0) {
 			return fail("sample");
 		}
 		/* Whether its data is a value, a temperature, or a decision,
@@ -269,12 +274,11 @@ int main(int argc, char **argv)
 		 * cannot. */
 		int values = 0, decisions = 0;
 		if (tcs_configuration_sends_values(configuration, node_name,
-						   &values) != 0) {
+		                                   &values) != 0) {
 			return fail("values");
 		}
-		if (tcs_configuration_sends_decisions(configuration,
-						      node_name,
-						      &decisions) != 0) {
+		if (tcs_configuration_sends_decisions(configuration, node_name,
+		                                      &decisions) != 0) {
 			return fail("decisions");
 		}
 		printf("%s sends values: %s\n", node_name,
@@ -282,9 +286,9 @@ int main(int argc, char **argv)
 		printf("%s sends decisions: %s\n", node_name,
 		       decisions ? "yes" : "no");
 
-		printf("sample %s: took \"%.*s\" of %u bytes, %s\n",
-		       node_name, (int)taken.length,
-		       (const char *)taken.bytes, (unsigned)taken.total,
+		printf("sample %s: took \"%.*s\" of %u bytes, %s\n", node_name,
+		       (int)taken.length, (const char *)taken.bytes,
+		       (unsigned)taken.total,
 		       given.moved ? "gave something" : "gave nothing");
 
 		/* How deep each thread has been into its stack, which is what
@@ -294,7 +298,7 @@ int main(int argc, char **argv)
 		uint32_t total = 0;
 		size_t told = 0;
 		if (tcs_client_query_threads(client, 0, &status, &memory,
-					     &total, threads, &told) != 0) {
+		                             &total, threads, &told) != 0) {
 			return fail("threads");
 		}
 		printf("memory: %llu mapped, %llu resident, %llu locked\n",
@@ -326,7 +330,7 @@ int main(int argc, char **argv)
 		if (pass.ask_status) {
 			tcs_vehicle_status vehicle;
 			if (tcs_client_query_status(client, &status,
-						    &vehicle) != 0) {
+			                            &vehicle) != 0) {
 				return fail("status");
 			}
 			printf("status: %s, segsend %s: %s\n",
@@ -343,8 +347,8 @@ int main(int argc, char **argv)
 		uint32_t inputs_total = 0;
 		size_t inputs_told = 0;
 		if (tcs_client_query_consolidator(client, node, 0, &status,
-						  &counts, &inputs_total,
-						  inputs, &inputs_told) != 0) {
+		                                  &counts, &inputs_total,
+		                                  inputs, &inputs_told) != 0) {
 			return fail("consolidator");
 		}
 		printf("consolidator %s: %s", node_name,
@@ -363,9 +367,10 @@ int main(int argc, char **argv)
 		/* Onto this configuration, NULL saying so: a plain restart.
 		 * Another configuration the vehicle holds is named by its
 		 * checksum, as tcs-verify prints it. */
-		if (tcs_client_restart_arm(client, ARM_KEY, NULL, &armed) != 0
-		    || tcs_client_restart(client, ARM_KEY, NULL,
-					  &restarted) != 0) {
+		if (tcs_client_restart_arm(client, ARM_KEY, NULL, &armed) !=
+		            0 ||
+		    tcs_client_restart(client, ARM_KEY, NULL, &restarted) !=
+		            0) {
 			return fail("restart");
 		}
 		char said_armed[OUTCOME_BYTES], said_restarted[OUTCOME_BYTES];
@@ -397,11 +402,11 @@ int main(int argc, char **argv)
 		if (got == 0) {
 			continue;
 		}
-		if (strcmp(datum.source, tcs_pinger_node(pinger)) == 0
-		    && strncmp((const char *)datum.data, "ping #", 6) == 0) {
+		if (strcmp(datum.source, tcs_pinger_node(pinger)) == 0 &&
+		    strncmp((const char *)datum.data, "ping #", 6) == 0) {
 			if (tcs_pinger_answered(pinger, datum.data,
-						datum.length) != 0
-			    || tcs_pinger_exchange(pinger, &exchange) != 0) {
+			                        datum.length) != 0 ||
+			    tcs_pinger_exchange(pinger, &exchange) != 0) {
 				return fail("answer");
 			}
 			printf("ping %s: answered, round trip %s, up and down "
@@ -409,25 +414,27 @@ int main(int argc, char **argv)
 			       tcs_pinger_node(pinger),
 			       exchange.round_trip >= 0 ? "timed" : "negative",
 			       exchange.up + exchange.down ==
-			       exchange.round_trip ? "yes" : "no");
+			                       exchange.round_trip
+			               ? "yes"
+			               : "no");
 		} else {
 			int decisions = 0, on = 0;
 			const char *unit = NULL;
 			double value = 0.0;
 			data_seen = 1;
-			if (tcs_configuration_value_unit(configuration,
-							 datum.source,
-							 &unit) == 0 &&
-			    unit && tcs_value_in(unit, datum.data,
-						 datum.length, &value) == 0) {
+			if (tcs_configuration_value_unit(
+				    configuration, datum.source, &unit) == 0 &&
+			    unit &&
+			    tcs_value_in(unit, datum.data, datum.length,
+			                 &value) == 0) {
 				printf("data from %s: %.6f %s\n", datum.source,
 				       value, unit);
 			} else if (tcs_configuration_sends_decisions(
 					   configuration, datum.source,
 					   &decisions) == 0 &&
-				   decisions &&
-				   tcs_decision_on(datum.data, datum.length,
-						   &on) == 0) {
+			           decisions &&
+			           tcs_decision_on(datum.data, datum.length,
+			                           &on) == 0) {
 				printf("data from %s: %s\n", datum.source,
 				       on ? "on" : "off");
 			} else {

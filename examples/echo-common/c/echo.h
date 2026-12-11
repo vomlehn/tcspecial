@@ -37,8 +37,9 @@ typedef enum echo_format {
 /* A part echoed: what a callback makes, and hands on to the callback of
  * the part that holds it. */
 typedef struct echo_piece {
-	char *key;          /* a tcspecial entry's name, by which the
-	                       file puts them in order; else NULL */
+	/* A tcspecial entry's name, by which the file puts them in order;
+	 * else NULL. */
+	char *key;
 	char *text;         /* the echo, at the left margin */
 	char *manufacturer; /* a hardware node's maker; else NULL */
 	char *part;         /* a hardware node's part number; else NULL */
@@ -48,13 +49,13 @@ typedef struct echo_piece {
 /* A node, as a callback is given it: the parts of a tcs_yaml_node or a
  * tcs_xml_node that the echo writes. */
 typedef struct echo_node_said {
-	int section;              /* TCS_SECTION_GATEWAYS, _VEHICLE or
-	                             _DEVICES */
-	const char *name;         /* its name */
-	const char *group;        /* its group, or NULL */
-	const char *manufacturer; /* its maker, or NULL */
-	const char *part;         /* its part number, or NULL */
-	const char *datasheet;    /* its part's datasheet, or NULL */
+	/* TCS_SECTION_GATEWAYS, _VEHICLE or _DEVICES. */
+	int section;
+	const char *name;            /* its name */
+	const char *group;           /* its group, or NULL */
+	const char *manufacturer;    /* its maker, or NULL */
+	const char *part;            /* its part number, or NULL */
+	const char *datasheet;       /* its part's datasheet, or NULL */
 	const tcs_pairs *attributes; /* its attributes */
 	const tcs_listeds *listed;   /* its lists */
 	const tcs_texts *world_out;  /* its world-out links */
@@ -139,8 +140,7 @@ char *echo_setting(echo_format format, const char *key, const char *value,
  * @param name      The group's name.
  * @param interval  Its interval, as written.
  * @return          The echo. */
-char *echo_group(echo_format format, const char *name,
-                 const char *interval);
+char *echo_group(echo_format format, const char *name, const char *interval);
 
 /** Echoes a node at the left margin; its maker and part are its type's
  * to write.
@@ -183,8 +183,7 @@ char *echo_command(echo_format format, const char *from, const char *sets);
  * @param x       Across.
  * @param y       Down.
  * @return        The echo. */
-char *echo_placed(echo_format format, const char *node, int32_t x,
-                  int32_t y);
+char *echo_placed(echo_format format, const char *node, int32_t x, int32_t y);
 
 /** Echoes an entry of the editor's set-aside.
  *
@@ -226,8 +225,8 @@ char *echo_file(echo_format format, const echo_file_said *said);
  *                 having said where they first differ or why the file
  *                 could not be echoed. */
 int echo_main(const char *program, int argc, char **argv,
-              char *(*echo)(echo_format format, const char *text,
-                            void *context, const char **why),
+              char *(*echo)(echo_format format, const char *text, void *context,
+                            const char **why),
               void *context);
 
 #ifdef __cplusplus
@@ -255,7 +254,10 @@ struct PieceFree {
 	/** Frees the piece.
 	 *
 	 * @param piece  The piece. */
-	void operator()(echo_piece *piece) const { echo_piece_free(piece); }
+	void operator()(echo_piece *piece) const
+	{
+		echo_piece_free(piece);
+	}
 };
 
 /* A piece that frees itself. */
@@ -276,7 +278,10 @@ inline std::string taken(char *s)
  *
  * @param s  The echo, from malloc; the piece takes it.
  * @return   The piece. */
-inline Piece piece(char *s) { return Piece(echo_piece_of(s)); }
+inline Piece piece(char *s)
+{
+	return Piece(echo_piece_of(s));
+}
 
 /* Strings seen as a tcs_texts. */
 class Texts {
@@ -299,7 +304,10 @@ public:
 	/** Gives what this sees, as C sees it.
 	 *
 	 * @return  The strings, as C sees them. */
-	const tcs_texts *get() const { return &shown_; }
+	const tcs_texts *get() const
+	{
+		return &shown_;
+	}
 
 private:
 	std::vector<const char *> items_; /* each string */
@@ -328,7 +336,10 @@ public:
 	/** Gives what this sees, as C sees it.
 	 *
 	 * @return  The names and values, as C sees them. */
-	const tcs_pairs *get() const { return &shown_; }
+	const tcs_pairs *get() const
+	{
+		return &shown_;
+	}
 
 private:
 	std::vector<tcs_pair> items_; /* each name and value */
@@ -359,7 +370,10 @@ public:
 	/** Gives what this sees, as C sees it.
 	 *
 	 * @return  The attributes, as C sees them. */
-	const tcs_listeds *get() const { return &shown_; }
+	const tcs_listeds *get() const
+	{
+		return &shown_;
+	}
 
 private:
 	std::vector<Texts> values_;     /* each attribute's values */
@@ -389,7 +403,10 @@ public:
 	/** Gives what this sees, as C sees it.
 	 *
 	 * @return  The pieces, as C sees them. */
-	const tcs_handles *get() const { return &shown_; }
+	const tcs_handles *get() const
+	{
+		return &shown_;
+	}
 
 private:
 	std::vector<void *> items_; /* each piece */
@@ -476,17 +493,16 @@ struct FilePieces {
 	std::optional<std::string> xml_schema_namespace; /* xmlns:xsi */
 	std::optional<std::string> xml_schema_location;  /* the schema */
 	std::optional<std::string> description;          /* the description */
-	std::vector<Piece> include;          /* each include's piece */
-	std::optional<Piece> exports;        /* the exports' piece */
-	std::optional<std::vector<Piece>> tcspecial; /* each entry's piece,
-	                                                where it has the
-	                                                section */
-	std::vector<Piece> device_groups;    /* each group's piece */
-	std::vector<Piece> gateways;         /* each type's piece */
-	std::vector<Piece> vehicle;          /* each type's piece */
-	std::vector<Piece> devices;          /* each type's piece */
-	std::vector<Piece> commands;         /* each command's piece */
-	std::optional<Piece> editor;         /* the editor's piece */
+	std::vector<Piece> include;   /* each include's piece */
+	std::optional<Piece> exports; /* the exports' piece */
+	/* Each entry's piece, where it has the section. */
+	std::optional<std::vector<Piece>> tcspecial;
+	std::vector<Piece> device_groups; /* each group's piece */
+	std::vector<Piece> gateways;      /* each type's piece */
+	std::vector<Piece> vehicle;       /* each type's piece */
+	std::vector<Piece> devices;       /* each type's piece */
+	std::vector<Piece> commands;      /* each command's piece */
+	std::optional<Piece> editor;      /* the editor's piece */
 };
 
 /** Echoes a whole file from its sections' pieces, as echo_file.

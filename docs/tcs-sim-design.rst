@@ -762,10 +762,8 @@ Feedback is wanted -- what you modelled, what was hard to state, what it got
 wrong and what you missed -- as an issue at
 https://github.com/vomlehn/tcspecial/issues.
 
-Partly built: the requirements below say what a model will be able to
-state, and "Built so far" below says which of them it can state now. Until
-the rest are built, a simulated device works whatever the model says of its
-supply or its temperature.
+Built: every requirement below is met, as "What is built" below lists,
+and what is left out is said so where it is left out.
 
 Requirement
     A simulator file that uses any of what is under this heading is refused
@@ -780,9 +778,9 @@ Requirement
     where to send feedback: the only way to learn whether they are worth
     keeping is to hear from the people who used them.
 
-A model so far is a vehicle on its own: its zones lose heat to one fixed
-temperature, its sun is on or off, and its devices work whatever happens to
-its power and heat. A vehicle's worst days are the ones where those meet --
+A model without these parts is a vehicle on its own: its zones lose heat
+to one fixed temperature, its sun is on or off, and its devices work
+whatever happens to its power and heat. A vehicle's worst days are the ones where those meet --
 a battery run down in a long eclipse, a box cooling through a lunar night
 until it stops answering -- and those are the days tcspecial's timeouts,
 reconnection and shedding exist for. These requirements join the parts to
@@ -792,7 +790,7 @@ however often it is asked, and allocating nothing once it runs.
 ``thermal_link``, ``surface`` and ``structure`` have joined the types
 above.
 
-Built so far: the flag and its refusal and notice
+What is built: the flag and its refusal and notice
 (``tcsprotocol::node::physical::provisional``); the body table; a sun's
 distance and body, its orbit worked out from its altitude and beta angle,
 and its day on a surface; a solar array's current by its light; a

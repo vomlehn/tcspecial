@@ -1146,10 +1146,8 @@ survive, or become unsupported, depending on whether it proves useful.
 Feedback is wanted -- what you modelled, what was hard to state, what it got
 wrong and what you missed -- as an issue at
 <a class="reference external" href="https://github.com/vomlehn/tcspecial/issues">https://github.com/vomlehn/tcspecial/issues</a>.</p>
-<p>Partly built: the requirements below say what a model will be able to
-state, and &quot;Built so far&quot; below says which of them it can state now. Until
-the rest are built, a simulated device works whatever the model says of its
-supply or its temperature.</p>
+<p>Built: every requirement below is met, as &quot;What is built&quot; below lists,
+and what is left out is said so where it is left out.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd>A simulator file that uses any of what is under this heading is refused
@@ -1164,9 +1162,9 @@ uses experimental and provisional parts of the model, naming them, and
 where to send feedback: the only way to learn whether they are worth
 keeping is to hear from the people who used them.</dd>
 </dl>
-<p>A model so far is a vehicle on its own: its zones lose heat to one fixed
-temperature, its sun is on or off, and its devices work whatever happens to
-its power and heat. A vehicle's worst days are the ones where those meet --
+<p>A model without these parts is a vehicle on its own: its zones lose heat
+to one fixed temperature, its sun is on or off, and its devices work
+whatever happens to its power and heat. A vehicle's worst days are the ones where those meet --
 a battery run down in a long eclipse, a box cooling through a lunar night
 until it stops answering -- and those are the days tcspecial's timeouts,
 reconnection and shedding exist for. These requirements join the parts to
@@ -1175,7 +1173,7 @@ simulated devices, while keeping what the model is: exact, the same
 however often it is asked, and allocating nothing once it runs.
 <tt class="docutils literal">thermal_link</tt>, <tt class="docutils literal">surface</tt> and <tt class="docutils literal">structure</tt> have joined the types
 above.</p>
-<p>Built so far: the flag and its refusal and notice
+<p>What is built: the flag and its refusal and notice
 (<tt class="docutils literal"><span class="pre">tcsprotocol::node::physical::provisional</span></tt>); the body table; a sun's
 distance and body, its orbit worked out from its altitude and beta angle,
 and its day on a surface; a solar array's current by its light; a

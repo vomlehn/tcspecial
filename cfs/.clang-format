@@ -1,0 +1,4 @@
+# These files are cFS's own, laid out in cFS's style; clang-format leaves
+# them as they are, so they stay easy to compare with cFS's.
+DisableFormat: true
+SortIncludes: Never

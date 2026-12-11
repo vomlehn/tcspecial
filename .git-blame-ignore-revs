@@ -1,1 +1,4 @@
+# The tree first formatted with rustfmt.
 078abd2a5993e146971d0b02891b1eff388271cc
+# The C and C++ first formatted with clang-format.
+c3fcb149467830ce12dcbbe8fde4b8c716ebe003

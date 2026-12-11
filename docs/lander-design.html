@@ -548,14 +548,14 @@ rather than its bytes, and the lander's ratings (see &quot;The ratings, sent
 down&quot;).</li>
 </ul>
 <p><tt class="docutils literal"><span class="pre">lander-a</span></tt> also sends the fuel left, and <tt class="docutils literal"><span class="pre">lander-b</span></tt> whether the lander
-has landed or crashed. The lander's white strobes are the vehicle's to
-flash, through the lander's <tt class="docutils literal">lights</tt> input, which tcs-sim draws them by.
-Neither configuration drives it yet: lander-a's locked memory is at the
-desk's limit, and the rectangular wave and device that would flash them take
-it past (see &quot;How large a datum may be&quot; in <tt class="docutils literal"><span class="pre">docs/tcspecial-design.rst</span></tt>),
-so for now the strobes stay dark. Nothing about them is sent down, so the
-ground's windows flash nothing: they draw the strobes steady and dim. Each
-logs to its own directory under <tt class="docutils literal">/tmp/telemetry</tt>.</p>
+has landed or crashed. <tt class="docutils literal"><span class="pre">lander-a</span></tt> flashes the lander's white strobes too:
+<tt class="docutils literal">strobes</tt>, a rectangular wave of <tt class="docutils literal">boolean</tt>, lit for the first half of
+every second from the start of each cycle, drives the simulated device
+<tt class="docutils literal">lights</tt> from its <tt class="docutils literal"><span class="pre">moc-out</span></tt>, which tcs-sim joins to the lander's
+<tt class="docutils literal">lights</tt> input. So the strobes tcs-sim draws are the ones the vehicle lit.
+Nothing about them is sent down, so the ground's windows flash nothing: they
+draw the strobes steady and dim. Each logs to its own directory under
+<tt class="docutils literal">/tmp/telemetry</tt>.</p>
 <p>They are <tt class="docutils literal"><span class="pre">examples/lander-a/</span></tt> and <tt class="docutils literal"><span class="pre">examples/lander-b/</span></tt>. Their simulator
 file is <tt class="docutils literal"><span class="pre">examples/lander-common/lander-sim.yaml</span></tt>, which each directory
 links as its own <tt class="docutils literal"><span class="pre">-sim.yaml</span></tt>; in it each device says whose it is with
@@ -646,7 +646,8 @@ the lander example's lander flown against its own physical model.</p>
 <p>The pad has a flashing light on top of each of its end marks in
 tcs-sim's window, the lander's own view. Those lights are the pad's, not
 the vehicle's, so tcs-sim flashes them itself, by its window's clock; the
-lander's white strobes are the vehicle's (see &quot;The vehicles&quot;). The ground's window draws the pad
+lander's white strobes are the vehicle's, flashed by lander-a (see &quot;The
+vehicles&quot;). The ground's window draws the pad
 without them, so that nothing flashing there draws the eye from what has
 come down.</p>
 </div>

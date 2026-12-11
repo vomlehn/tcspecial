@@ -40,8 +40,9 @@ const LOW: f64 = 150.0;
 /// [`flying`]: enough to land, but faster than Autoland would.
 const EASED: f64 = 0.8;
 
-/// How a vehicle would flash the lander's strobes with a rectangular wave:
-/// lit for the first half of every second, in seconds.
+/// How the vehicle flashes the lander's strobes, as the lander example's
+/// lander-a does with its rectangular wave `strobes`: lit for the first
+/// half of every second, in seconds.
 const FLASH_EVERY: f64 = 1.0;
 const FLASH_FOR: f64 = 0.5;
 

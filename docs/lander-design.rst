@@ -178,14 +178,14 @@ run at once; ``tcs-conflict`` checks the pair. Each has:
   down").
 
 ``lander-a`` also sends the fuel left, and ``lander-b`` whether the lander
-has landed or crashed. The lander's white strobes are the vehicle's to
-flash, through the lander's ``lights`` input, which tcs-sim draws them by.
-Neither configuration drives it yet: lander-a's locked memory is at the
-desk's limit, and the rectangular wave and device that would flash them take
-it past (see "How large a datum may be" in ``docs/tcspecial-design.rst``),
-so for now the strobes stay dark. Nothing about them is sent down, so the
-ground's windows flash nothing: they draw the strobes steady and dim. Each
-logs to its own directory under ``/tmp/telemetry``.
+has landed or crashed. ``lander-a`` flashes the lander's white strobes too:
+``strobes``, a rectangular wave of ``boolean``, lit for the first half of
+every second from the start of each cycle, drives the simulated device
+``lights`` from its ``moc-out``, which tcs-sim joins to the lander's
+``lights`` input. So the strobes tcs-sim draws are the ones the vehicle lit.
+Nothing about them is sent down, so the ground's windows flash nothing: they
+draw the strobes steady and dim. Each logs to its own directory under
+``/tmp/telemetry``.
 
 They are ``examples/lander-a/`` and ``examples/lander-b/``. Their simulator
 file is ``examples/lander-common/lander-sim.yaml``, which each directory
@@ -294,7 +294,8 @@ the lander example's lander flown against its own physical model.
 The pad has a flashing light on top of each of its end marks in
 tcs-sim's window, the lander's own view. Those lights are the pad's, not
 the vehicle's, so tcs-sim flashes them itself, by its window's clock; the
-lander's white strobes are the vehicle's (see "The vehicles"). The ground's window draws the pad
+lander's white strobes are the vehicle's, flashed by lander-a (see "The
+vehicles"). The ground's window draws the pad
 without them, so that nothing flashing there draws the eye from what has
 come down.
 

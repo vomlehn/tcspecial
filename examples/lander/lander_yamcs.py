@@ -220,8 +220,8 @@ PAD_MARK = 1 / 50
 
 #: The radius of each of the lander's lights, in pixels, as tcs-sim's
 #: lander pane has them. Its white lights are drawn steady and dim: the
-#: vehicle flashes them and does not say so to the ground, so the ground
-#: claims nothing.
+#: vehicle flashes them, with lander-a's rectangular wave ``strobes``, and
+#: does not say so to the ground, so the ground claims nothing.
 LANDER_LIGHT = 1.5
 
 #: The ground's fill: grey with a little brown, as tcs-sim's lander pane

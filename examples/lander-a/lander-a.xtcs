@@ -68,6 +68,21 @@
     </gateways>
     <vehicle>
         <type name="compute">
+            <!-- The lander's white strobes: lit for the first half of every
+                 second, from the start of each cycle, through the device
+                 lights. A boolean's edges are square, which is all one has.
+                 Read every 100 ms. -->
+            <compute name="strobes">
+                <duty_factor>50 %</duty_factor>
+                <function>rectangular_wave</function>
+                <high_state>1</high_state>
+                <low_state>0</low_state>
+                <period>1 s</period>
+                <phase>0 deg</phase>
+                <poll_interval>100 ms</poll_interval>
+                <type-out>boolean</type-out>
+                <moc-out>lights.strobes</moc-out>
+            </compute>
             <compute name="to_accel_x">
                 <function>to_value</function>
                 <offset>0</offset>
@@ -138,6 +153,13 @@
                 <protocol>udp</protocol>
                 <world-out-type>i16</world-out-type>
                 <world-out>to_joystick_3_4_x.joystick_3_4_x</world-out>
+            </device>
+            <device name="lights">
+                <address>127.0.0.24:19810</address>
+                <moc-in-type>boolean</moc-in-type>
+                <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
+                <moc-in>strobes</moc-in>
             </device>
             <device name="sky">
                 <moc-in-optional>true</moc-in-optional>

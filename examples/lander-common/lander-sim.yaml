@@ -107,6 +107,14 @@ simulated_devices:
         enable: true
         protocol: udp
         simulate: true
+      # The lander's white strobes, which lander-a flashes with its
+      # rectangular wave strobes, driving them through this device.
+      - device: lights
+        configuration: lander-a
+        connects: lander.lights
+        enable: true
+        protocol: udp
+        simulate: true
       # The lander's sky, four stars a packet, round and round, until the
       # ground has every star and quenches it through lander-a's
       # gateway_sky, driving sky_quench to the sky's generation.

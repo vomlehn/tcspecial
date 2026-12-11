@@ -5950,8 +5950,9 @@ or, installed, ``tcsx lander``.
    :alt: lander-a, the X axis: devices reading the lander's X position,
          velocity and acceleration, its fuel and the joystick's X, each
          made a value and sent to the Yamcs gateway, with the stars of the
-         sky; the joystick's X also drives the X thruster. A second
-         gateway, gateway_sky, passes the quench to sky_quench.
+         sky; the joystick's X also drives the X thruster. strobes, a
+         rectangular wave, drives the lights device. A second gateway,
+         gateway_sky, passes the quench to sky_quench.
    :width: 100%
 
    ``lander-a``, the X axis.

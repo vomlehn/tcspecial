@@ -91,9 +91,9 @@
 //!
 //! The lander's white strobes are the vehicle's: lit while its `lights`
 //! input is asserted and dark while it isn't, so that the vehicle flashes
-//! them, as a rectangular wave can. Its green light is steady, and the
-//! pad's lights are the pad's, not the vehicle's: tcs-sim flashes those
-//! itself.
+//! them, as the lander example's rectangular wave does. Its green light is
+//! steady, and the pad's lights are the pad's, not the vehicle's: tcs-sim
+//! flashes those itself.
 
 use tcsos::time::Duration;
 

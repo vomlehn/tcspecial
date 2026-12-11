@@ -58,6 +58,20 @@ gateways:
 
 vehicle:
   - type compute:
+      # The lander's white strobes: lit for the first half of every second,
+      # from the start of each cycle, through the device lights. A boolean's
+      # edges are square, which is all one has. Read every 100 ms.
+      - compute: strobes
+        duty_factor: "50 %"
+        function: "rectangular_wave"
+        high_state: "1"
+        low_state: "0"
+        period: "1 s"
+        phase: "0 deg"
+        poll_interval: "100 ms"
+        type-out: "boolean"
+        moc-out:
+          - lights.strobes
       - compute: to_accel_x
         function: "to_value"
         offset: "0"
@@ -129,6 +143,12 @@ devices:
         world-out-type: "i16"
         world-out:
           - to_joystick_3_4_x.joystick_3_4_x
+      - device: lights
+        address: "127.0.0.24:19810"
+        moc-in-type: "boolean"
+        protocol: "udp"
+        world-out-optional: "true"
+        moc-in: [strobes]
       - device: sky
         moc-in-optional: "true"
         read_size: "64"

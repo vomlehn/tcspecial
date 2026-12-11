@@ -327,8 +327,17 @@ fn device_info_from(
         // device.
         parameters: SharedString::from(device_parameters(dh, Some(sim))),
         // Whether anything is ever sent to this device, which decides
-        // whether its panel has a received line at all.
-        triggered: sim.triggered,
+        // whether its panel has a received line at all: a request, to one
+        // that answers them, or what drives it, to one something aboard
+        // drives -- a lamp a wave flashes, a heater a thermostat switches.
+        hears: sim.triggered
+            || matches!(
+                dh.role,
+                Some(
+                    tcsprotocol::graph::role::Role::Actuator
+                        | tcsprotocol::graph::role::Role::SensorActuator
+                )
+            ),
         // Set once the panels are in order: see `main`.
         group: 0,
         index: 0,
@@ -3962,6 +3971,16 @@ mod tests {
         // And it counts only what it sends: a received count would be a
         // nought that nothing can change.
         assert_eq!(pkts, vec!["Pkts: 0 sent".to_string()]);
+
+        // One that something aboard drives has both too: what drives it
+        // reaches it, and is counted, though it is never asked.
+        let mut driven = handler("DH0");
+        driven.role = Some(tcsprotocol::graph::role::Role::Actuator);
+        let (sent, recv, pkts) =
+            shown(device_info_from(0, &driven, &sim(1000, 1000, 12)));
+        assert_eq!(sent, vec![format!("Sent: {NO_TRANSFER_TIME}")]);
+        assert_eq!(recv, vec![format!("Recv: {NO_TRANSFER_TIME}")]);
+        assert_eq!(pkts, vec!["Pkts: 0 sent / 0 recv".to_string()]);
 
         // One that answers requests has both, and says the same thing in
         // each before anything has moved.

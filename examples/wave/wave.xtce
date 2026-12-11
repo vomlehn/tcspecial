@@ -17,28 +17,10 @@
 <SpaceSystem xmlns="http://www.omg.org/spec/XTCE/20250214" name="wave">
   <TelemetryMetaData>
     <ParameterTypeSet>
-      <IntegerParameterType name="u16" signed="false" sizeInBits="16">
-        <IntegerDataEncoding sizeInBits="16" encoding="unsigned"/>
-      </IntegerParameterType>
-      <BooleanParameterType name="boolean">
-        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
-      </BooleanParameterType>
     </ParameterTypeSet>
     <ParameterSet>
-      <Parameter name="heartbeat" parameterTypeRef="boolean"/>
-      <Parameter name="pattern" parameterTypeRef="u16"/>
     </ParameterSet>
     <ContainerSet>
-      <SequenceContainer name="heartbeat_packet">
-        <EntryList>
-          <ParameterRefEntry parameterRef="heartbeat"/>
-        </EntryList>
-      </SequenceContainer>
-      <SequenceContainer name="pattern_packet">
-        <EntryList>
-          <ParameterRefEntry parameterRef="pattern"/>
-        </EntryList>
-      </SequenceContainer>
     </ContainerSet>
   </TelemetryMetaData>
 </SpaceSystem>

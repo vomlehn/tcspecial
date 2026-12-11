@@ -102,8 +102,10 @@ under `Seeing what was read <tcspecial.html#seeing-what-was-read>`__ -- and then
 
 ``Recv``
   When the last packet arrived, a colon, and what it was -- for a device
-  that answers requests. A device that sends of its own accord is never
-  spoken to, so this line is left blank for it rather than showing
+  that answers requests, or one something aboard drives, such as a heater a
+  thermostat switches or a lamp a rectangular wave flashes. A device that
+  only sends of its own accord is never spoken to, so this line is left
+  blank for it rather than showing
   ``--:--:--`` for the whole run. The line stays so that every panel is the
   same shape; it is the two items on it that go.
 
@@ -113,9 +115,9 @@ under `Seeing what was read <tcspecial.html#seeing-what-was-read>`__ -- and then
 
 ``Pkts``
   How many packets have gone and arrived since the device started. The
-  arrived half is there for a device that answers requests, as the ``Recv``
-  line is and for the same reason: a device that sends of its own accord is
-  never spoken to, so a count of what arrived could only ever read nought.
+  arrived half is there for a device that answers requests or is driven,
+  as the ``Recv`` line is and for the same reason: a device that only sends
+  of its own accord is never spoken to, so a count of what arrived could only ever read nought.
   A part the vehicle drives sends nothing, so its count stays at nought;
   what the vehicle sends it is counted, but not shown.
 

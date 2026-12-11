@@ -358,8 +358,9 @@ pub fn terminals_of(node_type: &str) -> Option<Terminals> {
 ///
 /// A computation's terminals are its own business as a rule, the inputs it
 /// declares; a rectangular wave is the exception, a function generator that
-/// takes nothing and sends by `world-out` alone, so that a line drawn to it or
-/// from any other terminal of it is refused where it is written.
+/// takes nothing and sends by `moc-out` alone, to drive a device as a command
+/// would: a line drawn to it, or from a terminal it does not have, is refused
+/// where it is written.
 ///
 /// # Arguments
 ///
@@ -375,7 +376,7 @@ pub fn terminals_for(
 ) -> Option<Terminals> {
     const RECTANGULAR_WAVE: Terminals = Terminals {
         sinks: &[],
-        sources: &["world-out"],
+        sources: &["moc-out"],
         merges: false,
     };
     match (node_type, function) {
@@ -536,9 +537,9 @@ pub fn is_optional_mark(attribute: &str) -> bool {
 
 /// Whether a terminal is optional whatever the node says.
 ///
-/// A rectangular wave's one terminal, `world-out`: a function generator
-/// drawn and not yet wired to anything is a test signal nobody is using,
-/// which is not a mistake worth a warning.
+/// A rectangular wave's one terminal, `moc-out`: a function generator drawn
+/// and not yet wired to anything is a test signal nobody is using, which is
+/// not a mistake worth a warning.
 ///
 /// # Arguments
 ///
@@ -556,7 +557,7 @@ pub fn always_optional(
 ) -> bool {
     node_type == "compute"
         && function == Some(rectangular_wave::FUNCTION)
-        && terminal == "world-out"
+        && terminal == "moc-out"
 }
 
 /// Whether a node means one of its terminals to be left unlinked.
@@ -884,24 +885,27 @@ mod tests {
 
     /// A link end that names nothing takes the one terminal, where there is
     /// one.
-    /// A rectangular wave has world-out and nothing else, where every other
-    /// computation's terminals are its own business: a line from its
-    /// moc-out or to it at all is refused, by the function's name.
+    /// A rectangular wave has moc-out and nothing else, where every other
+    /// computation's terminals are its own business: it drives a device, and
+    /// a line from its world-out, or to it at all, is refused, by the
+    /// function's name.
     #[test]
-    fn a_rectangular_wave_sends_by_world_out_alone() {
+    fn a_rectangular_wave_sends_by_moc_out_alone() {
         let wave = Some(rectangular_wave::FUNCTION);
         let terminals = terminals_for("compute", wave).expect("fixed");
-        assert_eq!(terminals.sources, ["world-out"]);
+        assert_eq!(terminals.sources, ["moc-out"]);
         assert!(terminals.sinks.is_empty());
         assert_eq!(terminals_for("compute", Some("vote")), None);
         assert_eq!(terminals_for("i2c", wave), terminals_of("i2c"));
 
         assert_eq!(
             terminal_at("compute", wave, None, false),
-            Ok(Some("world-out".to_string()))
+            Ok(Some("moc-out".to_string()))
         );
-        let said = terminal_at("compute", wave, Some("moc-out"), false)
-            .expect_err("no moc-out");
+        assert!(always_optional("compute", wave, "moc-out"));
+        assert!(!always_optional("compute", wave, "world-out"));
+        let said = terminal_at("compute", wave, Some("world-out"), false)
+            .expect_err("no world-out");
         assert!(said.contains("rectangular_wave"), "{said}");
         let said = terminal_at("compute", wave, None, true)
             .expect_err("nothing arrives");

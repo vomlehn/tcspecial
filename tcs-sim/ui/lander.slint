@@ -107,7 +107,10 @@ export component Joystick34 inherits Rectangle {
     }
     // Beckoning: a ring round the square, lit as the square is, so that so
     // small a square is seen to flash; and the note, and its arrow pointing
-    // down and to the left at the square.
+    // down and to the left at the square. The square and ring flash in
+    // Okabe-Ito's orange, the colour an error is shown in elsewhere, and
+    // kept so on purpose: they are an invitation, never a status, and the
+    // note's words say what they want.
     if root.beckon && root.beckon-lit: Rectangle {
         x: root.reach - root.square * 1.5;
         y: root.reach - root.square * 1.5;

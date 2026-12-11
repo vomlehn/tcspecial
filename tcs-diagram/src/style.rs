@@ -1023,7 +1023,7 @@ pub fn terminal_for(
 /// computation whose function fixes them, the function's.
 ///
 /// The one place a drawing or an editor asks, so that a rectangular wave --
-/// a computation that takes nothing and sends by `world-out` alone -- is
+/// a computation that takes nothing and sends by `moc-out` alone -- is
 /// drawn with that one terminal and offered no other, as
 /// [`tcsprotocol::graph::terminals::terminals_for`] says.
 ///

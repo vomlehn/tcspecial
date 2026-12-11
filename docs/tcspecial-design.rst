@@ -859,8 +859,8 @@ Requirement
     node is meant to leave unused is said once, where it can be read, rather
     than guessed at by every tool. A warning, not a refusal: a configuration
     being built is full of terminals not linked yet, and tcspecial runs one
-    with unlinked terminals as it is. A rectangular wave's ``world-out`` is
-    always optional, and it takes no mark.
+    with unlinked terminals as it is. A rectangular wave's ``moc-out`` is
+    always optional, and takes no mark.
 
     A command binding counts as a link at the ``moc-out`` of the gateway
     node it arrives on and at the ``moc-in`` of the node it sets, and a
@@ -3712,8 +3712,9 @@ Requirement
 A **rectangular wave** is a function generator: it takes nothing, and sends
 a whole number that moves between two states on a schedule of its own, as a
 bench function generator's pulse output does -- a test signal for a
-computation, a stimulus for a device, a line cycled on a duty factor. Its
-settings are a function generator's, in the words IEEE Std 181 gives them, so
+computation, a stimulus for a device, a line cycled on a duty factor. It
+sends by ``moc-out`` alone, to drive a device as a command from the ground
+would: a lamp it flashes, say. Its settings are a function generator's, in the words IEEE Std 181 gives them, so
 that an engineer reads a node the way they read the instrument:
 
 .. list-table:: A rectangular wave's settings

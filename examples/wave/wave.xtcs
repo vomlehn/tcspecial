@@ -2,7 +2,7 @@
 <configuration
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../tcsprotocol/schema/tcspecial.xsd">
-    <description>Two rectangular waves, test patterns sent to the ground</description>
+    <description>Two rectangular waves, test patterns driving two devices</description>
     <tcspecial>
         <!-- tcspecial sends beacons from the interface the send attribute
              names, and the MOC receives them on the address the recv
@@ -47,29 +47,14 @@
             <send>127.0.0.43:4100</send>
         </tcs_cmd>
     </tcspecial>
-    <gateways>
-        <type name="gateway_radio">
-            <!-- The ground's end of the link. What comes down arrives at
-                 ground_base plus the node id of the node that sent it. What
-                 the ground sends goes up to address, which this node binds
-                 aboard. -->
-            <gateway name="ground">
-                <address>127.0.0.44:5000</address>
-                <ground_base>127.0.0.43:5100</ground_base>
-                <moc-out-optional>true</moc-out-optional>
-                <world-in>pattern</world-in>
-                <world-in>heartbeat</world-in>
-            </gateway>
-        </type>
-    </gateways>
     <vehicle>
         <type name="compute">
-            <!-- A test pattern for the ground's displays and the link: a u16
-                 that climbs from 100 to 4000 over 100 ms, holds there, falls
-                 back over 100 ms and rests, once every 2 s, high a quarter
-                 of the time, and starting a quarter of the way through its
-                 cycle. Read every 50 ms, so the ground sees the edges as
-                 ramps of two readings each. -->
+            <!-- A test pattern for an instrument: a u16 that climbs from 100
+                 to 4000 over 100 ms, holds there, falls back over 100 ms and
+                 rests, once every 2 s, high a quarter of the time, and
+                 starting a quarter of the way through its cycle. Read every
+                 50 ms, so the scope sees the edges as ramps of two readings
+                 each. -->
             <compute name="pattern">
                 <function>rectangular_wave</function>
                 <type-out>u16</type-out>
@@ -81,11 +66,11 @@
                 <fall_time>100 ms</fall_time>
                 <phase>90 deg</phase>
                 <poll_interval>50 ms</poll_interval>
-                <world-out>ground.pattern</world-out>
+                <moc-out>scope.pattern</moc-out>
             </compute>
             <!-- A heartbeat: a boolean, true for half a second in every
-                 second, read every 250 ms. Square edges, which are all a
-                 boolean has. -->
+                 second, read every 250 ms, flashing a lamp. Square edges,
+                 which are all a boolean has. -->
             <compute name="heartbeat">
                 <function>rectangular_wave</function>
                 <type-out>boolean</type-out>
@@ -94,15 +79,37 @@
                 <period>1 s</period>
                 <pulse_duration>500 ms</pulse_duration>
                 <poll_interval>250 ms</poll_interval>
-                <world-out>ground.heartbeat</world-out>
+                <moc-out>lamp.heartbeat</moc-out>
             </compute>
         </type>
     </vehicle>
+    <devices>
+        <type name="network">
+            <!-- The lamp the heartbeat flashes: the far end of a UDP socket,
+                 which tcs-sim makes and shows each value reaching. -->
+            <device name="lamp">
+                <address>127.0.0.44:8001</address>
+                <moc-in-type>boolean</moc-in-type>
+                <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
+                <moc-in>heartbeat</moc-in>
+            </device>
+            <!-- The instrument the test pattern drives, likewise. -->
+            <device name="scope">
+                <address>127.0.0.44:8002</address>
+                <moc-in-type>u16</moc-in-type>
+                <protocol>udp</protocol>
+                <world-out-optional>true</world-out-optional>
+                <moc-in>pattern</moc-in>
+            </device>
+        </type>
+    </devices>
     <tcs-cfge>
         <nodes>
-            <node name="ground" x="469" y="34"/>
-            <node name="heartbeat" x="34" y="134"/>
-            <node name="pattern" x="34" y="34"/>
+            <node name="heartbeat" x="269" y="134"/>
+            <node name="lamp" x="34" y="134"/>
+            <node name="pattern" x="269" y="34"/>
+            <node name="scope" x="34" y="34"/>
         </nodes>
     </tcs-cfge>
 </configuration>

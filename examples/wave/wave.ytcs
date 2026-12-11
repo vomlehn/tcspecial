@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial.schema.json
 
-description: "Two rectangular waves, test patterns sent to the ground"
+description: "Two rectangular waves, test patterns driving two devices"
 
 tcspecial:
   # tcspecial sends beacons from the interface the send attribute names, and
@@ -39,24 +39,13 @@ tcspecial:
     recv: "127.0.0.44:4000"
     send: "127.0.0.43:4100"
 
-gateways:
-  - type gateway_radio:
-      # The ground's end of the link. What comes down arrives at ground_base
-      # plus the node id of the node that sent it. What the ground sends goes
-      # up to address, which this node binds aboard.
-      - gateway: ground
-        address: "127.0.0.44:5000"
-        ground_base: "127.0.0.43:5100"
-        moc-out-optional: "true"
-        world-in: [pattern, heartbeat]
-
 vehicle:
   - type compute:
-      # A test pattern for the ground's displays and the link: a u16 that
-      # climbs from 100 to 4000 over 100 ms, holds there, falls back over
-      # 100 ms and rests, once every 2 s, high a quarter of the time, and
-      # starting a quarter of the way through its cycle. Read every 50 ms,
-      # so the ground sees the edges as ramps of two readings each.
+      # A test pattern for an instrument: a u16 that climbs from 100 to 4000
+      # over 100 ms, holds there, falls back over 100 ms and rests, once
+      # every 2 s, high a quarter of the time, and starting a quarter of the
+      # way through its cycle. Read every 50 ms, so the scope sees the edges
+      # as ramps of two readings each.
       - compute: pattern
         function: rectangular_wave
         type-out: u16
@@ -68,9 +57,10 @@ vehicle:
         fall_time: "100 ms"
         phase: "90 deg"
         poll_interval: "50 ms"
-        world-out: [ground.pattern]
+        moc-out: [scope.pattern]
       # A heartbeat: a boolean, true for half a second in every second, read
-      # every 250 ms. Square edges, which are all a boolean has.
+      # every 250 ms, flashing a lamp. Square edges, which are all a boolean
+      # has.
       - compute: heartbeat
         function: rectangular_wave
         type-out: boolean
@@ -79,10 +69,29 @@ vehicle:
         period: "1 s"
         pulse_duration: "500 ms"
         poll_interval: "250 ms"
-        world-out: [ground.heartbeat]
+        moc-out: [lamp.heartbeat]
+
+devices:
+  - type network:
+      # The lamp the heartbeat flashes: the far end of a UDP socket, which
+      # tcs-sim makes and shows each value reaching.
+      - device: lamp
+        address: "127.0.0.44:8001"
+        moc-in-type: "boolean"
+        protocol: "udp"
+        world-out-optional: "true"
+        moc-in: [heartbeat]
+      # The instrument the test pattern drives, likewise.
+      - device: scope
+        address: "127.0.0.44:8002"
+        moc-in-type: "u16"
+        protocol: "udp"
+        world-out-optional: "true"
+        moc-in: [pattern]
 
 tcs-cfge:
   nodes:
-    - { node: ground, x: 469, y: 34 }
-    - { node: heartbeat, x: 34, y: 134 }
-    - { node: pattern, x: 34, y: 34 }
+    - { node: heartbeat, x: 269, y: 134 }
+    - { node: lamp, x: 34, y: 134 }
+    - { node: pattern, x: 269, y: 34 }
+    - { node: scope, x: 34, y: 34 }

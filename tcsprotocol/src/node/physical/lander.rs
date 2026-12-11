@@ -86,6 +86,14 @@
 //! first: when, in milliseconds since the Unix epoch, eight bytes; the
 //! rating, in tenths of a percent, two bytes; one for Autoland's help and
 //! nought for none, a byte; and five bytes of nought.
+//!
+//! # Lights
+//!
+//! The lander's white strobes are the vehicle's: lit while its `lights`
+//! input is asserted and dark while it isn't, so that the vehicle flashes
+//! them, as a rectangular wave can. Its green light is steady, and the
+//! pad's lights are the pad's, not the vehicle's: tcs-sim flashes those
+//! itself.
 
 use tcsos::time::Duration;
 
@@ -135,6 +143,9 @@ pub const TERMINALS: &[Terminal] = &[
     Terminal::input("rated", Kind::Decision),
     // Its latest ratings' records: see the module's "Ratings".
     Terminal::output("ratings", Kind::Records).said_as_ratings(),
+    // Its white strobes, lit while it is asserted: see the module's
+    // "Lights".
+    Terminal::input("lights", Kind::Decision),
 ];
 
 /// How many ratings the lander keeps, and sends: the latest.

@@ -72,7 +72,7 @@ help:
 	@echo "  make run-consolidator - Run tcs-moc on the consolidator" \
 		"example: three sensors sent down as one datum"
 	@echo "  make run-wave        - Run tcs-moc on the wave example: two" \
-		"rectangular waves sent to the ground"
+		"rectangular waves driving two devices"
 	@echo "  make run-fprime      - Run tcs-moc on the fprime example," \
 		"playing the F´ bridge"
 	@echo "  make run-cfs         - Run tcs-moc on the cfs example," \

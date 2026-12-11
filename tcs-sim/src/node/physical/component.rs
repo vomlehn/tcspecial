@@ -18,8 +18,9 @@
 //! as its next event, and the world stops there.
 
 /// The most terminals a component type has: the room each component's inputs
-/// are given, which is fixed so that holding them allocates nothing.
-pub const MOST_TERMINALS: usize = 18;
+/// are given, which is fixed so that holding them allocates nothing. The
+/// lander's nineteen are the most, with one to spare.
+pub const MOST_TERMINALS: usize = 20;
 
 /// A component of the world.
 ///

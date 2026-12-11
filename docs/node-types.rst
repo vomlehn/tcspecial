@@ -101,7 +101,7 @@ A node of a type whose terminals are fixed has each of them linked or marked
 optional, ``moc-in-optional: "true"`` and the like, or ``tcs-verify`` warns of
 it; the marks are accepted by every type with fixed terminals without the
 type doing anything. A terminal that is always meant to be left unused, as a
-rectangular wave's ``world-out`` may be, is named in ``always_optional`` in
+rectangular wave's ``moc-out`` may be, is named in ``always_optional`` in
 the same file, and a mark on it is refused as saying nothing.
 
 Each terminal carries one type, and both ends of every link state it: a link

@@ -70,6 +70,10 @@ const RATING: usize = 14;
 const RATING_AUTOLAND: usize = 15;
 const RATED: usize = 16;
 const RATINGS: usize = 17;
+// The lander does nothing with its lights but hold them: the pane reads
+// them, from its own place for them (lander_view's LIGHTS).
+#[cfg(test)]
+const LIGHTS: usize = 18;
 
 /// The generation of the lander's sky: made once, as it is started, and
 /// never made again in a run, so always the first.
@@ -934,7 +938,8 @@ mod tests {
         assert_eq!(names[RATING_AUTOLAND], "rating_autoland");
         assert_eq!(names[RATED], "rated");
         assert_eq!(names[RATINGS], "ratings");
-        assert_eq!(names.len(), RATINGS + 1);
+        assert_eq!(names[LIGHTS], "lights");
+        assert_eq!(names.len(), LIGHTS + 1);
     }
 
     /// Each new count driven to `rated` takes the rating and Autoland's

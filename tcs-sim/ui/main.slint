@@ -33,11 +33,12 @@ export struct DeviceInfo {
     // ready rather than fetched when asked: the files are read once, at
     // startup, and nothing can change them while the window is up.
     parameters: string,
-    // Whether this device answers requests. The device configuration
-    // decides it, and the panel shows a received line only for such a
-    // device: nothing is ever sent to one that sends on its own, so the line
-    // would say the same thing for the whole run.
-    triggered: bool,
+    // Whether anything is ever sent to this device: it answers requests, or
+    // something aboard drives it. The device configuration decides it, and
+    // the panel shows a received line only for such a device: nothing is
+    // ever sent to one that only sends on its own, so the line would say the
+    // same thing for the whole run.
+    hears: bool,
     // From the running simulation
     status: string,
     // What a part the vehicle drives is doing, in words -- "heater_1: heating",
@@ -83,7 +84,7 @@ component DevicePanel inherits Rectangle {
     in property <int> packets-sent: 0;
     in property <int> packets-recv: 0;
     in property <string> parameters: "";
-    in property <bool> triggered: false;
+    in property <bool> hears: false;
     in property <string> driving: "";
 
     callback transfer-clicked();
@@ -300,7 +301,7 @@ component DevicePanel inherits Rectangle {
         // would be no height at all now that the rows take their text's.
         recv-row := HorizontalLayout {
             Text {
-                text: triggered
+                text: hears
                     ? "Recv: " + last-recv-time
                         + (last-recv-data == "" ? "" : ": " + last-recv-data)
                     : "";
@@ -315,12 +316,12 @@ component DevicePanel inherits Rectangle {
         // spoken to, so "0 recv" is a number that cannot become anything
         // else. What it sent is all there is to count.
         packets-row := HorizontalLayout {
-            if triggered : Text {
+            if hears : Text {
                 text: "Pkts: " + packets-sent + " sent / "
                     + packets-recv + " recv";
                 font-size: SimFonts.window;
             }
-            if !triggered : Text {
+            if !hears : Text {
                 text: "Pkts: " + packets-sent + " sent";
                 font-size: SimFonts.window;
             }
@@ -575,7 +576,7 @@ export component MainWindow inherits Window {
                                     packets-sent: p.packets-sent;
                                     packets-recv: p.packets-recv;
                                     parameters: p.parameters;
-                                    triggered: p.triggered;
+                                    hears: p.hears;
                                     driving: p.driving;
 
                                     transfer-clicked => {

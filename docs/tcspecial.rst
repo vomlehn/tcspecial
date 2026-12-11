@@ -477,7 +477,7 @@ terminal
     a terminal the node does not have, or saying anything but ``true`` or
     ``false``, is refused. A log, and a computation other than a rectangular
     wave, take no marks: what must be linked to them is their own rules'
-    business, a vote's inputs for one. A rectangular wave's ``world-out`` is
+    business, a vote's inputs for one. A rectangular wave's ``moc-out`` is
     always optional, and takes no mark either. A node with no link at all is
     warned about once, as a whole, rather than once for each terminal.
     tcspecial runs a configuration with unlinked terminals as it is: the
@@ -6613,22 +6613,22 @@ The wave example
 ----------------
 .. figure:: ../examples/wave/wave.svg
    :alt: The wave example: two compute nodes, pattern and heartbeat, each a
-         rectangular_wave that takes nothing, each send by its world-out to
-         ground, a gateway_radio node, which sends both down to the MOC:
-         heartbeat to 127.0.0.43:5101 and pattern to 127.0.0.43:5102.
-         pattern is drawn as a trapezoid wave and heartbeat as a square one.
+         rectangular_wave that takes nothing, each driving a network device
+         by its moc-out: pattern drives scope, at 127.0.0.44:8002, and
+         heartbeat drives lamp, at 127.0.0.44:8001, both simulated by
+         tcs-sim. pattern is drawn as a trapezoid wave and heartbeat as a
+         square one.
    :width: 100%
 
-   ``examples/wave``: two function generators, sending test patterns to
-   the ground.
+   ``examples/wave``: two function generators, driving two devices.
 
 Its configuration, printed by tcs-cfge:
 `wave.pdf <../examples/wave/wave.pdf>`__.
 
 A ``rectangular_wave`` computation is a function generator aboard: it takes
 nothing, and sends a whole number that moves between two states on a
-schedule of its own. It is what a ground display, a link or a node
-downstream is tested with when no device is there to make a known signal,
+schedule of its own. It is what a device, such as a lamp
+or an instrument, is driven with when a known signal is wanted aboard,
 and it runs under every ``simulate`` setting, a computation being neither
 simulated nor real. Its settings are a function generator's, as IEEE Std
 181 names them:
@@ -6662,18 +6662,18 @@ On an edge, the value is the nearest whole number to the straight line
 between the two states. Its time is counted on the vehicle's monotonic clock
 from when tcspecial opened it, so a wave starts at its ``phase`` each time
 tcspecial starts, and nothing the ground sends moves it. It has one
-terminal, ``world-out``; a link to it, or from any other terminal of it, is
-refused where it is written.
+terminal, ``moc-out``, and drives a device as a command from the ground
+would; a link to it, or from any other terminal of it, is refused where it
+is written.
 
-The example has two. ``pattern``, node id 2, is a ``u16`` that climbs from
-100 to 4000 over 100 ms, holds, falls back over 100 ms and rests, once every
-2 s and high a quarter of the time, starting 90 degrees into its cycle; read
-every 50 ms, it shows the ground each edge as a ramp of two readings.
-``heartbeat``, node id 1, is a ``boolean`` that is true for 500 ms of every
-second, read every 250 ms. Both go down through ``ground``, arriving at
-``ground_base`` plus their node ids: ``127.0.0.43:5101`` and
-``127.0.0.43:5102``. The example has no devices, and its simulator file
-says only that tcs-sim has none to make.
+The example has two. ``pattern`` is a ``u16`` that climbs from 100 to 4000
+over 100 ms, holds, falls back over 100 ms and rests, once every 2 s and high
+a quarter of the time, starting 90 degrees into its cycle; read every 50 ms,
+it gives ``scope`` each edge as a ramp of two values. ``heartbeat`` is a
+``boolean`` that is true for 500 ms of every second, read every 250 ms,
+flashing ``lamp``. The two devices are UDP sockets, ``127.0.0.44:8002`` and
+``127.0.0.44:8001``, which tcs-sim makes, each panel showing the last value
+that reached it and counting them. Nothing is sent to the ground, so the example has no gateway node.
 
 ``make -C examples run-wave`` runs tcs-moc on the example, which starts
 tcspecial and tcs-sim.

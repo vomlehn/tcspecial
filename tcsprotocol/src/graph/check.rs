@@ -6383,12 +6383,12 @@ mod tests {
         assert_eq!(besides_terminals(g.check()), Vec::new());
     }
 
-    /// A rectangular wave's world-out is always optional: one not linked to
+    /// A rectangular wave's moc-out is always optional: one not linked to
     /// anything is not warned about, and a mark on it is refused as saying
-    /// nothing.
+    /// nothing, as is one on the world-out it does not have.
     #[test]
     fn a_rectangular_wave_needs_nothing_linked() {
-        let wave = |marked: bool| {
+        let wave = |marked: Option<&str>| {
             let mut wave = node("w", "compute");
             wave.attributes.clear();
             for (name, value) in [
@@ -6401,16 +6401,16 @@ mod tests {
             ] {
                 wave.attributes.insert(name.into(), Scalar::of(value));
             }
-            if marked {
-                wave.attributes
-                    .insert("world-out-optional".into(), Scalar::of("true"));
+            if let Some(mark) = marked {
+                wave.attributes.insert(mark.into(), Scalar::of("true"));
             }
             wave
         };
-        let g = graph(vec![wave(false)], Vec::new());
+        let g = graph(vec![wave(None)], Vec::new());
         assert_eq!(g.check(), Vec::new());
 
-        let problems = graph(vec![wave(true)], Vec::new()).check();
+        let problems =
+            graph(vec![wave(Some("moc-out-optional"))], Vec::new()).check();
         assert!(
             problems.iter().any(|p| matches!(
                 p,
@@ -6418,6 +6418,9 @@ mod tests {
             )),
             "{problems:?}"
         );
+        let problems =
+            graph(vec![wave(Some("world-out-optional"))], Vec::new()).check();
+        assert!(!problems.is_empty(), "a mark on no terminal is refused");
     }
 
     /// A mark is true or false, names a terminal the node has, and is not

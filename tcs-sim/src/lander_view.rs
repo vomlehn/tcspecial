@@ -55,6 +55,9 @@ pub const ACCELERATION_Y: usize = 10;
 const RATING: usize = 14;
 const RATING_AUTOLAND: usize = 15;
 const RATED: usize = 16;
+/// Whether its white strobes are lit: the vehicle's, which it flashes. See
+/// `tcsprotocol::node::physical::lander`'s "Lights".
+pub const LIGHTS: usize = 18;
 
 /// The joystick's inputs' places, in
 /// `tcsprotocol::node::physical::joystick_3_4::TERMINALS`'s order.
@@ -338,11 +341,6 @@ pub fn pad_lit(seconds: f64) -> bool {
 /// The radius of each of the lander's lights, in pixels.
 const LANDER_LIGHT: f64 = 1.5;
 
-/// How long the lander's white lights take to flash again, and how long each
-/// flash lasts, in seconds: brief, as an aircraft's strobes are.
-const STROBE_EVERY: f64 = 1.0;
-const STROBE_FOR: f64 = 0.15;
-
 /// The lander's upper stage, the cabin: the shape of its outline that
 /// reaches highest.
 ///
@@ -426,20 +424,6 @@ pub fn lander_lights(f: &Resolved, place: Point) -> (String, String) {
     .collect::<Vec<_>>()
     .join(" ");
     (green, white)
-}
-
-/// Whether the lander's white lights are flashing at a moment.
-///
-/// # Arguments
-///
-/// * `seconds` - The window's time, in seconds; tcs-sim's stops while
-///               paused.
-///
-/// # Returns
-///
-/// True during each brief flash.
-pub fn strobe_lit(seconds: f64) -> bool {
-    seconds.rem_euclid(STROBE_EVERY) < STROBE_FOR
 }
 
 /// How far above the highest ground on its way the autopilot keeps the
@@ -1513,8 +1497,9 @@ pub fn attach(ui: &MainWindow, scene: Scene) -> slint::Timer {
         });
     }
 
-    // The window's own clock, which its flashing lights -- the pad's, the
-    // lander's strobes and the beckoning joystick's -- are timed by: it
+    // The window's own clock, which its flashing lights -- the pad's and
+    // the beckoning joystick's -- are timed by (the lander's strobes are
+    // the vehicle's, flashed by its lights input): it
     // stands still while the world is paused, so that none of them changes
     // then, and goes on from where it stood.
     let blinking = Cell::new(0.0_f64);
@@ -2192,11 +2177,11 @@ impl Watch {
     ///
     /// * `f`         - The lander's figures.
     /// * `out`       - Its terminals' values, in its type's order:
-    ///                 [`THROTTLE_X`] to [`ACCELERATION_Y`].
+    ///                 [`THROTTLE_X`] to [`LIGHTS`].
     /// * `simulated` - The lander's time now, in seconds, which an
     ///                 explosion is followed by.
-    /// * `seconds`   - The window's time, in seconds, which the lights
-    ///                 flash by; tcs-sim's stops while paused.
+    /// * `seconds`   - The window's time, in seconds, which the pad's
+    ///                 lights flash by; tcs-sim's stops while paused.
     ///
     /// # Returns
     ///
@@ -2211,7 +2196,7 @@ impl Watch {
         let picture = self.drawn.get_or_insert_with(|| drawn(f));
         let mut frame = painted_from(f, out, picture);
         frame.pad_lit = pad_lit(seconds);
-        frame.strobe_lit = strobe_lit(seconds);
+        frame.strobe_lit = out[LIGHTS] > 0.5;
         let crashed = out[CRASHED] > 0.5;
         if !crashed {
             self.flying = Some(Flying {
@@ -3140,8 +3125,6 @@ pub(crate) mod tests {
         for (x, y) in [(100.0, 76.0), (103.5, 57.25), (93.0, 72.0)] {
             assert!(white.contains(&left_of(x, y)), "{x},{y} in {white}");
         }
-        assert!(strobe_lit(0.0) && strobe_lit(1.1));
-        assert!(!strobe_lit(0.5) && !strobe_lit(0.2));
     }
 
     /// A crash's debris flies at a speed in proportion to the square of the
@@ -3296,7 +3279,7 @@ pub(crate) mod tests {
             landing_drift: 2.44,
             ..figures()
         };
-        let mut out = vec![0.0; RATED + 1];
+        let mut out = vec![0.0; LIGHTS + 1];
         out[FUEL] = 1.0;
         out[VELOCITY_X] = -2.0;
         out[VELOCITY_Y] = -7.0;
@@ -3315,7 +3298,7 @@ pub(crate) mod tests {
             ..figures()
         };
         let mut watch = Watch::default();
-        let mut out = vec![0.0; RATED + 1];
+        let mut out = vec![0.0; LIGHTS + 1];
         out[FUEL] = 1.0;
         assert_eq!(watch.frame(&f, &out, 50.0, 0.0).countdown, None);
         out[LANDED] = 1.0;
@@ -3338,7 +3321,7 @@ pub(crate) mod tests {
             ..figures()
         };
         let mut watch = Watch::default();
-        let mut out = vec![0.0; RATED + 1];
+        let mut out = vec![0.0; LIGHTS + 1];
         out[FUEL] = 1.0;
         out[Y] = 300.0;
         assert_eq!(watch.frame(&f, &out, 50.0, 0.0).countdown, None);

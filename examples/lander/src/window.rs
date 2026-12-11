@@ -8,8 +8,8 @@ use std::rc::Rc;
 use slint::ComponentHandle;
 use tcs_sim::lander_view::{
     dot_of, ground_picture, pad, sky_of, Frame, Watch, ACCELERATION_X,
-    ACCELERATION_Y, CRASHED, FUEL, LANDED, THROTTLE_X, THROTTLE_Y, VELOCITY_X,
-    VELOCITY_Y, X, Y,
+    ACCELERATION_Y, CRASHED, FUEL, LANDED, LIGHTS, THROTTLE_X, THROTTLE_Y,
+    VELOCITY_X, VELOCITY_Y, X, Y,
 };
 use tcs_ui::windows::Closed;
 use tcsos::time::{Duration, Instant};
@@ -226,7 +226,7 @@ fn tick(ui: &StationWindow, view: &View) {
 
     let number = |node: &str| readings.number(node).unwrap_or(0.0);
     let state = readings.state();
-    let mut out = [0.0; ACCELERATION_Y + 1];
+    let mut out = [0.0; LIGHTS + 1];
     out[THROTTLE_X] = number("to_joystick_3_4_x");
     out[THROTTLE_Y] = number("to_joystick_3_4_y");
     let x = readings.estimate("x", now);
@@ -240,6 +240,9 @@ fn tick(ui: &StationWindow, view: &View) {
     out[CRASHED] = f64::from(u8::from(state == State::Crashed));
     out[ACCELERATION_X] = number("to_accel_x");
     out[ACCELERATION_Y] = number("to_accel_y");
+    // The strobes, steady and dim: the vehicle flashes them, and what it
+    // does with them is not sent down, so the ground claims nothing.
+    out[LIGHTS] = 0.0;
     let seconds = now.saturating_duration_since(view.opened).as_secs_f64();
     let mut frame =
         view.watch

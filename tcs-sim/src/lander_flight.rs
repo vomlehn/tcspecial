@@ -19,8 +19,8 @@ use tcsprotocol::node::physical::Resolution;
 use tcsprotocol::sim_config::SimConfigFile;
 
 use crate::lander_view::{
-    Autopilot, Frame, Touchdown, Watch, CRASHED, FUEL, LANDED, THROTTLE_X,
-    THROTTLE_Y, Y,
+    Autopilot, Frame, Touchdown, Watch, CRASHED, FUEL, LANDED, LIGHTS,
+    THROTTLE_X, THROTTLE_Y, Y,
 };
 use crate::landing_rating as rating;
 use crate::node::physical::component::Component;
@@ -39,6 +39,11 @@ const LOW: f64 = 150.0;
 /// What share of the autopilot's push up the hand gives, low, in
 /// [`flying`]: enough to land, but faster than Autoland would.
 const EASED: f64 = 0.8;
+
+/// How a vehicle would flash the lander's strobes with a rectangular wave:
+/// lit for the first half of every second, in seconds.
+const FLASH_EVERY: f64 = 1.0;
+const FLASH_FOR: f64 = 0.5;
 
 /// A flight of a lander, flown against its own physical model a step at a time,
 /// each command held back a tenth of a second as the vehicles hold it back,
@@ -97,6 +102,8 @@ impl Flight {
             .collect();
         out[THROTTLE_X] = self.held.0;
         out[THROTTLE_Y] = self.held.1;
+        out[LIGHTS] =
+            f64::from(u8::from(self.now.rem_euclid(FLASH_EVERY) < FLASH_FOR));
         self.frame = self.watch.frame(&self.f, &out, self.now, self.now);
         self.out = out;
     }

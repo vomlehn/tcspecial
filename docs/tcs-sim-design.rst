@@ -1655,7 +1655,9 @@ Requirement
     only sign: each goes with words, a shape or a line. The lander's "close" is
     a concern and its "too fast" an error (see the lander design). Its fireball
     is drawn as fire, in vermillion, orange and yellow, which is a picture and
-    not a status.
+    not a status. The joystick's beckoning square and ring flash in
+    the same orange as an error: an invitation to take the controls, which
+    its words say, never a status.
 
 Which Types Can Be Simulated
 ----------------------------
@@ -1919,8 +1921,10 @@ Requirement
 
 Requirement
     A panel shows a line for a direction only where that direction can carry
-    something. A simulated device that sends of its own accord is never
-    spoken to, so tcs-sim shows it no received line; a handler whose device
+    something. A simulated device that only sends of its own accord is never
+    spoken to, so tcs-sim shows it no received line, where one that answers
+    requests, or that its configuration links something aboard to drive, is
+    shown one, with what reached it; a handler whose device
     sends of its own accord is never asked anything, so tcs-moc shows it no
     sent line. Either would otherwise read the same from the first packet of
     a run to the last, which is a row of a panel spent saying that nothing

@@ -3439,7 +3439,8 @@ vehicle:
 
     /// A rectangular wave is read by the clock, as a device nothing asks
     /// is, and what each read sends is the value for that moment, at its
-    /// type's width: here the high state, the wave having just started.
+    /// type's width, to the device it drives: here the high state, the wave
+    /// having just started.
     #[test]
     fn a_rectangular_wave_is_read_by_the_clock() {
         let where_ = tempfile::tempdir().expect("a directory");
@@ -3451,7 +3452,6 @@ vehicle:
       - gateway: ground
         address: \"127.0.0.1:5000\"
         ground_base: \"127.0.0.1:5100\"
-        world-in: [square]
 vehicle:
   - type compute:
       - compute: square
@@ -3461,28 +3461,39 @@ vehicle:
         low_state: \"100\"
         period: \"1000 s\"
         duty_factor: \"50 %\"
-        world-out: [ground.square]
+        moc-out: [lamp.square]
+devices:
+  - type network:
+      - device: lamp
+        address: \"127.0.0.1:7001\"
+        protocol: udp
+        moc-in-type: u16
+        moc-in: [square]
 ",
         )
         .expect("written");
         let graph = Graph::load(&path).expect("it reads");
 
         let sent = kept();
+        let driven = Arc::clone(&sent);
         let mut system = System::of_opening(
             &graph,
             Instant::now(),
             move |node: &Node, routes: &Routes, abandon: &Abandon| {
-                if node.node_type == "gateway_radio" {
-                    Ok(Box::new(Ground::default()) as Box<dyn Port>)
-                } else {
-                    open(node, routes, abandon, &SegSend::none(), None)
+                match node.node_type.as_str() {
+                    "gateway_radio" => {
+                        Ok(Box::new(Ground::default()) as Box<dyn Port>)
+                    }
+                    // The device the wave drives, standing in for the
+                    // socket: what arrives at it is recorded.
+                    "network" => Ok(Box::new(Ground {
+                        got: Arc::clone(&driven),
+                    }) as Box<dyn Port>),
+                    _ => open(node, routes, abandon, &SegSend::none(), None),
                 }
             },
             |link: &Telemetered| {
-                assert_eq!(link.source, "square");
-                Ok(Box::new(Ground {
-                    got: Arc::clone(&sent),
-                }) as Box<dyn Port>)
+                Err(format!("nothing is sent down, but {} was", link.source))
             },
         )
         .expect("it opens");

@@ -218,12 +218,11 @@ SKY_WIDTH = 600.0
 #: here: they are tcs-sim's, the lander's own view.
 PAD_MARK = 1 / 50
 
-#: The radius of each of the lander's lights, in pixels; and how long its
-#: white lights take to flash again, and how long each flash lasts, in
-#: seconds: as tcs-sim's lander pane has them.
+#: The radius of each of the lander's lights, in pixels, as tcs-sim's
+#: lander pane has them. Its white lights are drawn steady and dim: the
+#: vehicle flashes them and does not say so to the ground, so the ground
+#: claims nothing.
 LANDER_LIGHT = 1.5
-STROBE_EVERY = 1.0
-STROBE_FOR = 0.15
 
 #: The ground's fill: grey with a little brown, as tcs-sim's lander pane
 #: has it.
@@ -1591,7 +1590,6 @@ def run_the_window(readings, lander, delay, stopped, restarter,
                                fill="#ffffff",
                                font=("TkDefaultFont", fonts.POINTS - 2))
     drawn = []
-    opened = time.monotonic()
     green, whites = lander_lights(lander)
 
     # Below the landscape, the values, the joystick under them, and the note
@@ -1815,11 +1813,10 @@ def run_the_window(readings, lander, delay, stopped, restarter,
                     drawn.append(scene.create_polygon(
                         *flat, fill="#ffffff", outline="#000000",
                         width=0.75 * zoom))
-            # Its lights over it: the green steady, the white flashing --
-            # bright in a flash and dim between.
-            strobe = (time.monotonic() - opened) % STROBE_EVERY < STROBE_FOR
+            # Its lights over it: the green steady, and the white steady
+            # and dim, as LANDER_LIGHT says.
             r = LANDER_LIGHT * zoom
-            flash = "#ffffff" if strobe else "#9ca3af"
+            flash = "#9ca3af"
             lamps = [(place, flash, "#000000") for place in whites]
             if green is not None:
                 lamps.append((green, "#009E73", ""))

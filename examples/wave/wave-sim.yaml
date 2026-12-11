@@ -1,8 +1,9 @@
 # yaml-language-server: $schema=../../tcsprotocol/schema/tcspecial-sim.schema.json
 
-# How tcs-sim simulates the devices of wave.ytcs, which has none: its two
-# waves are computations aboard, run under every setting.
-description: Simulator settings for wave.ytcs, which has no devices
+# How tcs-sim simulates the devices of wave.ytcs: the lamp and the scope its
+# two waves drive. The waves are computations aboard, run under every
+# setting.
+description: Simulator settings for the devices of wave.ytcs
 
 # The run's simulation mode, which tcspecial, tcs-sim and tcs-moc all read
 # here: all, as on a desk with no hardware. See "Simulation Modes" in
@@ -16,4 +17,16 @@ tcspecial:
 tcs-sim:
   ready: "127.0.0.43:7941"
 
-simulated_devices: []
+simulated_devices:
+  - type network:
+      # Driven and never read: tcs-sim sends nothing and counts what the
+      # vehicle sends each, so that its panel shows the wave reaching it.
+      # Enabled from the start, so that the waves reach them at once.
+      - device: lamp
+        enable: true
+        protocol: udp
+        simulate: true
+      - device: scope
+        enable: true
+        protocol: udp
+        simulate: true

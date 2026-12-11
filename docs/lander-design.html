@@ -594,8 +594,11 @@ acceleration and thrust. &quot;Landing speed&quot; says how each axis's speed
 stands against its touchdown limit -- across either way against
 <tt class="docutils literal">landing_drift</tt>, down against <tt class="docutils literal">landing_speed</tt> -- as &quot;ok&quot; within
 three quarters of it, &quot;close&quot; within it, and &quot;too fast&quot; past it, in
-bold, in Okabe-Ito's bluish green, orange and vermillion; the velocity
-is shown in the same colour, always beside those words. The values are
+bold, in Okabe-Ito's bluish green, and in a concern's yellow and an
+error's orange darkened to be read on white (tcs-ui's
+<tt class="docutils literal"><span class="pre">Colors.concern-text</span></tt> and <tt class="docutils literal"><span class="pre">Colors.error-text</span></tt>); not red, which is
+kept for what is safety-critical, as a simulated lander is not. The
+velocity is shown in the same colour, always beside those words. The values are
 each named and with its unit, the thrust in kilonewtons, to the tenth:
 the throttle the lander burns at times the axis's full thrust, nought
 with the tank empty. From a crash until the lander starts again they stand at what

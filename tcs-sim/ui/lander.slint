@@ -374,11 +374,24 @@ export global LanderScene {
     in-out property <string> thrust-y: "-";
     // How each axis's speed stands against its touchdown limit, in words
     // -- "ok", "close", "too fast" -- and in the colour that goes with
-    // them, which the velocity is shown in too.
+    // them, which the velocity is shown in too: bluish green when ok, a
+    // concern's yellow when close and an error's orange when too fast,
+    // darkened to be read on white. Not red: red is kept for what is
+    // safety-critical, and a simulated lander is not.
     in-out property <string> touchdown-x: "ok";
     in-out property <string> touchdown-y: "ok";
-    in-out property <color> touchdown-x-colour: #009E73;
-    in-out property <color> touchdown-y-colour: #009E73;
+    out property <color> touchdown-x-colour: touchdown-colour(touchdown-x);
+    out property <color> touchdown-y-colour: touchdown-colour(touchdown-y);
+    // The colour a touchdown's words are set in.
+    pure function touchdown-colour(said: string) -> color {
+        if said == "too fast" {
+            return Colors.error-text;
+        }
+        if said == "close" {
+            return Colors.concern-text;
+        }
+        return #009E73;
+    }
     // Where the joystick's dot is: set by Rust.
     in-out property <length> dot-x;
     in-out property <length> dot-y;
@@ -464,15 +477,16 @@ export component LanderPicture inherits Rectangle {
         stroke: #ffffff;
         stroke-width: 2.5px;
     }
-    // The pad's lights, flashing: bright while lit and dim between,
-    // so that they are seen even then.
+    // The pad's lights, flashing: a light amber while lit and dim
+    // between, so that they are seen even then. Not the orange that says
+    // an error.
     Path {
         width: 100%;
         height: 100%;
         viewbox-width: LanderScene.world-width;
         viewbox-height: LanderScene.world-height;
         commands: LanderScene.pad-lights;
-        fill: LanderScene.pad-lit ? #E69F00 : #5c4000;
+        fill: LanderScene.pad-lit ? #F5C26B : #5c4000;
         stroke: #000000;
         stroke-width: 1px;
     }
@@ -577,11 +591,12 @@ export component LanderPicture inherits Rectangle {
             stroke-width: 1px;
         }
     }
-    // The fireball: a vermillion cloud, an orange flame and a
-    // yellow core, fading as it burns out.
+    // The fireball: a vermillion cloud, a deeper orange flame -- not
+    // the orange that says an error -- and a yellow core, fading as it
+    // burns out.
     for part in [
         { commands: LanderScene.fire-outer, colour: #D55E00 },
-        { commands: LanderScene.fire-flame, colour: #E69F00 },
+        { commands: LanderScene.fire-flame, colour: #D9822B },
         { commands: LanderScene.fire-core, colour: #F0E442 },
     ]: Path {
         width: 100%;

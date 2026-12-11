@@ -229,8 +229,11 @@ pane at the left of its device panels:
   stands against its touchdown limit -- across either way against
   ``landing_drift``, down against ``landing_speed`` -- as "ok" within
   three quarters of it, "close" within it, and "too fast" past it, in
-  bold, in Okabe-Ito's bluish green, orange and vermillion; the velocity
-  is shown in the same colour, always beside those words. The values are
+  bold, in Okabe-Ito's bluish green, and in a concern's yellow and an
+  error's orange darkened to be read on white (tcs-ui's
+  ``Colors.concern-text`` and ``Colors.error-text``); not red, which is
+  kept for what is safety-critical, as a simulated lander is not. The
+  velocity is shown in the same colour, always beside those words. The values are
   each named and with its unit, the thrust in kilonewtons, to the tenth:
   the throttle the lander burns at times the axis's full thrust, nought
   with the tank empty. From a crash until the lander starts again they stand at what

@@ -290,6 +290,25 @@ Requirement
     unsimulated, which is a page of problems the verifier caused rather than
     found. It says that it did not do it, rather than leaving it unsaid.
 
+Colours
+-------
+
+The start-up window's colours are tcs-ui's, which every TCS window shares
+(``tcs-ui/ui/colors.slint``).
+
+Requirement
+    Red is kept for what is safety-critical, as IEC 60073 and EN 60204-1 keep
+    it on machinery's indicators and controls, and ISO 3864 on safety signs,
+    for danger, emergency and stop, and the start-up window shows none: a
+    problem in a configuration is put right before anything flies. A problem
+    that is an error is in the error's colour and a concern in the concern's.
+    An error, something that must be put right, is orange (tcs-ui's
+    ``Colors.error``), and a concern, something that might be wrong and might
+    be meant, yellow (``Colors.concern``); words in them are set in the same
+    hues darkened until they read on white (``Colors.error-text`` and
+    ``Colors.concern-text``). No colour is ever the only sign: each goes with
+    words, a shape or a line.
+
 See Also
 ========
 

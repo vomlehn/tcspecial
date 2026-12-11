@@ -367,8 +367,9 @@ ul.auto-toc {
 <div class="contents local topic" id="contents">
 <p class="topic-title"><a class="reference internal" href="#top">Contents</a></p>
 <ul class="simple">
-<li><a class="reference internal" href="#where-the-addresses-are" id="toc-entry-1">Where the Addresses Are</a><ul>
-<li><a class="reference internal" href="#see-also" id="toc-entry-2">See Also</a></li>
+<li><a class="reference internal" href="#where-the-addresses-are" id="toc-entry-1">Where the Addresses Are</a></li>
+<li><a class="reference internal" href="#colours" id="toc-entry-2">Colours</a><ul>
+<li><a class="reference internal" href="#see-also" id="toc-entry-3">See Also</a></li>
 </ul>
 </li>
 </ul>
@@ -1211,8 +1212,27 @@ happen.</dd>
 </dl>
 <p>Testing requires starting up tcs-sim before other operations and shutting it
 down when tcs-moc is halted.</p>
+</div>
+<div class="section" id="colours">
+<h1><a class="toc-backref" href="#toc-entry-2">Colours</a></h1>
+<p>tcs-moc's colours are tcs-ui's, which every TCS window shares
+(<tt class="docutils literal"><span class="pre">tcs-ui/ui/colors.slint</span></tt>).</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Red is shown only for what is safety-critical: the beacon indicator's lamp
+when a vehicle reports that something on it is wrong, as IEC 60073 and EN
+60204-1 keep it on machinery's indicators and controls, and ISO 3864 on
+safety signs, for danger, emergency and stop. An error, something that must
+be put right, is orange (tcs-ui's <tt class="docutils literal">Colors.error</tt>), and a concern,
+something that might be wrong and might be meant, yellow
+(<tt class="docutils literal">Colors.concern</tt>); words in them are set in the same hues darkened until
+they read on white (<tt class="docutils literal"><span class="pre">Colors.error-text</span></tt> and <tt class="docutils literal"><span class="pre">Colors.concern-text</span></tt>). No
+colour is ever the only sign: each goes with words, a shape or a line. A
+thermostat's band follows the same rule, in their tints: pale yellow where
+the reading is off but near, pale orange where it is too high or too low.</dd>
+</dl>
 <div class="section" id="see-also">
-<h2><a class="toc-backref" href="#toc-entry-2">See Also</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-3">See Also</a></h2>
 <dl class="docutils">
 <dt><a class="reference external" href="design.html">The TCSpecial design documents</a></dt>
 <dd>What each of TCSpecial's design documents covers.</dd>

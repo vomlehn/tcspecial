@@ -367,7 +367,10 @@ ul.auto-toc {
 <div class="contents local topic" id="contents">
 <p class="topic-title"><a class="reference internal" href="#top">Contents</a></p>
 <ul class="simple">
-<li><a class="reference internal" href="#see-also" id="toc-entry-1">See Also</a></li>
+<li><a class="reference internal" href="#colours" id="toc-entry-1">Colours</a><ul>
+<li><a class="reference internal" href="#see-also" id="toc-entry-2">See Also</a></li>
+</ul>
+</li>
 </ul>
 </div>
 <p>How tcs-verify, the configuration checker, works and why.</p>
@@ -626,8 +629,26 @@ handlers -- and a join against the rest reports every one of them as
 unsimulated, which is a page of problems the verifier caused rather than
 found. It says that it did not do it, rather than leaving it unsaid.</dd>
 </dl>
+<div class="section" id="colours">
+<h1><a class="toc-backref" href="#toc-entry-1">Colours</a></h1>
+<p>The start-up window's colours are tcs-ui's, which every TCS window shares
+(<tt class="docutils literal"><span class="pre">tcs-ui/ui/colors.slint</span></tt>).</p>
+<dl class="docutils">
+<dt>Requirement</dt>
+<dd>Red is kept for what is safety-critical, as IEC 60073 and EN 60204-1 keep
+it on machinery's indicators and controls, and ISO 3864 on safety signs,
+for danger, emergency and stop, and the start-up window shows none: a
+problem in a configuration is put right before anything flies. A problem
+that is an error is in the error's colour and a concern in the concern's.
+An error, something that must be put right, is orange (tcs-ui's
+<tt class="docutils literal">Colors.error</tt>), and a concern, something that might be wrong and might
+be meant, yellow (<tt class="docutils literal">Colors.concern</tt>); words in them are set in the same
+hues darkened until they read on white (<tt class="docutils literal"><span class="pre">Colors.error-text</span></tt> and
+<tt class="docutils literal"><span class="pre">Colors.concern-text</span></tt>). No colour is ever the only sign: each goes with
+words, a shape or a line.</dd>
+</dl>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-1">See Also</a></h1>
+<h2><a class="toc-backref" href="#toc-entry-2">See Also</a></h2>
 <dl class="docutils">
 <dt><a class="reference external" href="design.html">The TCSpecial design documents</a></dt>
 <dd>What each of TCSpecial's design documents covers.</dd>
@@ -637,6 +658,7 @@ the link, fault resiliency and the requirements.</dd>
 <dt><a class="reference external" href="tcs-verify.html">The tcs-verify manual</a></dt>
 <dd>Using tcs-verify.</dd>
 </dl>
+</div>
 </div>
 </div>
 </body>

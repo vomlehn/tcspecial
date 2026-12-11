@@ -1475,6 +1475,26 @@ Requirement
     named, which left no way to write a configuration that is part hardware
     and part simulation.
 
+Colours
+-------
+
+tcs-sim's colours are tcs-ui's, which every TCS window shares
+(``tcs-ui/ui/colors.slint``).
+
+Requirement
+    Red is kept for what is safety-critical, as IEC 60073 and EN 60204-1 keep
+    it on machinery's indicators and controls, and ISO 3864 on safety signs,
+    for danger, emergency and stop, and tcs-sim shows none: what goes wrong in
+    a simulation is not a vehicle's danger. An error, something that must be
+    put right, is orange (tcs-ui's ``Colors.error``), and a concern, something
+    that might be wrong and might be meant, yellow (``Colors.concern``); words
+    in them are set in the same hues darkened until they read on white
+    (``Colors.error-text`` and ``Colors.concern-text``). No colour is ever the
+    only sign: each goes with words, a shape or a line. The lander's "close" is
+    a concern and its "too fast" an error (see the lander design). Its fireball
+    is drawn as fire, in vermillion, orange and yellow, which is a picture and
+    not a status.
+
 Which Types Can Be Simulated
 ----------------------------
 A simulated device has to be whatever is at the far end of its handler's

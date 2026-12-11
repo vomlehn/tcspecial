@@ -2049,7 +2049,7 @@ fn show(pane: &LanderScene<'_>, scene: &Scene, seconds: f64) {
 }
 
 /// How a speed toward a touchdown limit stands against it, for the pane to
-/// warn by: in words, and in a colour that goes with them.
+/// warn by: in words, which lander.slint sets in a colour that goes with them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Touchdown {
     /// Within [`CLOSE`] of the limit, or going away from the ground.
@@ -2096,20 +2096,6 @@ impl Touchdown {
             Touchdown::Ok => "ok",
             Touchdown::Close => "close",
             Touchdown::TooFast => "too fast",
-        }
-    }
-
-    /// The colour it is said in, with its words, never instead of them:
-    /// Okabe-Ito's bluish green, orange and vermillion.
-    ///
-    /// # Returns
-    ///
-    /// The colour.
-    pub fn colour(self) -> slint::Color {
-        match self {
-            Touchdown::Ok => slint::Color::from_rgb_u8(0x00, 0x9E, 0x73),
-            Touchdown::Close => slint::Color::from_rgb_u8(0xE6, 0x9F, 0x00),
-            Touchdown::TooFast => slint::Color::from_rgb_u8(0xD5, 0x5E, 0x00),
         }
     }
 }
@@ -2361,9 +2347,7 @@ pub(crate) fn set_frame(pane: &LanderScene<'_>, frame: &Frame) {
         None => state.into(),
     });
     pane.set_touchdown_x(frame.touchdown_x.said().into());
-    pane.set_touchdown_x_colour(frame.touchdown_x.colour());
     pane.set_touchdown_y(frame.touchdown_y.said().into());
-    pane.set_touchdown_y_colour(frame.touchdown_y.colour());
     pane.set_fuel(frame.fuel);
     pane.set_position_x(frame.position_x.as_str().into());
     pane.set_position_y(frame.position_y.as_str().into());

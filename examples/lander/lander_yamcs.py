@@ -146,12 +146,13 @@ NOTHING_YET = "--"
 CLOSE = 0.75
 
 #: How a speed stands against its touchdown limit, as the window says it:
-#: the words, and the colour they are set in -- Okabe-Ito's bluish green,
-#: orange and vermillion -- as tcs-sim's pane says it. Never the colour
-#: alone.
-TOUCHDOWN = {"ok": ("ok", "#009E73"),
-             "close": ("close", "#E69F00"),
-             "too fast": ("too fast", "#D55E00")}
+#: the words, and what they are -- fine, a concern or an error -- which
+#: sets the colour they are written in, as tcs-sim's pane does: bluish
+#: green, or tcs-ui's concern and error text colours. Never the colour
+#: alone, and never red, which is kept for what is safety-critical.
+TOUCHDOWN = {"ok": ("ok", "ok"),
+             "close": ("close", "concern"),
+             "too fast": ("too fast", "error")}
 
 #: The least the bottom engine burns at, as a share of its full thrust,
 #: once it burns at all: tcs-sim's ``LEAST_THROTTLE``, in
@@ -1486,6 +1487,10 @@ def run_the_window(readings, lander, delay, stopped, restarter,
 
     from tcs_ui import fonts, powered, theme
 
+    # The colour each kind of touchdown is written in: see TOUCHDOWN.
+    said_in = {"ok": "#009E73", "concern": theme.CONCERN_TEXT,
+               "error": theme.ERROR_TEXT}
+
     def reading_loop():
         """Reads Yamcs, for ever."""
         while True:
@@ -1626,7 +1631,7 @@ def run_the_window(readings, lander, delay, stopped, restarter,
             ``(text, colour)``, the colour ``None`` for the window's own.
         """
         said = readings.touchdown(axis, lander)
-        return text, None if said is None else TOUCHDOWN[said][1]
+        return text, None if said is None else said_in[TOUCHDOWN[said][1]]
 
     def touchdown(axis):
         """An axis's touchdown, in words and their colour.
@@ -1638,7 +1643,10 @@ def run_the_window(readings, lander, delay, stopped, restarter,
             ``(words, colour)``.
         """
         said = readings.touchdown(axis, lander)
-        return (NOTHING_YET, None) if said is None else TOUCHDOWN[said]
+        if said is None:
+            return NOTHING_YET, None
+        words, kind = TOUCHDOWN[said]
+        return words, said_in[kind]
 
     rows = [(name, unit, (lambda node=x: readings.text(node)),
              (lambda node=y: readings.text(node)))

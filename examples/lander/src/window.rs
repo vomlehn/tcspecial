@@ -353,9 +353,7 @@ fn set_frame(scene: &LanderScene<'_>, frame: &Frame) {
     scene.set_thrust_x(frame.thrust_x.as_str().into());
     scene.set_thrust_y(frame.thrust_y.as_str().into());
     scene.set_touchdown_x(frame.touchdown_x.said().into());
-    scene.set_touchdown_x_colour(frame.touchdown_x.colour());
     scene.set_touchdown_y(frame.touchdown_y.said().into());
-    scene.set_touchdown_y_colour(frame.touchdown_y.colour());
     scene.set_strobe_lit(frame.strobe_lit);
 }
 

@@ -27,6 +27,12 @@ BACKGROUND = "#ffffff"
 #: rather than the theme's raised bevel.
 BORDER = "#808080"
 
+#: An error's words, and a concern's: Okabe-Ito's orange and yellow darkened
+#: until they read on the white, as tcs_ui/ui/colors.slint's error-text and
+#: concern-text are. Not red, which is kept for what is safety-critical.
+ERROR_TEXT = "#a65300"
+CONCERN_TEXT = "#706000"
+
 #: A button's face, a light grey that stands off the white so the button reads
 #: as a thing to press, darker under the pointer and darker again pressed, in
 #: a frame darker than the face.

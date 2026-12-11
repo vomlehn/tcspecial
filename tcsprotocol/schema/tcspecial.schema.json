@@ -2962,7 +2962,8 @@
           "type": "object",
           "properties": {
             "directory": {
-              "type": "string"
+              "type": "string",
+              "description": "The directory the telemetry log is written in, a segment file at a time, each handed to segsend as it fills. It must already exist: tcspecial does not make it. Where it is not stated, tcspecial keeps no telemetry log."
             },
             "segment_size": {
               "type": [
@@ -2970,7 +2971,8 @@
                 "number",
                 "boolean",
                 "null"
-              ]
+              ],
+              "description": "How large a segment of the telemetry log grows before it is handed to segsend, in bytes. 65536 where it is not stated."
             }
           },
           "additionalProperties": false

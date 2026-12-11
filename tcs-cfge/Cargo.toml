@@ -31,6 +31,11 @@ serde = { version = "1.0", features = ["derive"] }
 # deprecated; serde_norway is the maintained fork of it, writing the same YAML,
 # so a history written before the change still reads.
 serde_norway = "0.9.42"
+# Reads what the schemas say each section parameter, simulator setting and
+# physical setting is, which the windows show as each field's description:
+# see `about`. And, in the schema tests, the schemas' JSON, held against the
+# software's own lists.
+serde_json = "1.0"
 tcsos = { path = "../tcsos" }
 # The line diffs a save is merged from, so that a file is written back with
 # only the lines an edit changed: see `faithful`.
@@ -65,9 +70,6 @@ tempfile = "3.27.0"
 # Writes the screenshots in the manual: see `shots`. The version the window
 # toolkit already brings in.
 png = "0.18"
-# For the schema tests, which read the schemas' JSON and hold it against the
-# software's own lists. Only the tests: the editor reads no JSON.
-serde_json = "1.0"
 # Holds the shipped simulator files to the simulator schema whole, as an
 # editor's language server would, where the tests above check it word by
 # word. Without its network and file resolvers: the schema refers only to

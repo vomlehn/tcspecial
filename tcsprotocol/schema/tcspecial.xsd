@@ -658,7 +658,14 @@
       <xs:element name="log" minOccurs="0">
         <xs:complexType>
           <xs:all>
+            <!-- The directory the telemetry log is written in, a segment
+                 file at a time, each handed to segsend as it fills. It
+                 must already exist: tcspecial does not make it. Where it is
+                 not stated, tcspecial keeps no telemetry log. -->
             <xs:element name="directory" type="xs:string" minOccurs="0"/>
+            <!-- How large a segment of the telemetry log grows before it is
+                 handed to segsend, in bytes. 65536 where it is not
+                 stated. -->
             <xs:element name="segment_size" type="xs:string" minOccurs="0"/>
           </xs:all>
         </xs:complexType>

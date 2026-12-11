@@ -829,7 +829,13 @@ group renames it on every node in it. **Remove this group** removes it.
 **Edit -> Edit tcspecial parameters** opens the configuration's ``tcspecial``
 section: where commands are taken, where beacons go, where the log is
 written. Every attribute the section may have is offered, those that must be
-stated first and marked. A parameter cleared is left out of the file.
+stated first and marked. A parameter cleared is left out of the file. Rest
+the pointer on a parameter's name and what it is is shown beside it, as it
+is in a node's window; so it is for a simulator's setting, in a device's
+window, a group's or a physical component's. Those words are the schemas'
+(see `Schemas beside the tree
+<tcs-cfge-design.html#schemas-beside-the-tree>`__), the same an editor
+shows for a file written by hand.
 
 Checking
 ========

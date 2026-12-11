@@ -315,6 +315,67 @@ component SelectionPane inherits Rectangle {
     }
 }
 
+// A field's name, and what the field is, said while the pointer rests on
+// the name: the sentence its description gives -- the description tree's
+// for a node's attribute, a schema's for anything else (tcs_cfge::about) --
+// which a node's window also shows at its foot while the field has the
+// focus. On the name rather than over the box, which takes the pointer's
+// presses itself. Nothing for a field nothing describes.
+component FieldName inherits Rectangle {
+    // The name, as shown.
+    in property <string> text;
+    // What the field is; empty for nothing.
+    in property <string> about;
+    // Whether the name is set in italic.
+    in property <bool> italic: false;
+    min-height: name.preferred-height;
+
+    name := Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.text;
+        font-size: Type.small;
+        font-italic: root.italic;
+        color: #6b7280;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    hover := TouchArea {
+        changed has-hover => {
+            if (self.has-hover && root.about != "") {
+                about-tip.show();
+            } else {
+                about-tip.close();
+            }
+        }
+    }
+    about-tip := PopupWindow {
+        x: 0px;
+        y: parent.height;
+        width: min(28rem, about-text.preferred-width + 2 * Space.step);
+        height: about-text.preferred-height + 2 * Space.tight;
+        close-policy: no-auto-close;
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: #fffff0;
+            border-width: 1px;
+            border-color: #6b7280;
+            border-radius: 3px;
+            about-text := Text {
+                x: Space.step;
+                y: Space.tight;
+                width: parent.width - 2 * Space.step;
+                text: root.about;
+                wrap: word-wrap;
+                font-size: Type.small;
+                color: #1f2937;
+            }
+        }
+    }
+}
+
 // One field of a node's window: its name beside the box it is typed into, or
 // the tick box for a true or false. Beside rather than above, so that a row
 // is one line tall and a node's every attribute is in view at once.
@@ -329,66 +390,19 @@ component FieldRow inherits HorizontalLayout {
     callback ticked(bool);
     spacing: Space.step;
 
-    Rectangle {
-        // Wide enough for the longest name, ignore_trigger_percent.
+    // Wide enough for the longest name, ignore_trigger_percent.
+    FieldName {
         width: 180px;
-
-        Text {
-            width: parent.width;
-            height: parent.height;
-            // A field the configuration must state says so, and says it
-            // quietly: an empty one is unanswered and not wrong.
-            text: root.field.required
-                ? root.field.name + " *"
-                : root.field.name;
-            font-size: Type.small;
-            // Italic for a setting of the simulator's file. The column says
-            // which file it is; this says it again on every row. Two
-            // channels for one distinction, as the node shapes have.
-            font-italic: root.field.simulated;
-            color: #6b7280;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-
-        // What the field is, said while the pointer rests on its name: the
-        // description's sentence for it, which the foot of the window also
-        // shows while the field has the focus. On the name rather than over
-        // the box, which takes the pointer's presses itself. Nothing for a
-        // field nothing describes.
-        hover := TouchArea {
-            changed has-hover => {
-                if (self.has-hover && root.field.about != "") {
-                    about-tip.show();
-                } else {
-                    about-tip.close();
-                }
-            }
-        }
-        about-tip := PopupWindow {
-            x: 0px;
-            y: parent.height;
-            width: min(28rem, about-text.preferred-width + 2 * Space.step);
-            height: about-text.preferred-height + 2 * Space.tight;
-            close-policy: no-auto-close;
-            Rectangle {
-                width: parent.width;
-                height: parent.height;
-                background: #fffff0;
-                border-width: 1px;
-                border-color: #6b7280;
-                border-radius: 3px;
-                about-text := Text {
-                    x: Space.step;
-                    y: Space.tight;
-                    width: parent.width - 2 * Space.step;
-                    text: root.field.about;
-                    wrap: word-wrap;
-                    font-size: Type.small;
-                    color: #1f2937;
-                }
-            }
-        }
+        // A field the configuration must state says so, and says it
+        // quietly: an empty one is unanswered and not wrong.
+        text: root.field.required
+            ? root.field.name + " *"
+            : root.field.name;
+        about: root.field.about;
+        // Italic for a setting of the simulator's file. The column says
+        // which file it is; this says it again on every row. Two channels
+        // for one distinction, as the node shapes have.
+        italic: root.field.simulated;
     }
     // A true or false, which is a control with two states rather than a
     // box to write the word in: the two answers are the whole of what the
@@ -3408,10 +3422,9 @@ export component ParametersWindow inherits Window {
                 spacing: Space.tight;
                 for f in root.fields: VerticalLayout {
                     spacing: 1px;
-                    Text {
+                    FieldName {
                         text: f.required ? f.name + " *" : f.name;
-                        font-size: Type.small;
-                        color: #6b7280;
+                        about: f.about;
                     }
                     LineEdit {
                         text: f.value;

@@ -34,6 +34,7 @@
 //! Nothing of it is on the canvas -- it introduces no nodes and no connections
 //! -- so it is edited from the menu; see `sim.rs`.
 
+mod about;
 mod clipboard;
 mod document;
 mod editor;
@@ -6700,15 +6701,16 @@ fn put_parameters(window: &ParametersWindow, editor: &Editor) {
         .map(|(attribute, needed)| {
             let value = said.get(*attribute).cloned().unwrap_or_default();
             FieldView {
-                about: Default::default(),
+                // Described by the configuration's schema, the tree being
+                // about node types: see `about`.
+                about: about::parameter(attribute).unwrap_or_default().into(),
                 name: (*attribute).into(),
                 value: value.clone().into(),
                 required: needed.required(kind),
                 is_heading: false,
                 simulated: false,
-                // The section's own parameters are not described in the tree,
-                // which is about node types: each is a box to write in until
-                // something says otherwise.
+                // Nor does the tree say what kind each takes: each is a box
+                // to write in until something says otherwise.
                 kind: nodes::TEXT.into(),
                 derived: Default::default(),
             }
@@ -6777,6 +6779,7 @@ fn put_sim_groups(window: &SimWindow, editor: &Editor, group: &str) {
     window.set_fields(settings_shown(
         &crate::sim::Simulator::fields(false),
         said,
+        &about::group_setting,
     ));
     window.set_trouble(editor.trouble().unwrap_or_default().into());
     fit!(window);
@@ -6790,11 +6793,22 @@ fn put_sim_groups(window: &SimWindow, editor: &Editor, group: &str) {
 /// rather than nothing at all. Nothing is marked: every one of these is
 /// optional -- a device that says nothing takes everything from its group --
 /// so an empty field is a question not yet answered and not a fault.
+///
+/// # Arguments
+///
+/// * `fields` - Every setting there is, in the order shown.
+/// * `said`   - What the simulator file gives, by setting.
+/// * `about`  - What each setting is, as its schema says: see [`about`].
+///
+/// # Returns
+///
+/// The rows, as the window's model.
 fn settings_shown(
     fields: &[&'static str],
     said: &BTreeMap<String, String>,
+    about: &dyn Fn(&str) -> Option<&'static str>,
 ) -> ModelRc<FieldView> {
-    ModelRc::from(Rc::new(VecModel::from(settings_of(fields, said))))
+    ModelRc::from(Rc::new(VecModel::from(settings_of(fields, said, about))))
 }
 
 /// Lists the fields a simulator window shows, as [`settings_shown`] does,
@@ -6805,6 +6819,7 @@ fn settings_shown(
 ///
 /// * `fields` - Every setting there is, in the order shown.
 /// * `said`   - What the simulator file gives, by setting.
+/// * `about`  - What each setting is, as its schema says: see [`about`].
 ///
 /// # Returns
 ///
@@ -6813,11 +6828,12 @@ fn settings_shown(
 fn settings_of(
     fields: &[&'static str],
     said: &BTreeMap<String, String>,
+    about: &dyn Fn(&str) -> Option<&'static str>,
 ) -> Vec<FieldView> {
     let mut shown: Vec<FieldView> = fields
         .iter()
         .map(|setting| FieldView {
-            about: Default::default(),
+            about: about(setting).unwrap_or_default().into(),
             name: (*setting).into(),
             value: said.get(*setting).cloned().unwrap_or_default().into(),
             required: false,
@@ -7557,12 +7573,16 @@ fn panel_of(
                 derived: Default::default(),
             });
             fields.extend(
-                settings_of(&crate::sim::Simulator::fields(true), said)
-                    .into_iter()
-                    .map(|mut field| {
-                        field.simulated = true;
-                        field
-                    }),
+                settings_of(
+                    &crate::sim::Simulator::fields(true),
+                    said,
+                    &about::device_setting,
+                )
+                .into_iter()
+                .map(|mut field| {
+                    field.simulated = true;
+                    field
+                }),
             );
         }
     }
@@ -8867,9 +8887,11 @@ fn put_physical(window: &SimWindow, editor: &Editor, component: &str) {
         .map(|settings| settings.to_vec())
         .unwrap_or_default();
     let empty = BTreeMap::new();
+    let kind = chosen.map_or("", |c| c.kind.as_str());
     window.set_fields(settings_shown(
         &fields,
         chosen.map_or(&empty, |c| &c.settings),
+        &|name| about::component_setting(kind, name),
     ));
     // What the reader says of this component, or of the world it is in.
     let said: Vec<String> = world
@@ -13503,6 +13525,49 @@ mod tests {
             .position(|f| f.name == "future_thing")
             .unwrap();
         assert_eq!(at, fields.len() - 1, "it should come last");
+    }
+
+    /// The fields the description tree does not describe -- a simulated
+    /// device's settings, the `tcspecial` section's parameters -- carry what
+    /// the schemas say of them, which the windows show as each field's tip.
+    #[test]
+    fn the_schemas_describe_what_the_tree_does_not() {
+        i_slint_backend_testing::init_no_event_loop();
+        let where_ = tempfile::tempdir().expect("a directory");
+        let example = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../examples/battery");
+        for file in ["battery.ytcs", "battery.xtce", "battery-sim.yaml"] {
+            std::fs::copy(example.join(file), where_.path().join(file))
+                .expect("the battery example is copied");
+        }
+        let mut editor =
+            Editor::open(&where_.path().join("battery.ytcs"), dividers())
+                .expect("it opens");
+        editor
+            .open_simulator(&where_.path().join("battery-sim.yaml"))
+            .expect("and its simulator file");
+
+        let (_, _, _, fields, _) = panel_of(&editor, &None, Some("monitor"));
+        let noise = fields
+            .iter()
+            .find(|f| f.simulated && f.name == "noise")
+            .expect("the simulator's settings are shown");
+        assert_eq!(
+            noise.about.as_str(),
+            about::device_setting("noise").expect("described")
+        );
+
+        let window = ParametersWindow::new().expect("a window");
+        put_parameters(&window, &editor);
+        let shown = window.get_fields();
+        let state = shown
+            .iter()
+            .find(|f| f.name == "state_file")
+            .expect("the parameters are shown");
+        assert_eq!(
+            state.about.as_str(),
+            about::parameter("state_file").expect("described")
+        );
     }
 
     /// A node chosen and then removed leaves the panel empty.

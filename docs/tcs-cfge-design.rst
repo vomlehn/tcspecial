@@ -2112,9 +2112,16 @@ words rather than a box, because what a description says is the tree's to say
 and not the node's, and Tab passes it by. The same is shown as a tip
 while the pointer rests on a field's name, which tells somebody what a field
 is before they choose it: on the name rather than over the box, which takes
-the pointer's presses itself and so cannot also be what a tip waits on. A
-simulator setting and a section parameter have no ``about`` in the tree, and
-show none.
+the pointer's presses itself and so cannot also be what a tip waits on.
+
+A section parameter, a simulator setting and a physical component's setting
+are not node types, and the tree does not describe them. Their words are the
+schemas' instead, each property's ``description`` in tcsprotocol's JSON
+Schemas, compiled into the editor and read once (``tcs_cfge::about``): where
+the shape of each is stated, so that what a field is said to be is said once,
+and an editor opening a file written by hand shows the same words. A test
+fails for any of them the schemas leave undescribed. The parameters' window
+and the simulator's windows show them as the tip only, having no foot.
 
 A rectangular wave's window shows what its numbers come to, from
 tcsprotocol's own reading of the wave (``RectangularWaveParams``), so that

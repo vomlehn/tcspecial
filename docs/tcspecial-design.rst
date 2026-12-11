@@ -898,8 +898,8 @@ Typed links
 -----------
 
 .. note::
-   **Partly built.** This section is the design the links between nodes
-   are being moved to, agreed before any of it was written. Built so far:
+   **Built.** This section is the design the links between nodes were
+   moved to, agreed before any of it was written, and all of it is built:
    ``types.xtce``, the Rust generated from it, the unit table generated
    from it, and its place in the interface digest; and every terminal's
    type, stated as `Every terminal carries one type`_ says, with each link
@@ -918,10 +918,10 @@ Typed links
    Each configuration's own XTCE states what each node sends the ground,
    and a command for each attribute a command binding sets, whose value a
    ``SET_NODE`` carries as the attribute's type; Yamcs's mission database
-   takes its types from it. Where
-   the rest of this section and the rest of this document disagree, the
-   rest says what runs today, and `What typed links replace`_ lists the
-   passages it will change.
+   takes its types from it. How large a datum may be is built too, with
+   the buffers, stacks and locked memory sized from it, and so is the
+   reading of configurations by tcsload. Logs alone are left untyped, as
+   `What typed links replace`_ says.
 
 What travels a link has been bytes, and what the bytes meant was each
 node's own business: a conversion knew its sensor's two bytes were a signed
@@ -1765,11 +1765,12 @@ string.
 What typed links replace
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-These passages describe the untyped links and change as typed links are
-built:
+Two passages described the untyped links, and both changed as typed links
+were built:
 
-* `Gateways: what the vehicle answers to`_, F´: a source's channel is chosen
-  by the kind of node it is.
+* `Gateways: what the vehicle answers to`_, F´: a source's channel was
+  chosen by the kind of node it is, and is now of the type its terminal
+  states.
 * The Yamcs mission database, written for the Yamcs gateway node: each
   source's type now comes from the configuration's own XTCE (`Framing is a
   gateway's`_).
@@ -7090,10 +7091,10 @@ Configurations named by their checksum
 --------------------------------------
 
 .. note::
-   **Partly built** (2026-10-30). This section is how tcspecial and the
-   ground are to make sure nothing is sent with one configuration and read
-   with another. What is still to be decided is under `Still to be
-   decided`_.
+   **Built** (designed 2026-10-30). This section is how tcspecial and the
+   ground make sure nothing is sent with one configuration and read with
+   another. Nothing is left to decide: `Still to be decided`_ holds the one
+   question there was, settled.
 
    *Built:* in `Starting, and the restart flag`_, the restart flag set at every
    start and from a RESTART's being taken and cleared only by a matching
@@ -7856,10 +7857,12 @@ The supervisor and the configuration stack
 ------------------------------------------
 
 .. note::
-   **Partly built** (2026-11-14): the supervisor and its child
+   **Built** (2026-11-14): the supervisor and its child
    (``runtime::supervisor``), the stack in the state file, its short lock,
-   the pushes, the pops and the attempt count. Not yet: the memory lock,
-   and the allocations of a load that fail rather than end the process.
+   the pushes, the pops and the attempt count; and since, the memory lock
+   and a child that runs short of memory, which ends with ``SHORT`` for
+   the supervisor to start another, as `How large a datum may be`_
+   requires, rather than handing the failure back to the load.
    It replaced how `Starting, and the restart flag`_ chose a configuration
    -- the state file's ``next`` and ``confirmed`` -- and how a restart, as
    in `A commanded restart`_, ran tcspecial again, by ``exec``\ ing the

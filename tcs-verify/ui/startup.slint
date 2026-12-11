@@ -65,7 +65,7 @@ export component StartupWindow inherits Window {
                 spacing: 6px;
                 for line in root.lines: Copyable {
                     text: line.text;
-                    color: line.error ? #c0392b : #8a5a00;
+                    color: line.error ? Colors.error-text : Colors.concern-text;
                     font-size: Fonts.window;
                 }
             }

@@ -111,9 +111,9 @@ export struct FieldView {
     // with a mark beside the name.
     //
     // Said and not insisted on. The editor is lazy: a field left empty is a
-    // question not yet answered, and an editor that marked it in red would be
-    // calling an unfinished node a broken one. What must be answered before a
-    // configuration flies is checked on the ground and aboard, where the
+    // question not yet answered, and an editor that marked it in orange would
+    // be calling an unfinished node a broken one. What must be answered before
+    // a configuration flies is checked on the ground and aboard, where the
     // complaint can name the file and the line.
     required: bool,
     // A rule across the panel with this name on it, rather than a field.
@@ -139,6 +139,11 @@ export struct FieldView {
     // is text, which is what a field whose description says nothing is and
     // what every simulator setting is for now.
     kind: string,
+    // What an empty field comes to all the same, worked out from what the
+    // node does say, shown greyed in the box until something is written
+    // there: a rectangular wave's duty factor where it states its pulse
+    // duration, and the other way about. Empty where nothing follows.
+    derived: string,
 }
 
 // One attribute a group sets on every device in it.
@@ -411,6 +416,7 @@ component FieldRow inherits HorizontalLayout {
     if root.field.kind != "boolean": LineEdit {
         read-only: Session.read-only;
         text: root.field.value;
+        placeholder-text: root.field.derived;
         font-size: Type.body;
         min-width: 180px;
         horizontal-stretch: 1;
@@ -724,7 +730,7 @@ component Surface inherits Rectangle {
     in property <int> redo-depth: 0;
     in property <string> undo-label: "";
     in property <string> redo-label: "";
-    // What went wrong with saving, if anything. The window's one red text.
+    // What went wrong with saving, if anything. The window's one orange text.
     // Where the sheet is scrolled to, and how much of it is in view.
     //
     // Two-way, because both ends of it have something to say: a person
@@ -898,7 +904,7 @@ component Surface inherits Rectangle {
     // And what the last command did, where it did something worth saying:
     // Save as writes files somebody named, and a history put back or set
     // aside at the start changes what the window holds without an edit, so
-    // silence would leave them wondering what had happened. Not red, and in
+    // silence would leave them wondering what had happened. Not orange, and in
     // the same place as "saved", that line already meaning "what has just
     // happened".
     in property <string> said: "";
@@ -1266,13 +1272,13 @@ component Surface inherits Rectangle {
             // What it needs is somewhere to say when that failed -- and,
             // with Autosave off, that there are edits waiting for Save, which
             // "saved" would deny. In words, and not green, since nothing is
-            // safe yet; red is kept for what failed.
+            // safe yet; orange is kept for what failed.
             Text {
                 text: trouble != "" ? trouble
                     : said != "" ? said
                     : unsaved ? "not saved"
                     : "saved";
-                color: trouble != "" ? #c0392b
+                color: trouble != "" ? Colors.error-text
                     : unsaved && said == "" ? #333333
                     : #2d6a4f;
                 font-size: Type.body;
@@ -2066,7 +2072,7 @@ component AlertPanel inherits Rectangle {
         }
         Copyable {
             text: root.trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.body;
             wrap: word-wrap;
         }
@@ -2104,7 +2110,7 @@ component AlertPanel inherits Rectangle {
 /// -- and not each one: each is in the errors button's menu on the bar,
 /// which goes to it, and a list read once at startup is a list nobody has to
 /// hand when they come to put the errors right. Ignore takes the warning
-/// away and leaves the errors as they are, drawn in red; Quit leaves the
+/// away and leaves the errors as they are, drawn in orange; Quit leaves the
 /// editor. See warn_of_errors in main.rs.
 component ProblemsPanel inherits Rectangle {
     // A dialog drawn inside the main window, over the veil that greys the
@@ -2546,9 +2552,9 @@ export component MainWindow inherits Window {
     callback manual-asked();
     callback about-asked();
     callback close-clicked();
-    // Whether no configuration is open: after Close, until New or Open. Everything
-    // but New, Open and Exit is greyed then, there being nothing for it to act
-    // on.
+    // Whether no configuration is open: after Close, until New or Open.
+    // Everything but New, Open and Exit is greyed then, there being nothing for
+    // it to act on.
     in property <bool> closed: false;
     // Cut, Copy, Paste and Select all, from the Edit menu: see clipboard.rs.
     callback cut-clicked();
@@ -3211,7 +3217,7 @@ export component GroupWindow inherits Window {
                                                 : " sensors/actuators")
                     + ": " + root.members-text;
             font-size: Type.small;
-            color: root.members.length == 0 ? #c0392b : #6b7280;
+            color: root.members.length == 0 ? Colors.error-text : #6b7280;
             wrap: word-wrap;
         }
 
@@ -3297,7 +3303,7 @@ export component GroupWindow inherits Window {
 
         if root.trouble != "": Text {
             text: root.trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.body;
             font-weight: Type.bold;
             wrap: word-wrap;
@@ -3329,7 +3335,7 @@ export component GroupWindow inherits Window {
 // configuration", so it is reached from the menu instead.
 //
 // Required, which is why the fields that must be stated are marked and marked
-// in red when they are empty. A graph describes what the vehicle carries and
+// in orange when they are empty. A graph describes what the vehicle carries and
 // what is done with it, and none of that reaches the ground until these are
 // answered -- so an unanswered one is a fault and not a blank.
 export component ParametersWindow inherits Window {
@@ -3378,7 +3384,7 @@ export component ParametersWindow inherits Window {
         }
         if root.complaint != "": Text {
             text: root.complaint;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.body;
             font-weight: Type.bold;
             wrap: word-wrap;
@@ -3420,7 +3426,7 @@ export component ParametersWindow inherits Window {
 
         if root.trouble != "": Text {
             text: root.trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.body;
             font-weight: Type.bold;
             wrap: word-wrap;
@@ -3563,7 +3569,7 @@ export component SimWindow inherits Window {
 
         if root.can-rename && root.name-trouble != "": Text {
             text: root.name-trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.small;
             wrap: word-wrap;
         }
@@ -3596,7 +3602,7 @@ export component SimWindow inherits Window {
 
         if root.trouble != "": Text {
             text: root.trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.body;
             font-weight: Type.bold;
             wrap: word-wrap;
@@ -3684,6 +3690,14 @@ export component NodeWindow inherits Window {
     }
     in property <string> comment: "";
     in property <[FieldView]> fields: [];
+    // A rectangular wave's picture: two cycles of it, as path data in a
+    // viewbox 200 wide and 40 tall, its high state at the top and its low
+    // at the bottom; and a dotted line where the wave is when the node
+    // opens, its phase, as filled dots in the same viewbox. Both empty for
+    // any other node, or a wave that cannot be read yet. See
+    // `tcs_cfge::wave_picture`.
+    in property <string> wave: "";
+    in property <string> wave-start: "";
     // Where the simulator's settings go on into their second column: the
     // first field drawn there, by its place in `fields`. See the columns.
     in property <int> split: 0;
@@ -3691,7 +3705,7 @@ export component NodeWindow inherits Window {
     // foot of the window while no field with something said about it has the
     // focus.
     in property <string> about: "";
-    // What is wrong with what this node says, if anything. The one red text
+    // What is wrong with what this node says, if anything. The one orange text
     // here, as on the canvas.
     in property <string> fault: "";
     in property <string> trouble: "";
@@ -3799,7 +3813,7 @@ export component NodeWindow inherits Window {
         }
         if root.name-trouble != "": Text {
             text: root.name-trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.small;
             wrap: word-wrap;
         }
@@ -3832,7 +3846,7 @@ export component NodeWindow inherits Window {
         }
         if root.has-part && root.datasheet-trouble != "": Text {
             text: root.datasheet-trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.small;
             font-italic: true;
             wrap: word-wrap;
@@ -3972,7 +3986,7 @@ export component NodeWindow inherits Window {
             }
             if root.part-trouble != "": Text {
                 text: root.part-trouble;
-                color: #c0392b;
+                color: Colors.error-text;
                 font-size: Type.small;
                 font-italic: true;
                 wrap: word-wrap;
@@ -3980,7 +3994,7 @@ export component NodeWindow inherits Window {
         }
         if root.fault != "": Text {
             text: root.fault;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.small;
             font-italic: true;
             wrap: word-wrap;
@@ -4065,6 +4079,79 @@ export component NodeWindow inherits Window {
             }
         }
 
+        // A rectangular wave drawn, so that what its numbers say can be
+        // seen: two cycles, the high state level with "1" and the low with
+        // "0", and the dotted line where it starts when the node opens.
+        // What the electronics it drives did before that is not known here,
+        // and is not drawn.
+        if root.wave != "": VerticalLayout {
+            spacing: Space.tight;
+            Text {
+                text: "two cycles, from where the rising edge crosses "
+                    + "halfway; dotted, where it starts";
+                font-size: Type.small;
+                color: #6b7280;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: Space.tight;
+                alignment: start;
+                // The levels' names, each level with its line: the high
+                // state is drawn a tenth of the way down the picture and the
+                // low nine tenths, as `tcs_cfge::wave_picture` places them.
+                Rectangle {
+                    width: 1.2rem;
+                    height: 80px;
+                    Text {
+                        y: 8px - self.height / 2;
+                        width: parent.width;
+                        text: "1";
+                        font-size: Type.small;
+                        color: #6b7280;
+                        horizontal-alignment: right;
+                    }
+                    Text {
+                        y: 72px - self.height / 2;
+                        width: parent.width;
+                        text: "0";
+                        font-size: Type.small;
+                        color: #6b7280;
+                        horizontal-alignment: right;
+                    }
+                }
+                // As wide as the viewbox is for its height, five to one: a
+                // Path keeps its viewbox's shape, and a box of another shape
+                // would leave the line short of its sides.
+                Rectangle {
+                    width: 400px;
+                    height: 80px;
+                    border-width: 1px;
+                    border-color: #d1d5db;
+                    Path {
+                        width: 100%;
+                        height: 100%;
+                        viewbox-x: 0;
+                        viewbox-y: 0;
+                        viewbox-width: 200;
+                        viewbox-height: 40;
+                        commands: root.wave;
+                        stroke: #0072B2;
+                        stroke-width: 2px;
+                    }
+                    Path {
+                        width: 100%;
+                        height: 100%;
+                        viewbox-x: 0;
+                        viewbox-y: 0;
+                        viewbox-width: 200;
+                        viewbox-height: 40;
+                        commands: root.wave-start;
+                        fill: #000000;
+                    }
+                }
+            }
+        }
+
         // What somebody wrote about this node, at the bottom and always
         // there: several lines of it, scrolling on its own.
         //
@@ -4125,7 +4212,7 @@ export component NodeWindow inherits Window {
 
         if root.trouble != "": Text {
             text: root.trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.small;
             font-weight: Type.bold;
             wrap: word-wrap;
@@ -4162,7 +4249,8 @@ export component NodeWindow inherits Window {
 // gets pressed by accident.
 // What went wrong, said where it cannot be missed.
 //
-// A window and not only the red line in the bar, because the red line is the
+// A window and not only the orange line in the bar, because the orange line is
+// the
 // *state* -- "saved", or what is wrong with the last save -- and somebody
 // typing into a node's own window is not looking at the bar of another. An
 // error that nobody sees is an error that gets worse: a full device stays full,
@@ -4472,7 +4560,7 @@ export component LeaveWindow inherits Window {
         }
         if root.trouble != "": Copyable {
             text: root.trouble;
-            color: #c0392b;
+            color: Colors.error-text;
             font-size: Type.body;
             wrap: word-wrap;
         }

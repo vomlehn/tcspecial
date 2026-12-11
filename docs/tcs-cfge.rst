@@ -232,7 +232,7 @@ Left to right:
   something;
 * how many edits can be undone;
 * the state of the files: ``saved``; ``not saved``, with Autosave off and
-  edits the files do not have yet; what the last command did; or, in red
+  edits the files do not have yet; what the last command did; or, in orange
   and bold, what stopped the last write.
 
 The menus
@@ -316,11 +316,14 @@ the middle. It has at most two terminals, both on its right: an output at the
 top and an input below it. The lines of the physical model are dashed, where a
 configuration's links are solid.
 
-**Red means something is wrong**, and nothing else on the sheet is red. A
-node with something wrong with it has its body drawn red, its outline, name
-and terminals left as they were, and it is also counted and named in words on
-the bar's errors button. A node whose type this build does not know is drawn
-as a small open square, which no real type is.
+**Orange means something is wrong**, and nothing else on the sheet is
+orange. A node with something wrong with it has its body drawn orange, its
+outline left as it was and its name and terminals drawn in black, and it is
+also counted and named in words on the bar's errors button. A node whose type
+this build does not know is drawn as a small open square, which no real type
+is. A terminal nothing is linked to, and not marked optional, is drawn yellow
+with a dotted outline (see `Concerns`_). Red is not used: it is kept for what
+is safety-critical.
 
 A selected node, component or line is outlined in dark grey; a selected line
 is drawn over a wider line.
@@ -479,6 +482,33 @@ reported there.
    The same window with the simulator file open too: the simulator's
    settings for the device follow in two columns, in italic, because they
    are written to the other file.
+
+A rectangular wave's window (see "rectangular_wave" in the tcspecial
+manual) states its pulse duration or its duty factor, and shows the other,
+worked out from it, greyed in its empty box: type in that box and the node
+states that one instead, and then has to stop stating the other, since a
+wave stating both is refused. Below the fields is the wave drawn: two
+cycles of it, from where its rising edge crosses halfway between the two
+states, with the high state level with ``1`` and the low with ``0``, and a
+dotted line where the wave is when tcspecial opens the node, which is its
+``phase``. What the electronics it drives did before that is not known to
+the editor, and is not drawn. Nothing is drawn while the wave's settings
+cannot be read, as when a field is empty or wrong.
+
+.. figure:: shots/tcs-cfge-wave.png
+   :target: shots/tcs-cfge-wave.png
+   :alt: The window of the wave example's node pattern: function
+         rectangular_wave, type-out u16, high_state 4000, low_state 100,
+         period 2 s, pulse_duration showing 500 ms in grey, duty_factor
+         25 %, rise_time and fall_time 100 ms, phase 90 deg and
+         poll_interval 50 ms. Below them the caption two cycles, from where
+         the rising edge crosses halfway; dotted, where it starts, and a
+         picture with 1 and 0 at its left: a line that is high for a short
+         part of each of two cycles, its edges sloping, and a dotted
+         vertical line where the first falling edge crosses halfway.
+
+   The wave example's ``pattern``: a duty factor of 25 % stated, and the
+   pulse duration it comes to, 500 ms, shown greyed.
 
 Choosing a device's part
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -766,7 +796,7 @@ put down the Physical pane, or drag it there. A new component is named after
 its type, an underscore and a free number -- ``heater_3`` -- and its window
 opens at once, showing its type's settings and what the simulator's own
 reader says is wrong with them, such as a figure without its unit. A
-component the reader would refuse is drawn red.
+component the reader would refuse is drawn orange.
 
 A component is handled as a node is: dragged to move it, right-clicked for
 **Edit** and **Delete**, renamed in its window. A line from its output or
@@ -821,7 +851,7 @@ file and the line it is about, as ``battery-sim.yaml:97:``. What
 ``tcs-verify`` only warns of -- a node joined to nothing, or with fields it
 requires left empty, which is every node just placed -- is not an error and
 is not listed here, but counted with the concerns (see `Concerns`_). A node
-tcs-cfge finds wrong is drawn red, and is always in the menu. Choosing one
+tcs-cfge finds wrong is drawn orange, and is always in the menu. Choosing one
 goes to it:
 
 * a node's error shows the node in the middle of its page, selected, with its
@@ -850,7 +880,7 @@ right.
    :alt: The main window greyed, and in front of it a box headed This
          configuration has errors the vehicle would not fly with, saying
          Some nodes have attribute values that are not valid. There are
-         other errors as well. Each is drawn in red. Choose one from the
+         other errors as well. Each is drawn in orange. Choose one from the
          errors button on the bar to go to it. Buttons Copy, Quit and
          Ignore.
 
@@ -867,10 +897,10 @@ into the ``shunt``'s ``address`` field:
 
 #. .. figure:: shots/tcs-cfge-error-1.png
       :alt: A window headed Something is wrong with the configuration.,
-            saying in red: "shunt": port 99999 is not a port -- a port is 1
+            saying in orange: "shunt": port 99999 is not a port -- a port is 1
             to 65535, and 0 is "whichever one is free", which a
             configuration cannot mean. Under it, in grey, it says the node
-            is drawn in red and nothing has been lost. Copy and OK buttons.
+            is drawn in orange and nothing has been lost. Copy and OK buttons.
 
       The value is taken, and the window says what is wrong with it. Press
       **OK**.
@@ -878,9 +908,9 @@ into the ``shunt``'s ``address`` field:
 #. .. figure:: shots/tcs-cfge-error-2.png
       :width: 100%
       :alt: The bar, its Undo button reading set address of "shunt" and a new
-            button 2 errors; on the sheet the shunt, marked 2, is drawn red.
+            button 2 errors; on the sheet the shunt, marked 2, is drawn orange.
 
-      The ``shunt`` is drawn red (2), and the bar has a ``2 errors``
+      The ``shunt`` is drawn orange (2), and the bar has a ``2 errors``
       button: the port, and the simulator's file, which cannot simulate a
       device on that port.
 
@@ -895,13 +925,13 @@ into the ``shunt``'s ``address`` field:
 #. .. figure:: shots/tcs-cfge-error-4.png
       :width: 100%
       :alt: The shunt's window: its name, its type network, the same
-            sentence about port 99999 in red italic, and its fields --
+            sentence about port 99999 in orange italic, and its fields --
             protocol udp, address 127.0.0.1, port 99999 and the rest --
             with, under them, the heading simulated sensor and the
             simulator's settings in two columns, in italic.
 
       Choose the first. The ``shunt`` is selected in the middle of the
-      sheet and its window opens, saying the same thing in red. Put the port
+      sheet and its window opens, saying the same thing in orange. Put the port
       right there, or press Undo (see `Undo and redo`_).
 
 Concerns
@@ -943,7 +973,21 @@ with **Unmark**; they are not counted on the button. **Go to it** on any of
 them opens the node's page, if it is a subdiagram's, with the node a third of
 the way down the window, and opens the node's window. A node's window also
 has a tick box for each of its terminals, ``world-in-optional`` and so on,
-which does the same as the two buttons.
+which does the same as the two buttons. On the sheet, each terminal with
+nothing linked to it and not marked is drawn yellow, with a dot at each
+corner and halfway along each side, and its arrow black.
+
+.. figure:: shots/tcs-cfge-unlinked.png
+   :target: shots/tcs-cfge-unlinked.png
+   :alt: Part of the thermostat example's thermostat-common page: the
+         sensors temp_1, temp_2 and temp_3 and two computations beside
+         them. temp_2's lower terminal, moc-in, and gpio-out-tmass1's,
+         moc-out, are yellow boxes with black dots at their corners and
+         black arrows; every other terminal is a pale outlined box.
+
+   Two terminals with nothing linked to them and not marked optional,
+   drawn yellow: ``temp_2``'s ``moc-in`` and ``gpio-out-tmass1``'s
+   ``moc-out``.
 
 .. figure:: shots/tcs-cfge-concerns.png
    :target: shots/tcs-cfge-concerns.png
@@ -1060,7 +1104,7 @@ check the file's shape. See `Schemas beside the tree
 When a write fails
 ------------------
 
-A failed write is said twice: in red and bold on the bar, where it stays
+A failed write is said twice: in orange and bold on the bar, where it stays
 until a write succeeds, and in a small window headed *Something did not
 work.*, which says the session is still open and nothing has been lost. Put
 the cause right and press Save, or use Save as if the files cannot be written
@@ -1192,7 +1236,7 @@ Going on from the example under `Errors`_:
       :width: 100%
       :alt: The bar: an Undo button reading set address of "shunt", a
             greyed Redo arrow, 2 errors, and 1 edit can be undone; the
-            shunt below, red and selected.
+            shunt below, orange and selected.
 
       The last edit set the shunt's address, and the Undo button says so.
 
@@ -1200,7 +1244,7 @@ Going on from the example under `Errors`_:
       :width: 100%
       :alt: The bar: a greyed Undo arrow, a Redo button reading set
             address of "shunt", no errors button, and 0 edits can be
-            undone; the shunt below no longer red.
+            undone; the shunt below no longer orange.
 
       Press it. The address is put back and written, the errors go, and
       **Redo** offers to set it again.

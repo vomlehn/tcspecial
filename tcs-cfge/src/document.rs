@@ -10,7 +10,7 @@
 //!
 //! So a document may be invalid, says where and why, and is turned into the
 //! flight configuration only when asked. What is wrong is what the window
-//! draws in red; everything else about a node is drawn without it.
+//! draws in orange; everything else about a node is drawn without it.
 //!
 //! The document also holds what the vehicle does not care about -- where on the
 //! canvas each node sits -- because a person who arranges a diagram expects the
@@ -467,8 +467,8 @@ pub struct Document {
     ///
     /// A decision about this configuration rather than about this session, so
     /// it is written in the file's own `tcs-cfge` section beside where the
-    /// nodes were drawn: two people editing one configuration should not each have
-    /// to decide again that a device nobody reads yet is on purpose. See
+    /// nodes were drawn: two people editing one configuration should not each
+    /// have to decide again that a device nobody reads yet is on purpose. See
     /// [`Concern::key`].
     #[serde(
         default,
@@ -661,8 +661,8 @@ fn in_group(node: &Node, group: &str) -> bool {
 
 /// Something wrong with the document, and what it is attached to.
 ///
-/// The editor's errors, which are the only things drawn in red. Each names one
-/// node or one link, so the window can colour that thing rather than the
+/// The editor's errors, which are the only things drawn in orange. Each names
+/// one node or one link, so the window can colour that thing rather than the
 /// canvas.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fault {
@@ -5525,7 +5525,7 @@ mod tests {
     /// not.
     ///
     /// The same laziness, for the nodes. An editor that marked every empty
-    /// field in red would be calling a node somebody is partway through a
+    /// field in orange would be calling a node somebody is partway through a
     /// broken one -- and the thing that has to be true of a configuration
     /// before it flies is checked where the complaint can name the file and
     /// the line.
@@ -6190,7 +6190,7 @@ mod tests {
         );
     }
 
-    /// The faults the editor finds, each of which is what red marks.
+    /// The faults the editor finds, each of which is what orange marks.
     #[test]
     fn a_document_says_what_is_wrong_with_it() {
         let mut document = Document::new();

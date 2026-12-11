@@ -608,7 +608,7 @@ says so in words: <tt class="docutils literal">Arrange: 2 nodes are outside thei
 something;</li>
 <li>how many edits can be undone;</li>
 <li>the state of the files: <tt class="docutils literal">saved</tt>; <tt class="docutils literal">not saved</tt>, with Autosave off and
-edits the files do not have yet; what the last command did; or, in red
+edits the files do not have yet; what the last command did; or, in orange
 and bold, what stopped the last write.</li>
 </ul>
 </div>
@@ -685,11 +685,14 @@ edge, narrower than any node, with its type along its top and its name in
 the middle. It has at most two terminals, both on its right: an output at the
 top and an input below it. The lines of the physical model are dashed, where a
 configuration's links are solid.</p>
-<p><strong>Red means something is wrong</strong>, and nothing else on the sheet is red. A
-node with something wrong with it has its body drawn red, its outline, name
-and terminals left as they were, and it is also counted and named in words on
-the bar's errors button. A node whose type this build does not know is drawn
-as a small open square, which no real type is.</p>
+<p><strong>Orange means something is wrong</strong>, and nothing else on the sheet is
+orange. A node with something wrong with it has its body drawn orange, its
+outline left as it was and its name and terminals drawn in black, and it is
+also counted and named in words on the bar's errors button. A node whose type
+this build does not know is drawn as a small open square, which no real type
+is. A terminal nothing is linked to, and not marked optional, is drawn yellow
+with a dotted outline (see <a class="reference internal" href="#concerns">Concerns</a>). Red is not used: it is kept for what
+is safety-critical.</p>
 <p>A selected node, component or line is outlined in dark grey; a selected line
 is drawn over a wider line.</p>
 </div>
@@ -815,6 +818,24 @@ of it, here <tt class="docutils literal">read_size</tt>'s.</p>
 <p class="caption">The same window with the simulator file open too: the simulator's
 settings for the device follow in two columns, in italic, because they
 are written to the other file.</p>
+</div>
+<p>A rectangular wave's window (see &quot;rectangular_wave&quot; in the tcspecial
+manual) states its pulse duration or its duty factor, and shows the other,
+worked out from it, greyed in its empty box: type in that box and the node
+states that one instead, and then has to stop stating the other, since a
+wave stating both is refused. Below the fields is the wave drawn: two
+cycles of it, from where its rising edge crosses halfway between the two
+states, with the high state level with <tt class="docutils literal">1</tt> and the low with <tt class="docutils literal">0</tt>, and a
+dotted line where the wave is when tcspecial opens the node, which is its
+<tt class="docutils literal">phase</tt>. What the electronics it drives did before that is not known to
+the editor, and is not drawn. Nothing is drawn while the wave's settings
+cannot be read, as when a field is empty or wrong.</p>
+<div class="figure">
+<a class="reference external image-reference" href="shots/tcs-cfge-wave.png">
+<img alt="The window of the wave example's node pattern: function rectangular_wave, type-out u16, high_state 4000, low_state 100, period 2 s, pulse_duration showing 500 ms in grey, duty_factor 25 %, rise_time and fall_time 100 ms, phase 90 deg and poll_interval 50 ms. Below them the caption two cycles, from where the rising edge crosses halfway; dotted, where it starts, and a picture with 1 and 0 at its left: a line that is high for a short part of each of two cycles, its edges sloping, and a dotted vertical line where the first falling edge crosses halfway." src="shots/tcs-cfge-wave.png" />
+</a>
+<p class="caption">The wave example's <tt class="docutils literal">pattern</tt>: a duty factor of 25 % stated, and the
+pulse duration it comes to, 500 ms, shown greyed.</p>
 </div>
 <div class="section" id="choosing-a-device-s-part">
 <h3>Choosing a device's part</h3>
@@ -1063,7 +1084,7 @@ put down the Physical pane, or drag it there. A new component is named after
 its type, an underscore and a free number -- <tt class="docutils literal">heater_3</tt> -- and its window
 opens at once, showing its type's settings and what the simulator's own
 reader says is wrong with them, such as a figure without its unit. A
-component the reader would refuse is drawn red.</p>
+component the reader would refuse is drawn orange.</p>
 <p>A component is handled as a node is: dragged to move it, right-clicked for
 <strong>Edit</strong> and <strong>Delete</strong>, renamed in its window. A line from its output or
 input terminal to another component makes a physical connection; to a
@@ -1111,7 +1132,7 @@ file and the line it is about, as <tt class="docutils literal"><span class="pre"
 <tt class="docutils literal"><span class="pre">tcs-verify</span></tt> only warns of -- a node joined to nothing, or with fields it
 requires left empty, which is every node just placed -- is not an error and
 is not listed here, but counted with the concerns (see <a class="reference internal" href="#concerns">Concerns</a>). A node
-tcs-cfge finds wrong is drawn red, and is always in the menu. Choosing one
+tcs-cfge finds wrong is drawn orange, and is always in the menu. Choosing one
 goes to it:</p>
 <ul class="simple">
 <li>a node's error shows the node in the middle of its page, selected, with its
@@ -1134,7 +1155,7 @@ this session only and is not written anywhere. Either way every node is on
 the sheet in its pane, so a configuration can be looked at before it is put
 right.</p>
 <div class="figure">
-<img alt="The main window greyed, and in front of it a box headed This configuration has errors the vehicle would not fly with, saying Some nodes have attribute values that are not valid. There are other errors as well. Each is drawn in red. Choose one from the errors button on the bar to go to it. Buttons Copy, Quit and Ignore." src="shots/tcs-cfge-open-errors.png" style="width: 100%;" />
+<img alt="The main window greyed, and in front of it a box headed This configuration has errors the vehicle would not fly with, saying Some nodes have attribute values that are not valid. There are other errors as well. Each is drawn in orange. Choose one from the errors button on the bar to go to it. Buttons Copy, Quit and Ignore." src="shots/tcs-cfge-open-errors.png" style="width: 100%;" />
 <p class="caption">The battery example opened with the shunt's port changed to 99999 in
 the file.</p>
 </div>
@@ -1146,14 +1167,14 @@ what it says on the clipboard.</p>
 into the <tt class="docutils literal">shunt</tt>'s <tt class="docutils literal">address</tt> field:</p>
 <ol class="arabic">
 <li><div class="first figure">
-<img alt="A window headed Something is wrong with the configuration., saying in red: &quot;shunt&quot;: port 99999 is not a port -- a port is 1 to 65535, and 0 is &quot;whichever one is free&quot;, which a configuration cannot mean. Under it, in grey, it says the node is drawn in red and nothing has been lost. Copy and OK buttons." src="shots/tcs-cfge-error-1.png" />
+<img alt="A window headed Something is wrong with the configuration., saying in orange: &quot;shunt&quot;: port 99999 is not a port -- a port is 1 to 65535, and 0 is &quot;whichever one is free&quot;, which a configuration cannot mean. Under it, in grey, it says the node is drawn in orange and nothing has been lost. Copy and OK buttons." src="shots/tcs-cfge-error-1.png" />
 <p class="caption">The value is taken, and the window says what is wrong with it. Press
 <strong>OK</strong>.</p>
 </div>
 </li>
 <li><div class="first figure">
-<img alt="The bar, its Undo button reading set address of &quot;shunt&quot; and a new button 2 errors; on the sheet the shunt, marked 2, is drawn red." src="shots/tcs-cfge-error-2.png" style="width: 100%;" />
-<p class="caption">The <tt class="docutils literal">shunt</tt> is drawn red (2), and the bar has a <tt class="docutils literal">2 errors</tt>
+<img alt="The bar, its Undo button reading set address of &quot;shunt&quot; and a new button 2 errors; on the sheet the shunt, marked 2, is drawn orange." src="shots/tcs-cfge-error-2.png" style="width: 100%;" />
+<p class="caption">The <tt class="docutils literal">shunt</tt> is drawn orange (2), and the bar has a <tt class="docutils literal">2 errors</tt>
 button: the port, and the simulator's file, which cannot simulate a
 device on that port.</p>
 </div>
@@ -1164,9 +1185,9 @@ device on that port.</p>
 </div>
 </li>
 <li><div class="first figure">
-<img alt="The shunt's window: its name, its type network, the same sentence about port 99999 in red italic, and its fields -- protocol udp, address 127.0.0.1, port 99999 and the rest -- with, under them, the heading simulated sensor and the simulator's settings in two columns, in italic." src="shots/tcs-cfge-error-4.png" style="width: 100%;" />
+<img alt="The shunt's window: its name, its type network, the same sentence about port 99999 in orange italic, and its fields -- protocol udp, address 127.0.0.1, port 99999 and the rest -- with, under them, the heading simulated sensor and the simulator's settings in two columns, in italic." src="shots/tcs-cfge-error-4.png" style="width: 100%;" />
 <p class="caption">Choose the first. The <tt class="docutils literal">shunt</tt> is selected in the middle of the
-sheet and its window opens, saying the same thing in red. Put the port
+sheet and its window opens, saying the same thing in orange. Put the port
 right there, or press Undo (see <a class="reference internal" href="#undo-and-redo">Undo and redo</a>).</p>
 </div>
 </li>
@@ -1208,7 +1229,17 @@ with <strong>Unmark</strong>; they are not counted on the button. <strong>Go to 
 them opens the node's page, if it is a subdiagram's, with the node a third of
 the way down the window, and opens the node's window. A node's window also
 has a tick box for each of its terminals, <tt class="docutils literal"><span class="pre">world-in-optional</span></tt> and so on,
-which does the same as the two buttons.</p>
+which does the same as the two buttons. On the sheet, each terminal with
+nothing linked to it and not marked is drawn yellow, with a dot at each
+corner and halfway along each side, and its arrow black.</p>
+<div class="figure">
+<a class="reference external image-reference" href="shots/tcs-cfge-unlinked.png">
+<img alt="Part of the thermostat example's thermostat-common page: the sensors temp_1, temp_2 and temp_3 and two computations beside them. temp_2's lower terminal, moc-in, and gpio-out-tmass1's, moc-out, are yellow boxes with black dots at their corners and black arrows; every other terminal is a pale outlined box." src="shots/tcs-cfge-unlinked.png" />
+</a>
+<p class="caption">Two terminals with nothing linked to them and not marked optional,
+drawn yellow: <tt class="docutils literal">temp_2</tt>'s <tt class="docutils literal"><span class="pre">moc-in</span></tt> and <tt class="docutils literal"><span class="pre">gpio-out-tmass1</span></tt>'s
+<tt class="docutils literal"><span class="pre">moc-out</span></tt>.</p>
+</div>
 <div class="figure">
 <a class="reference external image-reference" href="shots/tcs-cfge-concerns.png">
 <img alt="A window headed Things that might be wrong. Under the heading Terminals with nothing linked to them, and under it Subdiagram &quot;thermostat-common&quot;, two rows, for gpio-out-tmass1's moc-out and temp_2's moc-in, each with Go to it and Mark optional buttons. Under Terminals marked optional, meant to be left unlinked, and the same subdiagram heading, three rows, for gpio-out-tmass2's moc-out and temp_1's and temp_3's moc-in, each with Go to it and Unmark. Copy and Close buttons at the foot." src="shots/tcs-cfge-concerns.png" />
@@ -1299,7 +1330,7 @@ check the file's shape. See <a class="reference external" href="tcs-cfge-design.
 </div>
 <div class="section" id="when-a-write-fails">
 <h2><a class="toc-backref" href="#toc-entry-33">When a write fails</a></h2>
-<p>A failed write is said twice: in red and bold on the bar, where it stays
+<p>A failed write is said twice: in orange and bold on the bar, where it stays
 until a write succeeds, and in a small window headed <em>Something did not
 work.</em>, which says the session is still open and nothing has been lost. Put
 the cause right and press Save, or use Save as if the files cannot be written
@@ -1410,12 +1441,12 @@ configuration starts with.</p>
 <p>Going on from the example under <a class="reference internal" href="#errors">Errors</a>:</p>
 <ol class="arabic">
 <li><div class="first figure">
-<img alt="The bar: an Undo button reading set address of &quot;shunt&quot;, a greyed Redo arrow, 2 errors, and 1 edit can be undone; the shunt below, red and selected." src="shots/tcs-cfge-undo-1.png" style="width: 100%;" />
+<img alt="The bar: an Undo button reading set address of &quot;shunt&quot;, a greyed Redo arrow, 2 errors, and 1 edit can be undone; the shunt below, orange and selected." src="shots/tcs-cfge-undo-1.png" style="width: 100%;" />
 <p class="caption">The last edit set the shunt's address, and the Undo button says so.</p>
 </div>
 </li>
 <li><div class="first figure">
-<img alt="The bar: a greyed Undo arrow, a Redo button reading set address of &quot;shunt&quot;, no errors button, and 0 edits can be undone; the shunt below no longer red." src="shots/tcs-cfge-undo-2.png" style="width: 100%;" />
+<img alt="The bar: a greyed Undo arrow, a Redo button reading set address of &quot;shunt&quot;, no errors button, and 0 edits can be undone; the shunt below no longer orange." src="shots/tcs-cfge-undo-2.png" style="width: 100%;" />
 <p class="caption">Press it. The address is put back and written, the errors go, and
 <strong>Redo</strong> offers to set it again.</p>
 </div>

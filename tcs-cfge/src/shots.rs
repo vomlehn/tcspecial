@@ -38,7 +38,7 @@ mod marker {
             background: transparent;
             Rectangle {
                 border-radius: 13px;
-                background: #E69F00;
+                background: #56B4E9;
                 border-width: 2px;
                 border-color: #000000;
                 Text {
@@ -1035,6 +1035,28 @@ fn a_devices_window(out: &Path, work: &Path) {
     session.close();
 }
 
+/// A rectangular wave's window: its settings, the duty factor it states
+/// and the pulse duration that follows from it, and its picture.
+///
+/// # Arguments
+///
+/// * `out`  - Where the picture goes.
+/// * `work` - The scratch directory.
+fn a_waves_window(out: &Path, work: &Path) {
+    let dir = copy_example(work, "wave");
+    let session = Session::open(&dir.join("wave.ytcs"), None, true);
+    let window = session.node_window("pattern");
+    Shot {
+        name: "wave",
+        window: window.window(),
+        size: (520, 900),
+        part: None,
+        markers: Vec::new(),
+    }
+    .take(out);
+    session.close();
+}
+
 /// A device's window with its part finder open, having searched for the
 /// parts the battery example's power monitor could be that measure
 /// current: what the manual's part finder section shows.
@@ -1099,6 +1121,28 @@ fn the_concerns(out: &Path, work: &Path) {
         std::fs::write(&file, lines.join("\n") + "\n").expect("written");
     }
     let session = Session::open(&top, None, true);
+
+    // The subdiagram's page, its two unmarked terminals drawn yellow.
+    session
+        .ui
+        .invoke_open_subdiagram("thermostat-common".into());
+    let page = session
+        .views
+        .borrow()
+        .open
+        .get("thermostat-common")
+        .expect("the page is open")
+        .clone_strong();
+    Shot {
+        name: "unlinked",
+        window: page.window(),
+        size: WIDE,
+        part: Some((390, 60, 640, 420)),
+        markers: Vec::new(),
+    }
+    .take(out);
+    page.hide().expect("the page closes");
+
     let window = session.concerns_window();
     Shot {
         name: "concerns",
@@ -1140,6 +1184,7 @@ fn screenshots() {
     finding_a_part(&out, &work.join("finding"));
     recovering(&out, &work.join("recovering"));
     the_concerns(&out, &work.join("concerns"));
+    a_waves_window(&out, &work.join("wave"));
 
     std::fs::remove_dir_all(&work).expect("the scratch directory goes");
 }

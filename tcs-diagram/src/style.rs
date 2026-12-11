@@ -17,10 +17,12 @@
 //! reader who cannot pick the shape out at a small size, and it is read
 //! without being decoded -- which is more than can be said for a legend.
 //!
-//! **Red means something is wrong.** No node type, no selection, no hover and
-//! no link is red. It is reserved so that red anywhere on the canvas means an
-//! error and can be looked for, which is worth more than a tenth palette
-//! entry.
+//! **Orange means something is wrong.** No node type, no selection, no hover
+//! and no link is orange. It is reserved so that orange anywhere on the canvas
+//! means an error and can be looked for, which is worth more than a tenth
+//! palette entry. Yellow, on a terminal, means something might be wrong: a
+//! terminal nothing is linked to. Red is not used at all: every TCS program
+//! keeps it for a situation that is safety-critical.
 
 /// The outline a node is drawn with.
 ///
@@ -341,11 +343,15 @@ pub const HEIGHT: u32 = 64;
 /// without opening it.
 pub const SUBDIAGRAM_HEIGHT: u32 = 80;
 
-/// The one red in the program, and the only thing it is used for.
+/// The error colour, Okabe and Ito's orange, and the only thing it is used
+/// for: a node whose configuration is refused, a link with an unbound input,
+/// a compute process that will not start. Nothing else.
 ///
-/// A node whose configuration is refused, a link with an unbound input, a
-/// compute process that will not start. Nothing else.
-pub const ERROR_TINT: &str = "#c0392b";
+/// Not red, which every TCS program keeps for a situation that is
+/// safety-critical. The same as `Colors.error` in tcs-ui's colors.slint,
+/// which the windows' words in it are drawn from; a test holds the two
+/// together.
+pub const ERROR_TINT: &str = "#E69F00";
 
 /// A type's terminals, as the canvas needs them.
 ///
@@ -2425,6 +2431,23 @@ impl NodeType {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The error colour drawn on the canvas is the one the windows' words
+    /// are drawn in: tcs-ui's `Colors.error`, which the Slint files read and
+    /// this constant states again for the Rust that paints a body.
+    #[test]
+    fn the_error_tint_is_tcs_uis() {
+        let colours = include_str!("../../tcs-ui/ui/colors.slint");
+        let said = colours
+            .lines()
+            .find_map(|line| {
+                line.trim()
+                    .strip_prefix("out property <color> error: ")?
+                    .strip_suffix(';')
+            })
+            .expect("colors.slint states the error colour");
+        assert_eq!(said, ERROR_TINT);
+    }
 
     /// A subdiagram's edge terminals are in its margins, each on the side
     /// and in the row its corner has on a box, and a line joins each at the

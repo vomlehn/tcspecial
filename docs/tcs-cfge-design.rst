@@ -675,7 +675,7 @@ a name nothing has -- ``heater_3`` -- with nothing stated, and opens the
 physical window on it, which shows its type's settings and, under them, what
 the simulator's own reader says is wrong with it as it is typed: a figure
 without its unit, one required and not given. A component the reader would
-refuse is drawn red on the canvas.
+refuse is drawn orange on the canvas.
 
 A component is then handled as a node is. Dragged, it moves, on the grid and
 inside its pane; a left click selects it, and a right click offers a menu of
@@ -966,25 +966,29 @@ A node that is wrong
 
 What is wrong with a node is not drawn on it as a sentence. A node of a type
 this build knows that is wrong -- a value a rule refuses, a name another node
-has -- keeps its shape, its edge and its type line, and is painted in the
-error red, the one red on the canvas (``error-ink`` in ``diagram.slint``); the
-marks drawn on its body stay white, so the one thing that changed is the thing
-that is wrong. A node of a type this build does not know is drawn differently
-as well: as a small plain rectangle, 104 by 40 where every other node is 152
-by 64, with a thin single edge and no terminals, in the same red
-(``tcs_diagram::view::node_look``). Showing it beats refusing the file: a
-configuration written for a later build is readable, and what cannot be
-placed is visibly what cannot be placed.
+has -- keeps its shape, its edge and its type line, and is painted in the error
+orange, the one orange on the canvas (``Colors.error`` in tcs-ui's
+``colors.slint``, which ``diagram.slint`` reads); the marks drawn on its body
+turn from white to black, which shows on so light a colour. Not red: red is
+kept for what is safety-critical, as IEC 60073 and EN 60204-1 keep it on
+machinery's indicators and controls, and ISO 3864 on safety signs, for danger,
+emergency and stop, and is drawn nowhere in the editor; a concern, which might
+be meant, is yellow (``Colors.concern``). A node of
+a type this build does not know is drawn differently as well: as a small plain
+rectangle, 104 by 40 where every other node is 152 by 64, with a thin single
+edge and no terminals, in the same orange (``tcs_diagram::view::node_look``).
+Showing it beats refusing the file: a configuration written for a later build
+is readable, and what cannot be placed is visibly what cannot be placed.
 
-So on the canvas the red is the whole of what marks a faulty node of a known
+So on the canvas the orange is the whole of what marks a faulty node of a known
 type, and colour must not carry a meaning alone. What does not depend on it is
 said off the canvas, in words: the errors button on the bar says how many
 errors there are -- *3 errors* -- and its menu has a line for each, naming the
 node, which goes to the node, chooses it and opens its window (see `Errors`_);
 the node's own window says what is wrong; and the alert says it the first time
 it is wrong (see `Alerts`_). The sentence was once drawn on the canvas, inside
-a box forty-eight pixels tall, which is a paragraph in the middle of a
-diagram; a diagram is read for its shape.
+a box forty-eight pixels tall, which is a paragraph in the middle of a diagram;
+a diagram is read for its shape.
 
 Colour
 ------
@@ -1039,7 +1043,8 @@ again rather than a value adjusted.
 Colour remains the redundant channel for all that. Nothing is told apart by
 colour alone: every type differs from every other in at least two of outline,
 border width, the line around it, height and the way its label is set, and a
-test fails if that stops being true. Red is reserved for things that are wrong.
+test fails if that stops being true. Orange is reserved for things that are
+wrong, and yellow, on a terminal, for what might be; red is not used.
 
 The colours themselves are three tiers of one hue family, lightest first: a
 **working pane** is the palest shade of it, a **link line** carrying that
@@ -1144,17 +1149,17 @@ at all while staying clear of the bodies. So both lines sit at 58.2 -- as light
 as a line can be here -- and the panes they are shades of are simply much
 paler than they are.
 
-A link line also has to be unmistakable from the fault red, which is the one
-colour that means something on its own. The device line was once a dusty red at
-hue 23 -- the fault's own side of the colour space, 27 CIE units from it, which
-is "another colour" to measure and "something is wrong with that line" to look
-at. It is a teal now, 42 units away, and the ground's line is a blue at 80.
-The floor is 35, asked under each of the four ways of seeing, and it is a floor
-for lines only. A node body is not held to it, a faulty node being painted the
-fault's red whole and named, in words, by the errors button's menu (see `A node
-that is wrong`_); a line that is wrong is lit as well as listed (see
-`Errors`_).
-
+A link line also has to be unmistakable from the fault colour, which is the one
+colour that means something on its own. When faults were red, the device line
+was once a dusty red at hue 23 -- the fault's own side of the colour space, 27
+CIE units from it, which is "another colour" to measure and "something is wrong
+with that line" to look at. It is a teal now, and the ground's line a blue, and
+both are further from the fault orange that replaced it than they were from the
+red. The floor is 35, asked under each of the four ways of seeing, and it is a
+floor for lines only. A node body is not held to it, a faulty node being
+painted the fault's orange whole and named, in words, by the errors button's
+menu (see `A node that is wrong`_); a line that is wrong is lit as well as
+listed (see `Errors`_).
 Getting the tiers cost two units of separation. Every colour of the scheme is
 held apart from every other -- the twenty of them, panes and lines and bodies
 together, under normal vision and each of the three dichromacies -- and the
@@ -1561,12 +1566,12 @@ are reading it, and an editor that insisted on one would be an editor to be
 remembered rather than used.
 
 The gesture will not make a link that the configuration check would refuse:
-nothing from a node to itself, nothing that carries one stream into the
-other, nothing the configuration has already, and nothing into an input
-something else feeds unless the node merges, as the ground's does. An editor
-that cannot make a bad link is worth more than one that makes it and marks it
-red -- and these refusals are the ways a person's hand slips, not ways of being
-wrong about the vehicle.
+nothing from a node to itself, nothing that carries one stream into the other,
+nothing the configuration has already, and nothing into an input something else
+feeds unless the node merges, as the ground's does. An editor that cannot make a
+bad link is worth more than one that makes it and marks it orange -- and these
+refusals are the ways a person's hand slips, not ways of being wrong about the
+vehicle.
 
 While a line is in hand, every click on the sheet is about the line. A layer
 over the whole sheet takes the clicks and the pointer's movement, and which
@@ -1818,6 +1823,16 @@ and puts the node a third of the way down the window, in full view and with
 room below it for the lines it is about, and opens the node's window, where a
 tick box for each terminal sets the same mark.
 
+On the sheet such a terminal is drawn yellow, a concern's colour
+(``Colors.concern`` in tcs-ui), with its arrow black and a dot at each corner
+and halfway along each side where the others have a solid outline: the dots
+say it where the yellow cannot be seen. From the warnings worked out at each
+refresh, so ``tcs-verify`` is not asked again for the drawing
+(``Views::mark_unlinked``). One marked optional is drawn as any other, its
+being left unlinked having been decided. tcspecial's visual window never
+draws them: what it draws has been verified, and its warnings are in its
+log.
+
 Setting one aside is an edit, so undo takes it back, and it is written in the
 file's own ``tcs-cfge`` section beside where the nodes were drawn: two people
 editing one configuration should not each have to decide again that a device
@@ -1860,8 +1875,8 @@ node joined to nothing, a node whose required fields are not all in -- which
 is every node the moment it is placed, and an errors button that counted
 them would say "2 errors" about a node nobody had had the chance to fill in:
 the editor would be crying wolf, against `The Editor Is Lazy`_. They are
-concerns, and counted there (see `Concerns`_). So every node drawn red is in
-the errors' menu, the red keying on the editor's own faults (see `A node
+concerns, and counted there (see `Concerns`_). So every node drawn orange is in
+the errors' menu, the orange keying on the editor's own faults (see `A node
 that is wrong`_), and nothing in the menu is something not yet done.
 
 **One button finds every error.** While the configuration has any, the bar has
@@ -1908,34 +1923,34 @@ for afterwards is what goes wrong *while somebody works*, which is news.
 Alerts
 ------
 
-Anything that goes wrong is said twice: in red at the end of the bar along the
-top of the window, and in a small window of its own that has to be acknowledged.
-The line on the bar is the state -- what stopped the last write, in red, and
-otherwise, not in red, what the last command did, ``not saved`` while Autosave
-is off and there are edits the files do not have, or ``saved`` -- and the window
-is the moment it happened. Both, because either alone is wrong: a line is easy
-to carry on typing past without reading, and the thing it says is the one thing
-in this editor that silence makes worse -- a full device stays full while every
-edit after it is one more the files do not have. The window says what failed,
-and says that the session is still open and nothing has been lost, because the
-useful response is to put the cause right and press Save rather than to start
-again.
+Anything that goes wrong is said twice: in orange at the end of the bar along
+the top of the window, and in a small window of its own that has to be
+acknowledged. The line on the bar is the state -- what stopped the last write,
+in orange, and otherwise, not in orange, what the last command did, ``not
+saved`` while Autosave is off and there are edits the files do not have, or
+``saved`` -- and the window is the moment it happened. Both, because either
+alone is wrong: a line is easy to carry on typing past without reading, and the
+thing it says is the one thing in this editor that silence makes worse -- a full
+device stays full while every edit after it is one more the files do not have.
+The window says what failed, and says that the session is still open and nothing
+has been lost, because the useful response is to put the cause right and press
+Save rather than to start again.
 
 Something wrong with the *configuration* goes there too, the first time it is
 wrong. A fault -- two nodes of one name, two lines into one input, a value a
 rule refuses -- is an error: ``tcs-verify`` fails on it and the flight software
-would refuse the file. The editor said so in red inside the node it is about
+would refuse the file. The editor said so in orange inside the node it is about
 and nowhere else, which is a sentence in a box forty-eight pixels tall, and on
 a canvas somebody is not looking at. So it is said in the window as well, with
 a heading of its own: "Something is wrong with the configuration" rather than
 "Something did not work", because the second is about a command that failed and
-there is nothing to press Save about. The red on the node stays, and so does
+there is nothing to press Save about. The orange on the node stays, and so does
 the sentence in that node's own window; the window is the moment it appeared.
 
 It appears once per thing that goes wrong, not once per edit. With a directory
 that cannot be written every edit fails with the same sentence, and a window
 that came back on each of them would be a window nobody could type past; the
-red line goes on saying it for as long as it is true. A failure that was put
+orange line goes on saying it for as long as it is true. A failure that was put
 right and then happened again is a new thing, and is shown again. A fault is
 remembered by its own sentence and forgotten when it stops being true, which is
 what makes "put right and made again" the same as "new". The window is
@@ -2100,6 +2115,21 @@ is before they choose it: on the name rather than over the box, which takes
 the pointer's presses itself and so cannot also be what a tip waits on. A
 simulator setting and a section parameter have no ``about`` in the tree, and
 show none.
+
+A rectangular wave's window shows what its numbers come to, from
+tcsprotocol's own reading of the wave (``RectangularWaveParams``), so that
+what the editor shows is what tcspecial sends. The one of pulse duration and
+duty factor the node does not state is shown greyed in its empty box, written
+as a node would state it: a placeholder rather than a value, because writing
+it would be stating both, which is refused. And the wave is drawn, two cycles
+of it from where the rising edge crosses halfway, IEEE Std 181's reference
+instant and the wave's own, its states normalised to ``1`` and ``0``, with a
+dotted line at its phase, where it starts when the node opens. The line's
+corners are ``RectangularWaveParams::outline``, beside ``value_at``, whose
+test holds the two to each other. Whatever the electronics it drives did
+before the node opened is not known to the editor and not drawn: from the
+first read, the value is the line's. Nothing is drawn, and nothing greyed,
+while the settings cannot be read.
 
 Every field of a node's window is in view at once, none scrolled out of sight:
 a field out of sight is one its reader does not know is there, and one Tab
@@ -2376,7 +2406,7 @@ An editor that insisted on a complete node before it would let you move on is
 an editor that fights a person working out what they are describing: a diagram
 is drawn by placing things and filling them in afterwards, in whatever order
 the thinking goes. So an empty field is a question not yet answered, not a
-fault, and nothing in the window is red for being blank. A field the
+fault, and nothing in the window is orange for being blank. A field the
 configuration will need says so with a mark beside its name, which is
 information rather than a complaint.
 

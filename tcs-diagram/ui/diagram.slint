@@ -8,6 +8,7 @@
 // which hold every path, size and colour drawn here: arithmetic in a layout
 // language is hard to read and impossible to test.
 import { Fonts } from "../../tcs-ui/ui/fonts.slint";
+import { Colors } from "../../tcs-ui/ui/colors.slint";
 
 // Whether this session may change the configuration: false for one started
 // with `--read-only`, which shows everything and changes nothing. Set from
@@ -68,7 +69,9 @@ export global Type {
 //     every other in at least two of outline, the line around it, border
 //     width and size,
 //     so a reader who sees no colour still sees distinguishable shapes.
-//   * red means something is wrong. No type, no selection and no link is red.
+//   * orange means something is wrong, and yellow on a terminal that it
+//     might be. No type, no selection and no link is either, and nothing is
+//     red, which is kept for what is safety-critical.
 //
 // Everything here is drawn from Slint's own primitives: a Rectangle with
 // square corners, one with a border-radius, one with a radius of half its
@@ -87,6 +90,12 @@ export struct TerminalView {
     // Whether the arrow points right, which is to say towards the devices,
     // and so which arrow is drawn. See style::Corner::rightward.
     rightward: bool,
+    // Whether nothing is linked to it and it is not marked optional, which
+    // tcs-verify warns of (tcsprotocol's Graph::unlinked_terminals): drawn
+    // yellow, a concern's colour, with a dotted outline, so that it is seen
+    // without the colour too. Never set by tcspecial's visual window, which
+    // draws a configuration that has been verified.
+    unlinked: bool,
 }
 
 export struct NodeView {
@@ -138,7 +147,7 @@ export struct NodeView {
     // tcs_diagram::look::MARK, tcs_diagram::look::tint_of and
     // tcs_diagram::look::line_ink.
     mark: color,
-    // Something is wrong with this node, which is what paints it red: the
+    // Something is wrong with this node, which is what paints it orange: the
     // outline, the label and the terminals, so colour is never the only thing
     // carrying it -- a faulty node is also drawn in the one shape no real type
     // uses.
@@ -249,7 +258,9 @@ export component Terminal inherits Rectangle {
     // from the sink that wants feeding. Which was pressed is what says which
     // end of the link the other one is.
     in property <bool> sink;
-
+    // Whether nothing is linked to it and it is not marked optional: see
+    // TerminalView::unlinked.
+    in property <bool> unlinked: false;
 
     // A line is taken in hand from this terminal. Where it goes is the next
     // click's business, which the sheet takes: see tcs-cfge's Surface.
@@ -262,13 +273,16 @@ export component Terminal inherits Rectangle {
 
     width: 24px;
     height: 10px;
-    border-width: 1px;
+    border-width: unlinked ? 0px : 1px;
     border-color: mark;
     border-radius: 1px;
     // Filled while the pointer is over it, as the old round handles were: a
     // target that answers the pointer is a target somebody can see they have
-    // hit before they let go. Pale, because it is drawn on the body.
-    background: touch.has-hover ? mark.with-alpha(0.85) : mark.with-alpha(0.25);
+    // hit before they let go. Pale, because it is drawn on the body. One
+    // nothing is linked to is yellow, and paler still under the pointer.
+    background: unlinked
+        ? (touch.has-hover ? Colors.concern.brighter(0.3) : Colors.concern)
+        : touch.has-hover ? mark.with-alpha(0.85) : mark.with-alpha(0.25);
 
     touch := TouchArea {
         width: 100%;
@@ -304,10 +318,30 @@ export component Terminal inherits Rectangle {
         viewbox-y: 0;
         viewbox-width: 24;
         viewbox-height: 10;
-        fill: mark;
+        // Black on yellow, which is 15.9 to one, where the pale mark would
+        // barely show.
+        fill: unlinked ? #000000 : mark;
         commands: rightward
             ? "M 4 3.5 L 13 3.5 L 13 1 L 20 5 L 13 9 L 13 6.5 L 4 6.5 Z"
             : "M 20 3.5 L 11 3.5 L 11 1 L 4 5 L 11 9 L 11 6.5 L 20 6.5 Z";
+    }
+
+    // The dotted outline of one nothing is linked to, in place of the
+    // solid border: what tells it apart where the yellow cannot be seen.
+    if unlinked: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 10;
+        fill: #000000;
+        // A dot at each corner and halfway along each side: few enough to
+        // leave the arrow clear in a box ten pixels tall.
+        commands: "M 0 0 l 2 0 l 0 2 l -2 0 Z M 11 0 l 2 0 l 0 2 l -2 0 Z "
+            + "M 22 0 l 2 0 l 0 2 l -2 0 Z M 0 4 l 2 0 l 0 2 l -2 0 Z "
+            + "M 22 4 l 2 0 l 0 2 l -2 0 Z M 0 8 l 2 0 l 0 2 l -2 0 Z "
+            + "M 11 8 l 2 0 l 0 2 l -2 0 Z M 22 8 l 2 0 l 0 2 l -2 0 Z";
     }
 }
 
@@ -355,19 +389,16 @@ export component NodeShape inherits Rectangle {
     callback edit-requested();
     callback delete-requested();
 
-    // The error colour, and the only place in this file it appears.
-    //
-    // A single definition so that "is anything red" is a question with one
-    // answer: if this is the only red, then red on the canvas means a fault
-    // and nothing else.
-    property <color> error-ink: #c0392b;
-
-    property <color> ink: node.faulty ? error-ink : node.tint;
+    // The error colour, tcs-ui's, which is style::ERROR_TINT, and the only
+    // place in this file it appears: if this is the only orange, then orange
+    // on the canvas means a fault and nothing else. Not red, which is kept
+    // for what is safety-critical.
+    property <color> ink: node.faulty ? Colors.error : node.tint;
     // What is drawn on the body, as against what the body is painted: see
-    // NodeView::mark. A faulty node keeps it -- the body goes red and the
-    // marks stay pale, so the one thing that changed is the thing that is
-    // wrong.
-    property <color> mark: node.mark;
+    // NodeView::mark. A faulty node's marks are black, the pale ones the
+    // other bodies carry not showing on so light an orange (9.3 to one
+    // against 2.3).
+    property <color> mark: node.faulty ? #000000 : node.mark;
 
     // How far a press may wander and still be a click rather than a drag.
     // Three pixels: enough for a hand on a mouse, far less than anything
@@ -763,6 +794,7 @@ export component NodeShape inherits Rectangle {
         x: node.moc-in.x + drag-x;
         y: node.moc-in.y + drag-y;
         rightward: node.moc-in.rightward;
+        unlinked: node.moc-in.unlinked;
         dragged(x, y) => {
             link-dragging(node.x + node.moc-in.x + x,
                           node.y + node.moc-in.y + y);
@@ -776,6 +808,7 @@ export component NodeShape inherits Rectangle {
         x: node.moc-out.x + drag-x;
         y: node.moc-out.y + drag-y;
         rightward: node.moc-out.rightward;
+        unlinked: node.moc-out.unlinked;
         dragged(x, y) => {
             link-dragging(node.x + node.moc-out.x + x,
                           node.y + node.moc-out.y + y);
@@ -789,6 +822,7 @@ export component NodeShape inherits Rectangle {
         x: node.world-in.x + drag-x;
         y: node.world-in.y + drag-y;
         rightward: node.world-in.rightward;
+        unlinked: node.world-in.unlinked;
         dragged(x, y) => {
             link-dragging(node.x + node.world-in.x + x,
                           node.y + node.world-in.y + y);
@@ -802,6 +836,7 @@ export component NodeShape inherits Rectangle {
         x: node.world-out.x + drag-x;
         y: node.world-out.y + drag-y;
         rightward: node.world-out.rightward;
+        unlinked: node.world-out.unlinked;
         dragged(x, y) => {
             link-dragging(node.x + node.world-out.x + x,
                           node.y + node.world-out.y + y);

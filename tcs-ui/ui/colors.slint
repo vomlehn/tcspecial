@@ -10,4 +10,25 @@ export global Colors {
     // keeps for nothing heard yet, and not a near-white, so that every
     // window, Slint or Tk, is the same colour.
     out property <color> window: #ffffff;
+
+    // What is wrong and what might be, from the Okabe-Ito palette, which a
+    // colour-blind reader can tell apart. Red is not among them: red is kept
+    // for a situation that is safety-critical, such as a vehicle reporting
+    // that something on it is wrong (the beacon's light, tcs-ui's
+    // beacon.slint), so that red is never seen for less. Neither is ever
+    // the only sign: an error says it is one in words, and a drawn thing in
+    // these colours has an outline of its own as well.
+    //
+    // An error: something that must be put right, such as a node whose
+    // configuration is refused. Orange, filling a shape.
+    out property <color> error: #E69F00;
+    // An error's words, in the same orange darkened until it can be read on
+    // the window's white (5.4 to 1, as the red it replaced was).
+    out property <color> error-text: #a65300;
+    // A concern: something that might be wrong, and might be meant, such as
+    // a terminal nothing is linked to. Yellow, filling a shape.
+    out property <color> concern: #F0E442;
+    // A concern's words, in a yellow darkened until it can be read on white
+    // (6.3 to 1), and further from the error's orange than a brown would be.
+    out property <color> concern-text: #706000;
 }

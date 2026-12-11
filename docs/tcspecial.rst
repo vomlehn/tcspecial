@@ -6617,9 +6617,9 @@ simulated nor real. Its settings are a function generator's, as IEEE Std
    lies inside the pulse and half outside it, so the two halves together
    may not be longer than the time high or the time low.
 ``phase``
-   Where in the cycle it starts, in degrees from the start of the rising
-   edge, such as ``90 deg``: at least 0 and less than 360, and ``0 deg``
-   where it says none.
+   Where in the cycle it starts, in degrees from where the rising edge crosses
+   halfway between the states, such as ``90 deg``: at least 0 and less than
+   360, and ``0 deg`` where it says none.
 ``poll_interval``
    How often it is read, each read sending the value for that moment. Read
    on every pass where it says none.

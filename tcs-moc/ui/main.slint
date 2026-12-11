@@ -418,7 +418,7 @@ component DiffersPanel inherits Rectangle {
             text: root.heading;
             font-size: Fonts.window;
             font-weight: 700;
-            color: #c0392b;
+            color: Colors.error-text;
         }
         Copyable {
             text: root.message;
@@ -485,9 +485,9 @@ component NoticePanel inherits Rectangle {
             text: root.heading;
             font-size: Fonts.window;
             font-weight: 700;
-            // Red for an error and amber for an advisory, and never the
+            // Orange for an error and yellow for an advisory, and never the
             // colour alone: the heading and the buttons say which it is.
-            color: root.asks ? #b45309 : #c0392b;
+            color: root.asks ? Colors.concern-text : Colors.error-text;
         }
         Copyable {
             text: root.message;
@@ -830,7 +830,7 @@ export component MainWindow inherits Window {
                                     text: "Status: " + ci-status;
                                     color: ci-status == "Connected"
                                         ? #008000
-                                        : #ff0000;
+                                        : Colors.error-text;
                                     vertical-alignment: center;
                                 }
                             }

@@ -784,6 +784,9 @@ fn node_view(look: NodeLook) -> ui::NodeView {
         x: look.x,
         y: look.y,
         rightward: look.rightward,
+        // A configuration tcspecial runs has been verified, and what it
+        // was warned of is in its log, not drawn.
+        unlinked: false,
     };
     ui::NodeView {
         name: look.name.into(),

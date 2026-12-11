@@ -3727,8 +3727,9 @@ that an engineer reads a node the way they read the instrument:
      - how long the edges take, from one state to the other: ``0 s`` where
        a node states none
    * - ``phase``
-     - where in the cycle it starts, in degrees from the start of the rising
-       edge: ``90 deg``, and ``0 deg`` where a node states none
+     - where in the cycle it starts, in degrees from where the rising edge
+       crosses halfway between the states: ``90 deg``, and ``0 deg`` where a
+       node states none
    * - ``poll_interval``
      - how often it is read, as for any node that is read: on every pass
        where it states none
@@ -3763,7 +3764,7 @@ Requirement
     with its sign, above 0 and at most 100; a pulse duration is above
     nought and at most the period. A duty factor of 100 % is a wave that is
     always high. tcs-cfge shows the one a node does not state, worked out
-    from the other.
+    from the other, and draws the wave.
 
 Requirement
     Its edges fit: the pulse duration is measured from the halfway level on
@@ -3789,10 +3790,13 @@ Requirement
 Requirement
     The value at an instant is worked out from the time since the node was
     opened, on the vehicle's monotonic clock, shifted by the phase. A cycle
-    starts at the start of the rising edge: the value rises along a straight
-    line from the low state to the high state over the rise time, stays at
-    the high state, falls along a straight line over the fall time, and stays
-    at the low state until the period ends. On an edge the value sent is the
+    starts where the rising edge crosses halfway between the states, IEEE Std
+    181's reference instant, from which the pulse duration is measured too, so
+    that the phase and the pulse duration count from one instant; the rising
+    edge begins half the rise time before it. The value rises along a straight
+    line from the low state to the high state over the rise time, stays at the
+    high state, falls along a straight line over the fall time, and stays at
+    the low state until the next rising edge. On an edge the value sent is the
     whole number nearest the line, worked out in whole numbers so that a
     ``u64`` loses nothing. The wall clock is not used: a clock set from the
     ground would move the wave.
@@ -7648,7 +7652,7 @@ Requirement
 Requirement
     tcs-moc's plot window draws a thermostat's band behind the panel of the
     unit it reads: white within one ``half_band`` of the setpoint, pale
-    yellow within two, pale red beyond, each region said in words and the
+    yellow within two, pale orange beyond, each region said in words and the
     band named in the legend, so that colour is never the only cue. The
     panel's scale takes in two half bands either side of the setpoint. Of
     several thermostats reading one unit, the band drawn is that of the one
@@ -9730,6 +9734,17 @@ Requirement
     the line's place among the configuration's links counted one per
     destination, by the node each leaves and then by where it goes, which is
     the order tcs-cfge draws them in.
+
+Requirement
+    The visual window's colours are tcs-ui's and tcs-diagram's, which every TCS
+    window shares, and it shows no red: red is kept for what is
+    safety-critical, as IEC 60073 and EN 60204-1 keep it on machinery's
+    indicators and controls, and ISO 3864 on safety signs, for danger,
+    emergency and stop, and the window is never flown. Where it shows an error,
+    something that must be put right, it is orange (tcs-ui's ``Colors.error``),
+    and a concern, something that might be wrong and might be meant, yellow
+    (``Colors.concern``), each darkened for words on white and never the only
+    sign.
 
 tcsmoc
 ----------

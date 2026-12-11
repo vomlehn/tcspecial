@@ -4169,8 +4169,9 @@ halfway between the states: <tt class="docutils literal">500 ms</tt></td>
 a node states none</td>
 </tr>
 <tr><td><tt class="docutils literal">phase</tt></td>
-<td>where in the cycle it starts, in degrees from the start of the rising
-edge: <tt class="docutils literal">90 deg</tt>, and <tt class="docutils literal">0 deg</tt> where a node states none</td>
+<td>where in the cycle it starts, in degrees from where the rising edge
+crosses halfway between the states: <tt class="docutils literal">90 deg</tt>, and <tt class="docutils literal">0 deg</tt> where a
+node states none</td>
 </tr>
 <tr><td><tt class="docutils literal">poll_interval</tt></td>
 <td>how often it is read, as for any node that is read: on every pass
@@ -4206,7 +4207,7 @@ refused, naming both attributes. The duty factor is a percentage, written
 with its sign, above 0 and at most 100; a pulse duration is above
 nought and at most the period. A duty factor of 100 % is a wave that is
 always high. tcs-cfge shows the one a node does not state, worked out
-from the other.</dd>
+from the other, and draws the wave.</dd>
 <dt>Requirement</dt>
 <dd>Its edges fit: the pulse duration is measured from the halfway level on
 the rising edge to the halfway level on the falling edge, as IEEE Std 181
@@ -4228,10 +4229,13 @@ the only thing that reads it.</dd>
 <dt>Requirement</dt>
 <dd>The value at an instant is worked out from the time since the node was
 opened, on the vehicle's monotonic clock, shifted by the phase. A cycle
-starts at the start of the rising edge: the value rises along a straight
-line from the low state to the high state over the rise time, stays at
-the high state, falls along a straight line over the fall time, and stays
-at the low state until the period ends. On an edge the value sent is the
+starts where the rising edge crosses halfway between the states, IEEE Std
+181's reference instant, from which the pulse duration is measured too, so
+that the phase and the pulse duration count from one instant; the rising
+edge begins half the rise time before it. The value rises along a straight
+line from the low state to the high state over the rise time, stays at the
+high state, falls along a straight line over the fall time, and stays at
+the low state until the next rising edge. On an edge the value sent is the
 whole number nearest the line, worked out in whole numbers so that a
 <tt class="docutils literal">u64</tt> loses nothing. The wall clock is not used: a clock set from the
 ground would move the wave.</dd>
@@ -7893,7 +7897,7 @@ advisory pop-up instead, which lets the operator go on or cancel.</dd>
 <dt>Requirement</dt>
 <dd>tcs-moc's plot window draws a thermostat's band behind the panel of the
 unit it reads: white within one <tt class="docutils literal">half_band</tt> of the setpoint, pale
-yellow within two, pale red beyond, each region said in words and the
+yellow within two, pale orange beyond, each region said in words and the
 band named in the legend, so that colour is never the only cue. The
 panel's scale takes in two half bands either side of the setpoint. Of
 several thermostats reading one unit, the band drawn is that of the one
@@ -10045,6 +10049,16 @@ window looks at the table every 40 milliseconds, well inside
 the line's place among the configuration's links counted one per
 destination, by the node each leaves and then by where it goes, which is
 the order tcs-cfge draws them in.</dd>
+<dt>Requirement</dt>
+<dd>The visual window's colours are tcs-ui's and tcs-diagram's, which every TCS
+window shares, and it shows no red: red is kept for what is
+safety-critical, as IEC 60073 and EN 60204-1 keep it on machinery's
+indicators and controls, and ISO 3864 on safety signs, for danger,
+emergency and stop, and the window is never flown. Where it shows an error,
+something that must be put right, it is orange (tcs-ui's <tt class="docutils literal">Colors.error</tt>),
+and a concern, something that might be wrong and might be meant, yellow
+(<tt class="docutils literal">Colors.concern</tt>), each darkened for words on white and never the only
+sign.</dd>
 </dl>
 </div>
 <div class="section" id="tcsmoc">

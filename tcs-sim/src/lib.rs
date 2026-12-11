@@ -2590,7 +2590,7 @@ mod tests {
         // and the button cannot come to disagree either.
         assert!(
             source.contains(&format!(
-                "device-status == \"{}\" ? black : red",
+                "device-status == \"{}\" ? black : Colors.error-text",
                 RUNNING_STATUS
             )),
             "{} does not colour the status line on {:?}",

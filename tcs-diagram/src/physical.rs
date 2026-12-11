@@ -50,7 +50,7 @@ pub struct Component<'a> {
     pub name: &'a str,
     /// Its type: `heater`, `thermal_mass` and so on.
     pub kind: &'a str,
-    /// Whether something is wrong with it, which paints it red.
+    /// Whether something is wrong with it, which paints it orange.
     pub faulty: bool,
     /// Where the simulator file's `tcs-cfge` section says it was put, if it
     /// says.

@@ -11,9 +11,10 @@
 //! * **Nothing is told apart by colour alone.** Every node type differs from
 //!   every other in at least two of outline, the line around it, border width
 //!   and size;
-//!   see `style.rs`, where a test fails if that stops being true. Red is
+//!   see `style.rs`, where a test fails if that stops being true. Orange is
 //!   reserved for things that are wrong, and is the only colour with a meaning
-//!   of its own.
+//!   of its own but for the yellow of a terminal nothing is linked to; red
+//!   is not used, being kept for what is safety-critical.
 //! * **Every edit is written as it is made**, which is `editor.rs`, and
 //!   written in a way that cannot damage the file that was there, which is
 //!   `save.rs`. Saving is therefore never something a person has to remember.
@@ -82,6 +83,9 @@ use style::NodeType;
 use subdiagram::{Home, Qualified};
 use tcsprotocol::graph::check::{Problem, Severity};
 use tcsprotocol::node::chip;
+use tcsprotocol::node::vehicle::compute::{
+    rectangular_wave, RectangularWaveParams,
+};
 
 slint::include_modules!();
 
@@ -551,6 +555,55 @@ impl Views {
         window.set_can_paste(self.held.clipping.borrow().is_some());
     }
 
+    /// Draws in yellow each terminal of a page's nodes that tcs-verify
+    /// warned has nothing linked to it and is not marked optional.
+    ///
+    /// From the warnings worked out at this refresh, kept in `unfinished`,
+    /// rather than by asking again: tcs-verify reads the files, and once
+    /// per edit is enough. A terminal marked optional is not drawn so, its
+    /// being left unlinked having been decided.
+    ///
+    /// # Arguments
+    ///
+    /// * `window` - The page's window, its nodes already drawn.
+    /// * `home`   - The page: `None` for the top.
+    fn mark_unlinked(&self, window: &MainWindow, home: &Home) {
+        let unfinished = self.unfinished.borrow();
+        let nodes = window.get_nodes();
+        for at in 0..nodes.row_count() {
+            let Some(mut view) = nodes.row_data(at) else {
+                continue;
+            };
+            let absolute = Qualified::of(view.name.as_str(), home).absolute();
+            let mut changed = false;
+            for concern in unfinished.iter() {
+                let Concern::Terminal {
+                    node,
+                    terminal,
+                    optional: false,
+                } = concern
+                else {
+                    continue;
+                };
+                if *node != absolute {
+                    continue;
+                }
+                let drawn = match terminal.as_str() {
+                    "world-in" => &mut view.world_in,
+                    "world-out" => &mut view.world_out,
+                    "moc-in" => &mut view.moc_in,
+                    "moc-out" => &mut view.moc_out,
+                    _ => continue,
+                };
+                drawn.unlinked = true;
+                changed = true;
+            }
+            if changed {
+                nodes.set_row_data(at, view);
+            }
+        }
+    }
+
     /// Says what went wrong where it cannot be missed.
     ///
     /// Once per thing that goes wrong, and that is what `alerted` is for:
@@ -558,7 +611,7 @@ impl Views {
     /// would be one nobody could type past. A trouble that is still the same
     /// trouble has already been said.
     ///
-    /// The red line in the bar stays as well, and the two are not the same
+    /// The orange line in the bar stays as well, and the two are not the same
     /// thing: the line is the state -- "saved", or what is wrong with the last
     /// save -- and this is the moment it went wrong. An error nobody sees is
     /// an error that gets worse: a full device stays full while every edit
@@ -590,13 +643,13 @@ impl Views {
     /// A fault is an error: two nodes of one name, two lines into one input, a
     /// value a rule refuses. The configuration will not fly with one in it, so
     /// `tcs-verify` fails and the flight software would refuse the file -- and
-    /// until now the editor said it in red on the node and nowhere else, which
-    /// is a sentence inside a box forty-eight pixels tall.
+    /// until now the editor said it in orange on the node and nowhere else,
+    /// which is a sentence inside a box forty-eight pixels tall.
     ///
     /// Once per fault, and the set of what has been said is kept so that a
     /// fault put right and made again is said again: every edit refreshes
     /// every window, and a window that came back on each of them would be one
-    /// nobody could type past. The red on the node stays, and so does the
+    /// nobody could type past. The orange on the node stays, and so does the
     /// sentence in the node's own window; this is the moment it appeared.
     ///
     /// # Arguments
@@ -632,7 +685,7 @@ impl Views {
         self.say(
             "Something is wrong with the configuration.",
             &said,
-            "It is drawn in red on the node it is about, and said again in \
+            "It is drawn in orange on the node it is about, and said again in \
              that node's own window. Nothing has been lost, and the \
              configuration will not fly until it is put right.",
         );
@@ -805,6 +858,7 @@ impl Views {
                 (held.as_ref(), lit.as_ref()),
             );
             self.mark_also(&top, "");
+            self.mark_unlinked(&top, &None);
             top.set_closed(!editor.is_open());
         }
         for (name, window) in &self.open {
@@ -819,6 +873,7 @@ impl Views {
                 (held.as_ref(), lit.as_ref()),
             );
             self.mark_also(window, name);
+            self.mark_unlinked(window, &Some(name.clone()));
         }
         // The same list in every window, each of which has the button; and
         // what might be wrong, counted on the two buttons beside it, the list
@@ -2900,6 +2955,68 @@ macro_rules! fit {
     }};
 }
 
+/// Reads a node as a rectangular wave, by tcsprotocol's own reading of one,
+/// so that what the editor shows of it is what tcspecial will send.
+///
+/// # Arguments
+///
+/// * `node` - The node.
+///
+/// # Returns
+///
+/// The wave's settings; `None` for a node that is not a rectangular wave,
+/// or one that cannot be read yet, what is wrong with it being said
+/// elsewhere.
+fn wave_of(node: &document::Node) -> Option<RectangularWaveParams> {
+    if node.node_type != "compute"
+        || node.function() != Some("rectangular_wave")
+    {
+        return None;
+    }
+    let said: BTreeMap<String, tcsprotocol::Scalar> = node
+        .attributes
+        .iter()
+        .map(|(name, value)| {
+            (name.clone(), tcsprotocol::Scalar::of(value.as_str()))
+        })
+        .collect();
+    rectangular_wave::params_of(&said).ok()
+}
+
+/// How a rectangular wave's picture is drawn in its window: two cycles of
+/// its outline, and a dotted line where it is when the node opens.
+///
+/// In a viewbox 200 wide and 40 tall, a cycle to each half, the high state
+/// at 4 and the low at 36, so that the line is never drawn on the edge.
+///
+/// # Arguments
+///
+/// * `wave` - The wave.
+///
+/// # Returns
+///
+/// The line, as path data; and the dotted line, as path data for its dots.
+fn wave_picture(wave: &RectangularWaveParams) -> (String, String) {
+    let place = |cycle: usize, (share, level): (f64, f64)| {
+        (100.0 * (cycle as f64 + share), 36.0 - 32.0 * level)
+    };
+    let mut line = String::new();
+    for cycle in 0..2 {
+        for corner in wave.outline() {
+            let (x, y) = place(cycle, corner);
+            let verb = if line.is_empty() { 'M' } else { 'L' };
+            line.push_str(&format!("{verb} {x:.2} {y:.2} "));
+        }
+    }
+    let x = 100.0 * wave.start_share();
+    let dots: String = (0..10)
+        .map(|dot| {
+            format!("M {:.2} {} l 1 0 l 0 2 l -1 0 Z ", x - 0.5, 4 * dot)
+        })
+        .collect();
+    (line.trim_end().to_string(), dots.trim_end().to_string())
+}
+
 /// Puts what a node says about itself into its own window.
 ///
 /// Everything its type declares, whatever else it holds, and -- below a rule
@@ -2918,7 +3035,7 @@ fn put_node(window: &NodeWindow, editor: &Editor, node: &str) {
         Some(&Qualified::parse(node).node),
     );
 
-    // What is wrong with what it says, if anything: the same red the canvas
+    // What is wrong with what it says, if anything: the same orange the canvas
     // draws, where somebody typing is looking.
     let fault = editor
         .faults()
@@ -2955,6 +3072,12 @@ fn put_node(window: &NodeWindow, editor: &Editor, node: &str) {
         _ => (String::new(), false, String::new()),
     };
     window.set_has_part(part.is_some());
+    let (wave, start) = found
+        .and_then(wave_of)
+        .map(|wave| wave_picture(&wave))
+        .unwrap_or_default();
+    window.set_wave(wave.into());
+    window.set_wave_start(start.into());
     window.set_part_shown(
         part.as_ref().map(part_shown).unwrap_or_default().into(),
     );
@@ -5076,7 +5199,7 @@ fn errors_said(troubles: &[Trouble]) -> String {
         return String::new();
     }
     said.push(
-        "Each is drawn in red. Choose one from the errors button on the bar \
+        "Each is drawn in orange. Choose one from the errors button on the bar \
          to go to it.",
     );
     said.join("\n")
@@ -5091,7 +5214,7 @@ fn errors_said(troubles: &[Trouble]) -> String {
 ///
 /// It says what kinds of error there are and nothing more: each one is in
 /// the errors button's menu, which goes to it. Ignore takes the warning
-/// away and leaves the errors as they are -- red on the canvas, listed by
+/// away and leaves the errors as they are -- orange on the canvas, listed by
 /// the button, refused by `tcs-verify` -- and Quit leaves the editor.
 ///
 /// # Arguments
@@ -5113,7 +5236,7 @@ fn warn_of_errors(editor: &Rc<RefCell<Editor>>, views: &Rc<RefCell<Views>>) {
     {
         let editor = editor.clone();
         let views = views.clone();
-        // The errors stay, drawn in red and listed by the button, and none
+        // The errors stay, drawn in orange and listed by the button, and none
         // of them is alerted again this session.
         window.on_problems_ignored(move || {
             ignore_faults(&editor, &views);
@@ -5246,8 +5369,8 @@ fn settled(editor: &Rc<RefCell<Editor>>, views: &Rc<RefCell<Views>>) {
 /// Every fault the document has now is counted as said, so the alert does not
 /// raise it again -- and so the window that asked about them does not come
 /// back. The configuration is not changed: the nodes stay as they are, on the
-/// canvas in their own panes, drawn in red, and `tcs-verify` still refuses the
-/// file. What stops is the asking.
+/// canvas in their own panes, drawn in orange, and `tcs-verify` still refuses
+/// the file. What stops is the asking.
 ///
 /// It is for the session rather than for the file, which is the distinction
 /// worth stating. A decision about a *concern* is written into the file, that
@@ -5474,7 +5597,7 @@ fn hide_deleting(views: &Rc<RefCell<Views>>) {
 /// again, so acknowledging one thing does not throw away the means of saying
 /// the next.
 ///
-/// Without a window there is still the red line in the bar and the error
+/// Without a window there is still the orange line in the bar and the error
 /// output, so this failing is a quieter editor and not a broken one.
 ///
 /// # Arguments
@@ -5530,8 +5653,8 @@ fn alerting(views: &Rc<RefCell<Views>>) {
     }
 }
 
-/// Leaves the configuration -- the editor, or only the configuration -- offering
-/// first to write anything the files do not have.
+/// Leaves the configuration -- the editor, or only the configuration --
+/// offering first to write anything the files do not have.
 ///
 /// Normally there is nothing to offer: every edit is written as it is made, so
 /// the files are already the configuration in the window, and this goes
@@ -6469,7 +6592,7 @@ fn put_group(window: &GroupWindow, editor: &Editor, group: &str) {
     if !refilled(&window.get_fields(), &fields) {
         window.set_fields(ModelRc::from(Rc::new(VecModel::from(fields))));
     }
-    // The same red the main window shows, because somebody typing in here
+    // The same orange the main window shows, because somebody typing in here
     // should not have to look at the other one to find out that nothing is
     // reaching the disk.
     window.set_trouble(editor.trouble().unwrap_or_default().into());
@@ -6587,6 +6710,7 @@ fn put_parameters(window: &ParametersWindow, editor: &Editor) {
                 // which is about node types: each is a box to write in until
                 // something says otherwise.
                 kind: nodes::TEXT.into(),
+                derived: Default::default(),
             }
         })
         .collect();
@@ -6703,6 +6827,7 @@ fn settings_of(
             // `tcsprotocol::sim_config` rather than by the tree, so they
             // are boxes to write in until that says what each takes.
             kind: nodes::TEXT.into(),
+            derived: Default::default(),
         })
         .collect();
 
@@ -6721,6 +6846,7 @@ fn settings_of(
             is_heading: false,
             simulated: true,
             kind: nodes::TEXT.into(),
+            derived: Default::default(),
         });
     }
     shown
@@ -7304,9 +7430,23 @@ fn panel_of(
                 is_heading: false,
                 simulated: false,
                 kind: attribute.kind.clone().into(),
+                derived: Default::default(),
             }
         })
         .collect();
+
+    // A rectangular wave states its pulse duration or its duty factor, each
+    // fixing the other, and shows the one it does not state. Nothing where
+    // the wave cannot be read yet: what is wrong with it is said elsewhere.
+    if let Some(wave) = wave_of(node) {
+        for field in fields.iter_mut().filter(|f| f.value.is_empty()) {
+            field.derived = match field.name.as_str() {
+                "duty_factor" => wave.duty_factor_text().into(),
+                "pulse_duration" => wave.pulse_duration_text().into(),
+                _ => continue,
+            };
+        }
+    }
 
     // Each terminal the node has, and whether it is meant to be left with
     // nothing linked to it: the mark tcs-verify reads, offered here beside
@@ -7354,6 +7494,7 @@ fn panel_of(
             is_heading: false,
             simulated: false,
             kind: nodes::BOOLEAN.into(),
+            derived: Default::default(),
         });
     }
 
@@ -7375,6 +7516,7 @@ fn panel_of(
             is_heading: false,
             simulated: false,
             kind: nodes::TEXT.into(),
+            derived: Default::default(),
         });
     }
 
@@ -7412,6 +7554,7 @@ fn panel_of(
                 // A rule across the panel rather than a field: it takes
                 // nothing, so what it would be typed with is not a question.
                 kind: nodes::TEXT.into(),
+                derived: Default::default(),
             });
             fields.extend(
                 settings_of(&crate::sim::Simulator::fields(true), said)
@@ -7657,7 +7800,7 @@ fn lines_of(
 ///
 /// A component the reader would refuse is drawn faulty, by what
 /// [`crate::sim::World::problems`] says, which is the reader's own checking:
-/// so a figure without its unit is red on the canvas as well as in the
+/// so a figure without its unit is orange on the canvas as well as in the
 /// window it is typed in.
 ///
 /// # Arguments
@@ -10418,9 +10561,9 @@ fn palette_of(
 /// Puts each heading's entries in alphabetical order.
 ///
 /// Within a heading and not across the panel, because a heading is a statement
-/// about the entries under it -- "Sensors/actuators", "Ends of the graph" -- and a list
-/// sorted past its headings would file a device under whichever heading its
-/// first letter landed in.
+/// about the entries under it -- "Sensors/actuators", "Ends of the graph" --
+/// and a list sorted past its headings would file a device under whichever
+/// heading its first letter landed in.
 ///
 /// Alphabetical because a palette is a thing people look *in*, not a thing
 /// they read: the order it had was the order the table happens to declare the
@@ -10585,6 +10728,9 @@ fn node_view(look: tcs_diagram::view::NodeLook, selected: bool) -> NodeView {
         x: look.x,
         y: look.y,
         rightward: look.rightward,
+        // Marked after the drawing, from what tcs-verify warned of: see
+        // `Views::mark_unlinked`.
+        unlinked: false,
     };
     NodeView {
         name: look.name.into(),
@@ -12594,14 +12740,14 @@ mod tests {
         }
     }
 
-    /// Nothing in the palette is red.
+    /// Nothing in the palette is the error colour.
     ///
-    /// Red is reserved for faults, and the palette holds no faults, so a red
-    /// swatch in it would be the reservation being broken. Checked against the
-    /// colours the window is actually given rather than against the table, so
-    /// that a mistake in `tint_of` is caught too.
+    /// Orange is reserved for faults, and the palette holds no faults, so an
+    /// orange swatch in it would be the reservation being broken. Checked
+    /// against the colours the window is actually given rather than against
+    /// the table, so that a mistake in `tint_of` is caught too.
     #[test]
-    fn the_palette_holds_no_red() {
+    fn the_palette_holds_no_error_colour() {
         let error = colour(ERROR_TINT);
         for pane in [Pane::Gateway, Pane::Vehicle, Pane::Devices] {
             for row in rows_of(pane) {
@@ -12738,14 +12884,12 @@ mod tests {
 
     /// No line can be mistaken for something being wrong.
     ///
-    /// Red is reserved for faults, and a line is the one thing on the canvas
-    /// drawn in a hue family's own colour at full strength across the whole
-    /// sheet: a line in the fault's own corner of the colour space reads as a
-    /// warning about the connection it draws. The device family *is* the
-    /// reddish one, so the line cannot leave the family -- it would stop
-    /// saying which stream it carries -- and goes to the far side of it
-    /// instead: the mauves, 53 units from the fault red where it used to be
-    /// 27.
+    /// Orange is reserved for faults, and a line is the one thing on the
+    /// canvas drawn in a hue family's own colour at full strength across the
+    /// whole sheet: a line in the fault's own corner of the colour space
+    /// reads as a warning about the connection it draws. It was red once, and
+    /// the device family, the reddish one, went to the mauves to stay clear
+    /// of it; orange is further still from both lines.
     ///
     /// Thirty-five is the floor, where ten is "clearly two colours": a line
     /// has to be unmistakable rather than merely distinguishable, because
@@ -12774,7 +12918,7 @@ mod tests {
                     difference(seen(painted(line), sight), seen(fault, sight));
                 assert!(
                     apart >= 35.0,
-                    "the {what} line is {apart:.1} from the fault red under \
+                    "the {what} line is {apart:.1} from the fault orange under \
                      {sight:?}, which is close enough to read as one"
                 );
             }
@@ -13801,7 +13945,7 @@ mod tests {
     /// `offered` is what turns those into a menu. What cannot be made is in
     /// the menu greyed, saying why -- which is worth more than a menu that
     /// leaves somebody looking for the input they expected, and far more
-    /// than a link made and then marked red.
+    /// than a link made and then marked orange.
     #[test]
     fn a_line_is_offered_to_the_inputs_that_pair_with_it() {
         let mut document = of_nodes(&[
@@ -15610,11 +15754,11 @@ mod tests {
     /// Nothing the editor places itself covers a pane's own name.
     ///
     /// Each pane has a band at its top with its name in it -- "Gateway",
-    /// "Vehicle", "Sensors/actuators" -- painted in that pane's own tint, and the band
-    /// is what a pane has to say when it is empty or when somebody has lost
-    /// their bearings. A node somebody *drags* there is their own business;
-    /// one the editor put there would be the editor covering a name nobody
-    /// asked it to cover.
+    /// "Vehicle", "Sensors/actuators" -- painted in that pane's own tint, and
+    /// the band is what a pane has to say when it is empty or when somebody has
+    /// lost their bearings. A node somebody *drags* there is their own
+    /// business; one the editor put there would be the editor covering a name
+    /// nobody asked it to cover.
     ///
     /// The bands are written down in `pane::NAMES` and drawn in
     /// tcs-diagram's `diagram.slint`, so this reads the markup and holds the
@@ -18580,7 +18724,7 @@ mod tests {
 
     /// A failed write puts a window in front of the person, once.
     ///
-    /// The red line in the bar is easy to work past without reading, and the
+    /// The orange line in the bar is easy to work past without reading, and the
     /// thing it says -- the file does not have your last edit -- is the one
     /// thing in this editor that silence makes worse. So it is also said in a
     /// window. Once per thing, though: with a directory that cannot be written
@@ -18721,7 +18865,7 @@ mod tests {
     ///
     /// A fault is an error: two lines into one input, two nodes of one name, a
     /// value a rule refuses. The configuration will not fly with one in it, and
-    /// until this the editor said so in red inside a node forty-eight pixels
+    /// until this the editor said so in orange inside a node forty-eight pixels
     /// tall and nowhere else. Said once, and said again if it is put right and
     /// made again.
     fn a_fault_is_put_where_it_cannot_be_missed() {
@@ -18824,7 +18968,7 @@ mod tests {
         assert!(said.contains("two links arrive"), "{said}");
         assert!(said.contains("zone_temp.in0"), "{said}");
 
-        // Acknowledged, and the next edit does not bring it back: the red on
+        // Acknowledged, and the next edit does not bring it back: the orange on
         // the node and the sentence in its window are still saying it.
         views.borrow().alert.as_ref().unwrap().invoke_acknowledged();
         editor.borrow_mut().edit(Edit::AddNode {

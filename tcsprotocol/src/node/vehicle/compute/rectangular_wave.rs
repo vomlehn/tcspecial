@@ -67,8 +67,8 @@ pub struct RectangularWaveParams {
     pub rise: u128,
     /// The falling edge's length, in nanoseconds.
     pub fall: u128,
-    /// Where in the cycle the wave starts, in nanoseconds from the start
-    /// of the rising edge: less than the period.
+    /// Where in the cycle the wave starts, in nanoseconds from the halfway
+    /// crossing of the rising edge: less than the period.
     pub phase: u128,
 }
 
@@ -221,7 +221,10 @@ pub fn params_of(
 impl RectangularWaveParams {
     /// Gives the value the wave has at an instant.
     ///
-    /// A cycle starts at the start of the rising edge. The value rises along
+    /// A cycle starts where the rising edge crosses halfway between the
+    /// states, IEEE Std 181's reference instant, from which the pulse
+    /// duration is measured too. The rising edge begins half the rise time
+    /// before it. The value rises along
     /// a straight line from the low state to the high over the rise time,
     /// stays high, falls along a straight line over the fall time, and stays
     /// low until the period ends. On an edge it is the whole number nearest
@@ -240,10 +243,12 @@ impl RectangularWaveParams {
         if self.high == self.low {
             return self.high;
         }
-        let at = (since.as_nanos() % self.period + self.phase) % self.period;
+        let at = since.as_nanos() % self.period + self.phase;
         // Doubled, so that the halves of the edges are whole numbers: the
-        // high plateau is the pulse duration less half of each edge.
-        let at2 = 2 * at;
+        // high plateau is the pulse duration less half of each edge, and
+        // the cycle, counted from the halfway crossing, is moved on half
+        // the rise time to be counted from where the rising edge begins.
+        let at2 = (2 * at + self.rise) % (2 * self.period);
         let rise2 = 2 * self.rise;
         let fall2 = 2 * self.fall;
         let plateau2 = 2 * self.pulse - self.rise - self.fall;
@@ -291,6 +296,91 @@ impl RectangularWaveParams {
     /// The duty factor, a percentage above 0 and at most 100.
     pub fn duty_factor(&self) -> f64 {
         self.pulse as f64 * 100.0 / self.period as f64
+    }
+
+    /// Gives one cycle's shape, for drawing it: the corners of the line
+    /// [`Self::value_at`] follows, from the cycle's start, where the rising
+    /// edge crosses halfway, to the same place a period later.
+    ///
+    /// Each corner is a share of the period along, 0 to 1, and a level
+    /// between the low state, 0, and the high state, 1. The rising edge's
+    /// second half comes first and its first half last, the cycle starting
+    /// halfway up it. A wave whose states are equal never moves and is drawn
+    /// level at a half; one high for the whole period is drawn level at 1.
+    ///
+    /// # Returns
+    ///
+    /// The corners, in order, six of them.
+    pub fn outline(&self) -> [(f64, f64); 6] {
+        // Level lines, with their six corners spread along them.
+        let level = |at: f64| {
+            [
+                (0.0, at),
+                (0.2, at),
+                (0.4, at),
+                (0.6, at),
+                (0.8, at),
+                (1.0, at),
+            ]
+        };
+        if self.high == self.low {
+            return level(0.5);
+        }
+        if self.pulse == self.period {
+            return level(1.0);
+        }
+        let share = |ns: u128| ns as f64 / self.period as f64;
+        let (rise, fall, pulse) =
+            (share(self.rise), share(self.fall), share(self.pulse));
+        [
+            (0.0, 0.5),
+            (rise / 2.0, 1.0),
+            (pulse - fall / 2.0, 1.0),
+            (pulse + fall / 2.0, 0.0),
+            (1.0 - rise / 2.0, 0.0),
+            (1.0, 0.5),
+        ]
+    }
+
+    /// Gives where in the cycle the wave is when the node opens: its phase,
+    /// as a share of the period from the cycle's start.
+    ///
+    /// # Returns
+    ///
+    /// The share, at least 0 and less than 1.
+    pub fn start_share(&self) -> f64 {
+        self.phase as f64 / self.period as f64
+    }
+
+    /// Writes the duty factor as a node would state it, such as `25 %`, to
+    /// at most three places, with no trailing nought: what tcs-cfge shows
+    /// for a node that states its pulse duration.
+    ///
+    /// # Returns
+    ///
+    /// The duty factor, as text.
+    pub fn duty_factor_text(&self) -> String {
+        let said = format!("{:.3}", self.duty_factor());
+        let said = said.trim_end_matches('0').trim_end_matches('.');
+        format!("{said} %")
+    }
+
+    /// Writes the pulse duration as a node would state it, in the largest
+    /// of s, ms, us and ns it is a whole number of, such as `500 ms`: what
+    /// tcs-cfge shows for a node that states its duty factor.
+    ///
+    /// # Returns
+    ///
+    /// The pulse duration, as text.
+    pub fn pulse_duration_text(&self) -> String {
+        let units: [(u128, &str); 3] =
+            [(1_000_000_000, "s"), (1_000_000, "ms"), (1_000, "us")];
+        for (size, unit) in units {
+            if self.pulse.is_multiple_of(size) {
+                return format!("{} {unit}", self.pulse / size);
+            }
+        }
+        format!("{} ns", self.pulse)
     }
 }
 
@@ -573,16 +663,17 @@ mod tests {
     fn the_pulse_duration_is_measured_at_the_halfway_crossings() {
         let w =
             wave(&[("rise_time", "100 ms"), ("fall_time", "200 ms")]).unwrap();
-        // Halfway up at 50 ms, halfway down 500 ms later.
-        assert_eq!(w.value_at(ms(0)), 100);
-        assert_eq!(w.value_at(ms(50)), 2050);
-        assert_eq!(w.value_at(ms(100)), 4000);
-        // The plateau is 500 - 50 - 100 = 350 ms, ending at 450 ms; the
+        // The cycle starts halfway up, the edge having begun 50 ms before,
+        // and is halfway down 500 ms later.
+        assert_eq!(w.value_at(ms(0)), 2050);
+        assert_eq!(w.value_at(ms(50)), 4000);
+        // The plateau is 500 - 50 - 100 = 350 ms, ending at 400 ms; the
         // fall's halfway point is 100 ms later.
-        assert_eq!(w.value_at(ms(449)), 4000);
-        assert_eq!(w.value_at(ms(550)), 2050);
-        assert_eq!(w.value_at(ms(650)), 100);
-        assert_eq!(w.value_at(ms(1999)), 100);
+        assert_eq!(w.value_at(ms(399)), 4000);
+        assert_eq!(w.value_at(ms(500)), 2050);
+        assert_eq!(w.value_at(ms(600)), 100);
+        assert_eq!(w.value_at(ms(1950)), 100, "where the next edge begins");
+        assert_eq!(w.value_at(ms(1975)), 1075);
     }
 
     #[test]
@@ -593,10 +684,11 @@ mod tests {
             ("rise_time", "100 ms"),
         ])
         .unwrap();
-        // 3 * 10/100 = 0.3, 3 * 20/100 = 0.6, 3 * 50/100 = 1.5.
-        assert_eq!(w.value_at(ms(10)), 0);
-        assert_eq!(w.value_at(ms(20)), 1);
-        assert_eq!(w.value_at(ms(50)), 2, "a half rounds up");
+        // 10, 20 and 50 ms into the edge, which begins 50 ms before the
+        // cycle: 3 * 10/100 = 0.3, 3 * 20/100 = 0.6, 3 * 50/100 = 1.5.
+        assert_eq!(w.value_at(ms(1960)), 0);
+        assert_eq!(w.value_at(ms(1970)), 1);
+        assert_eq!(w.value_at(ms(0)), 2, "a half rounds up");
     }
 
     #[test]
@@ -608,11 +700,73 @@ mod tests {
             ("rise_time", "100 ms"),
         ])
         .unwrap();
-        assert_eq!(w.value_at(ms(100)), u64::MAX);
-        assert_eq!(w.value_at(ms(50)), 1 << 63, "halfway, rounded up");
+        assert_eq!(w.value_at(ms(50)), u64::MAX);
+        assert_eq!(w.value_at(ms(0)), 1 << 63, "halfway, rounded up");
         let mut out = [0u8; 8];
         assert_eq!(w.write(u64::MAX, &mut out), 8);
         assert_eq!(out, [0xff; 8]);
+    }
+
+    #[test]
+    fn the_unstated_one_is_written_as_a_node_would_state_it() {
+        let w = wave(&[]).unwrap();
+        assert_eq!(w.pulse_duration_text(), "500 ms");
+        assert_eq!(w.duty_factor_text(), "25 %");
+        let w = wave(&[("duty_factor", "12.5 %")]).unwrap();
+        assert_eq!(w.pulse_duration_text(), "250 ms");
+        assert_eq!(w.duty_factor_text(), "12.5 %");
+        let w = wave(&[("period", "3 s"), ("duty_factor", "50 %")]).unwrap();
+        assert_eq!(w.pulse_duration_text(), "1500 ms");
+        let w = wave(&[("period", "3 s"), ("duty_factor", "100 %")]).unwrap();
+        assert_eq!(w.pulse_duration_text(), "3 s");
+        // And a node stating its pulse duration, whose duty factor is shown.
+        let mut stated = said(BASE);
+        stated.remove("duty_factor");
+        stated.insert("pulse_duration".into(), Scalar::of("150 ms"));
+        let w = params_of(&stated).unwrap();
+        assert_eq!(w.duty_factor_text(), "7.5 %");
+        stated.insert("pulse_duration".into(), Scalar::of("1 ms"));
+        stated.insert("period".into(), Scalar::of("3 ms"));
+        assert_eq!(params_of(&stated).unwrap().duty_factor_text(), "33.333 %");
+    }
+
+    #[test]
+    fn its_outline_is_the_line_it_follows() {
+        // 100 ms up, 200 ms down, 500 ms between the halfway crossings, of
+        // 2 s: halfway up at the start, high at 50 ms, starting down at
+        // 400 ms, low at 600 ms, starting up at 1950 ms.
+        let w =
+            wave(&[("rise_time", "100 ms"), ("fall_time", "200 ms")]).unwrap();
+        let corners = w.outline();
+        let expected = [
+            (0.0, 0.5),
+            (0.025, 1.0),
+            (0.2, 1.0),
+            (0.3, 0.0),
+            (0.975, 0.0),
+            (1.0, 0.5),
+        ];
+        for (got, want) in corners.iter().zip(expected) {
+            assert!(
+                (got.0 - want.0).abs() < 1e-9 && got.1 == want.1,
+                "{corners:?}"
+            );
+        }
+        // And the line agrees with the values sent, at each corner.
+        for (share, level) in corners {
+            let at = ms((share * 2000.0).round() as u64);
+            let value = w.value_at(at) as f64;
+            assert!(
+                (value - (100.0 + level * 3900.0)).abs() <= 1.0,
+                "{share}: {value}"
+            );
+        }
+        assert_eq!(wave(&[("phase", "90 deg")]).unwrap().start_share(), 0.25);
+        assert!(wave(&[("duty_factor", "100 %")])
+            .unwrap()
+            .outline()
+            .iter()
+            .all(|corner| corner.1 == 1.0));
     }
 
     #[test]

@@ -65,7 +65,7 @@ the name, the number and the status
   The number is the device's place in the configuration, as tcs-moc's
   panels show it, so the two windows name the same device the same way. The
   status says ``Running`` while the device is sending and ``Stopped``
-  while it is not, in black for the one and in bold red for the other.
+  while it is not, in black for the one and in bold orange for the other.
 
 how the device is reached
   The same description tcs-moc's panels carry for the handler at the other end
@@ -283,7 +283,7 @@ window, drawn without opening it.
 **Switching a heater**
 
 #. .. figure:: shots/tcs-sim-heater-1.png
-      :alt: The gpio-out-tmass1 panel: Stopped in bold red, an Enable
+      :alt: The gpio-out-tmass1 panel: Stopped in bold orange, an Enable
             button, and the line zone.heater_1: disabled, so off.
 
       The heater switch ``gpio-out-tmass1`` as it opens. It drives the

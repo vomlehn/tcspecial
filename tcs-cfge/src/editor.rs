@@ -57,16 +57,16 @@ pub struct Editor {
     /// Why the last write failed, if it did.
     ///
     /// Held rather than returned and forgotten, because the window shows it --
-    /// in red, which is what red is for -- until a write succeeds. An editor
-    /// that reported a failed save once, in a message that has since gone, is
-    /// an editor that lets a person keep working into a file that is not being
-    /// written.
+    /// in orange, which is what orange is for -- until a write succeeds. An
+    /// editor that reported a failed save once, in a message that has since
+    /// gone, is an editor that lets a person keep working into a file that is
+    /// not being written.
     trouble: Option<String>,
     /// What the last command did, where it did something worth saying.
     ///
-    /// Beside `trouble` and not in it: the window has one red text and this is
-    /// not red. Save as writes files somebody named, and a history put back
-    /// or set aside at the start changes what the window holds without an
+    /// Beside `trouble` and not in it: the window has one orange text and this
+    /// is not orange. Save as writes files somebody named, and a history put
+    /// back or set aside at the start changes what the window holds without an
     /// edit, so silence would leave them wondering what had happened.
     said: Option<String>,
     /// The simulator file this session opened, if it was given one: what
@@ -282,7 +282,7 @@ impl Editor {
         }
     }
 
-    /// Writes the history, with what the files hold of it, and says in red
+    /// Writes the history, with what the files hold of it, and says in orange
     /// when it cannot be: what is lost is the undo, and the recovery of what
     /// the files do not have yet.
     fn keep_history(&mut self) {
@@ -530,7 +530,7 @@ impl Editor {
         (&self.path, self.simulator_path.as_deref())
     }
 
-    /// What the window shows in red, if anything.
+    /// What the window shows in orange, if anything.
     pub fn trouble(&self) -> Option<&str> {
         self.trouble.as_deref()
     }
@@ -664,8 +664,8 @@ impl Editor {
     ///
     /// A write that failed can be retried. A full device or a directory
     /// somebody had made read-only leaves the document in memory and the
-    /// reason in red; once that is put right, this is how the work reaches the
-    /// disk without having to make another edit.
+    /// reason in orange; once that is put right, this is how the work reaches
+    /// the disk without having to make another edit.
     ///
     /// A configuration written as several files can be left half new by a
     /// power failure between two of them. Nothing can undo that afterwards, so
@@ -703,7 +703,7 @@ impl Editor {
     /// files, which a save writes anyway. Nothing is written until it has
     /// asked.
     ///
-    /// A write that fails is said in red, as a save's is, and the session
+    /// A write that fails is said in orange, as a save's is, and the session
     /// stays where it was: the files written before it are left at the new
     /// place, which the message says.
     ///
@@ -1426,8 +1426,8 @@ tcs-cfge:
     ///
     /// The one way this editor could lose a session's work: a device that
     /// could not be written to, and nobody told. What it does instead is hold
-    /// the work, say so in red, and leave a way to write it -- the button, or
-    /// the way out of the program.
+    /// the work, say so in orange, and leave a way to write it -- the button,
+    /// or the way out of the program.
     #[test]
     fn work_the_files_do_not_have_is_owed_until_it_is_written() {
         let where_ = tempfile::tempdir().expect("a directory");

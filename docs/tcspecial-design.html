@@ -3108,9 +3108,11 @@ completion with the rest; the thread nearest to overflowing its stack is what
 a flight computer acts on.</p>
 <p>The beacon's memory and status flags go to two channels of the bridge's own,
 <tt class="docutils literal">VehicleMemoryLocked</tt> and <tt class="docutils literal">AskStatus</tt>, written on every pass as
-<tt class="docutils literal">RestartFlag</tt> is. <tt class="docutils literal">QUERY_STATUS</tt> writes segsend's error number to a
-third, <tt class="docutils literal">SegsendStatus</tt>, and says it, with its name and meaning as tcsmoc-c
-gives them, in a <tt class="docutils literal">StatusQueried</tt> event. The bridge does not send it by
+<tt class="docutils literal">RestartFlag</tt> is. <tt class="docutils literal">QUERY_STATUS</tt> writes the error numbers of segsend,
+of the signals thread and of the nodes' threads to three more,
+<tt class="docutils literal">SegsendStatus</tt>, <tt class="docutils literal">SignalsStatus</tt> and <tt class="docutils literal">NodesStatus</tt>, and says each,
+with its name and meaning as tcsmoc-c gives them, in a <tt class="docutils literal">StatusQueried</tt>
+event of its own. The bridge does not send it by
 itself when <tt class="docutils literal">AskStatus</tt> is set: a flight computer acts on its channels by
 its own sequences, as it does on every other channel, and an F´ command it
 sends is one it can see in its own command history.</p>

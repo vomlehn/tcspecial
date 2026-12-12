@@ -186,13 +186,17 @@ def test_the_vehicles_status_is_told(fprime_test_api):
     fprime_test_api.send_and_assert_command(
         of_bridge("QUERY_STATUS"), timeout=ANSWERING, commander=COMMANDER
     )
-    # segsend is beside the tcspecial the test flies, so nothing is wrong.
-    fprime_test_api.assert_event(
-        of_bridge("StatusQueried"), [0, "NoError", None], timeout=ANSWERING
-    )
-    fprime_test_api.assert_telemetry(
-        of_bridge("SegsendStatus"), value=0, timeout=ANSWERING
-    )
+    # segsend is beside the tcspecial the test flies, and every thread
+    # started, so nothing is wrong: an event for each part, and a channel.
+    for part in ("segsend", "signals", "nodes"):
+        fprime_test_api.assert_event(
+            of_bridge("StatusQueried"), [part, 0, "NoError", None],
+            timeout=ANSWERING
+        )
+    for channel in ("SegsendStatus", "SignalsStatus", "NodesStatus"):
+        fprime_test_api.assert_telemetry(
+            of_bridge(channel), value=0, timeout=ANSWERING
+        )
 
 
 def test_a_node_that_is_no_consolidator_is_refused_its_counts(fprime_test_api):

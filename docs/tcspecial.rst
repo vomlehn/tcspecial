@@ -6826,7 +6826,8 @@ follow every node id: ``BeaconStage``, ``RestartFlag``,
 ``DataNotWholes``, ``MemoryMapped``, ``MemoryResident``,
 ``MemoryLocked`` and ``MemoryLockLimit``, which ``QUERY_THREADS`` fills,
 ``VehicleMemoryLocked`` and ``AskStatus``, the beacon's memory and status
-flags, and ``SegsendStatus``, which ``QUERY_STATUS`` fills.
+flags, and ``SegsendStatus``, ``SignalsStatus`` and ``NodesStatus``,
+which ``QUERY_STATUS`` fills.
 
 The bridge is built for that configuration and runs on no other: given
 another, it says so in a ``ModelDiffers`` event and does nothing. It sends
@@ -6847,9 +6848,11 @@ has used the most of its stack, as a share of what it was given, to a
 vehicle of many threads does not fill the deployment's event queue; every
 thread is seen from tcs-moc or the memusage example. ``QUERY_STATUS``,
 sent when ``AskStatus`` says to, asks what is wrong beside the nodes:
-segsend's error number goes to ``SegsendStatus``, and with its name and
-meaning to a ``StatusQueried`` event -- ``segsend 1 (NotFound): the program
-is not there`` for a vehicle without it. ``SEND_DATA`` sends its text up to the gateway node, which leaves it
+the error numbers of segsend, of the signals thread and of the nodes'
+threads go to ``SegsendStatus``, ``SignalsStatus`` and ``NodesStatus``,
+and each with its name and meaning to a ``StatusQueried`` event of its own
+-- ``segsend 1 (NotFound): the program is not there`` for a vehicle
+without it. ``SEND_DATA`` sends its text up to the gateway node, which leaves it
 by its ``moc-out`` links -- ``SEND_DATA 1`` turns the example's heater on,
 and ``SEND_DATA 0`` off -- and is said in a ``DataSent`` event; it goes only
 while the bridge is matched for commanding, and is refused before, as every

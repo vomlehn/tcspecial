@@ -7105,7 +7105,8 @@ follow every node id: <tt class="docutils literal">BeaconStage</tt>, <tt class="
 <tt class="docutils literal">DataNotWholes</tt>, <tt class="docutils literal">MemoryMapped</tt>, <tt class="docutils literal">MemoryResident</tt>,
 <tt class="docutils literal">MemoryLocked</tt> and <tt class="docutils literal">MemoryLockLimit</tt>, which <tt class="docutils literal">QUERY_THREADS</tt> fills,
 <tt class="docutils literal">VehicleMemoryLocked</tt> and <tt class="docutils literal">AskStatus</tt>, the beacon's memory and status
-flags, and <tt class="docutils literal">SegsendStatus</tt>, which <tt class="docutils literal">QUERY_STATUS</tt> fills.</p>
+flags, and <tt class="docutils literal">SegsendStatus</tt>, <tt class="docutils literal">SignalsStatus</tt> and <tt class="docutils literal">NodesStatus</tt>,
+which <tt class="docutils literal">QUERY_STATUS</tt> fills.</p>
 <p>The bridge is built for that configuration and runs on no other: given
 another, it says so in a <tt class="docutils literal">ModelDiffers</tt> event and does nothing. It sends
 CONNECT itself, once for each beacon heard while it is unmatched, and says
@@ -7125,9 +7126,11 @@ has used the most of its stack, as a share of what it was given, to a
 vehicle of many threads does not fill the deployment's event queue; every
 thread is seen from tcs-moc or the memusage example. <tt class="docutils literal">QUERY_STATUS</tt>,
 sent when <tt class="docutils literal">AskStatus</tt> says to, asks what is wrong beside the nodes:
-segsend's error number goes to <tt class="docutils literal">SegsendStatus</tt>, and with its name and
-meaning to a <tt class="docutils literal">StatusQueried</tt> event -- <tt class="docutils literal">segsend 1 (NotFound): the program
-is not there</tt> for a vehicle without it. <tt class="docutils literal">SEND_DATA</tt> sends its text up to the gateway node, which leaves it
+the error numbers of segsend, of the signals thread and of the nodes'
+threads go to <tt class="docutils literal">SegsendStatus</tt>, <tt class="docutils literal">SignalsStatus</tt> and <tt class="docutils literal">NodesStatus</tt>,
+and each with its name and meaning to a <tt class="docutils literal">StatusQueried</tt> event of its own
+-- <tt class="docutils literal">segsend 1 (NotFound): the program is not there</tt> for a vehicle
+without it. <tt class="docutils literal">SEND_DATA</tt> sends its text up to the gateway node, which leaves it
 by its <tt class="docutils literal"><span class="pre">moc-out</span></tt> links -- <tt class="docutils literal">SEND_DATA 1</tt> turns the example's heater on,
 and <tt class="docutils literal">SEND_DATA 0</tt> off -- and is said in a <tt class="docutils literal">DataSent</tt> event; it goes only
 while the bridge is matched for commanding, and is refused before, as every

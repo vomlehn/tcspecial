@@ -2656,9 +2656,11 @@ a flight computer acts on.
 
 The beacon's memory and status flags go to two channels of the bridge's own,
 ``VehicleMemoryLocked`` and ``AskStatus``, written on every pass as
-``RestartFlag`` is. ``QUERY_STATUS`` writes segsend's error number to a
-third, ``SegsendStatus``, and says it, with its name and meaning as tcsmoc-c
-gives them, in a ``StatusQueried`` event. The bridge does not send it by
+``RestartFlag`` is. ``QUERY_STATUS`` writes the error numbers of segsend,
+of the signals thread and of the nodes' threads to three more,
+``SegsendStatus``, ``SignalsStatus`` and ``NodesStatus``, and says each,
+with its name and meaning as tcsmoc-c gives them, in a ``StatusQueried``
+event of its own. The bridge does not send it by
 itself when ``AskStatus`` is set: a flight computer acts on its channels by
 its own sequences, as it does on every other channel, and an F´ command it
 sends is one it can see in its own command history.

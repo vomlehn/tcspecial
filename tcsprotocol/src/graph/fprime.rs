@@ -172,6 +172,20 @@ pub const OWN_CHANNELS: &[Own] = &[
         about: "segsend's error number, as tcspecial's last answer to \
                 QUERY_STATUS said: 0 where nothing is wrong with it",
     },
+    Own {
+        name: "SignalsStatus",
+        fpp_type: "U16",
+        about: "The error number of tcspecial's thread that takes SIGINT \
+                and SIGTERM, as its last answer to QUERY_STATUS said: 5, \
+                NoThread, where it could not be started",
+    },
+    Own {
+        name: "NodesStatus",
+        fpp_type: "U16",
+        about: "The error number of tcspecial's nodes' threads, as its \
+                last answer to QUERY_STATUS said: 5, NoThread, while any \
+                node's could not be started and is left disabled",
+    },
 ];
 
 /// What a source's channel holds: what the configuration says the source's
@@ -1166,8 +1180,8 @@ mod tests {
             "{}",
             refused.why
         );
-        assert!(of(&based_at("0xffffffe8"), "fsw").is_ok());
-        assert!(of(&based_at("0xffffffe9"), "fsw").is_err());
+        assert!(of(&based_at("0xffffffe6"), "fsw").is_ok());
+        assert!(of(&based_at("0xffffffe7"), "fsw").is_err());
     }
 
     /// Two bridges whose IDs overlap are refused, naming both and their

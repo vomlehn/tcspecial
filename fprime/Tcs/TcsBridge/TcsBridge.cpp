@@ -585,8 +585,10 @@ void TcsBridge::QUERY_THREADS_cmdHandler(FwOpcodeType opCode, U32 cmdSeq)
 }
 
 /**
- * Sends QUERY_STATUS: segsend's error number goes to the SegsendStatus
- * channel and, with its name and meaning, to a StatusQueried event.
+ * Sends QUERY_STATUS: the error numbers of segsend, of the signals thread
+ * and of the nodes' threads go to the SegsendStatus, SignalsStatus and
+ * NodesStatus channels and, each with its name and meaning, to a
+ * StatusQueried event of its own.
  *
  * @param opCode  The command's opcode, which its response carries.
  * @param cmdSeq  Its sequence, likewise.
@@ -615,11 +617,24 @@ void TcsBridge::QUERY_STATUS_cmdHandler(FwOpcodeType opCode, U32 cmdSeq)
 				      Fw::CmdResponse::EXECUTION_ERROR);
 		return;
 	}
-	const U16 segsend = static_cast<U16>(vehicle.segsend);
-	this->tlmWrite_SegsendStatus(segsend);
-	this->log_ACTIVITY_HI_StatusQueried(
-		segsend, Fw::String(tcs_error_number_name(vehicle.segsend)),
-		Fw::String(tcs_error_number_meaning(vehicle.segsend)));
+	this->tlmWrite_SegsendStatus(static_cast<U16>(vehicle.segsend));
+	this->tlmWrite_SignalsStatus(static_cast<U16>(vehicle.signals));
+	this->tlmWrite_NodesStatus(static_cast<U16>(vehicle.nodes));
+	// Each part, in the order the answer gives them.
+	const struct {
+		const char *part;
+		int number;
+	} parts[] = {
+		{"segsend", vehicle.segsend},
+		{"signals", vehicle.signals},
+		{"nodes", vehicle.nodes},
+	};
+	for (const auto &each : parts) {
+		this->log_ACTIVITY_HI_StatusQueried(
+			Fw::String(each.part), static_cast<U16>(each.number),
+			Fw::String(tcs_error_number_name(each.number)),
+			Fw::String(tcs_error_number_meaning(each.number)));
+	}
 	this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 

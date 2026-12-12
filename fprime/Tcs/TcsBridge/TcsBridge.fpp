@@ -116,8 +116,10 @@ module Tcs {
     ) opcode 8
 
     @ Ask what is wrong with what tcspecial runs beside its nodes, as a
-    @ beacon's status flag, the AskStatus channel, says to: segsend's error
-    @ number goes to the SegsendStatus channel and a StatusQueried event
+    @ beacon's status flag, the AskStatus channel, says to: the error
+    @ numbers of segsend, of the signals thread and of the nodes' threads
+    @ go to the SegsendStatus, SignalsStatus and NodesStatus channels, and
+    @ each to a StatusQueried event
     async command QUERY_STATUS opcode 9
 
     @ Send a datum up to the gateway node, which leaves it by its
@@ -314,15 +316,16 @@ module Tcs {
     ) severity activity high id 24 \
       format "{}'s input {} went into {} datums held and {} none"
 
-    @ tcspecial said what is wrong with what it runs beside its nodes:
-    @ of segsend, its error number, with its name and meaning as
-    @ tcsmoc-c gives them
+    @ tcspecial said what is wrong with what it runs beside its nodes: of
+    @ one part of its status, its error number, with its name and meaning
+    @ as tcsmoc-c gives them. One event for each part
     event StatusQueried(
-      segsend: U16 @< segsend's error number, 0 where nothing is wrong
+      part: string size 16 @< segsend, signals or nodes
+      number: U16 @< Its error number, 0 where nothing is wrong
       name: string size 32 @< The number's name
       meaning: string size 64 @< What it means
     ) severity activity high id 25 \
-      format "segsend {} ({}): {}"
+      format "{} {} ({}): {}"
 
     @ A datum went up to the gateway node
     event DataSent(

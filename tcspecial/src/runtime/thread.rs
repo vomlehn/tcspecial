@@ -257,7 +257,13 @@ pub fn expect(threads: usize) {
 ///
 /// # Errors
 ///
-/// Why the thread could not be started.
+/// Why the thread could not be started: the system would not make it, or it
+/// ended before it ran `f`. The second is the standard library's own
+/// start-up failing in the new thread -- the alternative stack it maps for
+/// a stack overflow's signal, which a locked process's limit can refuse --
+/// which panics there and would otherwise leave a service missing and
+/// nothing said. So the spawner waits until the thread has started, and a
+/// thread that ends first is an error like the other.
 pub fn spawn<F, T>(
     role: ThreadRole,
     node: NodeId,
@@ -273,13 +279,65 @@ where
     } else {
         service_stack(role)
     };
-    Builder::new()
-        .name(name.into())
-        .stack_size(given)
-        .spawn(move || {
+    // Told when the thread runs; dropped unsent where it never does.
+    let (started, running) = std::sync::mpsc::sync_channel::<()>(1);
+    let thread = Builder::new().name(name.into()).stack_size(given).spawn(
+        move || {
+            let _ = started.send(());
             let _watched = Watch::start(role, node, given);
             run(f)
-        })
+        },
+    )?;
+    match running.recv() {
+        Ok(()) => Ok(thread),
+        Err(_) => Err(std::io::Error::other(
+            "it ended before it ran: the system could not give it what a \
+             thread needs as it starts",
+        )),
+    }
+}
+
+/// Starts a thread as [`spawn`] does, and ends the child where it cannot:
+/// a thread that tcspecial cannot have is memory that cannot be had, and
+/// is met as [`crate::runtime::memory::ran_out`] meets it -- the child ends
+/// at once, saying so and the limit on what it may lock, so that the
+/// supervisor gives the configuration up for the one beneath, or starts it
+/// again unlocked -- rather than as a panic, or a vehicle flying without
+/// its beacons or its commands.
+///
+/// # Arguments
+///
+/// * `role` - What the thread is for.
+/// * `node` - The node it belongs to, or [`NO_NODE`].
+/// * `name` - What the thread is called in a log, a debugger and `ps -T`.
+/// * `f`    - What the thread runs.
+///
+/// # Returns
+///
+/// The thread.
+pub fn spawn_or_end<F, T>(
+    role: ThreadRole,
+    node: NodeId,
+    name: impl Into<String>,
+    f: F,
+) -> JoinHandle<T>
+where
+    F: FnOnce() -> T + Send + 'static,
+    T: Send + 'static,
+{
+    let name = name.into();
+    let given = if role.has_node() {
+        stack()
+    } else {
+        service_stack(role)
+    };
+    match spawn(role, node, name.as_str(), f) {
+        Ok(thread) => thread,
+        Err(e) => {
+            log::error!("the {name} thread cannot be started: {e}");
+            crate::runtime::memory::ran_out(given)
+        }
+    }
 }
 
 /// Runs what a thread was started for, in a frame of its own.

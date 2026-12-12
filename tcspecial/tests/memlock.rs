@@ -174,3 +174,104 @@ fn no_memlock_asks_for_none() {
         assert!(!said.contains("cannot be locked"), "{mode}: {said}");
     }
 }
+
+/// A thread tcspecial cannot have once its memory is locked ends the child
+/// as any memory that cannot be had does: said, with the limit on what it
+/// may lock (the supervisor then starts it again unlocked; this test stops
+/// it as soon as it takes commands, which may be first). Before, the
+/// beacons thread panicked in tcspecial's main thread, and the commands
+/// thread died in the standard library's start-up, leaving a vehicle that
+/// took no commands and said nothing.
+///
+/// The limit is stepped from just above what tcspecial maps as it locks,
+/// so that some step falls short at each thread in turn.
+#[test]
+fn a_thread_it_cannot_have_ends_the_child_and_says_the_limit() {
+    // What it maps as it locks, from the refusal at the 1 MiB limit.
+    let (_, _, said) = run(None, &[], 2);
+    let mapped: u64 = said
+        .split("it has ")
+        .nth(1)
+        .and_then(|rest| rest.split(" KiB mapped").next())
+        .and_then(|kib| kib.parse().ok())
+        .unwrap_or_else(|| panic!("what it maps: {said}"));
+
+    for step in 0..24u64 {
+        let limit = (mapped + 32 * step) * 1024;
+        let said = until_running(limit);
+        for line in said.lines() {
+            assert!(
+                !line.contains("panicked at tcspecial/"),
+                "limit {limit}: tcspecial panicked: {said}"
+            );
+        }
+        // The standard library may panic in a thread it cannot start; what
+        // matters is that tcspecial then says why and ends the child.
+        if said.contains("panicked") || said.contains("cannot be started") {
+            assert!(
+                said.contains("memory ran out")
+                    && said.contains("the most it may lock is"),
+                "limit {limit}: a thread failed and nothing ended: {said}"
+            );
+        }
+    }
+}
+
+/// Runs tcspecial with a limit on locked memory until it says it takes
+/// commands, runs out of memory, panics in its own code or ends, and then
+/// stops it.
+///
+/// # Arguments
+///
+/// * `limit` - The limit on locked memory, in bytes.
+///
+/// # Returns
+///
+/// Everything it said, on both outputs.
+///
+/// # Panics
+///
+/// If it cannot be started.
+fn until_running(limit: u64) -> String {
+    use std::io::{BufRead, Read};
+    let dir = tempfile::tempdir().expect("a directory");
+    let path = configuration(dir.path());
+    let (reader, writer) = std::io::pipe().expect("a pipe");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_tcspecial"));
+    command
+        .arg(&path)
+        .env_remove("RUST_LOG")
+        // The flight setting, under which a child that runs short is
+        // started again unlocked; a desk run stops instead.
+        .env("DEVICE_SIM_YAML", sim("none"))
+        .stdout(writer.try_clone().expect("the pipe again"))
+        .stderr(writer);
+    tcsos::process::limit_locked_memory(&mut command, limit);
+    let mut child = command.spawn().expect("tcspecial starts");
+    // Its ends of the pipe went with the command, so the reader sees the end
+    // of what it says when it, and every child it starts, has ended.
+    drop(command);
+    let mut lines = std::io::BufReader::new(reader);
+    let mut said = String::new();
+    loop {
+        let mut line = String::new();
+        if lines.read_line(&mut line).expect("it can be read") == 0 {
+            break;
+        }
+        said.push_str(&line);
+        // Running, or ended for want of memory, or panicked in its own
+        // code -- which without the fix the supervisor may start again and
+        // again, so that the output never ends.
+        if line.starts_with("commands: ")
+            || line.contains("memory ran out")
+            || line.contains("panicked at tcspecial/")
+        {
+            break;
+        }
+    }
+    // A child this test started.
+    let _ = tcsos::process::terminate(child.id());
+    let _ = child.wait();
+    let _ = lines.read_to_string(&mut said);
+    said
+}

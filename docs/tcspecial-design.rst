@@ -1446,7 +1446,7 @@ Requirement
 
 Requirement
     Memory that cannot be had once the lock has succeeded -- a buffer, a
-    node's thread, its stack -- fails the configuration's load, which the
+    thread, its stack -- fails the configuration's load, which the
     child ends with a bad status, so that the supervisor gives that
     configuration up and starts a fresh child on the next (see `The
     supervisor and the configuration stack`_). A fresh process, because
@@ -1454,18 +1454,28 @@ Requirement
     and stays locked. An allocation that fails ends the child at once,
     saying how many bytes it could not have, with a status of its own,
     ``supervisor::SHORT``, which the supervisor takes as it takes a bad
-    one; and a node whose thread cannot start does the same, rather than
-    running on the main thread. Ending the child is the load failing: a
-    load that returned its failure would end the child with a bad status
-    all the same, and every allocation that could fail would be a path to
-    get wrong. The configuration at the bottom of the stack has none to fall
-    back to: its child is started again unlocked, and says so.
+    one; and a thread that cannot start -- a node's, or the beacons',
+    commands', signals' or segsend's -- does the same, rather than a node
+    running on the main thread, a panic, or a vehicle flying on without its
+    beacons or its commands. A thread that the system makes but that ends
+    before it runs -- the standard library's start-up in it failing, for
+    the alternative stack it maps for a stack overflow's signal -- is one
+    that cannot start. Where the memory is locked, what is said names the
+    limit on what may be locked and what to change. Ending the child is
+    the load failing: a load that returned its failure would end the child
+    with a bad status all the same, and every allocation that could fail
+    would be a path to get wrong. The configuration at the bottom of the
+    stack has none to fall back to: its child is started again unlocked,
+    and says so.
 
     **Built** (2026-11-15): ``runtime::memory::Allocator``, the global
     allocator, and ``runtime::memory::ran_out``; the supervisor starts the
     bottom's next child with ``--no-memlock`` after a ``SHORT``, until a
-    RESTART. Untested here, since a lock that succeeds takes a larger limit
-    than the desks the tests run on have.
+    RESTART. ``runtime::thread::spawn_or_end`` (2026-12-11), every thread
+    tcspecial starts being started by it; before, the beacons thread
+    panicked and the commands thread could die unseen, which
+    ``tests/memlock.rs`` holds tcspecial to with limits stepped from just
+    above what it maps as it locks.
 
 Requirement
     Under ``simulate: some`` or ``all`` -- a desk, a test bench -- memory

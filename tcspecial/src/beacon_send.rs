@@ -376,13 +376,12 @@ impl BeaconSend {
             return;
         };
         let sender = self.clone();
-        crate::runtime::thread::spawn(
+        crate::runtime::thread::spawn_or_end(
             tcsprotocol::ThreadRole::Beacons,
             tcsprotocol::NO_NODE,
             "beacons",
             move || sender.beacon_send(out),
-        )
-        .expect("the beacon thread starts");
+        );
     }
 
     /// Sends a beacon now, and then one every interval, for as long as the

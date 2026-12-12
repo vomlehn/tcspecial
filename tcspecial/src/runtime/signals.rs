@@ -66,13 +66,12 @@ static THREAD: tcsos::local::Local<Mutex<Option<JoinHandle<()>>>> =
 ///            loop's stop flag.
 pub fn start(stop: fn()) {
     tcsos::signals::block();
-    let thread = crate::runtime::thread::spawn(
+    let thread = crate::runtime::thread::spawn_or_end(
         tcsprotocol::ThreadRole::Signals,
         tcsprotocol::NO_NODE,
         "signals",
         move || take(stop),
-    )
-    .expect("the signal thread starts");
+    );
     if let Ok(mut held) = THREAD.lock() {
         *held = Some(thread);
     }

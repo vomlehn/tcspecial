@@ -1997,8 +1997,14 @@ and a ground station watching its beacons shows ``MEMORY NOT LOCKED``.
 
 Once the lock has succeeded, everything made later is locked as it is
 made, and memory that cannot be had -- a buffer a configuration needs, the
-stack of a node's thread -- ends tcspecial at once, saying how many bytes it
-could not have. In flight it ends with the bad status, and the supervisor
+stack of any of its threads -- ends tcspecial at once, saying how many bytes
+it could not have, the most it may lock, and what to change:
+
+.. code-block:: text
+
+   tcspecial: memory ran out: 65536 bytes could not be had, so this configuration cannot run here as it is. Its memory is locked into RAM, and the most it may lock is 8192 KiB. Give the configuration less to hold (a smaller thread_stack, fewer nodes); or raise the limit -- ...
+
+In flight it ends with the bad status, and the supervisor
 gives up that configuration for the one beneath it on the configuration
 stack, which probably has fewer nodes and needs less, in a fresh process,
 since what the failed one locked is not reliably given back. In a

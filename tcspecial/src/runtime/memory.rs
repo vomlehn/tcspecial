@@ -16,7 +16,7 @@
 //! it, and a desk run is to do what a vehicle does.
 //!
 //! Once the lock has succeeded, what is made later is locked as it is made,
-//! and memory that cannot be had -- a buffer, a node's thread -- is the
+//! and memory that cannot be had -- a buffer, any thread -- is the
 //! second moment. [`Allocator`] is tcspecial's allocator, which ends the
 //! child at once when an allocation fails, saying how many bytes it was,
 //! with [`supervisor::SHORT`] in flight -- so that the supervisor gives the
@@ -26,7 +26,7 @@
 //! load took is not reliably handed back and stays locked.
 
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize, Ordering};
 
 use tcsprotocol::simulate::Mode;
 use tcsprotocol::ProcessMemory;
@@ -40,6 +40,11 @@ static SHORT_STATUS: tcsos::local::Local<AtomicI32> =
     tcsos::local::Local::new(AtomicI32::new(supervisor::SHORT), || {
         AtomicI32::new(supervisor::SHORT)
     });
+
+/// Whether [`lock`] locked the process's memory, which [`ran_out`] says
+/// with the limit: a shortage in a locked process is most often the limit
+/// on what it may lock, not the machine's memory.
+static LOCKED: AtomicBool = AtomicBool::new(false);
 
 /// What became of the lock.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,6 +82,7 @@ pub fn lock(asked: bool, mode: Mode) -> Locked {
         }
     };
     crate::runtime::vehicle_status::set_memory_locked(locked == Locked::Locked);
+    LOCKED.store(locked == Locked::Locked, Ordering::Relaxed);
     locked
 }
 
@@ -231,7 +237,33 @@ unsafe impl GlobalAlloc for Allocator {
 ///
 /// * `bytes` - How many bytes were asked for.
 pub fn ran_out(bytes: usize) -> ! {
-    let mut said = [0u8; 256];
+    let mut said = [0u8; 512];
+    let limit = if LOCKED.load(Ordering::Relaxed) {
+        tcsos::memory::lock_limit()
+    } else {
+        None
+    };
+    let at = shortage(bytes, limit, &mut said);
+    tcsos::memory::say_and_end(
+        &said[..at],
+        SHORT_STATUS.load(Ordering::Relaxed),
+    )
+}
+
+/// Writes what [`ran_out`] says, without allocating.
+///
+/// # Arguments
+///
+/// * `bytes` - How many bytes were asked for.
+/// * `limit` - The limit on what the process may lock, in bytes, where its
+///             memory is locked; `None` where it is not, or the limit
+///             cannot be read.
+/// * `said`  - Where it is written; what does not fit is left out.
+///
+/// # Returns
+///
+/// How many bytes of `said` it took.
+fn shortage(bytes: usize, limit: Option<u64>, said: &mut [u8]) -> usize {
     let mut at = 0;
     let mut put = |text: &[u8]| {
         let room = said.len() - at;
@@ -243,12 +275,25 @@ pub fn ran_out(bytes: usize) -> ! {
     put(digits(bytes).as_slice());
     put(
         b" bytes could not be had, so this configuration cannot run here \
-          as it is\n",
+          as it is",
     );
-    tcsos::memory::say_and_end(
-        &said[..at],
-        SHORT_STATUS.load(Ordering::Relaxed),
-    )
+    if let Some(limit) = limit {
+        put(b". Its memory is locked into RAM, and the most it may lock is ");
+        if limit == u64::MAX {
+            put(b"unlimited");
+        } else {
+            put(digits((limit / 1024) as usize).as_slice());
+            put(b" KiB");
+        }
+        put(b". Give the configuration less to hold (a smaller \
+              thread_stack, fewer nodes); or r");
+        // RAISE_THE_LIMIT is a sentence of its own elsewhere, so its first
+        // letter is a capital, which here follows "or".
+        put(&tcsos::memory::RAISE_THE_LIMIT.as_bytes()[1..]);
+        put(b"; or give --no-memlock to run without the lock");
+    }
+    put(b"\n");
+    at
 }
 
 /// A number in decimal, without allocating.
@@ -328,6 +373,27 @@ mod tests {
         for mode in [Mode::None, Mode::Some, Mode::All] {
             assert_eq!(lock(false, mode), Locked::NotAsked, "{mode}");
         }
+    }
+
+    /// A shortage in a locked process says the limit on what it may lock
+    /// and what to change; in one that is not locked, only the shortage.
+    #[test]
+    fn a_shortage_says_the_lock_limit_and_what_to_change() {
+        let mut buffer = [0u8; 512];
+        let at = shortage(65536, Some(8192 * 1024), &mut buffer);
+        let said = std::str::from_utf8(&buffer[..at]).expect("text");
+        assert!(said.contains("65536 bytes could not be had"), "{said}");
+        assert!(said.contains("may lock is 8192 KiB"), "{said}");
+        assert!(said.contains("thread_stack"), "{said}");
+        assert!(said.contains("LimitMEMLOCK"), "{said}");
+        assert!(said.contains("--no-memlock"), "{said}");
+        assert!(said.contains("; or raise the limit -- "), "{said}");
+        assert!(said.ends_with("--no-memlock to run without the lock\n"));
+
+        let at = shortage(65536, None, &mut buffer);
+        let said = std::str::from_utf8(&buffer[..at]).expect("text");
+        assert!(!said.contains("LimitMEMLOCK"), "{said}");
+        assert!(said.ends_with("as it is\n"), "{said}");
     }
 
     /// A lock refused says what limit it was held to and what to change.

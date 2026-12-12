@@ -1006,21 +1006,13 @@ impl Fabric {
             return handed;
         }
         let theirs = handed.clone();
-        match crate::runtime::thread::spawn(
+        self.threads.push(crate::runtime::thread::spawn_or_end(
             role,
             node,
             format!("node {name}"),
             move || serve(&theirs, &shared),
-        ) {
-            Ok(thread) => {
-                self.threads.push(thread);
-                handed
-            }
-            Err(e) => {
-                log::error!("\"{name}\": no thread can be started for it: {e}");
-                crate::runtime::memory::ran_out(crate::runtime::thread::stack())
-            }
-        }
+        ));
+        handed
     }
 
     /// Asks a node for what it sends at the end of a pass: see

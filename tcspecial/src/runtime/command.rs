@@ -288,12 +288,12 @@ impl Commands {
             let malformed = bus.malformed();
             let serving = serving(malformed.clone());
             let answers = bus.publisher();
-            let thread = crate::runtime::thread::spawn(
+            let thread = crate::runtime::thread::spawn_or_end(
                 tcsprotocol::ThreadRole::Commands,
                 tcsprotocol::NO_NODE,
                 "commands",
                 move || serving.run_on_bus(reader, answers),
-            )?;
+            );
             return Ok(Commands {
                 spacecraft_at: at,
                 nodes_at: at,
@@ -341,12 +341,12 @@ impl Commands {
 
         let malformed = Arc::new(AtomicU64::new(0));
         let serving = serving(malformed.clone());
-        let thread = crate::runtime::thread::spawn(
+        let thread = crate::runtime::thread::spawn_or_end(
             tcsprotocol::ThreadRole::Commands,
             tcsprotocol::NO_NODE,
             "commands",
             move || serving.run(spacecraft, nodes),
-        )?;
+        );
 
         Ok(Commands {
             spacecraft_at,

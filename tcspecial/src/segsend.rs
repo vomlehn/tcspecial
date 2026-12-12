@@ -224,8 +224,9 @@ impl SegSend {
     ///
     /// # Errors
     ///
-    /// What is wrong, said in words, where `program`'s name has a nul in it
-    /// or the thread cannot be started.
+    /// What is wrong, said in words, where `program`'s name has a nul in it.
+    /// A thread that cannot be started ends the child: see
+    /// `runtime::thread::spawn_or_end`.
     pub fn start(program: &Path) -> Result<SegSend, String> {
         let program_c = CString::new(program.as_os_str().as_encoded_bytes())
             .map_err(|_| {
@@ -235,15 +236,12 @@ impl SegSend {
         let shown = program.display().to_string();
         let dirs = Arc::new(Mutex::new(Dirs::default()));
         let theirs = dirs.clone();
-        crate::runtime::thread::spawn(
+        crate::runtime::thread::spawn_or_end(
             tcsprotocol::ThreadRole::Segsend,
             tcsprotocol::NO_NODE,
             SEGSEND,
             move || send_each(&program_c, &shown, &theirs, waiting),
-        )
-        .map_err(|e| {
-            format!("the thread that runs {SEGSEND} cannot be started: {e}")
-        })?;
+        );
         Ok(SegSend {
             queue: Some(queue),
             renames: true,

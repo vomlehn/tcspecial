@@ -2053,10 +2053,11 @@ is answered <tt class="docutils literal">InvalidParameter</tt>.</p>
 </div>
 <div class="section" id="thread-stacks">
 <h2><a class="toc-backref" href="#toc-entry-34">Thread stacks</a></h2>
-<p>tcspecial runs a thread for each node, one for each device's link to the
-ground, and one each for its commands, its beacons, its signals and, where
-it keeps a log, segsend. Each node's thread, and each link's, is given
-<tt class="docutils literal">thread_stack</tt> bytes of stack, the running configuration's:</p>
+<p>tcspecial runs a thread for each node, and one each for its commands, its
+beacons, its signals and, where it keeps a log, segsend. A device's link to
+the ground has no thread: the main thread sends what it is given. Each
+node's thread is given <tt class="docutils literal">thread_stack</tt> bytes of stack, the running
+configuration's:</p>
 <pre class="code yaml literal-block">
 <span class="name tag">tcspecial</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="name tag">thread_stack</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;65536&quot;</span>
@@ -2075,7 +2076,7 @@ stack is set as the process starts, by <tt class="docutils literal">ulimit <span
 measures how deep each of its threads has been into its stack since it
 started, and <tt class="docutils literal">QUERY_THREADS</tt> asks it, on the node command link: the
 answer gives each thread's role -- <tt class="docutils literal">main</tt>, <tt class="docutils literal">signals</tt>, <tt class="docutils literal">commands</tt>,
-<tt class="docutils literal">beacons</tt>, <tt class="docutils literal">segsend</tt>, <tt class="docutils literal">node</tt> or <tt class="docutils literal">ground link</tt> -- the id of the node
+<tt class="docutils literal">beacons</tt>, <tt class="docutils literal">segsend</tt> or <tt class="docutils literal">node</tt> -- the id of the node
 it belongs to, the stack it was given and the most of it it has used, a
 little more than it used and never less. One answer tells of up to 32
 threads and says how many there are in all; ask again from where it
@@ -6695,8 +6696,6 @@ memusage: 16.2 MiB mapped, 12.8 MiB resident, 0 KiB locked, limit 8192 KiB; 11 t
   signals                       7 KiB of     32 KiB   21%
   node gateway                 12 KiB of     64 KiB   18%  built 3 KiB
   node ping1                    7 KiB of     64 KiB   11%  built 2 KiB
-  ...
-  ground link ping1             7 KiB of     64 KiB   11%  built 2 KiB
   ...
   commands                     40 KiB of    256 KiB   16%
 </pre>

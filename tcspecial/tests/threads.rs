@@ -189,10 +189,19 @@ vehicle:
         );
     }
 
+    // A device's link to the ground -- the pinger's -- has no thread of its
+    // own: the main thread sends for it.
+    assert!(
+        told.iter().all(|t| t.role != ThreadRole::GroundLink),
+        "{told:?}"
+    );
+
     // Each node tells what it built as it started -- the pinger's and the
-    // gateway's buffers -- and a thread of no node tells nothing.
+    // gateway's buffers -- and the main thread what the pinger's link to the
+    // ground built, since it drives the link; every other thread of no node
+    // tells nothing.
     for thread in &told {
-        if thread.role == ThreadRole::Node {
+        if thread.role == ThreadRole::Node || thread.role == ThreadRole::Main {
             assert!(thread.built > 0, "{thread:?}");
         } else if !thread.role.has_node() {
             assert_eq!(thread.built, 0, "{thread:?}");

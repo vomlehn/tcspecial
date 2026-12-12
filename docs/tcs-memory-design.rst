@@ -29,9 +29,10 @@ Requirement
     A baseline is one measurement written down: what is mapped in all, each
     part (``code``, ``libraries``, ``main-stack``, ``thread-stacks``,
     ``heap-in-use``, ``heap-free``, ``large-blocks``, ``other``), what each
-    node built, keyed by its thread's name (``node NAME``, ``ground link
-    NAME``), the deepest node thread and the node threads' stack, every
-    figure in bytes. It is a YAML file,
+    node built, keyed by its thread's name (``node NAME``; a device's link
+    to the ground has no thread, and what it built is the main thread's,
+    counted in ``heap-in-use``), the deepest node thread and the node
+    threads' stack, every figure in bytes. It is a YAML file,
     ``baselines/memory/EXAMPLE/TARGET/BUILD.yaml``: EXAMPLE the
     configuration's file name without its extension, TARGET the target
     triple, BUILD the profile, then tcspecial's features where they are not

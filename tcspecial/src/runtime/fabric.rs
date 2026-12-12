@@ -15,6 +15,14 @@
 //! at one moment rather than at three. See [`Worker`] for why a thread per
 //! node rather than a thread per operation or a pool.
 //!
+//! A device's link to the ground is the exception: it has no thread, and the
+//! conductor does its part of a stage itself, while the nodes' threads do
+//! theirs. All it does is hand a datum to a socket or a software bus, which
+//! never waits on a device, and a thread for it was a stack locked into RAM
+//! for every source the ground hears from: six of the 23 node threads
+//! lander-a had.
+//! See [`Worker::threaded`].
+//!
 //! What a node *is* is deliberately a trait here rather than an endpoint. The
 //! flight-side nodes are endpoints and plug straight in, but a fabric that
 //! could only hold endpoints could only be tested with real ones -- a bus, a
@@ -707,6 +715,13 @@ struct Worker {
     mail: Mutex<Mail>,
     /// What the thread waits on for a job.
     wake: Condvar,
+    /// Whether the node has a thread of its own. A device's link to the
+    /// ground has none: the conductor does its jobs, in [`Fabric::stage`],
+    /// after waking every node that has one and before waiting for them.
+    /// What it does -- a datum handed to a socket or a software bus -- takes
+    /// microseconds and waits on no device, so it holds up no stage, and a
+    /// thread of its own would be a stack locked into RAM for each.
+    threaded: bool,
 }
 
 /// What passes between the conductor and one node's thread.
@@ -963,6 +978,8 @@ impl Fabric {
         } else {
             0
         };
+        let (role, node) = self.told_as(name);
+        let threaded = role != ThreadRole::GroundLink;
         let mut worker = Worker {
             name: name.to_string(),
             port: Mutex::new(None),
@@ -973,6 +990,7 @@ impl Fabric {
             size,
             mail: Mutex::new(Mail::default()),
             wake: Condvar::new(),
+            threaded,
         };
         // Room for an arrival on every link into it, which is the most a
         // wave gives a node in a graph where no node produces twice in one.
@@ -983,8 +1001,10 @@ impl Fabric {
             mail.produced.reserve(into);
         }
 
-        let (role, node) = self.told_as(name);
         let (shared, handed) = (self.shared.clone(), Arc::new(worker));
+        if !threaded {
+            return handed;
+        }
         let theirs = handed.clone();
         match crate::runtime::thread::spawn(
             role,
@@ -1378,19 +1398,34 @@ impl Fabric {
 
     /// Runs the stage whose jobs are set for the nodes in [`Fabric::busy`]:
     /// every one at once, each on its own thread, and waits for the last.
+    /// The jobs of the nodes with no thread -- the links to the ground, see
+    /// [`Worker::threaded`] -- are done here, on the conductor's, while the
+    /// others run.
     fn stage(&mut self) {
         let shared = self.shared.clone();
         let workers = read(&shared.workers);
         let threaded = self
             .busy
             .iter()
-            .filter(|&&at| workers[at].is_some())
+            .filter(|&&at| workers[at].as_ref().is_some_and(|w| w.threaded))
             .count();
 
         *locked(&shared.remaining) = threaded;
         for &at in &self.busy {
-            if let Some(worker) = &workers[at] {
-                worker.wake.notify_one();
+            match &workers[at] {
+                Some(worker) if worker.threaded => worker.wake.notify_one(),
+                _ => {}
+            }
+        }
+        for &at in &self.busy {
+            match &workers[at] {
+                Some(worker) if !worker.threaded => {
+                    let mut mail = locked(&worker.mail);
+                    if let Some(job) = mail.job.take() {
+                        perform(worker, &shared, &mut mail, job);
+                    }
+                }
+                _ => {}
             }
         }
 

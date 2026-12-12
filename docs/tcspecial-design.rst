@@ -1492,7 +1492,7 @@ Requirement
 Requirement
     Each of tcspecial's threads is given a small stack rather than the 2
     MiB a Rust thread has, so that what is locked is mostly what tcspecial
-    uses. A node's thread, and a device's link to the ground, are given the
+    uses. A node's thread is given the
     running configuration's ``thread_stack``, 64 KiB where it says nothing;
     less than 32 KiB is refused when the configuration is checked
     (``tcsprotocol::THREAD_STACK_LEAST``), a little more than the 26 KiB
@@ -4427,9 +4427,24 @@ the conductor
 
 the node threads
     One per node, made as the vehicle starts. Every operation of a stage -- a
-    read, a delivery, a computation, a write to the ground -- runs on its
-    node's thread at the same time as every other operation of that stage,
-    and no node operation waits on another node.
+    read, a delivery, a computation -- runs on its node's thread at the same
+    time as every other operation of that stage, and no node operation waits
+    on another node. A device's link to the ground has no thread: the
+    conductor sends what it is given, during the stage, while the node
+    threads do their parts.
+
+Requirement
+    A device's link to the ground is driven from the conductor's thread,
+    not one of its own. What it does is hand a datum to a socket or a
+    software bus, which takes microseconds and waits on no device, so it
+    holds up no stage; a thread of its own was a stack locked into RAM for
+    every source the ground hears from. With its strobes, lander-a had 23
+    node threads, six of them links to the ground, and locked more than the
+    8 MiB a desk allows. The memory a link made as it was built is told to
+    the ground as the main thread's (``QUERY_THREADS``).
+
+    **Built** (2026-12-11): ``runtime::fabric``'s ``Worker::threaded``,
+    held to by ``a_link_to_the_ground_is_sent_on_the_conductors_thread``.
 
 the beacons
     Their own thread: a beacon every

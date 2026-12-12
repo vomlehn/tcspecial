@@ -164,6 +164,30 @@ pub fn built(role: ThreadRole, node: NodeId, bytes: usize) {
     }
 }
 
+/// Records what of the heap a device's link to the ground made as it was
+/// built, which has no thread of its own and is driven from the main
+/// thread's (see `runtime::fabric`'s `Worker::threaded`): added to the
+/// main thread's figure, so that QUERY_THREADS still tells of every byte
+/// the nodes made.
+///
+/// Called as the vehicle starts, where allocating is allowed, once for each
+/// link: a link to the ground is opened once and never built again.
+///
+/// # Arguments
+///
+/// * `bytes` - What the link made and still holds.
+pub fn built_on_main(bytes: usize) {
+    let Ok(mut built) = BUILT.lock() else {
+        return;
+    };
+    let bytes = u32::try_from(bytes).unwrap_or(u32::MAX);
+    let main = (ThreadRole::Main, NO_NODE);
+    match built.iter_mut().find(|(r, n, _)| (*r, *n) == main) {
+        Some(found) => found.2 = found.2.saturating_add(bytes),
+        None => built.push((main.0, main.1, bytes)),
+    }
+}
+
 /// What [`built`] was told of a node's thread.
 ///
 /// # Arguments

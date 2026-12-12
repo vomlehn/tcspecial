@@ -1685,10 +1685,11 @@ is answered ``InvalidParameter``.
 Thread stacks
 -------------
 
-tcspecial runs a thread for each node, one for each device's link to the
-ground, and one each for its commands, its beacons, its signals and, where
-it keeps a log, segsend. Each node's thread, and each link's, is given
-``thread_stack`` bytes of stack, the running configuration's:
+tcspecial runs a thread for each node, and one each for its commands, its
+beacons, its signals and, where it keeps a log, segsend. A device's link to
+the ground has no thread: the main thread sends what it is given. Each
+node's thread is given ``thread_stack`` bytes of stack, the running
+configuration's:
 
 .. code-block:: yaml
 
@@ -1711,7 +1712,7 @@ What a vehicle's nodes need is best learned from the vehicle. tcspecial
 measures how deep each of its threads has been into its stack since it
 started, and ``QUERY_THREADS`` asks it, on the node command link: the
 answer gives each thread's role -- ``main``, ``signals``, ``commands``,
-``beacons``, ``segsend``, ``node`` or ``ground link`` -- the id of the node
+``beacons``, ``segsend`` or ``node`` -- the id of the node
 it belongs to, the stack it was given and the most of it it has used, a
 little more than it used and never less. One answer tells of up to 32
 threads and says how many there are in all; ask again from where it
@@ -6368,8 +6369,6 @@ node built as it started:
      signals                       7 KiB of     32 KiB   21%
      node gateway                 12 KiB of     64 KiB   18%  built 3 KiB
      node ping1                    7 KiB of     64 KiB   11%  built 2 KiB
-     ...
-     ground link ping1             7 KiB of     64 KiB   11%  built 2 KiB
      ...
      commands                     40 KiB of    256 KiB   16%
 

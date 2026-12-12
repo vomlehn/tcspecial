@@ -1315,7 +1315,9 @@ impl Port for Downlink {
 }
 
 /// Tells the thread registry what a node made as it was built: what the
-/// heap holds now beyond what it held before the node was opened.
+/// heap holds now beyond what it held before the node was opened. A
+/// device's link to the ground, which has no thread of its own, is told as
+/// the main thread's, which drives it.
 ///
 /// # Arguments
 ///
@@ -1326,7 +1328,11 @@ impl Port for Downlink {
 fn note_built(fabric: &Fabric, name: &str, before: usize) {
     let (role, node) = fabric.told_as(name);
     let made = crate::runtime::memory::in_use().saturating_sub(before);
-    crate::runtime::thread::built(role, node, made);
+    if role == tcsprotocol::ThreadRole::GroundLink {
+        crate::runtime::thread::built_on_main(made);
+    } else {
+        crate::runtime::thread::built(role, node, made);
+    }
 }
 
 /// What a node becomes: a port over whatever it is.
@@ -1599,7 +1605,13 @@ mod tests {
     /// Somewhere the ground link's telemetry can be looked at.
     #[derive(Default)]
     struct Ground {
+        /// What it was given, in order.
         got: Kept,
+        /// Buffers made beforehand, each taken for a datum while there are
+        /// any, so that a test counting the conductor's allocations counts
+        /// none of the recording's: a link to the ground is driven on the
+        /// conductor's thread.
+        spare: Kept,
     }
 
     impl Port for Ground {
@@ -1612,7 +1624,15 @@ mod tests {
             _arriving: Arriving<'_>,
             data: &[u8],
         ) -> Result<(), String> {
-            self.got.lock().expect("the record").push(data.to_vec());
+            let kept = match self.spare.lock().expect("the spares").pop() {
+                Some(mut buffer) => {
+                    buffer.clear();
+                    buffer.extend_from_slice(data);
+                    buffer
+                }
+                None => data.to_vec(),
+            };
+            self.got.lock().expect("the record").push(kept);
             Ok(())
         }
     }
@@ -1624,7 +1644,10 @@ mod tests {
         let got = kept();
         let matched = Matched::at_a_start();
         let mut link = Downlink::of(
-            Box::new(Ground { got: got.clone() }),
+            Box::new(Ground {
+                got: got.clone(),
+                ..Default::default()
+            }),
             matched.clone(),
         );
 
@@ -1813,6 +1836,8 @@ devices:
     ///
     /// If the configuration cannot be written, read or opened.
     fn consolidating(now: Instant) -> (System, BTreeMap<String, Kept>, Kept) {
+        // Buffers for what the ground is sent, more than any test here sends.
+        const SPARE: usize = 64;
         let where_ = tempfile::tempdir().expect("a directory");
         let path = where_.path().join("pack.ytcs");
         tcsos::fs::write(
@@ -1877,11 +1902,95 @@ vehicle:
             move |_: &Telemetered| {
                 Ok(Box::new(Ground {
                     got: Arc::clone(&watching),
+                    spare: Arc::new(TestLock::new(
+                        (0..SPARE).map(|_| Vec::with_capacity(8)).collect(),
+                    )),
                 }) as Box<dyn Port>)
             },
         )
         .expect("it opens");
+        ground.lock().expect("the record").reserve(SPARE);
         (system, sensors, ground)
+    }
+
+    /// A link to the ground that notes the thread each datum was sent on.
+    struct Noting {
+        /// The threads, in the order the data were sent.
+        on: Arc<Mutex<Vec<std::thread::ThreadId>>>,
+    }
+
+    impl Port for Noting {
+        fn take(&mut self, _buffer: &mut [u8]) -> Result<Taken, String> {
+            Ok(Taken::NOTHING)
+        }
+
+        fn give(
+            &mut self,
+            _arriving: Arriving<'_>,
+            _data: &[u8],
+        ) -> Result<(), String> {
+            self.on
+                .lock()
+                .expect("the record")
+                .push(std::thread::current().id());
+            Ok(())
+        }
+    }
+
+    /// A device's link to the ground has no thread of its own: what it is
+    /// given is sent on the conductor's, the thread that runs the pass, so
+    /// that no stack is locked into RAM for it.
+    #[test]
+    fn a_link_to_the_ground_is_sent_on_the_conductors_thread() {
+        let now = Instant::now();
+        let where_ = tempfile::tempdir().expect("a directory");
+        let path = where_.path().join("down.ytcs");
+        tcsos::fs::write(
+            &path,
+            "gateways:
+  - type gateway_radio:
+      - gateway: ground
+        ground_base: \"127.0.0.1:5100\"
+        world-in: [temp]
+devices:
+  - type network:
+      - device: temp
+        address: \"127.0.0.1:7001\"
+        protocol: udp
+        world-out-type: u16
+        world-out: [ground.temp]
+",
+        )
+        .expect("written");
+        let graph = Graph::load(&path).expect("it reads");
+        let readings = kept();
+        let on = Arc::new(Mutex::new(Vec::new()));
+        let (script, noted) = (Arc::clone(&readings), Arc::clone(&on));
+        let mut system = System::of_opening(
+            &graph,
+            now,
+            move |node: &Node, _: &Routes, _: &Abandon| match node.name.as_str()
+            {
+                "temp" => Ok(Box::new(Sensor {
+                    readings: Arc::clone(&script),
+                }) as Box<dyn Port>),
+                _ => Ok(Box::new(Ground::default()) as Box<dyn Port>),
+            },
+            move |_: &Telemetered| {
+                Ok(Box::new(Noting {
+                    on: Arc::clone(&noted),
+                }) as Box<dyn Port>)
+            },
+        )
+        .expect("it opens");
+
+        readings.lock().expect("the script").push(vec![0x12, 0x34]);
+        system.pass(now);
+        assert_eq!(
+            *on.lock().expect("the record"),
+            vec![std::thread::current().id()],
+            "the reading should be sent once, on the thread that ran the pass"
+        );
     }
 
     /// A consolidator sends at the end of the pass in which a trigger
@@ -2213,6 +2322,7 @@ vehicle:
                 }) as Box<dyn Port>),
                 _ => Ok(Box::new(Ground {
                     got: watched.clone(),
+                    ..Default::default()
                 }) as Box<dyn Port>),
             },
             |_: &Telemetered| Ok(Box::new(Ground::default()) as Box<dyn Port>),
@@ -2759,10 +2869,12 @@ vehicle:
                     "gpio_in" | "gpio_out" | "gpio_inout" => {
                         Ok(Box::new(Ground {
                             got: Arc::clone(&opening_heaters),
+                            ..Default::default()
                         }) as Box<dyn Port>)
                     }
                     "gateway_radio" => Ok(Box::new(Ground {
                         got: Arc::clone(&opening_ground),
+                        ..Default::default()
                     })
                         as Box<dyn Port>),
                     // And the ones that need nothing but a configuration, which
@@ -2780,7 +2892,10 @@ vehicle:
                     Via::Gateway(_) => Arc::clone(&ground),
                     Via::DeviceTelemetry => Arc::clone(&telemetry),
                 };
-                Ok(Box::new(Ground { got }) as Box<dyn Port>)
+                Ok(Box::new(Ground {
+                    got,
+                    ..Default::default()
+                }) as Box<dyn Port>)
             },
         )
         .expect("the example opens");
@@ -3341,6 +3456,7 @@ vehicle:
                 assert_eq!(link.source, "sensor");
                 Ok(Box::new(Ground {
                     got: Arc::clone(&sent),
+                    ..Default::default()
                 }) as Box<dyn Port>)
             },
         )
@@ -3410,6 +3526,7 @@ vehicle:
                 assert_eq!(link.via, Via::Gateway("ground".to_string()));
                 Ok(Box::new(Ground {
                     got: Arc::clone(&sent),
+                    ..Default::default()
                 }) as Box<dyn Port>)
             },
         )
@@ -3488,6 +3605,7 @@ devices:
                     // socket: what arrives at it is recorded.
                     "network" => Ok(Box::new(Ground {
                         got: Arc::clone(&driven),
+                        ..Default::default()
                     }) as Box<dyn Port>),
                     _ => open(node, routes, abandon, &SegSend::none(), None),
                 }

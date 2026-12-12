@@ -385,9 +385,10 @@ and <tt class="docutils literal">compare</tt>, and a command line that only call
 <dd>A baseline is one measurement written down: what is mapped in all, each
 part (<tt class="docutils literal">code</tt>, <tt class="docutils literal">libraries</tt>, <tt class="docutils literal"><span class="pre">main-stack</span></tt>, <tt class="docutils literal"><span class="pre">thread-stacks</span></tt>,
 <tt class="docutils literal"><span class="pre">heap-in-use</span></tt>, <tt class="docutils literal"><span class="pre">heap-free</span></tt>, <tt class="docutils literal"><span class="pre">large-blocks</span></tt>, <tt class="docutils literal">other</tt>), what each
-node built, keyed by its thread's name (<tt class="docutils literal">node NAME</tt>, <tt class="docutils literal">ground link
-NAME</tt>), the deepest node thread and the node threads' stack, every
-figure in bytes. It is a YAML file,
+node built, keyed by its thread's name (<tt class="docutils literal">node NAME</tt>; a device's link
+to the ground has no thread, and what it built is the main thread's,
+counted in <tt class="docutils literal"><span class="pre">heap-in-use</span></tt>), the deepest node thread and the node
+threads' stack, every figure in bytes. It is a YAML file,
 <tt class="docutils literal">baselines/memory/EXAMPLE/TARGET/BUILD.yaml</tt>: EXAMPLE the
 configuration's file name without its extension, TARGET the target
 triple, BUILD the profile, then tcspecial's features where they are not

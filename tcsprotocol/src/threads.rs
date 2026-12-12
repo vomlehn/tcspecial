@@ -39,7 +39,9 @@ pub enum ThreadRole {
     /// A node's thread: the node is the one its id names.
     Node,
     /// The thread of a device's link to the ground: the device is the
-    /// node its id names.
+    /// node its id names. tcspecial gives these links no thread since
+    /// 2026-12-11 -- the main thread sends for them -- and tells of none;
+    /// the role keeps its number, as every role does.
     GroundLink,
     /// A role this build does not know, by its number on the link, which a
     /// vehicle of a later build may give.

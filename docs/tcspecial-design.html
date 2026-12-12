@@ -2005,7 +2005,7 @@ shipped with tcspecial sets it.</p>
 <dt>Requirement</dt>
 <dd><p class="first">Each of tcspecial's threads is given a small stack rather than the 2
 MiB a Rust thread has, so that what is locked is mostly what tcspecial
-uses. A node's thread, and a device's link to the ground, are given the
+uses. A node's thread is given the
 running configuration's <tt class="docutils literal">thread_stack</tt>, 64 KiB where it says nothing;
 less than 32 KiB is refused when the configuration is checked
 (<tt class="docutils literal"><span class="pre">tcsprotocol::THREAD_STACK_LEAST</span></tt>), a little more than the 26 KiB
@@ -4816,9 +4816,23 @@ and then walks the routes, one breadth-first wave at a time, each wave's
 deliveries handed out the same way.</dd>
 <dt>the node threads</dt>
 <dd>One per node, made as the vehicle starts. Every operation of a stage -- a
-read, a delivery, a computation, a write to the ground -- runs on its
-node's thread at the same time as every other operation of that stage,
-and no node operation waits on another node.</dd>
+read, a delivery, a computation -- runs on its node's thread at the same
+time as every other operation of that stage, and no node operation waits
+on another node. A device's link to the ground has no thread: the
+conductor sends what it is given, during the stage, while the node
+threads do their parts.</dd>
+<dt>Requirement</dt>
+<dd><p class="first">A device's link to the ground is driven from the conductor's thread,
+not one of its own. What it does is hand a datum to a socket or a
+software bus, which takes microseconds and waits on no device, so it
+holds up no stage; a thread of its own was a stack locked into RAM for
+every source the ground hears from. With its strobes, lander-a had 23
+node threads, six of them links to the ground, and locked more than the
+8 MiB a desk allows. The memory a link made as it was built is told to
+the ground as the main thread's (<tt class="docutils literal">QUERY_THREADS</tt>).</p>
+<p class="last"><strong>Built</strong> (2026-12-11): <tt class="docutils literal"><span class="pre">runtime::fabric</span></tt>'s <tt class="docutils literal"><span class="pre">Worker::threaded</span></tt>,
+held to by <tt class="docutils literal">a_link_to_the_ground_is_sent_on_the_conductors_thread</tt>.</p>
+</dd>
 <dt>the beacons</dt>
 <dd>Their own thread: a beacon every
 <tt class="docutils literal">beacon.default_interval</tt>, carrying the digest of the configuration, from

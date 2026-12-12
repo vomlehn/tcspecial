@@ -98,11 +98,7 @@ check:
 # under it. tcs-helpers' pre-commit hook remakes it whenever a commit
 # changes README.md, and make check fails where it is behind.
 index.html: README.md $(PANDOC_HEAD)
-	pandoc --standalone --shift-heading-level-by=-1 --toc --toc-depth=3 \
-		--include-in-header=$(PANDOC_HEAD) \
-		--metadata toc-title="Table of Contents" \
-		--metadata pagetitle="The TCS test container" \
-		README.md -o index.html
+	$(call pandoc_page,The TCS test container)
 
 .PHONY: html
 html: index.html

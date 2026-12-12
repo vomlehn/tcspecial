@@ -111,10 +111,7 @@ html: index.html
 # index.html, with the TCS pages' head (see pandoc.mk), made from
 # README.md, its first heading made the page's title.
 index.html: README.md $(PANDOC_HEAD)
-	pandoc --standalone --shift-heading-level-by=-1 \
-		--include-in-header=$(PANDOC_HEAD) \
-		--metadata pagetitle=$(EXAMPLE) \
-		README.md -o index.html
+	$(call pandoc_page,$(EXAMPLE),no-toc)
 
 .PHONY: clean
 clean:

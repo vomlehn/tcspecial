@@ -1996,10 +1996,7 @@ HTML_DIRS = . $(DOCS_DIR) examples examples/echo-callbacks examples/echo-tree \
 html: index.html
 
 index.html: README.md $(PANDOC_HEAD)
-	pandoc --standalone --shift-heading-level-by=-1 --toc --toc-depth=3 \
-		--include-in-header=$(PANDOC_HEAD) \
-		--metadata toc-title="Table of Contents" \
-		--metadata pagetitle=tcspecial README.md -o index.html
+	$(call pandoc_page,tcspecial)
 
 # Fail where a committed page has fallen behind its source, naming it, having
 # made every page again in place: tcs-helpers' html-pages check, which also

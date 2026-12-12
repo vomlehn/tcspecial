@@ -140,11 +140,7 @@ docs: index.html
 # see pandoc.mk. README.md's first heading is made the page's title, with
 # a table of contents under it.
 index.html: README.md $(PANDOC_HEAD)
-	pandoc --standalone --shift-heading-level-by=-1 --toc --toc-depth=3 \
-		--include-in-header=$(PANDOC_HEAD) \
-		--metadata toc-title="Table of Contents" \
-		--metadata pagetitle=Examples \
-		README.md -o index.html
+	$(call pandoc_page,Examples)
 
 # Run tcs-moc on the thermostat example.
 .PHONY: run-thermostat

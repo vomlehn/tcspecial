@@ -321,6 +321,11 @@ Other documents
     and small undersea vehicles: each the part its field uses, with its
     protocol and datasheet. Work in progress.
 
+`Accessibility <accessibility.html>`__
+    What the TCS windows do for people who do not see colour, or the
+    screen, as most people do: colours that never say anything alone, the
+    keyboard, screen readers and larger text.
+
 `Third-party integration <third-party.html>`__
     The plan for making the tcs projects work with NASA's core Flight
     System (cFS) and JPL's F´ (F Prime). Work in progress.

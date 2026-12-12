@@ -31,8 +31,9 @@
 //! [`crate::sim_reshaped`].
 
 use super::{
-    battery, body, bus, engine, heater, joystick_3_4, lander, load,
-    solar_array, structure, sun, surface, thermal_link, thermal_mass,
+    bar_graph, battery, body, bus, constant, engine, heater, indicator_light,
+    joystick_3_4, lander, load, selector_switch, slider, solar_array,
+    structure, sun, surface, thermal_link, thermal_mass, toggle_switch,
     Component, Moved, TYPES,
 };
 use crate::Scalar;
@@ -119,6 +120,22 @@ pub(crate) fn component_of(
         "surface" => Component::Surface(read::<surface::Surface>(settings)?),
         "structure" => {
             Component::Structure(read::<structure::Structure>(settings)?)
+        }
+        "toggle_switch" => Component::ToggleSwitch(read::<
+            toggle_switch::ToggleSwitch,
+        >(settings)?),
+        "selector_switch" => Component::SelectorSwitch(read::<
+            selector_switch::SelectorSwitch,
+        >(settings)?),
+        "constant" => {
+            Component::Constant(read::<constant::Constant>(settings)?)
+        }
+        "slider" => Component::Slider(read::<slider::Slider>(settings)?),
+        "indicator_light" => Component::IndicatorLight(read::<
+            indicator_light::IndicatorLight,
+        >(settings)?),
+        "bar_graph" => {
+            Component::BarGraph(read::<bar_graph::BarGraph>(settings)?)
         }
         "thermal_zone" => Component::ThermalZone(read::<Moved>(settings)?),
         other => {

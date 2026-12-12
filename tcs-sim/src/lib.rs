@@ -59,8 +59,10 @@ use crate::node::physical::sensor::Sensor;
 use crate::node::physical::Attachment;
 use crate::node::vehicle::thermostat::Thermostat;
 
+pub mod controls_view;
 mod endpoint;
 mod grid;
+pub mod scale;
 // Public for a ground station that draws the lander as tcs-sim does: see
 // examples/lander.
 pub mod lander_view;
@@ -717,16 +719,42 @@ fn joined_to_the_world(
                 said: Arc::new(tcsos::sync::atomic::AtomicU64::new(
                     f64::NAN.to_bits(),
                 )),
+                basic: None,
             },
+            // A control's value, held to the type the device states, so the
+            // vehicle reads the bytes as what the control is.
+            Some(Attached::Sends { at, basic }) => {
+                tcsprotocol::graph::simulated::typed_of(
+                    graph, &name, *basic, true,
+                )?;
+                Attachment::Signals {
+                    world: world.clone(),
+                    place: place(at)?,
+                    // Bits no control's value starts at, so the first is
+                    // sent as a change.
+                    said: Arc::new(tcsos::sync::atomic::AtomicU64::new(
+                        f64::NAN.to_bits() ^ 1,
+                    )),
+                    basic: Some(*basic),
+                }
+            }
             Some(Attached::Drives { at, kind }) => {
-                let unit = match kind {
+                let (unit, basic) = match kind {
                     Kind::Value(unit) => {
                         tcsprotocol::graph::simulated::driving_of(
                             graph, &name, *unit,
                         )?;
-                        Some(*unit)
+                        (Some(*unit), None)
                     }
-                    Kind::Decision | Kind::Records => None,
+                    Kind::Typed(basic) => {
+                        tcsprotocol::graph::simulated::typed_of(
+                            graph, &name, *basic, false,
+                        )?;
+                        (None, Some(*basic))
+                    }
+                    Kind::Decision | Kind::Records | Kind::Stated => {
+                        (None, None)
+                    }
                 };
                 let place = place(at)?;
                 // A heater's switch, which its panel says is heating rather
@@ -743,6 +771,7 @@ fn joined_to_the_world(
                     world: world.clone(),
                     place,
                     unit,
+                    basic,
                     power: Arc::new(physical::Power::new(false, heater)),
                 }
             }
@@ -1736,6 +1765,9 @@ pub fn main() {
     // panels: see `lander_view`. Found now, while the devices, which reach
     // the world, are still to hand.
     let lander = lander_view::scene(&sim_file, &configs);
+    // And its controls and displays, in a pane of their own: see
+    // `controls_view`.
+    let controls = controls_view::scene(&sim_file, &configs);
 
     // Where this simulator says whether it is ready, bound before any
     // device is simulated: a harness asking while it starts is told so, and
@@ -1846,7 +1878,13 @@ pub fn main() {
         let signalled = signalled.clone();
         tcs_ui::windows::on_window_thread(move |closed| {
             show_panels(
-                infos, labels, count, lander, devices, signalled, closed,
+                infos,
+                labels,
+                count,
+                WorldPanes { lander, controls },
+                devices,
+                signalled,
+                closed,
             );
         });
     }
@@ -1856,6 +1894,15 @@ pub fn main() {
         eprintln!("tcs-sim: stopped by signal {signal}");
         process::exit(128 + signal as i32);
     }
+}
+
+/// The panes tcs-sim shows of its world beside the device panels, each
+/// where the world has what it shows.
+struct WorldPanes {
+    /// The lander's world, where there is one.
+    lander: Option<lander_view::Scene>,
+    /// The world's controls and displays, where it has any.
+    controls: Option<controls_view::Scene>,
 }
 
 /// Makes the main window, with a panel for each device, and runs it until
@@ -1868,8 +1915,7 @@ pub fn main() {
 ///                 group.
 /// * `labels`    - Each group's label: see [`group_labels`].
 /// * `count`     - How many devices there are.
-/// * `lander`    - The lander's world, where there is one, to show beside
-///                 the panels.
+/// * `panes`     - The panes of the world to show beside the panels.
 /// * `devices`   - The simulated devices, in the panels' order.
 /// * `signalled` - The quit signal taken, or 0.
 /// * `closed`    - What to say the window has closed with: see
@@ -1882,16 +1928,20 @@ fn show_panels(
     infos: Vec<DeviceInfo>,
     labels: Vec<String>,
     count: usize,
-    lander: Option<lander_view::Scene>,
+    panes: WorldPanes,
     devices: Arc<Mutex<Vec<SimulatedDevice>>>,
     signalled: Arc<AtomicUsize>,
     closed: tcs_ui::windows::Closed,
 ) {
+    let WorldPanes { lander, controls } = panes;
     let ui = MainWindow::new().unwrap();
     // Room for the lander's pane, where the world has a lander, before the
     // window is measured: its chrome counts the pane.
     if lander.is_some() {
         lander_view::make_room(&ui);
+    }
+    if let Some(scene) = &controls {
+        controls_view::make_room(&ui, scene);
     }
     let ui_weak = ui.as_weak();
 
@@ -1977,8 +2027,10 @@ fn show_panels(
     // Kept while the window is: the timer that keeps the lander's pane up
     // to the world.
     let lander = lander.map(|scene| lander_view::attach(&ui, scene));
+    // And the one that keeps the Controls and displays pane up to it.
+    let controls = controls.map(|scene| controls_view::attach(&ui, scene));
 
-    tcs_ui::windows::run(ui, (timer, lander), closed).unwrap();
+    tcs_ui::windows::run(ui, (timer, lander, controls), closed).unwrap();
 }
 
 /// How often the event loop looks for a quit signal.
@@ -2780,6 +2832,27 @@ mod tests {
             .expect("a window to measure a line in")
             .get_line_height();
 
+        // The lander's pictures are decoration, and a screen reader is not
+        // told of them: see LanderPicture in ui/lander.slint.
+        {
+            let ui = MainWindow::new().unwrap();
+            ui.set_lander_width(300.0);
+            ui.show().unwrap();
+            let pictures: Vec<_> =
+                ElementHandle::find_by_element_type_name(&ui, "Image")
+                    .collect();
+            assert!(!pictures.is_empty(), "the window has the lander's");
+            for picture in pictures {
+                assert!(
+                    matches!(
+                        picture.accessible_role(),
+                        None | Some(testing::AccessibleRole::None)
+                    ),
+                    "a picture is announced to a screen reader"
+                );
+            }
+        }
+
         for (set, rows) in cases {
             let panels = rows.len();
 
@@ -3085,6 +3158,10 @@ mod tests {
         the_panel_shows_the_time_and_bytes_it_was_given();
         each_panel_says_which_device_of_the_set_it_is();
         the_params_button_shows_what_both_files_said();
+        crate::controls_view::window_checks::a_selector_turns_as_its_knob_is_worked();
+        crate::controls_view::window_checks::a_slider_moves_as_its_knob_is_worked();
+        crate::controls_view::window_checks::every_control_is_heard_and_reached_by_tab();
+        crate::controls_view::window_checks::the_pane_is_as_wide_as_its_widest_line();
     }
 
     /// A shipped set's simulator file, read as `load` reads it with that

@@ -22,7 +22,9 @@ tcs-verify = { path = "../tcs-verify" }
 tcs-ui = { path = "../tcs-ui" }
 # How a harness waits for a simulator to be ready, which --wait is.
 tcsmoc = { path = "../tcsmoc" }
-slint = "1.3"
+# 1.18 at least: the Controls and displays pane gives a screen reader
+# roles (switch, progress-indicator) and values that earlier ones lack.
+slint = "1.18"
 serde = { version = "1.0", features = ["derive"] }
 tcsos = { path = "../tcsos" }
 #log = "0.4"
@@ -43,7 +45,7 @@ tempfile = "3.27.0"
 png = "0.18"
 
 [build-dependencies]
-slint-build = "1.3"
+slint-build = "1.18"
 
 # rand's randomness, which in a web page is the browser's: getrandom must be
 # told to ask it.

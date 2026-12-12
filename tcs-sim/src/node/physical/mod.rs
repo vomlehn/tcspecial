@@ -16,7 +16,9 @@ pub mod body;
 pub mod bus;
 pub mod clock;
 pub mod component;
+pub mod constant;
 pub mod depends;
+pub mod display;
 pub mod engine;
 pub mod heater;
 pub mod joystick_3_4;
@@ -25,19 +27,23 @@ pub mod load;
 pub mod network;
 pub mod queue;
 pub mod random;
+pub mod selector_switch;
 pub mod sensor;
 pub mod sky;
+pub mod slider;
 pub mod solar_array;
 pub mod sun;
 pub mod supply;
 pub mod thermal_mass;
+pub mod toggle_switch;
 pub mod world;
 
 use tcsos::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use tcsos::sync::{Arc, Mutex, MutexGuard};
 use tcsos::time::{Duration, Instant};
 
-use tcsprotocol::node::physical::Place;
+use tcsprotocol::link_type::Basic;
+use tcsprotocol::node::physical::{typed, Place};
 use tcsprotocol::node::vehicle::compute::{from_value, Format, ToValueParams};
 use tcsprotocol::unit::Unit;
 
@@ -66,14 +72,18 @@ pub enum Attachment {
         /// What the sensor gets wrong, and what it has got wrong so far.
         sensor: Arc<Sensor>,
     },
-    /// It signals this output, a decision, as the text `1` or `0`: at once
-    /// when it changes, and again every packet interval.
+    /// It signals this output, a decision, as the text `1` or `0`, or a
+    /// control's value in its type's encoding: at once when it changes, and
+    /// again every packet interval.
     Signals {
         world: Arc<World>,
         place: Place,
         /// What it last said, as the bits of the value: what a change is a
         /// change from. Shared by the copies of its device's configuration.
         said: Arc<AtomicU64>,
+        /// The type of a control's value, sent in its encoding; `None` for
+        /// a decision.
+        basic: Option<Basic>,
     },
     /// It drives this input to what the vehicle sends it: a decision where
     /// `unit` is `None`, and a value in that unit where it is not -- while
@@ -82,6 +92,9 @@ pub enum Attachment {
         world: Arc<World>,
         place: Place,
         unit: Option<Unit>,
+        /// The type of a display's value, taken in its encoding, where it
+        /// drives a display: `unit` is then `None`.
+        basic: Option<Basic>,
         /// Whether it is enabled, and what the vehicle last sent it.
         /// Shared by the copies of its device's configuration and by a
         /// thermostat tcs-sim simulates, so that all of them see the one
@@ -237,6 +250,17 @@ impl Attachment {
             Attachment::Reports { reading, .. } if sent => {
                 reading_shown(reading, data)
             }
+            Attachment::Signals {
+                basic: Some(basic), ..
+            }
+            | Attachment::Drives {
+                basic: Some(basic), ..
+            } => {
+                let slot = typed::slot_of_bytes(*basic, data).ok()?;
+                let mut out = String::new();
+                typed::write_text(*basic, slot, &mut out);
+                Some(out)
+            }
             Attachment::Signals { world, place, .. }
             | Attachment::Streams { world, place, .. }
                 if sent =>
@@ -362,6 +386,7 @@ impl Attachment {
                 world,
                 place,
                 unit,
+                basic,
                 power,
             },
             Some(driving),
@@ -371,13 +396,18 @@ impl Attachment {
         };
         let name = world.name_of(*place);
         let part = name.strip_suffix(".on").unwrap_or(&name);
-        let doing = match (driving, unit) {
-            (Driving::Disabled, _) => "disabled, so off".to_string(),
-            (Driving::At(value), None) if value > 0.5 => {
+        let doing = match (driving, unit, basic) {
+            (Driving::Disabled, _, _) => "disabled, so off".to_string(),
+            (Driving::At(slot), _, Some(basic)) => {
+                let mut out = "at ".to_string();
+                typed::write_text(*basic, slot, &mut out);
+                out
+            }
+            (Driving::At(value), None, None) if value > 0.5 => {
                 if power.heater { "heating" } else { "on" }.to_string()
             }
-            (Driving::At(_), None) => "off".to_string(),
-            (Driving::At(value), Some(unit)) => {
+            (Driving::At(_), None, None) => "off".to_string(),
+            (Driving::At(value), Some(unit), None) => {
                 format!("at {value} {}", unit.symbol())
             }
         };
@@ -464,10 +494,22 @@ impl Attachment {
                 let value = world.read(*place, now) + offset;
                 Some(encode(reading, sensor.read(value, world.seconds(now))))
             }
-            Attachment::Signals { world, place, said } => {
+            Attachment::Signals {
+                world,
+                place,
+                said,
+                basic,
+            } => {
                 let value = world.read(*place, now);
                 said.store(value.to_bits(), Ordering::Relaxed);
-                Some(if value > 0.5 { b"1" } else { b"0" }.to_vec())
+                Some(match basic {
+                    Some(basic) => {
+                        let mut out = [0u8; typed::MOST_BYTES];
+                        let n = typed::write_bytes(*basic, value, &mut out);
+                        out[..n].to_vec()
+                    }
+                    None => if value > 0.5 { b"1" } else { b"0" }.to_vec(),
+                })
             }
             Attachment::Streams { world, place, next } => {
                 let mut out = Vec::new();
@@ -510,7 +552,10 @@ impl Attachment {
     ///
     /// Whether it changed.
     pub fn await_change(&self, until: Instant, running: &AtomicBool) -> bool {
-        let Attachment::Signals { world, place, said } = self else {
+        let Attachment::Signals {
+            world, place, said, ..
+        } = self
+        else {
             return false;
         };
         let from = f64::from_bits(said.load(Ordering::Relaxed));
@@ -619,21 +664,28 @@ fn driven_shown(unit: Option<Unit>, data: &[u8]) -> Option<String> {
 pub fn driven(attachment: &Option<Attachment>, which: &str, data: &[u8]) {
     let Some(
         driving @ Attachment::Drives {
-            world, place, unit, ..
+            world,
+            place,
+            unit,
+            basic,
+            ..
         },
     ) = attachment
     else {
         return;
     };
     let now = Instant::now();
-    let value = match unit {
-        Some(unit) => from_value(data, *unit, which),
-        None if !data.is_empty() && data.len() <= 8 => {
+    let value = match (unit, basic) {
+        (_, Some(basic)) => typed::slot_of_bytes(*basic, data).map_err(|why| {
+            format!("{which} was sent what is not a {basic}: {why}")
+        }),
+        (Some(unit), None) => from_value(data, *unit, which),
+        (None, None) if !data.is_empty() && data.len() <= 8 => {
             let mut bytes = [0u8; 8];
             bytes[8 - data.len()..].copy_from_slice(data);
             Ok(u64::from_be_bytes(bytes) as f64)
         }
-        None => Err(format!(
+        (None, None) => Err(format!(
             "{which} was sent {} bytes, which are not a whole number: a \
              heater is driven with one of up to eight bytes",
             data.len()
@@ -920,6 +972,7 @@ connections:
             world: world.clone(),
             place: place("lander.contact"),
             said: Arc::new(AtomicU64::new(0)),
+            basic: None,
         };
         assert_eq!(contact.reading(), Some(b"0".to_vec()));
         let running = AtomicBool::new(true);
@@ -947,6 +1000,7 @@ connections:
             place: place("engine.throttle"),
             unit: Some(Unit::Ratio),
             power: Arc::new(Power::new(true, false)),
+            basic: None,
         });
         let force = place("engine.force");
         let half =
@@ -1018,6 +1072,7 @@ connections:
             place: place("heater_1.on"),
             unit: None,
             power: Arc::new(Power::new(false, true)),
+            basic: None,
         };
         let heating = |at: f64| world.read_at(heat, at) > 0.0;
         assert_eq!(heater.driving(), Some(Driving::Disabled));
@@ -1050,6 +1105,7 @@ connections:
             place: place("heater_2.on"),
             unit: None,
             power: Arc::new(Power::new(false, true)),
+            basic: None,
         };
         other.enable_at(true, 8.0);
         assert!(world.read_at(place("heater_2.heat"), 8.1) == 0.0);
@@ -1069,6 +1125,7 @@ connections:
             place: place("heater_1.on"),
             unit: None,
             power: power.clone(),
+            basic: None,
         };
         let mut config =
             attached("heaters_1", a_free_port(), 1, 20, attachment.clone());
@@ -1390,6 +1447,7 @@ connections:
                         place: place(&format!("heater_{}.on", n + 1)),
                         unit: None,
                         power: Arc::new(Power::new(true, true)),
+                        basic: None,
                     },
                 ));
                 heater.start().expect("a heater starts");

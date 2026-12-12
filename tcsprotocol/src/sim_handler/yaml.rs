@@ -1387,7 +1387,13 @@ fn entry_of<'de, A: MapAccess<'de>>(
         // A chip's connects may be a mapping, a terminal for each thing it
         // measures: see `crate::sim_config::measured_text`.
         if key == "connects" {
-            let value = map.next_value_seed(Connects { what: &what })?;
+            let value = map.next_value_seed(Mapped {
+                what: &what,
+                expected: "a terminal, such as zone.temperature, or a \
+                           mapping of a terminal for each measurement",
+                join: crate::sim_config::measured_text,
+                scalar_too: true,
+            })?;
             settings.push((key, Scalar::of(value)));
             continue;
         }
@@ -1401,14 +1407,54 @@ fn entry_of<'de, A: MapAccess<'de>>(
     Ok((name, settings))
 }
 
-/// A `connects`: a terminal, terminals separated by commas, or a mapping
-/// of a terminal for each thing a chip measures.
-struct Connects<'a> {
+/// Writes a mapping, as its pairs of key and value, as one line, or says
+/// what is wrong with it.
+type Join = fn(&[(String, String)]) -> Result<String, String>;
+
+/// A setting that may be written as a mapping, which is kept as one line
+/// of text, as its own function writes it: a `connects`, a terminal,
+/// terminals separated by commas, or a mapping of a terminal for each thing
+/// a chip measures; or a selector switch's `positions`, a mapping of each
+/// position's name to its off value.
+struct Mapped<'a> {
     /// What it is, for the messages.
     what: &'a str,
+    /// What it should be, for the messages.
+    expected: &'a str,
+    /// Writes a mapping as its line, or says what is wrong with it.
+    join: Join,
+    /// Whether it may be written as a single value too, as a `connects`
+    /// may; a selector's `positions` may not.
+    scalar_too: bool,
 }
 
-impl<'de> DeserializeSeed<'de> for Connects<'_> {
+impl Mapped<'_> {
+    /// Takes a single value, where one may be written, as written.
+    ///
+    /// # Arguments
+    ///
+    /// * `said` - The value, as text.
+    ///
+    /// # Returns
+    ///
+    /// It.
+    ///
+    /// # Errors
+    ///
+    /// Where only a mapping may be written: saying what was expected.
+    fn scalar<E: de::Error>(&self, said: String) -> Result<String, E> {
+        if self.scalar_too {
+            Ok(said)
+        } else {
+            Err(E::custom(format!(
+                "{} is \"{said}\", and should be {}",
+                self.what, self.expected
+            )))
+        }
+    }
+}
+
+impl<'de> DeserializeSeed<'de> for Mapped<'_> {
     type Value = String;
 
     fn deserialize<D: Deserializer<'de>>(
@@ -1419,46 +1465,41 @@ impl<'de> DeserializeSeed<'de> for Connects<'_> {
     }
 }
 
-impl<'de> Visitor<'de> for Connects<'_> {
+impl<'de> Visitor<'de> for Mapped<'_> {
     type Value = String;
 
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "{}: a terminal, such as zone.temperature, or a mapping of a \
-             terminal for each measurement",
-            self.what
-        )
+        write!(f, "{}: {}", self.what, self.expected)
     }
 
     fn visit_str<E: de::Error>(self, v: &str) -> Result<String, E> {
-        Ok(v.to_string())
+        self.scalar(v.to_string())
     }
 
     /// A number or a boolean, kept as written, so that what reads the
     /// terminal can say why it is not one.
     fn visit_u64<E: de::Error>(self, v: u64) -> Result<String, E> {
-        Ok(v.to_string())
+        self.scalar(v.to_string())
     }
 
     fn visit_i64<E: de::Error>(self, v: i64) -> Result<String, E> {
-        Ok(v.to_string())
+        self.scalar(v.to_string())
     }
 
     fn visit_f64<E: de::Error>(self, v: f64) -> Result<String, E> {
-        Ok(v.to_string())
+        self.scalar(v.to_string())
     }
 
     fn visit_bool<E: de::Error>(self, v: bool) -> Result<String, E> {
-        Ok(v.to_string())
+        self.scalar(v.to_string())
     }
 
     fn visit_unit<E: de::Error>(self) -> Result<String, E> {
-        Ok(String::new())
+        self.scalar(String::new())
     }
 
     fn visit_none<E: de::Error>(self) -> Result<String, E> {
-        Ok(String::new())
+        self.scalar(String::new())
     }
 
     fn visit_map<A: MapAccess<'de>>(
@@ -1473,7 +1514,7 @@ impl<'de> Visitor<'de> for Connects<'_> {
                 .unwrap_or_default();
             pairs.push((measured, terminal));
         }
-        crate::sim_config::measured_text(&pairs).map_err(refuse)
+        (self.join)(&pairs).map_err(refuse)
     }
 }
 
@@ -2455,6 +2496,21 @@ impl<'de, H: Handler> Visitor<'de> for ComponentSeed<'_, '_, H> {
                 .unwrap_or_else(|| format!("a {} component", self.kind));
             once(&mut seen, &key, &who)?;
             let what = format!("the {key} of {who}");
+            // A selector switch's positions are a mapping: see
+            // `crate::node::physical::selector_switch::positions_text`.
+            if key == "positions" {
+                let value = map.next_value_seed(Mapped {
+                    what: &what,
+                    expected: "a mapping of each position's name to its off \
+                               value, such as { heater_a: false, heater_b: \
+                               false }",
+                    join:
+                        crate::node::physical::selector_switch::positions_text,
+                    scalar_too: false,
+                })?;
+                settings.push((key, Scalar::of(value)));
+                continue;
+            }
             let value = map.next_value_seed(Value { what: &what })?;
             if key == "component" {
                 name = value;

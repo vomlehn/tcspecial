@@ -10,6 +10,12 @@ import { PoweredBy } from "../../tcs-ui/ui/powered.slint";
 // The lander's pane, at the left of the panels when the world has a lander.
 import { LanderPane, LanderScene } from "lander.slint";
 export { LanderScene }
+// The controls and displays, at the left of the panels when the world has
+// any.
+import {
+    ConstantView, ControlsPane, ControlsScene, ControlView, IndicatorLightView,
+} from "controls.slint";
+export { ControlsScene }
 
 // One simulated device: what the tcspecial configuration file says about the
 // data handler it simulates, what the simulator configuration file says
@@ -373,6 +379,74 @@ export component LanderProbe inherits Window {
     out property <length> pane-height: pane.preferred-height;
 }
 
+// The Controls and displays pane alone, untitled and as tall as what it
+// holds, for the pictures of each kind in tcs-sim's manual: built, drawn and
+// dropped by Rust's screenshot test, never shown.
+export component ControlsProbe inherits Window {
+    default-font-size: SimFonts.window;
+    // As wide as Rust measures the pane: see ControlRowProbe.
+    in property <length> pane-width: 160px;
+    pane := ControlsPane {
+        titled: false;
+        pane-width: root.pane-width;
+    }
+    out property <length> pane-height: pane.preferred-height;
+}
+
+// Measures one line of the Controls and displays pane, as PanelProbe
+// measures a panel: Rust sets each line's view in turn, reads how wide it
+// is, and drops it, so that the pane is made as wide as its widest line.
+// Never shown. It holds every piece a line may have, each made whatever
+// the line's kind, since Slint makes what is under an `if` or a `for` only
+// once it draws, and adds up those the kind has, as ControlRow in
+// ui/controls.slint lays them out: the name, and beside it a slider's or a
+// bar graph's value, a constant or an indicator light; or a selector
+// switch's positions' names, beside its knob.
+export component ControlRowProbe inherits Window {
+    default-font-size: SimFonts.window;
+    in property <ControlView> view;
+    // A selector switch's longest position name, which Rust finds.
+    in property <string> longest-position;
+    name := Text {
+        text: root.view.name;
+        font-weight: 600;
+    }
+    value := Text {
+        text: root.view.out;
+        font-family: Fonts.mono;
+    }
+    constant := ConstantView {
+        value: root.view.out;
+        value-type: root.view.value-type;
+    }
+    // Lit and unlit, whose words differ and are set in different weights.
+    lit := IndicatorLightView {
+        lit: true;
+        look: root.view.light;
+    }
+    unlit := IndicatorLightView {
+        lit: false;
+        look: root.view.light;
+    }
+    position := Text {
+        text: root.longest-position;
+        font-weight: 700;
+    }
+    property <length> beside: root.view.kind == "slider"
+            || root.view.kind == "bar_graph" ? value.preferred-width
+        : root.view.kind == "constant" ? constant.preferred-width
+        : root.view.kind == "indicator_light"
+            ? max(lit.preferred-width, unlit.preferred-width)
+        : 0px;
+    out property <length> row-width: max(
+        name.preferred-width
+            + (self.beside > 0px ? ControlsScene.beside-gap + self.beside
+                : 0px),
+        root.view.kind == "selector_switch"
+            ? ControlsScene.position-names-x + position.preferred-width
+            : 0px);
+}
+
 export component MainWindow inherits Window {
     default-font-size: SimFonts.window;
     title: "TCS Sensor/Actuator Simulator";
@@ -481,6 +555,10 @@ export component MainWindow inherits Window {
     // it: nought where the world has no lander, and so no pane.
     in property <length> lander-width: 0px;
     in property <length> lander-height: 0px;
+    // The Controls and displays pane, at the left of the panels: nought
+    // where the world has no controls or displays, and so no pane. See
+    // controls_view.rs.
+    in property <length> controls-width: 0px;
     // The least the window is tall for the lander's pane, which the panels
     // beside it may not be.
     out property <length> least-height: root.lander-height
@@ -490,7 +568,7 @@ export component MainWindow inherits Window {
     // whole of it, the line saying what powers it, the row holding the quit
     // button, and the grid's own padding inside the scrolling area.
     out property <length> chrome-width: outer.padding * 2 + root.box-inset * 2
-        + root.grid-padding * 2 + root.lander-width;
+        + root.grid-padding * 2 + root.lander-width + root.controls-width;
     out property <length> chrome-height: outer.padding * 2
         + powered.height
         + quit-row.height
@@ -505,6 +583,9 @@ export component MainWindow inherits Window {
 
         // The lander's pane, where there is one, and the panels beside it.
         HorizontalLayout {
+            if root.controls-width > 0px: ControlsPane {
+                pane-width: root.controls-width;
+            }
             if root.lander-width > 0px: LanderPane {
                 min-width: root.lander-width;
                 horizontal-stretch: 1;

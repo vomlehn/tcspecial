@@ -1,0 +1,1032 @@
+// The Controls and displays pane: every control a person works by hand and
+// every display a person reads, from the simulator file's world, one under
+// the next in the order the file lists them, each under its name. tcs-sim
+// shows it at the left of its window, beside its device panels, when the
+// world has any: see controls_view.rs, which reads the world for it and
+// moves the world's controls as they are worked here.
+//
+// Every control and display tells a screen reader what it is, what it is
+// called and where it stands -- its role, label and value, as WCAG 2.2's
+// 4.1.2 asks -- and every control is reached with Tab and worked from the
+// keyboard. Its text is all in tcs-sim's own type size (SimFonts), so that
+// it grows with it, and with SLINT_SCALE_FACTOR, which scales the whole
+// window. See docs/accessibility.rst.
+//
+// Nothing here says anything by colour alone: a toggle switch's position
+// is read from its lever and the engraving it leaves showing, a selector's
+// from its pointer and the name set in bold, a constant's type from the
+// small letters after its value, an indicator light's state from its fill
+// and the words beside it, and a bar graph out of range from its stripes and arrow.
+
+import { Fonts } from "../../tcs-ui/ui/fonts.slint";
+import { SimFonts } from "sim-fonts.slint";
+
+// A label of a slider's or a bar graph's scale.
+export struct ScaleMark {
+    // The value, as the scale's type writes it.
+    text: string,
+    // Where it is along the scale, from 0 at its least end to 1 at its
+    // most.
+    at: float,
+}
+
+// How an indicator light looks lit and unlit, as the simulator file
+// states it.
+export struct LightLook {
+    // Its lens's colour lit, by the name the file writes; unlit, it is
+    // white.
+    on-colour: string,
+    // The words beside it.
+    on-label: string,
+    off-label: string,
+    // Whether the words are written beside it; a screen reader is told
+    // them either way.
+    show-labels: bool,
+}
+
+// One control or display, as the pane shows it.
+export struct ControlView {
+    // Which it is: its type, as the simulator file writes it.
+    kind: string,
+    // Its name, as the file writes it.
+    name: string,
+    // Where it is: for a toggle switch, 0 for off and 1 for on; for a
+    // selector switch, the index of the position chosen.
+    position: int,
+    // A selector switch's positions' names, clockwise; empty for any other.
+    positions: [string],
+    // What it gives out now, as its type writes it: a constant's value.
+    out: string,
+    // The type of its values, as the simulator file writes it.
+    value-type: string,
+    // A slider's place along its track, from 0 all the way left to 1 all
+    // the way right, or how full a bar graph is, from 0 empty to 1 full,
+    // and past either for a value out of its range; 0 for any other.
+    fraction: float,
+    // A slider's or a bar graph's scale's labels, from its least end to
+    // its most; empty for any other.
+    marks: [ScaleMark],
+    // Whether a slider or a bar graph lies vertically.
+    vertical: bool,
+    // An indicator light's colours and labels; empty for any other.
+    light: LightLook,
+    // A slider's or a bar graph's least and most, and a slider's step, as
+    // numbers, for a screen reader; nought for any other.
+    least: float,
+    most: float,
+    step: float,
+}
+
+// What the pane shows, which Rust keeps up to the world, and what a person
+// does to it.
+export global ControlsScene {
+    // Every control and display, in the file's order.
+    in-out property <[ControlView]> controls: [];
+    // A control worked by hand: which, by its place in `controls`, and
+    // where it was moved to.
+    callback moved(int, int);
+    // A slider dragged: which, and to where along its track, from 0 to 1.
+    callback slid(int, float);
+    // A slider stepped by the wheel or a key: which, and by how many steps,
+    // up for more than none.
+    callback stepped(int, int);
+    // How long a slider's track and a bar graph's bar are, lying across
+    // the pane and up it: stated here once, for the views and for the Rust
+    // that chooses their scales' labels to fit.
+    out property <length> track-length: 136px;
+    out property <length> track-height: 100px;
+    // How much room a scale's box has beyond each end of its track, which
+    // a label at an end may run into, and how wide a label beside a
+    // vertical scale may be before it runs off the pane.
+    out property <length> track-margin: 8px;
+    out property <length> label-breadth: 120px;
+    // The type size of everything in the pane: tcs-sim's own, as every
+    // window's text is (tcs-ui's tests/fonts.rs holds them to it). Stated
+    // here for the Rust that judges whether a scale's labels fit, and for
+    // the spacing that follows it.
+    out property <length> type-size: SimFonts.window;
+    // The gap between a name and what goes beside it, and where a
+    // selector switch's positions' names begin, from its left: stated once,
+    // for the views and for ControlRowProbe, which measures a line.
+    out property <length> beside-gap: 6px;
+    out property <length> position-names-x: 46px;
+    // How thick the ring is that shows which control the keyboard works:
+    // thick enough to see at a glance, as WCAG 2.2's 2.4.7 asks.
+    out property <length> focus-ring: 2px;
+}
+
+// A toggle switch: a lever standing up from a round nut on a plate, up for
+// on and down for off, with the plate engraved ON above and OFF below as a
+// panel switch is, so that its position is read from the lever and the
+// engraving left showing, never from a colour. A click anywhere on it throws
+// it over, and so, once Tab or a click has given it the keyboard, does Space
+// or Enter. A ring round it shows that the keys will throw it.
+component ToggleSwitchView inherits Rectangle {
+    // Whether it is on.
+    in property <bool> on;
+    // What it is called, for a screen reader.
+    in property <string> label;
+    // Thrown by a click or a key.
+    callback toggled();
+
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(); }
+    forward-focus: keys;
+
+    // The nut the lever stands in, at the plate's middle.
+    property <length> nut: 22px;
+    // The lever: its shaft and the ball at its tip.
+    property <length> shaft: 6px;
+    property <length> ball: 12px;
+    // How far the ball's middle is from the nut's: short enough that the
+    // ball covers no more than half the engraving it is thrown towards.
+    property <length> reach: 17px;
+
+    // The plate: as wide as the nut with room round it, and as tall as the
+    // lever's travel each way. The ball covers part of the engraving at the
+    // end it is thrown to, never more than half, and leaves the other end's
+    // whole.
+    width: 44px;
+    height: 76px;
+    background: #e5e7eb;
+    border-color: #6b7280;
+    border-width: 1px;
+    border-radius: 4px;
+
+    Text {
+        y: 2px;
+        width: parent.width;
+        horizontal-alignment: center;
+        text: "ON";
+        color: #4b5563;
+    }
+    Text {
+        y: parent.height - self.height - 2px;
+        width: parent.width;
+        horizontal-alignment: center;
+        text: "OFF";
+        color: #4b5563;
+    }
+    // The nut, under the lever.
+    Rectangle {
+        x: (parent.width - root.nut) / 2;
+        y: (parent.height - root.nut) / 2;
+        width: root.nut;
+        height: root.nut;
+        border-radius: root.nut / 2;
+        background: #9ca3af;
+        border-color: #4b5563;
+        border-width: 1px;
+    }
+    // The shaft, from the nut's middle to the ball, up or down.
+    Rectangle {
+        x: (parent.width - root.shaft) / 2;
+        y: root.on ? parent.height / 2 - root.reach : parent.height / 2;
+        width: root.shaft;
+        height: root.reach;
+        border-radius: root.shaft / 2;
+        background: #374151;
+    }
+    // The ball at its tip.
+    Rectangle {
+        x: (parent.width - root.ball) / 2;
+        y: parent.height / 2
+            + (root.on ? -root.reach : root.reach)
+            - root.ball / 2;
+        width: root.ball;
+        height: root.ball;
+        border-radius: root.ball / 2;
+        background: #1f2937;
+    }
+
+    // Where Space and Enter are heard. Of no size: it draws nothing, and
+    // the ring below shows it has them.
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.toggled();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    // The ring round it while the keys throw it.
+    if keys.has-focus: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: 6px;
+        border-color: #0072B2;
+        border-width: ControlsScene.focus-ring;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            keys.focus();
+            root.toggled();
+        }
+    }
+}
+
+// A selector switch: a knob with a pointer, and its positions engraved in a
+// column to its right, top to bottom being clockwise. A tick on the panel
+// beside the knob marks each position, aimed straight at its name, so that
+// the pointer, the tick and the name chosen lie on one line; the pointer
+// aims along it, and the name is set in bold.
+//
+// It is turned as a panel's knob is, or near enough: a click on a
+// position's name turns it there; a click on the knob turns it one
+// position clockwise, from the last round to the first, as a switch with
+// no end stop turns; the mouse wheel over the knob turns it a position at a
+// time, down for clockwise, and stops at either end; and once clicked, the
+// up and down arrow keys do the same as the wheel, and Tab gives it them
+// too. A ring round the knob shows that the keys will turn it. A screen
+// reader hears it as a slider over its positions, its value the chosen
+// position's name.
+component SelectorSwitchView inherits Rectangle {
+    // Its positions' names, clockwise.
+    in property <[string]> positions;
+    // The index of the one chosen.
+    in property <int> chosen;
+    // What it is called, for a screen reader.
+    in property <string> label;
+    // Turned by a click: the index of the position clicked.
+    callback turned(int);
+
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.positions[root.chosen];
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.positions.length - 1;
+    accessible-value-step: 1;
+    accessible-action-increment => { root.step(1); }
+    accessible-action-decrement => { root.step(-1); }
+    forward-focus: keys;
+
+    // The knob's radius, and its middle.
+    property <length> knob: 13px;
+    property <length> mid-x: 18px;
+    property <length> mid-y: self.height / 2;
+    // How far apart the names are, top to bottom.
+    property <length> row-step: ControlsScene.type-size * 1.4;
+    // Where the names begin, left to right.
+    property <length> names-x: ControlsScene.position-names-x;
+    // Where the ticks begin and end, outward from the knob's middle: just
+    // clear of its rim, and short of the names.
+    property <length> tick-from: self.knob + 2px;
+    property <length> tick-to: self.knob + 7px;
+
+    height: max(root.positions.length * root.row-step, 2 * root.knob + 8px);
+
+    // Turns it by `by` positions, clockwise for more than none, stopping at
+    // either end.
+    function step(by: int) {
+        root.turned(max(0, min(root.positions.length - 1, root.chosen + by)));
+    }
+
+    // Where the arrow keys are heard, once the knob or a name is clicked.
+    // Of no size: it draws nothing, and the ring below shows it has them.
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.DownArrow) {
+                root.step(1);
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                root.step(-1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    // The ring round the knob while the arrow keys turn it.
+    if keys.has-focus: Rectangle {
+        x: root.mid-x - root.knob - 3px;
+        y: root.mid-y - root.knob - 3px;
+        width: 2 * root.knob + 6px;
+        height: 2 * root.knob + 6px;
+        border-radius: root.knob + 3px;
+        border-color: #0072B2;
+        border-width: ControlsScene.focus-ring;
+    }
+    // The knob.
+    Rectangle {
+        x: root.mid-x - root.knob;
+        y: root.mid-y - root.knob;
+        width: 2 * root.knob;
+        height: 2 * root.knob;
+        border-radius: root.knob;
+        background: #9ca3af;
+        border-color: #374151;
+        border-width: 1px;
+    }
+    for name[k] in root.positions: spot := Rectangle {
+        // The middle of its name's row.
+        property <length> row-y: (k + 0.5) * root.row-step
+            + (root.height - root.positions.length * root.row-step) / 2;
+        // The way from the knob's middle to the start of its name, as a
+        // unit step in pixels, which its tick and the pointer follow.
+        property <float> run: (root.names-x - root.mid-x) / 1px;
+        property <float> rise: (self.row-y - root.mid-y) / 1px;
+        property <float> span: sqrt(self.run * self.run
+            + self.rise * self.rise);
+        property <float> dx: self.run / self.span;
+        property <float> dy: self.rise / self.span;
+        property <bool> is-chosen: k == root.chosen;
+
+        // The tick marking it, engraved on the panel beside the knob.
+        Path {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            viewbox-width: root.width / 1px;
+            viewbox-height: root.height / 1px;
+            stroke: #1f2937;
+            stroke-width: 2px;
+            commands: "M " + (root.mid-x / 1px
+                    + root.tick-from / 1px * spot.dx)
+                + " " + (root.mid-y / 1px + root.tick-from / 1px * spot.dy)
+                + " L " + (root.mid-x / 1px + root.tick-to / 1px * spot.dx)
+                + " " + (root.mid-y / 1px + root.tick-to / 1px * spot.dy);
+        }
+        // The pointer, from the knob's middle to its rim, where it is
+        // chosen.
+        if spot.is-chosen: Path {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            viewbox-width: root.width / 1px;
+            viewbox-height: root.height / 1px;
+            stroke: #111827;
+            stroke-width: 3px;
+            commands: "M " + root.mid-x / 1px + " " + root.mid-y / 1px
+                + " L " + (root.mid-x / 1px
+                    + (root.knob / 1px - 1) * spot.dx)
+                + " " + (root.mid-y / 1px
+                    + (root.knob / 1px - 1) * spot.dy);
+        }
+        Text {
+            x: root.names-x;
+            y: spot.row-y - self.height / 2;
+            text: name;
+            font-weight: spot.is-chosen ? 700 : 400;
+            color: spot.is-chosen ? #111827 : #374151;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    keys.focus();
+                    root.turned(k);
+                }
+            }
+        }
+    }
+    // Over the knob, above all it draws: a click turns it on round, and
+    // the wheel a position either way.
+    TouchArea {
+        x: root.mid-x - root.knob;
+        y: root.mid-y - root.knob;
+        width: 2 * root.knob;
+        height: 2 * root.knob;
+        mouse-cursor: pointer;
+        clicked => {
+            keys.focus();
+            root.turned(mod(root.chosen + 1, root.positions.length));
+        }
+        scroll-event(event) => {
+            if (event.delta-y < 0) {
+                root.step(1);
+                return accept;
+            }
+            if (event.delta-y > 0) {
+                root.step(-1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+// A scale engraved beside a slider's track or a bar graph's bar: a tick at
+// each label, and the label beside it -- under it across the pane, to its
+// right up it -- kept inside the scale's box at the ends. Across the pane
+// the labels lie in one row, each on one line.
+component Scale inherits Rectangle {
+    // Its labels, from its least end to its most.
+    in property <[ScaleMark]> marks;
+    // Whether it runs up the pane rather than across it.
+    in property <bool> vertical;
+    // Where its least end and its most are, from its box's left across the
+    // pane, or from its top up it.
+    in property <length> from;
+    in property <length> to;
+
+    for mark in root.marks: Rectangle {
+        // Where it is along the scale.
+        property <length> along: root.from + (root.to - root.from) * mark.at;
+
+        // Its tick.
+        Rectangle {
+            x: root.vertical ? 0 : parent.along - 0.5px;
+            y: root.vertical ? parent.along - 0.5px : 0;
+            width: root.vertical ? 4px : 1px;
+            height: root.vertical ? 1px : 4px;
+            background: #374151;
+        }
+        // Its label.
+        Text {
+            x: root.vertical ? 7px
+                : max(0, min(root.width - self.width,
+                    parent.along - self.width / 2));
+            y: root.vertical
+                ? max(0, min(root.height - self.height,
+                    parent.along - self.height / 2))
+                : 5px;
+            text: mark.text;
+            color: #4b5563;
+            // One line, always: the labels are chosen to fit side by side
+            // on one, and none is broken over two.
+            wrap: no-wrap;
+        }
+    }
+}
+
+// A slider: a knob on a straight track, as a panel's slide potentiometer
+// is, across the pane with its min at the left or up it with its min at
+// the bottom, the track engraved with its scale beside it.
+//
+// It is worked as a panel's is, or near enough: dragged along its track, or
+// clicked where it should go; the mouse wheel over it moves it a step at a
+// time, up for more; and once clicked, the arrow keys do the same, right
+// and up for more, left and down for less, and Tab gives it them too. A
+// ring round the track shows that the keys will move it.
+component SliderView inherits Rectangle {
+    // Where it is along its track, from 0 to 1.
+    in property <float> fraction;
+    // What it is called, and what it gives, as its type writes it, for a
+    // screen reader; and its least, its most and its step, as numbers.
+    in property <string> label;
+    in property <string> value;
+    in property <float> least-value;
+    in property <float> most-value;
+    in property <float> step-value;
+    // Its scale's labels.
+    in property <[ScaleMark]> marks;
+    // Whether it lies up the pane.
+    in property <bool> vertical;
+    // Dragged or clicked: to where along its track, from 0 to 1.
+    callback slid(float);
+    // Stepped by the wheel or a key: by how many steps, up for more.
+    callback stepped(int);
+
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: root.least-value;
+    accessible-value-maximum: root.most-value;
+    accessible-value-step: root.step-value;
+    accessible-action-increment => { root.stepped(1); }
+    accessible-action-decrement => { root.stepped(-1); }
+    forward-focus: keys;
+
+    // The knob: as long across the track as a finger's grip on a real one,
+    // and longer than the track is wide.
+    property <length> grip: 10px;
+    property <length> reach: 18px;
+    // The track's middle across it: down from the top lying across, in
+    // from the left lying up.
+    property <length> across: 12px;
+    // Its ends along it, the least first: from the left lying across, from
+    // the top lying up, where the least end is the bottom.
+    property <length> least: self.vertical
+        ? ControlsScene.track-height + root.grip / 2 + 4px : 8px;
+    property <length> most: self.vertical
+        ? root.grip / 2 + 4px : 8px + ControlsScene.track-length;
+    // Where the knob's middle is along the track.
+    property <length> at: root.least + (root.most - root.least) * root.fraction;
+
+    height: self.vertical ? ControlsScene.track-height + root.grip + 8px
+        : 40px;
+
+    // Where the arrow keys are heard, once it is clicked. Of no size: it
+    // draws nothing, and the ring below shows it has them.
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                root.stepped(1);
+                return accept;
+            }
+            if (event.text == Key.LeftArrow
+                || event.text == Key.DownArrow) {
+                root.stepped(-1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    // The ring round the track while the arrow keys move it.
+    if keys.has-focus: Rectangle {
+        x: root.vertical ? root.across - root.reach / 2 - 3px
+            : root.least - 6px;
+        y: root.vertical ? root.most - 6px
+            : root.across - root.reach / 2 - 3px;
+        width: root.vertical ? root.reach + 6px
+            : root.most - root.least + 12px;
+        height: root.vertical ? root.least - root.most + 12px
+            : root.reach + 6px;
+        border-radius: 4px;
+        border-color: #0072B2;
+        border-width: ControlsScene.focus-ring;
+    }
+    // The track: a groove.
+    Rectangle {
+        x: root.vertical ? root.across - 2px : root.least;
+        y: root.vertical ? root.most : root.across - 2px;
+        width: root.vertical ? 4px : root.most - root.least;
+        height: root.vertical ? root.least - root.most : 4px;
+        border-radius: 2px;
+        background: #6b7280;
+    }
+    // Its scale, engraved beside it.
+    Scale {
+        x: root.vertical ? root.across + 5px : 0;
+        y: root.vertical ? 0 : root.across + 4px;
+        width: root.vertical ? root.width - self.x : root.width;
+        height: root.vertical ? root.height : 22px;
+        marks: root.marks;
+        vertical: root.vertical;
+        from: root.least;
+        to: root.most;
+    }
+    // The knob, with a groove across it where it points.
+    Rectangle {
+        x: root.vertical ? root.across - root.reach / 2
+            : root.at - root.grip / 2;
+        y: root.vertical ? root.at - root.grip / 2
+            : root.across - root.reach / 2;
+        width: root.vertical ? root.reach : root.grip;
+        height: root.vertical ? root.grip : root.reach;
+        border-radius: 2px;
+        background: #9ca3af;
+        border-color: #374151;
+        border-width: 1px;
+        Rectangle {
+            x: root.vertical ? 3px : (parent.width - 2px) / 2;
+            y: root.vertical ? (parent.height - 2px) / 2 : 3px;
+            width: root.vertical ? parent.width - 6px : 2px;
+            height: root.vertical ? 2px : parent.height - 6px;
+            background: #111827;
+        }
+    }
+
+    // Over the track and its knob: a press puts the knob there and a drag
+    // takes it along; the wheel steps it.
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: root.vertical ? root.across + root.reach / 2 : root.width;
+        height: root.vertical ? root.height
+            : root.across + root.reach / 2;
+        mouse-cursor: pointer;
+        function along() -> float {
+            return max(0, min(1, root.vertical
+                ? (root.least - self.mouse-y) / (root.least - root.most)
+                : (self.mouse-x - root.least) / (root.most - root.least)));
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down
+                && event.button == PointerEventButton.left) {
+                keys.focus();
+                root.slid(self.along());
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.slid(self.along());
+            }
+        }
+        scroll-event(event) => {
+            if (event.delta-y > 0) {
+                root.stepped(1);
+                return accept;
+            }
+            if (event.delta-y < 0) {
+                root.stepped(-1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+// An indicator light: a round lens in a bezel, as a panel's pilot light
+// is: lit, filled in its on colour with a glow round it and its on label
+// beside it in bold; unlit, white, with its off label. So whether it is lit
+// is read from the fill and the words, never from a colour alone.
+export component IndicatorLightView inherits Rectangle {
+    // Whether it is lit.
+    in property <bool> lit;
+    // How it looks lit and unlit.
+    in property <LightLook> look;
+    // What it is called, for a screen reader.
+    in property <string> label;
+
+    // Read as its name and the words beside it, which say what it shows.
+    accessible-role: text;
+    accessible-label: root.label;
+    accessible-value: root.lit ? root.look.on-label : root.look.off-label;
+
+    // The lens's radius, and its middle.
+    property <length> lens: 8px;
+    property <length> mid-x: 14px;
+    property <length> mid-y: 13px;
+    // Its colour lit, the Okabe-Ito palette's, which a colour-blind reader
+    // can tell apart, with grey: see indicator_light::COLOURS.
+    property <color> on-hue: root.look.on-colour == "red" ? #D55E00
+        : root.look.on-colour == "orange" ? #E69F00
+        : root.look.on-colour == "yellow" ? #F0E442
+        : root.look.on-colour == "green" ? #009E73
+        : root.look.on-colour == "blue" ? #0072B2
+        : root.look.on-colour == "sky_blue" ? #56B4E9
+        : root.look.on-colour == "purple" ? #CC79A7
+        : #9ca3af;
+
+    height: 26px;
+    // As wide as its lens and its words, beside its name.
+    min-width: root.mid-x + root.lens
+        + (root.look.show-labels ? 10px + words.preferred-width : 4px);
+    preferred-width: self.min-width;
+
+    // The glow round it, lit.
+    if root.lit: Rectangle {
+        x: root.mid-x - root.lens - 4px;
+        y: root.mid-y - root.lens - 4px;
+        width: 2 * root.lens + 8px;
+        height: 2 * root.lens + 8px;
+        border-radius: root.lens + 4px;
+        background: root.on-hue.with-alpha(0.35);
+    }
+    // The bezel and the lens in it.
+    Rectangle {
+        x: root.mid-x - root.lens - 2px;
+        y: root.mid-y - root.lens - 2px;
+        width: 2 * root.lens + 4px;
+        height: 2 * root.lens + 4px;
+        border-radius: root.lens + 2px;
+        background: #6b7280;
+        Rectangle {
+            x: 2px;
+            y: 2px;
+            width: 2 * root.lens;
+            height: 2 * root.lens;
+            border-radius: root.lens;
+            // Lit, filled; unlit, white.
+            background: root.lit ? root.on-hue : #ffffff;
+            border-color: #1f2937;
+            border-width: 1px;
+            // The lens's highlight, lit.
+            if root.lit: Rectangle {
+                x: parent.width * 0.25;
+                y: parent.height * 0.2;
+                width: 4px;
+                height: 4px;
+                border-radius: 2px;
+                background: #ffffffcc;
+            }
+        }
+    }
+    words := Text {
+        x: root.mid-x + root.lens + 10px;
+        y: root.mid-y - self.height / 2;
+        text: root.lit ? root.look.on-label : root.look.off-label;
+        // Said by the light itself, as its value, written or not.
+        accessible-role: none;
+        visible: root.look.show-labels;
+        font-weight: root.lit ? 700 : 400;
+        color: root.lit ? #111827 : #4b5563;
+        wrap: no-wrap;
+    }
+}
+
+// A bar graph: a bar in a frame, filled from the left across the pane, or
+// from the bottom up it, as far as its value goes between its min, empty,
+// and its max, full, as a panel's bar-graph meter is, with its scale
+// engraved beside it. A value past either end is out of range: the bar
+// turns yellow, striped black on the diagonal as ISO 3864 marks a hazard,
+// but for a section at the end the value passed, which holds an arrow
+// pointing the way it went -- a broad head on a short stem, wider than it
+// is long -- so that out of range is read from the stripes and the arrow,
+// never from a colour alone, and takes no room outside the bar.
+component BarGraphView inherits Rectangle {
+    // How full it is: 0 empty, 1 full, past either out of range.
+    in property <float> fraction;
+    // What it is called, and what it is given, as its type writes it, for a
+    // screen reader; and its least and its most, as numbers.
+    in property <string> label;
+    in property <string> value;
+    in property <float> least-value;
+    in property <float> most-value;
+    // Its scale's labels.
+    in property <[ScaleMark]> marks;
+    // Whether it lies up the pane.
+    in property <bool> vertical;
+
+    // How thick the bar is.
+    property <length> thick: 12px;
+    // The bar's edge nearest the pane's left (lying up) or top (lying
+    // across).
+    property <length> edge: self.vertical ? 8px : 2px;
+    // Its ends along it, the least first: from the left lying across, from
+    // the top lying up, where the least end is the bottom. Room is left
+    // beyond each for the label at that end of its scale, centred on it.
+    property <length> least: self.vertical
+        ? ControlsScene.track-height + 8px : 8px;
+    property <length> most: self.vertical
+        ? 8px : 8px + ControlsScene.track-length;
+    // How long the filled part is.
+    property <length> filled: (abs(root.most - root.least) - 2px)
+        * max(0, min(1, root.fraction));
+    // Whether its value is past its max, or past its min.
+    property <bool> over: root.fraction > 1;
+    property <bool> under: root.fraction < 0;
+    // How long the arrow's section is, along the bar, out of range.
+    property <length> cap: 11px;
+
+    // Read as a progress indicator, its value said with whether it is out
+    // of range, as the stripes and the arrow show it.
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: root.value
+        + (root.over ? ", above its range"
+            : root.under ? ", below its range" : "");
+    accessible-value-minimum: root.least-value;
+    accessible-value-maximum: root.most-value;
+
+    height: self.vertical ? ControlsScene.track-height + 16px : 40px;
+
+    // The frame, and the bar in it.
+    Rectangle {
+        x: root.vertical ? root.edge : root.least;
+        y: root.vertical ? root.most : root.edge;
+        width: root.vertical ? root.thick : root.most - root.least;
+        height: root.vertical ? root.least - root.most : root.thick;
+        background: #e5e7eb;
+        border-color: #6b7280;
+        border-width: 1px;
+        clip: true;
+        if !root.over && !root.under: Rectangle {
+            x: 1px;
+            y: root.vertical ? parent.height - 1px - root.filled : 1px;
+            width: root.vertical ? parent.width - 2px : root.filled;
+            height: root.vertical ? root.filled : parent.height - 2px;
+            background: #0072B2;
+        }
+        // Out of range, yellow under black stripes, in bands of equal
+        // width: drawn further than the bar is long, and cut off by its
+        // frame.
+        if root.over || root.under: Rectangle {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: parent.height - 2px;
+            background: #F0E442;
+        }
+        // Each stripe a square's diagonal, a pitch apart along the bar,
+        // from before its start to past its end, cut off where the bar
+        // ends and where the arrow's section begins, so that the two never
+        // overlap.
+        if root.over || root.under: Rectangle {
+            x: 1px + (!root.vertical && root.under ? root.cap : 0);
+            y: 1px + (root.vertical && root.over ? root.cap : 0);
+            width: parent.width - 2px - (root.vertical ? 0 : root.cap);
+            height: parent.height - 2px - (root.vertical ? root.cap : 0);
+            clip: true;
+            property <length> side: root.vertical ? self.width
+                : self.height;
+            property <length> pitch: 8px;
+            property <length> long: root.vertical ? self.height
+                : self.width;
+            // Each drawn a little past the bar's sides, so that its ends
+            // are cut off square there rather than leaving a notch.
+            for k in ceil(self.long / self.pitch) + 2: Path {
+                x: root.vertical ? -2px : k * parent.pitch - parent.side;
+                y: root.vertical ? k * parent.pitch - parent.side : -2px;
+                width: parent.side + 4px;
+                height: parent.side + 4px;
+                viewbox-width: 12;
+                viewbox-height: 12;
+                stroke: #000000;
+                stroke-width: 3px;
+                commands: "M 0 12 L 12 0";
+            }
+        }
+        // The arrow, in its section at the end the value passed, pointing
+        // on past the max or back past the min: a head spanning the bar,
+        // from one side of its frame to the other, on a stem, in all
+        // shorter along the bar than it is across it.
+        if root.over || root.under: Path {
+            // How broad it is across the bar, and how long along it.
+            property <length> broad: (root.vertical ? parent.width
+                : parent.height) - 2px;
+            property <length> long: self.broad * 0.8;
+            x: root.vertical ? (parent.width - self.broad) / 2
+                : root.over ? parent.width - 1px - (root.cap + self.long) / 2
+                : 1px + (root.cap - self.long) / 2;
+            y: !root.vertical ? (parent.height - self.broad) / 2
+                : root.over ? 1px + (root.cap - self.long) / 2
+                : parent.height - 1px - (root.cap + self.long) / 2;
+            width: root.vertical ? self.broad : self.long;
+            height: root.vertical ? self.long : self.broad;
+            viewbox-width: root.vertical ? 10 : 8;
+            viewbox-height: root.vertical ? 8 : 10;
+            fill: #000000;
+            commands: root.vertical
+                ? (root.over
+                    ? "M 3.5 8 L 3.5 5 L 0 5 L 5 0 L 10 5 L 6.5 5 L 6.5 8 Z"
+                    : "M 3.5 0 L 3.5 3 L 0 3 L 5 8 L 10 3 L 6.5 3 L 6.5 0 Z")
+                : (root.over
+                    ? "M 0 3.5 L 3 3.5 L 3 0 L 8 5 L 3 10 L 3 6.5 L 0 6.5 Z"
+                    : "M 8 3.5 L 5 3.5 L 5 0 L 0 5 L 5 10 L 5 6.5 L 8 6.5 Z");
+        }
+    }
+    // Its scale, engraved beside it.
+    Scale {
+        x: root.vertical ? root.edge + root.thick + 2px : 0;
+        y: root.vertical ? 0 : root.edge + root.thick + 2px;
+        width: root.vertical ? root.width - self.x : root.width;
+        height: root.vertical ? root.height : 22px;
+        marks: root.marks;
+        vertical: root.vertical;
+        from: root.vertical ? root.least - 1px : root.least;
+        to: root.vertical ? root.most + 1px : root.most;
+    }
+}
+
+// A constant: its value engraved on a plate, as the toggle switch's ON and
+// OFF are, with its type after it in small letters, so that it reads as
+// fixed, not as a field to type in. Nothing moves it.
+export component ConstantView inherits Rectangle {
+    // Its value, as its type writes it.
+    in property <string> value;
+    // Its type, as the simulator file writes it.
+    in property <string> value-type;
+    // What it is called, for a screen reader.
+    in property <string> label;
+
+    accessible-role: text;
+    accessible-label: root.label;
+    accessible-value: root.value;
+
+    height: plate.preferred-height;
+    HorizontalLayout {
+        alignment: start;
+        plate := Rectangle {
+            background: #e5e7eb;
+            border-color: #6b7280;
+            border-width: 1px;
+            border-radius: 4px;
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 6px;
+                padding-top: 3px;
+                padding-bottom: 3px;
+                spacing: 4px;
+                Text {
+                    text: root.value;
+                    font-family: Fonts.mono;
+                    font-weight: 600;
+                    color: #111827;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.value-type;
+                    color: #4b5563;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+// One line of the pane: a control or a display under its name, and what
+// goes beside the name. How wide it is, ControlRowProbe in ui/main.slint
+// works out for Rust, which makes the pane as wide as its widest line.
+component ControlRow inherits VerticalLayout {
+    // What it shows.
+    in property <ControlView> c;
+    // Its place among the pane's, which the callbacks name it by.
+    in property <int> i;
+    spacing: 1px;
+    alignment: start;
+    // Its name, and beside it, to its right, what takes no room of
+    // its own: the value a slider gives or a bar graph is given,
+    // and the whole of a constant or an indicator light.
+    HorizontalLayout {
+        spacing: ControlsScene.beside-gap;
+        alignment: start;
+        Text {
+            text: c.name;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        if c.kind == "slider" || c.kind == "bar_graph": Text {
+            text: c.out;
+            font-family: Fonts.mono;
+            vertical-alignment: center;
+            color: #111827;
+        }
+        if c.kind == "constant": ConstantView {
+            value: c.out;
+            value-type: c.value-type;
+            label: c.name;
+        }
+        if c.kind == "indicator_light": IndicatorLightView {
+            lit: c.out == "true";
+            look: c.light;
+            label: c.name;
+        }
+    }
+    if c.kind == "toggle_switch": ToggleSwitchView {
+        on: c.position != 0;
+        label: c.name;
+        toggled => {
+            ControlsScene.moved(i, c.position != 0 ? 0 : 1);
+        }
+    }
+    if c.kind == "selector_switch": SelectorSwitchView {
+        positions: c.positions;
+        chosen: c.position;
+        label: c.name;
+        turned(k) => {
+            ControlsScene.moved(i, k);
+        }
+    }
+    if c.kind == "slider": SliderView {
+        fraction: c.fraction;
+        marks: c.marks;
+        vertical: c.vertical;
+        label: c.name;
+        value: c.out;
+        least-value: c.least;
+        most-value: c.most;
+        step-value: c.step;
+        slid(at) => {
+            ControlsScene.slid(i, at);
+        }
+        stepped(by) => {
+            ControlsScene.stepped(i, by);
+        }
+    }
+    if c.kind == "bar_graph": BarGraphView {
+        fraction: c.fraction;
+        marks: c.marks;
+        vertical: c.vertical;
+        label: c.name;
+        value: c.out;
+        least-value: c.least;
+        most-value: c.most;
+    }
+}
+
+// The pane: its heading, and each control and display under its name. As
+// wide as Rust makes it, which is as wide as the widest line needs and 160
+// pixels at least, room for a scale: see controls_view::make_room. Measured
+// before the window is, so the window opens with room for it.
+export component ControlsPane inherits Rectangle {
+    in property <length> pane-width: 160px;
+    // Whether it has its heading: only a picture of part of it has not.
+    in property <bool> titled: true;
+    width: self.pane-width;
+    background: #f9fafb;
+    border-color: #808080;
+    border-width: 1px;
+
+    VerticalLayout {
+        padding: 4px;
+        spacing: 4px;
+        alignment: start;
+
+        if root.titled: Text {
+            text: "Controls and displays";
+            font-weight: 700;
+        }
+        for c[i] in ControlsScene.controls: ControlRow {
+            c: c;
+            i: i;
+        }
+    }
+}

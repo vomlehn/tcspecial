@@ -21,12 +21,18 @@ DESIGNS = design.html tcs-cfge-design.html tcs-moc-design.html \
 .PHONY: all
 all:	index.html tcspecial-design.html $(DESIGNS) $(MANUALS) \
 	third-party.html node-types.html building-a-vehicle.html \
-	desk-to-flight.html getting-started.html simulated-parts.html
+	desk-to-flight.html getting-started.html simulated-parts.html \
+	accessibility.html
 
 # The page the site gives at docs/: what each document here is, made from
 # README.rst, which GitHub shows when the directory is browsed.
 index.html: README.rst
 	rst2html README.rst index.html
+
+# What the windows do for people who do not see colour, or the screen, as
+# most do.
+accessibility.html: accessibility.rst
+	rst2html accessibility.rst accessibility.html
 
 # The first page to read: the released packages installed, and an example
 # run, in about fifteen minutes.
@@ -103,4 +109,4 @@ desk-to-flight.html: desk-to-flight.rst
 clean:
 	rm -f tcspecial-design.html $(DESIGNS) $(MANUALS) third-party.html \
 		node-types.html building-a-vehicle.html desk-to-flight.html \
-		simulated-parts.html
+		simulated-parts.html accessibility.html

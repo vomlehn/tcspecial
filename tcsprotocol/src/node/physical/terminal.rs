@@ -3,7 +3,8 @@
 //!
 //! Each component type has a fixed list of them, stated in its module and
 //! nowhere else. A terminal has a direction, an input or an output, and a
-//! kind: a value in one unit, or a decision, on or off. A connection joins an
+//! kind: a value in one unit, a decision, on or off, or one of the types a
+//! link carries, which a control or display states (see [`super::typed`]). A connection joins an
 //! output to an input of the same kind, so a heater's heat, in watts, can
 //! warm a zone, and cannot be read as its temperature.
 //!
@@ -22,6 +23,36 @@ pub enum Direction {
     Out,
 }
 
+/// Which side of the graph a control's or a display's terminal is on, as a
+/// configuration node's terminals are: the world side carries what is read
+/// towards the ground, a sensor's reading, and the moc side what the
+/// vehicle sends back to drive something. An output joins only an input of
+/// its own side; a simulated sensor reads only a world-side output, and a
+/// simulated actuator drives only a moc-side input. The terminals of the
+/// other physical types are on neither, and join as their kinds allow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    /// What is read towards the ground: `world-out`, and a position of a
+    /// selector switch.
+    World,
+    /// What the vehicle sends back to drive something: `moc-in`, `moc-out`.
+    Moc,
+}
+
+impl Side {
+    /// Says what it is, as a sentence names it.
+    ///
+    /// # Returns
+    ///
+    /// `the world side` or `the moc side`.
+    pub fn describe(self) -> &'static str {
+        match self {
+            Side::World => "the world side",
+            Side::Moc => "the moc side",
+        }
+    }
+}
+
 /// What a terminal carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -35,6 +66,15 @@ pub enum Kind {
     /// in its packet, round and round: a lander's sky. What it reads as a
     /// number is which generation of records it is sending.
     Records,
+    /// One of the types a link carries, `boolean`, a whole number or a
+    /// float: a control's or a display's, as its `value_type` states. See
+    /// [`super::typed`].
+    Typed(crate::link_type::Basic),
+    /// The type a component of a control's or a display's type states,
+    /// before a component has stated it: what [`super::terminals_of`] gives
+    /// for the type, which a component's own terminals replace with
+    /// [`Kind::Typed`].
+    Stated,
 }
 
 impl Kind {
@@ -42,12 +82,35 @@ impl Kind {
     ///
     /// # Returns
     ///
-    /// Its unit's name, `kelvin`, `a decision`, or `records`.
+    /// Its unit's name, `kelvin`, `a decision`, `records`, or its type's,
+    /// `u16`.
     pub fn describe(self) -> &'static str {
         match self {
             Kind::Value(unit) => unit.name(),
             Kind::Decision => "a decision",
             Kind::Records => "records",
+            Kind::Typed(basic) => basic.name(),
+            Kind::Stated => "the type its value_type states",
+        }
+    }
+
+    /// Says whether a terminal of this kind may be joined to one of that:
+    /// the same kind, or a type not yet stated beside any type, which is
+    /// how an editor, knowing only two components' types, asks whether a
+    /// line between them can mean anything.
+    ///
+    /// # Arguments
+    ///
+    /// * `that` - The other end's kind.
+    ///
+    /// # Returns
+    ///
+    /// Whether they agree.
+    pub fn joins(self, that: Kind) -> bool {
+        match (self, that) {
+            (Kind::Stated, Kind::Typed(_) | Kind::Stated)
+            | (Kind::Typed(_), Kind::Stated) => true,
+            _ => self == that,
         }
     }
 }
@@ -70,7 +133,10 @@ pub enum Said {
 /// One terminal of a component type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Terminal {
-    /// Its name, which a file writes after the component's and a dot.
+    /// Its name, which a file writes after the component's and a dot: the
+    /// type's own, or, for a selector switch's outputs, the file's, which
+    /// names each position, kept for as long as the program runs (see
+    /// [`intern`]).
     pub name: &'static str,
     pub direction: Direction,
     pub kind: Kind,
@@ -84,6 +150,9 @@ pub struct Terminal {
     pub required: bool,
     /// For an output: how a panel says what it sent.
     pub said: Said,
+    /// Which side it is on, for a control's or a display's; `None` for
+    /// every other type's.
+    pub side: Option<Side>,
 }
 
 impl Terminal {
@@ -105,6 +174,7 @@ impl Terminal {
             sums: false,
             required: false,
             said: Said::ByKind,
+            side: None,
         }
     }
 
@@ -126,6 +196,7 @@ impl Terminal {
             sums: false,
             required: false,
             said: Said::ByKind,
+            side: None,
         }
     }
 
@@ -229,6 +300,22 @@ impl Terminal {
         }
     }
 
+    /// This terminal, on a side of the graph.
+    ///
+    /// # Arguments
+    ///
+    /// * `side` - Which.
+    ///
+    /// # Returns
+    ///
+    /// The terminal.
+    pub const fn on(self, side: Side) -> Terminal {
+        Terminal {
+            side: Some(side),
+            ..self
+        }
+    }
+
     /// This input, which must be connected or driven.
     ///
     /// # Returns
@@ -293,6 +380,65 @@ impl std::fmt::Display for At {
     }
 }
 
+/// Makes a control's or display's `terminals`: its terminals for each type
+/// of [`typed::VALUE_TYPES`](super::typed::VALUE_TYPES), made once each as
+/// constants, so that a component's are as fixed as any other type's, and
+/// the function that gives a component the ones of the type it states.
+/// Every typed control and display makes its terminals with it, so that the
+/// list of types is written once.
+///
+/// # Arguments
+///
+/// * `make`  - The control's own `const fn`, from a [`Kind`] to its
+///             terminals of that kind.
+/// * `count` - How many terminals it has.
+///
+/// The module it is used in has `TERMINALS`, its type's own terminals of
+/// [`Kind::Stated`], which a type outside the list is given.
+macro_rules! typed_terminals {
+    ($make:ident, $count:literal) => {
+        /// A component's terminals, carrying the type it states.
+        ///
+        /// # Arguments
+        ///
+        /// * `basic` - Its `value_type`, one of
+        ///             [`typed::VALUE_TYPES`](super::typed::VALUE_TYPES).
+        ///
+        /// # Returns
+        ///
+        /// Its terminals, of that type; `TERMINALS` for any other.
+        pub fn terminals(basic: Basic) -> &'static [Terminal] {
+            const BOOLEAN: [Terminal; $count] =
+                $make(Kind::Typed(Basic::Boolean));
+            const U8: [Terminal; $count] = $make(Kind::Typed(Basic::U8));
+            const U16: [Terminal; $count] = $make(Kind::Typed(Basic::U16));
+            const U32: [Terminal; $count] = $make(Kind::Typed(Basic::U32));
+            const U64: [Terminal; $count] = $make(Kind::Typed(Basic::U64));
+            const I8: [Terminal; $count] = $make(Kind::Typed(Basic::I8));
+            const I16: [Terminal; $count] = $make(Kind::Typed(Basic::I16));
+            const I32: [Terminal; $count] = $make(Kind::Typed(Basic::I32));
+            const I64: [Terminal; $count] = $make(Kind::Typed(Basic::I64));
+            const F32: [Terminal; $count] = $make(Kind::Typed(Basic::F32));
+            const F64: [Terminal; $count] = $make(Kind::Typed(Basic::F64));
+            match basic {
+                Basic::Boolean => &BOOLEAN,
+                Basic::U8 => &U8,
+                Basic::U16 => &U16,
+                Basic::U32 => &U32,
+                Basic::U64 => &U64,
+                Basic::I8 => &I8,
+                Basic::I16 => &I16,
+                Basic::I32 => &I32,
+                Basic::I64 => &I64,
+                Basic::F32 => &F32,
+                Basic::F64 => &F64,
+                _ => TERMINALS,
+            }
+        }
+    };
+}
+pub(crate) use typed_terminals;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -344,4 +490,33 @@ mod said_tests {
         let sky = Terminal::output("sky", Kind::Records);
         assert_eq!(sky.said(&[0; 16]), None);
     }
+}
+
+/// Keeps a terminal's name that a file gives, a selector switch's position,
+/// for as long as the program runs, so that its terminal is as fixed as any
+/// type's own: each name once, however often a file naming it is read
+/// again, as an editor does with every change. What it keeps is so bounded
+/// by the names people write; it is made only as a file is read, never
+/// while a world runs.
+///
+/// # Arguments
+///
+/// * `name` - The name.
+///
+/// # Returns
+///
+/// The name, kept.
+pub fn intern(name: &str) -> &'static str {
+    use std::collections::BTreeSet;
+    use tcsos::sync::{Mutex, PoisonError};
+    // Every name kept so far. A Mutex, so that files read on several
+    // threads at once each find or keep a name safely.
+    static NAMES: Mutex<BTreeSet<&'static str>> = Mutex::new(BTreeSet::new());
+    let mut names = NAMES.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(kept) = names.get(name) {
+        return kept;
+    }
+    let kept: &'static str = Box::leak(name.to_owned().into_boxed_str());
+    names.insert(kept);
+    kept
 }

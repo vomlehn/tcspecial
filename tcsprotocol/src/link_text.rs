@@ -281,11 +281,7 @@ fn read_basic(
 /// A message for a datum not of the type's width.
 fn sized<const N: usize>(basic: Basic, data: &[u8]) -> Result<[u8; N], String> {
     data.try_into().map_err(|_| {
-        format!(
-            "a {} is {N} bytes and {} arrived",
-            basic.name(),
-            data.len()
-        )
+        format!("a {} is {N} bytes and {} arrived", basic.name(), data.len())
     })
 }
 
@@ -371,7 +367,10 @@ mod tests {
         let f64_bytes = (-0.1f64).to_be_bytes().to_vec();
         assert_eq!(round("f64", &f64_bytes), ("-0.1".to_string(), f64_bytes));
         let (text, back) = round("x: f32, on: boolean", &[63, 192, 0, 0, 1]);
-        assert_eq!((text.as_str(), back), ("x=1.5 on=1", vec![63, 192, 0, 0, 1]));
+        assert_eq!(
+            (text.as_str(), back),
+            ("x=1.5 on=1", vec![63, 192, 0, 0, 1])
+        );
         let (text, back) = round("x: i16, on: boolean", &[0, 3, 1]);
         assert_eq!((text.as_str(), back), ("x=3 on=1", vec![0, 3, 1]));
     }

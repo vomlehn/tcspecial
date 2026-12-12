@@ -237,6 +237,82 @@ first asks the world anything, which is when its run begins, the pane shows
 the lander where it starts, and the joystick, moved, is held where it is
 put.
 
+The Controls and displays pane
+------------------------------
+Where the world has a control, a constant or a display, tcs-sim's window has
+a pane for them at its left, *Controls and displays*, each under its name in
+the order the simulator file lists them. Each is worked or read as the table
+below says, and its picture shows an example of it: one, but for the bar
+graph, which shows one in range each way it may lie and one past its max. A
+constant and an indicator light stand on their name's line, to its right. Nothing in the pane says anything by colour alone; see
+`Accessibility <accessibility.html>`__ for the keyboard, screen readers and
+larger text.
+
+.. list-table:: The controls and displays: what each looks like, and how it
+   is worked or read
+   :header-rows: 1
+   :widths: auto
+
+   * - Kind
+     - Pictured
+     - Worked or read
+   * - Toggle switch
+     - .. image:: shots/tcs-sim-controls-toggle-switch.png
+          :width: 200px
+          :alt: A toggle switch, heater_enable, with its lever up: on.
+     - Up for on, down for off; the word left showing, ON or OFF, says
+       which. Click it, or press Space or Enter once it has the keyboard,
+       to throw it over.
+   * - Selector switch
+     - .. image:: shots/tcs-sim-controls-selector-switch.png
+          :width: 200px
+          :alt: A selector switch, fan_speed, with six positions, idle to
+                boost; its pointer aims at max, which is set in bold.
+     - The pointer and the name in bold say which position is chosen.
+       Click a name to turn to it; click the knob to turn one position
+       clockwise, round from the last to the first; or use the mouse wheel
+       over the knob, or the up and down arrow keys, which stop at either
+       end.
+   * - Constant
+     - .. image:: shots/tcs-sim-controls-constant.png
+          :width: 200px
+          :alt: A constant, gain, beside its name: 1250 on a grey plate,
+                and u16, its type, in small letters.
+     - Its value, with its type in small letters. Nothing moves it.
+   * - Slider
+     - .. image:: shots/tcs-sim-controls-slider.png
+          :width: 200px
+          :alt: A slider, level, at 42, its value beside its name, its
+                knob on a track with a scale from 0 to 80 under it.
+     - Its value is beside its name. Drag the knob or click the track; the
+       mouse wheel and the arrow keys move it a step at a time, up and
+       right for more. It cannot be moved out of its range.
+   * - Indicator light
+     - .. image:: shots/tcs-sim-controls-indicator-light.png
+          :width: 200px
+          :alt: An indicator light, pump, beside its name, lit: a green
+                lens with a glow, and RUNNING in bold.
+     - Lit, its lens is filled with a glow and its label is in bold; unlit,
+       its lens is white and its label plain. With ``show_labels: false``
+       its labels are left out, and its lens alone says which.
+   * - Bar graph
+     - .. image:: shots/tcs-sim-controls-bar-graph.png
+          :width: 200px
+          :alt: Three bar graphs, each with its value beside its name:
+                tank_level at 31 of 0 to 50, in range, filled blue part way;
+                fan_load at 130 of 0 to 100, past its max, striped yellow
+                and black with an arrow inside its right end pointing
+                right; and pressure, lying up the pane, at 70.5 of 0 to 83,
+                in range, filled blue from the bottom.
+     - Its value is beside its name, and the bar is filled as far as it
+       goes. Past either end of its scale -- out of range -- the whole bar
+       is striped yellow and black, and an arrow inside it at that end
+       points the way the value went. Full at its max and empty at its min
+       are in range.
+
+Press Tab to move from one control to the next, and Shift+Tab to go back; a
+blue ring shows which one the keys work.
+
 Step by step
 ------------
 What the window shows as the commonest things are done with it, on the
@@ -813,6 +889,53 @@ Each component is one simple part, of one of these types:
      component            the name connections, devices and the window
                           use
 
+   The controls and displays, shown in tcs-sim's Controls and displays
+   pane (see "The Controls and displays pane" above). Each has a
+   component, as the joystick does, and each but the indicator light a
+   value_type: boolean, u8, u16, u32, u64, i8, i16, i32, i64, f32 or f64.
+   Every value they state is written as a value of that type.
+
+   bar_graph              a display: a bar filled as far as its value goes
+     value_type           a number type, not boolean
+     min, max             its empty and its full ends, min less than max
+     orientation          horizontal, the default, or vertical
+
+   constant               a source of one fixed value, which nobody moves
+     value_type           a number type, not boolean
+     value                its value
+
+   indicator_light        a display: a lamp lit while its input is true
+     on_colour            its lens's colour lit: red, orange, yellow,
+                          green (the default), blue, sky_blue, purple or
+                          grey; unlit, it is white
+     on_label, off_label  the words beside it lit and unlit, one line of
+                          at most 16 characters: ON and OFF by default
+     show_labels          true, the default, to write those words beside
+                          it, or false to leave them out; a screen reader
+                          is told them either way
+
+   selector_switch        a control: a knob turned by hand to one of its
+                          positions
+     value_type           the type of its input and its outputs
+     positions            two to twelve, clockwise, each name: off value:
+                          { heater_a: false, heater_b: false }
+     start                the position it starts at; its first by default
+
+   slider                 a control: a knob slid along a track by hand
+     value_type           a number type, not boolean
+     min, max             its least and its most, min less than max
+     step                 how far a step moves it; the range must be a
+                          whole number of steps. By default one for a
+                          whole number, a hundredth of the range for a
+                          float
+     start                where it starts, on a step; min by default
+     orientation          horizontal, the default, or vertical
+
+   toggle_switch          a control: a lever thrown on or off by hand
+     value_type           the type of its input and its output
+     off_value            what its output gives while it is off
+     start                on or off, the default
+
    The next three are experimental and provisional, refused without
    --provisional-physical: see "Experimental and provisional" below.
    They have no terminals: the masses they join are advanced together,
@@ -978,6 +1101,23 @@ output, carrying a value in one unit, a decision, or records:
                   set_y         in    a ratio, driven by tcs-sim's window
                   x, y          out   a ratio each, held within minus one
                                       and one
+   bar_graph      moc-in        in    its value_type; must be joined
+   constant       moc-out       out   its value_type: its value
+                  world-out     out   the same
+   indicator_light moc-in       in    a boolean; must be joined
+   selector_switch moc-in       in    its value_type; must be joined
+                  (each position's name)
+                                out   its value_type: moc-in while it is
+                                      chosen, its off value otherwise
+   slider         world-out     out   its value_type: where it is set
+   toggle_switch  moc-in        in    its value_type; must be joined
+                  world-out     out   moc-in while it is on, off_value
+                                      while it is off
+
+The controls' and displays' terminals are on two sides: what the vehicle or a
+constant sends comes in on the moc side, and what a simulated sensor reads
+goes out on the world side. A connection joins an output to an input on the
+same side, and carrying the same type.
 
 A terminal is written as the component's name and its own, joined by a dot:
 ``zone.temperature``. A connection goes from an output to an input of the

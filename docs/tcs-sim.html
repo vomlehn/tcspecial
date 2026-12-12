@@ -370,16 +370,17 @@ ul.auto-toc {
 <li><a class="reference internal" href="#introduction" id="toc-entry-1">Introduction</a></li>
 <li><a class="reference internal" href="#the-tcs-sim-window" id="toc-entry-2">The tcs-sim window</a><ul>
 <li><a class="reference internal" href="#the-lander-s-pane" id="toc-entry-3">The lander's pane</a></li>
-<li><a class="reference internal" href="#step-by-step" id="toc-entry-4">Step by step</a></li>
+<li><a class="reference internal" href="#the-controls-and-displays-pane" id="toc-entry-4">The Controls and displays pane</a></li>
+<li><a class="reference internal" href="#step-by-step" id="toc-entry-5">Step by step</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#the-simulator-configuration" id="toc-entry-5">The Simulator Configuration</a><ul>
-<li><a class="reference internal" href="#the-command-line" id="toc-entry-6">The command line</a></li>
-<li><a class="reference internal" href="#started-by-a-harness" id="toc-entry-7">Started by a harness</a></li>
-<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-8">Experimental and provisional</a></li>
+<li><a class="reference internal" href="#the-simulator-configuration" id="toc-entry-6">The Simulator Configuration</a><ul>
+<li><a class="reference internal" href="#the-command-line" id="toc-entry-7">The command line</a></li>
+<li><a class="reference internal" href="#started-by-a-harness" id="toc-entry-8">Started by a harness</a></li>
+<li><a class="reference internal" href="#experimental-and-provisional" id="toc-entry-9">Experimental and provisional</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#see-also" id="toc-entry-9">See Also</a></li>
+<li><a class="reference internal" href="#see-also" id="toc-entry-10">See Also</a></li>
 </ul>
 </div>
 <div class="section" id="introduction">
@@ -599,8 +600,77 @@ first asks the world anything, which is when its run begins, the pane shows
 the lander where it starts, and the joystick, moved, is held where it is
 put.</p>
 </div>
+<div class="section" id="the-controls-and-displays-pane">
+<h2><a class="toc-backref" href="#toc-entry-4">The Controls and displays pane</a></h2>
+<p>Where the world has a control, a constant or a display, tcs-sim's window has
+a pane for them at its left, <em>Controls and displays</em>, each under its name in
+the order the simulator file lists them. Each is worked or read as the table
+below says, and its picture shows an example of it: one, but for the bar
+graph, which shows one in range each way it may lie and one past its max. A
+constant and an indicator light stand on their name's line, to its right. Nothing in the pane says anything by colour alone; see
+<a class="reference external" href="accessibility.html">Accessibility</a> for the keyboard, screen readers and
+larger text.</p>
+<table border="1" class="docutils">
+<caption>The controls and displays: what each looks like, and how it
+is worked or read</caption>
+<thead valign="bottom">
+<tr><th class="head">Kind</th>
+<th class="head">Pictured</th>
+<th class="head">Worked or read</th>
+</tr>
+</thead>
+<tbody valign="top">
+<tr><td>Toggle switch</td>
+<td><img alt="A toggle switch, heater_enable, with its lever up: on." class="first last" src="shots/tcs-sim-controls-toggle-switch.png" style="width: 200px;" />
+</td>
+<td>Up for on, down for off; the word left showing, ON or OFF, says
+which. Click it, or press Space or Enter once it has the keyboard,
+to throw it over.</td>
+</tr>
+<tr><td>Selector switch</td>
+<td><img alt="A selector switch, fan_speed, with six positions, idle to boost; its pointer aims at max, which is set in bold." class="first last" src="shots/tcs-sim-controls-selector-switch.png" style="width: 200px;" />
+</td>
+<td>The pointer and the name in bold say which position is chosen.
+Click a name to turn to it; click the knob to turn one position
+clockwise, round from the last to the first; or use the mouse wheel
+over the knob, or the up and down arrow keys, which stop at either
+end.</td>
+</tr>
+<tr><td>Constant</td>
+<td><img alt="A constant, gain, beside its name: 1250 on a grey plate, and u16, its type, in small letters." class="first last" src="shots/tcs-sim-controls-constant.png" style="width: 200px;" />
+</td>
+<td>Its value, with its type in small letters. Nothing moves it.</td>
+</tr>
+<tr><td>Slider</td>
+<td><img alt="A slider, level, at 42, its value beside its name, its knob on a track with a scale from 0 to 80 under it." class="first last" src="shots/tcs-sim-controls-slider.png" style="width: 200px;" />
+</td>
+<td>Its value is beside its name. Drag the knob or click the track; the
+mouse wheel and the arrow keys move it a step at a time, up and
+right for more. It cannot be moved out of its range.</td>
+</tr>
+<tr><td>Indicator light</td>
+<td><img alt="An indicator light, pump, beside its name, lit: a green lens with a glow, and RUNNING in bold." class="first last" src="shots/tcs-sim-controls-indicator-light.png" style="width: 200px;" />
+</td>
+<td>Lit, its lens is filled with a glow and its label is in bold; unlit,
+its lens is white and its label plain. With <tt class="docutils literal">show_labels: false</tt>
+its labels are left out, and its lens alone says which.</td>
+</tr>
+<tr><td>Bar graph</td>
+<td><img alt="Three bar graphs, each with its value beside its name: tank_level at 31 of 0 to 50, in range, filled blue part way; fan_load at 130 of 0 to 100, past its max, striped yellow and black with an arrow inside its right end pointing right; and pressure, lying up the pane, at 70.5 of 0 to 83, in range, filled blue from the bottom." class="first last" src="shots/tcs-sim-controls-bar-graph.png" style="width: 200px;" />
+</td>
+<td>Its value is beside its name, and the bar is filled as far as it
+goes. Past either end of its scale -- out of range -- the whole bar
+is striped yellow and black, and an arrow inside it at that end
+points the way the value went. Full at its max and empty at its min
+are in range.</td>
+</tr>
+</tbody>
+</table>
+<p>Press Tab to move from one control to the next, and Shift+Tab to go back; a
+blue ring shows which one the keys work.</p>
+</div>
 <div class="section" id="step-by-step">
-<h2><a class="toc-backref" href="#toc-entry-4">Step by step</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-5">Step by step</a></h2>
 <p>What the window shows as the commonest things are done with it, on the
 thermostat example (<tt class="docutils literal">examples/thermostat</tt>), whose five panels are the
 three temperature sensors and the two heater switches of the figure in the
@@ -714,7 +784,7 @@ is longer than the popup, and scrolls.</p>
 </div>
 </div>
 <div class="section" id="the-simulator-configuration">
-<h1><a class="toc-backref" href="#toc-entry-5">The Simulator Configuration</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-6">The Simulator Configuration</a></h1>
 <p>What simulating a device takes, which is not a property of the device: how
 often it produces a packet, and how it divides one into segments. Only tcs-sim
 acts on it, but for its <tt class="docutils literal">gateway</tt> section, which a tcspecial built for
@@ -1128,6 +1198,53 @@ joystick_3_4           a three-armed joystick: two axes set by hand from
   component            the name connections, devices and the window
                        use
 
+The controls and displays, shown in tcs-sim's Controls and displays
+pane (see &quot;The Controls and displays pane&quot; above). Each has a
+component, as the joystick does, and each but the indicator light a
+value_type: boolean, u8, u16, u32, u64, i8, i16, i32, i64, f32 or f64.
+Every value they state is written as a value of that type.
+
+bar_graph              a display: a bar filled as far as its value goes
+  value_type           a number type, not boolean
+  min, max             its empty and its full ends, min less than max
+  orientation          horizontal, the default, or vertical
+
+constant               a source of one fixed value, which nobody moves
+  value_type           a number type, not boolean
+  value                its value
+
+indicator_light        a display: a lamp lit while its input is true
+  on_colour            its lens's colour lit: red, orange, yellow,
+                       green (the default), blue, sky_blue, purple or
+                       grey; unlit, it is white
+  on_label, off_label  the words beside it lit and unlit, one line of
+                       at most 16 characters: ON and OFF by default
+  show_labels          true, the default, to write those words beside
+                       it, or false to leave them out; a screen reader
+                       is told them either way
+
+selector_switch        a control: a knob turned by hand to one of its
+                       positions
+  value_type           the type of its input and its outputs
+  positions            two to twelve, clockwise, each name: off value:
+                       { heater_a: false, heater_b: false }
+  start                the position it starts at; its first by default
+
+slider                 a control: a knob slid along a track by hand
+  value_type           a number type, not boolean
+  min, max             its least and its most, min less than max
+  step                 how far a step moves it; the range must be a
+                       whole number of steps. By default one for a
+                       whole number, a hundredth of the range for a
+                       float
+  start                where it starts, on a step; min by default
+  orientation          horizontal, the default, or vertical
+
+toggle_switch          a control: a lever thrown on or off by hand
+  value_type           the type of its input and its output
+  off_value            what its output gives while it is off
+  start                on or off, the default
+
 The next three are experimental and provisional, refused without
 --provisional-physical: see &quot;Experimental and provisional&quot; below.
 They have no terminals: the masses they join are advanced together,
@@ -1290,7 +1407,23 @@ joystick_3_4   set_x         in    a ratio, driven by tcs-sim's window
                set_y         in    a ratio, driven by tcs-sim's window
                x, y          out   a ratio each, held within minus one
                                    and one
+bar_graph      moc-in        in    its value_type; must be joined
+constant       moc-out       out   its value_type: its value
+               world-out     out   the same
+indicator_light moc-in       in    a boolean; must be joined
+selector_switch moc-in       in    its value_type; must be joined
+               (each position's name)
+                             out   its value_type: moc-in while it is
+                                   chosen, its off value otherwise
+slider         world-out     out   its value_type: where it is set
+toggle_switch  moc-in        in    its value_type; must be joined
+               world-out     out   moc-in while it is on, off_value
+                                   while it is off
 </pre>
+<p>The controls' and displays' terminals are on two sides: what the vehicle or a
+constant sends comes in on the moc side, and what a simulated sensor reads
+goes out on the world side. A connection joins an output to an input on the
+same side, and carrying the same type.</p>
 <p>A terminal is written as the component's name and its own, joined by a dot:
 <tt class="docutils literal">zone.temperature</tt>. A connection goes from an output to an input of the
 same kind, and one joining two outputs, two inputs, or a value in one unit to
@@ -1706,12 +1839,12 @@ the file, which is beside none of them, so it is named, with
 </span><span class="whitespace">    </span>lander-a.ytcs<span class="whitespace"> </span>lander-b.ytcs
 </pre>
 <div class="section" id="the-command-line">
-<h2><a class="toc-backref" href="#toc-entry-6">The command line</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-7">The command line</a></h2>
 <p><tt class="docutils literal"><span class="pre">tcs-sim</span> <span class="pre">--help</span></tt> lists its options and what each does. An option it does
 not take is refused by name, with the line saying how it is run.</p>
 </div>
 <div class="section" id="started-by-a-harness">
-<h2><a class="toc-backref" href="#toc-entry-7">Started by a harness</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-8">Started by a harness</a></h2>
 <p>What tcs-sim finds as it starts -- problems in the files, and the warning
 about experimental and provisional parts -- it shows in a window, and waits
 for the window to be closed. A harness that shows them itself, as tcs-moc
@@ -1724,7 +1857,7 @@ alone, goes on past a warning, and stops at once at an error.</p>
 printed if it stops before it is ready.</p>
 </div>
 <div class="section" id="experimental-and-provisional">
-<h2><a class="toc-backref" href="#toc-entry-8">Experimental and provisional</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-9">Experimental and provisional</a></h2>
 <p>Some of the physical model is experimental and provisional: what &quot;The
 vehicle in its surroundings&quot; in the <a class="reference external" href="tcs-sim-design.html">tcs-sim design</a> describes, which may change or become
 unsupported. A simulator file that uses any of it is refused, each use named,
@@ -1834,7 +1967,7 @@ example shares with thermostat-yamcs, its world shortened here:</p>
 </div>
 </div>
 <div class="section" id="see-also">
-<h1><a class="toc-backref" href="#toc-entry-9">See Also</a></h1>
+<h1><a class="toc-backref" href="#toc-entry-10">See Also</a></h1>
 <dl class="docutils">
 <dt><a class="reference external" href="manual.html">TCS Design and Documentation</a></dt>
 <dd>Every TCS manual and design document, divided by the category of

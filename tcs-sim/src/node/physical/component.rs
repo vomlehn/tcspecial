@@ -116,6 +116,28 @@ pub trait Component: Send + std::fmt::Debug {
         let _ = at;
     }
 
+    /// Moves a control a person works by hand in tcs-sim's Controls and
+    /// displays pane: a switch thrown, a selector turned, a slider dragged.
+    /// Nothing in the model or the vehicle calls it, which is what makes it
+    /// a control.
+    ///
+    /// # Arguments
+    ///
+    /// * `position` - Where it is moved to: nought for off and one for on,
+    ///                for a toggle switch; the index of its position, for a
+    ///                selector switch. A place it has not is ignored.
+    fn by_hand(&mut self, position: usize) {
+        let _ = position;
+    }
+    /// Says where a control a person works by hand is, as
+    /// [`Component::by_hand`] takes it.
+    ///
+    /// # Returns
+    ///
+    /// Its position: nought for anything that is not a control.
+    fn position(&self) -> usize {
+        0
+    }
     /// Some of the records an output of the records kind sends, as the
     /// inputs it holds have it: a lander's sky.
     ///

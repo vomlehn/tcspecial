@@ -87,11 +87,18 @@ pub mod structure;
 /// same however often it is taken. See "Devices the model can stop" in
 /// `docs/tcs-sim-design.rst`.
 pub const SUPPLY_STEP: f64 = 1.0;
+pub mod bar_graph;
+pub mod constant;
+pub mod indicator_light;
+pub mod selector_switch;
+pub mod slider;
 pub mod sun;
 pub mod surface;
 pub mod terminal;
 pub mod thermal_link;
 pub mod thermal_mass;
+pub mod toggle_switch;
+pub mod typed;
 
 use std::collections::BTreeMap;
 
@@ -121,6 +128,12 @@ pub const TYPES: &[&str] = &[
     "thermal_link",
     "surface",
     "structure",
+    "toggle_switch",
+    "selector_switch",
+    "constant",
+    "slider",
+    "indicator_light",
+    "bar_graph",
 ];
 
 /// The simulator file's `world` section, as it reads -- see
@@ -190,6 +203,21 @@ pub enum Component {
     Surface(surface::Surface),
     #[serde(rename = "structure")]
     Structure(structure::Structure),
+    #[serde(rename = "toggle_switch")]
+    ToggleSwitch(toggle_switch::ToggleSwitch),
+    #[serde(rename = "selector_switch")]
+    SelectorSwitch(selector_switch::SelectorSwitch),
+    #[serde(rename = "constant")]
+    Constant(constant::Constant),
+    /// A slider: a value set by hand between a least and a most.
+    #[serde(rename = "slider")]
+    Slider(slider::Slider),
+    /// An indicator light: lit while its input is true.
+    #[serde(rename = "indicator_light")]
+    IndicatorLight(indicator_light::IndicatorLight),
+    /// A bar graph: a bar filled as far as its input goes.
+    #[serde(rename = "bar_graph")]
+    BarGraph(bar_graph::BarGraph),
     /// What a thermal mass was called before it was renamed. Read only to
     /// be refused, saying what it is now: see [`ZONE_IS_A_MASS`].
     #[serde(rename = "thermal_zone")]
@@ -266,6 +294,12 @@ impl Component {
             Component::ThermalLink(e) => &e.name,
             Component::Surface(e) => &e.name,
             Component::Structure(e) => &e.name,
+            Component::ToggleSwitch(e) => &e.name,
+            Component::SelectorSwitch(e) => &e.name,
+            Component::Constant(e) => &e.name,
+            Component::Slider(e) => &e.name,
+            Component::IndicatorLight(e) => &e.name,
+            Component::BarGraph(e) => &e.name,
             Component::ThermalZone(e) => &e.name,
         }
     }
@@ -291,6 +325,12 @@ impl Component {
             Component::ThermalLink(_) => "thermal_link",
             Component::Surface(_) => "surface",
             Component::Structure(_) => "structure",
+            Component::ToggleSwitch(_) => "toggle_switch",
+            Component::SelectorSwitch(_) => "selector_switch",
+            Component::Constant(_) => "constant",
+            Component::Slider(_) => "slider",
+            Component::IndicatorLight(_) => "indicator_light",
+            Component::BarGraph(_) => "bar_graph",
             Component::ThermalZone(_) => "thermal_zone",
         }
     }
@@ -350,6 +390,12 @@ pub fn settings_of(type_name: &str) -> Option<&'static [&'static str]> {
         "thermal_link" => Some(thermal_link::SETTINGS),
         "surface" => Some(surface::SETTINGS),
         "structure" => Some(structure::SETTINGS),
+        "toggle_switch" => Some(toggle_switch::SETTINGS),
+        "selector_switch" => Some(selector_switch::SETTINGS),
+        "constant" => Some(constant::SETTINGS),
+        "slider" => Some(slider::SETTINGS),
+        "indicator_light" => Some(indicator_light::SETTINGS),
+        "bar_graph" => Some(bar_graph::SETTINGS),
         _ => None,
     }
 }
@@ -379,6 +425,12 @@ pub fn terminals_of(type_name: &str) -> Option<&'static [Terminal]> {
         "thermal_link" => Some(thermal_link::TERMINALS),
         "surface" => Some(surface::TERMINALS),
         "structure" => Some(structure::TERMINALS),
+        "toggle_switch" => Some(toggle_switch::TERMINALS),
+        "selector_switch" => Some(selector_switch::TERMINALS),
+        "constant" => Some(constant::TERMINALS),
+        "slider" => Some(slider::TERMINALS),
+        "indicator_light" => Some(indicator_light::TERMINALS),
+        "bar_graph" => Some(bar_graph::TERMINALS),
         _ => None,
     }
 }
@@ -519,6 +571,18 @@ pub enum Resolution {
     Joystick34,
     ThermalLink(thermal_link::Resolved),
     Surface(surface::Resolved),
+    /// A toggle switch: its type, its off value and where it starts.
+    ToggleSwitch(toggle_switch::Resolved),
+    /// A selector switch: its type, its positions and where it starts.
+    SelectorSwitch(selector_switch::Resolved),
+    /// A constant: its type and its value.
+    Constant(constant::Resolved),
+    /// A slider: its type, its range, its steps and where it starts.
+    Slider(slider::Resolved),
+    /// An indicator light: its colour.
+    IndicatorLight(indicator_light::Resolved),
+    /// A bar graph: its type and its range.
+    BarGraph(bar_graph::Resolved),
 }
 
 impl Resolution {
@@ -542,6 +606,12 @@ impl Resolution {
             Resolution::Joystick34 => "joystick_3_4",
             Resolution::ThermalLink(_) => "thermal_link",
             Resolution::Surface(_) => "surface",
+            Resolution::ToggleSwitch(_) => "toggle_switch",
+            Resolution::SelectorSwitch(_) => "selector_switch",
+            Resolution::Constant(_) => "constant",
+            Resolution::Slider(_) => "slider",
+            Resolution::IndicatorLight(_) => "indicator_light",
+            Resolution::BarGraph(_) => "bar_graph",
         }
     }
 
@@ -569,7 +639,7 @@ impl Resolution {
     /// # Returns
     ///
     /// Its type's terminals.
-    pub fn terminals(&self) -> &'static [Terminal] {
+    pub fn terminals(&self) -> &[Terminal] {
         match self {
             Resolution::Heater(_) => heater::TERMINALS,
             Resolution::ThermalMass(_) => thermal_mass::TERMINALS,
@@ -584,6 +654,14 @@ impl Resolution {
             Resolution::Joystick34 => joystick_3_4::TERMINALS,
             Resolution::ThermalLink(_) => thermal_link::TERMINALS,
             Resolution::Surface(_) => surface::TERMINALS,
+            Resolution::ToggleSwitch(e) => {
+                toggle_switch::terminals(e.value_type)
+            }
+            Resolution::SelectorSwitch(e) => &e.terminals,
+            Resolution::Constant(e) => constant::terminals(e.value_type),
+            Resolution::Slider(e) => slider::terminals(e.value_type),
+            Resolution::IndicatorLight(_) => indicator_light::TERMINALS,
+            Resolution::BarGraph(e) => bar_graph::terminals(e.value_type),
         }
     }
 
@@ -906,6 +984,18 @@ impl WorldSection {
                     e.resolve().map(Resolution::ThermalLink)
                 }
                 Component::Surface(e) => e.resolve().map(Resolution::Surface),
+                Component::ToggleSwitch(e) => {
+                    e.resolve().map(Resolution::ToggleSwitch)
+                }
+                Component::SelectorSwitch(e) => {
+                    e.resolve().map(Resolution::SelectorSwitch)
+                }
+                Component::Constant(e) => e.resolve().map(Resolution::Constant),
+                Component::Slider(e) => e.resolve().map(Resolution::Slider),
+                Component::IndicatorLight(e) => {
+                    e.resolve().map(Resolution::IndicatorLight)
+                }
+                Component::BarGraph(e) => e.resolve().map(Resolution::BarGraph),
                 // Not a component of the world itself but the masses,
                 // surfaces and links it is made of, each named apart.
                 Component::Structure(e) => {
@@ -1294,7 +1384,8 @@ fn joined(model: &Model, connection: &Connection) -> Result<Joined, String> {
 /// Why two terminals cannot be connected, if they cannot.
 ///
 /// The rule for a connection, stated once: from an output, to an input, of
-/// one kind. A file's connections are checked by it, and the editor asks it
+/// one kind, and, where both are on a side of the graph, of one side. A
+/// file's connections are checked by it, and the editor asks it
 /// which terminals a line drawn between two components can mean: see
 /// [`connectable`].
 ///
@@ -1326,13 +1417,24 @@ fn why_not(
              an input"
         ));
     }
-    if from_terminal.kind != to_terminal.kind {
+    if !from_terminal.kind.joins(to_terminal.kind) {
         return Some(format!(
             "{from} gives {} and {to} takes {}: a connection joins two \
              terminals of one kind",
             from_terminal.kind.describe(),
             to_terminal.kind.describe()
         ));
+    }
+    if let (Some(given), Some(taken)) = (from_terminal.side, to_terminal.side) {
+        if given != taken {
+            return Some(format!(
+                "{from} is on {} and {to} on {}: a connection joins a \
+                 world-side output to a world-side input, and a moc-side \
+                 output to a moc-side input",
+                given.describe(),
+                taken.describe()
+            ));
+        }
     }
     None
 }
@@ -1627,7 +1729,15 @@ components:
                 "components:\n  - type {name}:\n      - component: x\n"
             );
             for setting in settings {
-                text.push_str(&format!("        {setting}: \"1\"\n"));
+                // A selector's positions are a mapping, and nothing else.
+                if *setting == "positions" {
+                    text.push_str("        positions: { a: 1, b: 1 }\n");
+                } else if *setting == "show_labels" {
+                    // True or false, and nothing else.
+                    text.push_str("        show_labels: true\n");
+                } else {
+                    text.push_str(&format!("        {setting}: \"1\"\n"));
+                }
             }
             assert!(parse(&text).is_ok(), "{text}");
         }
@@ -1672,6 +1782,80 @@ components:
                 "{from} -> {to}: {problems:?}"
             );
         }
+    }
+
+    /// An indicator light's words are written beside it unless
+    /// `show_labels` is `false`; anything but `true` or `false` is refused
+    /// as the file is read.
+    #[test]
+    fn a_lights_words_are_shown_unless_hidden() {
+        let light = |show: &str| {
+            format!(
+                "components:\n  - type indicator_light:\n      \
+                 - component: l\n{show}"
+            )
+        };
+        let shows = |text: &str| {
+            let model = parse(text).expect("it parses").resolve().expect("ok");
+            match &model.components[0].what {
+                Resolution::IndicatorLight(read) => read.show_labels,
+                _ => panic!("not a light"),
+            }
+        };
+        assert!(shows(&light("")));
+        assert!(!shows(&light("        show_labels: false\n")));
+        assert!(shows(&light("        show_labels: true\n")));
+        let why = parse(&light("        show_labels: yes\n"))
+            .expect_err("yes is not true or false")
+            .to_string();
+        assert!(why.contains("\"yes\" cannot be read here"), "{why}");
+    }
+
+    /// A constant's moc-out joined to a switch's moc-in of one type is
+    /// made, carrying that type; two types are refused, naming both, as a
+    /// link between two types is; and a world-side output joined to a
+    /// moc-side input is refused, naming both sides.
+    #[test]
+    fn a_controls_terminals_are_of_its_stated_type_and_side() {
+        let joined = |second: &str, from: &str| {
+            format!(
+                "components:\n  - type constant:\n      \
+                 - component: a\n        value_type: u16\n        \
+                 value: 7\n  - type toggle_switch:\n      \
+                 - component: b\n        value_type: {second}\n        \
+                 off_value: 0\n\
+                 connections:\n  - from: a.{from}\n    to: b.moc-in\n"
+            )
+        };
+        let model = parse(&joined("u16", "moc-out"))
+            .expect("it parses")
+            .resolve()
+            .expect("a constant and a switch of one type are joined");
+        let (_, out) = model
+            .find(&At::parse("t", "a.moc-out").expect("a terminal"))
+            .expect("it is there");
+        assert_eq!(
+            out.kind,
+            terminal::Kind::Typed(crate::link_type::Basic::U16)
+        );
+
+        let problems =
+            parse(&joined("i32", "moc-out")).expect("parses").problems();
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.why.contains("gives u16")
+                    && p.why.contains("takes i32")),
+            "{problems:?}"
+        );
+        let problems = parse(&joined("u16", "world-out"))
+            .expect("parses")
+            .problems();
+        assert!(
+            problems.iter().any(|p| p.why.contains("the world side")
+                && p.why.contains("the moc side")),
+            "{problems:?}"
+        );
     }
 
     /// Two components of one name, or a name with a dot, are refused.

@@ -777,6 +777,7 @@ mod tests {
                 place: place("heater_1.on"),
                 unit: None,
                 power: Arc::new(crate::node::physical::Power::new(true, true)),
+                basic: None,
             }),
             thermostats: Vec::new(),
             name: "heaters_1".to_string(),

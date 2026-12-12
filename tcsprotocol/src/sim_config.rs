@@ -47,7 +47,7 @@ use tcsos::time::Duration;
 use crate::node::physical::setting::{
     quantity, size_of, time_of, wander_of, Wander,
 };
-use crate::node::physical::terminal::{At, Direction, Kind, Terminal};
+use crate::node::physical::terminal::{At, Direction, Kind, Side, Terminal};
 use crate::node::physical::{Model, PhysicalProblem, WorldSection};
 use crate::simulate::Mode;
 use crate::verify::About;
@@ -2039,6 +2039,14 @@ pub enum Attached {
     /// It sends this output's records, a few whole ones to a packet, round
     /// and round until they are quenched: a lander's sky.
     Streams { at: At },
+    /// It reports this output, a value of one of the types a link carries,
+    /// in that type's encoding: at once when it changes, and again every
+    /// packet interval. A control's: see
+    /// [`crate::node::physical::typed`].
+    Sends {
+        at: At,
+        basic: crate::link_type::Basic,
+    },
     /// It is a chip that measures each of these value outputs, by the name
     /// its part gives the measurement, in the output's unit: an INA226's
     /// `bus_voltage` and `current`.
@@ -2211,7 +2219,8 @@ fn lined(
             Some(
                 Attached::Reports { at, .. }
                 | Attached::Drives { at, .. }
-                | Attached::Streams { at },
+                | Attached::Streams { at }
+                | Attached::Sends { at, .. },
             ),
             Some(_),
         ) => Err(bad(format!(
@@ -2804,6 +2813,18 @@ impl SimConfigFile {
                              connects: {at}",
                             component.what.type_name()
                         ),
+                        Kind::Typed(basic) => format!(
+                            "a {} has nothing to pass on without it, so \
+                             join an output carrying {} to it under \
+                             connections, or connect a simulated device \
+                             the vehicle drives to it with connects: {at}",
+                            component.what.type_name(),
+                            basic.name()
+                        ),
+                        Kind::Stated => format!(
+                            "a {} needs it joined",
+                            component.what.type_name()
+                        ),
                     };
                     return Err(bad(
                         &component.name,
@@ -3067,6 +3088,23 @@ impl SimConfigFile {
         }
         let at = At::parse("connects", said).map_err(bad)?;
         let (_, terminal) = model.find(&at).map_err(bad)?;
+        // A control's or a display's terminal is on a side of the graph: a
+        // simulated device reads what goes towards the ground, on the world
+        // side, and drives what the vehicle sends back, on the moc side.
+        // See `crate::node::physical::terminal::Side`.
+        let wanted = match terminal.direction {
+            Direction::Out => Side::World,
+            Direction::In => Side::Moc,
+        };
+        if terminal.side.is_some_and(|side| side != wanted) {
+            return Err(bad(format!(
+                "connects joins this device to {at}, which is on {}: a \
+                 simulated device reads a world-side output, such as a \
+                 switch's world-out, and drives a moc-side input, such as a \
+                 display's moc-in",
+                terminal.side.map_or("", Side::describe)
+            )));
+        }
 
         match (terminal.direction, terminal.kind) {
             (Direction::Out, Kind::Value(unit)) => {
@@ -3136,6 +3174,24 @@ impl SimConfigFile {
                 }
                 Ok(Some(Attached::Streams { at }))
             }
+            (Direction::Out, Kind::Typed(basic)) => {
+                if let Some((what, _)) =
+                    errors.iter().find(|(_, s)| s.is_some())
+                {
+                    return Err(bad(format!(
+                        "{what} says what a sensor gets wrong about a \
+                         measurement, and {at} is a control's {}, which is \
+                         sent as a person set it",
+                        basic.name()
+                    )));
+                }
+                Ok(Some(Attached::Sends { at, basic }))
+            }
+            // A component's own terminals are always of the type it states:
+            // see `Resolution::terminals`.
+            (Direction::Out, Kind::Stated) => Err(bad(format!(
+                "{at} carries a type its component has not stated"
+            ))),
         }
     }
 
@@ -5896,6 +5952,41 @@ physical:
             Some(WorldSection::parse(&with_sun).expect("the model parses"));
         let err = file.physical().unwrap_err().to_string();
         assert!(err.contains("states no latitude"), "{err}");
+    }
+
+    /// A device reads a control's world-side output, and is refused at a
+    /// moc-side one, told which side it reads.
+    #[test]
+    fn a_device_reads_the_world_side() {
+        let with_controls = MODEL
+            .replace(
+                "    - type thermal_mass:",
+                "    - type constant:\n        - component: c\n          \
+                 value_type: u16\n          value: 5\n    \
+                 - type toggle_switch:\n        - component: t\n          \
+                 value_type: u16\n          off_value: 0\n    \
+                 - type thermal_mass:",
+            )
+            .replace(
+                "  connections:\n",
+                "  connections:\n    - from: c.moc-out\n      to: t.moc-in\n",
+            );
+        let attached = |sensor: &str| {
+            let mut file = joined(sensor, HEATER_1, HEATER_2);
+            file.world = Some(
+                WorldSection::parse(&with_controls).expect("the model parses"),
+            );
+            file.resolve(&handlers())
+                .map(|_| ())
+                .map_err(|err| err.to_string())
+        };
+        let why = attached("connects: c.moc-out").expect_err("the moc side");
+        assert!(
+            why.contains("c.moc-out") && why.contains("the moc side"),
+            "{why}"
+        );
+        attached("connects: c.world-out").expect("the constant is read");
+        attached("connects: t.world-out").expect("the switch is read");
     }
 
     /// A simulator file that still declares its masses itself is refused,

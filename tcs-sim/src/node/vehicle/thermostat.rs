@@ -275,6 +275,7 @@ mod tests {
                 place: place("heater_1.on"),
                 unit: None,
                 power: Arc::new(crate::node::physical::Power::new(true, true)),
+                basic: None,
             },
         )];
         let params = ThermostatParams {

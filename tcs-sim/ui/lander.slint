@@ -436,6 +436,12 @@ export global LanderScene {
 // The landscape and the lander over it, drawn to scale, and what it is
 // doing in words: the picture at the top of the lander's pane, and of a
 // ground station's window that shows the lander as its vehicles report it.
+//
+// What it says is in its words, which a screen reader reads. Its sky and
+// ground, the pad's and the lander's lights and the plumes are decoration,
+// telling a person nothing the words do not, and so are hidden from a
+// screen reader: the lines and shapes are, as Slint hides every one, and
+// the two pictures are marked so.
 export component LanderPicture inherits Rectangle {
     background: #000000;
     border-width: 1px;
@@ -445,6 +451,7 @@ export component LanderPicture inherits Rectangle {
         height: 100%;
         source: LanderScene.sky;
         image-fit: fill;
+        accessible-role: none;
     }
     // The debris, behind the ground, so that a fragment stopped
     // on it shows half buried.
@@ -461,6 +468,7 @@ export component LanderPicture inherits Rectangle {
         height: 100%;
         source: LanderScene.ground;
         image-fit: fill;
+        accessible-role: none;
     }
     Path {
         width: 100%;

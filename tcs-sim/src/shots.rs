@@ -705,3 +705,160 @@ fn lander_screenshots() {
     pane.rating(&rating);
     pane.shoot("lander-landed.png");
 }
+
+/// Makes the pictures of the Controls and displays pane the manual shows,
+/// one for each kind: one example of each, but for the bar graph, which
+/// shows one in range each way it may lie, and one past its max.
+#[test]
+#[ignore = "makes the controls' screenshot: make screenshots-tcs-sim"]
+fn controls_screenshots() {
+    use tcsprotocol::link_type::Basic;
+
+    let windows = Windows::default();
+    slint::platform::set_platform(Box::new(Headless {
+        windows: windows.clone(),
+    }))
+    .expect("run this test alone: make screenshots-tcs-sim");
+
+    // The pane alone, as tall as what it shows: see ControlsProbe in
+    // ui/main.slint.
+    let made = windows.borrow().len();
+    let probe = crate::ControlsProbe::new().unwrap();
+    let window = windows.borrow()[made].clone();
+    let row =
+        |kind: &str, name: &str, position: i32, out: &str| crate::ControlView {
+            kind: kind.into(),
+            name: name.into(),
+            position,
+            out: out.into(),
+            ..Default::default()
+        };
+    let positions = |names: &[&str]| {
+        let names: Vec<slint::SharedString> =
+            names.iter().map(|n| (*n).into()).collect();
+        slint::ModelRc::new(VecModel::from(names))
+    };
+    // A slider or a bar graph, its scale labelled as the pane labels it,
+    // as long as the pane makes it.
+    let pane = probe.global::<crate::ControlsScene>();
+    let scaled = |base: crate::ControlView,
+                  basic: Basic,
+                  (low, high): (f64, f64),
+                  vertical: bool,
+                  value: f64| {
+        let span = crate::scale::Span {
+            basic,
+            low,
+            high,
+            length: if vertical {
+                pane.get_track_height()
+            } else {
+                pane.get_track_length()
+            },
+            margin: pane.get_track_margin(),
+            breadth: pane.get_label_breadth(),
+            vertical,
+            type_size: pane.get_type_size(),
+        };
+        let marks: Vec<crate::ScaleMark> = crate::scale::marks(&span)
+            .into_iter()
+            .map(|m| crate::ScaleMark {
+                text: m.text.into(),
+                at: m.at,
+            })
+            .collect();
+        crate::ControlView {
+            value_type: basic.name().into(),
+            fraction: ((value - low) / (high - low)) as f32,
+            marks: slint::ModelRc::new(VecModel::from(marks)),
+            vertical,
+            ..base
+        }
+    };
+    // An indicator light, its colours and labels lit and unlit.
+    let light = |base: crate::ControlView, [on, lit, unlit]: [&str; 3]| {
+        crate::ControlView {
+            light: crate::LightLook {
+                on_colour: on.into(),
+                on_label: lit.into(),
+                off_label: unlit.into(),
+                show_labels: true,
+            },
+            ..base
+        }
+    };
+    // One example of each, but for the bar graph, which shows one in range
+    // each way it may lie, and one past its max.
+    let rows = [
+        row("toggle_switch", "heater_enable", 1, "true"),
+        crate::ControlView {
+            positions: positions(&[
+                "idle", "low", "medium", "high", "max", "boost",
+            ]),
+            ..row("selector_switch", "fan_speed", 4, "")
+        },
+        crate::ControlView {
+            value_type: "u16".into(),
+            ..row("constant", "gain", 0, "1250")
+        },
+        scaled(
+            row("slider", "level", 0, "42"),
+            Basic::U8,
+            (0.0, 83.0),
+            false,
+            42.0,
+        ),
+        light(
+            row("indicator_light", "pump", 0, "true"),
+            ["green", "RUNNING", "STOPPED"],
+        ),
+        scaled(
+            row("bar_graph", "tank_level", 0, "31"),
+            Basic::F32,
+            (0.0, 50.0),
+            false,
+            31.0,
+        ),
+        scaled(
+            row("bar_graph", "fan_load", 0, "130"),
+            Basic::U8,
+            (0.0, 100.0),
+            false,
+            130.0,
+        ),
+        scaled(
+            row("bar_graph", "pressure", 0, "70.5"),
+            Basic::F32,
+            (0.0, 83.0),
+            true,
+            70.5,
+        ),
+    ];
+
+    // Each kind in a picture of its own, the pane as tall as its examples
+    // and drawn at twice the scale, so that its small print reads.
+    for kind in [
+        "toggle_switch",
+        "selector_switch",
+        "constant",
+        "slider",
+        "indicator_light",
+        "bar_graph",
+    ] {
+        let file = format!("tcs-sim-controls-{}.png", kind.replace('_', "-"));
+        let some: Vec<crate::ControlView> =
+            rows.iter().filter(|v| v.kind == kind).cloned().collect();
+        probe.global::<crate::ControlsScene>().set_controls(
+            std::rc::Rc::new(VecModel::from(some.clone())).into(),
+        );
+        // Drawn once, in a window tall enough for any of them, so that the
+        // pane has made a view of each before it is measured.
+        shoot(&window, LogicalSize::new(160.0, 1200.0), &file, None, 1.0);
+        let width = crate::controls_view::widest(|_| some.clone());
+        probe.set_pane_width(width);
+        let size = LogicalSize::new(width, probe.get_pane_height());
+        probe.window().set_size(size);
+        probe.show().unwrap();
+        shoot(&window, size, &file, None, 2.0);
+    }
+}

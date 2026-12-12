@@ -54,6 +54,8 @@ use super::body::Body;
 use super::bus::Bus;
 use super::clock::Clock;
 use super::component::{Component, MOST_TERMINALS};
+use super::constant::Constant;
+use super::display::Display;
 use super::engine::Engine;
 use super::heater::Heater;
 use super::joystick_3_4::Joystick34;
@@ -61,9 +63,12 @@ use super::lander::Lander;
 use super::load::Load;
 use super::network::{NetworkMass, Passive, Solver};
 use super::queue::Queue;
+use super::selector_switch::SelectorSwitch;
+use super::slider::Slider;
 use super::solar_array::SolarArray;
 use super::sun::Sun;
 use super::thermal_mass::ThermalMass;
+use super::toggle_switch::ToggleSwitch;
 
 /// The most events one advance lets happen before it stops, with a word in
 /// the log.
@@ -81,8 +86,9 @@ pub struct World {
     clock: Clock,
     /// Each component's name, for what the log says.
     names: Vec<String>,
-    /// Each component's type's terminals.
-    terminals: Vec<&'static [Terminal]>,
+    /// Each component's terminals: its type's, or, for a selector switch,
+    /// its own, named by its positions. Copied once, as the world is made.
+    terminals: Vec<Vec<Terminal>>,
     /// The model's connections.
     connections: Vec<Joined>,
     state: Mutex<State>,
@@ -211,8 +217,27 @@ impl World {
                         Box::new(Lander::new(figures.clone()))
                     }
                     Resolution::Joystick34 => Box::new(Joystick34::default()),
+                    Resolution::ToggleSwitch(figures) => {
+                        Box::new(ToggleSwitch::new(*figures))
+                    }
+                    Resolution::SelectorSwitch(figures) => {
+                        Box::new(SelectorSwitch::new(figures.clone()))
+                    }
+                    Resolution::Constant(figures) => {
+                        Box::new(Constant::new(*figures))
+                    }
+                    Resolution::Slider(figures) => {
+                        Box::new(Slider::new(*figures))
+                    }
+                    Resolution::IndicatorLight(_) | Resolution::BarGraph(_) => {
+                        Box::new(Display)
+                    }
                 };
-                (component.name.clone(), component.what.terminals(), made)
+                (
+                    component.name.clone(),
+                    component.what.terminals().to_vec(),
+                    made,
+                )
             })
             .collect();
         World::of(clock, parts, model.connections.clone())
@@ -223,7 +248,7 @@ impl World {
     /// # Arguments
     ///
     /// * `clock`       - How the wall clock maps to its time.
-    /// * `parts`       - Each component's name, its type's terminals and the
+    /// * `parts`       - Each component's name, its terminals and the
     ///                   component.
     /// * `connections` - How they are joined.
     ///
@@ -237,7 +262,7 @@ impl World {
     /// holds every type to.
     fn of(
         clock: Clock,
-        parts: Vec<(String, &'static [Terminal], Box<dyn Component>)>,
+        parts: Vec<(String, Vec<Terminal>, Box<dyn Component>)>,
         connections: Vec<Joined>,
     ) -> World {
         let count = parts.len();
@@ -344,7 +369,7 @@ impl World {
     /// # Returns
     ///
     /// The terminal.
-    pub fn terminal_of(&self, place: Place) -> &'static Terminal {
+    pub fn terminal_of(&self, place: Place) -> &Terminal {
         &self.terminals[place.component][place.terminal]
     }
 
@@ -483,6 +508,40 @@ impl World {
         self.driven.notify_all();
     }
 
+    /// Moves a control by hand, from tcs-sim's Panel: at a moment of the
+    /// wall clock once the run has begun, and where the world stands before
+    /// it, without beginning it. What is waiting on its outputs is woken,
+    /// so a simulated device reporting it sends the change at once.
+    ///
+    /// # Arguments
+    ///
+    /// * `component` - The control, by its place in the model.
+    /// * `position`  - Where it is moved to: see [`Component::by_hand`].
+    /// * `now`       - The moment.
+    pub fn by_hand(&self, component: usize, position: usize, now: Instant) {
+        let mut state = self.held();
+        if let Some(seconds) = self.clock.started_at(now) {
+            self.advance_to(&mut state, seconds);
+        }
+        state.components[component].by_hand(position);
+        self.hold(&mut state);
+        drop(state);
+        self.driven.notify_all();
+    }
+
+    /// Says where a control is: see [`Component::position`].
+    ///
+    /// # Arguments
+    ///
+    /// * `component` - The control, by its place in the model.
+    ///
+    /// # Returns
+    ///
+    /// Its position.
+    pub fn position(&self, component: usize) -> usize {
+        self.held().components[component].position()
+    }
+
     /// Waits for an output to change from what it was, and says what it
     /// changed to.
     ///
@@ -513,7 +572,9 @@ impl World {
             let now = Instant::now();
             self.advance_to(&mut state, self.clock.at(now));
             let is = state.components[place.component].output(place.terminal);
-            if is != from {
+            // By the bits: a control's value is held as its bits, which may
+            // be a NaN's, and a NaN is never equal to itself.
+            if is.to_bits() != from.to_bits() {
                 return Some(is);
             }
             if now >= until {
@@ -722,8 +783,8 @@ mod tests {
         let world = World::of(
             Clock::keeping_pace(Instant::now()),
             vec![
-                ("late".into(), WATCHED, Box::new(late)),
-                ("early".into(), WATCHED, Box::new(early)),
+                ("late".into(), WATCHED.to_vec(), Box::new(late)),
+                ("early".into(), WATCHED.to_vec(), Box::new(early)),
             ],
             Vec::new(),
         );
@@ -748,9 +809,9 @@ mod tests {
         let world = World::of(
             Clock::keeping_pace(Instant::now()),
             vec![
-                ("a".into(), WATCHED, Box::new(Watched::default())),
-                ("b".into(), WATCHED, Box::new(Watched::default())),
-                ("target".into(), WATCHED, Box::new(target)),
+                ("a".into(), WATCHED.to_vec(), Box::new(Watched::default())),
+                ("b".into(), WATCHED.to_vec(), Box::new(Watched::default())),
+                ("target".into(), WATCHED.to_vec(), Box::new(target)),
             ],
             [0, 1]
                 .map(|from| Joined {
@@ -783,6 +844,60 @@ mod tests {
         assert_eq!(world.name_of(a), "a.in");
     }
 
+    /// A display shows what drives its `moc-in`: a bar graph's input, as
+    /// the Controls and displays pane glances at it, is the value of the
+    /// constant joined to it, and an indicator light's, joined to nothing,
+    /// is false.
+    #[test]
+    fn a_display_shows_what_drives_it() {
+        use tcsprotocol::link_type::Basic;
+        use tcsprotocol::node::physical::{
+            bar_graph, constant, indicator_light, typed,
+        };
+
+        let level = typed::slot_of_text(Basic::U16, "31").unwrap();
+        let world = World::of(
+            Clock::keeping_pace(Instant::now()),
+            vec![
+                (
+                    "level".into(),
+                    constant::terminals(Basic::U16).to_vec(),
+                    Box::new(Constant::new(constant::Resolved {
+                        value_type: Basic::U16,
+                        value: level,
+                    })),
+                ),
+                (
+                    "tank".into(),
+                    bar_graph::terminals(Basic::U16).to_vec(),
+                    Box::new(Display),
+                ),
+                (
+                    "lamp".into(),
+                    indicator_light::TERMINALS.to_vec(),
+                    Box::new(Display),
+                ),
+            ],
+            vec![Joined {
+                from: Place {
+                    component: 0,
+                    terminal: constant::MOC_OUT,
+                },
+                to: Place {
+                    component: 1,
+                    terminal: bar_graph::IN,
+                },
+            }],
+        );
+        let now = Instant::now();
+        let tank = world.glance_component(1, now);
+        assert!(typed::same(tank[bar_graph::IN], level), "{tank:?}");
+        // The lamp is joined to nothing here, so dark: what the pane shows
+        // of a light with nothing at its input.
+        let lamp = world.glance_component(2, now);
+        assert!(typed::same(lamp[indicator_light::IN], 0.0), "{lamp:?}");
+    }
+
     /// A component that foresees an event at the moment it is at, every
     /// time, holds the world only as long as the limit.
     #[derive(Debug)]
@@ -803,7 +918,7 @@ mod tests {
     fn an_component_stuck_at_one_moment_does_not_hold_the_world() {
         let world = World::of(
             Clock::keeping_pace(Instant::now()),
-            vec![("stuck".into(), WATCHED, Box::new(Stuck))],
+            vec![("stuck".into(), WATCHED.to_vec(), Box::new(Stuck))],
             Vec::new(),
         );
         assert_eq!(

@@ -8966,6 +8966,19 @@ const PHYSICAL_FAMILIES: &[(&str, &[&str])] = &[
     ),
     ("Power", &["battery", "bus", "load", "solar_array", "sun"]),
     ("Motion", &["body", "engine", "joystick_3_4", "lander"]),
+    // Worked and watched by a person, in tcs-sim's Controls and displays
+    // pane.
+    (
+        "Controls and displays",
+        &[
+            "bar_graph",
+            "constant",
+            "indicator_light",
+            "selector_switch",
+            "slider",
+            "toggle_switch",
+        ],
+    ),
 ];
 
 /// Where a link's line starts and finishes, and which way it points at each

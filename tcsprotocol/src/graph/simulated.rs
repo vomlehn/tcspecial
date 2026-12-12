@@ -203,6 +203,62 @@ pub fn driving_of(
     }
 }
 
+/// Checks that a simulated device joined to a control's or a display's
+/// terminal states the type the terminal carries: a sensor reporting a
+/// control, its `world-out-type`; an actuator driving a display, its
+/// `moc-in-type`. Both ends of what the vehicle reads or sends are then one
+/// type, as a link's two ends are.
+///
+/// # Arguments
+///
+/// * `graph`   - The configuration.
+/// * `device`  - The name of the simulated device node.
+/// * `basic`   - The type of the terminal it is joined to.
+/// * `reports` - Whether it reports the terminal, rather than drives it.
+///
+/// # Returns
+///
+/// Nothing, where the device states that type.
+///
+/// # Errors
+///
+/// A message naming the device, both types and the attribute to change.
+pub fn typed_of(
+    graph: &Graph,
+    device: &str,
+    basic: crate::link_type::Basic,
+    reports: bool,
+) -> Result<(), String> {
+    use crate::graph::link_types::{carries, Carries};
+    use crate::link_type::LinkType;
+
+    let (terminal, attribute, joined) = if reports {
+        ("world-out", "world-out-type", "reports")
+    } else {
+        ("moc-in", "moc-in-type", "drives")
+    };
+    let Some(node) = graph.node(device) else {
+        return Ok(());
+    };
+    match carries(node, terminal) {
+        Ok(Carries::Only(LinkType::Basic(stated))) if stated == basic => Ok(()),
+        Ok(Carries::Only(stated)) => Err(format!(
+            "\"{device}\" {joined} a {}, and its {attribute} is {stated}: \
+             write {attribute}: {} on the node, so that what the vehicle \
+             reads or sends is the type the simulator file says",
+            basic.name(),
+            basic.name()
+        )),
+        Ok(Carries::Any) => Err(format!(
+            "\"{device}\" {joined} a {}, and says nothing of what it \
+             carries: write {attribute}: {} on the node",
+            basic.name(),
+            basic.name()
+        )),
+        Err(why) => Err(why),
+    }
+}
+
 /// Finds the setpoint and band of a thermostat node, for a simulator that
 /// simulates it.
 ///

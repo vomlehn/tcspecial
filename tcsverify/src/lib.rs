@@ -1229,7 +1229,7 @@ fn sensors_read_as_they_report(
     let Some(resolved) = sim.settled(&handlers) else {
         return;
     };
-    use tcsprotocol::graph::simulated::{driving_of, reading_of};
+    use tcsprotocol::graph::simulated::{driving_of, reading_of, typed_of};
     use tcsprotocol::node::physical::terminal::Kind;
     use tcsprotocol::sim_config::Attached;
     for (dh, settled) in handlers.iter().zip(&resolved) {
@@ -1242,6 +1242,13 @@ fn sensors_read_as_they_report(
                 kind: Kind::Value(unit),
                 ..
             }) => driving_of(graph, name, *unit),
+            Some(Attached::Sends { basic, .. }) => {
+                typed_of(graph, name, *basic, true)
+            }
+            Some(Attached::Drives {
+                kind: Kind::Typed(basic),
+                ..
+            }) => typed_of(graph, name, *basic, false),
             _ => continue,
         };
         if let Err(why) = checked {

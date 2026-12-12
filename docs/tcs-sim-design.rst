@@ -760,18 +760,20 @@ tcs-ui's ``windows::watch_view``.
 Controls and displays
 ~~~~~~~~~~~~~~~~~~~~~
 
-**Not yet built.** The requirements below are the design, for review before
-any of it is written.
+Built: every requirement below is met. They are meant for examples and
+for testing on a desk, not for operational use, and so each is as simple as
+it can be while it still shows every value and takes every value needed.
 
 A control is a part a person works by hand, in tcs-sim's window -- a toggle
 switch, a selector switch, a slider -- and a display one that shows a
-person what reaches it: an indicator light, a bar graph. They are physical
-components, as the joystick is, written in the simulator file's ``world``
-section and joined to simulated devices, so that the vehicle reads a
-control as it reads any sensor and drives a display as it drives any
-actuator. A desk with a panel of switches and lamps beside the vehicle is
-the case they are for: the vehicle's software tested against a person's
-hand without the panel built.
+person what reaches it: an indicator light, a bar graph. A constant, which
+nobody works, gives a fixed value to either. They are physical components,
+as the joystick is, written in the simulator file's ``world`` section and
+joined to simulated devices, so that the vehicle reads a control as it
+reads any sensor and drives a display as it drives any actuator. A desk
+with a panel of switches and lamps beside the vehicle is the case they are
+for: the vehicle's software tested against a person's hand without the
+panel built.
 
 Each carries one of the types a link in a configuration carries:
 ``boolean``, ``u8``, ``u16``, ``u32``, ``u64``, ``i8``, ``i16``, ``i32``,
@@ -779,28 +781,38 @@ Each carries one of the types a link in a configuration carries:
 ``f64`` being added there for this (see `Typed links
 <tcspecial-design.html#typed-links>`__).
 
-.. table:: The controls and displays
+.. table:: The controls and displays, and their terminals
 
-   =================== ======= ===================================================
-   type                what    terminals
-   =================== ======= ===================================================
-   ``toggle_switch``   control ``in``, ``out``
-   ``selector_switch`` control ``in``, one output named by each position
-   ``slider``          control ``out``
-   ``indicator_light`` display ``in``, a ``boolean``
-   ``bar_graph``       display ``in``, a number
-   =================== ======= ===================================================
+   =================== ======== =================================================
+   type                what     terminals
+   =================== ======== =================================================
+   ``bar_graph``       display  ``moc-in``, a number
+   ``constant``        source   ``moc-out`` and ``world-out``, a number
+   ``indicator_light`` display  ``moc-in``, a ``boolean``
+   ``selector_switch`` control  ``moc-in``; one ``world-`` output per position,
+                                named as the position is
+   ``slider``          control  ``world-out``, a number
+   ``toggle_switch``   control  ``moc-in``, ``world-out``
+   =================== ======== =================================================
 
 Requirement
-    A control or display states its ``type``, one of the eleven above, and
-    every value it states -- an off value, a minimum, a maximum, a starting
-    value -- is written as a value of that type and refused where it is
-    not one: ``300`` for a ``u8``, ``-1`` for a ``u16``, ``1.5`` for an
-    ``i32`` or ``yes`` for a ``boolean`` (which is ``true`` or ``false``)
-    is refused, naming the component, the setting, the type and the range
-    the type allows. Its terminals carry that type, and a connection or a
-    simulated device joining one to a terminal or a conversion of another
-    type is refused, naming both.
+    A control, a constant or a bar graph states its ``value_type``, one of
+    the eleven above -- not ``type``, which the entry is already written
+    under -- and every value it states -- an off value, a min, a max, a
+    step, a start -- is written as a value of that type and refused where
+    it is not one: ``300`` for a ``u8``, ``-1`` for a ``u16``, ``1.5`` for
+    an ``i32`` or ``yes`` for a ``boolean`` (which is ``true`` or
+    ``false``) is refused, naming the component, the setting, the type and
+    the range the type allows. Its terminals carry that type, and a
+    connection or a simulated device joining one to a terminal or a
+    conversion of another type is refused, naming both.
+
+Requirement
+    What the vehicle or a constant sends a control or a display comes in on
+    the moc side (``moc-in``), and what a simulated sensor reads of a
+    control goes out on the world side (``world-out``, or a selector
+    switch's positions), and a connection joins an output to an input on
+    the same side. A ``moc-in`` must be joined.
 
 Requirement
     A simulated sensor joined to a control's output sends the value in its
@@ -813,105 +825,156 @@ Requirement
 
 Requirement
     A control's position, and so its output, is set only by a person in
-    tcs-sim's window, by clicking or dragging it, as the joystick is set by
-    moving it; nothing in the model or the vehicle moves it. A change
-    reaches the world at once, as an event, so a simulated sensor joined to
-    it sends it then and not at its next turn.
+    tcs-sim's window; nothing in the model or the vehicle moves it. A
+    change reaches the world at once, as an event, so a simulated sensor
+    joined to it sends it then and not at its next turn.
 
 Requirement
-    tcs-sim shows every control and display in a pane of its own,
-    *Panel*, in the order the file lists them, each under its name. The
-    pane is shown only where the world has one.
+    tcs-sim shows every control, constant and display in a pane of its
+    own, *Controls and displays*, at the left of its device panels, in the
+    order the file lists them, each under its name, but for a constant
+    and an indicator light, which stand on their name's line, to its
+    right. The pane is as wide as its widest line needs, and 160 pixels at
+    least, so that nothing in it is cut off. It is shown only where the
+    world has one. Not *Panel*, which is each simulated device's box.
+
+Requirement
+    Nothing in the pane says anything by colour alone, and every control in
+    it is reached with Tab and worked from the keyboard, and tells a screen
+    reader its role, its name and its value, as `Accessibility
+    <accessibility.html>`__ describes. Its text is sized from tcs-sim's own
+    type size, so that it grows with it.
 
 **Toggle switch**
 
 Requirement
-    A ``toggle_switch`` takes ``in`` and gives ``out``, both of its type,
-    and is ``on`` or ``off``. On, ``out`` is ``in``; off, it is its
-    ``off_value``, which is stated, there being no value right for every
-    switch. ``in`` must be joined. It starts ``off``, or as ``start``
-    says, ``on`` or ``off``.
+    A ``toggle_switch`` takes ``moc-in`` and gives ``world-out``, both of
+    its type, and is on or off. On, ``world-out`` is ``moc-in``; off, it is
+    its ``off_value``, which is stated, there being no value right for
+    every switch. It starts off, or as ``start`` says, ``on`` or ``off``.
 
 Requirement
-    It is drawn as a lever, up for on and down for off, with the words
-    *ON* or *OFF* beside it, so that its position is read from the lever
-    and the word and never from a colour. A click turns it over.
+    It is drawn as a panel switch: a lever standing from a nut on a plate
+    engraved *ON* above and *OFF* below, up for on and down for off. The
+    lever's ball covers part of the engraving at the end it is thrown to
+    and leaves the other's whole, so its position is read from the lever
+    and the word left showing, never from a colour. A click throws it over,
+    and so do Space and Enter once it has the keyboard.
 
 **Selector switch**
 
 Requirement
-    A ``selector_switch`` takes ``in``, of its type, and has from two to
-    twelve ``positions``, each with a ``name`` and an ``off_value``. Each
-    position is an output of that name, of its type: the chosen one is
-    ``in``, and every other its own ``off_value``. With ``off_position:
-    true`` it also has an *Off* position, where every output is its off
-    value. ``in`` must be joined. It starts at its first position, or at
-    *Off* where it has one, or at the position ``start`` names. Twelve
-    is the most a rotary selector switch commonly has, and gives the world
-    a size it knows before it runs.
+    A ``selector_switch`` takes ``moc-in``, of its type, and has from two
+    to twelve ``positions``, written as a mapping from each position's
+    name to its off value, in the order they run clockwise. Each position
+    is a world-side output of that name, of its type: the chosen one gives
+    ``moc-in``, and every other its own off value. It has no *Off*
+    position: one is always chosen, and an off position is a position of
+    its own. It starts at its first position, or at the one ``start``
+    names. Twelve is the most a rotary selector switch commonly has, and
+    gives the world a size it knows before it runs.
 
 Requirement
-    It is drawn as a knob with a pointer and the positions round it, each
-    labelled with its name, the chosen one marked by the pointer and set
-    in bold. A click on a position chooses it.
+    It is drawn as a knob with a pointer, its positions' names in a column
+    to its right, top to bottom being clockwise, and a tick beside the knob
+    aimed at each name, so that the pointer, the tick and the chosen name,
+    set in bold, lie on one line. A click on a name turns it there; a click
+    on the knob turns it one position clockwise, from the last round to
+    the first; the mouse wheel over the knob turns it a position at a time,
+    down for clockwise, and stops at either end; and the up and down arrow
+    keys do as the wheel does once it has the keyboard.
+
+**Constant**
+
+Requirement
+    A ``constant`` gives one fixed ``value``, of a number type, at both
+    ``moc-out``, for a switch's input or a display, and ``world-out``, for
+    a simulated sensor, for as long as the world runs, as a Simulink
+    Constant block or a LabVIEW numeric constant does. A ``boolean``
+    constant is refused: a toggle switch left alone is that.
+
+Requirement
+    It is drawn as its value engraved on a grey plate, with its type after
+    it in small letters, so that it reads as fixed, not as a field to type
+    in.
 
 **Slider**
 
 Requirement
-    A ``slider`` gives ``out``, of a number type, between its ``minimum``
-    and ``maximum``, both stated and both inclusive, the minimum less than
-    the maximum. A whole-number slider moves by ``step``, one where it is
-    not stated; a float slider moves by ``step`` where stated and smoothly
-    otherwise. It starts at ``start``, or at its minimum. It lies
-    ``horizontal``, the minimum at the left, or ``vertical``, the minimum
-    at the bottom, as ``orientation`` says, ``horizontal`` where it does
-    not. A ``boolean`` slider is refused: a toggle switch is that.
+    A ``slider`` gives ``world-out``, of a number type, from its ``min``
+    to its ``max``, both stated and both inclusive, ``min`` less than
+    ``max``. It moves by ``step`` where that is stated, and the range must
+    then be a whole number of steps; otherwise a whole-number slider moves
+    by one, or by as little more as keeps it to 4294967295 steps, and a
+    float slider in hundredths of its range. It starts at ``start``, which
+    must lie on a step where ``step`` is stated, or at ``min``. It lies
+    ``horizontal``, ``min`` at the left, or ``vertical``, ``min`` at the
+    bottom, as ``orientation`` says, ``horizontal`` where it does not. A
+    ``boolean`` slider is refused: a toggle switch is that.
 
 Requirement
-    It is drawn as a track and a handle, its value written beside it in
-    its type's own form.
+    It is drawn as a knob on a track with its scale engraved beside it,
+    and its value written beside its name, in its type's own form. It is
+    dragged, or clicked where it should go; the mouse wheel over it moves
+    it a step at a time, up for more; and the arrow keys do the same once
+    it has the keyboard, right and up for more.
+
+Requirement
+    A scale's labels -- a slider's and a bar graph's -- are chosen by
+    Wilkinson's extended algorithm (Talbot, Lin and Hanrahan, "An
+    Extension of Wilkinson's Algorithm for Positioning Tick Labels on
+    Axes", IEEE TVCG 2010), as many as the scale's length has room for,
+    each on one line, none overlapping another, all within the pane, and
+    only whole numbers for a whole-number type. Where none fit, its two
+    ends are labelled, and where those do not fit either, none are.
 
 **Indicator light**
 
 Requirement
-    An ``indicator_light`` takes ``in``, a ``boolean``, and shows it lit
-    or unlit: lit in ``on_colour`` with the words ``on_label``, unlit in
-    ``off_colour`` with ``off_label`` -- ``on`` and ``off`` where they are
-    not stated -- so that what it says is read from the words and never
-    from a colour alone. Lit is also drawn filled with a ring round it, and
-    unlit as an outline, a second cue for a reader who sees neither colour
-    well. It is unlit until a value reaches it.
+    An ``indicator_light`` takes ``moc-in``, a ``boolean``, and shows it
+    lit or unlit: lit, its lens filled in ``on_colour`` with a glow round
+    it and ``on_label`` beside it in bold; unlit, its lens white and
+    ``off_label`` beside it. So whether it is lit is read from the fill and
+    the words, never from a colour alone. It is unlit until a value reaches
+    it.
 
 Requirement
-    Its colours default to Okabe-Ito bluish green, #009E73, lit, and grey
-    unlit. Red is for safety-critical situations alone, as IEC 60073 keeps
-    it; a file may state it, for a light that shows one.
+    ``on_colour`` is one of ``red``, ``orange``, ``yellow``, ``green``,
+    ``blue``, ``sky_blue``, ``purple`` and ``grey`` -- the Okabe-Ito
+    palette's, which a colour-blind reader can tell apart, with grey --
+    ``green`` where it is not stated. ``white`` is refused: it is how the
+    light looks unlit. ``red``, drawn in vermillion, is for
+    safety-critical situations alone, as IEC 60073 keeps it. A label is
+    one line of at most 16 characters, ``ON`` and ``OFF`` where they are
+    not stated. ``show_labels: false`` leaves the words out, the lens,
+    filled or white, still saying whether it is lit, and a screen reader is
+    still told them; ``true`` is the default, and anything but ``true`` or
+    ``false`` is refused.
 
 **Bar graph**
 
 Requirement
-    A ``bar_graph`` takes ``in``, of a number type, and states its
-    ``minimum`` and ``maximum``, both inclusive, the minimum less than the
-    maximum. It fills ``100 * (in - minimum) / (maximum - minimum)`` percent
-    of its length, worked out in ``f64``. It lies ``horizontal``, filling
-    from the left, or ``vertical``, filling from the bottom, as
-    ``orientation`` says, ``horizontal`` where it does not. A ``boolean``
-    bar graph is refused.
+    A ``bar_graph`` takes ``moc-in``, of a number type, and states its
+    ``min`` and ``max``, both inclusive, ``min`` less than ``max``. It
+    fills ``(moc-in - min) / (max - min)`` of its length, worked out in
+    ``f64``, in blue on grey. It lies ``horizontal``, filling from the
+    left, or ``vertical``, filling from the bottom, as ``orientation``
+    says, ``horizontal`` where it does not. A ``boolean`` bar graph is
+    refused: an indicator light is that.
 
 Requirement
-    It may write a readout, centred beside the side ``readout_side``
-    names, ``top``, ``bottom``, ``left`` or ``right``: the value as its
-    type writes it, with ``readout: value``, or the percentage, to one
-    decimal place, with ``readout: percent``. With no ``readout`` it
-    writes none, and a ``readout_side`` without one is refused.
+    Its value is written beside its name, as its type writes it, whether
+    or not it is in range; nothing else writes it.
 
 Requirement
-    A value outside ``[minimum, maximum]`` fills the bar with diagonal
-    yellow and black stripes, as a hazard is marked, and draws an arrow at
-    the end it passed -- pointing on past the maximum, or back past the
-    minimum -- so which way it went is read from the arrow. A readout
-    still writes the value, or its percentage, below nought or over a
-    hundred. It is empty until a value reaches it.
+    A value outside ``[min, max]`` turns the whole bar yellow, striped
+    black on the diagonal as ISO 3864 marks a hazard, but for a section at
+    the end it passed, which holds a black arrow pointing on past ``max``
+    or back past ``min``: a head spanning the bar on a short stem, wider
+    across than it is long. The stripes stop short of that section. So out
+    of range is read from the stripes and which way from the arrow, and
+    nothing is drawn outside the bar. A value at ``min`` or ``max`` is in
+    range. It is empty until a value reaches it.
 
 **The vehicle in its surroundings**
 

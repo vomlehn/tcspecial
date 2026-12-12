@@ -181,6 +181,48 @@
                       "$ref": "#/$defs/joystick_3_4"
                     }
                   },
+                  "type toggle_switch": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/toggle_switch"
+                    }
+                  },
+                  "type selector_switch": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/selector_switch"
+                    }
+                  },
+                  "type constant": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/constant"
+                    }
+                  },
+                  "type slider": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/slider"
+                    }
+                  },
+                  "type indicator_light": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/indicator_light"
+                    }
+                  },
+                  "type bar_graph": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/bar_graph"
+                    }
+                  },
                   "type thermal_link": {
                     "type": "array",
                     "minItems": 1,
@@ -1441,6 +1483,318 @@
         "landing_speed",
         "landing_drift",
         "pause"
+      ],
+      "additionalProperties": false
+    },
+    "toggle_switch": {
+      "description": "A toggle switch, a control a person throws by clicking it in tcs-sim's Controls and displays pane. Its terminals are moc-in, an input on the moc side that must be joined, and world-out, an output on the world side, both of its value_type: on, world-out is moc-in; off, it is its off_value. Nothing in the model or the vehicle moves it.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, which a connection, a simulated device or tcs-sim's Controls and displays pane names it by: not empty, and with no dot in it."
+        },
+        "value_type": {
+          "enum": [
+            "boolean",
+            "u8",
+            "u16",
+            "u32",
+            "u64",
+            "i8",
+            "i16",
+            "i32",
+            "i64",
+            "f32",
+            "f64"
+          ],
+          "description": "The type moc-in and world-out carry, as a link in a configuration carries it: boolean, u8 to u64, i8 to i64, f32 or f64. A simulated device joined to either states the same type: world-out-type for one reporting world-out, moc-in-type for one driving moc-in."
+        },
+        "off_value": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "What world-out is while the switch is off, written as a value of its value_type: true or false for a boolean, a whole number within its type's range, or a finite number for a float. Required: no one value is right for every switch."
+        },
+        "start": {
+          "enum": [
+            "on",
+            "off",
+            null
+          ],
+          "description": "Where it starts, on or off. Off where it is not stated."
+        }
+      },
+      "required": [
+        "component",
+        "value_type",
+        "off_value"
+      ],
+      "additionalProperties": false
+    },
+    "selector_switch": {
+      "description": "A selector switch, a control a person turns by clicking a position in tcs-sim's Controls and displays pane. Its terminals are moc-in, an input on the moc side that must be joined, and an output on the world side for each position, named as the position is, all of its value_type: the chosen position's output is moc-in, and every other position's is its own off value. It has no Off position. Nothing in the model or the vehicle turns it.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, which a connection, a simulated device or tcs-sim's Controls and displays pane names it by: not empty, and with no dot in it."
+        },
+        "value_type": {
+          "enum": [
+            "boolean",
+            "u8",
+            "u16",
+            "u32",
+            "u64",
+            "i8",
+            "i16",
+            "i32",
+            "i64",
+            "f32",
+            "f64"
+          ],
+          "description": "The type moc-in and every position's output carry, as a link in a configuration carries it: boolean, u8 to u64, i8 to i64, f32 or f64. A simulated device joined to one states the same type: world-out-type for one reporting a position, moc-in-type for one driving moc-in."
+        },
+        "positions": {
+          "type": "object",
+          "minProperties": 2,
+          "maxProperties": 12,
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "Its positions, from two to twelve, in the order they run clockwise: a mapping of each position's name, which names its output, to its off value, what its output gives while another position is chosen, written as a value of its value_type. A name has letters, digits, _ and - only, and is not moc-in."
+        },
+        "start": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The position it starts at, by name. Its first position where it is not stated."
+        }
+      },
+      "required": [
+        "component",
+        "value_type",
+        "positions"
+      ],
+      "additionalProperties": false
+    },
+    "constant": {
+      "description": "A constant, a source that gives one fixed value for as long as the world runs, as a Simulink Constant block does. Its terminals are moc-out, on the moc side, for a switch's moc-in or a display, and world-out, on the world side, for a simulated sensor, both giving its value. tcs-sim's Controls and displays pane shows it; nothing moves it.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, which a connection, a simulated device or tcs-sim's Controls and displays pane names it by: not empty, and with no dot in it."
+        },
+        "value_type": {
+          "enum": [
+            "u8",
+            "u16",
+            "u32",
+            "u64",
+            "i8",
+            "i16",
+            "i32",
+            "i64",
+            "f32",
+            "f64"
+          ],
+          "description": "The type its outputs carry: u8 to u64, i8 to i64, f32 or f64. Not boolean: a fixed true or false is a toggle_switch left where it is. A simulated device reading world-out states the same type as its world-out-type."
+        },
+        "value": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "What it gives, written as a value of its value_type: a whole number within its type's range, or a finite number for a float."
+        }
+      },
+      "required": [
+        "component",
+        "value_type",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "slider": {
+      "description": "A slider, a control a person slides in tcs-sim's Controls and displays pane, by dragging it, with the mouse wheel over it, or with the arrow keys once it is clicked. Its one terminal is world-out, on the world side, giving a value from min, all the way left, to max, all the way right, as a panel's slide potentiometer gives its ADC a reading. It moves in steps: one for each whole number from min to max (at most 2^32 - 1 of them), or a hundredth of the range for a float. Nothing in the model or the vehicle moves it.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, which a connection, a simulated device or tcs-sim's Controls and displays pane names it by: not empty, and with no dot in it."
+        },
+        "value_type": {
+          "enum": [
+            "u8",
+            "u16",
+            "u32",
+            "u64",
+            "i8",
+            "i16",
+            "i32",
+            "i64",
+            "f32",
+            "f64"
+          ],
+          "description": "The type world-out carries: u8 to u64, i8 to i64, f32 or f64. Not boolean: a true or false set by hand is a toggle_switch. A simulated device reading world-out states the same type as its world-out-type."
+        },
+        "min": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "What it gives slid all the way left, written as a value of its value_type."
+        },
+        "max": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "What it gives slid all the way right, written as a value of its value_type, and more than min."
+        },
+        "start": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Where it starts, a value of its value_type from min to max; it starts on the step nearest. min where it is not stated."
+        },
+        "step": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "How far one step of its knob moves its value, more than none, as its value_type writes a value; max less min must be a whole number of steps, and start, if stated, must lie on one. Where it is not stated, a whole-number slider moves by one, or by as little more as keeps it to 4294967295 steps, and a float slider in hundredths of its range."
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "description": "Which way it lies in tcs-sim's Controls and displays pane: horizontal, across the pane with its min at the left, or vertical, up the pane with its min at the bottom; horizontal where it is not stated."
+        }
+      },
+      "required": [
+        "component",
+        "value_type",
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "indicator_light": {
+      "description": "An indicator light, a display a person reads in tcs-sim's Controls and displays pane: a lens filled in on_colour with a glow round it, and on_label beside it in bold, while its one terminal, moc-in, a boolean on the moc side that must be joined, is true; a white lens, with off_label, while it is false, and until a value reaches it. So whether it is lit is read from the fill and the words, never from a colour alone. The vehicle drives it through a simulated device.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, which a connection, a simulated device or tcs-sim's Controls and displays pane names it by: not empty, and with no dot in it."
+        },
+        "on_colour": {
+          "enum": [
+            "red",
+            "orange",
+            "yellow",
+            "green",
+            "blue",
+            "sky_blue",
+            "purple",
+            "grey"
+          ],
+          "description": "Its lens's colour lit, from the Okabe-Ito palette, which a colour-blind reader can tell apart, with grey; green where it is not stated. Not white, which is its lens unlit. red is drawn in vermillion and kept for what is safety-critical, as IEC 60073 keeps it; its other meanings for an indicator light are yellow for something abnormal, green for normal, blue for something a person must do."
+        },
+        "on_label": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[^\\n\\r]*$",
+          "description": "The words beside it lit, on one line of at most 16 characters; ON where it is not stated."
+        },
+        "off_label": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[^\\n\\r]*$",
+          "description": "The words beside it unlit, on one line of at most 16 characters; OFF where it is not stated."
+        },
+        "show_labels": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "enum": [
+            true,
+            false,
+            "true",
+            "false"
+          ],
+          "description": "Whether on_label and off_label are written beside the lens: true, where it is not stated, or false. Unwritten, whether it is lit is still read from the lens, filled or white, and a screen reader is still told the words."
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "bar_graph": {
+      "description": "A bar graph, a display a person reads in tcs-sim's Controls and displays pane: a bar filled from min towards max as far as the number at its one terminal, moc-in, on the moc side, which must be joined, goes, with the value on a plate under it. A value past either end fills or empties the bar, which is then striped, with an arrow pointing the way the value went. The vehicle drives it through a simulated device, or a constant does.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "What it is called, which a connection, a simulated device or tcs-sim's Controls and displays pane names it by: not empty, and with no dot in it."
+        },
+        "value_type": {
+          "enum": [
+            "u8",
+            "u16",
+            "u32",
+            "u64",
+            "i8",
+            "i16",
+            "i32",
+            "i64",
+            "f32",
+            "f64"
+          ],
+          "description": "The type moc-in carries: u8 to u64, i8 to i64, f32 or f64. Not boolean: a true or false is an indicator_light's."
+        },
+        "min": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The value at which the bar is empty, written as a value of its value_type."
+        },
+        "max": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The value at which the bar is full, written as a value of its value_type, and more than min."
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "description": "Which way it lies in tcs-sim's Controls and displays pane: horizontal, across the pane with its min at the left, or vertical, up the pane with its min at the bottom; horizontal where it is not stated."
+        }
+      },
+      "required": [
+        "component",
+        "value_type",
+        "min",
+        "max"
       ],
       "additionalProperties": false
     },

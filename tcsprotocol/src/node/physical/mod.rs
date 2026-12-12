@@ -256,6 +256,39 @@ pub struct Connection {
 }
 
 impl Component {
+    /// Its terminals, as its own settings make them: a toggle switch's, a
+    /// constant's, a slider's and a bar graph's carrying the type it states,
+    /// and a selector switch's outputs named by its positions, which its
+    /// type alone does not know (see [`terminals_of`]).
+    ///
+    /// # Returns
+    ///
+    /// Its terminals; its type's where its settings do not read, as while
+    /// it is being written, the reader saying what is wrong with them.
+    pub fn terminals(&self) -> Vec<Terminal> {
+        let what = match self {
+            Component::ToggleSwitch(e) => {
+                e.resolve().map(Resolution::ToggleSwitch)
+            }
+            Component::SelectorSwitch(e) => {
+                e.resolve().map(Resolution::SelectorSwitch)
+            }
+            Component::Constant(e) => e.resolve().map(Resolution::Constant),
+            Component::Slider(e) => e.resolve().map(Resolution::Slider),
+            Component::BarGraph(e) => e.resolve().map(Resolution::BarGraph),
+            // Every other type's terminals are its type's.
+            _ => Err(String::new()),
+        };
+        what.map_or_else(
+            |_| {
+                terminals_of(self.type_name())
+                    .map(<[_]>::to_vec)
+                    .unwrap_or_default()
+            },
+            |what| what.terminals().to_vec(),
+        )
+    }
+
     /// The thermal mass its heat goes to, where it states one: see
     /// `docs/tcs-sim-design.rst`, "The spacecraft's structure".
     ///
@@ -1443,6 +1476,66 @@ fn why_not(
 /// each output of the first and input of the second that [`why_not`] lets
 /// be joined.
 ///
+/// The terminals of one component, as its own settings make them: a
+/// toggle switch's, a constant's, a slider's and a bar graph's carrying the
+/// type it states, and a selector switch's outputs named by its positions,
+/// which its type alone does not know (see [`terminals_of`]). For an editor,
+/// which holds what a file says of a component as text.
+///
+/// # Arguments
+///
+/// * `kind`     - Its type, as a file writes it.
+/// * `name`     - Its name.
+/// * `settings` - What it states, each setting's name and its value as a
+///                file writes it.
+///
+/// # Returns
+///
+/// Its terminals; its type's, from [`terminals_of`], where its settings do
+/// not yet read, as while it is being written, and none for a type there is
+/// no such component of.
+pub fn terminals_stated<'a>(
+    kind: &str,
+    name: &str,
+    settings: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> Vec<Terminal> {
+    let of_type = || terminals_of(kind).map(<[_]>::to_vec).unwrap_or_default();
+    let mut said = vec![("component".to_string(), crate::Scalar::of(name))];
+    said.extend(settings.into_iter().map(|(setting, value)| {
+        (setting.to_string(), crate::Scalar::of(value))
+    }));
+    grouped::component_of(kind, said)
+        .map_or_else(|_| of_type(), |component| component.terminals())
+}
+
+/// What a line drawn from one component to another can mean, given each
+/// one's terminals, as [`terminals_stated`] gives them: see
+/// [`connectable`].
+///
+/// # Arguments
+///
+/// * `outputs` - The terminals of the component the line is drawn from.
+/// * `inputs`  - The terminals of the one it is drawn to.
+///
+/// # Returns
+///
+/// Each output's name and input's name that may be joined, in the order the
+/// terminals are listed.
+pub fn connectable_terminals(
+    outputs: &[Terminal],
+    inputs: &[Terminal],
+) -> Vec<(&'static str, &'static str)> {
+    let mut found = Vec::new();
+    for output in outputs {
+        for input in inputs {
+            if why_not(&output.name, output, &input.name, input).is_none() {
+                found.push((output.name, input.name));
+            }
+        }
+    }
+    found
+}
+
 /// What a line drawn from one component to another can mean. The editor
 /// draws a component with one output and one input whatever its type has,
 /// so a line between two says only which two components: this says which
@@ -1463,15 +1556,7 @@ pub fn connectable(from: &str, to: &str) -> Vec<(&'static str, &'static str)> {
     else {
         return Vec::new();
     };
-    let mut found = Vec::new();
-    for output in outputs {
-        for input in inputs {
-            if why_not(&output.name, output, &input.name, input).is_none() {
-                found.push((output.name, input.name));
-            }
-        }
-    }
-    found
+    connectable_terminals(outputs, inputs)
 }
 
 /// Finds every input that takes one output and was given more.
@@ -1782,6 +1867,50 @@ components:
                 "{from} -> {to}: {problems:?}"
             );
         }
+    }
+
+    /// A component's own settings give its terminals: a selector switch's
+    /// outputs, named by its positions, and a control's stated type, which
+    /// decides what may be joined to it; settings that do not yet read give
+    /// its type's terminals.
+    #[test]
+    fn a_components_settings_give_its_terminals() {
+        let selector = terminals_stated(
+            "selector_switch",
+            "s",
+            [("value_type", "u8"), ("positions", "low=0,high=0")],
+        );
+        let names: Vec<&str> = selector.iter().map(|t| t.name).collect();
+        assert_eq!(names, ["moc-in", "low", "high"]);
+        assert!(selector[1..].iter().all(|t| {
+            t.direction == Direction::Out
+                && t.kind == terminal::Kind::Typed(crate::link_type::Basic::U8)
+        }));
+
+        let constant = |basic: &str| {
+            terminals_stated(
+                "constant",
+                "c",
+                [("value_type", basic), ("value", "7")],
+            )
+        };
+        let toggle = terminals_stated(
+            "toggle_switch",
+            "t",
+            [("value_type", "u16"), ("off_value", "0")],
+        );
+        assert_eq!(
+            connectable_terminals(&constant("u16"), &toggle),
+            [("moc-out", "moc-in")]
+        );
+        assert!(connectable_terminals(&constant("i32"), &toggle).is_empty());
+
+        let unread = terminals_stated("selector_switch", "s", []);
+        assert_eq!(unread, terminals_of("selector_switch").unwrap());
+        assert_eq!(
+            terminals_stated("heater", "h", []),
+            terminals_of("heater").unwrap()
+        );
     }
 
     /// An indicator light's words are written beside it unless

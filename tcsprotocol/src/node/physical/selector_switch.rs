@@ -268,7 +268,7 @@ mod tests {
     ///
     /// # Arguments
     ///
-    /// * `value_type`   - Its type.
+    /// * `value_type` - Its type.
     /// * `positions`  - Its positions, as the line holds them.
     /// * `start`      - Where it starts, if stated.
     ///

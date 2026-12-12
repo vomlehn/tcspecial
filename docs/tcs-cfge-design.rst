@@ -687,9 +687,15 @@ component: its ``connects`` is set to the terminal, or, for a GPIO device
 watching lines, given the terminal after those it names already, one decision a
 line. The line says only which two things, the component being drawn with one
 output and one input whatever its type has, so the terminals come from the rules
-a file is held to -- ``tcsprotocol::node::physical::connectable`` for a
-connection, an output to an input of one kind, and
-``tcsprotocol::sim_config::may_join`` for a simulated device -- and each is
+a file is held to -- ``tcsprotocol::node::physical::connectable_terminals`` for
+a connection, an output to an input of one kind, and
+``tcsprotocol::sim_config::may_join`` for a simulated device -- applied to the
+component's own terminals, as its settings make them
+(``tcsprotocol::node::physical::terminals_stated``): a selector switch's
+outputs are named by its positions, and a control's terminals carry the
+``value_type`` it states, neither of which its type alone knows. Its outputs
+and inputs are drawn by the same terminals, so a selector switch shows an
+output however many positions it has. Each is
 offered where the line was clicked, with Cancel, one join or several -- a
 heater's heat, current and heating to a sensor -- rather than one guessed at: a
 line to the wrong terminal is a simulator that reads something other than was

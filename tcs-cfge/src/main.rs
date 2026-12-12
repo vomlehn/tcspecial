@@ -7851,16 +7851,31 @@ fn physical_views_of(
     // This page's components only: each is drawn on the page it was placed
     // on, and a connection or join to one on another page is drawn nowhere,
     // as one to a component the world has not.
-    let components: Vec<tcs_diagram::physical::Component> = world
+    // Each one's terminals, as its settings make them: a selector switch's
+    // outputs are named by its positions.
+    let terminals: Vec<_> = world
         .components
         .iter()
         .filter(|(name, _)| world.on_page(name, home.as_deref()))
-        .map(|(name, component)| tcs_diagram::physical::Component {
-            name,
-            kind: &component.kind,
-            faulty: faulty(name),
-            placed: world.placed.get(name).copied(),
+        .map(|(name, component)| {
+            (
+                name,
+                component,
+                component_terminals(simulator, name, &component.kind),
+            )
         })
+        .collect();
+    let components: Vec<tcs_diagram::physical::Component> = terminals
+        .iter()
+        .map(
+            |(name, component, terminals)| tcs_diagram::physical::Component {
+                name,
+                kind: &component.kind,
+                faulty: faulty(name),
+                placed: world.placed.get(*name).copied(),
+                terminals,
+            },
+        )
         .collect();
     let connections: Vec<(&str, &str)> = world
         .connections
@@ -8387,6 +8402,40 @@ fn physical_places(
         .collect()
 }
 
+/// A physical component's terminals, as its own settings make them: a
+/// selector switch's outputs named by its positions, and a control's
+/// terminals carrying the type it states. See
+/// `tcsprotocol::node::physical::terminals_stated`.
+///
+/// # Arguments
+///
+/// * `simulator` - The simulator file being edited.
+/// * `component` - The component's name.
+/// * `kind`      - Its type.
+///
+/// # Returns
+///
+/// Its terminals; its type's where the file has no component of that name.
+fn component_terminals(
+    simulator: &crate::sim::Simulator,
+    component: &str,
+    kind: &str,
+) -> Vec<tcsprotocol::node::physical::terminal::Terminal> {
+    let settings = simulator
+        .world
+        .components
+        .get(component)
+        .map(|c| &c.settings);
+    tcsprotocol::node::physical::terminals_stated(
+        kind,
+        component,
+        settings
+            .into_iter()
+            .flatten()
+            .map(|(setting, value)| (setting.as_str(), value.as_str())),
+    )
+}
+
 /// Everything a line in hand from a physical component, clicked down at a
 /// point, can mean.
 ///
@@ -8449,19 +8498,23 @@ fn physical_joins(
         } else {
             (other, &end.component, their_kind, &kind)
         };
+        let outputs = component_terminals(simulator, from, outputs_of);
+        let inputs = component_terminals(simulator, to, inputs_of);
         return Some(
-            tcsprotocol::node::physical::connectable(outputs_of, inputs_of)
-                .into_iter()
-                .map(|(output, input)| {
-                    let (from, to) =
-                        (format!("{from}.{output}"), format!("{to}.{input}"));
-                    let made = simulator
-                        .world
-                        .connections
-                        .contains(&(from.clone(), to.clone()));
-                    (PhysicalJoin::Connection { from, to }, made)
-                })
-                .collect(),
+            tcsprotocol::node::physical::connectable_terminals(
+                &outputs, &inputs,
+            )
+            .into_iter()
+            .map(|(output, input)| {
+                let (from, to) =
+                    (format!("{from}.{output}"), format!("{to}.{input}"));
+                let made = simulator
+                    .world
+                    .connections
+                    .contains(&(from.clone(), to.clone()));
+                (PhysicalJoin::Connection { from, to }, made)
+            })
+            .collect(),
         );
     }
 
@@ -8469,10 +8522,7 @@ fn physical_joins(
     // coordinates; and the devices it is, or on the top page holds.
     let left = sheet_left(dividers, home) as f32;
     let under = node_under(document, home, (x - left, y))?;
-    let Some(terminals) = tcsprotocol::node::physical::terminals_of(&kind)
-    else {
-        return Some(Vec::new());
-    };
+    let terminals = component_terminals(simulator, &end.component, &kind);
     let way = if end.output {
         tcsprotocol::node::physical::terminal::Direction::Out
     } else {
@@ -8498,7 +8548,7 @@ fn physical_joins(
         let joined: Vec<&str> =
             tcsprotocol::sim_config::terminals_of(said).collect();
         let watches = watches_lines(&node.node_type);
-        for terminal in terminals {
+        for terminal in &terminals {
             let named = format!("{}.{}", end.component, terminal.name);
             if terminal.direction == way
                 && tcsprotocol::sim_config::may_join(watches, terminal)
@@ -8581,8 +8631,7 @@ fn device_joins(
     let joined: Vec<&str> =
         tcsprotocol::sim_config::terminals_of(said).collect();
     let watches = watches_lines(&node.node_type);
-    let meant = tcsprotocol::node::physical::terminals_of(&kind)
-        .unwrap_or_default()
+    let meant = component_terminals(simulator, &component, &kind)
         .iter()
         .filter(|terminal| {
             terminal.direction == way
@@ -8935,6 +8984,7 @@ fn physical_palette() -> ModelRc<PaletteEntry> {
                     kind,
                     faulty: false,
                     placed: None,
+                    terminals: tcs_diagram::physical::of_type(kind),
                 },
                 (8, 2),
                 tcs_diagram::physical::SIZE,
@@ -12060,6 +12110,101 @@ mod tests {
     /// each output, which is asked about; and from the zone's output back to
     /// itself, or to a heater, nothing. A join already made is offered marked
     /// as made, and bare sheet is nothing to ask about at all.
+    /// A component's terminals are its settings' as well as its type's: a
+    /// line from a device's terminal to a selector switch offers each of its
+    /// positions by name, which its type alone does not know, and a line
+    /// from a constant to it is offered only where the two state one type.
+    #[test]
+    fn a_selectors_positions_and_type_are_its_own() {
+        let where_ = tempfile::tempdir().expect("a directory");
+        let path = where_.path().join("vehicle.ytcs");
+        let sim = where_.path().join("vehicle-sim.yaml");
+        std::fs::write(
+            &sim,
+            "world:\n  physical:\n    components:\n      \
+             - type selector_switch:\n          - component: fan\n            \
+             value_type: boolean\n            \
+             positions: { low: false, high: false }\n      \
+             - type constant:\n          - component: narrow\n            \
+             value_type: boolean\n            value: true\n          \
+             - component: wide\n            value_type: u8\n            \
+             value: 1\n",
+        )
+        .expect("written");
+        let mut editor = Editor::open(&path, dividers()).expect("it opens");
+        editor.open_simulator(&sim).expect("it opens");
+        editor.edit(Edit::AddNode {
+            name: "reader".into(),
+            node_type: "network".into(),
+            home: None,
+        });
+        editor.edit(Edit::MoveNode {
+            node: "reader".into(),
+            was: (0, 0),
+            now: (34, 34),
+        });
+
+        let dividers = dividers();
+        let place_of = |name: &str| {
+            physical_places(&editor, dividers, &None)
+                .into_iter()
+                .find(|(component, ..)| component == name)
+                .expect("drawn")
+                .2
+        };
+        let fan = place_of("fan");
+        let said = |meant: Vec<(PhysicalJoin, bool)>| -> Vec<String> {
+            meant.iter().map(|(join, _)| join.said()).collect()
+        };
+        let to_fan = |component: &str| {
+            said(
+                physical_joins(
+                    &editor,
+                    dividers,
+                    &None,
+                    &PhysicalEnd {
+                        component: component.into(),
+                        output: true,
+                    },
+                    (
+                        (fan.at.0 + dividers.physical) as f32 + 20.0,
+                        fan.at.1 as f32 + 20.0,
+                    ),
+                )
+                .expect("a shape"),
+            )
+        };
+        assert_eq!(
+            to_fan("narrow"),
+            [PhysicalJoin::Connection {
+                from: "narrow.moc-out".into(),
+                to: "fan.moc-in".into(),
+            }
+            .said()]
+        );
+        assert!(
+            to_fan("wide").is_empty(),
+            "a u8 constant is not offered to a boolean selector"
+        );
+
+        let (_, meant) = device_joins(
+            &editor,
+            dividers,
+            &None,
+            &Drawing {
+                node: "reader".into(),
+                terminal: "world-out".into(),
+                holding: None,
+            },
+            (fan.at.0 as f32 + 20.0, fan.at.1 as f32 + 20.0),
+        )
+        .expect("a component there");
+        assert_eq!(
+            said(meant),
+            ["reader with fan.low", "reader with fan.high"]
+        );
+    }
+
     #[test]
     fn a_line_from_a_physical_component_means_what_its_terminals_allow() {
         let where_ = tempfile::tempdir().expect("a directory");

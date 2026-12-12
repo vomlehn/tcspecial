@@ -27,6 +27,7 @@ use crate::pane::{
 };
 use crate::view::{LinkLook, NodeLook, OnSheet, TerminalLook};
 use crate::{route, style};
+use tcsprotocol::node::physical::terminal::Terminal;
 
 /// How big a physical node is drawn, in pixels: narrower than every node of
 /// a configuration's, so that its size is a second thing that tells it
@@ -55,6 +56,11 @@ pub struct Component<'a> {
     /// Where the simulator file's `tcs-cfge` section says it was put, if it
     /// says.
     pub placed: Option<(i32, i32)>,
+    /// Its terminals, as its settings make them: see
+    /// `tcsprotocol::node::physical::Component::terminals`. A selector
+    /// switch's outputs are named by its positions, which its type alone
+    /// does not know.
+    pub terminals: &'a [Terminal],
 }
 
 /// A simulated device's `connects`, as the drawing needs it: which device
@@ -80,6 +86,9 @@ pub struct Drawn {
     pub joins: Vec<(String, String)>,
     /// Where the `tcs-cfge` section put each component it places, by name.
     pub placed: std::collections::BTreeMap<String, (i32, i32)>,
+    /// Each component's terminals, as its settings make them, by name; one
+    /// named nowhere here has its type's.
+    pub terminals: std::collections::BTreeMap<String, Vec<Terminal>>,
 }
 
 impl Drawn {
@@ -108,6 +117,10 @@ impl Drawn {
                 kind,
                 faulty: false,
                 placed: self.placed.get(name).copied(),
+                terminals: self
+                    .terminals
+                    .get(name)
+                    .map_or_else(|| of_type(kind), Vec::as_slice),
             })
             .collect();
         let connections: Vec<(&str, &str)> = self
@@ -150,6 +163,12 @@ pub fn of_simulator(
             .map(|c| (c.name().to_string(), c.type_name().to_string()))
             .collect();
         drawn.components.sort();
+        drawn.terminals = world
+            .physical
+            .components
+            .iter()
+            .map(|c| (c.name().to_string(), c.terminals()))
+            .collect();
         drawn.connections = world
             .physical
             .connections
@@ -354,7 +373,7 @@ pub fn node_look(
     let terminal = |output: bool| {
         let (x, y) = terminal_at(size, output);
         TerminalLook {
-            shown: has(component.kind, output),
+            shown: has(component.terminals, output),
             x: x as f32,
             y: y as f32,
             rightward: output,
@@ -406,33 +425,45 @@ pub fn node_look(
                 outline,
                 size,
                 at,
-                (false, has(component.kind, true)),
+                (false, has(component.terminals, true)),
             );
             (left as f32, right as f32)
         },
     }
 }
 
-/// Whether a component of type `kind` has a terminal that way.
+/// The terminals of a type, as a component of it has them where its
+/// settings say nothing more.
 ///
 /// # Arguments
 ///
-/// * `kind`   - The component's type.
-/// * `output` - Whether the terminal asked about is an output.
+/// * `kind` - The type.
 ///
 /// # Returns
 ///
-/// `true` where one of its type's terminals goes that way; `false` for a
-/// type there is no such component of.
-fn has(kind: &str, output: bool) -> bool {
+/// Its terminals; none for a type there is no such component of.
+pub fn of_type(kind: &str) -> &'static [Terminal] {
+    tcsprotocol::node::physical::terminals_of(kind).unwrap_or_default()
+}
+
+/// Whether a component has a terminal that way.
+///
+/// # Arguments
+///
+/// * `terminals` - The component's terminals.
+/// * `output`    - Whether the terminal asked about is an output.
+///
+/// # Returns
+///
+/// `true` where one of them goes that way.
+fn has(terminals: &[Terminal], output: bool) -> bool {
     use tcsprotocol::node::physical::terminal::Direction;
     let wanted = if output {
         Direction::Out
     } else {
         Direction::In
     };
-    tcsprotocol::node::physical::terminals_of(kind)
-        .is_some_and(|all| all.iter().any(|t| t.direction == wanted))
+    terminals.iter().any(|t| t.direction == wanted)
 }
 
 /// Where a physical node's output or input terminal is drawn, from its upper
@@ -555,17 +586,19 @@ pub fn looks(
         else {
             continue;
         };
-        let kind = components
+        let terminals = components
             .iter()
             .find(|c| c.name == component)
-            .map(|c| c.kind)
+            .map(|c| c.terminals)
             .unwrap_or_default();
-        let input = tcsprotocol::node::physical::terminals_of(kind)
-            .and_then(|all| all.iter().find(|t| t.name == terminal))
-            .is_some_and(|t| {
-                t.direction
-                    == tcsprotocol::node::physical::terminal::Direction::In
-            });
+        let input =
+            terminals
+                .iter()
+                .find(|t| t.name == terminal)
+                .is_some_and(|t| {
+                    t.direction
+                        == tcsprotocol::node::physical::terminal::Direction::In
+                });
         let (_, tall) = crate::pane::size_of(node.node_type);
         let mine = end_at(place, !input);
         let theirs = (
@@ -684,6 +717,25 @@ mod tests {
     use super::*;
     use crate::pane::default_dividers;
 
+    /// A selector switch is drawn with an output, its positions' outputs,
+    /// which its type alone does not have: the terminals drawn are the
+    /// component's, as its settings make them.
+    #[test]
+    fn a_selector_is_drawn_with_its_outputs() {
+        let sim = tcsprotocol::sim_config::SimConfigFile::parse(
+            "world:\n  physical:\n    components:\n      \
+             - type selector_switch:\n          - component: fan\n            \
+             value_type: u8\n            positions: { low: 0, high: 0 }\n",
+            tcsprotocol::ConfigFormat::Yaml,
+        )
+        .expect("the file reads");
+        let (nodes, _) =
+            of_simulator(&sim, None).looks(&[], default_dividers(), 0);
+        assert_eq!(nodes.len(), 1);
+        assert!(nodes[0].world_out.shown, "its positions' outputs");
+        assert!(nodes[0].moc_in.shown, "its input");
+    }
+
     /// Each page draws the components the `tcs-cfge` section puts on it, and
     /// the top page those it puts on none.
     #[test]
@@ -755,6 +807,7 @@ mod tests {
             kind,
             faulty: false,
             placed: None,
+            terminals: of_type(kind),
         };
         let components = [
             component("heater_1", "heater"),
@@ -841,6 +894,7 @@ mod tests {
             kind,
             faulty: false,
             placed: None,
+            terminals: of_type(kind),
         };
         for size in [SIZE, (super::NARROWEST, SIZE.1)] {
             let look = node_look(&component("heater"), (0, 0), size);
@@ -960,12 +1014,14 @@ mod tests {
                 kind: "heater",
                 faulty: false,
                 placed: None,
+                terminals: of_type("heater"),
             },
             Component {
                 name: "zone",
                 kind: "thermal_mass",
                 faulty: true,
                 placed: None,
+                terminals: of_type("thermal_mass"),
             },
         ];
         let nodes = [OnSheet {

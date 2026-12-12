@@ -213,7 +213,8 @@ Infrastructure, which builds, packages, documents and checks the rest:
   `tools/ntss.py`, which `make ntss` runs: it counts the non-test source
   statements of every tcs project checked out beside this one, by category,
   subproject and language, as tables or, with `CSV=1`, comma-separated
-  values.
+  values; and, after the tables, their non-test documents, each counted
+  once whatever forms it is kept in.
 * `.cargo/`, `.claude/` and `.github/`: settings for cargo, Claude Code and
   GitHub's workflows.
 

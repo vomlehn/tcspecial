@@ -47,6 +47,10 @@ same tool's rule, and the rest of it counted as not yet in a category.
 The counts are printed a category at a time, each by project and
 subproject with its totals, and then the totals of all.
 
+After the counts of code it gives the count of non-test documents,
+on a line of its own: each document counted once, whatever forms it is
+kept in, by the rules given at DOCUMENT_FORMS.
+
 Run as `python3 tools/ntss.py`, which is what `make ntss` does. With
 --csv, it prints instead one comma-separated row per subproject, with a
 header row, for a spreadsheet: `make ntss CSV=1`. --tcs-helpers names the
@@ -107,6 +111,25 @@ CMAKE_PROJECT = re.compile(r"^\s*project\s*\(\s*([A-Za-z0-9_.+-]+)",
 # Where code of a project with no categories.toml, other than its
 # operational code, is counted, and the heading it is printed under.
 UNCATEGORIZED = "uncategorized"
+
+# The forms a document is kept in, by extension: a page for a browser, or
+# the source it is made from, which a reader on GitHub or crates.io reads
+# as it is. One document kept in several -- docs/manual.rst and the
+# docs/manual.html made from it, a README.md and the index.html made from
+# it -- is one document: see document_key. A man page is a file whose
+# extension is its section, 1 to 9.
+DOCUMENT_FORMS = {".html", ".htm", ".rst", ".md", ".adoc", ".pdf"}
+
+# Plain text, which is a document only in a directory of documents: a .txt
+# elsewhere is a fixture, a list of requirements or a build file.
+DOCUMENT_DIRECTORIES = {"doc", "docs", "man"}
+
+# Files in a document's form that are not documentation written for a
+# reader of the project: licences and notices, which are law; change logs
+# kept by tools; and instructions to an AI assistant.
+NOT_DOCUMENTS = re.compile(
+    r"^(LICEN[CS]E|COPYING|NOTICE|THIRD-PARTY-NOTICES|CHANGELOG|CLAUDE)"
+    r"([-.].*)?$", re.IGNORECASE)
 UNCATEGORIZED_HEADING = "Not yet in a category"
 
 # A character literal, which a ' that does not begin one, a Rust lifetime
@@ -509,6 +532,26 @@ def group_of(relative):
     return relative.parts[0]
 
 
+def listed(project):
+    """Lists a project's files as they stand, tracked or new, so that a
+    main line in flux is counted as it is: --others adds the files not
+    yet added, and --exclude-standard leaves out those git ignores, such
+    as build output.
+
+    Args:
+        project: The project's directory.
+
+    Returns:
+        Each file's path within the project.
+    """
+    names = subprocess.run(
+        ["git", "-C", str(project), "ls-files", "-z", "--cached",
+         "--others", "--exclude-standard"],
+        capture_output=True, check=True,
+    ).stdout.decode("utf-8", errors="replace").split("\0")
+    return [Path(f) for f in names if f]
+
+
 def count(project, rules):
     """Counts a project.
 
@@ -519,16 +562,7 @@ def count(project, rules):
     Returns:
         {(category, subproject): {language: statements}}.
     """
-    # The files as they stand, tracked or new, so that a main line in
-    # flux is counted as it is: --others adds the files not yet added,
-    # and --exclude-standard leaves out those git ignores, such as
-    # build output.
-    listed = subprocess.run(
-        ["git", "-C", str(project), "ls-files", "-z", "--cached",
-         "--others", "--exclude-standard"],
-        capture_output=True, check=True,
-    ).stdout.decode("utf-8", errors="replace").split("\0")
-    files = [Path(f) for f in listed if f]
+    files = listed(project)
     dirs = subprojects(project, files)
     listing = project / "categories.toml"
     table = rules.read_categories(listing) if listing.is_file() else None
@@ -558,6 +592,61 @@ def count(project, rules):
         row = counts.setdefault((category, group), {})
         row[kind] = row.get(kind, 0) + n
     return counts
+
+
+def document_key(relative):
+    """Says which document a file is a form of, or that it is none.
+
+    Args:
+        relative: The file's path within its project.
+
+    Returns:
+        (directory, name) naming the document, the same for each form of
+        it: a README in a directory is its index.html. None where the file
+        is not a document.
+    """
+    if NOT_DOCUMENTS.match(relative.name):
+        return None
+    suffix = relative.suffix.lower()
+    if suffix in DOCUMENT_FORMS:
+        pass
+    elif suffix == ".txt":
+        if not DOCUMENT_DIRECTORIES & set(relative.parts[:-1]):
+            return None
+    elif not re.fullmatch(r"\.[1-9]", suffix):
+        return None
+    stem = relative.stem
+    if stem.lower() in ("readme", "index"):
+        stem = "index"
+    return (str(relative.parent), stem)
+
+
+def documents(project):
+    """Counts a project's non-test documents.
+
+    The same files as count() reads, by the same rules: tracked or new,
+    not ignored, not a link, not a test, not another project's.
+
+    Args:
+        project: The project's directory.
+
+    Returns:
+        (documents, of which kept as HTML): a document is one however
+        many forms it is kept in, and is HTML where one of them is.
+    """
+    keys = {}
+    for relative in listed(project):
+        path = project / relative
+        if path.is_symlink() or not path.is_file() or is_test(relative):
+            continue
+        if is_other_project(relative):
+            continue
+        key = document_key(relative)
+        if key is None:
+            continue
+        html = relative.suffix.lower() in (".html", ".htm")
+        keys[key] = keys.get(key, False) or html
+    return len(keys), sum(keys.values())
 
 
 def table(rows, width):
@@ -651,13 +740,14 @@ def print_csv(results, rules):
                 out.writerow([kind, name, sub] + cells + [sum(cells)])
 
 
-def print_text(results, rules):
+def print_text(results, rules, docs):
     """Prints the counts as tables, a category at a time, and the totals
-    of all.
+    of all, and then the documents on a line of their own.
 
     Args:
         results: (project, its counts from count()) for each project.
         rules:   tcs-helpers' operational-names, loaded as a module.
+        docs:    (documents, of which HTML) of every project together.
     """
     names = [s for _, c in results for _, s in c] + ["total"]
     width = max(len(n) for n in names)
@@ -698,6 +788,11 @@ def print_text(results, rules):
     print(header)
     for line in table([("total", grand)], width):
         print("  " + line)
+    # Not code, so not a column of the tables, but asked for beside them.
+    total, html = docs
+    print()
+    print(f"Non-test documents: {total} ({html} HTML, {total - html} "
+          "other), each once in whatever forms")
 
 
 def main():
@@ -721,12 +816,14 @@ def main():
                              "may be repeated")
     args = parser.parse_args()
     rules = load_rules(args.tcs_helpers)
-    results = [(p.name, count(p, rules))
-               for p in projects(set(args.skip))]
+    found = projects(set(args.skip))
+    results = [(p.name, count(p, rules)) for p in found]
     if args.csv:
         print_csv(results, rules)
     else:
-        print_text(results, rules)
+        each = [documents(p) for p in found]
+        docs = (sum(t for t, _ in each), sum(h for _, h in each))
+        print_text(results, rules, docs)
     return 0
 
 

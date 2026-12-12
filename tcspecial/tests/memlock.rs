@@ -7,8 +7,7 @@
 //! running the tests has. A lock that succeeds is not tested here: it takes
 //! a limit larger than this desk's.
 
-use tcsos::process::{Command, Stdio};
-use tcsos::time::{Duration, Instant};
+use tcsos::process::Command;
 
 mod common;
 use common::{bound, free, port};
@@ -80,30 +79,29 @@ fn sim(mode: &str) -> String {
 }
 
 /// Runs tcspecial with a limit on locked memory of [`LIMIT`] until it
-/// ends or `seconds` pass, when it is stopped.
+/// takes commands, when it is stopped, or ends by itself.
+///
+/// Whether it runs on is told by the line that says it takes commands,
+/// which it prints once everything has started: rather than by its being
+/// alive after some time, which waits longer than it needs and on a
+/// loaded machine can be too short.
 ///
 /// # Arguments
 ///
-/// * `mode`    - The simulation mode its simulator file states; `None` for
-///               no simulator file.
-/// * `args`    - Its arguments, before the configuration.
-/// * `seconds` - How long it may run.
+/// * `mode` - The simulation mode its simulator file states; `None` for
+///            no simulator file.
+/// * `args` - Its arguments, before the configuration.
 ///
 /// # Returns
 ///
-/// Whether it ended by itself, its status, and what it said on its error
-/// output.
+/// Whether it ended by itself before taking commands, its status, and
+/// everything it said.
 ///
 /// # Panics
 ///
 /// If it cannot be started.
-fn run(
-    mode: Option<&str>,
-    args: &[&str],
-    seconds: u64,
-) -> (bool, Option<i32>, String) {
+fn run(mode: Option<&str>, args: &[&str]) -> (bool, Option<i32>, String) {
     let dir = tempfile::tempdir().expect("a directory");
-    let log = dir.path().join("tcspecial.log");
     let path = configuration(dir.path());
     let mut command = Command::new(env!("CARGO_BIN_EXE_tcspecial"));
     command
@@ -114,34 +112,66 @@ fn run(
     if let Some(mode) = mode {
         command.env("DEVICE_SIM_YAML", sim(mode));
     }
-    command
-        .stdout(Stdio::null())
-        .stderr(tcsos::fs::File::create(&log).expect("a log"));
     tcsos::process::limit_locked_memory(&mut command, LIMIT);
+    let (decisive, status, said) =
+        watch(command, |line| line.starts_with("commands: "));
+    (decisive.is_none(), status, said)
+}
+
+/// Runs a tcspecial until it says a line `decisive` picks out, when it is
+/// stopped, or until it ends by itself, whichever is first.
+///
+/// What it says, on both outputs, comes through one pipe, whose end is
+/// seen once it and every child it starts have ended: so nothing waits by
+/// the clock, and nothing it said is lost.
+///
+/// # Arguments
+///
+/// * `command`  - The command, its outputs not yet set.
+/// * `decisive` - Whether a line it says ends the run.
+///
+/// # Returns
+///
+/// The decisive line, or `None` where it ended first; its status, where
+/// it has one; and everything it said.
+///
+/// # Panics
+///
+/// If it cannot be started, or what it says cannot be read.
+fn watch(
+    mut command: Command,
+    decisive: impl Fn(&str) -> bool,
+) -> (Option<String>, Option<i32>, String) {
+    use std::io::{BufRead, Read};
+    let (reader, writer) = std::io::pipe().expect("a pipe");
+    command
+        .stdout(writer.try_clone().expect("the pipe again"))
+        .stderr(writer);
     let mut child = command.spawn().expect("tcspecial starts");
-    let deadline = Instant::now() + Duration::from_secs(seconds);
-    let mut ended = None;
-    while Instant::now() < deadline {
-        if let Some(status) = child.try_wait().expect("it can be waited on") {
-            ended = Some(status);
+    // Its ends of the pipe went with the command, so the reader sees the end
+    // of what it says when it, and every child it starts, has ended.
+    drop(command);
+    let mut lines = std::io::BufReader::new(reader);
+    let mut said = String::new();
+    let mut found = None;
+    loop {
+        let mut line = String::new();
+        if lines.read_line(&mut line).expect("it can be read") == 0 {
             break;
         }
-        tcsos::thread::sleep(Duration::from_millis(50));
-    }
-    let by_itself = ended.is_some();
-    let status = match ended {
-        Some(status) => status.code(),
-        None => {
-            // A child this test started.
-            let _ = tcsos::process::terminate(child.id());
-            child.wait().expect("it ends").code()
+        said.push_str(&line);
+        if decisive(&line) {
+            found = Some(line);
+            break;
         }
-    };
-    (
-        by_itself,
-        status,
-        tcsos::fs::read_to_string(&log).unwrap_or_default(),
-    )
+    }
+    if found.is_some() {
+        // A child this test started.
+        let _ = tcsos::process::terminate(child.id());
+    }
+    let status = child.wait().expect("it ends").code();
+    let _ = lines.read_to_string(&mut said);
+    (found, status, said)
 }
 
 /// A lock the limit refuses is said, with the limit and what to change,
@@ -150,7 +180,7 @@ fn run(
 #[test]
 fn a_refused_lock_is_run_without() {
     for mode in [None, Some("all")] {
-        let (by_itself, _, said) = run(mode, &[], 3);
+        let (by_itself, _, said) = run(mode, &[]);
         assert!(!by_itself, "{mode:?}: it runs on: {said}");
         assert!(said.contains("memory: not locked: "), "{mode:?}: {said}");
         assert!(said.contains("cannot be locked"), "{mode:?}: {said}");
@@ -165,7 +195,7 @@ fn a_refused_lock_is_run_without() {
 #[test]
 fn no_memlock_asks_for_none() {
     for mode in ["all", "none"] {
-        let (by_itself, _, said) = run(Some(mode), &["--no-memlock"], 3);
+        let (by_itself, _, said) = run(Some(mode), &["--no-memlock"]);
         assert!(!by_itself, "{mode}: it runs on: {said}");
         assert!(
             said.contains("memory: not locked, as --no-memlock asks"),
@@ -193,7 +223,7 @@ fn no_memlock_asks_for_none() {
 #[test]
 fn a_beacons_or_commands_thread_it_cannot_have_ends_the_child() {
     // What it maps as it locks, from the refusal at the 1 MiB limit.
-    let (_, _, said) = run(None, &[], 2);
+    let (_, _, said) = run(None, &[]);
     let mapped: u64 = said
         .split("it has ")
         .nth(1)
@@ -238,45 +268,23 @@ fn a_beacons_or_commands_thread_it_cannot_have_ends_the_child() {
 ///
 /// If it cannot be started.
 fn until_running(limit: u64) -> String {
-    use std::io::{BufRead, Read};
     let dir = tempfile::tempdir().expect("a directory");
     let path = configuration(dir.path());
-    let (reader, writer) = std::io::pipe().expect("a pipe");
     let mut command = Command::new(env!("CARGO_BIN_EXE_tcspecial"));
     command
         .arg(&path)
         .env_remove("RUST_LOG")
         // The flight setting, under which a child that runs short is
         // started again unlocked; a desk run stops instead.
-        .env("DEVICE_SIM_YAML", sim("none"))
-        .stdout(writer.try_clone().expect("the pipe again"))
-        .stderr(writer);
+        .env("DEVICE_SIM_YAML", sim("none"));
     tcsos::process::limit_locked_memory(&mut command, limit);
-    let mut child = command.spawn().expect("tcspecial starts");
-    // Its ends of the pipe went with the command, so the reader sees the end
-    // of what it says when it, and every child it starts, has ended.
-    drop(command);
-    let mut lines = std::io::BufReader::new(reader);
-    let mut said = String::new();
-    loop {
-        let mut line = String::new();
-        if lines.read_line(&mut line).expect("it can be read") == 0 {
-            break;
-        }
-        said.push_str(&line);
-        // Running, or ended for want of memory, or panicked in its own
-        // code -- which without the fix the supervisor may start again and
-        // again, so that the output never ends.
-        if line.starts_with("commands: ")
+    // Running, or ended for want of memory, or panicked in its own code --
+    // which without the fix the supervisor may start again and again, so
+    // that the output never ends.
+    let (_, _, said) = watch(command, |line| {
+        line.starts_with("commands: ")
             || line.contains("memory ran out")
             || line.contains("panicked at tcspecial/")
-        {
-            break;
-        }
-    }
-    // A child this test started.
-    let _ = tcsos::process::terminate(child.id());
-    let _ = child.wait();
-    let _ = lines.read_to_string(&mut said);
+    });
     said
 }

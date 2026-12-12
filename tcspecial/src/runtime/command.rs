@@ -67,6 +67,7 @@ use log::{error, trace, warn};
 use tcsos::wait::{Ready, Waitable, Wakeup, Watch};
 
 use tcsprotocol::config_digest::{ConfigDigest, ConfigVersion};
+use tcsprotocol::status::ErrorNumber;
 use tcsprotocol::{
     answer_to, came_from, sequence_is_before, AnswerPacker, ArmKey, CIConfig,
     Command, CommandLink, CommandStatus, ConnectTelemetry, HostPort,
@@ -1143,13 +1144,22 @@ impl Serving {
             // it is free -- so neither waits for a pass, and a query cannot
             // be what stalls the loop.
             Command::QueryNode(cmd) => match self.states.at(cmd.node) {
-                Some(state) => Telemetry::QueryNode(QueryNodeTelemetry::new(
-                    sequence,
-                    CommandStatus::Success,
-                    cmd.node,
-                    state.is_enabled(),
-                    state.counts(),
-                )),
+                Some(state) => Telemetry::QueryNode(
+                    QueryNodeTelemetry::new(
+                        sequence,
+                        CommandStatus::Success,
+                        cmd.node,
+                        state.is_enabled(),
+                        state.counts(),
+                    )
+                    .with_thread(
+                        if state.is_threadless() {
+                            ErrorNumber::NoThread
+                        } else {
+                            ErrorNumber::NoError
+                        },
+                    ),
+                ),
                 None => {
                     self.no_such_node(cmd.node);
                     Telemetry::QueryNode(QueryNodeTelemetry::refused(
@@ -2910,6 +2920,54 @@ vehicle:
         // Onto the arm's own: taken.
         assert_eq!(restart(4, armed_onto), CommandStatus::Success);
         assert_eq!(asked_by(&ASKED, 1), 1);
+    }
+
+    /// QUERY_NODE says why a node nobody stopped is stopped: its thread
+    /// could not be started. A node with its thread says nothing is wrong
+    /// with it.
+    #[test]
+    fn query_node_says_a_node_is_without_its_thread() {
+        use tcsprotocol::{NodeCommand, NodeId};
+        let graph = two_nodes();
+        let states = Arc::new(NodeStates::of(&graph).expect("states"));
+        let (bench, _) = a_pass_answering(|_| Ok(()));
+        let mut serving = Serving {
+            states: states.clone(),
+            bench,
+            flying: flying(),
+            beacon: None,
+            log: TelemetryLog::disabled(),
+            matched: Matched::at_a_start(),
+            stopping: Arc::new(AtomicBool::new(false)),
+            wakeup: Arc::new(Wakeup::new().expect("a wakeup")),
+            malformed: Arc::new(AtomicU64::new(0)),
+            answer: AnswerPacker::new(),
+            armed: None,
+            arm_valid: Duration::from_secs(60),
+            restart: || {},
+            restarting: false,
+            newest: None,
+            state_file: std::path::PathBuf::new(),
+        };
+        serving.matched.connected();
+        let inside = states.named("inside").expect("the node");
+        inside.set_threadless(true);
+        inside.disable();
+
+        let mut ask = |node: NodeId| match serving.answer(
+            CommandLink::Device,
+            &Command::QueryNode(NodeCommand::query(1, node)),
+        ) {
+            Telemetry::QueryNode(t) => t,
+            other => panic!("answered {other:?}"),
+        };
+        let threadless = ask(inside.id());
+        assert_eq!(threadless.header.status, CommandStatus::Success);
+        assert!(!threadless.enabled);
+        assert_eq!(threadless.thread, ErrorNumber::NoThread);
+
+        let average = states.named("average").expect("the node").id();
+        assert_eq!(ask(average).thread, ErrorNumber::NoError);
     }
 
     /// An arm lasts as long as the configuration's `restart_arm_valid` and

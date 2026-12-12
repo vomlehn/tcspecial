@@ -2155,7 +2155,7 @@ for, and every configuration states it:
 .. code-block:: yaml
 
    tcspecial:
-     interface: "dbee4de7bbbe06add245ed736d14d84a"
+     interface: "f15fb48a4356b5fb0a946594c2429773"
 
 It is the digest of the ``tcsprotocol/xtce/link.xtce`` a build was made from
 -- the layouts of every command but CONNECT, RESTART_ARM and RESTART -- as 32
@@ -2170,7 +2170,7 @@ To find the value, ask the build that is to fly it:
 .. code-block:: text
 
    $ tcs-verify --interface-digest
-   dbee4de7bbbe06add245ed736d14d84a
+   f15fb48a4356b5fb0a946594c2429773
 
 The same digest is the last field of every beacon that build's tcspecial
 sends, so a person with only a packet capture can read it there too.
@@ -2181,8 +2181,8 @@ configuration to the build that is to fly it:
 .. code-block:: text
 
    $ tcs-verify --set-interface vehicle.ytcs vehicle.xtcs
-   vehicle.ytcs: interface set to dbee4de7bbbe06add245ed736d14d84a, from 0123...
-   vehicle.xtcs: interface is dbee4de7bbbe06add245ed736d14d84a already
+   vehicle.ytcs: interface set to f15fb48a4356b5fb0a946594c2429773, from 0123...
+   vehicle.xtcs: interface is f15fb48a4356b5fb0a946594c2429773 already
 
 It changes that one value -- or adds the attribute where the section has
 none -- and leaves every other byte of the file as it was, comments and
@@ -2521,7 +2521,8 @@ nothing is wrong. There are three, in this order:
 
 ``nodes``
     The nodes' threads. ``NoThread`` while any node's thread could not be
-    started. Each such node is left disabled, and QUERY_NODE says which;
+    started. Each such node is left disabled, and QUERY_NODE says which,
+    its answer giving the node's thread as ``NoThread``;
     enabling it from the ground (START_NODE) tries its thread again, and
     the number goes back to ``NoError`` once no node is without one.
 
@@ -6836,7 +6837,8 @@ CONNECT itself, once for each beacon heard while it is unmatched, and says
 ``ConfigurationDiffers`` when it does not. Its commands are ``PING``, and
 ``START_NODE``, ``STOP_NODE`` and ``QUERY_NODE``, each given a node's name;
 each is answered as tcspecial answers it, with an event saying what tcspecial
-said. ``RESTART_ARM`` and ``RESTART`` take a key and a target, the checksum
+said: ``QUERY_NODE``'s, ``NodeQueried``, whether the node is running and
+what became of its thread. ``RESTART_ARM`` and ``RESTART`` take a key and a target, the checksum
 of the configuration to restart onto as tcs-verify prints it, or nothing for
 this one's; the vehicle's answer is a ``RestartAnswered`` event, and after a
 restart the bridge connects to the start that comes back by itself, saying

@@ -73,7 +73,7 @@ fn each_ping_is_answered_and_timed_and_the_beacon_is_heard() {
             "<configuration>
     <tcspecial>
         <gateway>radio</gateway>
-        <interface>dbee4de7bbbe06add245ed736d14d84a</interface>
+        <interface>f15fb48a4356b5fb0a946594c2429773</interface>
         <beacon>
             <default_interval>5 s</default_interval>
             <reset_interval>1 s</reset_interval>

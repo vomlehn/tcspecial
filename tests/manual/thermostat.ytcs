@@ -14,7 +14,7 @@ tcspecial:
     dest_base: "127.0.0.1:6100"
     source_base: "0.0.0.0:6000"
   gateway: "radio"
-  interface: "dbee4de7bbbe06add245ed736d14d84a"
+  interface: "f15fb48a4356b5fb0a946594c2429773"
   log:
     directory: "/var/log/tcspecial"
     segment_size: "65536"

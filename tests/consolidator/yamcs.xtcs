@@ -18,7 +18,7 @@
             <send>0.0.0.0:26500</send>
         </beacon>
         <gateway>yamcs</gateway>
-        <interface>dbee4de7bbbe06add245ed736d14d84a</interface>
+        <interface>f15fb48a4356b5fb0a946594c2429773</interface>
         <log>
             <directory>/tmp/telemetry</directory>
             <segment_size>65536</segment_size>

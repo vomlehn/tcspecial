@@ -18,6 +18,7 @@
 
 use tcsos::sync::atomic::{AtomicU32, Ordering};
 use tcsos::time::{Duration, Instant};
+use tcsprotocol::status::ErrorNumber;
 use tcsprotocol::{
     sequence_is_before, ArmKey, Command, CommandLink, CommandStatus,
     CommandType, ConfigDigest, ConfigVersion, ConnectCommand,
@@ -28,6 +29,18 @@ use tcsprotocol::{
 };
 
 use crate::connection::Connection;
+
+/// What QUERY_NODE says of a node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NodeAnswer {
+    /// Whether the pass may touch it: running, or stopped.
+    pub enabled: bool,
+    /// Its thread: [`ErrorNumber::NoThread`] where it could not be started,
+    /// which is why a node nobody stopped is stopped.
+    pub thread: ErrorNumber,
+    /// What it has moved since the vehicle started.
+    pub counts: NodeCounts,
+}
 use crate::matched::Matched;
 
 /// Default timeout for command responses
@@ -802,8 +815,8 @@ impl TcsClient {
     ///
     /// # Returns
     ///
-    /// The status the vehicle answered with, whether the node is enabled,
-    /// and its counts.
+    /// The status the vehicle answered with, and what it said of the node:
+    /// whether it is enabled, what became of its thread, and its counts.
     ///
     /// # Errors
     ///
@@ -814,13 +827,18 @@ impl TcsClient {
     pub fn query_node(
         &mut self,
         node: NodeId,
-    ) -> TcsResult<(CommandStatus, bool, NodeCounts)> {
+    ) -> TcsResult<(CommandStatus, NodeAnswer)> {
         let seq = self.next_sequence();
         let cmd = Command::QueryNode(NodeCommand::query(seq, node));
         match self.send_command(cmd)? {
-            Telemetry::QueryNode(tm) => {
-                Ok((tm.header.status, tm.enabled, tm.counts))
-            }
+            Telemetry::QueryNode(tm) => Ok((
+                tm.header.status,
+                NodeAnswer {
+                    enabled: tm.enabled,
+                    thread: tm.thread,
+                    counts: tm.counts,
+                },
+            )),
             _ => {
                 Err(TcsError::Protocol("Unexpected telemetry type".to_string()))
             }

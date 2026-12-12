@@ -536,7 +536,8 @@ the device's node id, its place among the names of the configuration's
 nodes, counted from nought -- <tt class="docutils literal"><span class="pre">auto-send</span> (id 0)</tt> -- and nothing in the
 file states it. Both windows count the same way, so a device is the same
 number in each. The status is <tt class="docutils literal">Active</tt>,
-<tt class="docutils literal">Stopped</tt>, <tt class="docutils literal">Stale</tt> or <tt class="docutils literal">Unknown</tt>, and where each comes from is under
+<tt class="docutils literal">Stopped</tt>, <tt class="docutils literal">No thread</tt>, <tt class="docutils literal">Stale</tt> or <tt class="docutils literal">Unknown</tt>, and where each comes
+from is under
 <a class="reference internal" href="#beaconing">Beaconing</a>: the spacecraft's answer to the last <tt class="docutils literal">Enable</tt> or <tt class="docutils literal">Disable</tt>,
 <tt class="docutils literal">Stale</tt> for an answer given before contact was lost, and <tt class="docutils literal">Unknown</tt> for a
 handler nobody can speak for.</p>
@@ -1254,8 +1255,11 @@ holds no arm, and restarts nothing.</p>
 </dd>
 <dt>Query</dt>
 <dd>Sends one <tt class="docutils literal">QUERY_NODE</tt> for each panel's node. Each panel takes the
-status its answer gives -- <tt class="docutils literal">Active</tt>, <tt class="docutils literal">Stopped</tt>, or <tt class="docutils literal">Unknown</tt> for a
-node the vehicle has not got -- and its <tt class="docutils literal">Configuration</tt> the counts of
+status its answer gives -- <tt class="docutils literal">Active</tt>, <tt class="docutils literal">Stopped</tt>, <tt class="docutils literal">No thread</tt> for a
+node the vehicle left stopped because its thread could not be started
+(shown bold, in the error colour, and put right by <tt class="docutils literal">Enable</tt>, which
+tries the thread again), or <tt class="docutils literal">Unknown</tt> for a node the vehicle has not
+got -- and its <tt class="docutils literal">Configuration</tt> the counts of
 what the node has moved; <tt class="docutils literal">Last Response</tt> lists the answers. Refused
 unsent, as the others are, while the window is not matched for
 commanding.</dd>
@@ -1410,7 +1414,8 @@ contact to lose.</p>
 <p>The spacecraft is asked about its handlers at two moments: when the first
 beacon arrives, and when a beacon outage ends. The panels then say what it
 answers: <tt class="docutils literal">Active</tt> for one that is running, <tt class="docutils literal">Stopped</tt> for one that is
-not, and <tt class="docutils literal">Unknown</tt> for a handler this tcspecial has not got -- which is
+not, <tt class="docutils literal">No thread</tt> for one stopped because its thread could not be
+started, and <tt class="docutils literal">Unknown</tt> for a handler this tcspecial has not got -- which is
 what an operator sees when the MOC has attached to a tcspecial left running
 for another configuration set. A device whose last press was <tt class="docutils literal">Disable</tt> is left
 out: the operator said to stop that one, so there is nothing to ask. It is

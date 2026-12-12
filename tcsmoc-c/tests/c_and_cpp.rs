@@ -148,7 +148,7 @@ fn against_a_vehicle(program: &Path) -> String {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"dbee4de7bbbe06add245ed736d14d84a\"
+  interface: \"f15fb48a4356b5fb0a946594c2429773\"
   beacon:
     default_interval: \"5 s\"
     recv: \"127.0.0.1:{beacons}\"
@@ -263,15 +263,18 @@ vehicle:
                         LinkCommand::Ping(_) => Telemetry::Ping(
                             PingTelemetry::new(seq, CommandStatus::Success),
                         ),
-                        LinkCommand::QueryNode(cmd) => {
-                            Telemetry::QueryNode(QueryNodeTelemetry::new(
+                        // A node left stopped because its thread could
+                        // not be started, which the station says.
+                        LinkCommand::QueryNode(cmd) => Telemetry::QueryNode(
+                            QueryNodeTelemetry::new(
                                 seq,
                                 CommandStatus::Success,
                                 cmd.node,
-                                true,
+                                false,
                                 NodeCounts::default(),
-                            ))
-                        }
+                            )
+                            .with_thread(ErrorNumber::NoThread),
+                        ),
                         // Refused as the vehicle refuses one, with its
                         // reason: which the ground station prints. With a
                         // status no build yet has, as a vehicle of a later
@@ -398,8 +401,8 @@ vehicle:
                     let data = answer.to_bytes();
                     link.send_to(&data, from).expect("an answer");
 
-                    // The query answered, the node's data follows, as it
-                    // would from a node that is running.
+                    // The query answered, data follows, so that the
+                    // station has a datum to print.
                     if matches!(command, LinkCommand::QueryNode(_)) {
                         // A string, after the count of its bytes.
                         sender
@@ -473,7 +476,7 @@ vehicle:
         "matched: listening yes, commanding yes".to_string(),
         "ping: answered".to_string(),
         "sent up to gateway: \"1\"".to_string(),
-        "query ping (node 1): Success, running".to_string(),
+        "query ping (node 1): Success, stopped, thread NoThread".to_string(),
         "set ping count: refused (status 42) -- no command binding says \
         the ground may set \"ping.count\""
             .to_string(),

@@ -130,15 +130,18 @@ fn stub_spacecraft(count: usize) -> (String, thread::JoinHandle<()>) {
                     )
                     .because(Reason::of("it is spelled half_band")),
                 ),
-                Command::QueryNode(cmd) => {
-                    Telemetry::QueryNode(QueryNodeTelemetry::new(
+                // A node left stopped because its thread could not be
+                // started.
+                Command::QueryNode(cmd) => Telemetry::QueryNode(
+                    QueryNodeTelemetry::new(
                         seq,
                         CommandStatus::Success,
                         cmd.node,
-                        true,
+                        false,
                         stub_counts(),
-                    ))
-                }
+                    )
+                    .with_thread(ErrorNumber::NoThread),
+                ),
                 Command::QueryNodeSample(cmd) => {
                     Telemetry::QueryNodeSample(QueryNodeSampleTelemetry::new(
                         seq,
@@ -445,14 +448,18 @@ fn what_a_node_has_moved_comes_back() {
     let (addr, stub) = stub_spacecraft(3);
     let mut client = client_to(&addr);
 
-    let (status, enabled, counts) =
-        client.query_node(NodeId::of(2)).expect("an answer");
+    let (status, answer) = client.query_node(NodeId::of(2)).expect("an answer");
     assert!(status.is_success());
     assert!(
-        enabled,
+        !answer.enabled,
         "and whether it is running, which is read with them"
     );
-    assert_eq!(counts, stub_counts(), "every count, not some of them");
+    assert_eq!(
+        answer.counts,
+        stub_counts(),
+        "every count, not some of them"
+    );
+    assert_eq!(answer.thread, ErrorNumber::NoThread, "and why it is not");
 
     // And the bytes, which are a separate command: asking for them every
     // poll would spend downlink on data nobody reads.

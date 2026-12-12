@@ -238,17 +238,22 @@ int main(int argc, char **argv)
 		uint32_t node = 0;
 		tcs_status status = TCS_STATUS_FAILURE;
 		int enabled = 0;
+		int thread = TCS_NO_ERROR;
 		if (tcs_configuration_node_id(configuration, node_name,
 		                              &node) != 0 ||
-		    tcs_client_query_node(client, node, &status, &enabled) !=
-		            0) {
+		    tcs_client_query_node(client, node, &status, &enabled,
+		                          &thread) != 0) {
 			return fail("query");
 		}
-		printf("query %s (node %u): %s, %s\n", node_name,
+		/* Why a node is stopped where nobody stopped it: its thread. */
+		printf("query %s (node %u): %s, %s%s%s\n", node_name,
 		       (unsigned)node, tcs_status_name(status),
 		       status != TCS_STATUS_SUCCESS ? "refused"
 		       : enabled                    ? "running"
-		                                    : "stopped");
+		                                    : "stopped",
+		       thread != TCS_NO_ERROR ? ", thread " : "",
+		       thread != TCS_NO_ERROR ? tcs_error_number_name(thread)
+		                              : "");
 
 		static const uint8_t one[] = {'1'};
 		if (tcs_client_set_node(client, node, "count", one, sizeof one,

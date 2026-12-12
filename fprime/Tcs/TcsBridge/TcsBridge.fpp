@@ -214,12 +214,15 @@ module Tcs {
     ) severity activity high id 10 \
       format "{} {}: {}"
 
-    @ tcspecial said whether a node is running
+    @ tcspecial said whether a node is running, and what became of its
+    @ thread: NoThread where it could not be started, which is why a node
+    @ nobody stopped is stopped
     event NodeQueried(
       node: string size NODE_NAME_BYTES @< The node
       running: bool @< Whether it is running
+      thread: string size 32 @< Its thread's error number, by name
     ) severity activity high id 11 \
-      format "{} is running: {}"
+      format "{} is running: {}; its thread: {}"
 
     @ A datum was longer than a channel holds: its first DATUM_BYTES went,
     @ with its whole length

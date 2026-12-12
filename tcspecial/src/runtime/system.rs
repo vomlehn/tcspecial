@@ -826,6 +826,9 @@ impl System {
             return Err(why);
         }
         if self.threadless.remove(name) {
+            if let Some(state) = self.states.named(name) {
+                state.set_threadless(false);
+            }
             say_threadless(&self.threadless);
         }
         // Enabled only once it is open, and in that order: a node marked
@@ -1351,6 +1354,7 @@ impl Port for Downlink {
 /// * `why`    - Why its thread could not be started.
 fn without_thread(states: &NodeStates, name: &str, why: &str) {
     if let Some(state) = states.named(name) {
+        state.set_threadless(true);
         state.disable();
     }
     log::error!(
@@ -2694,6 +2698,10 @@ vehicle:
         let states = system.states();
         assert_eq!(system.holds(), 0, "nothing is held for it");
         assert!(!states.is_enabled("wave"), "it is left disabled");
+        assert!(
+            states.named("wave").expect("the node").is_threadless(),
+            "and QUERY_NODE says why"
+        );
         assert_eq!(
             crate::runtime::vehicle_status::now().nodes,
             ErrorNumber::NoThread
@@ -2714,6 +2722,7 @@ vehicle:
         system.reopen("wave").expect("it starts now");
         assert_eq!(system.holds(), 1);
         assert!(states.is_enabled("wave"));
+        assert!(!states.named("wave").expect("the node").is_threadless());
         assert_eq!(
             crate::runtime::vehicle_status::now().nodes,
             ErrorNumber::NoError

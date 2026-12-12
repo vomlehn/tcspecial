@@ -613,6 +613,7 @@ impl Telemetry {
                     strangers: p.strangers,
                     last_moved: when_from(p.moved_known, p.last_moved),
                 },
+                thread: error_number_of(p.thread)?,
             }),
             K::QueryNodeSampleAnswer(p) => {
                 Telemetry::QueryNodeSample(QueryNodeSampleTelemetry {
@@ -830,6 +831,9 @@ impl AnswerPacker {
                         strangers: c.strangers,
                         moved_known: moved_known,
                         last_moved: last_moved,
+                        thread: packet::ErrorNumberType(i64::from(
+                            t.thread.to_u16()
+                        )),
                 ))
             }
             Telemetry::QueryNodeSample(t) => {
@@ -1121,6 +1125,17 @@ mod tests {
                 CommandStatus::Stale,
                 NodeId(7),
             )),
+            // A node left disabled because its thread could not be started.
+            Telemetry::QueryNode(
+                QueryNodeTelemetry::new(
+                    9,
+                    CommandStatus::Success,
+                    NodeId(7),
+                    false,
+                    counts,
+                )
+                .with_thread(ErrorNumber::NoThread),
+            ),
             Telemetry::QueryNodeSample(QueryNodeSampleTelemetry::new(
                 11,
                 CommandStatus::Success,

@@ -1857,7 +1857,7 @@ section every configuration holds, and it is required of every one of them.
 
    tcspecial:
      gateway: radio
-     interface: "dbee4de7bbbe06add245ed736d14d84a"
+     interface: "f15fb48a4356b5fb0a946594c2429773"
      tcs_cmd:
        recv: 0.0.0.0:4000
        send: 127.0.0.1:4100
@@ -4866,7 +4866,9 @@ both ends read; what follows is what a vehicle made of nodes does with each.
     running. Both, because they are read together: counts that have stopped
     going up mean one thing for a node the ground disabled and another for one
     that is running, and an operator who had to ask twice to tell those apart
-    would be asking twice every time.
+    would be asking twice every time. And what became of the node's
+    thread: ``NoThread`` where it could not be started, which is why a
+    node nobody stopped is stopped (see `The vehicle's status`_).
 
 ``QUERY_NODE_SAMPLE``
     The last datum that node moved each way, for an operator who wants to see
@@ -6476,11 +6478,13 @@ Requirement
     The status answers, in this order, for ``segsend``; for ``signals``,
     the thread that takes SIGINT and SIGTERM; and for ``nodes``, the
     nodes' threads, ``NoThread`` while any node's could not be started.
-    QUERY_NODE says which node: each is left disabled.
+    QUERY_NODE says which node: each is left disabled, and its answer's
+    ``Thread`` is ``NoThread``.
 
     **Built** (2026-12-11): ``Signals`` and ``Nodes`` after ``Segsend``
     in ``QueryStatusAnswer``, set by ``runtime::signals`` and
-    ``runtime::system``.
+    ``runtime::system``; ``Thread`` last in ``QueryNodeAnswer``, from
+    each node's state, which ``runtime::system`` marks.
 
 Requirement
     Every beacon carries a *status flag*, ``ask-status`` while any error

@@ -264,18 +264,23 @@ int main(int argc, char **argv)
 		std::uint32_t node = 0;
 		tcs_status status = TCS_STATUS_FAILURE;
 		int enabled = 0;
+		int thread = TCS_NO_ERROR;
 		if (tcs_configuration_node_id(configuration.get(),
 		                              node_name.c_str(), &node) != 0 ||
 		    tcs_client_query_node(client.get(), node, &status,
-		                          &enabled) != 0) {
+		                          &enabled, &thread) != 0) {
 			return fail("query");
 		}
-		std::printf("query %s (node %u): %s, %s\n", node_name.c_str(),
-		            static_cast<unsigned>(node),
+		// Why a node is stopped where nobody stopped it: its thread.
+		const bool threadless = thread != TCS_NO_ERROR;
+		std::printf("query %s (node %u): %s, %s%s%s\n",
+		            node_name.c_str(), static_cast<unsigned>(node),
 		            tcs_status_name(status),
 		            status != TCS_STATUS_SUCCESS ? "refused"
 		            : enabled                    ? "running"
-		                                         : "stopped");
+		                                         : "stopped",
+		            threadless ? ", thread " : "",
+		            threadless ? tcs_error_number_name(thread) : "");
 
 		const std::uint8_t one[] = {'1'};
 		if (tcs_client_set_node(client.get(), node, "count", one,

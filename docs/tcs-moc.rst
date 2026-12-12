@@ -176,7 +176,8 @@ the device's node id, its place among the names of the configuration's
 nodes, counted from nought -- ``auto-send (id 0)`` -- and nothing in the
 file states it. Both windows count the same way, so a device is the same
 number in each. The status is ``Active``,
-``Stopped``, ``Stale`` or ``Unknown``, and where each comes from is under
+``Stopped``, ``No thread``, ``Stale`` or ``Unknown``, and where each comes
+from is under
 `Beaconing`_: the spacecraft's answer to the last ``Enable`` or ``Disable``,
 ``Stale`` for an answer given before contact was lost, and ``Unknown`` for a
 handler nobody can speak for.
@@ -1025,8 +1026,11 @@ Initiate restart
 
 Query
   Sends one ``QUERY_NODE`` for each panel's node. Each panel takes the
-  status its answer gives -- ``Active``, ``Stopped``, or ``Unknown`` for a
-  node the vehicle has not got -- and its ``Configuration`` the counts of
+  status its answer gives -- ``Active``, ``Stopped``, ``No thread`` for a
+  node the vehicle left stopped because its thread could not be started
+  (shown bold, in the error colour, and put right by ``Enable``, which
+  tries the thread again), or ``Unknown`` for a node the vehicle has not
+  got -- and its ``Configuration`` the counts of
   what the node has moved; ``Last Response`` lists the answers. Refused
   unsent, as the others are, while the window is not matched for
   commanding.
@@ -1177,7 +1181,8 @@ contact to lose.
 The spacecraft is asked about its handlers at two moments: when the first
 beacon arrives, and when a beacon outage ends. The panels then say what it
 answers: ``Active`` for one that is running, ``Stopped`` for one that is
-not, and ``Unknown`` for a handler this tcspecial has not got -- which is
+not, ``No thread`` for one stopped because its thread could not be
+started, and ``Unknown`` for a handler this tcspecial has not got -- which is
 what an operator sees when the MOC has attached to a tcspecial left running
 for another configuration set. A device whose last press was ``Disable`` is left
 out: the operator said to stop that one, so there is nothing to ask. It is

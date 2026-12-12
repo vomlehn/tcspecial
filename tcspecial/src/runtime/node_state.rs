@@ -416,6 +416,10 @@ pub struct NodeState {
     id: NodeId,
     /// Whether the pass may read it, ask it or deliver to it.
     enabled: AtomicBool,
+    /// Whether its thread could not be started, which is why it is
+    /// disabled: set where that is found and cleared once one runs, for
+    /// QUERY_NODE to say.
+    threadless: AtomicBool,
     /// The descriptor a disable wakes it through.
     ///
     /// Behind an `Arc` because the ports hold it too: a wait inside one of
@@ -463,6 +467,7 @@ impl NodeState {
             name: name.into(),
             id,
             enabled: AtomicBool::new(true),
+            threadless: AtomicBool::new(false),
             wakeup: Arc::new(Wakeup::new()?),
             counters: Counters::default(),
             samples: Mutex::new(Samples::default()),
@@ -531,6 +536,21 @@ impl NodeState {
     pub fn disable(&self) {
         self.enabled.store(false, Ordering::SeqCst);
         self.wakeup.poke();
+    }
+
+    /// Says whether this node is without its thread: see
+    /// `runtime::system`, which leaves such a node disabled.
+    ///
+    /// # Arguments
+    ///
+    /// * `without` - Whether its thread could not be started.
+    pub fn set_threadless(&self, without: bool) {
+        self.threadless.store(without, Ordering::SeqCst);
+    }
+
+    /// Whether this node is without its thread.
+    pub fn is_threadless(&self) -> bool {
+        self.threadless.load(Ordering::SeqCst)
     }
 
     /// What to put in this node's waits' sets.

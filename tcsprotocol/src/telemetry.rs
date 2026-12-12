@@ -11,7 +11,7 @@ use crate::config_digest::{ConfigDigest, ConfigVersion};
 use crate::consolidation::{
     ConsolidatorCounts, InputCounts, INPUTS_PER_ANSWER,
 };
-use crate::status::VehicleStatus;
+use crate::status::{ErrorNumber, VehicleStatus};
 use crate::threads::{ProcessMemory, ThreadStack, THREADS_PER_ANSWER};
 use crate::types::{CommandStatus, DHSample, NodeCounts, NodeId, Timestamp};
 
@@ -526,6 +526,9 @@ pub struct QueryNodeTelemetry {
     pub enabled: bool,
     /// What it has moved since the vehicle started.
     pub counts: NodeCounts,
+    /// Its thread: [`ErrorNumber::NoThread`] where it could not be started,
+    /// which is why a node is disabled that nobody stopped.
+    pub thread: ErrorNumber,
 }
 
 impl QueryNodeTelemetry {
@@ -558,7 +561,21 @@ impl QueryNodeTelemetry {
             node,
             enabled,
             counts,
+            thread: ErrorNumber::NoError,
         }
+    }
+
+    /// This answer, saying what became of the node's thread.
+    ///
+    /// # Arguments
+    ///
+    /// * `thread` - Its thread's error number.
+    ///
+    /// # Returns
+    ///
+    /// The answer.
+    pub fn with_thread(self, thread: ErrorNumber) -> Self {
+        Self { thread, ..self }
     }
 
     /// The answer to a query about a node this configuration has not got.

@@ -256,8 +256,9 @@ header alone is also compiled as C99 and as C++11.
 ## Known limits
 
 - **A query's counts are not given.** `tcs_client_query_node` says whether a
-  node is running; the counts of what it has moved, which tcsmoc's answer
-  carries, have no C spelling yet.
+  node is running, and what became of its thread (`TCS_NO_THREAD` where it
+  could not be started); the counts of what it has moved, which tcsmoc's
+  answer carries, have no C spelling yet.
 - **One thread per handle.** A handle is used from one thread at a time;
   nothing in the library locks one. `tcs_last_error()` is per thread.
 - **A beacon pass may wait for ever.** Before any beacon has arrived,

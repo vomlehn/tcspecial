@@ -75,6 +75,46 @@ impl fmt::Display for StatusType {
     }
 }
 
+/// Enumeration `/TcsLink/ErrorNumberType`; holds the raw value, which only
+/// `--resolve-open unlisted-enum:accept` lets be one no label lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct ErrorNumberType(pub i64);
+
+impl ErrorNumberType {
+    pub const NO_ERROR: Self = Self(0);
+    pub const NOT_FOUND: Self = Self(1);
+    pub const NOT_EXECUTABLE: Self = Self(2);
+    pub const NOT_STARTED: Self = Self(3);
+    pub const STOPPED: Self = Self(4);
+    pub const NO_THREAD: Self = Self(5);
+
+    /// Names this value of enumeration `/TcsLink/ErrorNumberType`.
+    ///
+    /// # Returns
+    ///
+    /// The value's label, or `None` if the enumeration doesn't list it.
+    pub fn label(self) -> Option<&'static str> {
+        match self.0 {
+            0 => Some("NoError"),
+            1 => Some("NotFound"),
+            2 => Some("NotExecutable"),
+            3 => Some("NotStarted"),
+            4 => Some("Stopped"),
+            5 => Some("NoThread"),
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for ErrorNumberType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.label() {
+            Some(l) => f.write_str(l),
+            None => write!(f, "{}", self.0),
+        }
+    }
+}
+
 /// Enumeration `/TcsLink/ThreadRoleType`; holds the raw value, which only
 /// `--resolve-open unlisted-enum:accept` lets be one no label lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -109,46 +149,6 @@ impl ThreadRoleType {
 }
 
 impl fmt::Display for ThreadRoleType {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.label() {
-            Some(l) => f.write_str(l),
-            None => write!(f, "{}", self.0),
-        }
-    }
-}
-
-/// Enumeration `/TcsLink/ErrorNumberType`; holds the raw value, which only
-/// `--resolve-open unlisted-enum:accept` lets be one no label lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct ErrorNumberType(pub i64);
-
-impl ErrorNumberType {
-    pub const NO_ERROR: Self = Self(0);
-    pub const NOT_FOUND: Self = Self(1);
-    pub const NOT_EXECUTABLE: Self = Self(2);
-    pub const NOT_STARTED: Self = Self(3);
-    pub const STOPPED: Self = Self(4);
-    pub const NO_THREAD: Self = Self(5);
-
-    /// Names this value of enumeration `/TcsLink/ErrorNumberType`.
-    ///
-    /// # Returns
-    ///
-    /// The value's label, or `None` if the enumeration doesn't list it.
-    pub fn label(self) -> Option<&'static str> {
-        match self.0 {
-            0 => Some("NoError"),
-            1 => Some("NotFound"),
-            2 => Some("NotExecutable"),
-            3 => Some("NotStarted"),
-            4 => Some("Stopped"),
-            5 => Some("NoThread"),
-            _ => None,
-        }
-    }
-}
-
-impl fmt::Display for ErrorNumberType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.label() {
             Some(l) => f.write_str(l),
@@ -854,6 +854,8 @@ pub struct QueryNodeAnswer {
     pub moved_known: bool,
     /// `/TcsLink/LastMoved` (/TcsLink/U64Type)
     pub last_moved: u64,
+    /// `/TcsLink/Thread` (/TcsLink/ErrorNumberType)
+    pub thread: ErrorNumberType,
 }
 
 impl QueryNodeAnswer {
@@ -933,7 +935,7 @@ impl QueryNodeAnswer {
 
 impl Packet for QueryNodeAnswer {
     const NAME: &'static str = "/TcsLink/QueryNodeAnswer";
-    const MAX_BYTES: usize = 108;
+    const MAX_BYTES: usize = 110;
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
@@ -961,6 +963,7 @@ impl Packet for QueryNodeAnswer {
         let v20 = r.be(64, "Strangers")? as u64;
         let v21 = r.be(8, "MovedKnown")? != 0;
         let v22 = r.be(64, "LastMoved")? as u64;
+        let v23 = ErrorNumberType(r.be(16, "Thread")? as i64);
         Ok((
             QueryNodeAnswer {
                 sequence: v2,
@@ -980,6 +983,7 @@ impl Packet for QueryNodeAnswer {
                 strangers: v20,
                 moved_known: v21,
                 last_moved: v22,
+                thread: v23,
             },
             r.used(),
         ))
@@ -1031,6 +1035,15 @@ impl Packet for QueryNodeAnswer {
             64,
             pk::from_unsigned(self.last_moved as u64, 64, "LastMoved")?,
         )?;
+        w.be(
+            16,
+            pk::from_signed(
+                self.thread.0,
+                16,
+                IntEncoding::Unsigned,
+                "Thread",
+            )?,
+        )?;
         Ok(())
     }
 }
@@ -1072,6 +1085,8 @@ impl fmt::Display for QueryNodeAnswer {
         write!(f, "{}", self.moved_known)?;
         f.write_str(", last_moved=")?;
         write!(f, "{}", self.last_moved)?;
+        f.write_str(", thread=")?;
+        write!(f, "{}", self.thread)?;
         f.write_char('}')
     }
 }
@@ -1202,33 +1217,33 @@ impl Packet for QueryNodeSampleAnswer {
                 criterion: "/TcsLink/Opcode == 52",
             });
         }
-        let v23 = r.be(32, "Node")? as u32;
-        let v24 = r.be(8, "TakenKnown")? != 0;
-        let v25 = r.be(64, "TakenTime")? as u64;
-        let v26 = r.be(8, "TakenLength")? as u8;
-        let v27 = r.be(32, "TakenTotal")? as u32;
-        let v28 = r.fixed_bytes::<8>(8, "TakenBytesShown")?;
-        let v29 = r.be(8, "GivenKnown")? != 0;
-        let v30 = r.be(64, "GivenTime")? as u64;
-        let v31 = r.be(8, "GivenLength")? as u8;
-        let v32 = r.be(32, "GivenTotal")? as u32;
-        let v33 = r.fixed_bytes::<8>(8, "GivenBytesShown")?;
+        let v24 = r.be(32, "Node")? as u32;
+        let v25 = r.be(8, "TakenKnown")? != 0;
+        let v26 = r.be(64, "TakenTime")? as u64;
+        let v27 = r.be(8, "TakenLength")? as u8;
+        let v28 = r.be(32, "TakenTotal")? as u32;
+        let v29 = r.fixed_bytes::<8>(8, "TakenBytesShown")?;
+        let v30 = r.be(8, "GivenKnown")? != 0;
+        let v31 = r.be(64, "GivenTime")? as u64;
+        let v32 = r.be(8, "GivenLength")? as u8;
+        let v33 = r.be(32, "GivenTotal")? as u32;
+        let v34 = r.fixed_bytes::<8>(8, "GivenBytesShown")?;
         Ok((
             QueryNodeSampleAnswer {
                 sequence: v2,
                 status: v3,
                 timestamp: v4,
-                node: v23,
-                taken_known: v24,
-                taken_time: v25,
-                taken_length: v26,
-                taken_total: v27,
-                taken_bytes_shown: v28,
-                given_known: v29,
-                given_time: v30,
-                given_length: v31,
-                given_total: v32,
-                given_bytes_shown: v33,
+                node: v24,
+                taken_known: v25,
+                taken_time: v26,
+                taken_length: v27,
+                taken_total: v28,
+                taken_bytes_shown: v29,
+                given_known: v30,
+                given_time: v31,
+                given_length: v32,
+                given_total: v33,
+                given_bytes_shown: v34,
             },
             r.used(),
         ))
@@ -1446,19 +1461,19 @@ impl Packet for QueryThreadsAnswer {
                 criterion: "/TcsLink/Opcode == 53",
             });
         }
-        let v34 = r.be(64, "MappedBytes")? as u64;
-        let v35 = r.be(64, "ResidentBytes")? as u64;
-        let v36 = r.be(64, "LockedBytes")? as u64;
-        let v37 = r.be(64, "LockLimitBytes")? as u64;
-        let v38 = r.be(64, "CodeBytes")? as u64;
-        let v39 = r.be(64, "LibraryBytes")? as u64;
-        let v40 = r.be(64, "MainStackBytes")? as u64;
-        let v41 = r.be(64, "HeapInUseBytes")? as u64;
-        let v42 = r.be(64, "HeapFreeBytes")? as u64;
-        let v43 = r.be(64, "LargeBlockBytes")? as u64;
-        let v44 = r.be(32, "FirstThread")? as u32;
-        let v45 = r.be(32, "ThreadTotal")? as u32;
-        let v46 = {
+        let v35 = r.be(64, "MappedBytes")? as u64;
+        let v36 = r.be(64, "ResidentBytes")? as u64;
+        let v37 = r.be(64, "LockedBytes")? as u64;
+        let v38 = r.be(64, "LockLimitBytes")? as u64;
+        let v39 = r.be(64, "CodeBytes")? as u64;
+        let v40 = r.be(64, "LibraryBytes")? as u64;
+        let v41 = r.be(64, "MainStackBytes")? as u64;
+        let v42 = r.be(64, "HeapInUseBytes")? as u64;
+        let v43 = r.be(64, "HeapFreeBytes")? as u64;
+        let v44 = r.be(64, "LargeBlockBytes")? as u64;
+        let v45 = r.be(32, "FirstThread")? as u32;
+        let v46 = r.be(32, "ThreadTotal")? as u32;
+        let v47 = {
             let v = r.be(8, "ThreadsTold")? as u8;
             if !(v as i128 <= 32i128) {
                 return Err(PacketError::OutOfRange {
@@ -1467,8 +1482,8 @@ impl Packet for QueryThreadsAnswer {
             }
             v
         };
-        let v47 = {
-            let n = pk::dynamic_size(v46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
+        let v48 = {
+            let n = pk::dynamic_size(v47 as f64, 1.0, 0.0, 1, 32, "Threads")?;
             let mut a = pk::FixedVec::<ThreadType, 32>::new();
             for i in 0..n {
                 if a.push(ThreadType {
@@ -1490,26 +1505,26 @@ impl Packet for QueryThreadsAnswer {
                 sequence: v2,
                 status: v3,
                 timestamp: v4,
-                mapped_bytes: v34,
-                resident_bytes: v35,
-                locked_bytes: v36,
-                lock_limit_bytes: v37,
-                code_bytes: v38,
-                library_bytes: v39,
-                main_stack_bytes: v40,
-                heap_in_use_bytes: v41,
-                heap_free_bytes: v42,
-                large_block_bytes: v43,
-                first_thread: v44,
-                thread_total: v45,
-                threads: v47,
+                mapped_bytes: v35,
+                resident_bytes: v36,
+                locked_bytes: v37,
+                lock_limit_bytes: v38,
+                code_bytes: v39,
+                library_bytes: v40,
+                main_stack_bytes: v41,
+                heap_in_use_bytes: v42,
+                heap_free_bytes: v43,
+                large_block_bytes: v44,
+                first_thread: v45,
+                thread_total: v46,
+                threads: v48,
             },
             r.used(),
         ))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d46 = u8::try_from(pk::size_source(
+        let d47 = u8::try_from(pk::size_source(
             self.threads.len(),
             1.0,
             0.0,
@@ -1598,9 +1613,9 @@ impl Packet for QueryThreadsAnswer {
             32,
             pk::from_unsigned(self.thread_total as u64, 32, "ThreadTotal")?,
         )?;
-        w.be(8, pk::from_unsigned(d46 as u64, 8, "ThreadsTold")?)?;
+        w.be(8, pk::from_unsigned(d47 as u64, 8, "ThreadsTold")?)?;
         {
-            let n = pk::dynamic_size(d46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
+            let n = pk::dynamic_size(d47 as f64, 1.0, 0.0, 1, 32, "Threads")?;
             if self.threads.len() != n {
                 return Err(PacketError::BadSize { field: "Threads" });
             }
@@ -1825,15 +1840,15 @@ impl Packet for QueryConsolidatorAnswer {
                 criterion: "/TcsLink/Opcode == 54",
             });
         }
-        let v48 = r.be(32, "Node")? as u32;
-        let v49 = r.be(64, "Sent")? as u64;
-        let v50 = r.be(64, "SentAllNew")? as u64;
-        let v51 = r.be(64, "SentInterval")? as u64;
-        let v52 = r.be(64, "SentMoc")? as u64;
-        let v53 = r.be(64, "Refused")? as u64;
-        let v54 = r.be(32, "FirstInput")? as u32;
-        let v55 = r.be(32, "InputTotal")? as u32;
-        let v56 = {
+        let v49 = r.be(32, "Node")? as u32;
+        let v50 = r.be(64, "Sent")? as u64;
+        let v51 = r.be(64, "SentAllNew")? as u64;
+        let v52 = r.be(64, "SentInterval")? as u64;
+        let v53 = r.be(64, "SentMoc")? as u64;
+        let v54 = r.be(64, "Refused")? as u64;
+        let v55 = r.be(32, "FirstInput")? as u32;
+        let v56 = r.be(32, "InputTotal")? as u32;
+        let v57 = {
             let v = r.be(8, "InputsTold")? as u8;
             if !(v as i128 <= 32i128) {
                 return Err(PacketError::OutOfRange {
@@ -1842,8 +1857,8 @@ impl Packet for QueryConsolidatorAnswer {
             }
             v
         };
-        let v57 = {
-            let n = pk::dynamic_size(v56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
+        let v58 = {
+            let n = pk::dynamic_size(v57 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
             let mut a = pk::FixedVec::<InputCountsType, 32>::new();
             for i in 0..n {
                 if a.push(InputCountsType {
@@ -1862,22 +1877,22 @@ impl Packet for QueryConsolidatorAnswer {
                 sequence: v2,
                 status: v3,
                 timestamp: v4,
-                node: v48,
-                sent: v49,
-                sent_all_new: v50,
-                sent_interval: v51,
-                sent_moc: v52,
-                refused: v53,
-                first_input: v54,
-                input_total: v55,
-                inputs: v57,
+                node: v49,
+                sent: v50,
+                sent_all_new: v51,
+                sent_interval: v52,
+                sent_moc: v53,
+                refused: v54,
+                first_input: v55,
+                input_total: v56,
+                inputs: v58,
             },
             r.used(),
         ))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d56 = u8::try_from(pk::size_source(
+        let d57 = u8::try_from(pk::size_source(
             self.inputs.len(),
             1.0,
             0.0,
@@ -1918,9 +1933,9 @@ impl Packet for QueryConsolidatorAnswer {
             32,
             pk::from_unsigned(self.input_total as u64, 32, "InputTotal")?,
         )?;
-        w.be(8, pk::from_unsigned(d56 as u64, 8, "InputsTold")?)?;
+        w.be(8, pk::from_unsigned(d57 as u64, 8, "InputsTold")?)?;
         {
-            let n = pk::dynamic_size(d56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
+            let n = pk::dynamic_size(d57 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
             if self.inputs.len() != n {
                 return Err(PacketError::BadSize { field: "Inputs" });
             }
@@ -2098,17 +2113,17 @@ impl Packet for QueryStatusAnswer {
                 criterion: "/TcsLink/Opcode == 55",
             });
         }
-        let v58 = ErrorNumberType(r.be(16, "Segsend")? as i64);
-        let v59 = ErrorNumberType(r.be(16, "Signals")? as i64);
-        let v60 = ErrorNumberType(r.be(16, "Nodes")? as i64);
+        let v59 = ErrorNumberType(r.be(16, "Segsend")? as i64);
+        let v60 = ErrorNumberType(r.be(16, "Signals")? as i64);
+        let v61 = ErrorNumberType(r.be(16, "Nodes")? as i64);
         Ok((
             QueryStatusAnswer {
                 sequence: v2,
                 status: v3,
                 timestamp: v4,
-                segsend: v58,
-                signals: v59,
-                nodes: v60,
+                segsend: v59,
+                signals: v60,
+                nodes: v61,
             },
             r.used(),
         ))
@@ -2260,15 +2275,15 @@ impl Packet for Ping {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 1) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 1) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/Ping",
                 criterion: "Opcode = 1",
             });
         }
-        Ok((Ping { sequence: v62 }, r.used()))
+        Ok((Ping { sequence: v63 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -2379,19 +2394,19 @@ impl Packet for StartNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 48) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 48) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StartNode",
                 criterion: "Opcode = 48",
             });
         }
-        let v63 = r.be(32, "Node")? as u32;
+        let v64 = r.be(32, "Node")? as u32;
         Ok((
             StartNode {
-                sequence: v62,
-                node: v63,
+                sequence: v63,
+                node: v64,
             },
             r.used(),
         ))
@@ -2508,19 +2523,19 @@ impl Packet for StopNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 49) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 49) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StopNode",
                 criterion: "Opcode = 49",
             });
         }
-        let v64 = r.be(32, "Node")? as u32;
+        let v65 = r.be(32, "Node")? as u32;
         Ok((
             StopNode {
-                sequence: v62,
-                node: v64,
+                sequence: v63,
+                node: v65,
             },
             r.used(),
         ))
@@ -2644,16 +2659,16 @@ impl Packet for SetNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 50) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 50) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/SetNode",
                 criterion: "Opcode = 50",
             });
         }
-        let v65 = r.be(32, "Node")? as u32;
-        let v66 = pk::read_fixed_string::<64, 65>(
+        let v66 = r.be(32, "Node")? as u32;
+        let v67 = pk::read_fixed_string::<64, 65>(
             &mut r,
             &StringSpec {
                 fixed_bits: None,
@@ -2664,7 +2679,7 @@ impl Packet for SetNode {
             },
             "Attribute",
         )?;
-        let v67 = {
+        let v68 = {
             let v = r.be(16, "ValueLength")? as u16;
             if !(v as i128 <= 256i128) {
                 return Err(PacketError::OutOfRange {
@@ -2673,23 +2688,23 @@ impl Packet for SetNode {
             }
             v
         };
-        let v68 = r.fixed_bytes::<256>(
-            pk::dynamic_size(v67 as f64, 8.0, 0.0, 8, 256, "Value")?,
+        let v69 = r.fixed_bytes::<256>(
+            pk::dynamic_size(v68 as f64, 8.0, 0.0, 8, 256, "Value")?,
             "Value",
         )?;
         Ok((
             SetNode {
-                sequence: v62,
-                node: v65,
-                attribute: v66,
-                value_: v68,
+                sequence: v63,
+                node: v66,
+                attribute: v67,
+                value_: v69,
             },
             r.used(),
         ))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d67 = u16::try_from(pk::size_source(
+        let d68 = u16::try_from(pk::size_source(
             self.value_.len(),
             8.0,
             0.0,
@@ -2715,9 +2730,9 @@ impl Packet for SetNode {
             &self.attribute,
             "Attribute",
         )?;
-        w.be(16, pk::from_unsigned(d67 as u64, 16, "ValueLength")?)?;
+        w.be(16, pk::from_unsigned(d68 as u64, 16, "ValueLength")?)?;
         {
-            let n = pk::dynamic_size(d67 as f64, 8.0, 0.0, 8, 256, "Value")?;
+            let n = pk::dynamic_size(d68 as f64, 8.0, 0.0, 8, 256, "Value")?;
             if self.value_.len() != n {
                 return Err(PacketError::BadSize { field: "Value" });
             }
@@ -2834,19 +2849,19 @@ impl Packet for QueryNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 51) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 51) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNode",
                 criterion: "Opcode = 51",
             });
         }
-        let v69 = r.be(32, "Node")? as u32;
+        let v70 = r.be(32, "Node")? as u32;
         Ok((
             QueryNode {
-                sequence: v62,
-                node: v69,
+                sequence: v63,
+                node: v70,
             },
             r.used(),
         ))
@@ -2963,19 +2978,19 @@ impl Packet for QueryNodeSample {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 52) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 52) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNodeSample",
                 criterion: "Opcode = 52",
             });
         }
-        let v70 = r.be(32, "Node")? as u32;
+        let v71 = r.be(32, "Node")? as u32;
         Ok((
             QueryNodeSample {
-                sequence: v62,
-                node: v70,
+                sequence: v63,
+                node: v71,
             },
             r.used(),
         ))
@@ -3092,19 +3107,19 @@ impl Packet for QueryThreads {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 53) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 53) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryThreads",
                 criterion: "Opcode = 53",
             });
         }
-        let v71 = r.be(32, "First")? as u32;
+        let v72 = r.be(32, "First")? as u32;
         Ok((
             QueryThreads {
-                sequence: v62,
-                first: v71,
+                sequence: v63,
+                first: v72,
             },
             r.used(),
         ))
@@ -3223,21 +3238,21 @@ impl Packet for QueryConsolidator {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 54) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 54) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryConsolidator",
                 criterion: "Opcode = 54",
             });
         }
-        let v72 = r.be(32, "Node")? as u32;
-        let v73 = r.be(32, "First")? as u32;
+        let v73 = r.be(32, "Node")? as u32;
+        let v74 = r.be(32, "First")? as u32;
         Ok((
             QueryConsolidator {
-                sequence: v62,
-                node: v72,
-                first: v73,
+                sequence: v63,
+                node: v73,
+                first: v74,
             },
             r.used(),
         ))
@@ -3355,15 +3370,15 @@ impl Packet for QueryStatus {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if !((v61 as i128) == 55) {
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if !((v62 as i128) == 55) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryStatus",
                 criterion: "Opcode = 55",
             });
         }
-        Ok((QueryStatus { sequence: v62 }, r.used()))
+        Ok((QueryStatus { sequence: v63 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -3481,6 +3496,7 @@ impl Packet for AnswerLayoutKind {
             let v20 = r.be(64, "Strangers")? as u64;
             let v21 = r.be(8, "MovedKnown")? != 0;
             let v22 = r.be(64, "LastMoved")? as u64;
+            let v23 = ErrorNumberType(r.be(16, "Thread")? as i64);
             return Ok((
                 Self::QueryNodeAnswer(QueryNodeAnswer {
                     sequence: v2,
@@ -3500,56 +3516,57 @@ impl Packet for AnswerLayoutKind {
                     strangers: v20,
                     moved_known: v21,
                     last_moved: v22,
+                    thread: v23,
                 }),
                 r.used(),
             ));
         }
         if (v1 as i128) == 52 {
-            let v23 = r.be(32, "Node")? as u32;
-            let v24 = r.be(8, "TakenKnown")? != 0;
-            let v25 = r.be(64, "TakenTime")? as u64;
-            let v26 = r.be(8, "TakenLength")? as u8;
-            let v27 = r.be(32, "TakenTotal")? as u32;
-            let v28 = r.fixed_bytes::<8>(8, "TakenBytesShown")?;
-            let v29 = r.be(8, "GivenKnown")? != 0;
-            let v30 = r.be(64, "GivenTime")? as u64;
-            let v31 = r.be(8, "GivenLength")? as u8;
-            let v32 = r.be(32, "GivenTotal")? as u32;
-            let v33 = r.fixed_bytes::<8>(8, "GivenBytesShown")?;
+            let v24 = r.be(32, "Node")? as u32;
+            let v25 = r.be(8, "TakenKnown")? != 0;
+            let v26 = r.be(64, "TakenTime")? as u64;
+            let v27 = r.be(8, "TakenLength")? as u8;
+            let v28 = r.be(32, "TakenTotal")? as u32;
+            let v29 = r.fixed_bytes::<8>(8, "TakenBytesShown")?;
+            let v30 = r.be(8, "GivenKnown")? != 0;
+            let v31 = r.be(64, "GivenTime")? as u64;
+            let v32 = r.be(8, "GivenLength")? as u8;
+            let v33 = r.be(32, "GivenTotal")? as u32;
+            let v34 = r.fixed_bytes::<8>(8, "GivenBytesShown")?;
             return Ok((
                 Self::QueryNodeSampleAnswer(QueryNodeSampleAnswer {
                     sequence: v2,
                     status: v3,
                     timestamp: v4,
-                    node: v23,
-                    taken_known: v24,
-                    taken_time: v25,
-                    taken_length: v26,
-                    taken_total: v27,
-                    taken_bytes_shown: v28,
-                    given_known: v29,
-                    given_time: v30,
-                    given_length: v31,
-                    given_total: v32,
-                    given_bytes_shown: v33,
+                    node: v24,
+                    taken_known: v25,
+                    taken_time: v26,
+                    taken_length: v27,
+                    taken_total: v28,
+                    taken_bytes_shown: v29,
+                    given_known: v30,
+                    given_time: v31,
+                    given_length: v32,
+                    given_total: v33,
+                    given_bytes_shown: v34,
                 }),
                 r.used(),
             ));
         }
         if (v1 as i128) == 53 {
-            let v34 = r.be(64, "MappedBytes")? as u64;
-            let v35 = r.be(64, "ResidentBytes")? as u64;
-            let v36 = r.be(64, "LockedBytes")? as u64;
-            let v37 = r.be(64, "LockLimitBytes")? as u64;
-            let v38 = r.be(64, "CodeBytes")? as u64;
-            let v39 = r.be(64, "LibraryBytes")? as u64;
-            let v40 = r.be(64, "MainStackBytes")? as u64;
-            let v41 = r.be(64, "HeapInUseBytes")? as u64;
-            let v42 = r.be(64, "HeapFreeBytes")? as u64;
-            let v43 = r.be(64, "LargeBlockBytes")? as u64;
-            let v44 = r.be(32, "FirstThread")? as u32;
-            let v45 = r.be(32, "ThreadTotal")? as u32;
-            let v46 = {
+            let v35 = r.be(64, "MappedBytes")? as u64;
+            let v36 = r.be(64, "ResidentBytes")? as u64;
+            let v37 = r.be(64, "LockedBytes")? as u64;
+            let v38 = r.be(64, "LockLimitBytes")? as u64;
+            let v39 = r.be(64, "CodeBytes")? as u64;
+            let v40 = r.be(64, "LibraryBytes")? as u64;
+            let v41 = r.be(64, "MainStackBytes")? as u64;
+            let v42 = r.be(64, "HeapInUseBytes")? as u64;
+            let v43 = r.be(64, "HeapFreeBytes")? as u64;
+            let v44 = r.be(64, "LargeBlockBytes")? as u64;
+            let v45 = r.be(32, "FirstThread")? as u32;
+            let v46 = r.be(32, "ThreadTotal")? as u32;
+            let v47 = {
                 let v = r.be(8, "ThreadsTold")? as u8;
                 if !(v as i128 <= 32i128) {
                     return Err(PacketError::OutOfRange {
@@ -3558,9 +3575,9 @@ impl Packet for AnswerLayoutKind {
                 }
                 v
             };
-            let v47 = {
+            let v48 = {
                 let n =
-                    pk::dynamic_size(v46 as f64, 1.0, 0.0, 1, 32, "Threads")?;
+                    pk::dynamic_size(v47 as f64, 1.0, 0.0, 1, 32, "Threads")?;
                 let mut a = pk::FixedVec::<ThreadType, 32>::new();
                 for i in 0..n {
                     if a.push(ThreadType {
@@ -3582,33 +3599,33 @@ impl Packet for AnswerLayoutKind {
                     sequence: v2,
                     status: v3,
                     timestamp: v4,
-                    mapped_bytes: v34,
-                    resident_bytes: v35,
-                    locked_bytes: v36,
-                    lock_limit_bytes: v37,
-                    code_bytes: v38,
-                    library_bytes: v39,
-                    main_stack_bytes: v40,
-                    heap_in_use_bytes: v41,
-                    heap_free_bytes: v42,
-                    large_block_bytes: v43,
-                    first_thread: v44,
-                    thread_total: v45,
-                    threads: v47,
+                    mapped_bytes: v35,
+                    resident_bytes: v36,
+                    locked_bytes: v37,
+                    lock_limit_bytes: v38,
+                    code_bytes: v39,
+                    library_bytes: v40,
+                    main_stack_bytes: v41,
+                    heap_in_use_bytes: v42,
+                    heap_free_bytes: v43,
+                    large_block_bytes: v44,
+                    first_thread: v45,
+                    thread_total: v46,
+                    threads: v48,
                 }),
                 r.used(),
             ));
         }
         if (v1 as i128) == 54 {
-            let v48 = r.be(32, "Node")? as u32;
-            let v49 = r.be(64, "Sent")? as u64;
-            let v50 = r.be(64, "SentAllNew")? as u64;
-            let v51 = r.be(64, "SentInterval")? as u64;
-            let v52 = r.be(64, "SentMoc")? as u64;
-            let v53 = r.be(64, "Refused")? as u64;
-            let v54 = r.be(32, "FirstInput")? as u32;
-            let v55 = r.be(32, "InputTotal")? as u32;
-            let v56 = {
+            let v49 = r.be(32, "Node")? as u32;
+            let v50 = r.be(64, "Sent")? as u64;
+            let v51 = r.be(64, "SentAllNew")? as u64;
+            let v52 = r.be(64, "SentInterval")? as u64;
+            let v53 = r.be(64, "SentMoc")? as u64;
+            let v54 = r.be(64, "Refused")? as u64;
+            let v55 = r.be(32, "FirstInput")? as u32;
+            let v56 = r.be(32, "InputTotal")? as u32;
+            let v57 = {
                 let v = r.be(8, "InputsTold")? as u8;
                 if !(v as i128 <= 32i128) {
                     return Err(PacketError::OutOfRange {
@@ -3617,9 +3634,9 @@ impl Packet for AnswerLayoutKind {
                 }
                 v
             };
-            let v57 = {
+            let v58 = {
                 let n =
-                    pk::dynamic_size(v56 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
+                    pk::dynamic_size(v57 as f64, 1.0, 0.0, 1, 32, "Inputs")?;
                 let mut a = pk::FixedVec::<InputCountsType, 32>::new();
                 for i in 0..n {
                     if a.push(InputCountsType {
@@ -3638,31 +3655,31 @@ impl Packet for AnswerLayoutKind {
                     sequence: v2,
                     status: v3,
                     timestamp: v4,
-                    node: v48,
-                    sent: v49,
-                    sent_all_new: v50,
-                    sent_interval: v51,
-                    sent_moc: v52,
-                    refused: v53,
-                    first_input: v54,
-                    input_total: v55,
-                    inputs: v57,
+                    node: v49,
+                    sent: v50,
+                    sent_all_new: v51,
+                    sent_interval: v52,
+                    sent_moc: v53,
+                    refused: v54,
+                    first_input: v55,
+                    input_total: v56,
+                    inputs: v58,
                 }),
                 r.used(),
             ));
         }
         if (v1 as i128) == 55 {
-            let v58 = ErrorNumberType(r.be(16, "Segsend")? as i64);
-            let v59 = ErrorNumberType(r.be(16, "Signals")? as i64);
-            let v60 = ErrorNumberType(r.be(16, "Nodes")? as i64);
+            let v59 = ErrorNumberType(r.be(16, "Segsend")? as i64);
+            let v60 = ErrorNumberType(r.be(16, "Signals")? as i64);
+            let v61 = ErrorNumberType(r.be(16, "Nodes")? as i64);
             return Ok((
                 Self::QueryStatusAnswer(QueryStatusAnswer {
                     sequence: v2,
                     status: v3,
                     timestamp: v4,
-                    segsend: v58,
-                    signals: v59,
-                    nodes: v60,
+                    segsend: v59,
+                    signals: v60,
+                    nodes: v61,
                 }),
                 r.used(),
             ));
@@ -3959,34 +3976,34 @@ impl Packet for TcsCommandKind {
     /// document order) whose criteria match, recursively.
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v61 = r.be(8, "Opcode")? as u8;
-        let v62 = r.be(32, "Sequence")? as u32;
-        if (v61 as i128) == 1 {
-            return Ok((Self::Ping(Ping { sequence: v62 }), r.used()));
+        let v62 = r.be(8, "Opcode")? as u8;
+        let v63 = r.be(32, "Sequence")? as u32;
+        if (v62 as i128) == 1 {
+            return Ok((Self::Ping(Ping { sequence: v63 }), r.used()));
         }
-        if (v61 as i128) == 48 {
-            let v63 = r.be(32, "Node")? as u32;
-            return Ok((
-                Self::StartNode(StartNode {
-                    sequence: v62,
-                    node: v63,
-                }),
-                r.used(),
-            ));
-        }
-        if (v61 as i128) == 49 {
+        if (v62 as i128) == 48 {
             let v64 = r.be(32, "Node")? as u32;
             return Ok((
-                Self::StopNode(StopNode {
-                    sequence: v62,
+                Self::StartNode(StartNode {
+                    sequence: v63,
                     node: v64,
                 }),
                 r.used(),
             ));
         }
-        if (v61 as i128) == 50 {
+        if (v62 as i128) == 49 {
             let v65 = r.be(32, "Node")? as u32;
-            let v66 = pk::read_fixed_string::<64, 65>(
+            return Ok((
+                Self::StopNode(StopNode {
+                    sequence: v63,
+                    node: v65,
+                }),
+                r.used(),
+            ));
+        }
+        if (v62 as i128) == 50 {
+            let v66 = r.be(32, "Node")? as u32;
+            let v67 = pk::read_fixed_string::<64, 65>(
                 &mut r,
                 &StringSpec {
                     fixed_bits: None,
@@ -3997,7 +4014,7 @@ impl Packet for TcsCommandKind {
                 },
                 "Attribute",
             )?;
-            let v67 = {
+            let v68 = {
                 let v = r.be(16, "ValueLength")? as u16;
                 if !(v as i128 <= 256i128) {
                     return Err(PacketError::OutOfRange {
@@ -4006,65 +4023,65 @@ impl Packet for TcsCommandKind {
                 }
                 v
             };
-            let v68 = r.fixed_bytes::<256>(
-                pk::dynamic_size(v67 as f64, 8.0, 0.0, 8, 256, "Value")?,
+            let v69 = r.fixed_bytes::<256>(
+                pk::dynamic_size(v68 as f64, 8.0, 0.0, 8, 256, "Value")?,
                 "Value",
             )?;
             return Ok((
                 Self::SetNode(SetNode {
-                    sequence: v62,
-                    node: v65,
-                    attribute: v66,
-                    value_: v68,
+                    sequence: v63,
+                    node: v66,
+                    attribute: v67,
+                    value_: v69,
                 }),
                 r.used(),
             ));
         }
-        if (v61 as i128) == 51 {
-            let v69 = r.be(32, "Node")? as u32;
-            return Ok((
-                Self::QueryNode(QueryNode {
-                    sequence: v62,
-                    node: v69,
-                }),
-                r.used(),
-            ));
-        }
-        if (v61 as i128) == 52 {
+        if (v62 as i128) == 51 {
             let v70 = r.be(32, "Node")? as u32;
             return Ok((
-                Self::QueryNodeSample(QueryNodeSample {
-                    sequence: v62,
+                Self::QueryNode(QueryNode {
+                    sequence: v63,
                     node: v70,
                 }),
                 r.used(),
             ));
         }
-        if (v61 as i128) == 53 {
-            let v71 = r.be(32, "First")? as u32;
+        if (v62 as i128) == 52 {
+            let v71 = r.be(32, "Node")? as u32;
+            return Ok((
+                Self::QueryNodeSample(QueryNodeSample {
+                    sequence: v63,
+                    node: v71,
+                }),
+                r.used(),
+            ));
+        }
+        if (v62 as i128) == 53 {
+            let v72 = r.be(32, "First")? as u32;
             return Ok((
                 Self::QueryThreads(QueryThreads {
-                    sequence: v62,
-                    first: v71,
+                    sequence: v63,
+                    first: v72,
                 }),
                 r.used(),
             ));
         }
-        if (v61 as i128) == 54 {
-            let v72 = r.be(32, "Node")? as u32;
-            let v73 = r.be(32, "First")? as u32;
+        if (v62 as i128) == 54 {
+            let v73 = r.be(32, "Node")? as u32;
+            let v74 = r.be(32, "First")? as u32;
             return Ok((
                 Self::QueryConsolidator(QueryConsolidator {
-                    sequence: v62,
-                    node: v72,
-                    first: v73,
+                    sequence: v63,
+                    node: v73,
+                    first: v74,
                 }),
                 r.used(),
             ));
         }
-        if (v61 as i128) == 55 {
+        if (v62 as i128) == 55 {
             return Ok((
-                Self::QueryStatus(QueryStatus { sequence: v62 }),
+                Self::QueryStatus(QueryStatus { sequence: v63 }),
                 r.used(),
             ));
         }
@@ -4341,8 +4358,8 @@ impl From<QueryStatus> for TcsCommandKind {
 // Every type here can be sent to another thread and shared between threads.
 const _: () = {
     tcsxtce::assert_send_sync::<StatusType>();
-    tcsxtce::assert_send_sync::<ThreadRoleType>();
     tcsxtce::assert_send_sync::<ErrorNumberType>();
+    tcsxtce::assert_send_sync::<ThreadRoleType>();
     tcsxtce::assert_send_sync::<ThreadType>();
     tcsxtce::assert_send_sync::<InputCountsType>();
     tcsxtce::assert_send_sync::<AlarmMonitor>();

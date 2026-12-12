@@ -474,9 +474,10 @@ alone is also compiled as C99 and as C++11.</p>
 <h1 id="known-limits">Known limits</h1>
 <ul>
 <li><strong>A query’s counts are not given.</strong>
-<code>tcs_client_query_node</code> says whether a node is running; the
-counts of what it has moved, which tcsmoc’s answer carries, have no C
-spelling yet.</li>
+<code>tcs_client_query_node</code> says whether a node is running, and
+what became of its thread (<code>TCS_NO_THREAD</code> where it could not
+be started); the counts of what it has moved, which tcsmoc’s answer
+carries, have no C spelling yet.</li>
 <li><strong>One thread per handle.</strong> A handle is used from one
 thread at a time; nothing in the library locks one.
 <code>tcs_last_error()</code> is per thread.</li>

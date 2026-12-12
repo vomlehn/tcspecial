@@ -20,7 +20,7 @@ tcspecial:
     reset_interval: "1 s"
     send: "127.0.0.4:17500"
   gateway: "yamcs"
-  interface: "dbee4de7bbbe06add245ed736d14d84a"
+  interface: "f15fb48a4356b5fb0a946594c2429773"
   log:
     directory: "/tmp/telemetry/thermostat-yamcs"
     segment_size: "65536"

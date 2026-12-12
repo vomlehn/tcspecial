@@ -28,7 +28,7 @@ tcspecial:
   # commands' in tcs_cmd, and the readings' in device_telemetry and the
   # gateway node.
   gateway: "yamcs"
-  interface: "dbee4de7bbbe06add245ed736d14d84a"
+  interface: "f15fb48a4356b5fb0a946594c2429773"
   log:
     directory: "/tmp/telemetry/building-a-vehicle"
     segment_size: "65536"

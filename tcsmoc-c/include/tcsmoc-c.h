@@ -1487,9 +1487,12 @@ int tcs_client_stop_node(tcs_client *client, uint32_t node, tcs_status *status);
  * @param node     The node's id, from tcs_configuration_node_id().
  * @param status   Where what the vehicle answered is written.
  * @param enabled  Where 1 is written when the node is running, 0 when not.
+ * @param thread   Where a tcs_error_number for the node's thread is
+ *                 written: TCS_NO_THREAD where it could not be started,
+ *                 which is why a node nobody stopped is stopped.
  * @return         0, or -1 on an error. */
 int tcs_client_query_node(tcs_client *client, uint32_t node, tcs_status *status,
-                          int *enabled);
+                          int *enabled, int *thread);
 
 /** Sends RESTART_ARM, to arm a restart onto a configuration the vehicle
  * holds. One it does not hold is answered TCS_STATUS_NOT_FOUND, and nothing

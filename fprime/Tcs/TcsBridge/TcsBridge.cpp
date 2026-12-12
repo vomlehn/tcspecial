@@ -484,7 +484,9 @@ void TcsBridge::QUERY_NODE_cmdHandler(FwOpcodeType opCode, U32 cmdSeq,
 	}
 	tcs_status status = TCS_STATUS_FAILURE;
 	int enabled = 0;
-	if (tcs_client_query_node(m_client, id, &status, &enabled) != 0) {
+	int thread = TCS_NO_ERROR;
+	if (tcs_client_query_node(m_client, id, &status, &enabled, &thread) !=
+	    0) {
 		this->log_WARNING_LO_CommandFailed(
 			Fw::String("QUERY_NODE"), Fw::String(tcs_last_error()));
 		this->cmdResponse_out(opCode, cmdSeq,
@@ -499,7 +501,8 @@ void TcsBridge::QUERY_NODE_cmdHandler(FwOpcodeType opCode, U32 cmdSeq,
 				      Fw::CmdResponse::EXECUTION_ERROR);
 		return;
 	}
-	this->log_ACTIVITY_HI_NodeQueried(node, enabled != 0);
+	this->log_ACTIVITY_HI_NodeQueried(
+		node, enabled != 0, Fw::String(tcs_error_number_name(thread)));
 	this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 

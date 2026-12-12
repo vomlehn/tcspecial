@@ -212,6 +212,11 @@ pub const ACTIVE_STATUS: &str = "Active";
 /// What a panel's status says of a node the spacecraft says is stopped.
 pub const STOPPED_STATUS: &str = "Stopped";
 
+/// What a panel's status says of a node the spacecraft left stopped
+/// because its thread could not be started: an error to put right, shown
+/// apart from a node an operator stopped. Enable tries the thread again.
+pub const NO_THREAD_STATUS: &str = "No thread";
+
 /// What a panel's status says where nobody can speak for its node.
 ///
 /// Where every panel starts: a MOC that has just come up has been told
@@ -1507,7 +1512,7 @@ type Reply = (usize, Answered, Option<Consolidated>);
 /// whether the node is running and what it has moved; or why there was no
 /// answer.
 type Answered =
-    Result<(tcsprotocol::CommandStatus, bool, tcsprotocol::NodeCounts), String>;
+    Result<(tcsprotocol::CommandStatus, tcsmoc::NodeAnswer), String>;
 
 /// The nodes of the panels, each panel's node once, in the panels' order:
 /// every one, or with `declined`, every one the operator has not stopped.
@@ -1612,17 +1617,14 @@ fn show_node_answers(
         match answer {
             // No such node aboard: a tcspecial flying another configuration,
             // which nobody here can speak for.
-            Ok((tcsprotocol::CommandStatus::NotFound, _, _)) => {
+            Ok((tcsprotocol::CommandStatus::NotFound, _)) => {
                 info.status = SharedString::from(UNKNOWN_STATUS);
                 said.push(format!("{}: {}", info.name, info.status));
                 model.set_row_data(*row, info);
             }
-            Ok((status, enabled, counts)) if status.is_success() => {
-                info.status = SharedString::from(if *enabled {
-                    ACTIVE_STATUS
-                } else {
-                    STOPPED_STATUS
-                });
+            Ok((status, node)) if status.is_success() => {
+                info.status = SharedString::from(status_word(node));
+                let counts = &node.counts;
                 let consolidated = match consolidated {
                     None => String::new(),
                     Some(Ok((sent, inputs))) => format!(
@@ -1643,11 +1645,31 @@ fn show_node_answers(
                 said.push(format!("{}: {}", info.name, info.status));
                 model.set_row_data(*row, info);
             }
-            Ok((status, _, _)) => said.push(format!("{}: {status}", info.name)),
+            Ok((status, _)) => said.push(format!("{}: {status}", info.name)),
             Err(e) => said.push(format!("{}: no answer ({e})", info.name)),
         }
     }
     said.join("; ")
+}
+
+/// The word a panel's status says of a node, from what QUERY_NODE said.
+///
+/// # Arguments
+///
+/// * `node` - What the vehicle said of the node.
+///
+/// # Returns
+///
+/// [`ACTIVE_STATUS`], [`NO_THREAD_STATUS`] for a node stopped because its
+/// thread could not be started, or [`STOPPED_STATUS`].
+fn status_word(node: &tcsmoc::NodeAnswer) -> &'static str {
+    if node.enabled {
+        ACTIVE_STATUS
+    } else if node.thread == tcsprotocol::status::ErrorNumber::NoThread {
+        NO_THREAD_STATUS
+    } else {
+        STOPPED_STATUS
+    }
 }
 
 /// Asks each panel's node what it is doing and has moved, and shows it:
@@ -4901,20 +4923,64 @@ vehicle:
     /// known to be true now.
     #[test]
     fn losing_contact_makes_every_status_stale() {
-        let rows: Vec<DHInfo> = [ACTIVE_STATUS, STOPPED_STATUS, UNKNOWN_STATUS]
-            .into_iter()
-            .map(|status| DHInfo {
-                status: SharedString::from(status),
-                ..Default::default()
-            })
-            .collect();
+        let rows: Vec<DHInfo> = [
+            ACTIVE_STATUS,
+            STOPPED_STATUS,
+            NO_THREAD_STATUS,
+            UNKNOWN_STATUS,
+        ]
+        .into_iter()
+        .map(|status| DHInfo {
+            status: SharedString::from(status),
+            ..Default::default()
+        })
+        .collect();
         let model = ModelRc::from(Rc::new(VecModel::from(rows)));
 
         every_node_lost_contact(&model);
 
         let statuses: Vec<String> =
             model.iter().map(|info| info.status.to_string()).collect();
-        assert_eq!(statuses, [STALE_STATUS; 3]);
+        assert_eq!(statuses, [STALE_STATUS; 4]);
+    }
+
+    /// A node the vehicle left stopped because its thread could not be
+    /// started says so, apart from one an operator stopped, and Last
+    /// Response says it too.
+    #[test]
+    fn a_node_without_its_thread_says_no_thread() {
+        let rows: Vec<DHInfo> = ["threadless", "stopped", "running"]
+            .into_iter()
+            .map(|name| DHInfo {
+                name: SharedString::from(name),
+                status: SharedString::from(UNKNOWN_STATUS),
+                ..Default::default()
+            })
+            .collect();
+        let model = ModelRc::from(Rc::new(VecModel::from(rows)));
+        let answer = |enabled, thread| {
+            Ok((
+                tcsprotocol::CommandStatus::Success,
+                tcsmoc::NodeAnswer {
+                    enabled,
+                    thread,
+                    counts: tcsprotocol::NodeCounts::default(),
+                },
+            ))
+        };
+        use tcsprotocol::status::ErrorNumber;
+        let answers: Vec<Reply> = vec![
+            (0, answer(false, ErrorNumber::NoThread), None),
+            (1, answer(false, ErrorNumber::NoError), None),
+            (2, answer(true, ErrorNumber::NoError), None),
+        ];
+
+        let said = show_node_answers(&model, &answers);
+
+        let statuses: Vec<String> =
+            model.iter().map(|info| info.status.to_string()).collect();
+        assert_eq!(statuses, [NO_THREAD_STATUS, STOPPED_STATUS, ACTIVE_STATUS]);
+        assert!(said.contains("threadless: No thread"), "{said}");
     }
 
     /// The thermostat sends nothing to the ground, its decisions going to

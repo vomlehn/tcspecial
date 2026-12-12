@@ -2349,7 +2349,7 @@ section every configuration holds, and it is required of every one of them.</p>
 <pre class="code yaml literal-block">
 <span class="name tag">tcspecial</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="name tag">gateway</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">radio</span><span class="whitespace">
-  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;dbee4de7bbbe06add245ed736d14d84a&quot;</span><span class="whitespace">
+  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;f15fb48a4356b5fb0a946594c2429773&quot;</span><span class="whitespace">
   </span><span class="name tag">tcs_cmd</span><span class="punctuation">:</span><span class="whitespace">
     </span><span class="name tag">recv</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.0.0.0:4000</span><span class="whitespace">
     </span><span class="name tag">send</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">127.0.0.1:4100</span><span class="whitespace">
@@ -5219,7 +5219,9 @@ computation, a log and a device are each something the ground can stop.</dd>
 running. Both, because they are read together: counts that have stopped
 going up mean one thing for a node the ground disabled and another for one
 that is running, and an operator who had to ask twice to tell those apart
-would be asking twice every time.</dd>
+would be asking twice every time. And what became of the node's
+thread: <tt class="docutils literal">NoThread</tt> where it could not be started, which is why a
+node nobody stopped is stopped (see <a class="reference internal" href="#the-vehicle-s-status">The vehicle's status</a>).</dd>
 <dt><tt class="docutils literal">QUERY_NODE_SAMPLE</tt></dt>
 <dd>The last datum that node moved each way, for an operator who wants to see
 the bytes rather than a count of them.</dd>
@@ -6740,10 +6742,12 @@ and the vehicle runs without it.</dd>
 <dd><p class="first">The status answers, in this order, for <tt class="docutils literal">segsend</tt>; for <tt class="docutils literal">signals</tt>,
 the thread that takes SIGINT and SIGTERM; and for <tt class="docutils literal">nodes</tt>, the
 nodes' threads, <tt class="docutils literal">NoThread</tt> while any node's could not be started.
-QUERY_NODE says which node: each is left disabled.</p>
+QUERY_NODE says which node: each is left disabled, and its answer's
+<tt class="docutils literal">Thread</tt> is <tt class="docutils literal">NoThread</tt>.</p>
 <p class="last"><strong>Built</strong> (2026-12-11): <tt class="docutils literal">Signals</tt> and <tt class="docutils literal">Nodes</tt> after <tt class="docutils literal">Segsend</tt>
 in <tt class="docutils literal">QueryStatusAnswer</tt>, set by <tt class="docutils literal"><span class="pre">runtime::signals</span></tt> and
-<tt class="docutils literal"><span class="pre">runtime::system</span></tt>.</p>
+<tt class="docutils literal"><span class="pre">runtime::system</span></tt>; <tt class="docutils literal">Thread</tt> last in <tt class="docutils literal">QueryNodeAnswer</tt>, from
+each node's state, which <tt class="docutils literal"><span class="pre">runtime::system</span></tt> marks.</p>
 </dd>
 <dt>Requirement</dt>
 <dd>Every beacon carries a <em>status flag</em>, <tt class="docutils literal"><span class="pre">ask-status</span></tt> while any error

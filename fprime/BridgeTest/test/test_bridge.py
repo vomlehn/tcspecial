@@ -214,7 +214,8 @@ def test_a_node_that_is_no_consolidator_is_refused_its_counts(fprime_test_api):
 def test_a_node_is_stopped_and_started_again(fprime_test_api):
     node_command(fprime_test_api, "QUERY_NODE", "thermometer")
     fprime_test_api.assert_event(
-        of_bridge("NodeQueried"), ["thermometer", True], timeout=ANSWERING
+        of_bridge("NodeQueried"), ["thermometer", True, "NoError"],
+        timeout=ANSWERING
     )
     node_command(fprime_test_api, "STOP_NODE", "thermometer")
     fprime_test_api.assert_event(
@@ -224,12 +225,14 @@ def test_a_node_is_stopped_and_started_again(fprime_test_api):
     )
     node_command(fprime_test_api, "QUERY_NODE", "thermometer")
     fprime_test_api.assert_event(
-        of_bridge("NodeQueried"), ["thermometer", False], timeout=ANSWERING
+        of_bridge("NodeQueried"), ["thermometer", False, "NoError"],
+        timeout=ANSWERING
     )
     node_command(fprime_test_api, "START_NODE", "thermometer")
     node_command(fprime_test_api, "QUERY_NODE", "thermometer")
     fprime_test_api.assert_event(
-        of_bridge("NodeQueried"), ["thermometer", True], timeout=ANSWERING
+        of_bridge("NodeQueried"), ["thermometer", True, "NoError"],
+        timeout=ANSWERING
     )
 
 

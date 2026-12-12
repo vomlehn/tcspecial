@@ -153,8 +153,7 @@ fn a_ground_station_commands_a_vehicle_on_a_cfs_bus() {
     while !matched.for_commanding() && Instant::now() < deadline {
         tcsos::thread::sleep(Duration::from_millis(50));
     }
-    let (status, _, _) =
-        client.query_node(NodeId(1)).expect("the node is asked");
+    let (status, _) = client.query_node(NodeId(1)).expect("the node is asked");
     assert_eq!(status, CommandStatus::Success);
 
     // A reading, through the gateway node it is drawn into.

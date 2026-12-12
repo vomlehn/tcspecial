@@ -2207,6 +2207,7 @@ pub unsafe extern "C" fn tcs_client_stop_node(
 /// * `node`    - The node's id.
 /// * `status`  - Where what the vehicle answered is written.
 /// * `enabled` - Where 1 is written when the node is running, 0 when not.
+/// * `thread`  - Where the error number of the node's thread is written.
 ///
 /// # Returns
 ///
@@ -2214,24 +2215,28 @@ pub unsafe extern "C" fn tcs_client_stop_node(
 ///
 /// # Safety
 ///
-/// As [`tcs_client_connect`]; `status` and `enabled` NULL or writable.
+/// As [`tcs_client_connect`]; `status`, `enabled` and `thread` NULL or
+/// writable.
 #[no_mangle]
 pub unsafe extern "C" fn tcs_client_query_node(
     client: *mut tcs_client,
     node: u32,
     status: *mut c_int,
     enabled: *mut c_int,
+    thread: *mut c_int,
 ) -> c_int {
     guard(-1, || {
         let link = handle_of_mut(client, "the client")?;
         let status_out = out_of(status, "the status")?;
         let enabled_out = out_of(enabled, "enabled")?;
-        let (answered, running, _) = link
+        let thread_out = out_of(thread, "the thread")?;
+        let (answered, said) = link
             .client
             .query_node(NodeId(node))
             .map_err(|e| fail(format_args!("QUERY_NODE {node}: {e}")))?;
         *status_out = status_number(answered);
-        *enabled_out = c_int::from(running);
+        *enabled_out = c_int::from(said.enabled);
+        *thread_out = c_int::from(said.thread.to_u16());
         Ok(0)
     })
 }

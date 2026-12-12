@@ -219,6 +219,9 @@
            says it has. -->
       <Parameter name="MovedKnown" parameterTypeRef="FlagType"/>
       <Parameter name="LastMoved" parameterTypeRef="U64Type"/>
+      <!-- A node's thread: NoThread where it could not be started, when
+           the node is left disabled until the ground enables it. -->
+      <Parameter name="Thread" parameterTypeRef="ErrorNumberType"/>
       <!-- The last datum a node moved each way: whether one has, when, how
            many bytes of it are shown, how many it had, and the first eight
            of them. -->
@@ -343,6 +346,7 @@
           <ParameterRefEntry parameterRef="Strangers"/>
           <ParameterRefEntry parameterRef="MovedKnown"/>
           <ParameterRefEntry parameterRef="LastMoved"/>
+          <ParameterRefEntry parameterRef="Thread"/>
         </EntryList>
         <BaseContainer containerRef="AnswerLayout">
           <RestrictionCriteria>

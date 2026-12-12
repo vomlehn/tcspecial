@@ -335,7 +335,7 @@ mod tests {
             format!(
                 "tcspecial:
   gateway: radio
-  interface: \"dbee4de7bbbe06add245ed736d14d84a\"
+  interface: \"f15fb48a4356b5fb0a946594c2429773\"
   state_file: /tmp/tcspecial-test.state
   max_consolidator_inputs: 32
   tcs_cmd:

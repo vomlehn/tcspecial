@@ -133,7 +133,13 @@ component DHPanel inherits Rectangle {
             }
             Text {
                 text: dh-status;
-                color: dh-status == "Active" ? #008000 : #808080;
+                // A node stopped because its thread could not be started
+                // is an error to put right: the error colour, with its own
+                // words and bold as the cues beside it.
+                color: dh-status == "Active" ? #008000
+                    : dh-status == "No thread" ? Colors.error-text
+                    : #808080;
+                font-weight: dh-status == "No thread" ? 700 : 400;
             }
         }
 

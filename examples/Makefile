@@ -1,5 +1,8 @@
 # Makefile for the examples
 
+# The head every page pandoc makes carries, PANDOC_HEAD: see pandoc.mk.
+include ../pandoc.mk
+
 PROJECT_NAME := tcspecial
 
 # The repository's root, where cargo is run and the examples' paths start.
@@ -133,13 +136,14 @@ run-simple: docs
 .PHONY: docs
 docs: index.html
 
-# index.html, with style.html in its head: see that file for what is in it
-# and why it is not in the markdown. README.md's first heading is made the
-# page's title, with a table of contents under it.
-index.html: README.md style.html
+# index.html, with the TCS pages' head, which top-aligns table cells:
+# see pandoc.mk. README.md's first heading is made the page's title, with
+# a table of contents under it.
+index.html: README.md $(PANDOC_HEAD)
 	pandoc --standalone --shift-heading-level-by=-1 --toc --toc-depth=3 \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata toc-title="Table of Contents" \
-		--metadata pagetitle=Examples -H style.html \
+		--metadata pagetitle=Examples \
 		README.md -o index.html
 
 # Run tcs-moc on the thermostat example.

@@ -22,6 +22,9 @@
 #
 # DISTRO is kubuntu, for the .debs, or fedora, for the RPMs.
 
+# The head every page pandoc makes carries, PANDOC_HEAD: see pandoc.mk.
+include ../pandoc.mk
+
 DISTRO   ?= kubuntu
 PROJECT  ?= ..
 PACKAGES ?=
@@ -94,8 +97,9 @@ check:
 # head, README.md's first heading made its title with a table of contents
 # under it. tcs-helpers' pre-commit hook remakes it whenever a commit
 # changes README.md, and make check fails where it is behind.
-index.html: README.md
+index.html: README.md $(PANDOC_HEAD)
 	pandoc --standalone --shift-heading-level-by=-1 --toc --toc-depth=3 \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata toc-title="Table of Contents" \
 		--metadata pagetitle="The TCS test container" \
 		README.md -o index.html

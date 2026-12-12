@@ -167,6 +167,14 @@
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
   </style>
+  <!-- The head every TCS page pandoc makes includes, with pandoc's
+       --include-in-header: table cells are top-aligned, the user's strong
+       preference, where pandoc's own styles leave them to the browser,
+       which centres them. Pages made by docutils' rst2html top-align their
+       cells already. -->
+  <style>
+  td, th { vertical-align: top; }
+  </style>
 </head>
 <body>
 <header id="title-block-header">

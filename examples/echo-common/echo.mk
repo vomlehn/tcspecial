@@ -15,6 +15,9 @@
 # What is built and written goes in cargo's target directory, under
 # echo-examples/$(EXAMPLE), so that nothing is left in the source tree.
 
+# The head every page pandoc makes carries, PANDOC_HEAD: see pandoc.mk.
+include $(dir $(lastword $(MAKEFILE_LIST)))../../pandoc.mk
+
 # The repository's root, where cargo is run and the examples' paths start.
 ROOT := ../..
 CARGO ?= cargo
@@ -105,11 +108,12 @@ run: build
 .PHONY: html
 html: index.html
 
-# index.html, with the examples' style.html in its head, made from
+# index.html, with the TCS pages' head (see pandoc.mk), made from
 # README.md, its first heading made the page's title.
-index.html: README.md ../style.html
+index.html: README.md $(PANDOC_HEAD)
 	pandoc --standalone --shift-heading-level-by=-1 \
-		--metadata pagetitle=$(EXAMPLE) -H ../style.html \
+		--include-in-header=$(PANDOC_HEAD) \
+		--metadata pagetitle=$(EXAMPLE) \
 		README.md -o index.html
 
 .PHONY: clean

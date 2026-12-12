@@ -5,6 +5,9 @@
 # commands and answers from the XTCE that describes them. The beacon is text,
 # and its layout is in xtce/beacon.xtce, as text fields: see src/beacon.rs.
 
+# The head every page pandoc makes carries, PANDOC_HEAD: see pandoc.mk.
+include ../pandoc.mk
+
 .PHONY: all
 all:	docs
 
@@ -45,8 +48,9 @@ docs: index.html
 # A page of its own, so pandoc's --standalone: it carries its own head and
 # styling, and reads the same wherever it is copied to. README.md's first
 # heading is made the page's title, with a table of contents under it.
-index.html: README.md
+index.html: README.md $(PANDOC_HEAD)
 	pandoc --standalone --shift-heading-level-by=-1 --toc --toc-depth=3 \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata toc-title="Table of Contents" \
 		--metadata pagetitle=tcsprotocol README.md -o index.html
 

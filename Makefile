@@ -59,6 +59,8 @@ include $(CURDIR)/beside.mk
 # Installing and packaging check it first: see the tcs-helpers target.
 TCS_HELPERS ?= $(BESIDE)/tcs-helpers
 TCS_HELPERS_REQUIRED := 0.20.0
+# The head every page pandoc makes carries, PANDOC_HEAD: see pandoc.mk.
+include $(CURDIR)/pandoc.mk
 # tcs-xtce, whose generator, tcs-xtce, writes the link's codecs and whose
 # checker checks the documentation's headers: a checkout of
 # https://github.com/vomlehn/tcs-xtce beside this one. See the tcs-xtce
@@ -1993,8 +1995,9 @@ HTML_DIRS = . $(DOCS_DIR) examples examples/echo-callbacks examples/echo-tree \
 .PHONY: html
 html: index.html
 
-index.html: README.md
+index.html: README.md $(PANDOC_HEAD)
 	pandoc --standalone --shift-heading-level-by=-1 --toc --toc-depth=3 \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata toc-title="Table of Contents" \
 		--metadata pagetitle=tcspecial README.md -o index.html
 

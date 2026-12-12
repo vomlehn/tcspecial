@@ -52,8 +52,11 @@ on a line of its own: each document counted once, whatever forms it is
 kept in, by the rules given at DOCUMENT_FORMS.
 
 Run as `python3 tools/ntss.py`, which is what `make ntss` does. With
---csv, it prints instead one comma-separated row per subproject, with a
-header row, for a spreadsheet: `make ntss CSV=1`. --tcs-helpers names the
+--csv, it prints instead comma-separated values for a spreadsheet, `make
+ntss CSV=1`: a table of one row per subproject, with a header row; after
+a blank line, a table of the documents, a row a project and their total;
+and after another, the summary, the statements and the documents of all
+of them. --tcs-helpers names the
 tcs-helpers checkout, ../tcs-helpers by default, and each --skip a
 checkout not to count, such as an old copy of a project: `make ntss`
 skips those NTSS_SKIP names.
@@ -721,12 +724,16 @@ def headings(rules):
             + [(UNCATEGORIZED, UNCATEGORIZED_HEADING)])
 
 
-def print_csv(results, rules):
-    """Prints the counts as comma-separated values.
+def print_csv(results, rules, docs):
+    """Prints the counts as comma-separated values: a table of the
+    statements, a row a subproject; after a blank line, a table of the
+    documents, a row a project and their total; and after another, the
+    summary of all of it.
 
     Args:
         results: (project, its counts from count()) for each project.
         rules:   tcs-helpers' operational-names, loaded as a module.
+        docs:    (project, (documents, of which HTML)) for each project.
     """
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(["category", "project", "subproject"] + LANGUAGES
@@ -738,6 +745,42 @@ def print_csv(results, rules):
                     continue
                 cells = [row.get(k, 0) for k in LANGUAGES]
                 out.writerow([kind, name, sub] + cells + [sum(cells)])
+    out.writerow([])
+    out.writerow(["project", "documents", "HTML", "other"])
+    for name, (total, html) in docs:
+        out.writerow([name, total, html, total - html])
+    total, html = documents_total(docs)
+    out.writerow(["total", total, html, total - html])
+    out.writerow([])
+    out.writerow(["summary", "count"])
+    out.writerow(["non-test source statements", statements_total(results)])
+    out.writerow(["non-test documents", total])
+
+
+def documents_total(docs):
+    """Adds up the documents of every project.
+
+    Args:
+        docs: (project, (documents, of which HTML)) for each project.
+
+    Returns:
+        (documents, of which HTML), of all of them.
+    """
+    return (sum(t for _, (t, _) in docs), sum(h for _, (_, h) in docs))
+
+
+def statements_total(results):
+    """Adds up the statements of every project, of every category and
+    language.
+
+    Args:
+        results: (project, its counts from count()) for each project.
+
+    Returns:
+        The statements.
+    """
+    return sum(n for _, counts in results for row in counts.values()
+               for n in row.values())
 
 
 def print_text(results, rules, docs):
@@ -747,7 +790,7 @@ def print_text(results, rules, docs):
     Args:
         results: (project, its counts from count()) for each project.
         rules:   tcs-helpers' operational-names, loaded as a module.
-        docs:    (documents, of which HTML) of every project together.
+        docs:    (project, (documents, of which HTML)) for each project.
     """
     names = [s for _, c in results for _, s in c] + ["total"]
     width = max(len(n) for n in names)
@@ -789,7 +832,7 @@ def print_text(results, rules, docs):
     for line in table([("total", grand)], width):
         print("  " + line)
     # Not code, so not a column of the tables, but asked for beside them.
-    total, html = docs
+    total, html = documents_total(docs)
     print()
     print(f"Non-test documents: {total} ({html} HTML, {total - html} "
           "other), each once in whatever forms")
@@ -818,11 +861,10 @@ def main():
     rules = load_rules(args.tcs_helpers)
     found = projects(set(args.skip))
     results = [(p.name, count(p, rules)) for p in found]
+    docs = [(p.name, documents(p)) for p in found]
     if args.csv:
-        print_csv(results, rules)
+        print_csv(results, rules, docs)
     else:
-        each = [documents(p) for p in found]
-        docs = (sum(t for t, _ in each), sum(h for _, h in each))
         print_text(results, rules, docs)
     return 0
 

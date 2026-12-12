@@ -1359,11 +1359,24 @@ fn status_said(link: &Mutex<CiLink>) -> String {
         Err(_) => None,
     };
     let said = match answer {
-        Some(Ok((tcsprotocol::CommandStatus::Success, status))) => format!(
-            "QUERY_STATUS: segsend {}: {}",
-            status.segsend.name(),
-            status.segsend.meaning()
-        ),
+        Some(Ok((tcsprotocol::CommandStatus::Success, status))) => {
+            // Each thing, with what its number means where it is wrong:
+            // segsend's meaning always, as it was before the threads were
+            // answered for.
+            let each = [
+                ("segsend", status.segsend, true),
+                ("signals", status.signals, status.signals.is_error()),
+                ("nodes", status.nodes, status.nodes.is_error()),
+            ]
+            .map(|(what, number, meant)| {
+                if meant {
+                    format!("{what} {}: {}", number.name(), number.meaning())
+                } else {
+                    format!("{what} {}", number.name())
+                }
+            });
+            format!("QUERY_STATUS: {}", each.join("; "))
+        }
         Some(Ok((refused, _))) => format!("QUERY_STATUS: {refused:?}"),
         Some(Err(e)) => format!("QUERY_STATUS failed: {e}"),
         None => crate::ci_link::NOT_CONNECTED.to_string(),
@@ -4522,7 +4535,8 @@ pub(crate) mod tests {
         matched.connect_answered(ours, matched.before_connect());
         assert!(matched.for_commanding());
 
-        // A simulated vehicle whose segsend is not there.
+        // A simulated vehicle whose segsend is not there, and a node of
+        // which has no thread.
         let vehicle = UdpSocket::bind("127.0.0.1:0").expect("a stub socket");
         let at = vehicle.local_addr().expect("where it is").to_string();
         let answering = tcsos::thread::spawn(move || {
@@ -4537,6 +4551,8 @@ pub(crate) mod tests {
                 tcsprotocol::CommandStatus::Success,
                 VehicleStatus {
                     segsend: ErrorNumber::NotFound,
+                    signals: ErrorNumber::NoError,
+                    nodes: ErrorNumber::NoThread,
                 },
             ));
             vehicle.send_to(&answer.to_bytes(), from).expect("answered");
@@ -4560,7 +4576,9 @@ pub(crate) mod tests {
             .expect("the link comes up");
         assert_eq!(
             status_said(&link),
-            "QUERY_STATUS: segsend NotFound: the program is not there"
+            "QUERY_STATUS: segsend NotFound: the program is not there; \
+             signals NoError; nodes NoThread: its thread could not be \
+             started, and the vehicle runs without it"
         );
         answering.join().expect("the stub");
     }

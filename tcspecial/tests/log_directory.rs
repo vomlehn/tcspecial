@@ -26,7 +26,7 @@ fn a_missing_log_directory_is_named_with_what_to_do() {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
+  interface: \"dbee4de7bbbe06add245ed736d14d84a\"
   beacon: {{ default_interval: \"5 s\", reset_interval: \"1 s\", \
   recv: \"{}\", send: \"{}\" }}
   log: {{ directory: \"{}\", segment_size: \"65536\" }}

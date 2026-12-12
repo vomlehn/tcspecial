@@ -1059,8 +1059,10 @@ Status
   Sends ``QUERY_STATUS`` and says in ``Last Response`` what the vehicle
   answered: each thing its status answers for, by its error number's name
   and meaning -- ``QUERY_STATUS: segsend NotFound: the program is not
-  there`` for a vehicle whose ``segsend`` is missing, ``segsend NoError:
-  nothing is wrong`` for one with nothing wrong. The answer is printed on
+  there; signals NoError; nodes NoError`` for a vehicle whose
+  ``segsend`` is missing, ``segsend NoError: nothing is wrong; signals
+  NoError; nodes NoError`` for one with nothing wrong. ``signals`` and
+  ``nodes`` are given their meaning too where they are not ``NoError``. The answer is printed on
   the console too. Refused unsent, as the others are, while the window is
   not matched for commanding.
 

@@ -569,8 +569,8 @@ fn segsend_for(graph: &Graph) -> Result<SegSend, String> {
             summary(format!("filled log segments: {}", program.display()));
             Ok(started)
         }
-        Err(why) => {
-            vehicle_status::set_segsend(ErrorNumber::NotStarted);
+        Err((number, why)) => {
+            vehicle_status::set_segsend(number);
             error!("{why}");
             summary(format!("filled log segments: not handed over: {why}"));
             Ok(SegSend::left())

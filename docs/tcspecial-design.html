@@ -1970,11 +1970,18 @@ what the failed load took is not reliably handed back to the system
 and stays locked. An allocation that fails ends the child at once,
 saying how many bytes it could not have, with a status of its own,
 <tt class="docutils literal"><span class="pre">supervisor::SHORT</span></tt>, which the supervisor takes as it takes a bad
-one; and a thread that cannot start -- a node's, or the beacons',
-commands', signals' or segsend's -- does the same, rather than a node
-running on the main thread, a panic, or a vehicle flying on without its
-beacons or its commands. A thread that the system makes but that ends
-before it runs -- the standard library's start-up in it failing, for
+one; and the beacons' or the commands' thread that cannot start does
+the same, rather than a panic or a vehicle flying on that cannot be
+reached. Any other thread that cannot start leaves the vehicle running
+without it, with less to do, and says so in its status (see <a class="reference internal" href="#the-vehicle-s-status">The
+vehicle's status</a>): a node's leaves that node disabled until the ground
+enables it, which tries the thread again, and never runs it on another
+thread; the signals thread's gives SIGINT and SIGTERM back their
+default action, so that either still ends tcspecial, at once rather
+than in order; segsend's leaves the filled log segments where they are,
+as a <tt class="docutils literal">segsend</tt> that is missing does. Whether tcspecial can start at
+all is a higher layer's to handle. A thread that the system makes but
+that ends before it runs -- the standard library's start-up in it failing, for
 the alternative stack it maps for a stack overflow's signal -- is one
 that cannot start. Where the memory is locked, what is said names the
 limit on what may be locked and what to change. Ending the child is
@@ -2342,7 +2349,7 @@ section every configuration holds, and it is required of every one of them.</p>
 <pre class="code yaml literal-block">
 <span class="name tag">tcspecial</span><span class="punctuation">:</span><span class="whitespace">
   </span><span class="name tag">gateway</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">radio</span><span class="whitespace">
-  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;ccdf6a6c907f613fa6e106a8e4b1399d&quot;</span><span class="whitespace">
+  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;dbee4de7bbbe06add245ed736d14d84a&quot;</span><span class="whitespace">
   </span><span class="name tag">tcs_cmd</span><span class="punctuation">:</span><span class="whitespace">
     </span><span class="name tag">recv</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">0.0.0.0:4000</span><span class="whitespace">
     </span><span class="name tag">send</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal scalar plain">127.0.0.1:4100</span><span class="whitespace">
@@ -6699,9 +6706,11 @@ unanswered on a loaded machine.</p>
 <div class="section" id="the-vehicle-s-status">
 <h2><a class="toc-backref" href="#toc-entry-71">The vehicle's status</a></h2>
 <p>Some of what can be wrong aboard is wrong with something tcspecial runs
-beside its nodes, not with a node: so far, <tt class="docutils literal">segsend</tt>, which takes each
-filled log segment. None of it is a reason to stop, and each is said where
-it is found, so the ground needs to be told of it, and told cheaply.</p>
+beside its nodes, not with a node: <tt class="docutils literal">segsend</tt>, which takes each filled
+log segment; the thread that takes SIGINT and SIGTERM; and the nodes'
+threads, any of which the system may refuse to start. None of it is a
+reason to stop, and each is said where it is found, so the ground needs to
+be told of it, and told cheaply.</p>
 <dl class="docutils">
 <dt>Requirement</dt>
 <dd><p class="first">QUERY_STATUS asks the vehicle's status: for each thing it answers for,
@@ -6723,7 +6732,17 @@ through the XTCE. A number is never given another meaning: one no
 longer used is left out. <tt class="docutils literal">1</tt> (<tt class="docutils literal">NotFound</tt>) the program is not there;
 <tt class="docutils literal">2</tt> (<tt class="docutils literal">NotExecutable</tt>) it is there and may not be run; <tt class="docutils literal">3</tt>
 (<tt class="docutils literal">NotStarted</tt>) it could not be started; <tt class="docutils literal">4</tt> (<tt class="docutils literal">Stopped</tt>) what runs
-it has stopped.</dd>
+it has stopped; <tt class="docutils literal">5</tt> (<tt class="docutils literal">NoThread</tt>) its thread could not be started,
+and the vehicle runs without it.</dd>
+<dt>Requirement</dt>
+<dd><p class="first">The status answers, in this order, for <tt class="docutils literal">segsend</tt>; for <tt class="docutils literal">signals</tt>,
+the thread that takes SIGINT and SIGTERM; and for <tt class="docutils literal">nodes</tt>, the
+nodes' threads, <tt class="docutils literal">NoThread</tt> while any node's could not be started.
+QUERY_NODE says which node: each is left disabled.</p>
+<p class="last"><strong>Built</strong> (2026-12-11): <tt class="docutils literal">Signals</tt> and <tt class="docutils literal">Nodes</tt> after <tt class="docutils literal">Segsend</tt>
+in <tt class="docutils literal">QueryStatusAnswer</tt>, set by <tt class="docutils literal"><span class="pre">runtime::signals</span></tt> and
+<tt class="docutils literal"><span class="pre">runtime::system</span></tt>.</p>
+</dd>
 <dt>Requirement</dt>
 <dd>Every beacon carries a <em>status flag</em>, <tt class="docutils literal"><span class="pre">ask-status</span></tt> while any error
 number in the status is not <tt class="docutils literal">0</tt> and <tt class="docutils literal"><span class="pre">status-ok</span></tt> otherwise, so that a

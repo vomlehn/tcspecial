@@ -148,7 +148,7 @@ fn against_a_vehicle(program: &Path) -> String {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
+  interface: \"dbee4de7bbbe06add245ed736d14d84a\"
   beacon:
     default_interval: \"5 s\"
     recv: \"127.0.0.1:{beacons}\"
@@ -356,6 +356,8 @@ vehicle:
                                 CommandStatus::Success,
                                 VehicleStatus {
                                     segsend: ErrorNumber::NotFound,
+                                    signals: ErrorNumber::NoError,
+                                    nodes: ErrorNumber::NoThread,
                                 },
                             ))
                         }
@@ -486,6 +488,7 @@ vehicle:
         "thread node (node 1): 8192 of 65536 bytes, built 20480".to_string(),
         "status: Success, segsend NotFound: the program is not there"
             .to_string(),
+        "status: signals NoError, nodes NoThread".to_string(),
         "consolidator ping: InvalidParameter".to_string(),
         "restart: armed done, restarted done".to_string(),
         "ping ping through gateway: sent".to_string(),

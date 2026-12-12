@@ -128,6 +128,7 @@ impl ErrorNumberType {
     pub const NOT_EXECUTABLE: Self = Self(2);
     pub const NOT_STARTED: Self = Self(3);
     pub const STOPPED: Self = Self(4);
+    pub const NO_THREAD: Self = Self(5);
 
     /// Names this value of enumeration `/TcsLink/ErrorNumberType`.
     ///
@@ -141,6 +142,7 @@ impl ErrorNumberType {
             2 => Some("NotExecutable"),
             3 => Some("NotStarted"),
             4 => Some("Stopped"),
+            5 => Some("NoThread"),
             _ => None,
         }
     }
@@ -1999,6 +2001,10 @@ pub struct QueryStatusAnswer {
     pub timestamp: u64,
     /// `/TcsLink/Segsend` (/TcsLink/ErrorNumberType)
     pub segsend: ErrorNumberType,
+    /// `/TcsLink/Signals` (/TcsLink/ErrorNumberType)
+    pub signals: ErrorNumberType,
+    /// `/TcsLink/Nodes` (/TcsLink/ErrorNumberType)
+    pub nodes: ErrorNumberType,
 }
 
 impl QueryStatusAnswer {
@@ -2078,7 +2084,7 @@ impl QueryStatusAnswer {
 
 impl Packet for QueryStatusAnswer {
     const NAME: &'static str = "/TcsLink/QueryStatusAnswer";
-    const MAX_BYTES: usize = 16;
+    const MAX_BYTES: usize = 20;
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
@@ -2093,12 +2099,16 @@ impl Packet for QueryStatusAnswer {
             });
         }
         let v58 = ErrorNumberType(r.be(16, "Segsend")? as i64);
+        let v59 = ErrorNumberType(r.be(16, "Signals")? as i64);
+        let v60 = ErrorNumberType(r.be(16, "Nodes")? as i64);
         Ok((
             QueryStatusAnswer {
                 sequence: v2,
                 status: v3,
                 timestamp: v4,
                 segsend: v58,
+                signals: v59,
+                nodes: v60,
             },
             r.used(),
         ))
@@ -2124,6 +2134,19 @@ impl Packet for QueryStatusAnswer {
                 "Segsend",
             )?,
         )?;
+        w.be(
+            16,
+            pk::from_signed(
+                self.signals.0,
+                16,
+                IntEncoding::Unsigned,
+                "Signals",
+            )?,
+        )?;
+        w.be(
+            16,
+            pk::from_signed(self.nodes.0, 16, IntEncoding::Unsigned, "Nodes")?,
+        )?;
         Ok(())
     }
 }
@@ -2139,6 +2162,10 @@ impl fmt::Display for QueryStatusAnswer {
         write!(f, "{}", self.timestamp)?;
         f.write_str(", segsend=")?;
         write!(f, "{}", self.segsend)?;
+        f.write_str(", signals=")?;
+        write!(f, "{}", self.signals)?;
+        f.write_str(", nodes=")?;
+        write!(f, "{}", self.nodes)?;
         f.write_char('}')
     }
 }
@@ -2233,15 +2260,15 @@ impl Packet for Ping {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 1) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 1) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/Ping",
                 criterion: "Opcode = 1",
             });
         }
-        Ok((Ping { sequence: v60 }, r.used()))
+        Ok((Ping { sequence: v62 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -2352,19 +2379,19 @@ impl Packet for StartNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 48) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 48) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StartNode",
                 criterion: "Opcode = 48",
             });
         }
-        let v61 = r.be(32, "Node")? as u32;
+        let v63 = r.be(32, "Node")? as u32;
         Ok((
             StartNode {
-                sequence: v60,
-                node: v61,
+                sequence: v62,
+                node: v63,
             },
             r.used(),
         ))
@@ -2481,19 +2508,19 @@ impl Packet for StopNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 49) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 49) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/StopNode",
                 criterion: "Opcode = 49",
             });
         }
-        let v62 = r.be(32, "Node")? as u32;
+        let v64 = r.be(32, "Node")? as u32;
         Ok((
             StopNode {
-                sequence: v60,
-                node: v62,
+                sequence: v62,
+                node: v64,
             },
             r.used(),
         ))
@@ -2617,16 +2644,16 @@ impl Packet for SetNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 50) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 50) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/SetNode",
                 criterion: "Opcode = 50",
             });
         }
-        let v63 = r.be(32, "Node")? as u32;
-        let v64 = pk::read_fixed_string::<64, 65>(
+        let v65 = r.be(32, "Node")? as u32;
+        let v66 = pk::read_fixed_string::<64, 65>(
             &mut r,
             &StringSpec {
                 fixed_bits: None,
@@ -2637,7 +2664,7 @@ impl Packet for SetNode {
             },
             "Attribute",
         )?;
-        let v65 = {
+        let v67 = {
             let v = r.be(16, "ValueLength")? as u16;
             if !(v as i128 <= 256i128) {
                 return Err(PacketError::OutOfRange {
@@ -2646,23 +2673,23 @@ impl Packet for SetNode {
             }
             v
         };
-        let v66 = r.fixed_bytes::<256>(
-            pk::dynamic_size(v65 as f64, 8.0, 0.0, 8, 256, "Value")?,
+        let v68 = r.fixed_bytes::<256>(
+            pk::dynamic_size(v67 as f64, 8.0, 0.0, 8, 256, "Value")?,
             "Value",
         )?;
         Ok((
             SetNode {
-                sequence: v60,
-                node: v63,
-                attribute: v64,
-                value_: v66,
+                sequence: v62,
+                node: v65,
+                attribute: v66,
+                value_: v68,
             },
             r.used(),
         ))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
-        let d65 = u16::try_from(pk::size_source(
+        let d67 = u16::try_from(pk::size_source(
             self.value_.len(),
             8.0,
             0.0,
@@ -2688,9 +2715,9 @@ impl Packet for SetNode {
             &self.attribute,
             "Attribute",
         )?;
-        w.be(16, pk::from_unsigned(d65 as u64, 16, "ValueLength")?)?;
+        w.be(16, pk::from_unsigned(d67 as u64, 16, "ValueLength")?)?;
         {
-            let n = pk::dynamic_size(d65 as f64, 8.0, 0.0, 8, 256, "Value")?;
+            let n = pk::dynamic_size(d67 as f64, 8.0, 0.0, 8, 256, "Value")?;
             if self.value_.len() != n {
                 return Err(PacketError::BadSize { field: "Value" });
             }
@@ -2807,19 +2834,19 @@ impl Packet for QueryNode {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 51) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 51) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNode",
                 criterion: "Opcode = 51",
             });
         }
-        let v67 = r.be(32, "Node")? as u32;
+        let v69 = r.be(32, "Node")? as u32;
         Ok((
             QueryNode {
-                sequence: v60,
-                node: v67,
+                sequence: v62,
+                node: v69,
             },
             r.used(),
         ))
@@ -2936,19 +2963,19 @@ impl Packet for QueryNodeSample {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 52) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 52) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryNodeSample",
                 criterion: "Opcode = 52",
             });
         }
-        let v68 = r.be(32, "Node")? as u32;
+        let v70 = r.be(32, "Node")? as u32;
         Ok((
             QueryNodeSample {
-                sequence: v60,
-                node: v68,
+                sequence: v62,
+                node: v70,
             },
             r.used(),
         ))
@@ -3065,19 +3092,19 @@ impl Packet for QueryThreads {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 53) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 53) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryThreads",
                 criterion: "Opcode = 53",
             });
         }
-        let v69 = r.be(32, "First")? as u32;
+        let v71 = r.be(32, "First")? as u32;
         Ok((
             QueryThreads {
-                sequence: v60,
-                first: v69,
+                sequence: v62,
+                first: v71,
             },
             r.used(),
         ))
@@ -3196,21 +3223,21 @@ impl Packet for QueryConsolidator {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 54) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 54) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryConsolidator",
                 criterion: "Opcode = 54",
             });
         }
-        let v70 = r.be(32, "Node")? as u32;
-        let v71 = r.be(32, "First")? as u32;
+        let v72 = r.be(32, "Node")? as u32;
+        let v73 = r.be(32, "First")? as u32;
         Ok((
             QueryConsolidator {
-                sequence: v60,
-                node: v70,
-                first: v71,
+                sequence: v62,
+                node: v72,
+                first: v73,
             },
             r.used(),
         ))
@@ -3328,15 +3355,15 @@ impl Packet for QueryStatus {
 
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if !((v59 as i128) == 55) {
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if !((v61 as i128) == 55) {
             return Err(PacketError::Mismatch {
                 container: "/TcsLink/QueryStatus",
                 criterion: "Opcode = 55",
             });
         }
-        Ok((QueryStatus { sequence: v60 }, r.used()))
+        Ok((QueryStatus { sequence: v62 }, r.used()))
     }
 
     fn encode_into(&self, w: &mut BitWriter<'_>) -> Result<()> {
@@ -3626,12 +3653,16 @@ impl Packet for AnswerLayoutKind {
         }
         if (v1 as i128) == 55 {
             let v58 = ErrorNumberType(r.be(16, "Segsend")? as i64);
+            let v59 = ErrorNumberType(r.be(16, "Signals")? as i64);
+            let v60 = ErrorNumberType(r.be(16, "Nodes")? as i64);
             return Ok((
                 Self::QueryStatusAnswer(QueryStatusAnswer {
                     sequence: v2,
                     status: v3,
                     timestamp: v4,
                     segsend: v58,
+                    signals: v59,
+                    nodes: v60,
                 }),
                 r.used(),
             ));
@@ -3928,34 +3959,34 @@ impl Packet for TcsCommandKind {
     /// document order) whose criteria match, recursively.
     fn decode_prefix(data: &[u8]) -> Result<(Self, usize)> {
         let mut r = BitReader::new(data);
-        let v59 = r.be(8, "Opcode")? as u8;
-        let v60 = r.be(32, "Sequence")? as u32;
-        if (v59 as i128) == 1 {
-            return Ok((Self::Ping(Ping { sequence: v60 }), r.used()));
+        let v61 = r.be(8, "Opcode")? as u8;
+        let v62 = r.be(32, "Sequence")? as u32;
+        if (v61 as i128) == 1 {
+            return Ok((Self::Ping(Ping { sequence: v62 }), r.used()));
         }
-        if (v59 as i128) == 48 {
-            let v61 = r.be(32, "Node")? as u32;
+        if (v61 as i128) == 48 {
+            let v63 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::StartNode(StartNode {
-                    sequence: v60,
-                    node: v61,
+                    sequence: v62,
+                    node: v63,
                 }),
                 r.used(),
             ));
         }
-        if (v59 as i128) == 49 {
-            let v62 = r.be(32, "Node")? as u32;
+        if (v61 as i128) == 49 {
+            let v64 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::StopNode(StopNode {
-                    sequence: v60,
-                    node: v62,
+                    sequence: v62,
+                    node: v64,
                 }),
                 r.used(),
             ));
         }
-        if (v59 as i128) == 50 {
-            let v63 = r.be(32, "Node")? as u32;
-            let v64 = pk::read_fixed_string::<64, 65>(
+        if (v61 as i128) == 50 {
+            let v65 = r.be(32, "Node")? as u32;
+            let v66 = pk::read_fixed_string::<64, 65>(
                 &mut r,
                 &StringSpec {
                     fixed_bits: None,
@@ -3966,7 +3997,7 @@ impl Packet for TcsCommandKind {
                 },
                 "Attribute",
             )?;
-            let v65 = {
+            let v67 = {
                 let v = r.be(16, "ValueLength")? as u16;
                 if !(v as i128 <= 256i128) {
                     return Err(PacketError::OutOfRange {
@@ -3975,65 +4006,65 @@ impl Packet for TcsCommandKind {
                 }
                 v
             };
-            let v66 = r.fixed_bytes::<256>(
-                pk::dynamic_size(v65 as f64, 8.0, 0.0, 8, 256, "Value")?,
+            let v68 = r.fixed_bytes::<256>(
+                pk::dynamic_size(v67 as f64, 8.0, 0.0, 8, 256, "Value")?,
                 "Value",
             )?;
             return Ok((
                 Self::SetNode(SetNode {
-                    sequence: v60,
-                    node: v63,
-                    attribute: v64,
-                    value_: v66,
+                    sequence: v62,
+                    node: v65,
+                    attribute: v66,
+                    value_: v68,
                 }),
                 r.used(),
             ));
         }
-        if (v59 as i128) == 51 {
-            let v67 = r.be(32, "Node")? as u32;
+        if (v61 as i128) == 51 {
+            let v69 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::QueryNode(QueryNode {
-                    sequence: v60,
-                    node: v67,
+                    sequence: v62,
+                    node: v69,
                 }),
                 r.used(),
             ));
         }
-        if (v59 as i128) == 52 {
-            let v68 = r.be(32, "Node")? as u32;
+        if (v61 as i128) == 52 {
+            let v70 = r.be(32, "Node")? as u32;
             return Ok((
                 Self::QueryNodeSample(QueryNodeSample {
-                    sequence: v60,
-                    node: v68,
+                    sequence: v62,
+                    node: v70,
                 }),
                 r.used(),
             ));
         }
-        if (v59 as i128) == 53 {
-            let v69 = r.be(32, "First")? as u32;
-            return Ok((
-                Self::QueryThreads(QueryThreads {
-                    sequence: v60,
-                    first: v69,
-                }),
-                r.used(),
-            ));
-        }
-        if (v59 as i128) == 54 {
-            let v70 = r.be(32, "Node")? as u32;
+        if (v61 as i128) == 53 {
             let v71 = r.be(32, "First")? as u32;
             return Ok((
-                Self::QueryConsolidator(QueryConsolidator {
-                    sequence: v60,
-                    node: v70,
+                Self::QueryThreads(QueryThreads {
+                    sequence: v62,
                     first: v71,
                 }),
                 r.used(),
             ));
         }
-        if (v59 as i128) == 55 {
+        if (v61 as i128) == 54 {
+            let v72 = r.be(32, "Node")? as u32;
+            let v73 = r.be(32, "First")? as u32;
             return Ok((
-                Self::QueryStatus(QueryStatus { sequence: v60 }),
+                Self::QueryConsolidator(QueryConsolidator {
+                    sequence: v62,
+                    node: v72,
+                    first: v73,
+                }),
+                r.used(),
+            ));
+        }
+        if (v61 as i128) == 55 {
+            return Ok((
+                Self::QueryStatus(QueryStatus { sequence: v62 }),
                 r.used(),
             ));
         }

@@ -2328,8 +2328,9 @@ than tcspecial maps:</p>
 <p>and a ground station watching its beacons shows <tt class="docutils literal">MEMORY NOT LOCKED</tt>.</p>
 <p>Once the lock has succeeded, everything made later is locked as it is
 made, and memory that cannot be had -- a buffer a configuration needs, the
-stack of any of its threads -- ends tcspecial at once, saying how many bytes
-it could not have, the most it may lock, and what to change:</p>
+stack of the beacons' or the commands' thread -- ends tcspecial at once,
+saying how many bytes it could not have, the most it may lock, and what to
+change:</p>
 <pre class="code text literal-block">
 tcspecial: memory ran out: 65536 bytes could not be had, so this configuration cannot run here as it is. Its memory is locked into RAM, and the most it may lock is 8192 KiB. Give the configuration less to hold (a smaller thread_stack, fewer nodes); or raise the limit -- ...
 </pre>
@@ -2338,6 +2339,14 @@ gives up that configuration for the one beneath it on the configuration
 stack, which probably has fewer nodes and needs less, in a fresh process,
 since what the failed one locked is not reliably given back. In a
 simulated run it ends with the fatal status.</p>
+<p>Any other thread that cannot be started -- a node's, the signals thread,
+the one that runs <tt class="docutils literal">segsend</tt> -- is logged, and tcspecial runs on
+without it, with less to do: the node is left disabled until the ground
+enables it, which tries its thread again; without the signals thread,
+SIGINT and SIGTERM end tcspecial at once rather than in order; without
+segsend's, the filled log segments stay where they are. The beacons say
+<tt class="docutils literal"><span class="pre">ask-status</span></tt> while any of these is missing, and QUERY_STATUS says which
+(see <a class="reference internal" href="#the-vehicle-s-status-query-status">The vehicle's status: QUERY_STATUS</a>).</p>
 </div>
 <div class="section" id="no-memlock">
 <h3><a class="toc-backref" href="#toc-entry-44"><tt class="docutils literal"><span class="pre">--no-memlock</span></tt></a></h3>
@@ -2460,7 +2469,7 @@ several vehicles is not supported.</p>
 for, and every configuration states it:</p>
 <pre class="code yaml literal-block">
 <span class="name tag">tcspecial</span><span class="punctuation">:</span><span class="whitespace">
-  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;ccdf6a6c907f613fa6e106a8e4b1399d&quot;</span>
+  </span><span class="name tag">interface</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string">&quot;dbee4de7bbbe06add245ed736d14d84a&quot;</span>
 </pre>
 <p>It is the digest of the <tt class="docutils literal">tcsprotocol/xtce/link.xtce</tt> a build was made from
 -- the layouts of every command but CONNECT, RESTART_ARM and RESTART -- as 32
@@ -2472,7 +2481,7 @@ command happened to mean to it.</p>
 <p>To find the value, ask the build that is to fly it:</p>
 <pre class="code text literal-block">
 $ tcs-verify --interface-digest
-ccdf6a6c907f613fa6e106a8e4b1399d
+dbee4de7bbbe06add245ed736d14d84a
 </pre>
 <p>The same digest is the last field of every beacon that build's tcspecial
 sends, so a person with only a packet capture can read it there too.</p>
@@ -2480,8 +2489,8 @@ sends, so a person with only a packet capture can read it there too.</p>
 configuration to the build that is to fly it:</p>
 <pre class="code text literal-block">
 $ tcs-verify --set-interface vehicle.ytcs vehicle.xtcs
-vehicle.ytcs: interface set to ccdf6a6c907f613fa6e106a8e4b1399d, from 0123...
-vehicle.xtcs: interface is ccdf6a6c907f613fa6e106a8e4b1399d already
+vehicle.ytcs: interface set to dbee4de7bbbe06add245ed736d14d84a, from 0123...
+vehicle.xtcs: interface is dbee4de7bbbe06add245ed736d14d84a already
 </pre>
 <p>It changes that one value -- or adds the attribute where the section has
 none -- and leaves every other byte of the file as it was, comments and
@@ -2781,11 +2790,21 @@ segments it holds.</p>
 <p>Some of what is wrong aboard is wrong with something tcspecial runs beside
 its nodes, not with a node. QUERY_STATUS asks for it. Its answer gives,
 for each thing it answers for, an error number, <tt class="docutils literal">0</tt> (<tt class="docutils literal">NoError</tt>) where
-nothing is wrong. There is one so far:</p>
+nothing is wrong. There are three, in this order:</p>
 <dl class="docutils">
 <dt><tt class="docutils literal">segsend</tt></dt>
 <dd>The program each filled log segment is handed to: see <a class="reference internal" href="#where-the-logs-segments-go">Where the logs'
-segments go</a>.</dd>
+segments go</a>. <tt class="docutils literal">NoThread</tt> where the thread that runs it could not be
+started.</dd>
+<dt><tt class="docutils literal">signals</tt></dt>
+<dd>The thread that takes SIGINT and SIGTERM. <tt class="docutils literal">NoThread</tt> where it could
+not be started: either signal then ends tcspecial at once, rather than
+stopping it in order.</dd>
+<dt><tt class="docutils literal">nodes</tt></dt>
+<dd>The nodes' threads. <tt class="docutils literal">NoThread</tt> while any node's thread could not be
+started. Each such node is left disabled, and QUERY_NODE says which;
+enabling it from the ground (START_NODE) tries its thread again, and
+the number goes back to <tt class="docutils literal">NoError</tt> once no node is without one.</dd>
 </dl>
 <p>The error numbers are the same for everything QUERY_STATUS answers for,
 and stated once, in <tt class="docutils literal"><span class="pre">tcsprotocol::status</span></tt>, for tcspecial and every ground
@@ -2825,6 +2844,11 @@ a ground system that reads XTCE:</p>
 <td><tt class="docutils literal">Stopped</tt></td>
 <td>what runs the program has stopped</td>
 </tr>
+<tr><td>5</td>
+<td><tt class="docutils literal">NoThread</tt></td>
+<td>its thread could not be started, and the
+vehicle runs without it</td>
+</tr>
 </tbody>
 </table>
 <p>A number is never given another meaning; a vehicle of a later build may
@@ -2841,9 +2865,11 @@ taken only from a matched station. From Rust it is
 <tt class="docutils literal"><span class="pre">TcsClient::query_status</span></tt>; from C and C++, <tt class="docutils literal">tcs_client_query_status</tt>,
 with <tt class="docutils literal">tcs_error_number_name</tt> and <tt class="docutils literal">tcs_error_number_meaning</tt> to say a
 number; and through Yamcs, the <tt class="docutils literal">QueryStatus</tt> command, whose answer is the
-<tt class="docutils literal">/TcsLink/Segsend</tt> parameter:</p>
+<tt class="docutils literal">/TcsLink/Segsend</tt>, <tt class="docutils literal">/TcsLink/Signals</tt> and <tt class="docutils literal">/TcsLink/Nodes</tt>
+parameters:</p>
 <pre class="code console literal-block">
-<span class="generic output">status: Success, segsend NotFound: the program is not there</span>
+<span class="generic output">status: Success, segsend NotFound: the program is not there
+status: signals NoError, nodes NoError</span>
 </pre>
 <p><tt class="docutils literal">RUST_LOG</tt> sets the logging, which the Makefile leaves at <tt class="docutils literal">info</tt>; it
 overrides the quieter default as well.</p>

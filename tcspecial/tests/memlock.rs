@@ -175,8 +175,9 @@ fn no_memlock_asks_for_none() {
     }
 }
 
-/// A thread tcspecial cannot have once its memory is locked ends the child
-/// as any memory that cannot be had does: said, with the limit on what it
+/// A beacons or commands thread tcspecial cannot have once its memory is
+/// locked ends the child as any memory that cannot be had does, since a
+/// vehicle without either cannot be reached: said, with the limit on what it
 /// may lock (the supervisor then starts it again unlocked; this test stops
 /// it as soon as it takes commands, which may be first). Before, the
 /// beacons thread panicked in tcspecial's main thread, and the commands
@@ -184,9 +185,13 @@ fn no_memlock_asks_for_none() {
 /// took no commands and said nothing.
 ///
 /// The limit is stepped from just above what tcspecial maps as it locks,
-/// so that some step falls short at each thread in turn.
+/// so that some step falls short at each thread in turn. The configuration
+/// has no nodes and no logs, so those two are the only threads it starts
+/// under the lock; one any other thing cannot have leaves the vehicle
+/// running without it, as `runtime::system`, `runtime::signals` and
+/// `segsend` test.
 #[test]
-fn a_thread_it_cannot_have_ends_the_child_and_says_the_limit() {
+fn a_beacons_or_commands_thread_it_cannot_have_ends_the_child() {
     // What it maps as it locks, from the refusal at the 1 MiB limit.
     let (_, _, said) = run(None, &[], 2);
     let mapped: u64 = said

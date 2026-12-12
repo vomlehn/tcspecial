@@ -2355,7 +2355,7 @@ mod tests {
     path: zone
 tcspecial:
   gateway: radio
-  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
+  interface: \"dbee4de7bbbe06add245ed736d14d84a\"
   tcs_cmd:
     \
              recv: 0.0.0.0:4000

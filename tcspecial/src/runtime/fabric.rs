@@ -893,17 +893,35 @@ impl Fabric {
     /// works in. This is done as the vehicle starts, and again only when the
     /// ground starts a node it had stopped -- never in a pass.
     ///
+    /// A node whose thread cannot be started is not held: the port is
+    /// dropped, closing what it opened, and the reason given back, so that
+    /// the vehicle runs on without it and says so (see
+    /// `runtime::system`). The next hold of the same name tries the thread
+    /// again.
+    ///
     /// # Arguments
     ///
     /// * `name` - What the configuration calls the node.
     /// * `port` - The node, replacing any port already held under `name`.
-    pub fn hold(&mut self, name: &str, port: Box<dyn Port>) {
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` once the node is held.
+    ///
+    /// # Errors
+    ///
+    /// Why its thread could not be started.
+    pub fn try_hold(
+        &mut self,
+        name: &str,
+        port: Box<dyn Port>,
+    ) -> Result<(), String> {
         let at = self.indexed(name);
         let existing = read(&self.shared.workers)[at].clone();
         let worker = match existing {
             Some(worker) => worker,
             None => {
-                let worker = self.start(name, port.produces());
+                let worker = self.start(name, port.produces())?;
                 write(&self.shared.workers)[at] = Some(worker.clone());
                 // Room for every node in a stage, and for a result from each
                 // in a wave.
@@ -917,6 +935,22 @@ impl Fabric {
         if locked(&worker.port).replace(port).is_none() {
             self.held += 1;
         }
+        Ok(())
+    }
+
+    /// [`Fabric::try_hold`], for a test whose nodes' threads start.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - What the configuration calls the node.
+    /// * `port` - The node.
+    ///
+    /// # Panics
+    ///
+    /// If its thread cannot be started.
+    #[cfg(test)]
+    pub fn hold(&mut self, name: &str, port: Box<dyn Port>) {
+        self.try_hold(name, port).expect("its thread starts");
     }
 
     /// What a node's thread is told of to the ground as: a device's link to
@@ -949,10 +983,9 @@ impl Fabric {
     /// Makes a node's thread, and what it shares with the conductor.
     ///
     /// A thread that will not start -- the system is out of memory for its
-    /// stack, or out of threads -- ends the child, as memory that cannot be
-    /// had does, so that the supervisor gives this configuration up for the
-    /// one beneath rather than running a node on another's thread: see
-    /// [`crate::runtime::memory::ran_out`].
+    /// stack, or out of threads -- is an error, and nothing is kept: the
+    /// node is not run on another's thread, and the vehicle runs on without
+    /// it. See [`Fabric::try_hold`].
     ///
     /// # Arguments
     ///
@@ -963,7 +996,15 @@ impl Fabric {
     /// # Returns
     ///
     /// The node's worker, holding no port yet.
-    fn start(&mut self, name: &str, produces: bool) -> Arc<Worker> {
+    ///
+    /// # Errors
+    ///
+    /// Why its thread could not be started.
+    fn start(
+        &mut self,
+        name: &str,
+        produces: bool,
+    ) -> Result<Arc<Worker>, String> {
         // A node nothing is taken from -- a link to the ground, a log --
         // writes no result, so its banks are of no bytes. A link to the
         // ground is no node of the configuration, so it would otherwise have
@@ -1003,16 +1044,18 @@ impl Fabric {
 
         let (shared, handed) = (self.shared.clone(), Arc::new(worker));
         if !threaded {
-            return handed;
+            return Ok(handed);
         }
         let theirs = handed.clone();
-        self.threads.push(crate::runtime::thread::spawn_or_end(
+        let thread = crate::runtime::thread::spawn(
             role,
             node,
             format!("node {name}"),
             move || serve(&theirs, &shared),
-        ));
-        handed
+        )
+        .map_err(|e| format!("its thread cannot be started: {e}"))?;
+        self.threads.push(thread);
+        Ok(handed)
     }
 
     /// Asks a node for what it sends at the end of a pass: see

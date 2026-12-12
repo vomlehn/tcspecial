@@ -66,14 +66,33 @@ static THREAD: tcsos::local::Local<Mutex<Option<JoinHandle<()>>>> =
 ///            loop's stop flag.
 pub fn start(stop: fn()) {
     tcsos::signals::block();
-    let thread = crate::runtime::thread::spawn_or_end(
+    match crate::runtime::thread::spawn(
         tcsprotocol::ThreadRole::Signals,
         tcsprotocol::NO_NODE,
         "signals",
         move || take(stop),
-    );
-    if let Ok(mut held) = THREAD.lock() {
-        *held = Some(thread);
+    ) {
+        Ok(thread) => {
+            if let Ok(mut held) = THREAD.lock() {
+                *held = Some(thread);
+            }
+        }
+        Err(e) => {
+            // Nothing would take the two, blocked in every thread, and the
+            // vehicle could not be stopped. Given back their default action
+            // here, before any other thread is made to inherit the block, a
+            // stop ends the process at once: abruptly, but it ends. The
+            // ground is told by the vehicle's status.
+            tcsos::signals::default_and_unblock();
+            crate::runtime::vehicle_status::set_signals(
+                tcsprotocol::status::ErrorNumber::NoThread,
+            );
+            log::error!(
+                "the signals thread cannot be started: {e}; SIGINT and \
+                 SIGTERM end tcspecial at once rather than stopping it in \
+                 order"
+            );
+        }
     }
 }
 
@@ -189,6 +208,41 @@ mod tests {
             tcsos::process::ended_by(&status),
             Some(tcsos::signals::TERMINATE),
             "the stop was lost: the copy {status}"
+        );
+    }
+
+    /// Where the signals thread cannot be started, tcspecial runs on, says
+    /// so in the vehicle's status, and a stop still ends it, at once: the
+    /// two are given back their default action rather than left blocked
+    /// with nothing to take them. Before, the child was ended.
+    ///
+    /// Run as a copy, as the test above is, since it ends a process.
+    #[test]
+    fn without_the_signals_thread_a_stop_still_ends_it() {
+        if tcsos::env::var_os(CHILD).is_some() {
+            crate::runtime::thread::refusing(|| start(nothing));
+            assert_eq!(
+                crate::runtime::vehicle_status::now().signals,
+                tcsprotocol::status::ErrorNumber::NoThread
+            );
+            tcsos::signals::terminate_this_thread();
+            tcsos::process::exit(LOST);
+        }
+        let name = concat!(
+            module_path!(),
+            "::without_the_signals_thread_a_stop_still_ends_it"
+        );
+        let name = name.split_once("::").map(|(_, rest)| rest).unwrap_or(name);
+        let status =
+            Command::new(tcsos::env::current_exe().expect("this test"))
+                .args(["--exact", name, "--test-threads=1", "--nocapture"])
+                .env(CHILD, "1")
+                .status()
+                .expect("the copy runs");
+        assert_eq!(
+            tcsos::process::ended_by(&status),
+            Some(tcsos::signals::TERMINATE),
+            "the copy {status}"
         );
     }
 }

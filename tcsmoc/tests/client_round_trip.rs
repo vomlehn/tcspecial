@@ -201,13 +201,16 @@ fn stub_spacecraft(count: usize) -> (String, thread::JoinHandle<()>) {
                         ),
                     )
                 }
-                // A vehicle without its segsend.
+                // A vehicle without its segsend, and with a node whose
+                // thread could not be started.
                 Command::QueryStatus(_) => {
                     Telemetry::QueryStatus(QueryStatusTelemetry::new(
                         seq,
                         CommandStatus::Success,
                         VehicleStatus {
                             segsend: ErrorNumber::NotFound,
+                            signals: ErrorNumber::NoError,
+                            nodes: ErrorNumber::NoThread,
                         },
                     ))
                 }
@@ -429,6 +432,8 @@ fn the_vehicles_status_comes_back() {
     let (status, vehicle) = client.query_status().expect("the status");
     assert_eq!(status, CommandStatus::Success);
     assert_eq!(vehicle.segsend, ErrorNumber::NotFound);
+    assert_eq!(vehicle.signals, ErrorNumber::NoError);
+    assert_eq!(vehicle.nodes, ErrorNumber::NoThread);
     assert!(vehicle.any_error());
 
     stub.join().expect("the simulated spacecraft answered both");

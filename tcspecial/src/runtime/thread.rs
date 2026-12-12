@@ -240,6 +240,33 @@ pub fn expect(threads: usize) {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Whether [`spawn`] refuses every thread asked of it on this thread,
+    /// as the system refuses one it has no memory for: see [`refusing`].
+    /// A Cell, as thread-local state no other thread can reach.
+    static REFUSING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with every thread it asks [`spawn`] for refused, so that a test
+/// can see what is done without one. Only the calling thread's requests are
+/// refused, so tests running beside it are not touched.
+///
+/// # Arguments
+///
+/// * `f` - What to run.
+///
+/// # Returns
+///
+/// What `f` returns.
+#[cfg(test)]
+pub fn refusing<T>(f: impl FnOnce() -> T) -> T {
+    REFUSING.with(|refusing| refusing.set(true));
+    let done = f();
+    REFUSING.with(|refusing| refusing.set(false));
+    done
+}
+
 /// Starts a thread, named `name`, with the stack its role is given, and
 /// measured from its start.
 ///
@@ -274,6 +301,10 @@ where
     F: FnOnce() -> T + Send + 'static,
     T: Send + 'static,
 {
+    #[cfg(test)]
+    if REFUSING.with(std::cell::Cell::get) {
+        return Err(std::io::Error::other("refused, as the test asked"));
+    }
     let given = if role.has_node() {
         stack()
     } else {

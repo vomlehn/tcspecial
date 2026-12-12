@@ -108,6 +108,9 @@
           <Enumeration value="3" label="NotStarted"/>
           <!-- What runs it has stopped. -->
           <Enumeration value="4" label="Stopped"/>
+          <!-- Its thread could not be started, and the vehicle runs
+               without it. -->
+          <Enumeration value="5" label="NoThread"/>
         </EnumerationList>
       </EnumeratedParameterType>
       <!-- What a thread of tcspecial's is for: tcsprotocol::ThreadRole,
@@ -268,8 +271,12 @@
       <Parameter name="Inputs" parameterTypeRef="InputsCountsType"/>
       <!-- An answer to QUERY_STATUS: of each thing it answers for, an
            error number. The first is segsend, the program each filled
-           telemetry log segment is handed to. -->
+           telemetry log segment is handed to; then the thread that takes
+           SIGINT and SIGTERM; then the nodes' threads, NoThread while any
+           node's could not be started. -->
       <Parameter name="Segsend" parameterTypeRef="ErrorNumberType"/>
+      <Parameter name="Signals" parameterTypeRef="ErrorNumberType"/>
+      <Parameter name="Nodes" parameterTypeRef="ErrorNumberType"/>
     </ParameterSet>
     <ContainerSet>
       <!-- What every answer holds first. -->
@@ -408,6 +415,8 @@
       <SequenceContainer name="QueryStatusAnswer">
         <EntryList>
           <ParameterRefEntry parameterRef="Segsend"/>
+          <ParameterRefEntry parameterRef="Signals"/>
+          <ParameterRefEntry parameterRef="Nodes"/>
         </EntryList>
         <BaseContainer containerRef="AnswerLayout">
           <RestrictionCriteria>

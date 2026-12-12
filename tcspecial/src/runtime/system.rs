@@ -28,7 +28,7 @@
 //! to fly without a sensor changes the configuration, which is checkable,
 //! visible in the diagram and recorded in the beacon's digest.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tcsos::sync::mpsc::{Receiver, SyncSender};
@@ -311,6 +311,10 @@ pub struct System {
     /// node is the same work as starting it was and must be able to fail the
     /// same ways.
     opener: Opener,
+    /// The nodes whose threads could not be started, each left disabled
+    /// until the ground enables it and its thread starts: while any is
+    /// here, the vehicle's status says so (`vehicle_status::set_nodes`).
+    threadless: BTreeSet<String>,
     /// Work the command interpreter has handed over, taken between stages.
     desk: Desk,
     /// How the interpreter asks for it, and wakes a pass that is waiting.
@@ -420,6 +424,7 @@ impl System {
         fabric.watched_by(states.clone());
         let mut refused = Vec::new();
         let mut logs = Vec::new();
+        let mut threadless = BTreeSet::new();
         let mut polled = Vec::new();
         let mut paced = BTreeMap::new();
 
@@ -460,11 +465,21 @@ impl System {
                     {
                         state.consolidates(counters);
                     }
-                    fabric.hold(&node.name, port);
-                    note_built(&fabric, &node.name, before);
+                    match fabric.try_hold(&node.name, port) {
+                        Ok(()) => note_built(&fabric, &node.name, before),
+                        Err(why) => {
+                            without_thread(&states, &node.name, &why);
+                            threadless.insert(node.name.clone());
+                        }
+                    }
                 }
                 Err(why) => refused.push(why),
             }
+        }
+        // Said only where one is missing: every start begins with none, and
+        // the status is the process's.
+        if !threadless.is_empty() {
+            say_threadless(&threadless);
         }
 
         // Each device's link to the ground, which the table delivers to
@@ -474,10 +489,12 @@ impl System {
         for link in routes.ground_links() {
             let before = crate::runtime::memory::in_use();
             match ground(link) {
-                Ok(port) => {
-                    fabric.hold(&link.name, port);
-                    note_built(&fabric, &link.name, before);
-                }
+                Ok(port) => match fabric.try_hold(&link.name, port) {
+                    Ok(()) => note_built(&fabric, &link.name, before),
+                    // A link to the ground has no thread of its own, so this
+                    // is not met; refused with the rest if it were.
+                    Err(why) => refused.push(format!("{}: {why}", link.name)),
+                },
                 Err(why) => refused.push(why),
             }
         }
@@ -514,6 +531,7 @@ impl System {
                 .collect(),
             routes,
             opener: Box::new(opener),
+            threadless,
             desk,
             bench,
         })
@@ -799,7 +817,17 @@ impl System {
             .named(name)
             .map_or_else(Abandon::nothing, |state| state.abandon());
         let port = (self.opener)(&node, &self.routes, &abandon)?;
-        self.fabric.hold(name, port);
+        // A thread that still cannot be started leaves it disabled, and
+        // still counted among those without one.
+        if let Err(why) = self.fabric.try_hold(name, port) {
+            without_thread(&self.states, name, &why);
+            self.threadless.insert(name.to_string());
+            say_threadless(&self.threadless);
+            return Err(why);
+        }
+        if self.threadless.remove(name) {
+            say_threadless(&self.threadless);
+        }
         // Enabled only once it is open, and in that order: a node marked
         // enabled over a port that is not there would be read by the next
         // pass and refused by it.
@@ -1312,6 +1340,36 @@ impl Port for Downlink {
     fn ready(&self) -> bool {
         self.inner.ready()
     }
+}
+
+/// Leaves a node whose thread could not be started disabled, and says so.
+///
+/// # Arguments
+///
+/// * `states` - Every node's state.
+/// * `name`   - The node.
+/// * `why`    - Why its thread could not be started.
+fn without_thread(states: &NodeStates, name: &str, why: &str) {
+    if let Some(state) = states.named(name) {
+        state.disable();
+    }
+    log::error!(
+        "\"{name}\": {why}; it is left disabled and the vehicle runs \
+         without it, and enabling it from the ground tries again"
+    );
+}
+
+/// Tells the vehicle's status whether any node is without its thread.
+///
+/// # Arguments
+///
+/// * `threadless` - The nodes whose threads could not be started.
+fn say_threadless(threadless: &BTreeSet<String>) {
+    crate::runtime::vehicle_status::set_nodes(if threadless.is_empty() {
+        tcsprotocol::status::ErrorNumber::NoError
+    } else {
+        tcsprotocol::status::ErrorNumber::NoThread
+    });
 }
 
 /// Tells the thread registry what a node made as it was built: what the
@@ -2591,6 +2649,75 @@ vehicle:
         );
         system.pass(start + Duration::from_millis(100));
         assert_eq!(counts("asked").strangers, 3, "and each is counted once");
+    }
+
+    /// A node whose thread cannot be started is left disabled, the vehicle
+    /// runs on, and its status says the nodes are without a thread; enabling
+    /// it once a thread can be had runs it, and the status is clear again.
+    /// Before, a thread that would not start ended the child.
+    #[test]
+    fn a_node_without_its_thread_is_left_disabled_until_enabled() {
+        use tcsprotocol::status::ErrorNumber;
+        let where_ = tempfile::tempdir().expect("a directory");
+        let path = where_.path().join("threadless.ytcs");
+        tcsos::fs::write(
+            &path,
+            "vehicle:
+  - type compute:
+      - compute: wave
+        duty_factor: \"50 %\"
+        function: \"rectangular_wave\"
+        high_state: \"1\"
+        low_state: \"0\"
+        period: \"1 s\"
+        phase: \"0 deg\"
+        poll_interval: \"100 ms\"
+        type-out: \"boolean\"
+",
+        )
+        .expect("written");
+        let graph = Graph::load(&path).expect("it reads");
+
+        let mut system = crate::runtime::thread::refusing(|| {
+            System::of_opening(
+                &graph,
+                Instant::now(),
+                |_: &Node, _: &Routes, _: &Abandon| {
+                    Ok(Box::new(Ground::default()) as Box<dyn Port>)
+                },
+                |_: &Telemetered| {
+                    Ok(Box::new(Ground::default()) as Box<dyn Port>)
+                },
+            )
+        })
+        .expect("it runs on without the node");
+        let states = system.states();
+        assert_eq!(system.holds(), 0, "nothing is held for it");
+        assert!(!states.is_enabled("wave"), "it is left disabled");
+        assert_eq!(
+            crate::runtime::vehicle_status::now().nodes,
+            ErrorNumber::NoThread
+        );
+
+        // Asked again while threads are still refused: still disabled, and
+        // still said.
+        let why = crate::runtime::thread::refusing(|| system.reopen("wave"))
+            .expect_err("its thread is still refused");
+        assert!(why.contains("its thread cannot be started"), "{why}");
+        assert!(!states.is_enabled("wave"));
+        assert_eq!(
+            crate::runtime::vehicle_status::now().nodes,
+            ErrorNumber::NoThread
+        );
+
+        // And once a thread can be had.
+        system.reopen("wave").expect("it starts now");
+        assert_eq!(system.holds(), 1);
+        assert!(states.is_enabled("wave"));
+        assert_eq!(
+            crate::runtime::vehicle_status::now().nodes,
+            ErrorNumber::NoError
+        );
     }
 
     /// A stopped node gives up what it held, and starting it opens it again.

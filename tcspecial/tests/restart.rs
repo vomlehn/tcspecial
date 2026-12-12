@@ -189,7 +189,7 @@ fn an_armed_restart_runs_tcspecial_again_keeping_what_it_was_given() {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
+  interface: \"dbee4de7bbbe06add245ed736d14d84a\"
   beacon: {{ default_interval: \"100 ms\", reset_interval: \"100 ms\", \
   recv: \"127.0.0.1:{}\", send: \"{}\" }}
   device_command: {{ dest_base: \"{}\", source_base: \"{}\" }}

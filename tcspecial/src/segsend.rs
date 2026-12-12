@@ -224,24 +224,36 @@ impl SegSend {
     ///
     /// # Errors
     ///
-    /// What is wrong, said in words, where `program`'s name has a nul in it.
-    /// A thread that cannot be started ends the child: see
-    /// `runtime::thread::spawn_or_end`.
-    pub fn start(program: &Path) -> Result<SegSend, String> {
+    /// What is wrong, as the vehicle's status numbers it and in words:
+    /// [`ErrorNumber::NotStarted`] where `program`'s name has a nul in it,
+    /// [`ErrorNumber::NoThread`] where the thread that runs it cannot be
+    /// started.
+    pub fn start(program: &Path) -> Result<SegSend, (ErrorNumber, String)> {
         let program_c = CString::new(program.as_os_str().as_encoded_bytes())
             .map_err(|_| {
-                format!("{} has a nul in its name", program.display())
+                (
+                    ErrorNumber::NotStarted,
+                    format!("{} has a nul in its name", program.display()),
+                )
             })?;
         let (queue, waiting) = sync_channel::<Name>(WAITING);
         let shown = program.display().to_string();
         let dirs = Arc::new(Mutex::new(Dirs::default()));
         let theirs = dirs.clone();
-        crate::runtime::thread::spawn_or_end(
+        crate::runtime::thread::spawn(
             tcsprotocol::ThreadRole::Segsend,
             tcsprotocol::NO_NODE,
             SEGSEND,
             move || send_each(&program_c, &shown, &theirs, waiting),
-        );
+        )
+        .map_err(|e| {
+            (
+                ErrorNumber::NoThread,
+                format!(
+                    "the thread that runs {SEGSEND} cannot be started: {e}"
+                ),
+            )
+        })?;
         Ok(SegSend {
             queue: Some(queue),
             renames: true,
@@ -688,6 +700,21 @@ mod tests {
         false
     }
 
+    /// Where the thread that runs `segsend` cannot be started, starting is
+    /// refused with the number the vehicle's status gives it, so that the
+    /// vehicle runs on without it and says why. Before, the child was ended.
+    #[test]
+    fn a_thread_it_cannot_have_is_no_thread() {
+        let tools = tempfile::tempdir().expect("a directory");
+        let program = recording(tools.path());
+        let (number, why) =
+            crate::runtime::thread::refusing(|| SegSend::start(&program))
+                .err()
+                .expect("refused");
+        assert_eq!(number, ErrorNumber::NoThread);
+        assert!(why.contains("cannot be started"), "{why}");
+    }
+
     /// A filled segment leaves the log's name at once, and `segsend` is given
     /// its new name and deals with it.
     #[test]
@@ -696,6 +723,7 @@ mod tests {
         let logs = tempfile::tempdir().expect("a directory");
         let program = recording(tools.path());
         let mut handoff = SegSend::start(&program)
+            .map_err(|(_, why)| why)
             .and_then(|segsend| segsend.handoff(logs.path()))
             .expect("started");
 
@@ -796,6 +824,7 @@ mod tests {
         let logs = tempfile::tempdir().expect("a directory");
         let program = recording(tools.path());
         let mut handoff = SegSend::start(&program)
+            .map_err(|(_, why)| why)
             .and_then(|segsend| segsend.handoff(logs.path()))
             .expect("started");
         let elsewhere = tools.path().join("telem-1.tcslog");

@@ -33,16 +33,20 @@ pub enum ErrorNumber {
     NotStarted,
     /// What runs it has stopped.
     Stopped,
+    /// Its thread could not be started: the system would not make it, most
+    /// often for want of memory it may lock. The vehicle runs without it.
+    NoThread,
 }
 
 impl ErrorNumber {
     /// Every error number, in the order of their numbers.
-    pub const ALL: [ErrorNumber; 5] = [
+    pub const ALL: [ErrorNumber; 6] = [
         ErrorNumber::NoError,
         ErrorNumber::NotFound,
         ErrorNumber::NotExecutable,
         ErrorNumber::NotStarted,
         ErrorNumber::Stopped,
+        ErrorNumber::NoThread,
     ];
 
     /// Gives the number that goes on the link.
@@ -57,6 +61,7 @@ impl ErrorNumber {
             ErrorNumber::NotExecutable => 2,
             ErrorNumber::NotStarted => 3,
             ErrorNumber::Stopped => 4,
+            ErrorNumber::NoThread => 5,
         }
     }
 
@@ -98,6 +103,7 @@ impl ErrorNumber {
             ErrorNumber::NotExecutable => c"NotExecutable",
             ErrorNumber::NotStarted => c"NotStarted",
             ErrorNumber::Stopped => c"Stopped",
+            ErrorNumber::NoThread => c"NoThread",
         }
     }
 
@@ -117,6 +123,10 @@ impl ErrorNumber {
                 c"the program is there, and could not be started"
             }
             ErrorNumber::Stopped => c"what runs the program has stopped",
+            ErrorNumber::NoThread => {
+                c"its thread could not be started, and the vehicle runs \
+                  without it"
+            }
         }
     }
 
@@ -158,6 +168,15 @@ pub struct VehicleStatus {
     /// the log directory for the next start that has it. See
     /// "Where the logs' segments go" in `docs/tcspecial.rst`.
     pub segsend: ErrorNumber,
+    /// The thread that takes SIGINT and SIGTERM: [`ErrorNumber::NoThread`]
+    /// where it could not be started, when the two are left to end the
+    /// process at once, as a signal nobody takes does, rather than stop it
+    /// in order.
+    pub signals: ErrorNumber,
+    /// The nodes' threads: [`ErrorNumber::NoThread`] while any node's could
+    /// not be started. Each such node is left disabled, and QUERY_NODE says
+    /// which; enabling one tries its thread again.
+    pub nodes: ErrorNumber,
 }
 
 impl VehicleStatus {
@@ -169,6 +188,8 @@ impl VehicleStatus {
     /// `true` where any error number is not [`ErrorNumber::NoError`].
     pub fn any_error(&self) -> bool {
         self.segsend.is_error()
+            || self.signals.is_error()
+            || self.nodes.is_error()
     }
 }
 
@@ -182,7 +203,7 @@ mod tests {
         for number in ErrorNumber::ALL {
             assert_eq!(ErrorNumber::from_u16(number.to_u16()), Some(number));
         }
-        assert_eq!(ErrorNumber::from_u16(5), None);
+        assert_eq!(ErrorNumber::from_u16(6), None);
     }
 
     /// The status asks to be read where, and only where, something in it
@@ -192,7 +213,20 @@ mod tests {
         assert!(!VehicleStatus::default().any_error());
         let missing = VehicleStatus {
             segsend: ErrorNumber::NotFound,
+            ..VehicleStatus::default()
         };
         assert!(missing.any_error());
+        for threadless in [
+            VehicleStatus {
+                signals: ErrorNumber::NoThread,
+                ..VehicleStatus::default()
+            },
+            VehicleStatus {
+                nodes: ErrorNumber::NoThread,
+                ..VehicleStatus::default()
+            },
+        ] {
+            assert!(threadless.any_error(), "{threadless:?}");
+        }
     }
 }

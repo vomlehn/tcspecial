@@ -376,6 +376,9 @@ int main(int argc, char **argv)
 			            tcs_status_name(status),
 			            tcs_error_number_name(vehicle.segsend),
 			            tcs_error_number_meaning(vehicle.segsend));
+			std::printf("status: signals %s, nodes %s\n",
+			            tcs_error_number_name(vehicle.signals),
+			            tcs_error_number_name(vehicle.nodes));
 		}
 
 		// What a consolidator has sent, and how often each input went

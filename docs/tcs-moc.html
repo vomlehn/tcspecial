@@ -1281,8 +1281,10 @@ its id.</p>
 <dd><p class="first">Sends <tt class="docutils literal">QUERY_STATUS</tt> and says in <tt class="docutils literal">Last Response</tt> what the vehicle
 answered: each thing its status answers for, by its error number's name
 and meaning -- <tt class="docutils literal">QUERY_STATUS: segsend NotFound: the program is not
-there</tt> for a vehicle whose <tt class="docutils literal">segsend</tt> is missing, <tt class="docutils literal">segsend NoError:
-nothing is wrong</tt> for one with nothing wrong. The answer is printed on
+there; signals NoError; nodes NoError</tt> for a vehicle whose
+<tt class="docutils literal">segsend</tt> is missing, <tt class="docutils literal">segsend NoError: nothing is wrong; signals
+NoError; nodes NoError</tt> for one with nothing wrong. <tt class="docutils literal">signals</tt> and
+<tt class="docutils literal">nodes</tt> are given their meaning too where they are not <tt class="docutils literal">NoError</tt>. The answer is printed on
 the console too. Refused unsent, as the others are, while the window is
 not matched for commanding.</p>
 <p class="last">Tcs-moc sends it without a press too: once, as soon as the window is

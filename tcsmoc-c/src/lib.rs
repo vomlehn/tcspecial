@@ -2646,10 +2646,16 @@ pub extern "C" fn tcs_thread_role_name(role: c_int) -> *const c_char {
     name.as_ptr()
 }
 
-/// What the header's `tcs_vehicle_status` is.
+/// What the header's `tcs_vehicle_status` is: of each thing the vehicle's
+/// status answers for, an error number.
 #[repr(C)]
 pub struct tcs_vehicle_status {
+    /// segsend, the program each filled telemetry log segment is handed to.
     segsend: c_int,
+    /// The thread that takes SIGINT and SIGTERM.
+    signals: c_int,
+    /// The nodes' threads.
+    nodes: c_int,
 }
 
 /// Reads an error number C was handed.
@@ -2731,6 +2737,8 @@ pub unsafe extern "C" fn tcs_client_query_status(
         *status_out = status_number(answered);
         *vehicle_out = tcs_vehicle_status {
             segsend: c_int::from(said.segsend.to_u16()),
+            signals: c_int::from(said.signals.to_u16()),
+            nodes: c_int::from(said.nodes.to_u16()),
         };
         Ok(0)
     })

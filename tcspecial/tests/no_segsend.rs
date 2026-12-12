@@ -76,7 +76,7 @@ fn a_vehicle_without_segsend_runs_on_and_says_so() {
         format!(
             "tcspecial:
   gateway: radio
-  interface: \"ccdf6a6c907f613fa6e106a8e4b1399d\"
+  interface: \"dbee4de7bbbe06add245ed736d14d84a\"
   beacon: {{ default_interval: \"5 ms\", reset_interval: \"5 ms\", \
   recv: \"{}\", send: \"{}\" }}
   log: {{ directory: \"{}\", segment_size: \"512\" }}

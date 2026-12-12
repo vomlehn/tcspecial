@@ -700,6 +700,8 @@ impl Telemetry {
                     header: head!(p, TelemetryType::QueryStatus),
                     status: VehicleStatus {
                         segsend: error_number_of(p.segsend)?,
+                        signals: error_number_of(p.signals)?,
+                        nodes: error_number_of(p.nodes)?,
                     },
                 })
             }
@@ -914,6 +916,12 @@ impl AnswerPacker {
                 t.header;
                     segsend: packet::ErrorNumberType(i64::from(
                         t.status.segsend.to_u16()
+                    )),
+                    signals: packet::ErrorNumberType(i64::from(
+                        t.status.signals.to_u16()
+                    )),
+                    nodes: packet::ErrorNumberType(i64::from(
+                        t.status.nodes.to_u16()
                     )),
             )),
         };
@@ -1142,12 +1150,30 @@ mod tests {
             )),
         ]
         .into_iter()
-        .chain(ErrorNumber::ALL.into_iter().map(|segsend| {
-            Telemetry::QueryStatus(QueryStatusTelemetry::new(
-                21,
-                CommandStatus::Success,
-                VehicleStatus { segsend },
-            ))
+        .chain(ErrorNumber::ALL.into_iter().flat_map(|number| {
+            // Each number in each place, the others nought, so that a field
+            // read from another's place shows.
+            [
+                VehicleStatus {
+                    segsend: number,
+                    ..VehicleStatus::default()
+                },
+                VehicleStatus {
+                    signals: number,
+                    ..VehicleStatus::default()
+                },
+                VehicleStatus {
+                    nodes: number,
+                    ..VehicleStatus::default()
+                },
+            ]
+            .map(|status| {
+                Telemetry::QueryStatus(QueryStatusTelemetry::new(
+                    21,
+                    CommandStatus::Success,
+                    status,
+                ))
+            })
         }))
         .collect()
     }
@@ -1163,11 +1189,12 @@ mod tests {
             (ErrorNumber::NotExecutable, X::NOT_EXECUTABLE),
             (ErrorNumber::NotStarted, X::NOT_STARTED),
             (ErrorNumber::Stopped, X::STOPPED),
+            (ErrorNumber::NoThread, X::NO_THREAD),
         ] {
             assert_eq!(i64::from(number.to_u16()), xtce.0, "{number:?}");
             assert_eq!(xtce.label(), Some(number.name()), "{number:?}");
         }
-        assert_eq!(ErrorNumber::ALL.len(), 5, "each is listed above");
+        assert_eq!(ErrorNumber::ALL.len(), 6, "each is listed above");
     }
 
     /// An answer to QUERY_CONSOLIDATOR telling of `told` inputs, each

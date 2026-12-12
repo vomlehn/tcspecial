@@ -1454,11 +1454,18 @@ Requirement
     and stays locked. An allocation that fails ends the child at once,
     saying how many bytes it could not have, with a status of its own,
     ``supervisor::SHORT``, which the supervisor takes as it takes a bad
-    one; and a thread that cannot start -- a node's, or the beacons',
-    commands', signals' or segsend's -- does the same, rather than a node
-    running on the main thread, a panic, or a vehicle flying on without its
-    beacons or its commands. A thread that the system makes but that ends
-    before it runs -- the standard library's start-up in it failing, for
+    one; and the beacons' or the commands' thread that cannot start does
+    the same, rather than a panic or a vehicle flying on that cannot be
+    reached. Any other thread that cannot start leaves the vehicle running
+    without it, with less to do, and says so in its status (see `The
+    vehicle's status`_): a node's leaves that node disabled until the ground
+    enables it, which tries the thread again, and never runs it on another
+    thread; the signals thread's gives SIGINT and SIGTERM back their
+    default action, so that either still ends tcspecial, at once rather
+    than in order; segsend's leaves the filled log segments where they are,
+    as a ``segsend`` that is missing does. Whether tcspecial can start at
+    all is a higher layer's to handle. A thread that the system makes but
+    that ends before it runs -- the standard library's start-up in it failing, for
     the alternative stack it maps for a stack overflow's signal -- is one
     that cannot start. Where the memory is locked, what is said names the
     limit on what may be locked and what to change. Ending the child is
@@ -1850,7 +1857,7 @@ section every configuration holds, and it is required of every one of them.
 
    tcspecial:
      gateway: radio
-     interface: "ccdf6a6c907f613fa6e106a8e4b1399d"
+     interface: "dbee4de7bbbe06add245ed736d14d84a"
      tcs_cmd:
        recv: 0.0.0.0:4000
        send: 127.0.0.1:4100
@@ -6433,9 +6440,11 @@ The vehicle's status
 --------------------
 
 Some of what can be wrong aboard is wrong with something tcspecial runs
-beside its nodes, not with a node: so far, ``segsend``, which takes each
-filled log segment. None of it is a reason to stop, and each is said where
-it is found, so the ground needs to be told of it, and told cheaply.
+beside its nodes, not with a node: ``segsend``, which takes each filled
+log segment; the thread that takes SIGINT and SIGTERM; and the nodes'
+threads, any of which the system may refuse to start. None of it is a
+reason to stop, and each is said where it is found, so the ground needs to
+be told of it, and told cheaply.
 
 Requirement
     QUERY_STATUS asks the vehicle's status: for each thing it answers for,
@@ -6458,7 +6467,18 @@ Requirement
     longer used is left out. ``1`` (``NotFound``) the program is not there;
     ``2`` (``NotExecutable``) it is there and may not be run; ``3``
     (``NotStarted``) it could not be started; ``4`` (``Stopped``) what runs
-    it has stopped.
+    it has stopped; ``5`` (``NoThread``) its thread could not be started,
+    and the vehicle runs without it.
+
+Requirement
+    The status answers, in this order, for ``segsend``; for ``signals``,
+    the thread that takes SIGINT and SIGTERM; and for ``nodes``, the
+    nodes' threads, ``NoThread`` while any node's could not be started.
+    QUERY_NODE says which node: each is left disabled.
+
+    **Built** (2026-12-11): ``Signals`` and ``Nodes`` after ``Segsend``
+    in ``QueryStatusAnswer``, set by ``runtime::signals`` and
+    ``runtime::system``.
 
 Requirement
     Every beacon carries a *status flag*, ``ask-status`` while any error

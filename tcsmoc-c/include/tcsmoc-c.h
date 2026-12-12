@@ -1700,7 +1700,10 @@ typedef enum tcs_error_number {
 	TCS_NOT_EXECUTABLE = 2, /* it is there, and may not be run */
 	/* It is there and runnable, and could not be started. */
 	TCS_NOT_STARTED = 3,
-	TCS_STOPPED = 4 /* what runs it has stopped */
+	TCS_STOPPED = 4, /* what runs it has stopped */
+	/* Its thread could not be started, and the vehicle runs without
+	 * it. */
+	TCS_NO_THREAD = 5
 } tcs_error_number;
 
 /* The vehicle's status: of each thing it answers for, an error number. */
@@ -1708,6 +1711,14 @@ typedef struct tcs_vehicle_status {
 	/* A tcs_error_number: segsend, the program each filled telemetry
 	 * log segment is handed to. */
 	int segsend;
+	/* A tcs_error_number: the thread that takes SIGINT and SIGTERM;
+	 * TCS_NO_THREAD where it could not be started, when either ends
+	 * tcspecial at once rather than stopping it in order. */
+	int signals;
+	/* A tcs_error_number: the nodes' threads; TCS_NO_THREAD while any
+	 * node's could not be started. Each such node is left disabled, and
+	 * enabling it tries again. */
+	int nodes;
 } tcs_vehicle_status;
 
 /** Names an error number, as link.xtce labels it.

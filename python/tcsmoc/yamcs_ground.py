@@ -791,7 +791,8 @@ def query_threads(yamcs, sequence, first=0, timeout=5.0):
 #: ``link.xtce``: the sequence of the command it answers, and each error
 #: number the vehicle's status holds.
 STATUS_PARAMETERS = ("/TcsLink/Sequence", "/TcsLink/Status",
-                     "/TcsLink/Segsend")
+                     "/TcsLink/Segsend", "/TcsLink/Signals",
+                     "/TcsLink/Nodes")
 
 
 def query_status(yamcs, sequence, timeout=5.0):
@@ -805,8 +806,10 @@ def query_status(yamcs, sequence, timeout=5.0):
 
     Returns:
         A dictionary: ``status``, the answer's status as Yamcs names it,
-        and ``segsend``, segsend's error number as ``link.xtce`` labels it
-        (``NoError``, ``NotFound`` and so on). ``None`` where no answer to
+        and ``segsend``, ``signals`` and ``nodes``, the error numbers of
+        segsend, of the thread that takes SIGINT and SIGTERM and of the
+        nodes' threads, as ``link.xtce`` labels them (``NoError``,
+        ``NotFound``, ``NoThread`` and so on). ``None`` where no answer to
         this command arrives.
     """
     yamcs.issue(generated.qualified(generated.QUERY_STATUS),
@@ -818,7 +821,9 @@ def query_status(yamcs, sequence, timeout=5.0):
             values, _ = said
             if values["/TcsLink/Sequence"] == sequence:
                 return {"status": values["/TcsLink/Status"],
-                        "segsend": values["/TcsLink/Segsend"]}
+                        "segsend": values["/TcsLink/Segsend"],
+                        "signals": values["/TcsLink/Signals"],
+                        "nodes": values["/TcsLink/Nodes"]}
         time.sleep(0.05)
     return None
 

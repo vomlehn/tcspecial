@@ -1997,8 +1997,9 @@ and a ground station watching its beacons shows ``MEMORY NOT LOCKED``.
 
 Once the lock has succeeded, everything made later is locked as it is
 made, and memory that cannot be had -- a buffer a configuration needs, the
-stack of any of its threads -- ends tcspecial at once, saying how many bytes
-it could not have, the most it may lock, and what to change:
+stack of the beacons' or the commands' thread -- ends tcspecial at once,
+saying how many bytes it could not have, the most it may lock, and what to
+change:
 
 .. code-block:: text
 
@@ -2009,6 +2010,15 @@ gives up that configuration for the one beneath it on the configuration
 stack, which probably has fewer nodes and needs less, in a fresh process,
 since what the failed one locked is not reliably given back. In a
 simulated run it ends with the fatal status.
+
+Any other thread that cannot be started -- a node's, the signals thread,
+the one that runs ``segsend`` -- is logged, and tcspecial runs on
+without it, with less to do: the node is left disabled until the ground
+enables it, which tries its thread again; without the signals thread,
+SIGINT and SIGTERM end tcspecial at once rather than in order; without
+segsend's, the filled log segments stay where they are. The beacons say
+``ask-status`` while any of these is missing, and QUERY_STATUS says which
+(see `The vehicle's status: QUERY_STATUS`_).
 
 ``--no-memlock``
 ^^^^^^^^^^^^^^^^
@@ -2145,7 +2155,7 @@ for, and every configuration states it:
 .. code-block:: yaml
 
    tcspecial:
-     interface: "ccdf6a6c907f613fa6e106a8e4b1399d"
+     interface: "dbee4de7bbbe06add245ed736d14d84a"
 
 It is the digest of the ``tcsprotocol/xtce/link.xtce`` a build was made from
 -- the layouts of every command but CONNECT, RESTART_ARM and RESTART -- as 32
@@ -2160,7 +2170,7 @@ To find the value, ask the build that is to fly it:
 .. code-block:: text
 
    $ tcs-verify --interface-digest
-   ccdf6a6c907f613fa6e106a8e4b1399d
+   dbee4de7bbbe06add245ed736d14d84a
 
 The same digest is the last field of every beacon that build's tcspecial
 sends, so a person with only a packet capture can read it there too.
@@ -2171,8 +2181,8 @@ configuration to the build that is to fly it:
 .. code-block:: text
 
    $ tcs-verify --set-interface vehicle.ytcs vehicle.xtcs
-   vehicle.ytcs: interface set to ccdf6a6c907f613fa6e106a8e4b1399d, from 0123...
-   vehicle.xtcs: interface is ccdf6a6c907f613fa6e106a8e4b1399d already
+   vehicle.ytcs: interface set to dbee4de7bbbe06add245ed736d14d84a, from 0123...
+   vehicle.xtcs: interface is dbee4de7bbbe06add245ed736d14d84a already
 
 It changes that one value -- or adds the attribute where the section has
 none -- and leaves every other byte of the file as it was, comments and
@@ -2497,11 +2507,23 @@ The vehicle's status: QUERY_STATUS
 Some of what is wrong aboard is wrong with something tcspecial runs beside
 its nodes, not with a node. QUERY_STATUS asks for it. Its answer gives,
 for each thing it answers for, an error number, ``0`` (``NoError``) where
-nothing is wrong. There is one so far:
+nothing is wrong. There are three, in this order:
 
 ``segsend``
     The program each filled log segment is handed to: see `Where the logs'
-    segments go`_.
+    segments go`_. ``NoThread`` where the thread that runs it could not be
+    started.
+
+``signals``
+    The thread that takes SIGINT and SIGTERM. ``NoThread`` where it could
+    not be started: either signal then ends tcspecial at once, rather than
+    stopping it in order.
+
+``nodes``
+    The nodes' threads. ``NoThread`` while any node's thread could not be
+    started. Each such node is left disabled, and QUERY_NODE says which;
+    enabling it from the ground (START_NODE) tries its thread again, and
+    the number goes back to ``NoError`` once no node is without one.
 
 The error numbers are the same for everything QUERY_STATUS answers for,
 and stated once, in ``tcsprotocol::status``, for tcspecial and every ground
@@ -2518,6 +2540,8 @@ a ground system that reads XTCE:
     2     ``NotExecutable``   the program is there, and may not be run
     3     ``NotStarted``      the program is there, and could not be started
     4     ``Stopped``         what runs the program has stopped
+    5     ``NoThread``        its thread could not be started, and the
+                              vehicle runs without it
    =====  ==================  ================================================
 
 A number is never given another meaning; a vehicle of a later build may
@@ -2536,11 +2560,13 @@ taken only from a matched station. From Rust it is
 ``TcsClient::query_status``; from C and C++, ``tcs_client_query_status``,
 with ``tcs_error_number_name`` and ``tcs_error_number_meaning`` to say a
 number; and through Yamcs, the ``QueryStatus`` command, whose answer is the
-``/TcsLink/Segsend`` parameter:
+``/TcsLink/Segsend``, ``/TcsLink/Signals`` and ``/TcsLink/Nodes``
+parameters:
 
 .. code-block:: console
 
    status: Success, segsend NotFound: the program is not there
+   status: signals NoError, nodes NoError
 
 ``RUST_LOG`` sets the logging, which the Makefile leaves at ``info``; it
 overrides the quieter default as well.

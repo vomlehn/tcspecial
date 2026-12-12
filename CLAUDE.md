@@ -187,11 +187,15 @@ started some other way are not, so look for strays on those ports afterwards.
 
 ## Working in this tree
 
-- **cFS and F´ code is never modified, in any way.** What is under
-  `cfs/` and `fprime/` is laid out as cFS and F´ lay theirs out, and stays
-  so: no reformatting (each has a `.clang-format` that turns it off), no
-  restyling to TCS's conventions, no edits made in passing by a change
-  elsewhere.
+- **Code from F´, cFS and other projects is never modified, in any
+  way**: what is checked out or downloaded from their sites, such as the
+  F´ checkout `make -C fprime` builds against and the cFS that
+  `cfs/prepare` fetches. What is under `cfs/` and `fprime/` in this tree
+  is TCS's own -- the F´ bridge component and its test deployment, the
+  cFS message definitions and test -- and is changed like any other TCS
+  code, but laid out as F´ and cFS lay theirs out: no reformatting (each
+  has a `.clang-format` that turns it off) and no restyling to TCS's
+  conventions.
 - **The tree is edited by more than one person at once.** Run
   `git status --short` before staging and account for every line. Stage
   files by name, never `git add -A` or `git add .`. Commit with

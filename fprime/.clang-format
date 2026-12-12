@@ -1,4 +1,4 @@
-# These files are F´'s own, laid out in F´'s style; clang-format leaves
-# them as they are, so they stay easy to compare with F´'s.
+# These files are TCS's, written for F´ and laid out in F´'s style;
+# clang-format leaves them as they are, so they read as F´'s own do.
 DisableFormat: true
 SortIncludes: Never

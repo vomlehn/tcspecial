@@ -2456,7 +2456,10 @@ the order the segments filled, and does not wait for it in the main loop.
 
 The ``segsend`` that ``cargo build --workspace`` builds, and the
 ``tcspecial-test`` package installs, deletes the file it is
-given, which is for testing. A mission puts its own program in its place --
+given, which is for testing. An argument starting with ``-`` is an option
+to it, never a file: ``segsend --help`` says how it is run, an option it
+does not take is refused, and ``--`` comes before a file whose name starts
+with ``-``. A mission puts its own program in its place --
 one that sends the file to the ground -- and that program must deal with the
 file before it ends: tcspecial hands each segment over once. A segment left
 with ``.segsend`` on its name when tcspecial stopped is handed over again at

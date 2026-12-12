@@ -2746,7 +2746,10 @@ takes the file out of the log. tcspecial runs one <tt class="docutils literal">s
 the order the segments filled, and does not wait for it in the main loop.</p>
 <p>The <tt class="docutils literal">segsend</tt> that <tt class="docutils literal">cargo build <span class="pre">--workspace</span></tt> builds, and the
 <tt class="docutils literal"><span class="pre">tcspecial-test</span></tt> package installs, deletes the file it is
-given, which is for testing. A mission puts its own program in its place --
+given, which is for testing. An argument starting with <tt class="docutils literal">-</tt> is an option
+to it, never a file: <tt class="docutils literal">segsend <span class="pre">--help</span></tt> says how it is run, an option it
+does not take is refused, and <tt class="docutils literal"><span class="pre">--</span></tt> comes before a file whose name starts
+with <tt class="docutils literal">-</tt>. A mission puts its own program in its place --
 one that sends the file to the ground -- and that program must deal with the
 file before it ends: tcspecial hands each segment over once. A segment left
 with <tt class="docutils literal">.segsend</tt> on its name when tcspecial stopped is handed over again at

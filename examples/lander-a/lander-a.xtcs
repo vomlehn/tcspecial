@@ -42,6 +42,11 @@
             <recv>127.0.0.24:19200</recv>
             <send>127.0.0.1:0</send>
         </tcs_cmd>
+        <!-- Half the default: lander-a has 23 node threads, and at 64 KiB
+             each it maps more than the 8 MiB a desk may lock. Its node
+             threads go 7 to 9 KiB deep, and none in the tests deeper than
+             26 KiB; see thread_stack in docs/tcspecial.rst. -->
+        <thread_stack>32768</thread_stack>
     </tcspecial>
     <gateways>
         <type name="gateway_yamcs">
